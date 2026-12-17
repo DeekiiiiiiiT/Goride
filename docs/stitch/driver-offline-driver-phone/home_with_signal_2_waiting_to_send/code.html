@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver - Home</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#0f1f19",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-primary": "#003921",
+            "tertiary": "#83d7ae",
+            "tertiary-fixed-dim": "#83d7ae",
+            "surface-container-high": "#1d2d27",
+            "primary": "#59de9b",
+            "surface": "#061611",
+            "secondary": "#68dba9",
+            "on-primary-container": "#00331d",
+            "surface-variant": "#283832",
+            "surface-tint": "#59de9b",
+            "on-primary-fixed": "#002111",
+            "surface-container-highest": "#283832",
+            "tertiary-container": "#4ea27d",
+            "tertiary-fixed": "#9ff4ca",
+            "on-secondary-fixed-variant": "#005137",
+            "outline-variant": "#3d4a41",
+            "error": "#ffb4ab",
+            "on-secondary-container": "#003120",
+            "error-container": "#93000a",
+            "inverse-primary": "#006d43",
+            "on-primary-fixed-variant": "#005232",
+            "surface-dim": "#061611",
+            "outline": "#869489",
+            "inverse-surface": "#d4e7de",
+            "on-background": "#d4e7de",
+            "on-tertiary-container": "#003321",
+            "inverse-on-surface": "#24342e",
+            "primary-container": "#00a86b",
+            "background": "#061611",
+            "on-tertiary-fixed": "#002114",
+            "on-surface": "#d4e7de",
+            "surface-container": "#13231d",
+            "on-tertiary": "#003825",
+            "primary-fixed": "#78fbb6",
+            "primary-fixed-dim": "#59de9b",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#690005",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed": "#002114",
+            "on-secondary": "#003825",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-lowest": "#03110c",
+            "on-surface-variant": "#bccabe",
+            "on-error-container": "#ffdad6",
+            "secondary-container": "#26a476"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-sm": ["DM Sans"],
+            "helper": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "label-md": ["DM Sans"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "label-lg": ["DM Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface min-h-screen flex justify-center antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative overflow-hidden flex flex-col pb-24">
+<div class="pointer-events-none absolute top-0 left-0 right-0 h-56 bg-gradient-to-b from-primary-container/15 via-surface-container-low/40 to-transparent"></div>
+<header class="relative z-10 flex justify-between items-center h-16 px-6 w-full bg-transparent">
+<button aria-label="Menu" class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">Roam Driver</h1>
+<button aria-label="Shared status" class="relative w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">phone_forwarded</span>
+<span class="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 rounded-full bg-error-container text-error font-label-sm text-label-sm flex items-center justify-center">2</span>
+</button>
+</header>
+<main class="relative z-10 px-6 pt-2 flex flex-col gap-4">
+<section class="flex items-start justify-between">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Home</h2>
+<div class="flex flex-col items-end gap-1">
+<span class="inline-flex items-center gap-1.5 rounded-full bg-primary-container/20 text-secondary-fixed px-3 py-1 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">wifi</span>
+<span>Online</span>
+</span>
+<p class="font-helper text-helper text-on-surface-variant text-right">Last updated Today, 2:10 PM</p>
+</div>
+</section>
+<section class="bg-surface-container rounded-xl p-1 flex items-center border border-outline-variant/40">
+<button class="flex-1 py-2 rounded-lg bg-primary-container/25 text-secondary-fixed font-label-md text-label-md text-center transition-all duration-150" type="button">Today</button>
+<button class="flex-1 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md text-center hover:text-on-surface transition-all duration-150" type="button">Work week</button>
+</section>
+<section class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/50 p-5 flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Today's Earnings</span>
+<span class="font-metric-lg text-metric-lg text-secondary-fixed tabular-nums">J$4,820.00</span>
+<div class="flex items-center gap-1 text-on-surface-variant font-helper text-helper">
+<span class="material-symbols-outlined text-[16px] text-secondary-fixed">check_circle</span>
+<span>6 trips</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/50 p-5 flex flex-col justify-between gap-2 relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute top-4 right-4">star</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Rating</span>
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">4.92</span>
+<span class="font-helper text-helper text-on-surface-variant">Last 30 days</span>
+</div>
+</section>
+<section class="bg-surface-container-low rounded-xl border border-outline-variant/50 p-5 flex items-center justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Accepted</span>
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">6</span>
+</div>
+<span class="font-helper text-helper text-on-surface-variant self-end">Today</span>
+</section>
+<section class="flex flex-col gap-2">
+<h3 class="font-label-md text-label-md text-on-surface-variant">Your car</h3>
+<button class="w-full bg-surface-container-low rounded-xl border border-outline-variant/50 p-4 flex items-center justify-between hover:bg-surface-container active:scale-[0.99] transition-all duration-150 text-left" type="button">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-inverse-surface text-inverse-on-surface flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div class="flex flex-col items-start gap-1">
+<span class="font-label-md text-label-md text-on-surface">Toyota Roomy 2019</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 font-label-sm text-label-sm text-on-surface-variant tabular-nums">5179KZ</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</button>
+</section>
+<section class="flex flex-col gap-2.5 pt-1">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Start Trip</span>
+</button>
+<p class="font-helper text-helper text-on-surface-variant text-center">Offline / walk-up — Fleet Settlement only, not Roam Earnings.</p>
+</section>
+</main>
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-6 pb-4">
+<div class="bg-surface-container-low rounded-xl py-2 px-2 flex justify-around items-center">
+<a class="flex flex-col items-center justify-center bg-primary-container/20 text-secondary-fixed rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-sm text-label-sm text-on-surface mt-0.5">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high hover:text-on-surface rounded-xl active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm mt-0.5">Earnings</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high hover:text-on-surface rounded-xl active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Trips</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high hover:text-on-surface rounded-xl active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-sm text-label-sm mt-0.5">Profile</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

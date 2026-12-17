@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Vehicle hand-over</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline-variant": "#c7c4d8",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container": "#ececff",
+            "outline": "#777587",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary-fixed": "#23005c",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#dde1ff",
+            "primary-container": "#4f46e5",
+            "on-primary-fixed": "#0f0069",
+            "on-surface-variant": "#464555",
+            "on-background": "#151a31",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#39b8fd",
+            "tertiary-container": "#6f3dd9",
+            "surface": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-high": "#e5e7ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "tertiary": "#571ac0",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed": "#e9ddff",
+            "on-error": "#ffffff",
+            "background": "#fbf8ff",
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed": "#e2dfff",
+            "on-surface": "#151a31",
+            "primary": "#3525cd",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-container": "#004666",
+            "surface-variant": "#dde1ff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "body-md-semibold": ["Inter"],
+            "small-print": ["Inter"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "page-heading": ["Plus Jakarta Sans"],
+            "chip-label": ["Inter"],
+            "topbar-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "metric-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "page-heading": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "chip-label": ["13px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "topbar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "800" }],
+            "section-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .roam-canvas {
+      background-color: #f7f8fc;
+      background-image: linear-gradient(180deg, rgba(224, 231, 255, 0.75) 0%, rgba(224, 242, 254, 0.55) 14%, rgba(252, 231, 243, 0.35) 28%, rgba(247, 248, 252, 0) 48%);
+    }
+    .roam-card {
+      background-color: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low flex justify-center min-h-screen antialiased">
+<div class="w-full max-w-[390px] min-h-screen roam-canvas relative flex flex-col shadow-2xl overflow-x-hidden">
+<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest flex items-center justify-between px-4" style="border-bottom: 1px solid #e9ecf5;">
+<div class="flex items-center gap-2">
+<button aria-label="Back" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-topbar-title text-topbar-title text-on-surface">Vehicle hand-over</h1>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Notifications" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-chip-label text-[10px] leading-4 flex items-center justify-center">3</span>
+</button>
+<button aria-label="Alerts" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-chip-label text-[10px] leading-4 flex items-center justify-center">1</span>
+</button>
+<button aria-label="Profile menu" class="ml-1 flex items-center gap-0.5 active:scale-95 transition-all duration-200" type="button">
+<span class="w-10 h-10 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label flex items-center justify-center shadow-sm">MB</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">keyboard_arrow_down</span>
+</button>
+</div>
+</header>
+<main class="flex-1 px-5 pt-5 pb-64 flex flex-col gap-4">
+<section class="flex flex-col gap-2">
+<h2 class="font-page-heading text-page-heading text-on-surface">Vehicle hand-over</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Everton Grant · captured for Toyota Axio 2019 · 1505LM</p>
+<div class="pt-1">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-chip-label text-chip-label" style="background-color: #fef3c7; color: #b45309;">
+<span class="w-2 h-2 rounded-full" style="background-color: #b45309;"></span>
+            Car not his at capture
+          </span>
+</div>
+</section>
+<section class="roam-card p-5 flex flex-col gap-4">
+<h3 class="font-card-title text-card-title text-on-surface">Driver and car</h3>
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full flex items-center justify-center text-on-primary font-card-title text-card-title shrink-0" style="background: linear-gradient(135deg, #f97316 0%, #facc15 100%);">
+            EG
+          </div>
+<div class="flex flex-col">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Everton Grant</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Island Movers</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface font-chip-label text-chip-label border border-outline-variant/40">1505LM</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Axio 2019</span>
+</div>
+<p class="font-small-print text-small-print text-on-surface-variant">Captured Tue 15 Dec, 5:40 PM</p>
+</div>
+<div class="w-full h-px" style="background-color: #e9ecf5;"></div>
+<div class="flex flex-col gap-2">
+<span class="font-small-print text-small-print text-on-surface-variant">Current car on his profile</span>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface font-chip-label text-chip-label border border-outline-variant/40">2841GH</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Probox 2018</span>
+</div>
+</div>
+</section>
+<section class="w-full h-[180px] rounded-[16px] flex flex-col items-center justify-center gap-2 px-4 text-center" style="background-color: #eef0f5;">
+<span class="material-symbols-outlined text-[24px] text-on-surface-variant">photo_camera</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Odometer photo on the driver’s phone</span>
+</section>
+<section class="roam-card p-5 flex flex-col gap-4">
+<h3 class="font-card-title text-card-title text-on-surface">What the driver saved</h3>
+<div class="flex flex-col divide-y divide-outline-variant/30">
+<div class="py-2.5 first:pt-0 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary mt-0.5">photo_camera</span>
+<span class="font-body-md text-body-md text-on-surface">Odometer photo — saved on the phone</span>
+</div>
+<div class="py-2.5 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary mt-0.5">fact_check</span>
+<span class="font-body-md text-body-md text-on-surface">Kit check — all 7 items there</span>
+</div>
+<div class="py-2.5 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary mt-0.5">location_on</span>
+<span class="font-body-md text-body-md text-on-surface">Captured location — Portmore</span>
+</div>
+<div class="py-2.5 last:pb-0 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant mt-0.5">notes</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Staff note — none</span>
+</div>
+</div>
+</section>
+<section class="rounded-[20px] p-4 flex flex-col gap-1.5" style="background-color: #fef3c7; border-left: 4px solid #b45309;">
+<h3 class="font-body-md-semibold text-body-md-semibold" style="color: #b45309;">This will not move to his current car.</h3>
+<p class="font-small-print text-small-print" style="color: #92400e;">The hand-over is for 1505LM, the car he used at capture. 1505LM is still in this company, so it can be added to that car only.</p>
+</section>
+</main>
+<div class="fixed bottom-[84px] w-full max-w-[390px] px-5 pb-3 pt-3 z-30" style="background: linear-gradient(180deg, rgba(247, 248, 252, 0) 0%, rgba(247, 248, 252, 0.94) 24%, #f7f8fc 100%);">
+<div class="flex flex-col gap-2">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Add to the car he used</span>
+</button>
+<p class="text-center font-small-print text-small-print text-on-surface-variant">Adds to 1505LM · Toyota Axio 2019.</p>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center active:scale-95 transition-all duration-200" style="border: 1.5px solid #d7dbe8;" type="button">
+          Don’t add
+        </button>
+</div>
+</div>
+<nav aria-label="Bottom Navigation" class="fixed bottom-3 w-full max-w-[390px] px-4 z-50">
+<div class="bg-surface-container-lowest rounded-[20px] shadow-lg flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">dashboard</span>
+<span class="font-chip-label text-chip-label mt-0.5">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="font-chip-label text-chip-label mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+<span class="font-chip-label text-chip-label mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">more_horiz</span>
+<span class="font-chip-label text-chip-label mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

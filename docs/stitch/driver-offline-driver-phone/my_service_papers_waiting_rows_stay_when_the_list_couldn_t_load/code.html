@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>My service papers — Roam Driver</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Manrope:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#68dba9",
+            "primary-fixed-dim": "#59de9b",
+            "surface-variant": "#283832",
+            "secondary": "#68dba9",
+            "surface-bright": "#2c3d36",
+            "surface-container-low": "#0f1f19",
+            "outline": "#869489",
+            "on-secondary-container": "#003120",
+            "on-error": "#690005",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-tertiary-fixed-variant": "#005237",
+            "surface-container": "#13231d",
+            "background": "#061611",
+            "on-secondary-fixed": "#002114",
+            "on-primary-fixed-variant": "#005232",
+            "primary": "#59de9b",
+            "on-secondary-fixed-variant": "#005137",
+            "on-surface-variant": "#bccabe",
+            "surface-dim": "#061611",
+            "inverse-on-surface": "#24342e",
+            "surface-container-high": "#1d2d27",
+            "surface": "#061611",
+            "inverse-surface": "#d4e7de",
+            "error": "#ffb4ab",
+            "on-primary-fixed": "#002111",
+            "tertiary": "#83d7ae",
+            "inverse-primary": "#006d43",
+            "secondary-container": "#26a476",
+            "surface-container-highest": "#283832",
+            "on-tertiary-container": "#003321",
+            "primary-container": "#00a86b",
+            "outline-variant": "#3d4a41",
+            "on-background": "#d4e7de",
+            "on-primary-container": "#00331d",
+            "on-tertiary": "#003825",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed": "#9ff4ca",
+            "on-error-container": "#ffdad6",
+            "secondary-fixed": "#85f8c4",
+            "on-secondary": "#003825",
+            "on-surface": "#d4e7de",
+            "primary-fixed": "#78fbb6",
+            "error-container": "#93000a",
+            "surface-container-lowest": "#03110c",
+            "tertiary-container": "#4ea27d",
+            "surface-tint": "#59de9b",
+            "on-primary": "#003921"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "label-md": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "helper": ["DM Sans"]
+          },
+          "fontSize": {
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex justify-center antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative">
+<!-- Top Bar -->
+<header class="h-16 px-6 flex items-center gap-4 shrink-0">
+<button aria-label="Go back" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined text-on-surface" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">My service papers</h1>
+</header>
+<!-- Main Content -->
+<main class="px-6 pt-1 pb-10 flex flex-col gap-6 flex-1">
+<!-- Subtitle & Status Row -->
+<div class="flex flex-col gap-3">
+<p class="font-label-md text-label-md font-normal text-on-surface-variant">What you sent and where it got to.</p>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="cloud_off">cloud_off</span>
+<span>Offline</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">Last updated Today, 2:05 PM</span>
+</div>
+</div>
+<!-- Warm Not-Error Card -->
+<section class="bg-surface-container border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined" data-icon="cloud_off">cloud_off</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Couldn't load your sent papers</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Try again when you have signal. What is waiting on this phone is still here.</p>
+</div>
+</div>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+          Try again
+        </button>
+</section>
+<!-- Waiting on this phone -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center gap-2.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Waiting on this phone</h2>
+<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-primary font-label-sm text-label-sm tabular-nums">1</span>
+</div>
+<!-- Waiting Item Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-3.5">
+<div class="flex items-start gap-3.5">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined" data-icon="description">description</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0 flex-1">
+<p class="font-label-md text-label-md text-on-surface">Service paper · Thu 17 Dec, 2:10 PM</p>
+<p class="font-body-md text-body-md text-on-surface-variant">3 pages · Island Auto Care</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 pt-1">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-tertiary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="schedule">schedule</span>
+<span>Waiting to send</span>
+</span>
+<span class="font-helper text-helper text-on-surface-variant">Saved on this phone.</span>
+</div>
+</div>
+</section>
+<!-- Showing saved papers -->
+<section class="flex flex-col gap-3">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Showing saved papers</p>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex items-center justify-between gap-3">
+<span class="font-body-md text-body-md text-on-surface font-medium">Nov 28 · Jiffy Auto · 2 pages</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container/20 border border-primary/30 text-primary font-label-sm text-label-sm shrink-0">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>Logged</span>
+</span>
+</div>
+</section>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Toll Reconciliation — Driver Cash Tolls</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#4f46e5",
+            "background": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary": "#ffffff",
+            "outline": "#777587",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary-container": "#004666",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#6f3dd9",
+            "on-surface": "#151a31",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-surface-variant": "#464555",
+            "surface-container-high": "#e5e7ff",
+            "surface-container": "#ececff",
+            "surface-container-highest": "#dde1ff",
+            "outline-variant": "#c7c4d8",
+            "on-background": "#151a31",
+            "surface": "#fbf8ff",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed": "#c9e6ff",
+            "inverse-surface": "#2a2f47",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#dde1ff",
+            "tertiary": "#571ac0",
+            "inverse-on-surface": "#f0efff",
+            "inverse-primary": "#c3c0ff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "topbar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "page-heading": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "metric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "chip-label": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "topbar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "800"
+              }
+            ],
+            "page-heading": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "section-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "chip-label": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-canvas-wash {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(195, 192, 255, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 88% 4%, rgba(137, 206, 255, 0.35) 0%, transparent 44%),
+        radial-gradient(circle at 50% 10%, rgba(255, 218, 214, 0.25) 0%, transparent 50%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-nav-shadow {
+      box-shadow: 0 12px 32px -8px rgba(21, 26, 49, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background roam-canvas-wash relative flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest/95 backdrop-blur-md flex justify-between items-center px-4 shadow-sm">
+<div class="flex items-center gap-2">
+<button aria-label="Back" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-topbar-title text-topbar-title text-on-surface">Toll Reconciliation</h1>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Alerts" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-chip-label text-[10px] leading-4 flex items-center justify-center">2</span>
+</button>
+<button aria-label="Messages" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-chip-label text-[10px] leading-4 flex items-center justify-center">1</span>
+</button>
+<button aria-label="User menu" class="flex items-center gap-0.5 pl-1 active:scale-95 transition-all duration-200" type="button">
+<span class="w-10 h-10 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label flex items-center justify-center shadow-sm">MB</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-5 pt-5 pb-28 flex flex-col gap-4">
+<!-- Heading & Subtitle -->
+<section class="flex flex-col gap-1">
+<h2 class="font-page-heading text-page-heading text-on-surface">Driver cash tolls</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Cash tolls saved on drivers’ phones that need a decision.</p>
+</section>
+<!-- Pill Tab Strip -->
+<nav aria-label="Toll categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="px-4 py-2.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-chip-label text-chip-label border border-outline-variant/60 whitespace-nowrap active:scale-95 transition-all duration-200" type="button">
+          This week
+        </button>
+<button class="px-4 py-2.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-chip-label text-chip-label border border-outline-variant/60 whitespace-nowrap active:scale-95 transition-all duration-200" type="button">
+          Tag use
+        </button>
+<button class="px-4 py-2.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label flex items-center gap-2 whitespace-nowrap shadow-sm active:scale-95 transition-all duration-200" type="button">
+<span>Driver cash</span>
+<span class="px-2 py-0.5 rounded-full bg-on-surface text-on-primary font-chip-label text-[11px] leading-4">1</span>
+</button>
+</nav>
+<!-- Date Pill -->
+<div class="flex justify-start">
+<button class="h-[52px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center gap-2.5 text-on-surface font-body-md-semibold text-body-md-semibold active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary-container">calendar_today</span>
+<span>Dec 14 – Dec 20, 2026</span>
+</button>
+</div>
+<!-- Summary Strip (3 cards, 12px apart, 16px padding, 16px corners) -->
+<section class="grid grid-cols-3 gap-3">
+<div class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-high roam-card-shadow flex flex-col justify-between gap-1.5">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums">1</span>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Driver toll needing review</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-high roam-card-shadow flex flex-col justify-between gap-1.5">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums">J$350.00</span>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Cash toll waiting</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-high roam-card-shadow flex flex-col justify-between gap-1.5">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums">2 days</span>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Oldest</span>
+</div>
+</section>
+<!-- Toll Card (24px corners, 20px padding) -->
+<article class="bg-surface-container-lowest rounded-[24px] p-5 border border-surface-container-high roam-card-shadow flex flex-col gap-4">
+<!-- Top Row: Avatar, Driver & Fleet, Amount -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-container to-secondary-container text-on-primary font-card-title text-card-title flex items-center justify-center shrink-0">
+              AC
+            </div>
+<div class="flex flex-col">
+<span class="font-card-title text-card-title text-on-surface">Andre Campbell</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Island Movers</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums text-right">J$350.00</span>
+</div>
+<!-- Vehicle & Time -->
+<div class="bg-surface-container-low rounded-2xl p-3.5 flex flex-col gap-1.5">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2.5 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant/70 font-chip-label text-chip-label text-on-surface">5179KZ</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Roomy 2019</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant">Captured Tue 15 Dec, 2:04 PM</span>
+</div>
+<!-- Status & Photo Row -->
+<div class="flex items-center justify-between gap-3">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-error-container/60 text-on-error-container font-chip-label text-chip-label">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Car not his at capture</span>
+</span>
+<div class="w-16 h-16 rounded-2xl bg-surface-container flex flex-col items-center justify-center gap-0.5 text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span class="font-small-print text-[11px] leading-tight">Receipt</span>
+</div>
+</div>
+<!-- Action: Full-width secondary Open button (52px tall, 14px corners) -->
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Open
+        </button>
+</article>
+<!-- Quiet 13px line under the card -->
+<p class="font-small-print text-small-print text-on-surface-variant text-center px-2">
+        No toll money is posted until Fleet chooses an action.
+      </p>
+</main>
+<!-- Floating BottomNavBar -->
+<nav aria-label="Bottom navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-4 pb-3 pointer-events-none">
+<div class="pointer-events-auto w-full bg-surface-container-lowest rounded-[20px] roam-nav-shadow flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">dashboard</span>
+<span class="font-chip-label text-chip-label mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="font-chip-label text-chip-label mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+<span class="font-chip-label text-chip-label mt-0.5">Vehicles</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[24px]">more_horiz</span>
+<span class="font-chip-label text-chip-label mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Don’t add — Reason Bottom Sheet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-dim": "#d4d8f7",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "secondary": "#006591",
+            "on-primary-fixed": "#0f0069",
+            "surface-variant": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-high": "#e5e7ff",
+            "background": "#fbf8ff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "inverse-on-surface": "#f0efff",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-container": "#39b8fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary": "#571ac0",
+            "error-container": "#ffdad6",
+            "on-surface": "#151a31",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-secondary-container": "#004666",
+            "secondary-fixed-dim": "#89ceff",
+            "on-surface-variant": "#464555",
+            "primary": "#3525cd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-container": "#6f3dd9",
+            "surface-bright": "#fbf8ff",
+            "surface-container-low": "#f3f2ff",
+            "on-background": "#151a31",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "chip-label": [
+              "Inter"
+            ],
+            "page-heading": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "topbar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "section-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "chip-label": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "page-heading": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "topbar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "800"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative overflow-hidden shadow-2xl">
+<!-- Background Screen: Saved Trip Detail -->
+<div aria-hidden="true" class="flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-4 h-16 bg-surface-container-lowest">
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<span class="font-topbar-title text-topbar-title text-on-surface">Saved trip</span>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</header>
+<!-- Saved Trip Detail Content -->
+<main class="p-space-md space-y-space-md">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg border border-outline-variant/40 space-y-3">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h1 class="font-page-heading text-page-heading text-on-surface">J$1,250.00</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Andre Campbell · Toyota Roomy 2019 · 5179KZ</p>
+</div>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-chip-label text-chip-label">Closed pay week</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg border border-outline-variant/40 space-y-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-card-title text-card-title text-on-surface">What the driver saved</h2>
+<span class="font-small-print text-small-print text-on-surface-variant">Today, 2:14 PM</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-md space-y-2">
+<div class="flex justify-between font-body-md text-body-md">
+<span class="text-on-surface-variant">Pickup</span>
+<span class="text-on-surface font-body-md-semibold text-body-md-semibold">Half Way Tree</span>
+</div>
+<div class="flex justify-between font-body-md text-body-md">
+<span class="text-on-surface-variant">Drop-off</span>
+<span class="text-on-surface font-body-md-semibold text-body-md-semibold">New Kingston</span>
+</div>
+</div>
+<div class="h-36 w-full rounded-xl bg-surface-container-low overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A bright, clean, modern light-mode mobile dashboard receipt photo showing a parked silver Toyota Roomy compact car on a sunny street in Kingston, soft natural daylight, crisp architectural shadows, indigo and sky-blue UI accent tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEXHu1q6ob_uNHbps36HxIOMPITYw0FpkU0Rg8YFrhRBxfDE1HjyDXII6_tY11axMFvjOO6rUZB5NocPwS8VUpl0lSA5MX-6nOfFTcpgGRlEqUyDofs4se-ejetX11HAw7DrejNun6_DOu48F1lhBqrYzSz-P0WAQDzoyAxpDe9phkrMk8V-yswB4XVOb7nnmcYbnnEzser5reSPubFy_nIb_TFChp_RDX4qagnw"/>
+</div>
+</div>
+</main>
+</div>
+<!-- 55% Dim Blurred Ink Scrim -->
+<div class="fixed inset-0 max-w-[390px] mx-auto bg-on-surface/55 backdrop-blur-sm z-40 transition-opacity duration-200" id="scrim"></div>
+<!-- Foreground Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-50 bg-surface-container-lowest rounded-t-[28px] p-space-lg shadow-2xl transition-transform duration-200" id="bottom-sheet" role="dialog">
+<!-- Centered Top Grab Handle -->
+<div class="w-9 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Header Row -->
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full bg-error-container/70 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">do_not_disturb_on</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface" id="sheet-title">Don’t add this item?</h2>
+</div>
+<button aria-label="Close" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" id="close-btn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body Text -->
+<p class="font-body-md text-body-md text-on-surface-variant mt-3">
+        It stays in the history with your reason. Nothing is deleted.
+      </p>
+<!-- Soft Lavender Summary Panel -->
+<div class="bg-surface-container-low rounded-xl p-space-md mt-4 space-y-1.5">
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Saved trip · Andre Campbell</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Toyota Roomy 2019 · 5179KZ · J$1,250.00</p>
+<div class="pt-1">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-chip-label text-chip-label">Closed pay week</span>
+</span>
+</div>
+</div>
+<!-- Form Field -->
+<form class="mt-4 space-y-2" id="reason-form">
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface" for="reason-input">
+          Reason (required)
+        </label>
+<textarea class="w-full h-[140px] rounded-xl border-[1.5px] border-outline-variant bg-surface-container-lowest p-3 font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0 focus:outline-none resize-none" id="reason-input" placeholder="Tell us why this shouldn’t be added." required=""></textarea>
+<p class="font-small-print text-small-print text-on-surface-variant">
+          This reason stays with the item and the driver can see it the next time he opens the app.
+        </p>
+<!-- Quiet Line Above Buttons -->
+<p class="font-small-print text-small-print text-on-surface-variant text-center pt-2">
+          This keeps the item, its photo and this reason.
+        </p>
+<!-- Stacked Full-Width Buttons -->
+<div class="space-y-2.5 pt-1">
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border-[1.5px] border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface hover:bg-surface-container-low active:scale-[0.99] transition-all" id="cancel-btn" type="button">
+            Cancel
+          </button>
+<button class="w-full h-[52px] rounded-xl bg-error text-on-error font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition-all" type="submit">
+<span class="material-symbols-outlined">do_not_disturb_on</span>
+<span>Don’t add item</span>
+</button>
+</div>
+</form>
+</section>
+</div>
+<script>
+    const closeBtn = document.getElementById('close-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const reasonForm = document.getElementById('reason-form');
+    const reasonInput = document.getElementById('reason-input');
+
+    function dismissSheet() {
+      reasonInput.blur();
+    }
+
+    closeBtn.addEventListener('click', dismissSheet);
+    cancelBtn.addEventListener('click', dismissSheet);
+    reasonForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!reasonInput.value.trim()) {
+        reasonInput.focus();
+      }
+    });
+  </script>
+</body></html>

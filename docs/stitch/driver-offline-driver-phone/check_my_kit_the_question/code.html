@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Check my kit — Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#93000a",
+            "secondary-container": "#26a476",
+            "tertiary-fixed": "#9ff4ca",
+            "tertiary-container": "#4ea27d",
+            "surface-container-high": "#1d2d27",
+            "on-secondary": "#003825",
+            "on-primary": "#003921",
+            "primary": "#59de9b",
+            "inverse-on-surface": "#24342e",
+            "on-surface": "#d4e7de",
+            "on-secondary-container": "#003120",
+            "on-tertiary-fixed": "#002114",
+            "primary-fixed": "#78fbb6",
+            "outline-variant": "#3d4a41",
+            "on-tertiary": "#003825",
+            "outline": "#869489",
+            "secondary": "#68dba9",
+            "surface-container-low": "#0f1f19",
+            "on-error-container": "#ffdad6",
+            "on-error": "#690005",
+            "primary-fixed-dim": "#59de9b",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-primary-fixed-variant": "#005232",
+            "primary-container": "#00a86b",
+            "surface-tint": "#59de9b",
+            "inverse-primary": "#006d43",
+            "surface-variant": "#283832",
+            "on-secondary-fixed-variant": "#005137",
+            "on-surface-variant": "#bccabe",
+            "background": "#061611",
+            "secondary-fixed-dim": "#68dba9",
+            "secondary-fixed": "#85f8c4",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed": "#002114",
+            "on-tertiary-container": "#003321",
+            "surface-container-lowest": "#03110c",
+            "error": "#ffb4ab",
+            "surface-container": "#13231d",
+            "surface-container-highest": "#283832",
+            "on-background": "#d4e7de",
+            "on-primary-container": "#00331d",
+            "surface-dim": "#061611",
+            "on-primary-fixed": "#002111",
+            "surface": "#061611",
+            "inverse-surface": "#d4e7de",
+            "tertiary": "#83d7ae",
+            "tertiary-fixed-dim": "#83d7ae"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "helper": ["DM Sans"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "label-md": ["DM Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-background min-h-screen flex justify-center antialiased selection:bg-primary/20 selection:text-primary">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col overflow-hidden">
+<!-- Top App Bar -->
+<header class="h-16 px-6 flex items-center gap-4 shrink-0">
+<button aria-label="Go back" class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center border border-outline-variant text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Check my kit</h1>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-6 pt-2 pb-10 flex flex-col">
+<!-- Quiet Muted Car Line -->
+<div class="mb-6">
+<p class="font-body-md text-body-md text-on-surface-variant">Toyota Roomy 2019 · 5179KZ</p>
+</div>
+<!-- Section Heading & Body Copy -->
+<section class="mb-8">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-3">Is everything in your kit?</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+          A quick look now helps the fleet. You can save even with no signal.
+        </p>
+</section>
+<!-- Stacked Choice Cards -->
+<div class="flex flex-col gap-4 mb-6">
+<!-- Choice 1: Yes -->
+<button class="w-full min-h-[68px] p-5 rounded-xl bg-surface-container border border-outline-variant flex items-center gap-4 text-left hover:bg-surface-container-high hover:border-primary/50 active:scale-[0.98] transition-all duration-150 group" type="button">
+<span class="material-symbols-outlined text-primary text-[26px] shrink-0 group-hover:scale-105 transition-transform">check_circle</span>
+<span class="font-label-lg text-label-lg text-on-surface">Yes, it's all there</span>
+</button>
+<!-- Choice 2: No -->
+<button class="w-full min-h-[68px] p-5 rounded-xl bg-surface-container border border-outline-variant flex items-center gap-4 text-left hover:bg-surface-container-high hover:border-outline active:scale-[0.98] transition-all duration-150 group" type="button">
+<span class="material-symbols-outlined text-on-surface-variant text-[26px] shrink-0 group-hover:text-on-surface transition-colors">warning</span>
+<span class="font-label-lg text-label-lg text-on-surface">No — something's missing or broken</span>
+</button>
+</div>
+<!-- Mint-Tinted Info Row -->
+<div class="rounded-xl bg-primary-container/15 border border-primary/20 px-4 py-3 flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px] shrink-0">smartphone</span>
+<p class="font-label-sm text-label-sm text-secondary-fixed">Saved on this phone. Your fleet will check it.</p>
+</div>
+</main>
+</div>
+</body></html>

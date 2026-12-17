@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Cash toll - Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#002111",
+            "outline": "#869489",
+            "primary": "#59de9b",
+            "surface-container-high": "#1d2d27",
+            "on-secondary": "#003825",
+            "on-primary-fixed-variant": "#005232",
+            "surface-variant": "#283832",
+            "error-container": "#93000a",
+            "surface-container": "#13231d",
+            "secondary-fixed": "#85f8c4",
+            "tertiary": "#83d7ae",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-tertiary-container": "#003321",
+            "surface": "#061611",
+            "on-primary": "#003921",
+            "inverse-on-surface": "#24342e",
+            "surface-bright": "#2c3d36",
+            "on-tertiary-fixed": "#002114",
+            "secondary": "#68dba9",
+            "inverse-surface": "#d4e7de",
+            "surface-dim": "#061611",
+            "inverse-primary": "#006d43",
+            "surface-container-low": "#0f1f19",
+            "background": "#061611",
+            "on-error": "#690005",
+            "on-surface-variant": "#bccabe",
+            "surface-tint": "#59de9b",
+            "primary-fixed": "#78fbb6",
+            "secondary-container": "#26a476",
+            "on-primary-container": "#00331d",
+            "primary-container": "#00a86b",
+            "on-surface": "#d4e7de",
+            "secondary-fixed-dim": "#68dba9",
+            "on-background": "#d4e7de",
+            "on-secondary-fixed-variant": "#005137",
+            "error": "#ffb4ab",
+            "on-secondary-fixed": "#002114",
+            "on-secondary-container": "#003120",
+            "tertiary-fixed": "#9ff4ca",
+            "on-tertiary-fixed-variant": "#005237",
+            "tertiary-container": "#4ea27d",
+            "on-tertiary": "#003825",
+            "on-error-container": "#ffdad6",
+            "outline-variant": "#3d4a41",
+            "surface-container-highest": "#283832",
+            "primary-fixed-dim": "#59de9b",
+            "surface-container-lowest": "#03110c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "body-lg": ["DM Sans"],
+            "label-sm": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "helper": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "label-md": ["DM Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="w-full max-w-[390px] mx-auto min-h-screen bg-surface flex flex-col relative">
+<!-- Top App Bar -->
+<header class="h-16 px-6 flex items-center justify-between bg-surface shrink-0">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">Cash toll</h1>
+</div>
+<button aria-label="Pending sync items" class="relative w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">sync_problem</span>
+<span class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center justify-center tabular-nums">1</span>
+</button>
+</header>
+<!-- Status & Timestamp Row -->
+<div class="px-6 py-2 flex items-center justify-between shrink-0">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Last updated Today, 2:05 PM</span>
+</div>
+<!-- Main Content -->
+<main class="px-6 pt-2 pb-6 flex-1 flex flex-col">
+<!-- Photo Tile -->
+<section aria-label="Receipt photo">
+<div class="w-full h-44 rounded-2xl bg-[#e7ecea] relative flex flex-col items-center justify-center gap-2 text-surface-dim">
+<span class="material-symbols-outlined text-[36px] text-surface-dim/80">receipt_long</span>
+<span class="font-label-md text-label-md text-surface-dim/90">Toll receipt</span>
+<button class="absolute bottom-3 right-3 px-3.5 py-2 rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-sm text-label-sm flex items-center gap-1.5 hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[16px]">photo_camera</span>
+<span>Retake</span>
+</button>
+</div>
+<p class="mt-2 font-helper text-helper text-on-surface-variant">Photo saved on this phone.</p>
+</section>
+<!-- Single-Column Form Fields -->
+<form class="mt-5 space-y-4 flex-1" onsubmit="event.preventDefault();">
+<!-- Date -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="toll-date">Date</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3.5 pointer-events-none">calendar_today</span>
+<input class="w-full h-12 pl-11 pr-4 rounded-xl bg-surface-container-high border-[1.5px] border-outline text-on-surface font-body-lg text-body-lg focus:outline-none focus:border-primary transition-colors" id="toll-date" type="text" value="Thu 17 Dec"/>
+</div>
+</div>
+<!-- Time -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="toll-time">Time</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3.5 pointer-events-none">schedule</span>
+<input class="w-full h-12 pl-11 pr-4 rounded-xl bg-surface-container-high border-[1.5px] border-outline text-on-surface font-body-lg text-body-lg focus:outline-none focus:border-primary transition-colors" id="toll-time" type="text" value="2:04 PM"/>
+</div>
+</div>
+<!-- Amount (J$) -->
+<div>
+<div class="flex items-baseline justify-between mb-1.5">
+<label class="block font-label-md text-label-md text-on-surface" for="toll-amount">Amount (J$)</label>
+<span class="font-helper text-helper text-primary">Required</span>
+</div>
+<div class="relative flex items-center">
+<span class="font-label-lg text-label-lg text-on-surface-variant absolute left-4 pointer-events-none">J$</span>
+<input class="w-full h-14 pl-11 pr-4 rounded-xl bg-surface-container-high border-[1.5px] border-outline text-on-surface font-metric-lg text-metric-lg tabular-nums focus:outline-none focus:border-primary transition-colors" id="toll-amount" inputmode="decimal" type="text" value="350.00"/>
+</div>
+</div>
+<!-- Plaza (optional) -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="toll-plaza">Plaza <span class="text-on-surface-variant font-normal">(optional)</span></label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-high border-[1.5px] border-outline text-on-surface placeholder:text-on-surface-variant/60 font-body-lg text-body-lg focus:outline-none focus:border-primary transition-colors" id="toll-plaza" placeholder="e.g. Portmore Toll Plaza" type="text"/>
+</div>
+<!-- Quiet Helper -->
+<div class="flex items-center gap-2 pt-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0">auto_awesome</span>
+<p class="font-helper text-helper">We'll read the rest when you have signal.</p>
+</div>
+</form>
+</main>
+<!-- Sticky Bottom Area -->
+<footer class="sticky bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-md px-6 pt-3 pb-6 space-y-2.5 shrink-0">
+<p class="text-center font-helper text-helper text-on-surface-variant">The amount stays as you typed it.</p>
+<button class="w-full h-[52px] rounded-[14px] bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+        Accept &amp; Save
+      </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-high border-[1.5px] border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+        Re-scan
+      </button>
+</footer>
+</div>
+</body></html>

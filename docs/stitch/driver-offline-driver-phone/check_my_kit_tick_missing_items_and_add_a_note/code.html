@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Check my kit — Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#4ea27d",
+            "on-tertiary-fixed-variant": "#005237",
+            "error": "#ffb4ab",
+            "on-tertiary": "#003825",
+            "surface-container-lowest": "#03110c",
+            "on-tertiary-fixed": "#002114",
+            "surface-container-high": "#1d2d27",
+            "inverse-primary": "#006d43",
+            "on-primary-container": "#00331d",
+            "on-error": "#690005",
+            "outline-variant": "#3d4a41",
+            "inverse-on-surface": "#24342e",
+            "secondary-fixed": "#85f8c4",
+            "on-error-container": "#ffdad6",
+            "on-secondary-fixed": "#002114",
+            "surface-container": "#13231d",
+            "secondary": "#68dba9",
+            "tertiary": "#83d7ae",
+            "outline": "#869489",
+            "on-surface-variant": "#bccabe",
+            "on-primary": "#003921",
+            "surface-dim": "#061611",
+            "surface-variant": "#283832",
+            "inverse-surface": "#d4e7de",
+            "primary": "#59de9b",
+            "on-tertiary-container": "#003321",
+            "on-primary-fixed-variant": "#005232",
+            "on-secondary-container": "#003120",
+            "secondary-container": "#26a476",
+            "surface-container-highest": "#283832",
+            "surface-container-low": "#0f1f19",
+            "on-surface": "#d4e7de",
+            "surface-tint": "#59de9b",
+            "error-container": "#93000a",
+            "on-primary-fixed": "#002111",
+            "on-secondary": "#003825",
+            "on-background": "#d4e7de",
+            "surface": "#061611",
+            "primary-container": "#00a86b",
+            "background": "#061611",
+            "tertiary-fixed": "#9ff4ca",
+            "tertiary-fixed-dim": "#83d7ae",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed-variant": "#005137",
+            "primary-fixed": "#78fbb6",
+            "primary-fixed-dim": "#59de9b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-sm": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "helper": ["DM Sans"],
+            "label-md": ["DM Sans"],
+            "headline-lg": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-background antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="max-w-[390px] mx-auto min-h-screen bg-background flex flex-col relative shadow-none border-x border-outline-variant/30">
+<!-- Subtle top emerald glow -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary-container/10 to-transparent"></div>
+<!-- Top Bar -->
+<header class="relative z-10 px-margin pt-4 pb-2 flex items-center gap-4">
+<button aria-label="Back" class="w-12 h-12 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Check my kit</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Missing or broken</p>
+</div>
+</header>
+<!-- Vehicle Context Line -->
+<div class="relative z-10 px-margin pt-2 pb-4">
+<p class="font-helper text-helper text-on-surface-variant/80">Toyota Roomy 2019 · 5179KZ</p>
+</div>
+<!-- Main Content -->
+<main class="relative z-10 flex-1 px-margin pb-36 flex flex-col gap-space-md">
+<!-- 1. Kit Checklist Card -->
+<section aria-label="Kit items" class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden divide-y divide-outline-variant/60">
+<!-- Row 1: Hi-vis vest (Unchecked) -->
+<label class="kit-row flex items-center gap-4 px-5 min-h-[56px] py-2.5 cursor-pointer transition-colors duration-150 hover:bg-surface-container-high/40">
+<input class="sr-only peer" type="checkbox"/>
+<span class="checkbox-box w-5 h-5 rounded-[6px] bg-surface-container border-[1.5px] border-outline flex items-center justify-center shrink-0 transition-colors duration-150 peer-checked:bg-primary-container peer-checked:border-primary-container">
+<span class="material-symbols-outlined text-[16px] text-on-primary-container hidden font-bold">check</span>
+</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface leading-tight">Hi-vis vest</span>
+<span class="font-helper text-helper text-on-surface-variant leading-tight mt-0.5">Reported before</span>
+</div>
+</label>
+<!-- Row 2: Warning triangle (Checked + mint tint) -->
+<label class="kit-row is-checked bg-primary-container/15 flex items-center gap-4 px-5 min-h-[56px] py-2.5 cursor-pointer transition-colors duration-150 hover:bg-primary-container/20">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<span class="checkbox-box w-5 h-5 rounded-[6px] bg-primary-container border-[1.5px] border-primary-container flex items-center justify-center shrink-0 transition-colors duration-150">
+<span class="material-symbols-outlined text-[16px] text-on-primary-container font-bold">check</span>
+</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface leading-tight">Warning triangle</span>
+<span class="font-helper text-helper text-on-surface-variant leading-tight mt-0.5">In this car</span>
+</div>
+</label>
+<!-- Row 3: First-aid kit (Unchecked) -->
+<label class="kit-row flex items-center gap-4 px-5 min-h-[56px] py-2.5 cursor-pointer transition-colors duration-150 hover:bg-surface-container-high/40">
+<input class="sr-only peer" type="checkbox"/>
+<span class="checkbox-box w-5 h-5 rounded-[6px] bg-surface-container border-[1.5px] border-outline flex items-center justify-center shrink-0 transition-colors duration-150">
+<span class="material-symbols-outlined text-[16px] text-on-primary-container hidden font-bold">check</span>
+</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface leading-tight">First-aid kit</span>
+<span class="font-helper text-helper text-on-surface-variant leading-tight mt-0.5">Reported before</span>
+</div>
+</label>
+<!-- Row 4: Wheel brace (Unchecked) -->
+<label class="kit-row flex items-center gap-4 px-5 min-h-[56px] py-2.5 cursor-pointer transition-colors duration-150 hover:bg-surface-container-high/40">
+<input class="sr-only peer" type="checkbox"/>
+<span class="checkbox-box w-5 h-5 rounded-[6px] bg-surface-container border-[1.5px] border-outline flex items-center justify-center shrink-0 transition-colors duration-150">
+<span class="material-symbols-outlined text-[16px] text-on-primary-container hidden font-bold">check</span>
+</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface leading-tight">Wheel brace</span>
+<span class="font-helper text-helper text-on-surface-variant leading-tight mt-0.5">In this car</span>
+</div>
+</label>
+<!-- Row 5: Spare wheel (Checked + mint tint) -->
+<label class="kit-row is-checked bg-primary-container/15 flex items-center gap-4 px-5 min-h-[56px] py-2.5 cursor-pointer transition-colors duration-150 hover:bg-primary-container/20">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<span class="checkbox-box w-5 h-5 rounded-[6px] bg-primary-container border-[1.5px] border-primary-container flex items-center justify-center shrink-0 transition-colors duration-150">
+<span class="material-symbols-outlined text-[16px] text-on-primary-container font-bold">check</span>
+</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface leading-tight">Spare wheel</span>
+<span class="font-helper text-helper text-on-surface-variant leading-tight mt-0.5">In this car</span>
+</div>
+</label>
+</section>
+<!-- 2. Standalone Card/Row -->
+<button class="w-full bg-surface-container-low border border-outline-variant rounded-xl px-5 min-h-[56px] flex items-center justify-between text-left hover:bg-surface-container-high active:scale-[0.99] transition-all duration-150" type="button">
+<span class="font-label-md text-label-md text-on-surface">Something else in the car</span>
+<span class="material-symbols-outlined text-[22px] text-on-surface-variant">chevron_right</span>
+</button>
+<!-- 3. Form Field -->
+<div class="flex flex-col gap-2 pt-1">
+<label class="font-label-md text-label-md text-on-surface" for="kit-note">Add a note (optional)</label>
+<textarea class="w-full h-[52px] bg-surface-container border-[1.5px] border-outline-variant rounded-xl px-4 py-3 font-body-lg text-body-lg text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary resize-none leading-snug" id="kit-note" placeholder="Tell the fleet what is wrong."></textarea>
+<p class="font-helper text-helper text-on-surface-variant">You can add a photo after saving if you want.</p>
+</div>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-background/95 backdrop-blur-md border-t border-outline-variant/50 px-margin pt-3 pb-5 flex flex-col gap-1.5">
+<button class="w-full h-[52px] bg-primary-container text-on-primary-container font-label-lg text-label-lg rounded-xl flex items-center justify-center hover:brightness-105 active:scale-95 transition-all duration-150" type="button">
+        Save check
+      </button>
+<button class="w-full h-11 text-on-surface-variant font-label-md text-label-md rounded-xl flex items-center justify-center hover:text-on-surface active:scale-95 transition-all duration-150" type="button">
+        Back
+      </button>
+</footer>
+</div>
+<script>
+    document.querySelectorAll('.kit-row input[type="checkbox"]').forEach((checkbox) => {
+      checkbox.addEventListener('change', (e) => {
+        const row = e.target.closest('.kit-row');
+        const box = row.querySelector('.checkbox-box');
+        const icon = box.querySelector('.material-symbols-outlined');
+
+        if (e.target.checked) {
+          row.classList.add('bg-primary-container/15', 'hover:bg-primary-container/20');
+          row.classList.remove('hover:bg-surface-container-high/40');
+          box.classList.add('bg-primary-container', 'border-primary-container');
+          box.classList.remove('bg-surface-container', 'border-outline');
+          icon.classList.remove('hidden');
+        } else {
+          row.classList.remove('bg-primary-container/15', 'hover:bg-primary-container/20');
+          row.classList.add('hover:bg-surface-container-high/40');
+          box.classList.remove('bg-primary-container', 'border-primary-container');
+          box.classList.add('bg-surface-container', 'border-outline');
+          icon.classList.add('hidden');
+        }
+      });
+    });
+  </script>
+</body></html>

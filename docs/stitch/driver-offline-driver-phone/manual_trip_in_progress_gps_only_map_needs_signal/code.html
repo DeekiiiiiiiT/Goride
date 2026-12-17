@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver — Trip in progress</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#003825",
+            "on-primary-container": "#00331d",
+            "secondary-container": "#26a476",
+            "on-secondary-container": "#003120",
+            "surface-tint": "#59de9b",
+            "surface-dim": "#061611",
+            "on-tertiary-container": "#003321",
+            "tertiary-fixed": "#9ff4ca",
+            "on-primary-fixed": "#002111",
+            "surface": "#061611",
+            "surface-container-highest": "#283832",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-secondary": "#003825",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed": "#002114",
+            "surface-container": "#13231d",
+            "surface-container-lowest": "#03110c",
+            "background": "#061611",
+            "secondary-fixed-dim": "#68dba9",
+            "primary-fixed-dim": "#59de9b",
+            "secondary": "#68dba9",
+            "on-surface-variant": "#bccabe",
+            "on-primary-fixed-variant": "#005232",
+            "tertiary": "#83d7ae",
+            "on-secondary-fixed-variant": "#005137",
+            "primary-fixed": "#78fbb6",
+            "error-container": "#93000a",
+            "on-error": "#690005",
+            "inverse-primary": "#006d43",
+            "surface-container-high": "#1d2d27",
+            "primary": "#59de9b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-background": "#d4e7de",
+            "outline": "#869489",
+            "on-primary": "#003921",
+            "inverse-surface": "#d4e7de",
+            "tertiary-container": "#4ea27d",
+            "on-surface": "#d4e7de",
+            "secondary-fixed": "#85f8c4",
+            "surface-variant": "#283832",
+            "on-tertiary-fixed": "#002114",
+            "error": "#ffb4ab",
+            "outline-variant": "#3d4a41",
+            "surface-container-low": "#0f1f19",
+            "inverse-on-surface": "#24342e",
+            "primary-container": "#00a86b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": [
+              "DM Sans"
+            ],
+            "helper": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative overflow-x-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface flex justify-between items-center h-16 px-6 w-full shrink-0">
+<button aria-label="Menu" class="w-12 h-12 -ml-3 flex items-center justify-center rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface dark:text-on-surface tracking-tight">Roam Driver</h1>
+<button aria-label="Notifications" class="w-12 h-12 -mr-3 flex items-center justify-center rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-150 relative" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2.5 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center justify-center leading-none">1</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-6 pt-2 pb-8 flex flex-col gap-5">
+<!-- Status & Last Updated Row -->
+<div class="flex items-center justify-between gap-3">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-secondary-fixed">
+<span class="material-symbols-outlined text-[16px]" data-icon="wifi_off">wifi_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<span class="font-helper text-helper text-on-surface-variant tabular-nums">Last updated Today, 2:05 PM</span>
+</div>
+<!-- Page Title & Saved Chip -->
+<div class="flex flex-col gap-2">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Trip in progress</h2>
+<div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/30 border border-outline-variant text-error font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="smartphone">smartphone</span>
+<span>Saved on this phone</span>
+</span>
+</div>
+</div>
+<!-- Map Placeholder Card -->
+<section class="flex flex-col gap-2">
+<div class="w-full aspect-video rounded-xl bg-surface-container-high border border-outline-variant relative overflow-hidden flex flex-col items-center justify-center p-4">
+<!-- Soft mint route line SVG -->
+<svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" fill="none" preserveaspectratio="none" viewbox="0 0 342 192" xmlns="http://www.w3.org/2000/svg">
+<path d="M 32 152 C 88 148, 102 82, 168 92 C 234 102, 248 42, 310 38" stroke="#59de9b" stroke-dasharray="6 6" stroke-linecap="round" stroke-width="3"></path>
+<circle cx="32" cy="152" fill="#59de9b" r="5"></circle>
+<circle cx="310" cy="38" fill="#85f8c4" r="5"></circle>
+</svg>
+<div class="relative z-10 flex flex-col items-center gap-1.5 text-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[28px]" data-icon="map">map</span>
+<p class="font-label-md text-label-md text-on-surface">Map needs signal</p>
+</div>
+</div>
+<p class="font-helper text-helper text-on-surface-variant">Your route and timer are still running.</p>
+</section>
+<!-- Trip Summary Card -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+<!-- Start point section -->
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Start point (GPS)</span>
+<div class="font-body-lg text-body-lg font-bold text-on-surface" id="start-point-value">Start point (GPS)</div>
+<span class="font-helper text-helper text-on-surface-variant tabular-nums">Captured 2:05 PM</span>
+<div class="pt-1.5">
+<button class="inline-flex items-center gap-1.5 text-primary hover:text-secondary-fixed font-label-sm text-label-sm active:scale-95 transition-all duration-150" id="edit-place-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="edit">edit</span>
+<span>Add a place name</span>
+</button>
+</div>
+<!-- Inline Place Name Input (hidden by default) -->
+<div class="hidden pt-2 flex gap-2" id="place-name-editor">
+<input class="flex-1 bg-surface-container border border-outline rounded-lg px-3 py-2 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary" id="place-name-input" placeholder="e.g. Half Way Tree" type="text"/>
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold active:scale-95 transition-all duration-150" id="save-place-btn" type="button">Save</button>
+</div>
+</div>
+<div class="h-px bg-outline-variant w-full"></div>
+<!-- Second row: Stops & Est. distance -->
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-md text-body-md text-on-surface-variant">Stops — none yet</span>
+<div class="inline-flex items-center gap-1.5 text-on-surface font-body-md text-body-md tabular-nums">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="my_location">my_location</span>
+<span>Est. distance — 4.2 km</span>
+</div>
+</div>
+</section>
+<!-- Action Buttons Stacked -->
+<div class="flex flex-col gap-3 pt-1">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          Complete trip
+        </button>
+<button class="w-full h-[52px] rounded-xl bg-surface-container border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+          Add a stop
+        </button>
+<button class="w-full h-12 rounded-xl text-error font-label-lg text-label-lg flex items-center justify-center hover:bg-error-container/20 active:scale-95 transition-all duration-150" type="button">
+          Cancel trip
+        </button>
+</div>
+<!-- Bottom Quiet Line -->
+<p class="font-helper text-helper text-on-surface-variant text-center mt-auto pt-2">
+        Trip in progress stays saved if the app closes.
+      </p>
+</main>
+</div>
+<script>
+    const editPlaceBtn = document.getElementById('edit-place-btn');
+    const placeNameEditor = document.getElementById('place-name-editor');
+    const placeNameInput = document.getElementById('place-name-input');
+    const savePlaceBtn = document.getElementById('save-place-btn');
+    const startPointValue = document.getElementById('start-point-value');
+
+    editPlaceBtn.addEventListener('click', () => {
+      placeNameEditor.classList.toggle('hidden');
+      if (!placeNameEditor.classList.contains('hidden')) {
+        placeNameInput.focus();
+      }
+    });
+
+    savePlaceBtn.addEventListener('click', () => {
+      const val = placeNameInput.value.trim();
+      if (val) {
+        startPointValue.textContent = val;
+      }
+      placeNameEditor.classList.add('hidden');
+    });
+  </script>
+</body></html>

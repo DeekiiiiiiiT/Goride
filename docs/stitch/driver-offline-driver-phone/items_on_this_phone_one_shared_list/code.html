@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Items on this phone — Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#003120",
+            "tertiary-fixed-dim": "#83d7ae",
+            "surface-container-highest": "#283832",
+            "on-background": "#d4e7de",
+            "secondary-fixed": "#85f8c4",
+            "primary-fixed-dim": "#59de9b",
+            "on-secondary-fixed": "#002114",
+            "on-error": "#690005",
+            "inverse-on-surface": "#24342e",
+            "on-tertiary": "#003825",
+            "surface-container-low": "#0f1f19",
+            "on-primary-fixed-variant": "#005232",
+            "outline-variant": "#3d4a41",
+            "on-secondary": "#003825",
+            "secondary": "#68dba9",
+            "error": "#ffb4ab",
+            "surface-container-high": "#1d2d27",
+            "outline": "#869489",
+            "surface-tint": "#59de9b",
+            "background": "#061611",
+            "on-secondary-fixed-variant": "#005137",
+            "tertiary": "#83d7ae",
+            "surface": "#061611",
+            "primary-fixed": "#78fbb6",
+            "surface-bright": "#2c3d36",
+            "on-primary-container": "#00331d",
+            "on-tertiary-container": "#003321",
+            "surface-variant": "#283832",
+            "on-tertiary-fixed-variant": "#005237",
+            "surface-container-lowest": "#03110c",
+            "error-container": "#93000a",
+            "surface-dim": "#061611",
+            "on-error-container": "#ffdad6",
+            "primary": "#59de9b",
+            "on-tertiary-fixed": "#002114",
+            "on-surface": "#d4e7de",
+            "inverse-surface": "#d4e7de",
+            "on-primary-fixed": "#002111",
+            "surface-container": "#13231d",
+            "primary-container": "#00a86b",
+            "inverse-primary": "#006d43",
+            "secondary-container": "#26a476",
+            "tertiary-fixed": "#9ff4ca",
+            "secondary-fixed-dim": "#68dba9",
+            "on-primary": "#003921",
+            "on-surface-variant": "#bccabe",
+            "tertiary-container": "#4ea27d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Manrope"
+            ],
+            "helper": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] bg-background min-h-screen relative overflow-hidden flex flex-col">
+<div class="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-surface-container-high/70 via-surface-container-low/30 to-transparent"></div>
+<header class="relative z-10 flex items-center justify-between h-16 px-6 pt-2">
+<button aria-label="Back" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight flex-1 ml-3 text-left">
+        Items on this phone
+      </h1>
+<button aria-label="Sync status" class="relative w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface">cloud_sync</span>
+<span class="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-surface-container-highest border border-outline text-on-surface font-label-sm text-label-sm font-bold flex items-center justify-center tabular-nums">
+          3
+        </span>
+</button>
+</header>
+<main class="relative z-10 px-6 pt-2 pb-10 flex flex-col gap-4">
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Saved on this phone. They leave only when your fleet receives them.
+      </p>
+<div class="flex flex-wrap items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+<span>Waiting to send</span>
+<span class="font-bold tabular-nums">2</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/50 border border-error/40 text-error font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Needs a look</span>
+<span class="font-bold tabular-nums">1</span>
+</span>
+<span class="font-helper text-helper text-on-surface-variant ml-auto">
+          Safe to close the app
+        </span>
+</div>
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-fixed font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-on-primary-fixed">send</span>
+<span>Send now</span>
+</button>
+<section aria-label="Saved items" class="flex flex-col gap-4 mt-1">
+<!-- Card 1: Cash toll -->
+<article class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary-fixed">toll</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Cash toll</h2>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">J$350.00</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant mt-0.5 tabular-nums">Thu 17 Dec, 2:04 PM</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-on-secondary-container text-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>Sent</span>
+</span>
+<span class="font-helper text-helper text-on-surface-variant tabular-nums">Sent at 2:06 PM</span>
+</div>
+</article>
+<!-- Card 2: Fuel -->
+<article class="bg-surface-container-low border border-outline-variant rounded-xl p-4 pb-0 overflow-hidden flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary-fixed-dim">local_gas_station</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Fuel</h2>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0">Amount coming</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant mt-0.5 tabular-nums">Thu 17 Dec, 2:02 PM</p>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+<span>Sending…</span>
+</span>
+<span class="font-helper text-helper text-on-surface-variant">Fuel · Cash</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant tabular-nums">Last try 2:02 PM · no signal</p>
+</div>
+<div class="w-full h-[3px] bg-surface-container-highest -mx-4 mt-1" style="width: calc(100% + 2rem);">
+<div class="h-full w-2/3 bg-secondary-fixed rounded-r-full"></div>
+</div>
+</article>
+<!-- Card 3: Vehicle hand-over -->
+<article class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary-fixed">directions_car</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Vehicle hand-over</h2>
+<span class="font-label-md text-label-md text-on-surface shrink-0">Kit checked</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant mt-0.5 tabular-nums">Thu 17 Dec, 1:55 PM</p>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-on-secondary-container border border-primary-container text-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>Sent — your fleet will check it</span>
+</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant">
+              Your fleet will look at it. You don’t need to do anything.
+            </p>
+</div>
+</article>
+<!-- Card 4: Kit check -->
+<article class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary-fixed-dim">inventory_2</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Kit check</h2>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">2 items</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant mt-0.5 tabular-nums">Wed 16 Dec, 8:10 AM</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">smartphone</span>
+<span>Waiting to send</span>
+</span>
+<span class="font-helper text-helper text-on-surface-variant tabular-nums">Last try 2:08 PM · no signal</span>
+</div>
+</article>
+<!-- Card 5: Service paper -->
+<article class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-error-container/40 border border-error/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error">description</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Service paper</h2>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">3 pages</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant mt-0.5 tabular-nums">Tue 15 Dec, 4:20 PM</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<div class="flex flex-col gap-1.5">
+<div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container/50 border border-error/40 text-error font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">error</span>
+<span>Needs a look</span>
+</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant">
+                The photo is missing from this phone
+              </p>
+</div>
+<button class="px-4 h-10 rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-sm text-label-sm font-semibold hover:bg-surface-bright active:scale-95 transition-all duration-150 shrink-0" type="button">
+              Open
+            </button>
+</div>
+</article>
+</section>
+<p class="font-helper text-helper text-on-surface-variant text-center pt-2">
+        Safe to close the app.
+      </p>
+</main>
+</div>
+</body></html>

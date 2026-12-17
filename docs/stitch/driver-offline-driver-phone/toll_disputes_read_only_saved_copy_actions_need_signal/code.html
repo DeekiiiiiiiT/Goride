@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>One toll — Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#003825",
+            "surface-container-low": "#0f1f19",
+            "surface-dim": "#061611",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-error-container": "#ffdad6",
+            "outline-variant": "#3d4a41",
+            "error-container": "#93000a",
+            "on-secondary-container": "#003120",
+            "surface-bright": "#2c3d36",
+            "surface": "#061611",
+            "on-tertiary-fixed": "#002114",
+            "on-surface": "#d4e7de",
+            "inverse-surface": "#d4e7de",
+            "secondary": "#68dba9",
+            "on-primary-container": "#00331d",
+            "background": "#061611",
+            "secondary-container": "#26a476",
+            "outline": "#869489",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-secondary": "#003825",
+            "tertiary-fixed": "#9ff4ca",
+            "tertiary-container": "#4ea27d",
+            "on-primary": "#003921",
+            "surface-container-high": "#1d2d27",
+            "on-error": "#690005",
+            "secondary-fixed-dim": "#68dba9",
+            "inverse-on-surface": "#24342e",
+            "primary-container": "#00a86b",
+            "surface-variant": "#283832",
+            "tertiary": "#83d7ae",
+            "surface-container-highest": "#283832",
+            "surface-container-lowest": "#03110c",
+            "on-tertiary-container": "#003321",
+            "inverse-primary": "#006d43",
+            "secondary-fixed": "#85f8c4",
+            "on-primary-fixed-variant": "#005232",
+            "error": "#ffb4ab",
+            "on-secondary-fixed": "#002114",
+            "on-primary-fixed": "#002111",
+            "primary": "#59de9b",
+            "on-secondary-fixed-variant": "#005137",
+            "primary-fixed-dim": "#59de9b",
+            "surface-container": "#13231d",
+            "on-background": "#d4e7de",
+            "on-surface-variant": "#bccabe",
+            "primary-fixed": "#78fbb6",
+            "surface-tint": "#59de9b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "body-lg": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "label-lg": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "helper": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "label-md": ["DM Sans"],
+            "label-sm": ["DM Sans"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col">
+<header class="sticky top-0 z-40 bg-surface flex justify-between items-center h-16 px-4 w-full">
+<button aria-label="Go back" class="w-12 h-12 rounded-xl flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">One toll</h1>
+<button aria-label="Notifications" class="w-12 h-12 rounded-xl flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+</button>
+</header>
+<main class="flex-1 px-6 pt-2 pb-10 flex flex-col gap-5">
+<div class="flex items-center justify-between gap-2">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<span class="font-helper text-helper text-on-surface-variant">Last updated Today, 2:05 PM</span>
+</div>
+<section class="flex flex-col gap-2.5">
+<h2 class="font-headline-md text-headline-md font-extrabold text-on-surface">Portmore Toll Plaza</h2>
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline text-on-surface font-label-sm text-label-sm tracking-wide">5179KZ</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+            Not sent yet
+          </span>
+</div>
+</section>
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Toll</span>
+<span class="font-body-lg text-body-lg font-semibold text-on-surface tabular-nums">J$350.00</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Uber paid back</span>
+<span class="font-body-lg text-body-lg font-semibold text-on-surface tabular-nums">J$0.00</span>
+</div>
+</div>
+<div class="h-px bg-outline-variant w-full"></div>
+<div class="flex items-baseline justify-between">
+<span class="font-label-md text-label-md text-on-surface">Still owed</span>
+<span class="font-headline-sm text-headline-sm text-primary tabular-nums">J$350.00 still owed</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant pt-0.5">
+<span class="material-symbols-outlined text-[18px]">schedule</span>
+<span class="font-label-md text-label-md text-on-surface">Send by 19 Dec</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant">This is a saved copy. Check the deadline when you're online.</p>
+</section>
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-6">
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-sm text-label-sm text-on-surface shrink-0">1</span>
+<h3 class="font-label-md text-label-md text-on-surface">Copy the message</h3>
+</div>
+<div class="bg-surface-container-high border border-outline-variant rounded-xl p-4">
+<p class="font-body-md text-body-md text-on-surface">The toll was J$350.00. Can you check this trip?</p>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<button class="w-full h-[52px] rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 opacity-45 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[20px]">content_copy</span>
+              Copy text
+            </button>
+<span class="font-helper text-helper text-on-surface-variant">Needs signal</span>
+</div>
+</div>
+<div class="h-px bg-outline-variant w-full"></div>
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-sm text-label-sm text-on-surface shrink-0">2</span>
+<h3 class="font-label-md text-label-md text-on-surface">Open Uber and paste it on this trip</h3>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<button class="w-full h-[52px] rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 opacity-45 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[20px]">open_in_new</span>
+              Open Uber App
+            </button>
+<span class="font-helper text-helper text-on-surface-variant">Needs signal</span>
+</div>
+</div>
+<div class="h-px bg-outline-variant w-full"></div>
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-sm text-label-sm text-on-surface shrink-0">3</span>
+<h3 class="font-label-md text-label-md text-on-surface">Mark as sent</h3>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-2 opacity-45 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+              Mark as sent
+            </button>
+<span class="font-helper text-helper text-on-surface-variant">Needs signal</span>
+</div>
+</div>
+</section>
+<p class="font-helper text-helper text-on-surface-variant text-center px-4 pt-1">You can read this saved copy. Nothing changes while you're offline.</p>
+</main>
+</div>
+</body></html>

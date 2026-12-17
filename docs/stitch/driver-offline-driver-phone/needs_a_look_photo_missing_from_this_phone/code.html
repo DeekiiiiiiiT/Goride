@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Needs a look - Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#93000a",
+            "surface-container-low": "#0f1f19",
+            "error": "#ffb4ab",
+            "tertiary-fixed": "#9ff4ca",
+            "surface-dim": "#061611",
+            "on-surface": "#d4e7de",
+            "secondary-fixed": "#85f8c4",
+            "surface-container-highest": "#283832",
+            "tertiary-fixed-dim": "#83d7ae",
+            "tertiary-container": "#4ea27d",
+            "on-tertiary": "#003825",
+            "outline-variant": "#3d4a41",
+            "surface-variant": "#283832",
+            "secondary-fixed-dim": "#68dba9",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-primary": "#003921",
+            "surface-tint": "#59de9b",
+            "primary-fixed-dim": "#59de9b",
+            "primary": "#59de9b",
+            "on-primary-fixed": "#002111",
+            "inverse-on-surface": "#24342e",
+            "on-tertiary-fixed": "#002114",
+            "primary-fixed": "#78fbb6",
+            "on-background": "#d4e7de",
+            "on-secondary-fixed": "#002114",
+            "on-primary-container": "#00331d",
+            "on-secondary-container": "#003120",
+            "surface": "#061611",
+            "secondary-container": "#26a476",
+            "background": "#061611",
+            "on-tertiary-container": "#003321",
+            "on-error": "#690005",
+            "tertiary": "#83d7ae",
+            "surface-container-lowest": "#03110c",
+            "outline": "#869489",
+            "on-surface-variant": "#bccabe",
+            "on-secondary": "#003825",
+            "surface-container-high": "#1d2d27",
+            "secondary": "#68dba9",
+            "inverse-surface": "#d4e7de",
+            "on-error-container": "#ffdad6",
+            "primary-container": "#00a86b",
+            "on-primary-fixed-variant": "#005232",
+            "surface-bright": "#2c3d36",
+            "surface-container": "#13231d",
+            "on-secondary-fixed-variant": "#005137",
+            "inverse-primary": "#006d43"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Manrope"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "helper": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-lg antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-sm min-h-screen flex flex-col bg-surface relative">
+<!-- Top Bar -->
+<header class="h-16 px-6 flex items-center gap-4 shrink-0 bg-surface">
+<button aria-label="Back" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">Needs a look</h1>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-6 pt-2 pb-44 flex flex-col gap-5">
+<!-- Page Heading & Status Chip -->
+<div class="flex flex-col items-start gap-2.5">
+<h2 class="font-headline-md text-headline-md text-on-surface">Service paper · Tue 15 Dec</h2>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/40 text-error">
+<span class="material-symbols-outlined text-base">error</span>
+<span class="font-label-sm text-label-sm">Needs a look</span>
+</div>
+</div>
+<!-- Photo Panel -->
+<div class="w-full h-56 rounded-xl bg-inverse-surface flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+<span class="material-symbols-outlined text-4xl text-inverse-on-surface">hide_image</span>
+<p class="font-body-md text-body-md text-inverse-on-surface font-medium">Photo missing from this phone</p>
+</div>
+<!-- Explanatory Copy -->
+<div class="flex flex-col gap-1.5">
+<p class="font-body-lg text-body-lg text-on-surface">The photo is missing from this phone. Take it again.</p>
+<p class="font-helper text-helper text-on-surface-variant">Your note and who paid the shop are still saved.</p>
+</div>
+<!-- Short Detail Card -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Shop</span>
+<span class="font-label-md text-label-md text-on-surface text-right">Island Auto Care</span>
+</div>
+<div class="h-px bg-outline-variant w-full"></div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Captured</span>
+<span class="font-label-md text-label-md text-on-surface text-right tabular-nums">Tue 15 Dec, 4:20 PM</span>
+</div>
+</section>
+</main>
+<!-- Sticky Bottom Area -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-sm px-6 pb-6 pt-8 bg-gradient-to-t from-surface via-surface to-transparent flex flex-col gap-3">
+<p class="font-helper text-helper text-on-surface-variant text-center">Nothing is sent twice.</p>
+<button class="w-full py-3.5 px-5 rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-2 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">photo_camera</span>
+<span>Take photo again</span>
+</button>
+<button class="w-full py-3.5 px-5 rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+<span>Keep the details</span>
+</button>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver — Vehicle Handover</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#59de9b",
+            "on-secondary-fixed-variant": "#005137",
+            "error-container": "#93000a",
+            "tertiary": "#83d7ae",
+            "on-error": "#690005",
+            "tertiary-fixed-dim": "#83d7ae",
+            "tertiary-fixed": "#9ff4ca",
+            "surface-container-high": "#1d2d27",
+            "on-primary-fixed-variant": "#005232",
+            "secondary-fixed": "#85f8c4",
+            "surface-variant": "#283832",
+            "surface-container": "#13231d",
+            "secondary": "#68dba9",
+            "on-primary": "#003921",
+            "inverse-surface": "#d4e7de",
+            "inverse-primary": "#006d43",
+            "surface-dim": "#061611",
+            "on-tertiary": "#003825",
+            "inverse-on-surface": "#24342e",
+            "on-surface-variant": "#bccabe",
+            "on-primary-fixed": "#002111",
+            "on-tertiary-fixed-variant": "#005237",
+            "primary": "#59de9b",
+            "on-surface": "#d4e7de",
+            "on-secondary-container": "#003120",
+            "primary-container": "#00a86b",
+            "background": "#061611",
+            "primary-fixed": "#78fbb6",
+            "on-tertiary-fixed": "#002114",
+            "on-secondary": "#003825",
+            "secondary-container": "#26a476",
+            "surface": "#061611",
+            "surface-container-low": "#0f1f19",
+            "outline": "#869489",
+            "on-background": "#d4e7de",
+            "tertiary-container": "#4ea27d",
+            "on-tertiary-container": "#003321",
+            "surface-container-highest": "#283832",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed": "#002114",
+            "outline-variant": "#3d4a41",
+            "primary-fixed-dim": "#59de9b",
+            "surface-container-lowest": "#03110c",
+            "secondary-fixed-dim": "#68dba9",
+            "error": "#ffb4ab",
+            "on-primary-container": "#00331d",
+            "on-error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "helper": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface flex justify-center min-h-screen antialiased">
+<!-- Mobile Viewport Container (390px) -->
+<div class="relative w-[390px] min-h-screen bg-surface overflow-hidden flex flex-col">
+<!-- Background Page: Vehicle Handover — Kit Step Offline -->
+<div class="flex flex-col flex-1 px-6 pt-2 pb-8 select-none">
+<!-- Top Bar -->
+<header class="flex items-center justify-between h-16">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-12 h-12 -ml-2 rounded-xl flex items-center justify-center text-on-surface bg-surface-container-low border border-outline-variant" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Vehicle Handover</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Step 4 of 5</p>
+</div>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant text-error">
+<span class="material-symbols-outlined text-[16px]">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+</header>
+<!-- 5-Step Progress Strip -->
+<div class="grid grid-cols-5 gap-2 mt-4">
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-primary"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+<!-- Kit Check Content -->
+<main class="mt-8 flex-1 flex flex-col">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Kit check</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mt-1">Is everything in your kit?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+          Confirm the vehicle safety vest, torch, and phone mount are present before completing handover.
+        </p>
+<!-- Choice Cards -->
+<div class="mt-6 space-y-4">
+<div class="p-5 rounded-xl bg-surface-container border border-primary/50 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Yes, all there</p>
+<p class="font-body-md text-body-md text-on-surface-variant">All kit items accounted for</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary">radio_button_checked</span>
+</div>
+<div class="p-5 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">report_problem</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Missing something</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Report a missing or damaged item</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">radio_button_unchecked</span>
+</div>
+</div>
+</main>
+</div>
+<!-- Light Dark-Tinted Scrim Overlay -->
+<div class="absolute inset-0 bg-surface-container-lowest/75 backdrop-blur-[2px] z-20"></div>
+<!-- Foreground: Success Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-low border-t border-outline-variant rounded-t-xl px-6 pt-3 pb-8 flex flex-col" role="dialog">
+<!-- Centered Top Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-6"></div>
+<!-- 64px Mint-Emerald Circle with Centered Check Icon -->
+<div class="w-16 h-16 rounded-full bg-primary-container/20 border border-primary/40 flex items-center justify-center mx-auto">
+<span class="material-symbols-outlined text-primary text-[32px]">check</span>
+</div>
+<!-- Title & Body -->
+<h2 class="font-headline-md text-headline-md text-on-surface text-center mt-5" id="sheet-title">
+        Saved on this phone
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant text-center mt-2">
+        Your vehicle hand-over will go when you have signal.
+      </p>
+<!-- Summary Card -->
+<div class="mt-6 bg-surface-container border border-outline-variant rounded-xl p-5 space-y-4">
+<div class="flex items-start justify-between gap-3">
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Toyota Roomy · 5179KZ</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5 tabular-nums">Thu 17 Dec, 2:05 PM</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-error shrink-0">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span class="font-label-sm text-label-sm">Waiting to send</span>
+</span>
+</div>
+<div class="h-px bg-outline-variant"></div>
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Kit checked — all there</span>
+</div>
+</div>
+<!-- Actions -->
+<div class="mt-6 space-y-2">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          Done
+        </button>
+<button class="w-full h-12 rounded-xl text-primary font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          View my items
+        </button>
+</div>
+</section>
+</div>
+</body></html>
