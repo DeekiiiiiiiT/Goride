@@ -175,6 +175,29 @@ export type FleetStorageOverview = {
   evidence: FleetEvidenceSummary;
 };
 
+export type LockedRecord = {
+  resourceId?: string;
+  resourceType?: string;
+  userName?: string;
+  timestamp?: string;
+};
+
+/** Records someone is editing right now (locks last 5 minutes). Roam staff only. */
+export async function fetchLockedRecords(accessToken: string): Promise<LockedRecord[]> {
+  const res = await fetch(`${API_ENDPOINTS.fleetCore}/sync/audit-trail`, {
+    headers: authHeaders(accessToken),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+  const all = Array.isArray(data.locks) ? (data.locks as LockedRecord[]) : [];
+  // Locks run out after 5 minutes but stay stored: only list the ones still running.
+  const now = Date.now();
+  return all.filter((l) => {
+    const t = l.timestamp ? Date.parse(l.timestamp) : NaN;
+    return Number.isFinite(t) && now - t < 5 * 60 * 1000;
+  });
+}
+
 export async function fetchFleetStorageOverview(
   accessToken: string,
 ): Promise<FleetStorageOverview> {

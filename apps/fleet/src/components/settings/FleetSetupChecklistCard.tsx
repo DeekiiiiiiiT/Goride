@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Circle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Button } from '../ui/button';
+import { Check } from 'lucide-react';
+import { btn, CardHead, Panel, SCard } from './settingsLook';
+import { cn } from '../ui/utils';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 
 const STORAGE_KEY = 'roam_fleet_setup_checklist';
@@ -12,10 +12,10 @@ const ITEMS: ChecklistItem[] = [
   { id: 'import-trips', label: 'Import first rideshare trip batch', lines: ['rideshare', 'both'] },
   { id: 'add-drivers', label: 'Add or invite drivers', lines: ['rideshare', 'both'] },
   { id: 'earnings-policy', label: 'Configure earnings policy', lines: ['rideshare', 'both', 'rush_delivery'] },
-  { id: 'invite-courier', label: 'Create workforce invite for first courier', lines: ['rush_delivery', 'both'] },
+  { id: 'invite-courier', label: 'Invite your first courier', lines: ['rush_delivery', 'both'] },
   { id: 'assign-vehicles', label: 'Assign vehicles to drivers or couriers', lines: ['rideshare', 'rush_delivery', 'both'] },
-  { id: 'scope-switcher', label: 'Confirm scope switcher filters reports (both-lines)', lines: ['both'] },
-  { id: 'recon-week', label: 'Run one manual reconciliation week before settlement', lines: ['rush_delivery', 'both'] },
+  { id: 'scope-switcher', label: 'Check that the Rideshare / Delivery switch filters reports', lines: ['both'] },
+  { id: 'recon-week', label: 'Check one week by hand before settling', lines: ['rush_delivery', 'both'] },
 ];
 
 function loadDone(): Set<string> {
@@ -71,48 +71,47 @@ export function FleetSetupChecklistCard() {
   const completed = visible.filter((i) => done.has(i.id)).length;
 
   return (
-    <Card className={highlight ? 'ring-2 ring-indigo-400 ring-offset-2' : undefined}>
-      <CardHeader>
-        <CardTitle>Setup checklist</CardTitle>
-        <CardDescription>
-          Day-one steps for your {shape === 'both' ? 'rideshare + delivery' : shape === 'rush_delivery' ? 'delivery' : 'rideshare'} fleet.
-          {completed > 0 ? ` ${completed}/${visible.length} done.` : ''}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
+    <SCard className={highlight ? 'ring-2 ring-[#818cf8] ring-offset-2' : undefined}>
+      <CardHead title="Setup checklist">
+        Day-one steps for your {shape === 'both' ? 'rideshare + delivery' : shape === 'rush_delivery' ? 'delivery' : 'rideshare'} fleet.
+        {completed > 0 ? ` ${completed}/${visible.length} done.` : ''}
+      </CardHead>
+      <Panel className="divide-y divide-[#e9ecf5] overflow-hidden dark:divide-slate-700">
         {visible.map((item) => {
           const isDone = done.has(item.id);
           return (
             <button
               key={item.id}
               type="button"
+              role="checkbox"
+              aria-checked={isDone}
               onClick={() => toggle(item.id)}
-              className="flex w-full items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
+              className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left text-[15px] transition-colors hover:bg-white/70 md:min-h-[52px] dark:hover:bg-slate-800"
             >
-              {isDone ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-              ) : (
-                <Circle className="h-5 w-5 shrink-0 text-slate-400" />
-              )}
-              <span className={isDone ? 'text-slate-500 line-through' : 'text-slate-800 dark:text-slate-200'}>
-                {item.label}
+              <span
+                aria-hidden
+                className={cn(
+                  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
+                  isDone ? 'bg-[#059669] text-white' : 'border-[1.5px] border-[#cbd5e1] bg-white dark:bg-slate-900',
+                )}
+              >
+                {isDone ? <Check className="h-4 w-4" strokeWidth={3} /> : null}
               </span>
+              <span className={isDone ? 'text-[#94a3b8] line-through' : 'text-[#0b1026] dark:text-slate-200'}>{item.label}</span>
             </button>
           );
         })}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="mt-2"
-          onClick={() => {
-            setDone(new Set());
-            saveDone(new Set());
-          }}
-        >
-          Reset checklist
-        </Button>
-      </CardContent>
-    </Card>
+      </Panel>
+      <button
+        type="button"
+        className={cn(btn.secondary, 'mt-4 w-full md:w-auto')}
+        onClick={() => {
+          setDone(new Set());
+          saveDone(new Set());
+        }}
+      >
+        Reset checklist
+      </button>
+    </SCard>
   );
 }

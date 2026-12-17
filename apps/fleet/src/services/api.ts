@@ -5282,24 +5282,6 @@ export const api = {
       : [];
   },
 
-  async purgeSyntheticData() {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/purge-synthetic`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(null)
-    });
-    if (!response.ok) throw new Error("Purge failed");
-    return response.json();
-  },
-
-  async backfillFuelIntegrity() {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/backfill-fuel-integrity`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(null)
-    });
-    if (!response.ok) throw new Error("Backfill failed");
-    return response.json();
-  },
-
   async backfillWalletCredits(): Promise<{ success: boolean; created: number; skipped: number; total: number }> {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel/backfill-wallet-credits`, {
         method: 'POST',

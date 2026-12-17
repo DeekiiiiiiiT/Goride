@@ -118,6 +118,7 @@ export function FleetPhoneNav({
       <nav
         className="flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_6px_24px_rgba(55,60,90,0.14)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800"
         aria-label="Main"
+        data-fleet-bottom-bar=""
       >
         {PHONE.map(({ id, label, Icon }) => {
           const on = currentPage === id;

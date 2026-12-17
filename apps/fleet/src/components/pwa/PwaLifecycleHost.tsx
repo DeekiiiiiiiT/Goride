@@ -3,27 +3,57 @@ import { Download, RefreshCw, X } from 'lucide-react';
 import { usePwa } from './pwaContext';
 
 /** Inline styles: Enterprise Tailwind may not include Fleet-only utilities; never hide the CTA. */
+/** Stitch look: secondary amber-outline button, 48px, brown ink. */
 const updateBtnStyle: React.CSSProperties = {
   flexShrink: 0,
-  height: 36,
-  padding: '0 14px',
-  borderRadius: 8,
-  border: 'none',
-  background: '#f59e0b',
-  color: '#020617',
-  fontSize: 14,
-  fontWeight: 700,
+  height: 48,
+  padding: '0 18px',
+  borderRadius: 14,
+  border: '1.5px solid #f59e0b',
+  background: '#ffffff',
+  color: '#92400e',
+  fontSize: 15,
+  fontWeight: 600,
   cursor: 'pointer',
 };
+
+const iconCircleStyle: React.CSSProperties = {
+  flexShrink: 0,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 44,
+  height: 44,
+  borderRadius: 9999,
+  background: '#fef3c7',
+  color: '#d97706',
+};
+
+/** Under 1024px the signed-in app has a floating bottom bar: keep the banner above it (not on sign-in). */
+function useAboveBottomBar(): boolean {
+  const query = '(max-width: 1023px)';
+  const [compact, setCompact] = React.useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false,
+  );
+  React.useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(query);
+    const on = () => setCompact(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return compact && typeof document !== 'undefined' && !!document.querySelector('[data-fleet-bottom-bar]');
+}
 
 const dismissBtnStyle: React.CSSProperties = {
   flexShrink: 0,
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: 32,
-  height: 32,
-  borderRadius: 6,
+  width: 44,
+  height: 44,
+  borderRadius: 9999,
   border: 'none',
   background: 'transparent',
   color: '#94a3b8',
@@ -41,11 +71,11 @@ const bannerStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 12,
-  padding: '12px 16px',
-  borderRadius: 12,
+  padding: '12px 12px 12px 16px',
+  borderRadius: 20,
   border: '1px solid #fde68a',
   background: '#ffffff',
-  boxShadow: '0 10px 25px rgba(15, 23, 42, 0.15)',
+  boxShadow: '0 20px 40px -20px rgba(79, 70, 229, 0.35)',
 };
 
 /** Floating install + update chrome (mount under PwaProvider). */
@@ -60,13 +90,17 @@ export function PwaLifecycleHost() {
     applyUpdate,
     dismissUpdate,
   } = usePwa();
+  const aboveBar = useAboveBottomBar();
+  const placed: React.CSSProperties = aboveBar
+    ? { ...bannerStyle, left: 20, right: 20, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }
+    : { ...bannerStyle, bottom: 24 };
 
   return (
     <>
       {needRefresh && (
         <div
           role="status"
-          style={bannerStyle}
+          style={placed}
           onClick={applyUpdate}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -75,16 +109,14 @@ export function PwaLifecycleHost() {
             }
           }}
         >
-          <RefreshCw
-            className="h-5 w-5 shrink-0"
-            style={{ color: '#d97706', flexShrink: 0 }}
-            aria-hidden
-          />
+          <span style={iconCircleStyle} aria-hidden>
+            <RefreshCw className="h-5 w-5" />
+          </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0b1026' }}>
               Update available
             </p>
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#475569' }}>
               Tap Update to restart {appName} with the latest version.
             </p>
           </div>
@@ -116,7 +148,7 @@ export function PwaLifecycleHost() {
         <div
           role="dialog"
           aria-label={`Install ${appName}`}
-          style={{ ...bannerStyle, border: '1px solid #e2e8f0', zIndex: 2147483645 }}
+          style={{ ...placed, border: '1px solid #e9ecf5', zIndex: 2147483645 }}
         >
           <Download
             className="h-5 w-5 shrink-0"
@@ -180,15 +212,18 @@ export function InstallDesktopGuideCard() {
   const { appName, canInstallAnytime, installing, promptInstall, standalone } = usePwa();
 
   return (
-    <div className="rounded-lg border p-6 transition-colors hover:bg-slate-50">
-      <Download className="mb-4 h-8 w-8 text-amber-600" aria-hidden />
-      <h3 className="mb-2 font-semibold">Install on desktop</h3>
-      <p className="mb-4 text-sm text-slate-500">
+    <div className="flex gap-4 rounded-2xl bg-[#f5f6fe] p-4 md:flex-col md:gap-0 md:p-5 dark:bg-slate-800/60">
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#fef3c7] text-[#d97706] md:mb-4">
+        <Download className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0">
+      <h3 className="mb-1.5 text-[15px] font-bold text-[#0b1026] dark:text-slate-100">Install on desktop</h3>
+      <p className="mb-2 text-[13px] leading-[20px] text-[#475569] dark:text-slate-300">
         Open {appName} in Chrome or Edge → Install → desktop icon → opens in its own window with
         live data.
       </p>
       {standalone ? (
-        <p className="text-xs font-medium text-emerald-600">
+        <p className="text-[12px] font-semibold text-emerald-600">
           You’re already using the installed app.
         </p>
       ) : canInstallAnytime ? (
@@ -201,11 +236,11 @@ export function InstallDesktopGuideCard() {
           {installing ? 'Installing…' : `Install ${appName}`}
         </button>
       ) : (
-        <p className="text-xs text-slate-500">
-          In Chrome/Edge: menu (⋮) → <span className="font-medium">Install app</span> /{' '}
-          <span className="font-medium">Apps → Install this site as an app</span>.
+        <p className="text-[12px] leading-[18px] text-[#64748b] dark:text-slate-400">
+          In Chrome or Edge, open the menu (⋮), choose Install app or Apps → Install this site as an app.
         </p>
       )}
+      </div>
     </div>
   );
 }
