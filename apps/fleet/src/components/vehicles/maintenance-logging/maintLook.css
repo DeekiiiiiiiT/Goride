@@ -197,6 +197,9 @@
   min-height: 0 !important;
   border-radius: 0 !important;
 }
+.rmt input[aria-invalid="true"] {
+  border-color: #f43f5e;
+}
 .rmt label:has(> input.rmt-bare):focus-within {
   border-color: #4f46e5;
   box-shadow: 0 0 0 3px #c7d2fe;

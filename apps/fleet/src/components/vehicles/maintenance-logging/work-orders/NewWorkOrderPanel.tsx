@@ -7,19 +7,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, Plus, Search, Send, Store, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
-import { Sheet, SheetContent, SheetTitle } from "../../../ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../../../ui/sheet";
 import { Switch } from "../../../ui/switch";
 import type { StartData, SuggestedJob } from "./serviceWorkOrders";
 
 const REASON_CHIP: Record<SuggestedJob["reason"], { text: string; cls: string }> = {
-  overdue: { text: "Overdue", cls: "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200" },
-  soon: { text: "Due soon", cls: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" },
-  at_service: { text: "At this service", cls: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" },
-  added: { text: "Added", cls: "bg-surface-container text-on-surface-variant" },
+  overdue: { text: "Overdue", cls: "bg-[#ffe4e6] text-[#be123c]" },
+  soon: { text: "Due soon", cls: "bg-[#fef3c7] text-[#b45309]" },
+  at_service: { text: "At this service", cls: "bg-[#e0e7ff] text-[#4338ca]" },
+  added: { text: "Added", cls: "bg-[#f1f5f9] text-[#334155]" },
 };
 
-const PRIMARY = "min-h-[44px] rounded-xl bg-[#1a1b22] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]";
-const SECONDARY = "min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-lowest px-5 text-sm font-semibold text-on-surface disabled:opacity-50";
+const PRIMARY =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] disabled:opacity-50 disabled:shadow-none max-md:min-h-[52px]";
+const SECONDARY =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const PLATE = "shrink-0 rounded-lg border-[1.5px] border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold tracking-wide text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100";
+const LABEL = "text-[15px] font-semibold text-[#0b1026] dark:text-slate-100";
 
 type Job = SuggestedJob & { key: string };
 
@@ -126,17 +130,18 @@ export function NewWorkOrderPanel({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" hideCloseButton className="flex h-full w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[480px] rmt" data-testid="new-wo-panel">
-        <div className="flex items-center justify-between border-b border-outline-variant/50 px-6 py-4">
-          <SheetTitle className="text-lg font-semibold text-on-surface">New work order</SheetTitle>
-          <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container">
+      <SheetContent side="right" hideCloseButton className="flex h-full w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[480px] sm:rounded-l-[24px] rmt" data-testid="new-wo-panel">
+        <div className="flex items-center justify-between border-b border-[#f0f2f8] px-5 py-4 dark:border-slate-800 md:px-6">
+          <SheetTitle className="!text-[22px] !font-bold text-[#0b1026] dark:text-slate-50">New work order</SheetTitle>
+          <SheetDescription className="sr-only">Pick a car, its jobs and who it goes to.</SheetDescription>
+          <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="flex h-11 w-11 items-center justify-center rounded-full text-[#475569] hover:bg-[#f1f5f9]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 md:px-6">
           {error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/30 dark:text-red-100">
+            <div role="alert" className="rounded-2xl bg-[#fff1f2] p-4 text-[14px] text-[#be123c] dark:bg-rose-950/30 dark:text-rose-200">
               {error}
               <button type="button" className={`${SECONDARY} mt-3 block`} onClick={() => setTick((t) => t + 1)}>
                 Try again
@@ -145,15 +150,15 @@ export function NewWorkOrderPanel({
           ) : null}
 
           <section className="space-y-2">
-            <h3 className="text-sm font-medium text-on-surface">Car</h3>
+            <h3 className={LABEL}>Car</h3>
             {data?.car && !pickCar ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+              <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[#eef0f6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0 rounded-md bg-[#e6eeff] px-2 py-1 font-mono text-[13px] font-semibold text-[#0b1c30]">{data.car.plate ?? "—"}</span>
+                  <span className={PLATE}>{data.car.plate ?? "—"}</span>
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-on-surface">{data.car.name ?? "Car"}</div>
+                    <div className="truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">{data.car.name ?? "Car"}</div>
                     {data.car.odometer != null ? (
-                      <div className="text-xs text-on-surface-variant">
+                      <div className="text-[13px] text-[#64748b]">
                         Last reading {data.car.odometer.toLocaleString("en-US")} km
                         {data.car.odometerDate ? ` · ${new Date(`${data.car.odometerDate.slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}
                       </div>
@@ -165,42 +170,45 @@ export function NewWorkOrderPanel({
                 </button>
               </div>
             ) : (
-              <div className="space-y-2 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3">
+              <div className="space-y-2">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
+                  <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#94a3b8]" />
                   <input
+                    type="search"
+                    aria-label="Search plate or car"
                     value={carQ}
                     onChange={(e) => setCarQ(e.target.value)}
                     placeholder="Search plate or car…"
-                    className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest pl-9 pr-3 text-sm"
+                    className="h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[15px] max-md:h-[52px] dark:border-slate-600 dark:bg-slate-900"
                     data-testid="wo-car-search"
                   />
                 </div>
-                {loading && !data ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-on-surface-variant" /> : null}
-                <ul className="max-h-64 divide-y divide-outline-variant/40 overflow-y-auto">
+                {loading && !data ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#64748b]" aria-label="Loading cars" /> : null}
+                <ul className="max-h-80 divide-y divide-[#f0f2f8] overflow-y-auto rounded-[20px] border border-[#eef0f6] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                   {cars.map((c) => (
                     <li key={c.id}>
                       <button
                         type="button"
-                        className="flex min-h-[44px] w-full items-center gap-3 px-2 py-2 text-left hover:bg-surface-container-low"
+                        className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left hover:bg-[#f5f6fe] dark:hover:bg-slate-800"
                         onClick={() => {
                           setVehicleId(c.id);
                           setPickCar(false);
                           setCarQ("");
                         }}
                       >
-                        <span className="rounded-md bg-[#e6eeff] px-2 py-0.5 font-mono text-[12px] font-semibold text-[#0b1c30]">{c.plate ?? "—"}</span>
-                        <span className="text-sm text-on-surface">{c.name ?? ""}</span>
+                        <span className={PLATE}>{c.plate ?? "—"}</span>
+                        <span className="text-[15px] text-[#0b1026] dark:text-slate-100">{c.name ?? ""}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
+                {!data?.car ? <p className="text-[13px] text-[#64748b]">Pick the car first. Its due jobs and driver fill in next.</p> : null}
               </div>
             )}
           </section>
 
           {data?.car && data.openWorkOrderId ? (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+            <div className="rounded-2xl bg-[#fef3c7] p-4 text-[14px] text-[#78350f] dark:bg-amber-950/30 dark:text-amber-100">
               This car already has an open work order.
               {onOpenExisting ? (
                 <button type="button" className={`${SECONDARY} mt-3 block`} onClick={() => onOpenExisting(String(data.openWorkOrderId))}>
@@ -213,16 +221,16 @@ export function NewWorkOrderPanel({
           {data?.car ? (
             <>
               <section className="space-y-2">
-                <h3 className="text-sm font-medium text-on-surface">Send to</h3>
+                <h3 className={LABEL}>Send to</h3>
                 {!pickDriver && driver ? (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+                  <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[#eef0f6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">
+                      <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#4f46e5] to-[#0ea5e9] text-[14px] font-bold text-white">
                         {driver.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate font-medium text-on-surface">{driver.name}</div>
-                        <div className="text-xs text-on-surface-variant">{driver.id === data.driver?.id ? "The car's driver" : "Picked by you"}</div>
+                        <div className="truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">{driver.name}</div>
+                        <div className="text-[13px] text-[#64748b]">{driver.id === data.driver?.id ? "The car's driver" : "Picked by you"}</div>
                       </div>
                     </div>
                     <button type="button" className={`${SECONDARY} px-4`} onClick={() => setPickDriver(true)}>
@@ -236,7 +244,8 @@ export function NewWorkOrderPanel({
                       setDriverId(e.target.value || null);
                       setPickDriver(false);
                     }}
-                    className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-sm"
+                    aria-label="Send to"
+                    className="h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[15px] dark:border-slate-600 dark:bg-slate-900"
                     data-testid="wo-driver"
                   >
                     <option value="">Pick a driver…</option>
@@ -250,47 +259,51 @@ export function NewWorkOrderPanel({
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Jobs</h3>
-                <p className="text-sm text-on-surface-variant">Filled in from what's due. Untick anything you don't want done now.</p>
+                <h3 className={LABEL}>Jobs</h3>
+                <p className="text-[13px] text-[#64748b]">Filled in from what's due. Untick anything you don't want done now.</p>
                 {jobs.length ? (
-                  <ul className="divide-y divide-outline-variant/40 rounded-xl border border-outline-variant/60 bg-surface-container-lowest">
+                  <ul className="divide-y divide-[#f0f2f8] rounded-[20px] border border-[#eef0f6] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                     {jobs.map((j) => (
                       <li key={j.key}>
-                        <label className="flex min-h-[56px] cursor-pointer items-start gap-3 px-4 py-3">
+                        <label className="flex min-h-[64px] cursor-pointer items-start gap-3 px-4 py-3">
                           <input
                             type="checkbox"
                             checked={j.ticked}
                             onChange={(e) => setJobs((cur) => cur.map((x) => (x.key === j.key ? { ...x, ticked: e.target.checked } : x)))}
-                            className="mt-0.5 h-5 w-5 shrink-0 accent-[#1a1b22]"
+                            className="mt-0.5 h-5 w-5 shrink-0 accent-[#4f46e5]"
                           />
                           <span className="min-w-0">
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium text-on-surface">{j.name}</span>
-                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${REASON_CHIP[j.reason].cls}`}>{REASON_CHIP[j.reason].text}</span>
+                              <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">{j.name}</span>
+                              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${REASON_CHIP[j.reason].cls}`}>
+                                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                                {REASON_CHIP[j.reason].text}
+                              </span>
                             </span>
-                            {j.reasonLine ? <span className="mt-0.5 block text-xs text-on-surface-variant">{j.reasonLine}</span> : null}
+                            {j.reasonLine ? <span className="mt-0.5 block text-[13px] text-[#64748b]">{j.reasonLine}</span> : null}
                           </span>
                         </label>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="rounded-xl border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">Nothing is due on this car. Add a job, or ask for a full inspection.</p>
+                  <p className="rounded-[20px] border-[1.5px] border-dashed border-[#d7dbe8] bg-[#f8f9fe] p-4 text-[14px] text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Nothing is due on this car. Add a job, or ask for a full inspection.</p>
                 )}
                 {addOpen ? (
-                  <div className="space-y-2 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3">
+                  <div className="space-y-2 rounded-[20px] border border-[#eef0f6] bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                     <input
                       autoFocus
+                      aria-label="Search a job, or type one"
                       value={addQ}
                       onChange={(e) => setAddQ(e.target.value)}
                       placeholder="Search a job, or type one"
-                      className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-sm"
+                      className="h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] dark:border-slate-600 dark:bg-slate-900"
                       data-testid="wo-add-job"
                     />
                     <ul className="max-h-56 overflow-y-auto">
                       {moreJobs.map((j) => (
                         <li key={j.name}>
-                          <button type="button" className="flex min-h-[44px] w-full items-center px-2 text-left text-sm hover:bg-surface-container-low" onClick={() => addJob(j)}>
+                          <button type="button" className="flex min-h-[48px] w-full items-center rounded-xl px-3 text-left text-[15px] hover:bg-[#f5f6fe] dark:hover:bg-slate-800" onClick={() => addJob(j)}>
                             {j.name}
                           </button>
                         </li>
@@ -299,7 +312,7 @@ export function NewWorkOrderPanel({
                         <li>
                           <button
                             type="button"
-                            className="flex min-h-[44px] w-full items-center gap-2 px-2 text-left text-sm font-medium hover:bg-surface-container-low"
+                            className="flex min-h-[48px] w-full items-center gap-2 rounded-xl px-3 text-left text-[15px] font-semibold text-[#4f46e5] hover:bg-[#f5f6fe] dark:hover:bg-slate-800"
                             onClick={() => addJob({ categoryId: null, name: addQ.trim(), reason: "added", reasonLine: "", ticked: true })}
                           >
                             <Plus className="h-4 w-4" /> Add “{addQ.trim()}”
@@ -309,23 +322,23 @@ export function NewWorkOrderPanel({
                     </ul>
                   </div>
                 ) : (
-                  <button type="button" className={`${SECONDARY} flex w-full items-center justify-center gap-2`} onClick={() => setAddOpen(true)}>
+                  <button type="button" className={`${SECONDARY} w-full border-dashed max-md:min-h-[52px]`} onClick={() => setAddOpen(true)}>
                     <Plus className="h-4 w-4" /> Add a job
                   </button>
                 )}
               </section>
 
-              <section className="flex items-start justify-between gap-4 rounded-xl bg-indigo-50/70 p-4 dark:bg-indigo-950/30">
+              <section className="flex items-start justify-between gap-4 rounded-[20px] bg-[#eef2ff] p-4 dark:bg-indigo-950/30">
                 <div>
-                  <div className="font-medium text-on-surface">Also do a full inspection</div>
-                  <p className="mt-0.5 text-sm text-on-surface-variant">The mechanic checks the whole car and prices what he finds. You choose what to pay for.</p>
+                  <div className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">Also do a full inspection</div>
+                  <p className="mt-0.5 text-[13px] text-[#475569] dark:text-slate-400">The mechanic checks the whole car and prices what they find. You choose what to pay for.</p>
                 </div>
                 <Switch checked={inspection} onCheckedChange={setInspection} aria-label="Also do a full inspection" data-testid="wo-inspection" />
               </section>
 
               <section className="space-y-2">
-                <label className="text-sm font-medium text-on-surface" htmlFor="wo-note">
-                  Note to the mechanic <span className="font-normal text-on-surface-variant">(optional)</span>
+                <label className={LABEL} htmlFor="wo-note">
+                  Note to the mechanic <span className="font-normal text-[#64748b]">(optional)</span>
                 </label>
                 <textarea
                   id="wo-note"
@@ -333,24 +346,24 @@ export function NewWorkOrderPanel({
                   maxLength={500}
                   onChange={(e) => setNote(e.target.value)}
                   rows={3}
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm"
+                  className="min-h-[96px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white p-3 text-[15px] dark:border-slate-600 dark:bg-slate-900"
                   placeholder="e.g. Please check the rear — the driver says it knocks over bumps."
                 />
               </section>
 
               <section className="space-y-2">
-                <label className="text-sm font-medium text-on-surface" htmlFor="wo-shop">
-                  Shop <span className="font-normal text-on-surface-variant">(optional)</span>
+                <label className={LABEL} htmlFor="wo-shop">
+                  Shop <span className="font-normal text-[#64748b]">(optional)</span>
                 </label>
                 <div className="relative">
-                  <Store className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
+                  <Store aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#94a3b8]" />
                   <input
                     id="wo-shop"
                     list="wo-shops"
                     value={shop}
                     maxLength={120}
                     onChange={(e) => setShop(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest pl-9 pr-3 text-sm"
+                    className="h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[15px] dark:border-slate-600 dark:bg-slate-900"
                     placeholder="Any shop the driver likes"
                   />
                   <datalist id="wo-shops">
@@ -364,14 +377,21 @@ export function NewWorkOrderPanel({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-outline-variant/50 px-6 py-4">
-          <button type="button" className={SECONDARY} disabled={!canSave || !!saving} onClick={() => void save(false)}>
+        <div className="border-t border-[#f0f2f8] px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] dark:border-slate-800 md:px-6">
+          {!canSave ? (
+            <p className="mb-3 text-[13px] text-[#64748b]" role="status">
+              {!data?.car ? "Pick a car first." : "Tick a job or turn on full inspection first."}
+            </p>
+          ) : null}
+          <div className="flex items-center gap-3">
+          <button type="button" className={`${SECONDARY} flex-1`} disabled={!canSave || !!saving} onClick={() => void save(false)}>
             {saving === "draft" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save as draft"}
           </button>
-          <button type="button" className={`${PRIMARY} flex items-center gap-2`} disabled={!canSave || !!saving || !!data?.openWorkOrderId} onClick={() => void save(true)} data-testid="wo-send">
+          <button type="button" className={`${PRIMARY} flex-1`} disabled={!canSave || !!saving || !!data?.openWorkOrderId} onClick={() => void save(true)} data-testid="wo-send">
             {saving === "send" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Send to driver
           </button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

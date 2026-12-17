@@ -783,7 +783,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               })}
           </nav>
         </>
-      ) : isPhone ? (
+      ) : isPhone && hubTab === "work-orders" && woView ? null : isPhone ? (
         <PhoneBackHeader
           title={HUB_TABS.find((t) => t.id === hubTab)?.label ?? "Maintenance"}
           backLabel="Back to Maintenance"
