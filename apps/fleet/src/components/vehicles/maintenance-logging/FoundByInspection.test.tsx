@@ -496,9 +496,9 @@ describe("LC-15 quote + Done", () => {
     const onLogItNow = vi.fn();
     render(<FoundByInspectionSection startOpen canEdit onLogItNow={onLogItNow} />);
     await waitFor(() => expect(screen.getAllByTestId("found-card-quote")).toHaveLength(2));
-    expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("Garage quote J$ 12,000");
+    expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("Garage quote J$12,000.00");
     expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("not paid");
-    expect(screen.getByTestId("found-quoted-total").textContent).toBe("J$ 38,500.5 quoted, waiting");
+    expect(screen.getByTestId("found-quoted-total").textContent).toBe("J$38,500.50 quoted, waiting");
     expect(screen.queryByTestId("found-status-pending")).toBeNull();
     fireEvent.click(screen.getAllByTestId("found-log-it-now")[0]);
     expect(await screen.findByTestId("found-done-dialog")).toBeInTheDocument();
@@ -550,7 +550,7 @@ describe("LC-18 one block per inspection, folded until tapped", () => {
     await waitFor(() => expect(screen.getAllByTestId("found-group")).toHaveLength(3));
     const groups = screen.getAllByTestId("found-group");
     expect(groups.map((g) => g.getAttribute("data-group-kind"))).toEqual(["inspection", "inspection", "planned"]);
-    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5179KZ · 2 jobs waiting · J$ 12,000 quoted · 3 days");
+    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5179KZ · 2 jobs waiting · J$12,000.00 quoted · 3 days");
     expect(within(groups[2]).getByTestId("found-group-title")).toHaveTextContent("Planned by you");
     expect(screen.getAllByTestId("found-add-to-inspection")).toHaveLength(2); // once per inspection, none on Planned
     expect(screen.getAllByTestId("found-view-inspection")).toHaveLength(2);

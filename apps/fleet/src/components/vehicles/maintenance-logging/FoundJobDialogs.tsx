@@ -53,7 +53,7 @@ const INPUT =
 const LABEL = "text-[13px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]";
 const MUTED = "text-[12px] text-[#47464c] dark:text-[#c9c5cd]";
 
-const jmd = (n: number) => `J$ ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const jmd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const FOUND_JOB_COPY = {
   editTitle: (job: string) => `Edit quote · ${job}`,

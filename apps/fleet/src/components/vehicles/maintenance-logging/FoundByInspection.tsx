@@ -61,7 +61,7 @@ export const FOUND_UI_COPY = {
   /** LC-15 */
   statusLabel: "Pending or done",
   pending: "Pending",
-  quote: (amount: number) => `Garage quote J$ ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+  quote: (amount: number) => `Garage quote J$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
   notPaid: "not paid",
   noQuote: "No garage quote yet",
   /** LC-18 */
@@ -69,11 +69,11 @@ export const FOUND_UI_COPY = {
   groupOpen: "Show the jobs",
   groupClose: "Hide the jobs",
   groupCount: (n: number) => `${n} job${n === 1 ? "" : "s"} waiting`,
-  groupQuoted: (amount: number) => `J$ ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })} quoted`,
+  groupQuoted: (amount: number) => `J$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} quoted`,
   groupDays: (d: number) => `${d} day${d === 1 ? "" : "s"}`,
   addQuote: "Add quote",
   editQuote: "Edit quote",
-  quotedTotal: (amount: number) => `J$ ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })} quoted, waiting`,
+  quotedTotal: (amount: number) => `J$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} quoted, waiting`,
   addJobHint: "Add a job to this inspection",
   /** LC-13 */
   fromInspection: "From inspection",

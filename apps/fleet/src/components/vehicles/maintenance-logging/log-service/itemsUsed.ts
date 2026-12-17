@@ -218,7 +218,9 @@ export function mayNeedSummary(items: JobItem[] | undefined): string {
 /** Money as the Stitch screens show it: "J$ 1,200". */
 export function money(currency: string | null | undefined, amount: number): string {
   const cur = currency?.trim() || "JMD";
-  return `${cur === "JMD" ? "J$" : cur} ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  // Stitch: money always reads "J$7,800.00": no space, two decimals.
+  const num = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return cur === "JMD" ? `J$${num}` : `${cur} ${num}`;
 }
 
 /**

@@ -54,7 +54,7 @@ describe("found work drafts ↔ lines", () => {
     expect(openFoundCountFor(lines, "exhaust_insp")).toBe(1);
   });
 
-  it("a Not done yet line is J$ 0, carries the note and its inspection job, never items or prices", () => {
+  it("a Not done yet line is J$0,.00 carries the note and its inspection job, never items or prices", () => {
     const d: FoundDraft = { jobId: "shock", name: "Shock absorber", mode: "later", note: "  Rear left leaking " };
     const line = foundLineFromDraft(d, cat("shock", "Shock absorber", "susp", { default_action: "replace" }), cat("susp", "Suspension", ""), "insp");
     expect(line).toMatchObject({

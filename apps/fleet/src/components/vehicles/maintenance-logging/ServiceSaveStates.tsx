@@ -13,7 +13,8 @@ import {
 } from "../../ui/responsive-dialog";
 
 /** Stitch amber / orange accents (service-items-fleet config); Fleet's own "secondary" is lavender. */
-const AMBER = { bg: "#fff4ef", border: "#fd651e", text: "#a73a00", pill: "#ffdbce", ink: "#370e00" } as const;
+// Stitch amber: soft #fffbeb panel, #fef3c7 chip, #b45309 words.
+const AMBER = { bg: "#fffbeb", border: "#f59e0b", text: "#b45309", pill: "#fef3c7", ink: "#78350f" } as const;
 
 export const SAVE_COPY = {
   notFinishedPill: "Not finished saving",
@@ -43,10 +44,10 @@ export type FinishState =
 export function NotFinishedPill() {
   return (
     <span
-      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold"
       style={{ backgroundColor: AMBER.pill, color: AMBER.text }}
     >
-      <span className="material-symbols-outlined text-[14px]">sync_problem</span>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {SAVE_COPY.notFinishedPill}
     </span>
   );
@@ -54,8 +55,8 @@ export function NotFinishedPill() {
 
 export function CompletedPill() {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#85f8c4] text-[#002114]">
-      <span className="material-symbols-outlined text-[14px]">check_circle</span>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#d1fae5] px-2.5 py-0.5 text-[13px] font-semibold text-[#047857]">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {SAVE_COPY.completed}
     </span>
   );
@@ -64,7 +65,7 @@ export function CompletedPill() {
 /** The amber "saved but didn't finish" note. */
 export function NotFinishedNote() {
   return (
-    <div className="rounded-lg px-3 py-2.5 flex items-start gap-2" style={{ backgroundColor: AMBER.bg }}>
+    <div className="flex items-start gap-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: AMBER.pill }}>
       <span className="material-symbols-outlined text-[18px]" style={{ color: AMBER.text }}>
         schedule
       </span>
@@ -88,7 +89,7 @@ export function FinishSavingButton({
       <button
         type="button"
         onClick={onView}
-        className="bg-surface-container-low hover:bg-surface-container text-on-surface px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1"
+        className="inline-flex min-h-[48px] items-center gap-1 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
         {SAVE_COPY.viewDetails}
         <span className="material-symbols-outlined text-[18px]">chevron_right</span>
@@ -99,19 +100,18 @@ export function FinishSavingButton({
   }
   const busy = state.kind === "busy";
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="flex flex-col items-stretch gap-1.5 md:items-end">
       <button
         type="button"
         data-testid="finish-saving"
         disabled={busy}
         onClick={onFinish}
-        className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 text-white ${
-          busy ? "bg-[#47464c]" : "bg-black hover:bg-[#1b192e]"
+        className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[14px] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] max-md:min-h-[52px] ${
+          busy ? "bg-[#64748b]" : "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] hover:brightness-105"
         }`}
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         {busy ? SAVE_COPY.finishing : SAVE_COPY.finishSaving}
-        {busy ? null : <span className="material-symbols-outlined text-[18px]">sync</span>}
       </button>
       {state.kind === "still" ? (
         <span className="text-xs flex items-center gap-1" style={{ color: AMBER.text }} role="status">
@@ -186,18 +186,18 @@ export function ServiceChangedDialog({
   return (
     <ResponsiveDialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <ResponsiveDialogContent className="sm:max-w-[460px] rounded-2xl rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="service-changed-dialog">
-        <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: AMBER.pill, color: AMBER.text }}>
+        <div aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: AMBER.pill, color: AMBER.text }}>
           <span className="material-symbols-outlined text-[26px]">sync_problem</span>
         </div>
         <ResponsiveDialogHeader className="text-left">
-          <ResponsiveDialogTitle className="text-xl font-semibold">{SAVE_COPY.changedTitle}</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{SAVE_COPY.changedTitle}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription className="text-[15px] leading-6">{SAVE_COPY.changedBody}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <div className="grid grid-cols-2 gap-3 pt-2">
           <button
             type="button"
             onClick={onCancel}
-            className="py-2.5 rounded-lg bg-error-container/50 hover:bg-error-container text-error text-sm font-semibold"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] max-md:min-h-[52px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             {SAVE_COPY.cancel}
           </button>
@@ -205,9 +205,9 @@ export function ServiceChangedDialog({
             type="button"
             onClick={onReload}
             disabled={reloading}
-            className="py-2.5 rounded-lg bg-black text-white text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+            className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-[15px] font-semibold text-white disabled:opacity-50 max-md:min-h-[52px]"
           >
-            {reloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="material-symbols-outlined text-[18px]">refresh</span>}
+            {reloading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {SAVE_COPY.reload}
           </button>
         </div>

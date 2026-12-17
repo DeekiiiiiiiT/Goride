@@ -10,7 +10,7 @@ export const ALSO_DONE_COPY = {
   title: "Also done on this visit?",
   helper: "Tick other waiting jobs the garage did at the same time. They're saved as one service.",
   sameJob: "Already in this service",
-  quote: (amount: number) => `Quote J$ ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+  quote: (amount: number) => `Quote J$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
 } as const;
 
 export function AlsoDoneOnVisit({

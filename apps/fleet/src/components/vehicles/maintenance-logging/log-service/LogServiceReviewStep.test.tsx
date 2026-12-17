@@ -48,7 +48,7 @@ describe("LogServiceReviewStep discount", () => {
         discountRowOpen={false}
       />,
     );
-    expect(screen.getByTestId("log-service-review-total")).toHaveTextContent("J$ 17,600");
+    expect(screen.getByTestId("log-service-review-total")).toHaveTextContent("J$17,600.00");
     expect(screen.queryByTestId("log-service-review-subtotal")).toBeNull();
     expect(screen.queryByTestId("log-service-review-discount")).toBeNull();
   });
@@ -160,11 +160,11 @@ describe("LogServiceReviewStep items (plan screen 4)", () => {
     );
     expect(screen.getByText("Throttle body cleaner · 1 can")).toBeInTheDocument();
     expect(screen.getByText("Cost not recorded (excluded from total)")).toBeInTheDocument();
-    expect(screen.getByTestId("log-service-review-jobs-total")).toHaveTextContent("J$ 3,000");
-    expect(screen.getByTestId("log-service-review-items-total")).toHaveTextContent("J$ 1,200");
-    expect(screen.getByTestId("log-service-review-total")).toHaveTextContent("J$ 4,200");
+    expect(screen.getByTestId("log-service-review-jobs-total")).toHaveTextContent("J$3,000.00");
+    expect(screen.getByTestId("log-service-review-items-total")).toHaveTextContent("J$1,200.00");
+    expect(screen.getByTestId("log-service-review-total")).toHaveTextContent("J$4,200.00");
     expect(screen.getByText("No items on a declined job.")).toBeInTheDocument();
-    expect(screen.getByText("Quoted J$ 9,600")).toBeInTheDocument();
+    expect(screen.getByText("Quoted J$9,600.00")).toBeInTheDocument();
     expect(screen.getByTestId("log-service-review-summary")).toHaveTextContent("Total payable");
   });
 
