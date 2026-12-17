@@ -109,7 +109,10 @@ export function MaintenanceOverviewPanel({
   canClearDoNotDrive = false,
   onClearDoNotDrive,
   foundByVehicle,
+  phoneCounts,
 }: {
+  /** Phone: the three short cards use the same numbers as the Maintenance home and desktop cards. */
+  phoneCounts?: { overdue: number; unknownParts: number | null; noOdometer: number };
   /** Inspection findings: open found jobs per car ("N to do" chip). Absent = switch off. */
   foundByVehicle?: Record<string, number> | null;
   items: MaintenanceOverviewVehicleRow[];
@@ -292,9 +295,9 @@ export function MaintenanceOverviewPanel({
         <>
           <p className="-mt-2 text-[15px] text-[#475569] dark:text-slate-400">What&apos;s due on each car, most urgent first.</p>
           <div className="grid grid-cols-3 gap-3">
-            <StatCard compact tone="rose" icon={<Sym name="warning" />} value={counts.overdue} label="Overdue" />
-            <StatCard compact tone="violet" icon={<Sym name="help" />} value={counts.unknown} label="Last done unknown" />
-            <StatCard compact tone="slate" icon={<Sym name="speed" />} value={counts.odometer} label="No odometer reading" />
+            <StatCard compact tone="rose" icon={<Sym name="warning" />} value={phoneCounts?.overdue ?? counts.overdue} label="Overdue service" />
+            <StatCard compact tone="violet" icon={<Sym name="help" />} value={phoneCounts ? phoneCounts.unknownParts ?? 0 : counts.unknown} label="Last done unknown" />
+            <StatCard compact tone="slate" icon={<Sym name="speed" />} value={phoneCounts?.noOdometer ?? counts.odometer} label="No odometer reading" />
           </div>
           <div className="flex items-center gap-3">
             {searchBox}
@@ -349,8 +352,8 @@ export function MaintenanceOverviewPanel({
                         {o.km ?? "No reading yet"}
                         {o.read ? <span className="ml-2 text-[13px] font-normal text-[#64748b]">{o.read}</span> : null}
                       </p>
-                      <p className="text-[14px] text-[#0b1026] dark:text-slate-200">{nextDueText(row)}</p>
-                      {dueChips(row)}
+                      {nextDueText(row) !== "—" ? <p className="text-[14px] text-[#0b1026] dark:text-slate-200">{nextDueText(row)}</p> : null}
+                      {(row.dueCounts?.overdue ?? 0) + (row.dueCounts?.dueSoon ?? 0) + (foundByVehicle?.[row.vehicleId] ?? 0) > 0 ? dueChips(row) : null}
                       <p className="text-[13px] text-[#64748b]">
                         {row.lastService?.date ? `Last service ${lastServiceLine(row)}` : "Never serviced"}
                       </p>

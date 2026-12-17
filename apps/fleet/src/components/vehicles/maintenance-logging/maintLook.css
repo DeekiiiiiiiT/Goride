@@ -182,3 +182,22 @@
     background: #e2e8f0;
   }
 }
+
+/* Pop-up titles sit on the left, as in Stitch. */
+.rmt [data-slot="dialog-header"],
+.rmt [data-slot="sheet-header"] {
+  text-align: left;
+}
+
+/* An input that sits inside its own bordered box (e.g. "Last done km" + "km") draws no second border. */
+.rmt input.rmt-bare,
+.rmt input.rmt-bare:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+.rmt label:has(> input.rmt-bare):focus-within {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px #c7d2fe;
+}

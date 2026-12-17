@@ -987,6 +987,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               onGoToVehicles={onNavigate ? () => onNavigate("vehicles") : undefined}
               canClearDoNotDrive={canClearDoNotDrive}
               foundByVehicle={foundCounts?.byVehicle ?? null}
+              phoneCounts={{ overdue: overdueCount, unknownParts: historyUnknown?.parts ?? null, noOdometer: telemetryMissingCount }}
               onClearDoNotDrive={async (vehicleId, reason) => {
                 try {
                   await api.clearVehicleDoNotDrive(vehicleId, reason);
