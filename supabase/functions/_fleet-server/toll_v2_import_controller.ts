@@ -2,6 +2,17 @@
  * Toll v2 import API — fleet file import, driver cash toll, matcher sweep hook (P2-R5).
  */
 import { Hono, type Context } from "npm:hono@4.3.11";
+import { acceptedForReviewBody, type ReviewReason } from "./driver_offline_receipts.ts";
+import { actionsAllowedFor, driverHadVehicleAt, supabaseWorkReviewStore } from "./driver_work_review.ts";
+import {
+  offlineReceiptMiddleware,
+  readIdempotencyKey,
+  supabaseReceiptStore,
+} from "./driver_offline_receipts.ts";
+import * as kv from "./kv_store.tsx";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
+import { expandDriverIdVariants } from "./driver_vehicle_assignment.ts";
+import { decideHeldCashToll, driverCashTollList, type DriverChargeRow } from "./toll_driver_cash_review.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import {
@@ -253,7 +264,29 @@ export type DriverCashBody = {
   driver_id?: string;
   organization_id?: string;
   company?: string;
+  /** Driver offline P1.1: the car at capture and the capture time (a phone item; never "the car now"). */
+  vehicle_id?: string;
+  captured_at?: string;
 };
+
+/** Driver offline P1.1: what the server needs to hold a phone toll for Fleet instead of refusing it. */
+export interface DriverCashPhoneDeps {
+  /** The phone item key (Idempotency-Key). */
+  clientItemId: string;
+  /** The car record in this company (null = not this company's car). */
+  loadVehicle: (vehicleId: string) => Promise<Record<string, unknown> | null>;
+  /** The driver's id variants, so the car's history can be matched. */
+  driverIdVariants: (driverId: string) => Promise<string[]>;
+  hold: (input: {
+    reason: ReviewReason;
+    driverId: string;
+    vehicleId: string | null;
+    capturedAt: string;
+    payload: Record<string, unknown>;
+  }) => Promise<{ id: string }>;
+}
+
+const CLOSED_WEEK_CODES = new Set(["WEEK_SEALED", "AFTER_SEAL"]);
 
 const OCCURRED_AT_TZ = /[zZ]|[+-]\d{2}:\d{2}$/;
 
@@ -278,14 +311,20 @@ export async function handleDriverCash(
     resolvePlaza: (name: string) => Promise<string>;
     resolveDriverId?: (orgId: string, userId: string) => Promise<string | null>;
     body: DriverCashBody;
+    /** Present for a phone item sent with its key and captured car (P1.1). */
+    phone?: DriverCashPhoneDeps;
   },
 ): Promise<{ status: number; body: Record<string, unknown> }> {
+  const capturedVehicleId = String(deps.body.vehicle_id ?? "").trim();
+  const phone = capturedVehicleId && deps.phone ? deps.phone : null;
   const enabled = await deps.checkEnabled();
   if (enabled && typeof enabled === "object" && "error" in enabled) {
     const mapped = mapTollCommandError(enabled.error);
     return { status: mapped.status, body: mapped.body as Record<string, unknown> };
   }
-  if (!enabled) {
+  // A phone toll with tolls turned off is held for Fleet ("Add anyway"), not refused (plan 5.2).
+  const moduleOff = !enabled;
+  if (moduleOff && !phone) {
     const off = tollsV2OffResponse();
     return { status: off.status, body: off.body as Record<string, unknown> };
   }
@@ -317,7 +356,8 @@ export async function handleDriverCash(
     };
   }
 
-  const vehicleId = await deps.getVehicleId();
+  // Older app versions: the driver's assigned car, checked first as before.
+  const vehicleId: string | null = phone ? capturedVehicleId : await deps.getVehicleId();
   if (!vehicleId) {
     return { status: 400, body: { code: "NO_VEHICLE", current_state: {} } };
   }
@@ -326,6 +366,28 @@ export async function handleDriverCash(
   const driverId = await resolveDriver(orgId, userId);
   if (!driverId) {
     return { status: 400, body: { code: "DRIVER_NOT_FOUND", current_state: {} } };
+  }
+
+  const occurredAtIso = String(body.occurred_at ?? "");
+  const holdFor = async (reason: ReviewReason) => {
+    const held = await phone!.hold({
+      reason,
+      driverId,
+      vehicleId: capturedVehicleId || null,
+      capturedAt: String(body.captured_at ?? "").trim() || occurredAtIso,
+      payload: { ...body } as Record<string, unknown>,
+    });
+    return { status: 200, body: acceptedForReviewBody({ reviewId: held.id, reason }) };
+  };
+
+  if (phone) {
+    // The car at capture, never "the driver's car now". Not his then → Fleet decides.
+    const vehicle = await phone.loadVehicle(capturedVehicleId);
+    const ids = await phone.driverIdVariants(driverId);
+    if (!driverHadVehicleAt(vehicle, [...ids, driverId, userId], occurredAtIso)) {
+      return await holdFor("VEHICLE_NOT_YOURS_AT_CAPTURE");
+    }
+    if (moduleOff) return await holdFor("MODULE_DISABLED");
   }
 
   const plazaId = await deps.resolvePlaza(String(body.plaza_name ?? ""));
@@ -354,6 +416,7 @@ export async function handleDriverCash(
   const imp = await deps.sysImport(orgId, "driver_cash", adapterOut.rows, submissionId, "driver_app");
   if (imp.error) {
     const mapped = mapTollCommandError(imp.error);
+    if (phone && CLOSED_WEEK_CODES.has(String(mapped.body.code))) return await holdFor("CLOSED_WEEK");
     return { status: mapped.status, body: mapped.body as Record<string, unknown> };
   }
 
@@ -459,7 +522,51 @@ app.post("/toll/v2/import", requirePermission("toll.manage"), async (c) => {
   return c.json(result.body, result.status as 200 | 400 | 401 | 403 | 409 | 500);
 });
 
-app.post("/toll/v2/driver-cash", async (c) => {
+/** Fields that make a phone toll "the same toll" (the receipt URL changes on every upload try). */
+export function cashTollHashFields(body: Record<string, unknown>): Record<string, unknown> {
+  const t = (v: unknown) => (v == null ? "" : String(v).trim());
+  return {
+    submissionId: t(body.submission_id).toLowerCase(),
+    occurredAt: t(body.occurred_at),
+    capturedAt: t(body.captured_at),
+    amountMinor: Number(body.amount_minor) || 0,
+    vehicleId: t(body.vehicle_id),
+    plaza: t(body.plaza_name),
+    lane: t(body.lane),
+    collector: t(body.collector),
+    receiptNumber: t(body.receipt_number),
+    vehicleClass: t(body.vehicle_class),
+  };
+}
+
+let cashTollReceiptMw: ReturnType<typeof offlineReceiptMiddleware> | null = null;
+async function cashTollReceipt(c: Context, next: () => Promise<void>) {
+  if (!cashTollReceiptMw) {
+    const { getServiceClient } = await import("./service_client.ts");
+    cashTollReceiptMw = offlineReceiptMiddleware({
+      operation: "cash_toll",
+      store: supabaseReceiptStore(getServiceClient()),
+      userIdOf: (cc) => String((cc.get("rbacUser") as RbacUser | undefined)?.userId || ""),
+      orgIdOf: (cc) => getOrgId(cc) || null,
+      // Only a phone item sent with its captured car (P1.1); older app versions run as before.
+      applies: (body) => !!String(body.vehicle_id ?? "").trim(),
+      hashFieldsOf: cashTollHashFields,
+      resultOf: (reply) => ({
+        chargeId: reply.charge_id ?? null,
+        chargeStatus: reply.status ?? null,
+      }),
+      replay: async (cc, row) => {
+        if (row.status === "accepted_review") {
+          return cc.json(acceptedForReviewBody({ reviewId: String(row.result.reviewId || ""), reason: row.review_reason! }));
+        }
+        return cc.json({ charge_id: row.result.chargeId ?? null, status: row.result.chargeStatus ?? null, replay: true });
+      },
+    });
+  }
+  return await cashTollReceiptMw(c, next);
+}
+
+app.post("/toll/v2/driver-cash", cashTollReceipt, async (c) => {
   const gate = assertSplitFillAllowed(c);
   if (!gate.allowed) return c.json(gate.body, gate.status);
 
@@ -484,6 +591,36 @@ app.post("/toll/v2/driver-cash", async (c) => {
       const ctx = await getFleetDriverContext(rbacUser.userId);
       return ctx.assignedVehicleId;
     },
+    phone: (() => {
+      const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
+      if (!key) return undefined;
+      const reviews = supabaseWorkReviewStore(getServiceClient());
+      return {
+        clientItemId: key,
+        loadVehicle: async (id: string) => {
+          const v = await kv.get(`vehicle:${id}`);
+          return v && typeof v === "object" && recordBelongsToOrg(v as Record<string, unknown>, orgId)
+            ? (v as Record<string, unknown>)
+            : null;
+        },
+        driverIdVariants: (driverId: string) => expandDriverIdVariants(driverId),
+        hold: async (input) => {
+          const row = await reviews.hold({
+            organizationId: orgId,
+            userId: rbacUser.userId,
+            driverId: input.driverId,
+            clientItemId: key,
+            workType: "cash_toll",
+            vehicleId: input.vehicleId,
+            capturedAt: input.capturedAt,
+            reason: input.reason,
+            destination: "toll_reconciliation",
+            payload: input.payload,
+          });
+          return { id: row.id };
+        },
+      };
+    })(),
     resolvePlaza: async (name) => {
       if (!orgId) return "unknown";
       const map = await buildPlazaIdByName(orgId);
@@ -513,6 +650,128 @@ app.post("/toll/v2/driver-cash", async (c) => {
   });
 
   return c.json(result.body, result.status as 200 | 400 | 401 | 403 | 409 | 500);
+});
+
+// ——— Driver offline P1.1: the driver's own cash tolls for one period (Tolls list) ———
+app.get("/toll/v2/driver-cash/mine", async (c) => {
+  const rbacUser = c.get("rbacUser") as RbacUser;
+  const orgId = getOrgId(c);
+  if (!orgId) return c.json({ code: "NO_COMPANY" }, 401);
+  const ymd = /^\d{4}-\d{2}-\d{2}$/;
+  const from = String(c.req.query("from") || "");
+  const to = String(c.req.query("to") || "");
+  if (!ymd.test(from) || !ymd.test(to) || from > to) return c.json({ code: "BAD_REQUEST", need: ["from", "to"] }, 400);
+  const driverId = await resolveDriverIdForUser(orgId, rbacUser.userId);
+  if (!driverId) return c.json({ items: [] });
+  const { getServiceClient } = await import("./service_client.ts");
+  const svc = getServiceClient();
+  const { data, error } = await svc.rpc("toll_sys_driver_cash_tolls", {
+    p_company: orgId,
+    p_driver: driverId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) return c.json({ code: "INTERNAL_ERROR" }, 500);
+  // Jamaica days (UTC-5, no daylight time).
+  const fromIso = new Date(`${from}T00:00:00-05:00`).toISOString();
+  const toIso = new Date(new Date(`${to}T00:00:00-05:00`).getTime() + 86_400_000).toISOString();
+  const held = await supabaseWorkReviewStore(svc).listForUser(rbacUser.userId, "cash_toll", fromIso, toIso);
+  return c.json({ items: driverCashTollList((data as DriverChargeRow[]) ?? [], held) });
+});
+
+// ——— Driver offline P1.1: Toll Reconciliation → "Driver cash tolls needing review" ———
+app.get("/toll/v2/driver-cash-review", requirePermission("toll.manage"), async (c) => {
+  const orgId = getOrgId(c);
+  if (!orgId) return c.json({ code: "NO_COMPANY" }, 401);
+  const { getServiceClient } = await import("./service_client.ts");
+  const status = c.req.query("status") === "resolved" ? "resolved" : "needs_review";
+  const rows = await supabaseWorkReviewStore(getServiceClient()).list(orgId, {
+    destination: "toll_reconciliation",
+    status,
+    limit: 100,
+  });
+  // Names for the list (at most 100 rows; one read per distinct driver/car).
+  const names = new Map<string, string>();
+  const plates = new Map<string, string>();
+  for (const id of new Set(rows.map((r) => r.driver_id))) {
+    const d = await kv.get(`driver:${id}`).catch(() => null) as Record<string, unknown> | null;
+    if (d && recordBelongsToOrg(d, orgId)) names.set(id, String(d.driverName || d.name || ''));
+  }
+  for (const id of new Set(rows.map((r) => r.vehicle_id).filter(Boolean) as string[])) {
+    const v = await kv.get(`vehicle:${id}`).catch(() => null) as Record<string, unknown> | null;
+    if (v && recordBelongsToOrg(v, orgId)) plates.set(id, String(v.plateNumber || v.licensePlate || ''));
+  }
+  return c.json({
+    items: rows.map((r) => ({
+      id: r.id,
+      driverId: r.driver_id,
+      driverName: names.get(r.driver_id) || null,
+      vehicleId: r.vehicle_id,
+      vehiclePlate: (r.vehicle_id && plates.get(r.vehicle_id)) || null,
+      allowed: actionsAllowedFor(r),
+      capturedAt: r.captured_at,
+      reason: r.reason_code,
+      status: r.status,
+      decision: r.resolution_action,
+      decisionReason: r.resolution_reason,
+      decidedAt: r.resolved_at,
+      chargeId: r.result_record_id,
+      toll: {
+        occurredAt: r.payload_json.occurred_at ?? null,
+        amountMinor: r.payload_json.amount_minor ?? null,
+        plaza: r.payload_json.plaza_name ?? null,
+        receiptUrl: r.payload_json.receipt_url ?? null,
+        receiptNumber: r.payload_json.receipt_number ?? null,
+      },
+    })),
+  });
+});
+
+app.post("/toll/v2/driver-cash-review/:id/actions", requirePermission("toll.manage"), async (c) => {
+  const orgId = getOrgId(c);
+  if (!orgId) return c.json({ code: "NO_COMPANY" }, 401);
+  const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
+  if (!key) return c.json({ code: "BAD_IDEMPOTENCY_KEY", error: "Each Fleet decision needs its own key." }, 400);
+  const rbacUser = c.get("rbacUser") as RbacUser;
+  const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+  const { getServiceClient } = await import("./service_client.ts");
+  const svc = getServiceClient();
+  const result = await decideHeldCashToll(
+    {
+      store: supabaseWorkReviewStore(svc),
+      loadVehicle: async (id) => {
+        const v = await kv.get(`vehicle:${id}`);
+        return v && typeof v === "object" && recordBelongsToOrg(v as Record<string, unknown>, orgId)
+          ? (v as Record<string, unknown>)
+          : null;
+      },
+      resolvePlaza: async (name) => resolvePlazaId(name, await buildPlazaIdByName(orgId)),
+      sysImport: async (company, kind, rows, commandId, actorJob) => {
+        const { data, error } = await svc.rpc("toll_sys_import", {
+          p_company: company,
+          p_kind: kind,
+          p_rows: rows,
+          p_command_id: commandId,
+          p_actor_job: actorJob,
+        });
+        return { data, error };
+      },
+      now: () => new Date(),
+    },
+    {
+      organizationId: orgId,
+      reviewId: String(c.req.param("id") || ""),
+      action: body.action,
+      reason: body.reason,
+      actorUserId: rbacUser.userId,
+      idempotencyKey: key,
+    },
+  );
+  if (result.status === 200) {
+    const rpc = await createServiceRpcFromModule();
+    await runMatcherSafe(orgId, rpc);
+  }
+  return c.json(result.body, result.status as 200 | 400 | 404 | 409);
 });
 
 export default app;

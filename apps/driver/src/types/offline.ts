@@ -84,6 +84,10 @@ export interface SubmitCashTollPayload {
   receiptFileName?: string;
   receiptMimeType?: string;
   label?: string;
+  /** P1.1: the car at capture (never "the car now") and when the photo was taken. */
+  vehicleId?: string;
+  vehiclePlate?: string;
+  capturedAt?: string;
 }
 
 export interface SubmitSplitFuelFillPayload {

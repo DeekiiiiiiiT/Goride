@@ -111,6 +111,17 @@ export async function throwIfCatalogGateBlocked(response: Response, fallbackMess
   throw err;
 }
 
+/** One row of the driver's own cash toll list (P1.1). */
+export interface MyCashToll {
+  id: string;
+  occurredAt: string;
+  amountMinor: number;
+  plaza: string | null;
+  receiptUrl: string | null;
+  state: 'logged' | 'added' | 'fleet_will_check' | 'not_added';
+  note: string | null;
+}
+
 /** The server's answer to a waiting item sent with its key (P0.4/P0.5). */
 export interface QueuedSendReply {
   data?: Record<string, unknown>;
@@ -880,6 +891,22 @@ export const api = {
       throw new Error((err as { error?: string }).error || 'Failed to fetch station gate evidence');
     }
     return response.json();
+  },
+
+  /** P1.1: my own cash tolls for one period (logged, waiting for Fleet, added, not added). */
+  async getMyCashTolls(from: string, to: string): Promise<MyCashToll[]> {
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.toll}/toll/v2/driver-cash/mine?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      { headers: await getHeaders() },
+    );
+    if (!response.ok) throw Object.assign(new Error('Could not load tolls'), { status: response.status });
+    const data = (await response.json().catch(() => ({}))) as { items?: MyCashToll[] };
+    return data.items ?? [];
+  },
+
+  /** P1.1: a phone toll with its item key; a business refusal comes back as acceptedForReview. */
+  async sendCashToll(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.toll}/toll/v2/driver-cash`, body, itemKey);
   },
 
   async submitDriverCashTollV2(body: {

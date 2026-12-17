@@ -4264,6 +4264,32 @@ export const api = {
     return response.json();
   },
 
+  /** Driver offline P1.1: phone cash tolls held for Fleet (closed week, car not his, tolls off). */
+  async listHeldDriverTolls(): Promise<HeldDriverToll[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.toll}/toll/v2/driver-cash-review`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) throw new Error('Could not load driver cash tolls');
+    const data = (await response.json().catch(() => ({}))) as { items?: HeldDriverToll[] };
+    return data.items ?? [];
+  },
+
+  /** One Fleet decision on a held toll; the key makes a double tap or lost reply count once. */
+  async decideHeldDriverToll(id: string, action: string, reason: string | null, key: string): Promise<void> {
+    const response = await fetch(
+      `${API_ENDPOINTS.toll}/toll/v2/driver-cash-review/${encodeURIComponent(id)}/actions`,
+      {
+        method: 'POST',
+        headers: { ...(await requireAuthHeaders()), 'Idempotency-Key': key },
+        body: JSON.stringify({ action, reason }),
+      },
+    );
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { code?: string };
+      throw Object.assign(new Error(heldTollErrorText(String(data.code || ''))), { code: data.code, status: response.status });
+    }
+  },
+
   async tollV2Command(intent: string, body: Record<string, unknown>) {
     const response = await fetchWithRetry(
       `${API_ENDPOINTS.toll}/toll/v2/commands/${encodeURIComponent(intent)}`,
@@ -8089,5 +8115,37 @@ export async function fetchFleetTimezone(): Promise<string> {
   } catch (e) {
     console.log('Failed to fetch fleet timezone, using default:', e);
     return 'America/Jamaica';
+  }
+}
+
+export interface HeldDriverToll {
+  id: string;
+  driverId: string;
+  driverName: string | null;
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  allowed: string[];
+  capturedAt: string;
+  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED';
+  status: 'needs_review' | 'resolved';
+  decision: string | null;
+  decisionReason: string | null;
+  decidedAt: string | null;
+  chargeId: string | null;
+  toll: { occurredAt: string | null; amountMinor: number | null; plaza: string | null; receiptUrl: string | null; receiptNumber: string | null };
+}
+
+function heldTollErrorText(code: string): string {
+  switch (code) {
+    case 'REASON_REQUIRED':
+      return 'Add a reason first.';
+    case 'ALREADY_DECIDED':
+      return 'Someone already decided this toll.';
+    case 'CAR_NOT_IN_COMPANY':
+      return 'That car is not in your company, so the toll can\'t go on it.';
+    case 'ACTION_NOT_ALLOWED':
+      return 'That choice isn\'t available for this toll.';
+    default:
+      return 'Could not save your decision. Try again.';
   }
 }

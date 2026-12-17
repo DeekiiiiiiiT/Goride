@@ -36,7 +36,7 @@ import { toast } from "sonner";
 import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
-import { api } from '../../services/api';
+import { api , type MyCashToll } from '../../services/api';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { EvidenceRetentionNotice } from '../evidence/EvidenceRetentionNotice';
 import { FinancialTransaction, TransactionCategory } from '../../types/data';
@@ -325,6 +325,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   const [merchant, setMerchant] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [plaza, setPlaza] = useState('');
+  /** P1.1: when the toll photo was taken, and whether the reader filled the rest. */
+  const [tollCapturedAt, setTollCapturedAt] = useState<string>('');
+  const [tollReadNote, setTollReadNote] = useState<'' | 'reading' | 'later' | 'failed'>('');
   const [lane, setLane] = useState('');
   const [vehicleClass, setVehicleClass] = useState('');
   const [collector, setCollector] = useState('');
@@ -454,7 +457,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       // Fuel GETs used to send the anon key → 401 under requireAuth(strict) and
       // Promise.all rejected, so tolls never painted either. Each leg must be resilient.
       let readFailed = false;
-      const [allTx, allFuel, vehicleFuel, stationsRaw] = await Promise.all([
+      const [allTx, allFuel, vehicleFuel, stationsRaw, myCashTolls] = await Promise.all([
         api.getTransactions(driverIds, { limit: 5000 }).catch(() => {
           readFailed = true;
           return [];
@@ -484,6 +487,12 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
               })
           : Promise.resolve([] as any[]),
         api.getStations().catch(() => [] as StationProfile[]),
+        // P1.1: cash tolls logged from this phone (toll system), incl. held ones and Fleet's answer.
+        api.getMyCashTolls(periodStartYmd, periodEndYmd).catch((err) => {
+          console.error('[DriverExpenses] getMyCashTolls failed', err);
+          readFailed = true;
+          return [] as MyCashToll[];
+        }),
       ]);
 
       const verifiedForDisplay = ((stationsRaw || []) as StationProfile[]).filter(
@@ -705,6 +714,43 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         });
       });
       
+      // P1.1: the driver's cash tolls with plain words for where each one stands.
+      const TOLL_STATE_TEXT: Record<MyCashToll['state'], string> = {
+        logged: 'Logged',
+        added: 'Added',
+        fleet_will_check: 'Fleet will check',
+        not_added: 'Not added',
+      };
+      for (const t of myCashTolls) {
+        const d = new Date(t.occurredAt);
+        if (Number.isNaN(d.getTime())) continue;
+        const what = t.plaza ? `Cash toll · ${t.plaza}` : 'Cash toll';
+        combined.push({
+          id: t.id,
+          type: 'toll',
+          date: d,
+          amount: (Number(t.amountMinor) || 0) / 100,
+          description: t.state === 'not_added' && t.note ? `${what} — ${t.note}` : what,
+          status: TOLL_STATE_TEXT[t.state] || 'Logged',
+          receiptUrl: t.receiptUrl || undefined,
+        });
+      }
+      // Tolls still on this phone (no signal yet): shown at once, never lost from view.
+      for (const q of queue) {
+        if (q.type !== 'SUBMIT_CASH_TOLL') continue;
+        const p = q.payload;
+        const d = new Date(p.occurredAt);
+        if (Number.isNaN(d.getTime()) || !isWithinInterval(d, { start: periodStart, end: periodEnd })) continue;
+        combined.push({
+          id: q.id,
+          type: 'toll',
+          date: d,
+          amount: (Number(p.amountMinor) || 0) / 100,
+          description: p.plazaName ? `Cash toll · ${p.plazaName}` : 'Cash toll',
+          status: 'On this phone',
+        });
+      }
+
       // Sort by date descending
       combined.sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -840,70 +886,51 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
   const tollScanGenRef = useRef(0);
 
+  /**
+   * P1.1 (plan 5.2): the photo opens the review at once. Date and time start at the moment the
+   * photo was taken; the driver types the amount. With signal, the reader fills only the empty
+   * fields in the background (never one the driver typed). No signal → nothing is lost.
+   */
   const processTollPhotoFile = async (file: File) => {
     setReceiptFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setReceiptPreview(ev.target?.result as string);
     reader.readAsDataURL(file);
 
-    const scanGen = ++tollScanGenRef.current;
-    setIsScanning(true);
+    const capturedAt = new Date();
+    setTollCapturedAt(capturedAt.toISOString());
+    setDate(capturedAt);
+    setTime(format(capturedAt, 'HH:mm'));
+    setSubmitError(null);
+    setViewState('toll_review');
 
+    const scanGen = ++tollScanGenRef.current;
+    if (!isOnline) {
+      setTollReadNote('later');
+      return;
+    }
+    setTollReadNote('reading');
     try {
       const { data } = await api.scanReceipt(file);
       if (scanGen !== tollScanGenRef.current) return;
-
-      if (data) {
-        if (data.amount) setAmount(data.amount.toString());
-
-        if (data.date) {
-          const parts = data.date.split('-');
-          if (parts.length === 3) {
-            const y = parseInt(parts[0]);
-            const m = parseInt(parts[1]) - 1;
-            const d = parseInt(parts[2]);
-            if (y > 2000) {
-              const localDate = new Date(y, m, d);
-              if (isValid(localDate)) {
-                setDate(localDate);
-              }
-            }
-          }
-        }
-
-        if (data.time) {
-          let timeStr = data.time;
-          if (timeStr.length > 5) {
-            timeStr = timeStr.substring(0, 5);
-          }
-          setTime(timeStr);
-        } else if (!data.time && data.date) {
-          setTime("12:00");
-        }
-
-        setMerchant(data.merchant || '');
-        setPlaza(data.plaza || '');
-        setLane(data.lane || '');
-        setVehicleClass(data.vehicleClass || '');
-        setReferenceNumber(data.receiptNumber || '');
-        setCollector(data.collector || '');
-        if (data.notes) setNotes(data.notes);
-
-        toast.success("Receipt details extracted!");
-        setViewState('toll_review');
-      } else {
-        toast.error("Could not read receipt. Please try again.");
+      if (!data) {
+        setTollReadNote('failed');
+        return;
       }
-    } catch (error: any) {
+      const keep = (prev: string, next: unknown) => (prev.trim() ? prev : next == null ? '' : String(next));
+      if (data.amount) setAmount((prev) => keep(prev, data.amount));
+      setPlaza((prev) => keep(prev, data.plaza));
+      setLane((prev) => keep(prev, data.lane));
+      setVehicleClass((prev) => keep(prev, data.vehicleClass));
+      setReferenceNumber((prev) => keep(prev, data.receiptNumber));
+      setCollector((prev) => keep(prev, data.collector));
+      setMerchant((prev) => keep(prev, data.merchant));
+      if (data.notes) setNotes((prev) => keep(prev, data.notes));
+      setTollReadNote('');
+    } catch (error) {
       if (scanGen !== tollScanGenRef.current) return;
-      console.error("Toll scan error:", error);
-      toast.error(error?.message || "Could not scan receipt. Please try again.");
-      setReceiptFile(null);
-      setReceiptPreview(null);
-    } finally {
-      if (scanGen === tollScanGenRef.current) {
-        setIsScanning(false);
-      }
+      console.warn('[DriverExpenses] toll read failed:', error);
+      setTollReadNote(isOnline ? 'failed' : 'later');
     }
   };
 
@@ -1074,15 +1101,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       }
       setIsSubmitting(true);
       try {
-        const vehicles = await api.getVehicles().catch(() => []);
-        const resolvedVehicleId = resolveVehicleIdForDriver(driverRecord, vehicles, user?.id);
-        const resolvedVehicle = resolvedVehicleId
-          ? (vehicles as any[]).find((v: any) => v.id === resolvedVehicleId)
-          : undefined;
-        const { driverId: canonicalDriverId, driverName: canonicalDriverName } = resolveCanonicalDriverIdentity(
-          driverRecord,
-          { id: user?.id, name: user?.user_metadata?.name, email: user?.email },
-        );
+        // P1.1: the car at capture comes from this phone (no server wait at the toll booth).
+        const capturedVehicleId =
+          resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId || undefined;
         const ymd = isValid(date) ? format(date, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd');
         const timeStr = time ? `${time}:00` : format(new Date(), 'HH:mm:ss');
         const occurredAt = `${ymd}T${timeStr}-05:00`;
@@ -1102,16 +1123,17 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           receiptBlobKey,
           receiptFileName: receiptFile.name,
           receiptMimeType: receiptFile.type,
+          vehicleId: capturedVehicleId,
+          vehiclePlate: driverRecord?.assignedVehiclePlate || undefined,
+          capturedAt: tollCapturedAt || new Date().toISOString(),
         });
-        await addToQueue({
-          type: 'SUBMIT_CASH_TOLL',
-          payload: queuePayload,
-        });
-        toast.success(
-          isOnline
-            ? 'Toll saved — sending now'
-            : 'Toll saved on this phone — will send when you\'re back online',
+        // The item id is the submission id the server sees, so a re-send is booked once.
+        const tollItemId = crypto.randomUUID();
+        await addToQueue(
+          { type: 'SUBMIT_CASH_TOLL', payload: queuePayload },
+          { id: tollItemId, capturedAt: Date.parse(tollCapturedAt) || undefined },
         );
+        toast.success(isOnline ? 'Toll saved — sending now' : 'Toll saved on this phone');
         setViewState('list');
         resetForm();
         if (isOnline) void processQueue();
@@ -2224,7 +2246,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
   if (viewState === 'list') {
     const fuelTotal = combinedExpenses.filter(e => e.type === 'fuel').reduce((sum, e) => sum + e.amount, 0);
-    const tollTotal = combinedExpenses.filter(e => e.type === 'toll').reduce((sum, e) => sum + e.amount, 0);
+    const tollTotal = combinedExpenses.filter(e => e.type === 'toll' && e.status !== 'Not added').reduce((sum, e) => sum + e.amount, 0);
     const filteredExpenses =
       listFilter == null
         ? []
@@ -2412,8 +2434,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                                      variant="outline"
                                      className={cn(
                                        'shrink-0 text-[11px] font-semibold',
-                                       expense.status === 'approved' ? "bg-green-100 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-200 dark:border-green-800" :
-                                       expense.status === 'pending' ? "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800" :
+                                       ['approved', 'Logged', 'Added'].includes(expense.status) ? "bg-green-100 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-200 dark:border-green-800" :
+                                       ['pending', 'Fleet will check', 'On this phone'].includes(expense.status) ? "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800" :
                                        "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                                      )}
                                    >
@@ -3125,25 +3147,56 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           {/* Toll Review — read-only parsed fields with ✗ reject / ✓ accept buttons */}
           {viewState === 'toll_review' && (
             <div className="p-6 space-y-5">
-              {/* Driver-facing summary — full receipt data still saved on accept */}
-              <div className="space-y-1 bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <div className="flex items-center justify-between py-2.5 border-b border-slate-100">
-                  <span className="text-sm font-medium text-slate-500">Date</span>
-                  <span className="text-sm font-bold text-slate-900">{isValid(date) ? format(date, 'MMM d, yyyy') : <span className="text-slate-300 font-normal italic">Not detected</span>}</span>
-                </div>
-                <div className="flex items-center justify-between py-2.5 border-b border-slate-100">
-                  <span className="text-sm font-medium text-slate-500">Time</span>
-                  <span className="text-sm font-bold text-slate-900">{time || <span className="text-slate-300 font-normal italic">Not detected</span>}</span>
-                </div>
-                <div className="flex items-center justify-between py-2.5 border-b border-slate-100">
-                  <span className="text-sm font-medium text-slate-500">Amount</span>
-                  <span className="text-lg font-bold text-purple-700">{amount ? `$${parseFloat(amount).toFixed(2)}` : <span className="text-slate-300 font-normal italic text-sm">Not detected</span>}</span>
-                </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="text-sm font-medium text-slate-500">Plaza</span>
-                  <span className="text-sm font-bold text-slate-900">{plaza || <span className="text-slate-300 font-normal italic">Not detected</span>}</span>
-                </div>
+              {/* P1.1: editable review — works with no signal; the reader only fills empty fields. */}
+              {receiptPreview ? (
+                <img src={receiptPreview} alt="Toll receipt" className="h-28 w-full rounded-xl object-cover" />
+              ) : null}
+              {tollReadNote === 'reading' ? (
+                <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Reading the receipt…
+                </p>
+              ) : tollReadNote ? (
+                <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                  {tollReadNote === 'later'
+                    ? 'No signal, so we can’t read the receipt now. Type the amount from it. Your fleet sees the photo.'
+                    : 'We couldn’t read this receipt. Type the amount from it. Your fleet sees the photo.'}
+                </p>
+              ) : null}
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Date</span>
+                  <input
+                    type="date"
+                    value={isValid(date) ? format(date, 'yyyy-MM-dd') : ''}
+                    onChange={(e) => {
+                      const [y, m, d] = e.target.value.split('-').map(Number);
+                      if (y && m && d) setDate(new Date(y, m - 1, d));
+                    }}
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Time</span>
+                  <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
+                </label>
               </div>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  Amount (J$) <span className="text-rose-600">*</span>
+                </span>
+                <input
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+                  placeholder="e.g. 370"
+                  aria-required="true"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 text-lg font-semibold"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Plaza (optional)</span>
+                <input value={plaza} onChange={(e) => setPlaza(e.target.value)} placeholder="e.g. Spanish Town" className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
+              </label>
 
               {/* Error message */}
               {submitError && (
@@ -3170,6 +3223,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                     setCollector('');
                     setNotes('');
                     setSubmitError(null);
+                    setTollReadNote('');
+                    tollScanGenRef.current += 1;
                     setViewState('toll_scan');
                   }}
                   className="flex-1 h-14 rounded-xl bg-rose-100 text-rose-700 border-2 border-rose-200 hover:bg-rose-200 active:bg-rose-300 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 font-bold text-lg transition-colors"
@@ -3186,7 +3241,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   className="flex-1 h-14 rounded-xl bg-emerald-600 text-white border-2 border-emerald-700 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 font-bold text-lg shadow-lg transition-colors"
                 >
                   {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <Check className="h-6 w-6" />}
-                  {isSubmitting ? 'Saving...' : receiptFile ? 'Accept' : 'Take a photo of the toll receipt first'}
+                  {isSubmitting ? 'Saving...' : receiptFile ? 'Accept & Save' : 'Take a photo of the toll receipt first'}
                 </button>
               </div>
             </div>

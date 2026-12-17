@@ -12,6 +12,7 @@ import {
   type ReconWeekListEntry,
 } from '../../../services/reconApi';
 import { ReconCalculatorBanner } from './ReconCalculatorBanner';
+import { HeldDriverTollsCard } from './HeldDriverTollsCard';
 import {
   dayDots,
   formatDay,
@@ -241,6 +242,8 @@ export function ReconWeekLanding({
       <div className="rounded-2xl bg-[#eff4ff] px-4 py-2.5">
         <ReconCalculatorBanner calculator={first?.calculator ?? null} />
       </div>
+
+      {line === 'rideshare' ? <HeldDriverTollsCard /> : null}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <KpiTile label="Open weeks" testId="recon-kpi-open">

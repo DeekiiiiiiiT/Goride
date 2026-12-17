@@ -624,4 +624,10 @@ BEGIN
   ON CONFLICT (organization_id, idempotency_key) DO NOTHING;
 END $$;
 
+-- Live has the rebuilt Week Reconciliation on for every company (feature_flag:recon_v2, checked 17 Dec).
+-- Without it the toll pages are blank in the test copy.
+INSERT INTO public.kv_store_37f42386 (key, value)
+VALUES ('feature_flag:recon_v2', '{"enabled": true, "enabledForOrgs": [], "disabledForOrgs": []}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
 COMMIT;

@@ -235,7 +235,10 @@ async function syncServicePaper(action: Extract<OfflineAction, { type: 'SUBMIT_S
   await offlineBlobStore.removeMany(payload.pages.map((p) => p.blobKey));
 }
 
-async function syncCashTollAction(action: Extract<OfflineAction, { type: 'SUBMIT_CASH_TOLL' }>) {
+async function syncCashTollAction(
+  action: Extract<OfflineAction, { type: 'SUBMIT_CASH_TOLL' }>,
+  itemKey: string,
+): Promise<SendOutcome> {
   const outcome = await syncCashToll(action, {
     uploadReceipt: async (file, sourceId) => {
       const uploadRes = await uploadEvidenceFile(file, {
@@ -249,8 +252,8 @@ async function syncCashTollAction(action: Extract<OfflineAction, { type: 'SUBMIT
     },
     submitDriverCash: async (body) => {
       try {
-        await api.submitDriverCashTollV2(body as Parameters<typeof api.submitDriverCashTollV2>[0]);
-        return { ok: true as const };
+        const reply = await api.sendCashToll(body, itemKey);
+        return { ok: true as const, review: reply.acceptedForReview === true };
       } catch (e: unknown) {
         const err = e as { status?: number; code?: string; message?: string };
         if (err?.status === 409 && err?.code === 'TOLLS_V2_OFF') {
@@ -271,6 +274,7 @@ async function syncCashTollAction(action: Extract<OfflineAction, { type: 'SUBMIT
     err.code = 'TOLL_SYNC_RETRY';
     throw err;
   }
+  return outcome === 'review' ? 'review' : 'sent';
 }
 
 /** A 401 answer: the server refused the sign-in, not the item. */
@@ -411,6 +415,9 @@ async function sendOne(
   if (action.type === 'SUBMIT_SPLIT_FUEL_FILL') {
     return { kind: 'fuel', outcome: await syncSplitFuelFill(action, itemKey) };
   }
+  if (action.type === 'SUBMIT_CASH_TOLL') {
+    return { kind: 'toll', outcome: await syncCashTollAction(action, itemKey) };
+  }
   return { kind: await sendOther(action, user), outcome: 'sent' };
 }
 
@@ -443,10 +450,6 @@ async function sendOther(action: OfflineAction, user: NonNullable<ReturnType<typ
     const driverName = user.user_metadata?.name || user.email || 'Unknown Driver';
     await api.saveTrips([createManualTrip(formData, user.id, driverName)]);
     return 'trip';
-  }
-  if (action.type === 'SUBMIT_CASH_TOLL') {
-    await syncCashTollAction(action);
-    return 'toll';
   }
   if (action.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
     await syncDriverReportUpdate(action);
