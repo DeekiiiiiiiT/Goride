@@ -61,7 +61,7 @@ import { usePermissions } from "../../hooks/usePermissions";
 import { KpiRowSkeleton } from "../ui/LoadingSkeletons";
 import { useIsMobile } from "../ui/use-mobile";
 import { cn } from "../ui/utils";
-import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StatCard, TabCount } from "./maintenance-logging/maintLook";
+import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StatCard, StateEmpty, TabCount } from "./maintenance-logging/maintLook";
 import { FoundByInspectionKpiCard } from "./maintenance-logging/FoundByInspection";
 
 type HubTab =
@@ -883,7 +883,18 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               onChanged={() => void loadFoundCounts()}
               onAddToInspection={openAddToInspection}
             />
-          ) : null}
+          ) : (
+            <StateEmpty
+              icon="pending_actions"
+              title="Nothing to show here yet"
+              message="Jobs found at an inspection, or planned for later, show here."
+              action={
+                <button type="button" className={btn.secondary} onClick={() => void loadFoundCounts()}>
+                  Try again
+                </button>
+              }
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="work-orders" className="mt-0">

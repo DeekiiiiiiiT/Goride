@@ -1,9 +1,15 @@
+/**
+ * Maintenance → Requests (Stitch screens 135/143 desktop, 102/106 phone): work a driver asked for.
+ * Approve moves it into Work orders; Decline needs a reason the driver sees.
+ */
 import React, { useCallback, useEffect, useState } from "react";
-import { ListSkeleton } from "../../ui/LoadingSkeletons";
+import { Image as ImageIcon } from "lucide-react";
 import { api } from "../../../services/api";
-import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
+import { useIsMobile } from "../../ui/use-mobile";
+import { cn } from "../../ui/utils";
+import { btn, headingFont, MCard, MChip, PlateBox, StateEmpty, StateError, StateLoading } from "./maintLook";
 
 /** Step 11: said instead of "No linked work order". A request without one was sent before work orders existed. */
 const NO_WORK_ORDER =
@@ -18,28 +24,36 @@ type RequestRow = {
   payload_json?: Record<string, unknown> | null;
 };
 
+const DANGER =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#e11d48] px-5 text-[15px] font-semibold text-white hover:bg-[#be123c] disabled:opacity-50";
+
 export function MaintenanceRequestsTab({
   vehicles,
   onApproved,
   onOpenWorkOrder,
 }: {
-  vehicles: Array<{ vehicleId: string; licensePlate?: string; make?: string; model?: string }>;
+  vehicles: Array<{ vehicleId: string; licensePlate?: string; make?: string; model?: string; year?: string }>;
   onApproved?: () => void;
   /** Step 11 (MER-15): each request opens the work order it belongs to. */
   onOpenWorkOrder?: (workOrderId: string) => void;
 }) {
+  const phone = useIsMobile();
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [declineId, setDeclineId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(false);
     try {
       const res = await api.getMaintenanceRequests("Requested");
       setRows((res.data || []) as RequestRow[]);
     } catch {
-      toast.error("Could not load driver requests");
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -49,10 +63,7 @@ export function MaintenanceRequestsTab({
     void load();
   }, [load]);
 
-  const vehicleLabel = (id: string) => {
-    const v = vehicles.find((x) => x.vehicleId === id);
-    return v ? [v.make, v.model, v.licensePlate].filter(Boolean).join(" · ") : id;
-  };
+  const car = (id: string) => vehicles.find((x) => x.vehicleId === id);
 
   const workOrderIdFor = (row: RequestRow) => {
     const pj = row.payload_json || {};
@@ -65,10 +76,17 @@ export function MaintenanceRequestsTab({
       toast.error(NO_WORK_ORDER);
       return;
     }
-    await api.triageMaintenanceWorkOrder(woId, { action: "approve" });
-    toast.success("Request approved");
-    await load();
-    onApproved?.();
+    setBusyId(row.id);
+    try {
+      await api.triageMaintenanceWorkOrder(woId, { action: "approve" });
+      toast.success("Request approved");
+      await load();
+      onApproved?.();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "That didn't save. Try again.");
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const decline = async () => {
@@ -79,61 +97,174 @@ export function MaintenanceRequestsTab({
       toast.error(NO_WORK_ORDER);
       return;
     }
-    await api.triageMaintenanceWorkOrder(woId, { action: "decline", reason: declineReason.trim() });
-    toast.success("Request declined");
-    setDeclineId(null);
-    setDeclineReason("");
-    await load();
+    setBusyId(declineId);
+    try {
+      await api.triageMaintenanceWorkOrder(woId, { action: "decline", reason: declineReason.trim() });
+      toast.success("Request declined");
+      setDeclineId(null);
+      setDeclineReason("");
+      await load();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "That didn't save. Try again.");
+    } finally {
+      setBusyId(null);
+    }
   };
 
+  const declinePane = (
+    <div className="mt-4 space-y-3 rounded-[16px] bg-[#fef3c7] p-4 dark:bg-amber-950/30" data-testid="request-decline-pane">
+      <label className="block space-y-1.5">
+        <span className="text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Decline reason (required)</span>
+        <input
+          autoFocus
+          value={declineReason}
+          maxLength={300}
+          onChange={(e) => setDeclineReason(e.target.value)}
+          placeholder="Why are you declining?"
+          className="h-12 w-full rounded-[14px] bg-white px-3 text-[15px] text-[#0b1026] dark:bg-slate-900 dark:text-slate-100"
+        />
+      </label>
+      <p className="text-[13px] text-[#92400e] dark:text-amber-200">The driver sees this.</p>
+      <div className={cn("flex gap-3", phone && "flex-col")}>
+        <button
+          type="button"
+          className={cn(DANGER, phone && "h-[52px] w-full")}
+          disabled={!declineReason.trim() || busyId === declineId}
+          onClick={() => void decline()}
+        >
+          Confirm decline
+        </button>
+        <button
+          type="button"
+          className={cn(btn.secondary, phone && "h-[52px] w-full")}
+          onClick={() => {
+            setDeclineId(null);
+            setDeclineReason("");
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+
+  const header = (
+    <div className="space-y-1">
+      <div className="flex items-center gap-3">
+        <h2 className="text-[24px] font-extrabold text-[#0b1026] dark:text-slate-50 md:text-[28px]" style={headingFont}>
+          Driver requests
+        </h2>
+        {rows.length ? <MChip tone="neutral">{rows.length}</MChip> : null}
+      </div>
+      <p className="text-[15px] text-[#475569] dark:text-slate-400">
+        {phone
+          ? "Work a driver asked for. Approve it or decline it with a reason."
+          : "Work a driver asked for. Approve it to move it into Work orders, or decline it with a reason."}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      <h2 className="font-semibold">Driver requests</h2>
+    <div className="space-y-5" data-testid="maintenance-requests">
+      {header}
       {loading ? (
-        <ListSkeleton rows={3} itemClassName="h-20 rounded-xl" />
+        <StateLoading label="Loading driver requests…" />
+      ) : error ? (
+        <StateError title="Couldn't load driver requests" message="Check your connection and try again." onRetry={() => void load()} />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-stitch-secondary py-8 text-center">No open requests.</p>
+        <StateEmpty icon="fact_check" title="No open requests" message="When a driver asks for work on their car, it shows here." />
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-4">
           {rows.map((row) => {
-            const priority = String(row.payload_json?.priority ?? "Medium");
-            const photo = String(row.payload_json?.photoUrl ?? row.payload_json?.photo_url ?? "").trim();
+            const pj = row.payload_json || {};
+            const priority = String(pj.priority ?? "Medium");
+            const photoUrl = String(pj.photoUrl ?? pj.photo_url ?? "").trim();
+            const driver = String(pj.driverName ?? pj.driver_name ?? "").trim();
+            const v = car(row.vehicle_id);
+            const name = v ? [v.make, v.model, v.year].filter(Boolean).join(" ") : "Car";
+            const woId = workOrderIdFor(row);
+            const busy = busyId === row.id;
+            const openBtn =
+              onOpenWorkOrder && woId ? (
+                <button type="button" className={cn(btn.secondary, phone && "h-[52px] flex-1")} onClick={() => onOpenWorkOrder(woId)}>
+                  Open work order
+                </button>
+              ) : null;
+            const approveBtn = (
+              <button type="button" className={cn(btn.primary, phone && "h-[52px] w-full")} disabled={busy} onClick={() => void approve(row)}>
+                Approve
+              </button>
+            );
+            const declineBtn = (
+              <button
+                type="button"
+                className={cn(btn.secondary, phone && "h-[52px] flex-1")}
+                disabled={busy}
+                onClick={() => {
+                  setDeclineId(row.id);
+                  setDeclineReason("");
+                }}
+              >
+                Decline
+              </button>
+            );
             return (
-              <div key={row.id} className="rounded-xl border bg-surface-container-lowest p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium">{vehicleLabel(row.vehicle_id)}</div>
-                  <div className="text-xs text-stitch-secondary">{row.service_type} · Priority: {priority}</div>
-                  <p className="text-sm mt-1 truncate">{row.notes || "—"}</p>
-                  {photo ? (
-                    <a href={photo} target="_blank" rel="noreferrer" className="text-xs text-primary underline">
-                      View photo
-                    </a>
-                  ) : null}
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  {onOpenWorkOrder && workOrderIdFor(row) ? (
-                    <Button type="button" size="sm" variant="outline" onClick={() => onOpenWorkOrder(workOrderIdFor(row))}>
-                      Open work order
-                    </Button>
-                  ) : null}
-                  <Button type="button" size="sm" onClick={() => void approve(row)}>Approve</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setDeclineId(row.id)}>Decline</Button>
-                </div>
-              </div>
+              <li key={row.id}>
+                <MCard>
+                  <div className={cn("flex gap-4", phone ? "flex-col" : "items-start justify-between")}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <PlateBox plate={v?.licensePlate} />
+                        <span className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
+                          {[name, driver].filter(Boolean).join(" · ")}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#475569] dark:text-slate-300">
+                        <span>{row.service_type || "Service"} · Priority</span>
+                        <MChip tone={/high|urgent/i.test(priority) ? "amber" : "neutral"}>{priority}</MChip>
+                      </div>
+                      <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{row.notes || "No note from the driver."}</p>
+                      {photoUrl ? (
+                        <button type="button" className={cn(btn.secondary, "h-11")} onClick={() => setPhoto(photoUrl)}>
+                          <ImageIcon className="h-4 w-4" aria-hidden />
+                          View photo
+                        </button>
+                      ) : null}
+                    </div>
+                    {phone ? (
+                      <div className="space-y-3">
+                        {approveBtn}
+                        <div className="flex gap-3">
+                          {openBtn}
+                          {declineBtn}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex shrink-0 gap-3">
+                        {openBtn}
+                        {approveBtn}
+                        {declineBtn}
+                      </div>
+                    )}
+                  </div>
+                  {declineId === row.id ? declinePane : null}
+                </MCard>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-      {declineId ? (
-        <div className="rounded-xl border p-4 space-y-2 bg-amber-50/50 dark:bg-amber-950/20">
-          <p className="text-sm font-medium">Decline reason (required)</p>
-          <Input value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} placeholder="Why are you declining?" />
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="destructive" onClick={() => void decline()}>Confirm decline</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setDeclineId(null)}>Cancel</Button>
-          </div>
-        </div>
+      {!loading && !error && rows.length ? (
+        <p className="text-[13px] text-[#64748b]">Requests leave this list when you approve or decline them.</p>
       ) : null}
+
+      <Dialog open={!!photo} onOpenChange={(o) => !o && setPhoto(null)}>
+        <DialogContent className="rmt rounded-[28px] p-5 sm:max-w-[640px]">
+          <DialogTitle className="text-[20px] font-bold">Photo from the driver</DialogTitle>
+          <DialogDescription className="sr-only">The photo the driver sent with this request.</DialogDescription>
+          {photo ? <img src={photo} alt="Photo from the driver" className="max-h-[70vh] w-full rounded-[16px] object-contain" /> : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

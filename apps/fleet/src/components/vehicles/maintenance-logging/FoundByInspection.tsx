@@ -29,8 +29,8 @@ function Sym({ name, size, className = "" }: { name: string; size: number; class
 }
 
 const BTN_SECONDARY =
-  "border border-[#cbd5e1] dark:border-[#47464c] bg-white dark:bg-[#15161d] hover:bg-[#f4f2fd] dark:hover:bg-[#23242e] text-[#1a1b22] dark:text-[#e4e1ec] shadow-xs transition-colors";
-const BTN_PRIMARY = "bg-black hover:bg-[#1f1f24] text-white dark:bg-white dark:text-black dark:hover:bg-[#e4e1ec] shadow-sm transition-colors";
+  "border-[1.5px] border-[#d7dbe8] dark:border-[#47464c] bg-white dark:bg-[#15161d] hover:bg-[#f5f6fe] dark:hover:bg-[#23242e] text-[#0b1026] dark:text-[#e4e1ec] transition-colors";
+const BTN_PRIMARY = "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105 transition";
 
 export const FOUND_UI_COPY = {
   title: "Found by inspection",
@@ -130,14 +130,14 @@ export function NotNeededDialog({
         {item ? (
           <>
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-lg bg-[#eeedf7] dark:bg-[#23242e] text-[#1a1b22] dark:text-[#e4e1ec] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-[14px] bg-[#eef2ff] dark:bg-[#23242e] text-[#0b1026] dark:text-[#e4e1ec] flex items-center justify-center shrink-0">
                 <Sym name="assignment_turned_in" size={22} />
               </div>
               <div className="flex-1 min-w-0">
-                <DialogTitle className="text-[20px] leading-7 font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">
+                <DialogTitle className="text-[20px] leading-7 font-semibold text-[#0b1026] dark:text-[#e4e1ec]">
                   {FOUND_UI_COPY.confirmTitle(item.jobName)}
                 </DialogTitle>
-                <DialogDescription className="mt-3 text-[15px] leading-6 text-[#47464c] dark:text-[#c9c5cd]">
+                <DialogDescription className="mt-3 text-[15px] leading-6 text-[#475569] dark:text-[#c9c5cd]">
                   {item.source === "planned"
                     ? FOUND_UI_COPY.confirmBodyPlanned
                     : FOUND_UI_COPY.confirmBody(foundDateLabel(item.foundDate))}
@@ -148,12 +148,12 @@ export function NotNeededDialog({
                 aria-label="Close"
                 onClick={onCancel}
                 disabled={busy}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${BTN_SECONDARY}`}
+                className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ${BTN_SECONDARY}`}
               >
                 <Sym name="close" size={18} />
               </button>
             </div>
-            <div className="ml-[60px] rounded-lg bg-[#f4f2fd] dark:bg-[#1c1d26] px-4 py-3 flex items-center gap-2 text-[14px] text-[#47464c] dark:text-[#c9c5cd]">
+            <div className="ml-[60px] rounded-[14px] bg-[#f5f6fe] dark:bg-[#1c1d26] px-4 py-3 flex items-center gap-2 text-[14px] text-[#475569] dark:text-[#c9c5cd]">
               <Sym name="schedule" size={18} />
               <span>
                 {[
@@ -167,7 +167,7 @@ export function NotNeededDialog({
               </span>
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={onCancel} disabled={busy} className={`h-10 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}>
+              <button type="button" onClick={onCancel} disabled={busy} className={`h-12 px-5 rounded-[14px] text-[14px] font-semibold ${BTN_SECONDARY}`}>
                 {FOUND_UI_COPY.cancel}
               </button>
               <button
@@ -175,7 +175,7 @@ export function NotNeededDialog({
                 onClick={onConfirm}
                 disabled={busy}
                 data-testid="found-not-needed-confirm"
-                className={`h-10 px-5 rounded-lg text-[14px] font-semibold disabled:opacity-60 ${BTN_PRIMARY}`}
+                className={`h-12 px-5 rounded-[14px] text-[14px] font-semibold disabled:opacity-60 ${BTN_PRIMARY}`}
               >
                 {busy ? "Saving…" : FOUND_UI_COPY.markNotNeeded}
               </button>
@@ -289,20 +289,20 @@ export function FoundByInspectionSection({
     <section className="space-y-3" data-testid="found-by-inspection">
       <div>
         <div className="flex items-center gap-2">
-          <Sym name="schedule" size={20} className="text-[#47464c] dark:text-[#c9c5cd]" />
-          <h3 className="text-[15px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">
+          <Sym name="schedule" size={20} className="text-[#475569] dark:text-[#c9c5cd]" />
+          <h3 className="text-[15px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]">
             {allCars ? FOUND_UI_COPY.allTitle : hasPlanned ? FOUND_UI_COPY.plannedTitle : FOUND_UI_COPY.title}
           </h3>
           {state.kind === "ok" ? (
             <span
-              className="inline-flex items-center justify-center bg-[#dfdef1] text-[#616172] dark:bg-[#2a2b36] dark:text-[#c9c5cd] text-[11px] font-bold px-2 py-0.5 rounded-full"
+              className="inline-flex items-center justify-center bg-[#eef0f6] text-[#475569] dark:bg-[#2a2b36] dark:text-[#c9c5cd] text-[11px] font-bold px-2 py-0.5 rounded-full"
               data-testid="found-by-inspection-count"
             >
               {items.length}
             </span>
           ) : null}
         </div>
-        <p className="text-[13px] text-[#47464c] dark:text-[#c9c5cd] mt-0.5">
+        <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd] mt-0.5">
           {allCars ? FOUND_UI_COPY.allHelper : hasPlanned ? FOUND_UI_COPY.plannedHelper : FOUND_UI_COPY.helper}
         </p>
         {quotedTotal > 0 ? (
@@ -324,7 +324,7 @@ export function FoundByInspectionSection({
               <p className="text-[13px] text-[#92400e]/90 dark:text-[#fde68a]/90">{FOUND_UI_COPY.conflictBody}</p>
             </div>
           </div>
-          <button type="button" onClick={() => setConflict(false)} className={`h-8 px-3 rounded-lg text-[13px] font-semibold ${BTN_SECONDARY}`}>
+          <button type="button" onClick={() => setConflict(false)} className={`h-11 px-4 rounded-[14px] text-[13px] font-semibold ${BTN_SECONDARY}`}>
             {FOUND_UI_COPY.ok}
           </button>
         </div>
@@ -335,39 +335,39 @@ export function FoundByInspectionSection({
           {[0, 1].map((i) => (
             <div key={i} className="flex items-center justify-between gap-4 animate-pulse">
               <div className="flex-1 space-y-2">
-                <div className="h-3 w-2/5 rounded bg-[#e3e1ec] dark:bg-[#32333e]" />
-                <div className="h-2.5 w-3/5 rounded bg-[#eeedf7] dark:bg-[#23242e]" />
+                <div className="h-3 w-2/5 rounded bg-[#eef0f6] dark:bg-[#32333e]" />
+                <div className="h-2.5 w-3/5 rounded bg-[#eef2ff] dark:bg-[#23242e]" />
               </div>
-              <div className="h-8 w-24 rounded bg-[#e3e1ec] dark:bg-[#32333e]" />
+              <div className="h-8 w-24 rounded bg-[#eef0f6] dark:bg-[#32333e]" />
             </div>
           ))}
         </div>
       ) : state.kind === "error" ? (
         <div className="rounded-xl bg-[#fff1f2] dark:bg-[#450a0a] p-3 flex items-start justify-between gap-3" data-testid="found-error">
           <div className="flex items-start gap-2">
-            <Sym name="error" size={18} className="text-[#d4183d] dark:text-[#f87171] mt-0.5" />
+            <Sym name="error" size={18} className="text-[#e11d48] dark:text-[#f87171] mt-0.5" />
             <div>
-              <p className="text-[14px] font-semibold text-[#d4183d] dark:text-[#f87171]">{FOUND_UI_COPY.loadFailed}</p>
-              <p className="text-[13px] text-[#47464c] dark:text-[#c9c5cd]">{FOUND_UI_COPY.loadFailedBody}</p>
+              <p className="text-[14px] font-semibold text-[#e11d48] dark:text-[#f87171]">{FOUND_UI_COPY.loadFailed}</p>
+              <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd]">{FOUND_UI_COPY.loadFailedBody}</p>
             </div>
           </div>
-          <button type="button" onClick={() => load()} className={`h-8 px-3 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1 ${BTN_SECONDARY}`}>
+          <button type="button" onClick={() => load()} className={`h-11 px-4 rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1 ${BTN_SECONDARY}`}>
             <Sym name="refresh" size={16} />
             {FOUND_UI_COPY.tryAgain}
           </button>
         </div>
       ) : items.length === 0 ? (
         <div
-          className="rounded-xl bg-[#f4f2fd] dark:bg-[#1c1d26] p-3 flex items-center justify-between gap-3 shadow-xs"
+          className="rounded-xl bg-[#f5f6fe] dark:bg-[#1c1d26] p-3 flex items-center justify-between gap-3 shadow-xs"
           data-testid="found-empty"
         >
-          <span className="flex items-center gap-3 text-[15px] text-[#1a1b22] dark:text-[#e4e1ec]">
+          <span className="flex items-center gap-3 text-[15px] text-[#0b1026] dark:text-[#e4e1ec]">
             <span className="w-8 h-8 rounded-full bg-white dark:bg-[#15161d] flex items-center justify-center">
               <Sym name="check_circle" size={18} className="text-[#059669] dark:text-[#34d399]" />
             </span>
             {allCars ? FOUND_UI_COPY.allEmpty : FOUND_UI_COPY.empty}
           </span>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white dark:bg-[#15161d] text-[#47464c] dark:text-[#c9c5cd]">
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white dark:bg-[#15161d] text-[#475569] dark:text-[#c9c5cd]">
             {FOUND_UI_COPY.allClear}
           </span>
         </div>
@@ -395,7 +395,7 @@ export function FoundByInspectionSection({
               >
                 {/* LC-18: one block per inspection (or "Planned by you"); its buttons once, jobs inside. */}
                 <div
-                  className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${g.kind === "inspection" ? "bg-[#eef2ff]/60 dark:bg-[#312e81]/25" : "bg-[#f4f2fd] dark:bg-[#1c1d26]"}`}
+                  className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${g.kind === "inspection" ? "bg-[#eef2ff]/60 dark:bg-[#312e81]/25" : "bg-[#f5f6fe] dark:bg-[#1c1d26]"}`}
                 >
                   <button
                     type="button"
@@ -413,7 +413,7 @@ export function FoundByInspectionSection({
                       <span className="text-[14px] font-semibold text-[#1e1b4b] dark:text-[#e0e7ff]" data-testid="found-group-title">
                         {g.kind === "inspection" ? inspectionLineOf(first) : FOUND_UI_COPY.plannedGroup}
                       </span>
-                      <span className="text-[13px] text-[#47464c] dark:text-[#c9c5cd]" data-testid="found-group-summary">
+                      <span className="text-[13px] text-[#475569] dark:text-[#c9c5cd]" data-testid="found-group-summary">
                         {[
                           carOf(first),
                           FOUND_UI_COPY.groupCount(g.items.length),
@@ -440,7 +440,7 @@ export function FoundByInspectionSection({
                               inspectionLine: inspectionLineOf(first),
                             })
                           }
-                          className={`px-3 py-1.5 rounded-lg text-[12px] font-medium inline-flex items-center gap-1.5 ${BTN_SECONDARY}`}
+                          className={`min-h-[44px] px-3.5 rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1.5 ${BTN_SECONDARY}`}
                         >
                           <Sym name="add" size={15} />
                           {FOUND_UI_COPY.addJob}
@@ -450,7 +450,7 @@ export function FoundByInspectionSection({
                         type="button"
                         data-testid="found-view-inspection"
                         onClick={() => setViewing(first)}
-                        className={`px-3 py-1.5 rounded-lg text-[12px] font-medium inline-flex items-center gap-1.5 ${BTN_SECONDARY}`}
+                        className={`min-h-[44px] px-3.5 rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1.5 ${BTN_SECONDARY}`}
                       >
                         <Sym name="visibility" size={15} />
                         {FOUND_UI_COPY.viewInspection}
@@ -464,9 +464,9 @@ export function FoundByInspectionSection({
                       aria-expanded={open}
                       aria-label={open ? FOUND_UI_COPY.groupClose : FOUND_UI_COPY.groupOpen}
                       data-testid="found-group-chevron"
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center ${BTN_SECONDARY}`}
+                      className={`w-11 h-11 rounded-[14px] flex items-center justify-center ${BTN_SECONDARY}`}
                     >
-                      <Sym name={open ? "expand_less" : "expand_more"} size={22} className="text-[#47464c] dark:text-[#c9c5cd]" />
+                      <Sym name={open ? "expand_less" : "expand_more"} size={22} className="text-[#475569] dark:text-[#c9c5cd]" />
                     </button>
                   </div>
                 </div>
@@ -486,17 +486,17 @@ export function FoundByInspectionSection({
                       ) : (
                         <li
                           key={item.lineId}
-                          className="rounded-lg border border-[#e3e1ec] dark:border-[#32333e] p-3 flex flex-col gap-2"
+                          className="rounded-[14px] border border-[#eef0f6] dark:border-[#32333e] p-3 flex flex-col gap-2"
                           data-testid="found-card"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <Sym name="build" size={18} className="text-[#47464c] dark:text-[#c9c5cd]" />
-                            <h4 className="text-[14px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec] truncate" data-testid="found-card-title">
+                            <Sym name="build" size={18} className="text-[#475569] dark:text-[#c9c5cd]" />
+                            <h4 className="text-[14px] font-semibold text-[#0b1026] dark:text-[#e4e1ec] truncate" data-testid="found-card-title">
                               {state.kind === "ok" && state.partsGapsEnabled ? foundTitle(item) : item.jobName}
                             </h4>
                           </div>
                           {item.note ? (
-                            <p className="text-[13px] leading-snug italic text-[#47464c] dark:text-[#c9c5cd]" data-testid="found-card-note">
+                            <p className="text-[13px] leading-snug italic text-[#475569] dark:text-[#c9c5cd]" data-testid="found-card-note">
                               {item.note}
                             </p>
                           ) : null}
@@ -512,7 +512,7 @@ export function FoundByInspectionSection({
                                 type="button"
                                 data-testid="found-not-needed"
                                 onClick={() => setConfirm(item)}
-                                className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
+                                className={`px-3.5 py-2 min-h-[44px] rounded-[14px] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
                               >
                                 {phone ? <Sym name="do_not_disturb_on" size={18} /> : null}
                                 {FOUND_UI_COPY.notNeeded}
@@ -586,7 +586,7 @@ function DoneButton({ phone, onDone }: { phone: boolean; onDone: () => void }) {
       type="button"
       data-testid="found-log-it-now"
       onClick={onDone}
-      className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 bg-[#047857] hover:bg-[#065f46] text-white dark:bg-[#34d399] dark:text-[#022c22] dark:hover:bg-[#6ee7b7] shadow-sm transition-colors ${phone ? "w-full h-12 text-[15px]" : ""}`}
+      className={`px-3.5 py-2 min-h-[44px] rounded-[14px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 bg-[#047857] hover:bg-[#065f46] text-white dark:bg-[#34d399] dark:text-[#022c22] dark:hover:bg-[#6ee7b7] shadow-sm transition-colors ${phone ? "w-full h-12 text-[15px]" : ""}`}
     >
       <Sym name="check_circle" size={17} />
       {FOUND_UI_COPY.done}
@@ -599,22 +599,22 @@ function QuoteLine({ amount, onEdit }: { amount: number | null; onEdit?: () => v
   const has = amount != null && amount > 0;
   if (!has && !onEdit) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[#1a1b22] dark:text-[#e4e1ec]" data-testid="found-card-quote-row">
-      <Sym name="request_quote" size={16} className="text-[#47464c] dark:text-[#c9c5cd]" />
+    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[#0b1026] dark:text-[#e4e1ec]" data-testid="found-card-quote-row">
+      <Sym name="request_quote" size={16} className="text-[#475569] dark:text-[#c9c5cd]" />
       {has ? (
         <span data-testid="found-card-quote">
           <span className="font-medium tabular-nums">{FOUND_UI_COPY.quote(amount as number)}</span>
-          <span className="text-[#47464c] dark:text-[#c9c5cd]"> · {FOUND_UI_COPY.notPaid}</span>
+          <span className="text-[#475569] dark:text-[#c9c5cd]"> · {FOUND_UI_COPY.notPaid}</span>
         </span>
       ) : (
-        <span className="text-[#47464c] dark:text-[#c9c5cd]">{FOUND_UI_COPY.noQuote}</span>
+        <span className="text-[#475569] dark:text-[#c9c5cd]">{FOUND_UI_COPY.noQuote}</span>
       )}
       {onEdit ? (
         <button
           type="button"
           data-testid="found-edit-quote"
           onClick={onEdit}
-          className={`ml-1 px-2.5 py-1 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 ${BTN_SECONDARY}`}
+          className={`ml-1 min-h-[44px] px-3.5 rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1 ${BTN_SECONDARY}`}
         >
           <Sym name={has ? "edit" : "add"} size={14} />
           {has ? FOUND_UI_COPY.editQuote : FOUND_UI_COPY.addQuote}
@@ -675,8 +675,8 @@ export function inspectionLineOf(item: Pick<FoundWorkItem, "inspectionJobName" |
 function CarLine({ name }: { name: string | null }) {
   if (!name) return null;
   return (
-    <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#1a1b22] dark:text-[#e4e1ec]" data-testid="found-card-car">
-      <Sym name="directions_car" size={16} className="text-[#47464c] dark:text-[#c9c5cd]" />
+    <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#0b1026] dark:text-[#e4e1ec]" data-testid="found-card-car">
+      <Sym name="directions_car" size={16} className="text-[#475569] dark:text-[#c9c5cd]" />
       <span>{name}</span>
     </div>
   );
@@ -760,13 +760,13 @@ function PlannedJobCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-0.5 min-w-0">
-          <h4 className="text-[16px] leading-[22px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">{title}</h4>
-          <div className="flex items-center gap-1.5 text-[12px] text-[#47464c] dark:text-[#c9c5cd]">
+          <h4 className="text-[16px] leading-[22px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]">{title}</h4>
+          <div className="flex items-center gap-1.5 text-[12px] text-[#475569] dark:text-[#c9c5cd]">
             <Sym name="event" size={15} />
             <span data-testid="found-card-line">{FOUND_UI_COPY.plannedLine(foundDateLabel(item.foundDate))}</span>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e8e7f1] dark:bg-[#2a2b36] text-[#1a1b22] dark:text-[#e4e1ec] text-[11px] font-medium shrink-0">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef0f6] dark:bg-[#2a2b36] text-[#0b1026] dark:text-[#e4e1ec] text-[11px] font-medium shrink-0">
           <Sym name="schedule" size={14} />
           {FOUND_UI_COPY.notDoneYet}
         </span>
@@ -774,14 +774,14 @@ function PlannedJobCard({
       <CarLine name={carName} />
       <QuoteLine amount={item.quoteAmount ?? null} onEdit={onEditQuote} />
       {item.partId ? (
-        <div className="p-2.5 bg-[#f4f2fd] dark:bg-[#1c1d26] rounded-lg flex items-center justify-between gap-2 flex-wrap" data-testid="planned-part">
+        <div className="p-2.5 bg-[#f5f6fe] dark:bg-[#1c1d26] rounded-[14px] flex items-center justify-between gap-2 flex-wrap" data-testid="planned-part">
           <div className="flex items-center gap-2 min-w-0">
             <MakerTile brand={item.partBrand ?? ""} size="sm" />
-            <span className="text-[13px] text-[#1a1b22] dark:text-[#e4e1ec]">{item.partBrand || item.partName}</span>
+            <span className="text-[13px] text-[#0b1026] dark:text-[#e4e1ec]">{item.partBrand || item.partName}</span>
             {item.partNumber ? (
               <>
-                <span className="text-[#47464c] dark:text-[#c9c5cd]">·</span>
-                <span className="font-mono text-[13px] font-bold tracking-tight text-[#1a1b22] dark:text-[#e4e1ec]">{item.partNumber}</span>
+                <span className="text-[#475569] dark:text-[#c9c5cd]">·</span>
+                <span className="text-[13px] font-bold tabular-nums text-[#0b1026] dark:text-[#e4e1ec]">{item.partNumber}</span>
               </>
             ) : null}
           </div>
@@ -794,8 +794,8 @@ function PlannedJobCard({
         </div>
       ) : null}
       {item.note ? (
-        <div className="p-2.5 bg-[#e8e7f1] dark:bg-[#2a2b36] rounded-lg flex items-start gap-2 text-[#1a1b22] dark:text-[#e4e1ec]">
-          <Sym name="edit_note" size={17} className="text-[#47464c] dark:text-[#c9c5cd] mt-0.5 shrink-0" />
+        <div className="p-2.5 bg-[#eef0f6] dark:bg-[#2a2b36] rounded-[14px] flex items-start gap-2 text-[#0b1026] dark:text-[#e4e1ec]">
+          <Sym name="edit_note" size={17} className="text-[#475569] dark:text-[#c9c5cd] mt-0.5 shrink-0" />
           <p className="text-[14px] italic">“{item.note}”</p>
         </div>
       ) : null}
@@ -805,7 +805,7 @@ function PlannedJobCard({
             type="button"
             data-testid="found-not-needed"
             onClick={onNotNeeded}
-            className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
+            className={`px-3.5 py-2 min-h-[44px] rounded-[14px] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
           >
             {FOUND_UI_COPY.notNeeded}
           </button>
@@ -875,13 +875,13 @@ export function FoundHistorySection({
   const rows = [...kept.filter(isFoundToday), ...kept.filter((l) => !isFoundToday(l))];
   if (!rows.length) return null;
   return (
-    <section className="rounded-xl bg-[#f4f2fd] dark:bg-[#1c1d26] p-4 space-y-3" data-testid="found-history">
+    <section className="rounded-xl bg-[#f5f6fe] dark:bg-[#1c1d26] p-4 space-y-3" data-testid="found-history">
       <div>
         <h4 className="flex items-center gap-2 text-[15px] font-semibold text-[#1b192e] dark:text-[#e4e1ec]">
           <Sym name="search_check" size={20} className="text-[#4338ca] dark:text-[#a5b4fc]" />
           {FOUND_UI_COPY.historyTitle}
         </h4>
-        <p className="text-[13px] text-[#47464c] dark:text-[#c9c5cd] mt-0.5">{FOUND_UI_COPY.historyHelper}</p>
+        <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd] mt-0.5">{FOUND_UI_COPY.historyHelper}</p>
       </div>
       {rows.map((l, i) => {
         const found = l.found;
@@ -894,13 +894,13 @@ export function FoundHistorySection({
               ? { cls: "bg-[#f1f5f9] text-[#475569] dark:bg-[#1e293b] dark:text-[#94a3b8]", icon: "remove", text: FOUND_UI_COPY.notNeeded }
               : status === "service_deleted"
                 ? { cls: "bg-[#f1f5f9] text-[#475569] dark:bg-[#1e293b] dark:text-[#94a3b8]", icon: "delete", text: FOUND_UI_COPY.serviceDeleted }
-                : { cls: "bg-[#eeedf7] text-[#47464c] dark:bg-[#23242e] dark:text-[#c9c5cd]", icon: "schedule", text: FOUND_UI_COPY.waiting };
+                : { cls: "bg-[#eef2ff] text-[#475569] dark:bg-[#23242e] dark:text-[#c9c5cd]", icon: "schedule", text: FOUND_UI_COPY.waiting };
         const struck = status === "not_needed";
         const closedDate = found?.closedAt ? foundDateLabel(found.closedAt.slice(0, 10)) : "";
         return (
-          <div key={l.id ?? i} className="rounded-lg bg-white dark:bg-[#15161d] p-3 shadow-xs space-y-1.5" data-testid="found-history-row">
+          <div key={l.id ?? i} className="rounded-[14px] bg-white dark:bg-[#15161d] p-3 shadow-xs space-y-1.5" data-testid="found-history-row">
             <div className="flex items-center justify-between gap-2">
-              <span className={`text-[14px] font-semibold ${struck ? "line-through text-[#78767d]" : "text-[#1a1b22] dark:text-[#e4e1ec]"}`}>
+              <span className={`text-[14px] font-semibold ${struck ? "line-through text-[#64748b]" : "text-[#0b1026] dark:text-[#e4e1ec]"}`}>
                 {l.categoryName}
               </span>
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${chip.cls}`}>
@@ -908,15 +908,15 @@ export function FoundHistorySection({
                 {chip.text}
               </span>
             </div>
-            {l.notes && !doneToday ? <p className="text-[13px] text-[#47464c] dark:text-[#c9c5cd]">{l.notes}</p> : null}
+            {l.notes && !doneToday ? <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd]">{l.notes}</p> : null}
             {doneToday ? (
-              <p className="text-[12px] text-[#47464c] dark:text-[#c9c5cd] flex items-center gap-1">
+              <p className="text-[12px] text-[#475569] dark:text-[#c9c5cd] flex items-center gap-1">
                 <Sym name="schedule" size={14} />
                 {FOUND_UI_COPY.doneSameDay}
               </p>
             ) : status === "done" && found ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12px] text-[#47464c] dark:text-[#c9c5cd] flex items-center gap-1">
+                <p className="text-[12px] text-[#475569] dark:text-[#c9c5cd] flex items-center gap-1">
                   <Sym name="event" size={14} />
                   {found.doneSameDay ? FOUND_UI_COPY.doneSameDay : FOUND_UI_COPY.doneOn(foundDateLabel(found.doneDate))}
                 </p>
@@ -925,7 +925,7 @@ export function FoundHistorySection({
                     type="button"
                     onClick={() => onOpenService(found.doneWorkOrderId as string)}
                     data-testid="found-open-service"
-                    className={`h-8 px-3 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1 ${BTN_SECONDARY}`}
+                    className={`h-11 px-4 rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1 ${BTN_SECONDARY}`}
                   >
                     {FOUND_UI_COPY.openThatService}
                     <Sym name="arrow_forward" size={14} />
@@ -933,9 +933,9 @@ export function FoundHistorySection({
                 ) : null}
               </div>
             ) : status === "not_needed" ? (
-              <p className="text-[12px] text-[#78767d]">{FOUND_UI_COPY.notNeededOn(closedDate, found?.closedByName ?? null)}</p>
+              <p className="text-[12px] text-[#64748b]">{FOUND_UI_COPY.notNeededOn(closedDate, found?.closedByName ?? null)}</p>
             ) : status === "service_deleted" ? (
-              <p className="text-[12px] text-[#78767d]">{FOUND_UI_COPY.serviceDeletedLine}</p>
+              <p className="text-[12px] text-[#64748b]">{FOUND_UI_COPY.serviceDeletedLine}</p>
             ) : null}
           </div>
         );
