@@ -13,10 +13,10 @@ Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 | 1. App frame + Dashboard | Done | **LIVE** (PR #141) |
 | 2. Vehicles | Done | **LIVE** (PR #141) |
 | 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
-| 4. Settings | Done (phone 16, web 13) | **Built on branch `fleet-stitch-dashboard`, not live**: 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
+| 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
 | 5–15 (Maintenance → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–3 are live. Section 4, Settings, is built and checked on the branch (not committed to main, not live). To go live it needs a PR **and a fleet-core edge deploy** (the locked-records list is now Roam-staff only on the server). Next is section 5, Maintenance: make its Stitch screens from `C:/Roam/fleet-screens-to-make`, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Next is section 5, Maintenance: make its Stitch screens from `C:/Roam/fleet-screens-to-make`, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
 
 ### Fuel phone Stitch screens (16 Dec)
 
@@ -89,7 +89,7 @@ Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 - **3 Fuel:** 5 pages (Review Queue, Fuel Cards, Transaction Logs, Fuel Integrity, Configuration); pill strip on phone. Dispute/km-fix pop-ups belong to Week Reconciliation. Open: the Fuel Cards page crashed on the test copy on a fake card with a missing field — check data vs page first.
 - **4 Settings:** keep only General, Integrations, Help & Training. System Hardening (incl. "Remove all test data") is deleted; the locked-records list moves to Fleet Admin → Health (Roam staff only).
   - Built 16 Dec. Open tab is in the address (`/settings?tab=general|integrations|help|preferences`); old `?tab=hardening/maintenance` links open General. Phone: list of 3 → full-screen tab with back arrow; Preferences is its own step with a sticky Save bar.
-  - Server: `GET /sync/audit-trail` now needs Roam staff (it listed every company's locks with emails to any signed-in user). Needs a fleet-core deploy.
+  - Server: `GET /sync/audit-trail` now needs Roam staff (it listed every company's locks with emails to any signed-in user). Deployed with PR #143.
   - Help: "Getting started guide" and "Knowledge base" were dead links; now they show "Coming soon". Contact support emails support.
   - Shared Delete-account pop-up has a Fleet look (`look="roam-fleet"`); Driver and Plug are unchanged.
   - Not checked on the test copy: Uber "connected" state (no Uber link there), Health locked records (needs staff login + deploy; no app writes locks today), update banner (needs a new version), the final Delete press.
