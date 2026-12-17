@@ -36,7 +36,7 @@ export function FindPartsTab({
   }
 
   return (
-    <div className="fleet-find-parts-everyday fleet-find-parts-stitch bg-[#f8fafc] dark:bg-[#1c1c1e]">
+    <div className="fleet-find-parts-everyday fleet-find-parts-stitch bg-transparent">
       <EverydayFindPartsFlow cars={cars} capture={capture} onUseInService={onUseInService} />
     </div>
   );

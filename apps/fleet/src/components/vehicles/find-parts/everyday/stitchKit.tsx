@@ -5,12 +5,12 @@
  */
 import type { ReactNode } from "react";
 
-export const TXT = "text-[#0b1c30] dark:text-[#fafafa]";
-export const MUTED = "text-[#47464c] dark:text-[#a1a1aa]";
+export const TXT = "text-[#0b1026] dark:text-[#fafafa]";
+export const MUTED = "text-[#475569] dark:text-[#a1a1aa]";
 export const CARD =
-  "rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d] dark:shadow-none dark:ring-1 dark:ring-[#3a3a3d]";
-export const TILE = "rounded-2xl bg-[#eff4ff] dark:bg-[#1c1c1e]";
-export const MONO = "font-['JetBrains_Mono',monospace] font-semibold tracking-[0.08em]";
+  "rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:bg-[#2a2a2d] dark:shadow-none dark:ring-1 dark:ring-[#3a3a3d]";
+export const TILE = "rounded-[20px] bg-[#eef2ff] dark:bg-[#1c1c1e]";
+export const MONO = "font-bold tabular-nums";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   // The Material Symbols stylesheet sets its own font-size and loads after Tailwind, so a text-[Npx] class can lose.
@@ -24,10 +24,10 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
 }
 
 export function IconBox({ name, size = "md", className = "" }: { name: string; size?: "sm" | "md" | "lg"; className?: string }) {
-  const box = size === "sm" ? "h-9 w-9 rounded-xl" : size === "lg" ? "h-16 w-16 rounded-2xl" : "h-12 w-12 rounded-2xl";
+  const box = size === "sm" ? "h-9 w-9 rounded-[14px]" : size === "lg" ? "h-16 w-16 rounded-2xl" : "h-12 w-12 rounded-2xl";
   const icon = size === "sm" ? "text-[18px]" : size === "lg" ? "text-[30px]" : "text-[26px]";
   return (
-    <div className={`flex shrink-0 items-center justify-center bg-[#e5eeff] ${TXT} dark:bg-[#3a3a3d] ${box} ${className}`}>
+    <div className={`flex shrink-0 items-center justify-center bg-[#e0e7ff] text-[#4f46e5] dark:bg-[#3a3a3d] dark:text-indigo-200 ${box} ${className}`}>
       <Icon name={name} className={icon} />
     </div>
   );
@@ -36,13 +36,13 @@ export function IconBox({ name, size = "md", className = "" }: { name: string; s
 type BtnKind = "primary" | "secondary" | "soft" | "danger";
 const BTN: Record<BtnKind, string> = {
   primary:
-    "border border-transparent bg-[#030213] text-white hover:opacity-90 dark:bg-[#fafafa] dark:text-[#030213]",
+    "border border-transparent bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white hover:opacity-90 dark:text-white",
   secondary:
-    "border border-[#cbd5e1] bg-white text-[#0b1c30] hover:bg-[#eff4ff] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:hover:bg-[#3a3a3d]",
+    "border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:hover:bg-[#3a3a3d]",
   soft:
-    "border border-[#cbd5e1] bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]",
+    "border-[1.5px] border-[#d7dbe8] bg-[#eef2ff] text-[#0b1026] hover:bg-[#e0e7ff] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]",
   danger:
-    "border border-[#d4183d] bg-white text-[#d4183d] hover:bg-[#fff1f2] dark:bg-[#1c1c1e] dark:text-[#f87171] dark:border-[#f87171]",
+    "border border-[#be123c] bg-white text-[#be123c] hover:bg-[#fff1f2] dark:bg-[#1c1c1e] dark:text-[#f87171] dark:border-[#f87171]",
 };
 
 export function SBtn({
@@ -66,7 +66,7 @@ export function SBtn({
   disabled?: boolean;
   title?: string;
 }) {
-  const pad = size === "sm" ? "px-3 py-1.5 text-sm" : size === "lg" ? "px-6 py-3.5 text-base" : "px-4 py-2.5 text-[15px]";
+  const pad = size === "sm" ? "min-h-[44px] px-3 text-sm" : size === "lg" ? "min-h-[52px] px-6 text-base" : "min-h-[48px] px-4 text-[15px] max-md:min-h-[52px]";
   return (
     <button
       type="button"
@@ -74,7 +74,7 @@ export function SBtn({
       aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all active:scale-[0.98] disabled:opacity-50 ${pad} ${BTN[kind]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[14px] font-semibold transition-all active:scale-[0.98] disabled:opacity-50 ${pad} ${BTN[kind]} ${className}`}
     >
       {icon ? <Icon name={icon} className="text-[18px]" /> : null}
       {children}
@@ -91,7 +91,7 @@ export function SIconBtn({ icon, onClick, label, className = "" }: { icon: strin
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#cbd5e1] bg-white text-[#47464c] transition-colors hover:bg-[#eff4ff] hover:text-[#0b1c30] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#a1a1aa] dark:hover:text-[#fafafa] ${className}`}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#475569] transition-colors hover:bg-[#f5f6fe] hover:text-[#0b1026] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#a1a1aa] dark:hover:text-[#fafafa] ${className}`}
     >
       <Icon name={icon} className="text-[18px]" />
     </button>
@@ -116,10 +116,10 @@ export function SChip({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all ${
+      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[14px] font-semibold transition-all ${
         selected
-          ? "border-[#030213] bg-[#030213] text-white dark:border-[#fafafa] dark:bg-[#fafafa] dark:text-[#030213]"
-          : "border-[#cbd5e1] bg-[#eff4ff] text-[#0b1c30] hover:bg-[#e5eeff] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]"
+          ? "border-transparent bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.7)]"
+          : "border-[#d7dbe8] bg-white text-[#334155] hover:bg-[#f5f6fe] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]"
       }`}
     >
       {icon ? <Icon name={icon} className="text-[16px]" /> : null}
@@ -134,13 +134,9 @@ export function SChip({
 /** Plate chip: light (on cards) or dark (car header), with the orange dot. */
 export function SPlate({ plate, tone = "light" }: { plate: string; tone?: "light" | "dark" }) {
   if (!plate) return null;
-  const cls =
-    tone === "dark"
-      ? "bg-[#0b1c30] text-white dark:bg-[#fafafa] dark:text-[#0b1c30]"
-      : "bg-[#dce9ff] text-[#0b1c30] dark:bg-[#3a3a3d] dark:text-[#fafafa]";
+  void tone;
   return (
-    <span className={`inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 ${MONO} text-[13px] shadow-sm ${cls}`}>
-      <span className="h-3 w-1 rounded-full bg-[#ea580c]" />
+    <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-lg border border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold leading-5 text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
       {plate}
     </span>
   );
@@ -149,13 +145,14 @@ export function SPlate({ plate, tone = "light" }: { plate: string; tone?: "light
 export function SStatusPill({ tone, children, icon }: { tone: "amber" | "green" | "gray"; children: ReactNode; icon?: string }) {
   const cls =
     tone === "green"
-      ? "bg-[#ecfdf5] text-[#059669] dark:bg-[#064e3b] dark:text-[#34d399]"
+      ? "bg-[#d1fae5] text-[#047857] dark:bg-[#064e3b] dark:text-[#34d399]"
       : tone === "amber"
-        ? "bg-[#fffbeb] text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]"
-        : "bg-[#f1f5f9] text-[#47464c] dark:bg-[#3a3a3d] dark:text-[#a1a1aa]";
+        ? "bg-[#fef3c7] text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]"
+        : "bg-[#f1f5f9] text-[#334155] dark:bg-[#3a3a3d] dark:text-[#a1a1aa]";
+  void icon;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${cls}`}>
-      {icon ? <Icon name={icon} className="text-[14px]" /> : null}
+    <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${cls}`}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {children}
     </span>
   );
@@ -165,7 +162,7 @@ export function SPageTitle({ title, subtitle, right }: { title: string; subtitle
   return (
     <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
       <div className="flex flex-col gap-1.5">
-        <h1 className={`text-[28px] font-semibold leading-9 tracking-tight sm:text-[32px] ${TXT}`}>{title}</h1>
+        <h1 className={`text-[28px] font-extrabold leading-9 tracking-tight sm:text-[32px] ${TXT}`} style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>{title}</h1>
         {subtitle ? <p className={`text-base ${MUTED}`}>{subtitle}</p> : null}
       </div>
       {right}
@@ -201,10 +198,10 @@ export function SSearch({
           if (e.key === "Enter") onEnter?.((e.target as HTMLInputElement).value);
         }}
         placeholder={placeholder}
-        className={`w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] pl-12 pr-12 text-base text-[#0b1c30] shadow-inner outline-none transition-all placeholder:text-[#47464c] focus:border-[#cbd5e1] focus:bg-white focus:shadow-md dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:placeholder:text-[#a1a1aa] ${big ? "h-14" : "h-12"}`}
+        className={`w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-14 text-base text-[#0b1026] outline-none transition-all placeholder:text-[#94a3b8] focus:border-[#4f46e5] focus:shadow-[0_0_0_3px_#c7d2fe] dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:placeholder:text-[#a1a1aa] ${big ? "h-14" : "h-[52px]"}`}
       />
       {onClear && value ? (
-        <SIconBtn icon="close" label="Clear search" onClick={onClear} className="absolute right-3 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full" />
+        <SIconBtn icon="close" label="Clear search" onClick={onClear} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full border-0" />
       ) : null}
     </div>
   );

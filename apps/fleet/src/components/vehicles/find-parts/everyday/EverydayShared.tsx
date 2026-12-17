@@ -4,7 +4,7 @@ import { api } from "../../../../services/api";
 
 export function EverydayShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`fleet-find-parts-everyday mx-auto w-full max-w-[1120px] px-4 py-8 sm:px-8 ${className}`}>
+    <div className={`fleet-find-parts-everyday w-full px-0 py-2 md:py-4 ${className}`}>
       {children}
     </div>
   );
@@ -13,7 +13,7 @@ export function EverydayShell({ children, className = "" }: { children: React.Re
 export function EverydayTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-8 flex flex-col gap-1">
-      <h2 className="text-[28px] font-semibold tracking-tight text-[#0a0a0a] dark:text-[#fafafa]">{title}</h2>
+      <h2 className="text-[28px] font-extrabold tracking-tight text-[#0b1026] dark:text-[#fafafa]" style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>{title}</h2>
       {subtitle ? <p className="text-base text-[#64748b] dark:text-[#a1a1aa]">{subtitle}</p> : null}
     </div>
   );
@@ -36,11 +36,11 @@ export function EverydayBtn({
   type?: "button" | "submit";
   disabled?: boolean;
 }) {
-  const base = "inline-flex min-h-12 items-center justify-center rounded-xl px-4 py-2.5 text-base font-semibold transition-colors";
+  const base = "inline-flex min-h-12 items-center justify-center rounded-[14px] px-4 py-2.5 text-base font-semibold transition-colors";
   const styles: Record<BtnVariant, string> = {
-    primary: "border border-transparent bg-[#030213] text-white hover:opacity-90 dark:bg-[#fafafa] dark:text-[#030213]",
-    secondary: "border border-[#cbd5e1] bg-white text-[#0a0a0a] hover:bg-[#f8fafc] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]",
-    danger: "border border-[#d4183d] bg-white text-[#d4183d] hover:bg-[#fff1f2] dark:bg-[#2a2a2d]",
+    primary: "border border-transparent bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white hover:opacity-90 dark:text-white",
+    secondary: "border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f8fafc] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]",
+    danger: "border border-[#be123c] bg-white text-[#be123c] hover:bg-[#fff1f2] dark:bg-[#2a2a2d]",
   };
   return (
     <button type={type} disabled={disabled} className={`${base} ${styles[variant]} ${className}`} onClick={onClick}>
@@ -62,7 +62,7 @@ function useMakerLogoUrl(make: string): string | null {
 
 export function MakerLogo({ make, size = 48 }: { make: string; size?: number }) {
   const letter = (make || "?").trim().charAt(0).toUpperCase();
-  const logoUrl = useMakerLogoUrl(make);
+  const logoUrl = null as string | null;
   if (logoUrl) {
     return (
       <img
@@ -75,7 +75,7 @@ export function MakerLogo({ make, size = 48 }: { make: string; size?: number }) 
   }
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full bg-[#f1f5f9] text-lg font-semibold text-[#0a0a0a] dark:bg-[#3a3a3d] dark:text-[#fafafa]"
+      className="flex shrink-0 items-center justify-center rounded-[14px] bg-[#eef2ff] text-lg font-bold text-[#4f46e5] dark:bg-[#3a3a3d] dark:text-[#fafafa]"
       style={{ width: size, height: size }}
       aria-hidden
     >
@@ -86,7 +86,7 @@ export function MakerLogo({ make, size = 48 }: { make: string; size?: number }) 
 
 export function PlateChip({ plate }: { plate: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-black/10 bg-[#f1f5f9] px-2.5 py-1 font-mono text-sm font-bold tracking-wider dark:border-white/10 dark:bg-[#3a3a3d]">
+    <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
       {plate}
     </span>
   );
@@ -138,7 +138,7 @@ export function TrustBadge({
       </button>
       {open ? (
         <div className="absolute left-0 top-full z-20 mt-2 w-[min(320px,90vw)] rounded-2xl border border-black/10 bg-white p-4 shadow-lg dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
-          <p className="text-base font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{copy.title}</p>
+          <p className="text-base font-semibold text-[#0b1026] dark:text-[#fafafa]">{copy.title}</p>
           <p className="mt-2 text-sm text-[#64748b] dark:text-[#a1a1aa]">{copy.body}</p>
           <div className="mt-4">
             <EverydayBtn variant="primary" onClick={() => setOpen(false)} className="w-full">
@@ -173,7 +173,7 @@ export function useCopyToast() {
     }
   }
   const toast = msg ? (
-    <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#030213] px-4 py-2 text-sm text-white dark:bg-[#fafafa] dark:text-[#030213]">
+    <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-4 py-2 text-sm text-white dark:text-white">
       {msg}
     </div>
   ) : null;
@@ -192,7 +192,7 @@ export function PartNumberBlock({
   return (
     <div className="rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 dark:border-[#3a3a3d] dark:bg-[#1c1c1e]">
       <p className="text-sm text-[#64748b]">Give the store this number</p>
-      <p className="mt-1 font-mono text-[22px] tracking-wide text-[#0a0a0a] dark:text-[#fafafa]">{number}</p>
+      <p className="mt-1 text-[22px] tracking-wide text-[#0b1026] dark:text-[#fafafa]">{number}</p>
       <EverydayBtn variant="primary" className={`mt-4 ${fullWidth ? "w-full" : ""}`} onClick={onCopy}>
         Copy number
       </EverydayBtn>
@@ -219,7 +219,7 @@ export function CarTopDownMini({ highlight }: { highlight?: CarWheelHighlight })
     return highlight === which;
   };
   const stroke = "#64748b";
-  const activeStroke = "#030213";
+  const activeStroke = "#4f46e5";
   const activeFill = "rgba(3, 2, 19, 0.22)";
   const idleStroke = "#cbd5e1";
   const idleFill = "transparent";

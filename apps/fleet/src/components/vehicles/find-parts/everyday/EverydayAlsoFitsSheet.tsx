@@ -83,7 +83,7 @@ export function EverydayAlsoFitsSheet({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-[#0b1c30]/30 backdrop-blur-[2px]" role="presentation" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-[#0b1026]/30 backdrop-blur-[2px]" role="presentation" onClick={onClose}>
       <div
         className="flex h-full w-full max-w-[760px] flex-col bg-[#f8f9ff] shadow-2xl dark:bg-[#1c1c1e]"
         role="dialog"
@@ -107,7 +107,7 @@ export function EverydayAlsoFitsSheet({
           </div>
 
           {yourCar ? (
-            <div className={`${TILE} mb-6 flex items-center gap-4 p-5 ring-2 ring-[#030213] dark:ring-[#fafafa]`}>
+            <div className={`${TILE} mb-6 flex items-center gap-4 p-5 ring-2 ring-[#4f46e5] dark:ring-[#fafafa]`}>
               <MakerLogo make={yourCar.make} size={48} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className={`text-[18px] font-semibold ${TXT}`}>{yourCar.make} {yourCar.model} ({yourCar.years})</p>
@@ -133,7 +133,7 @@ export function EverydayAlsoFitsSheet({
                   type="button"
                   onClick={() => setExpandedMake(make)}
                   className={`flex flex-col gap-3 rounded-2xl p-4 text-left transition-all ${
-                    on ? "bg-[#dce9ff] ring-2 ring-[#030213] dark:bg-[#3a3a3d] dark:ring-[#fafafa]" : "bg-white ring-1 ring-[#e5eeff] hover:ring-[#cbd5e1] dark:bg-[#2a2a2d] dark:ring-[#3a3a3d]"
+                    on ? "bg-[#e0e7ff] ring-2 ring-[#4f46e5] dark:bg-[#3a3a3d] dark:ring-[#fafafa]" : "bg-white ring-1 ring-[#eef2ff] hover:ring-[#cbd5e1] dark:bg-[#2a2a2d] dark:ring-[#3a3a3d]"
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -184,7 +184,7 @@ export function EverydayAlsoFitsSheet({
           ) : null}
 
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-[#e5eeff] bg-white px-6 py-4 dark:border-[#3a3a3d] dark:bg-[#2a2a2d] sm:px-8">
+        <div className="flex items-center justify-between gap-3 border-t border-[#eef2ff] bg-white px-6 py-4 dark:border-[#3a3a3d] dark:bg-[#2a2a2d] sm:px-8">
           <span className={`text-[15px] ${MUTED}`}>{filtered.length} {filtered.length === 1 ? "car fits" : "cars fit"} this part</span>
           <SBtn kind="primary" size="lg" onClick={onClose}>Done</SBtn>
         </div>
