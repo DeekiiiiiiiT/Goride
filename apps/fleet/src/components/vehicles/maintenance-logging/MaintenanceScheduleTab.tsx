@@ -18,7 +18,7 @@ function carLabel(v: ScheduleCar): string {
   return [name, v.licensePlate].filter(Boolean).join(" · ") || v.licensePlate || "Car";
 }
 
-export function MaintenanceScheduleTab({ vehicles }: { vehicles: ScheduleCar[] }) {
+export function MaintenanceScheduleTab({ vehicles, carsLoading = false }: { vehicles: ScheduleCar[]; carsLoading?: boolean }) {
   const phone = useIsMobile();
   const [vehicleId, setVehicleId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -159,6 +159,7 @@ export function MaintenanceScheduleTab({ vehicles }: { vehicles: ScheduleCar[] }
   });
 
   if (!vehicles.length) {
+    if (carsLoading) return <StateLoading label="Loading your cars…" />;
     return <StateEmpty title="No cars yet" message="Add a car to see what is due on it." />;
   }
 

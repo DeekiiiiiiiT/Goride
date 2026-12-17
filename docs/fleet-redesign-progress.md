@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Vehicles + Fuel via PR #141).
+Last updated: 17 Dec 2026 (Maintenance built on the branch, not live; Settings LIVE via PR #143; before that Dashboard + Vehicles + Fuel via PR #141).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
@@ -14,10 +14,19 @@ Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Ve
 | 2. Vehicles | Done | **LIVE** (PR #141) |
 | 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
 | 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
-| 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | Not started |
+| 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | **Built, not live** (17 Dec, commits 7dc443611 → 4f6d584e2): all 8 tabs + pop-ups; screen check 51 of 51 runnable; 12 can't run on the test copy (see below) |
 | 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance: phone + web Stitch screens done and checked (see below); next = build it the same way (bring the branch up to date with main first). Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance, is built on the branch and waiting for the owner to check it on 3002, then /code-review and go live. Not yet in the new look: the Log service wizard (old dark `.rvd` buttons, shared with Vehicles), the earlier work-orders board (`WorkOrdersTab`) and Owed to drivers (`OwedToDriversPage`).
+
+### Maintenance build (17 Dec)
+
+- Done: hub + By vehicle + Due items, Service ledger + Service details, Work orders (list, new, one work order, approve prices, final bill, money sent), Find parts, Warranty / Warranty claim / Pick a part / Plan job pop-ups, Not done yet, Requests, Papers, Schedule. Money reads J$x.00 everywhere.
+- Fixed on the way: Money sent stayed greyed out with no bank account (now defaults to Cash); Find parts car cards showed only "C" (server sends one label, now split into make/model/year); Not done yet was a blank page when its counts can't load (now a message + Try again); Schedule said "No cars yet" while cars were still loading; Schedule work orders now send the job code; Requests "View photo" opens inside the app, not a browser tab.
+- Screen check (test copy, 393 / 820 / 1440): 8 tabs × 3 sizes = 24 pass (no sideways scroll, no buttons under 44px, no black buttons, no capitals, no monospace); 27 click-through scenarios pass (new work order sent, approve prices, final bill, money sent, cancel sheet, Find parts car pages, warranty saved, claim saved, Log service cancel, reopen on the same tab).
+- Can't run on the test copy (seed gaps): Find parts answer, search, Brakes, Every car sheet, Ask Roam (no parts on file); Pick a part + Plan job (no part jobs, only Shop fees); Requests with rows + Decline (no driver requests); Papers rows + Check one paper (no driver papers); Not done yet list + Done / Edit quote (counts call returns 404 on the test copy); Schedule tick an overdue job (nothing overdue); sign out and back in.
+
+Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
 
 ### Maintenance phone Stitch screens (17 Dec)
 

@@ -968,7 +968,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </TabsContent>
 
         <TabsContent value="schedule" className="mt-0" {...keepAliveProps("schedule")}>
-          <MaintenanceScheduleTab vehicles={items} />
+          <MaintenanceScheduleTab vehicles={items} carsLoading={loading && !items.length} />
         </TabsContent>
 
         <TabsContent value="by-vehicle" className="mt-0 space-y-4 max-w-full overflow-x-hidden">
