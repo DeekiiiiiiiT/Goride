@@ -14,9 +14,23 @@ Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Ve
 | 2. Vehicles | Done | **LIVE** (PR #141) |
 | 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
 | 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
-| 5–15 (Maintenance → Data Center) | **Not made yet** | Not started |
+| 5. Maintenance | Phone done (71/71, 17 Dec); web not made yet | Not started |
+| 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Next is section 5, Maintenance: make its Stitch screens from `C:/Roam/fleet-screens-to-make`, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance: phone Stitch screens done and checked (see below); owner is making the web file (`06-maintenance-web.txt`, 66 screens) next, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+
+### Maintenance phone Stitch screens (17 Dec)
+
+- Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_mobile_maintenance\stitch_roam_fleet_mobile_maintenance` (71 screen folders + `roam_fleet_mobile` = design system). Prompt `C:/Roam/fleet-screens-to-make/05-maintenance-phone.txt`: Screens 1–2 in PASTE 1, then 69 numbered 11–126 with gaps.
+- **All 71 there. Check (17 Dec, every screen looked at): no people, no car photos, no logos, no images at all. Nothing needs redrawing; fix these in code when building:**
+  - Plain `$` → J$: Service changed, Warranty, Warranty claim, Ask for a new quote, Ask for another page.
+  - Chip colours: Due soon / waiting / We're looking = amber; OK / Verified / Done / Same / Added = emerald; Not done yet "Done" buttons emerald. Week-checks icon = clipboard (bell drawn on most screens); badge colours one style.
+  - Cut-off text, build without clipping: car name (Log odometer), part name (Plan for later), search placeholder (Service ledger), invoice title (Check final bill), driver names (Requests, Which car is this for ×3), "Final bill in" chip + "Ask for another page" button wrapping (Still reading).
+  - Service details sheet: footer hides Total, notes, Open invoice, "Add a job to this inspection" → body scrolls, footer stays.
+  - Counts must agree: Home "6 open" vs 8 work orders drawn; Car home Brakes "6 parts" vs 8 listed; Fill in history "1 of 6 unknown" while all dated. The app shows real counts.
+  - States must match: Filter sheet ticks "All" while page shows a filter on; car ⋯ sheet offers "Clear do not drive" on 5179KZ (only 6218FY has the hold) → show only on held cars; Why this schedule title vs Source line → one source; Total doesn't add up still shows "Ready to log" → hide when there is an error; Handbrake cables "Unverified" → "Not on file yet — ask Roam".
+  - Pages behind sheets drawn wrong (UK plates, Ford Transit, "Fleet health 92%", desktop tab strip, `#WO-409` codes, other shop names, 2025 dates): ignore, the real page is behind.
+  - Words: work-order step "Sent to the driver" everywhere (Done/Cancelled say "Sent"); FRONT/REAR labels in normal case; no order codes shown.
 
 ### Fuel phone Stitch screens (16 Dec)
 
