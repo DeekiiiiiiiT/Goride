@@ -142,6 +142,7 @@ import { SupplyHealthPage } from './components/couriers/SupplyHealthPage';
 import { DeliveriesPage } from './components/deliveries/DeliveriesPage';
 import { DeliveryAnalyticsPage } from './components/deliveries/DeliveryAnalyticsPage';
 import { PageSkeleton } from './components/ui/LoadingSkeletons';
+import { OPEN_SETTINGS_TAB_EVENT } from './components/settings/settingsEvents';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -475,6 +476,10 @@ function AppContent() {
       const nextPath = qs.toString() ? `${base}?${qs.toString()}` : base;
       if (`${window.location.pathname}${window.location.search}` !== nextPath) {
         window.history.pushState({ page }, '', nextPath);
+      }
+      // Already on Settings inside a tab: go back to its start (phone list / General), not stay put.
+      if (page === 'settings') {
+        window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_TAB_EVENT, { detail: 'home' }));
       }
     }
   };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey, syncCatalog } from '@roam/api-client';
 import { DeleteAccountDialog } from '@roam/ui';
+import { OPEN_SETTINGS_TAB_EVENT } from '../settings/settingsEvents';
 import { supabase } from '../../utils/supabase/client';
 import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { Toaster } from 'sonner';
@@ -112,8 +113,14 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
         apiKey={publicAnonKey}
         getAccessToken={fleetAccessToken}
         onDeleted={() => onLogout?.()}
-        onHandOver={() => onNavigate?.('settings')}
+        onHandOver={() => {
+          // Open Settings on General (the Ownership card), on phone too where Settings opens on its list.
+          onNavigate?.('settings');
+          window.history.replaceState({ page: 'settings' }, '', '/settings?tab=general');
+          window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_TAB_EVENT, { detail: 'general' }));
+        }}
         contactHref={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please close my company')}`}
+        look="roam-fleet"
       />
       <Toaster
         position={isMobile ? 'top-center' : 'top-right'}

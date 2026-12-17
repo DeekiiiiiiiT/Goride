@@ -1,7 +1,7 @@
 import { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
-import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
 
 const syncApp = new Hono();
 
@@ -97,8 +97,10 @@ syncApp.post("/make-server-37f42386/sync/preferences", async (c) => {
     }
 });
 
-// Sync Status Dashboard (Forensic Audit Trail)
-syncApp.get("/make-server-37f42386/sync/audit-trail", async (c) => {
+// Locked records list — Roam staff only. Locks for every company are stored together with the
+// person's email, so company users must never read this. Shown in Fleet Admin → Health
+// (it used to sit in Settings → Maintenance, which any signed-in user could open).
+syncApp.get("/make-server-37f42386/sync/audit-trail", requirePlatformStaff(), async (c) => {
     try {
         // Fetch all active locks to show who is doing what
         const { data: lockData } = await fromKvStore()

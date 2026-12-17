@@ -38,6 +38,8 @@ export type DeleteAccountDialogProps = {
   contactHref: string;
   /** Driver on iPhone: get a one-time Apple code so the server can cancel Apple's link. */
   confirmWithApple?: () => Promise<{ code: string; clientId: string } | null>;
+  /** Roam Fleet's new look (gradient buttons, soft rounded pop-up). Other apps leave it out. */
+  look?: "roam-fleet";
 };
 
 type Step = "checking" | "check_failed" | "info" | "blocked" | "confirm";
@@ -119,6 +121,8 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
     void runCheck();
   }, [open, runCheck]);
 
+  const fleet = props.look === "roam-fleet";
+  const btn = fleet ? fleetBtn : plainBtn;
   const needsApple = Boolean(check?.usesApple && props.confirmWithApple);
   const wordOk = word.trim().toUpperCase() === CONFIRM_WORD;
   const canPressDelete = wordOk && !deleting && (!needsApple || Boolean(apple));
@@ -182,7 +186,9 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/50" />
+        <DialogPrimitive.Overlay
+          className={cn("fixed inset-0 z-[100] bg-black/50", fleet && "bg-[#0b1026]/40 backdrop-blur-sm")}
+        />
         <DialogPrimitive.Content
           data-testid="delete-account-dialog"
           onEscapeKeyDown={(e) => deleting && e.preventDefault()}
@@ -191,10 +197,17 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             "fixed z-[101] flex flex-col bg-white text-slate-900 shadow-xl outline-none dark:bg-slate-900 dark:text-slate-100",
             "inset-0 h-[100dvh] w-full",
             "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-700",
+            fleet &&
+              "text-[#0b1026] dark:text-slate-100 sm:max-w-[512px] sm:rounded-[28px] sm:border-[#eef0f6] sm:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]",
           )}
           style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         >
-          <div className="flex min-h-14 items-center gap-2 border-b border-slate-200 px-2 dark:border-slate-700">
+          <div
+            className={cn(
+              "flex min-h-14 items-center gap-2 border-b border-slate-200 px-2 dark:border-slate-700",
+              fleet && "min-h-16 border-[#e9ecf5] px-3 dark:border-slate-700",
+            )}
+          >
             {step === "confirm" ? (
               <button
                 type="button"
@@ -208,7 +221,9 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             ) : (
               <span className="w-11" />
             )}
-            <DialogPrimitive.Title className="flex-1 text-center text-base font-semibold">
+            <DialogPrimitive.Title
+              className={cn("flex-1 text-center text-base font-semibold", fleet && "text-[20px] font-bold tracking-[-0.01em]")}
+            >
               {step === "blocked" ? "Hand over your company first" : step === "confirm" ? "Confirm" : "Delete your account?"}
             </DialogPrimitive.Title>
             <button
@@ -222,29 +237,35 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-5 py-6">
+          <div className={cn("flex-1 overflow-y-auto px-5 py-6", fleet && "text-[15px] text-[#475569] dark:text-slate-300")}>
             {step === "checking" ? (
               <div className="flex flex-col items-center gap-3 py-12 text-sm text-slate-600 dark:text-slate-300" role="status">
-                <Loader2 className="h-6 w-6 animate-spin" />
+                <Loader2 className={cn("h-6 w-6 animate-spin", fleet && "text-[#4f46e5]")} />
                 Checking your account…
               </div>
             ) : null}
 
             {step === "check_failed" ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center text-sm" role="alert">
-                <AlertTriangle className="h-6 w-6 text-amber-500" />
-                <p>{error}</p>
+                {fleet ? (
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#fef3c7]">
+                    <AlertTriangle className="h-6 w-6 text-[#d97706]" />
+                  </span>
+                ) : (
+                  <AlertTriangle className="h-6 w-6 text-amber-500" />
+                )}
+                <p className={cn(fleet && "text-[15px] text-[#0b1026] dark:text-slate-100")}>{error}</p>
               </div>
             ) : null}
 
             {step === "info" ? (
-              <div className="space-y-5 text-sm leading-6">
+              <div className={cn("space-y-5 text-sm leading-6", fleet && "text-[15px]")}>
                 <DialogPrimitive.Description className="text-slate-600 dark:text-slate-300">
                   This deletes your Roam account in every Roam app. It can't be undone. You can sign up again later
                   with the same email or phone, as a new account.
                 </DialogPrimitive.Description>
                 <section>
-                  <h3 className="mb-2 font-semibold">What goes</h3>
+                  <h3 className={cn("mb-2 font-semibold", fleet && "font-bold text-[#0b1026] dark:text-slate-100")}>What goes</h3>
                   <ul className="space-y-1.5">
                     {[
                       "Your sign-in",
@@ -260,7 +281,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                   </ul>
                 </section>
                 <section>
-                  <h3 className="mb-2 font-semibold">What stays</h3>
+                  <h3 className={cn("mb-2 font-semibold", fleet && "font-bold text-[#0b1026] dark:text-slate-100")}>What stays</h3>
                   <p className="flex gap-2 text-slate-600 dark:text-slate-300">
                     <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
                     Trips, pay, fuel, tolls and money records a company must keep by law stay with that company. Your
@@ -271,7 +292,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             ) : null}
 
             {step === "blocked" ? (
-              <div className="space-y-4 text-sm leading-6" role="alert">
+              <div className={cn("space-y-4 text-sm leading-6", fleet && "text-[15px]")} role="alert">
                 <DialogPrimitive.Description>
                   You own <strong>{check?.company?.name || "a company"}</strong>. It has{" "}
                   {check?.company?.otherPeople === 1 ? "1 other person" : `${check?.company?.otherPeople ?? 0} other people`}.
@@ -284,12 +305,12 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             ) : null}
 
             {step === "confirm" ? (
-              <div className="space-y-5 text-sm leading-6">
+              <div className={cn("space-y-5 text-sm leading-6", fleet && "text-[15px]")}>
                 <DialogPrimitive.Description className="text-slate-600 dark:text-slate-300">
                   Type DELETE to confirm. Your account is deleted straight away.
                 </DialogPrimitive.Description>
                 <label className="block">
-                  <span className="mb-1.5 block font-medium">Type DELETE</span>
+                  <span className={cn("mb-1.5 block font-medium", fleet && "text-[14px] font-semibold text-[#0b1026] dark:text-slate-100")}>Type DELETE</span>
                   <input
                     value={word}
                     onChange={(e) => setWord(e.target.value)}
@@ -298,7 +319,11 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                     autoCapitalize="characters"
                     autoComplete="off"
                     spellCheck={false}
-                    className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base tracking-widest outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30 dark:border-slate-600 dark:bg-slate-800"
+                    className={cn(
+                      "h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base tracking-widest outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30 dark:border-slate-600 dark:bg-slate-800",
+                      fleet &&
+                        "h-[52px] rounded-[14px] border-[1.5px] border-[#d7dbe8] text-[#0b1026] focus:border-[#4f46e5] dark:border-slate-600 dark:text-slate-100 dark:disabled:bg-slate-800 focus:ring-[3px] focus:ring-[#4f46e5]/20 disabled:bg-[#f1f5f9] disabled:text-[#64748b] sm:h-12",
+                    )}
                     data-testid="delete-account-word"
                   />
                 </label>
@@ -317,7 +342,13 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                   </div>
                 ) : null}
                 {error ? (
-                  <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700 dark:bg-rose-950 dark:text-rose-300" role="alert">
+                  <p
+                    className={cn(
+                      "rounded-lg bg-rose-50 px-3 py-2 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+                      fleet && "rounded-[12px] bg-[#ffe4e6] text-[14px] text-[#be123c] dark:bg-rose-950 dark:text-rose-300",
+                    )}
+                    role="alert"
+                  >
                     {error}
                   </p>
                 ) : null}
@@ -326,40 +357,43 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
           </div>
 
           <div
-            className="flex flex-col-reverse gap-2 border-t border-slate-200 px-5 pt-3 sm:flex-row sm:justify-end dark:border-slate-700"
+            className={cn(
+              "flex flex-col-reverse gap-2 border-t border-slate-200 px-5 pt-3 sm:flex-row sm:justify-end dark:border-slate-700",
+              fleet && "gap-3 border-[#e9ecf5] sm:pb-5 dark:border-slate-700",
+            )}
             style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
           >
             {step === "checking" ? (
-              <button type="button" onClick={close} className={secondaryBtn}>
+              <button type="button" onClick={close} className={btn.secondary}>
                 Cancel
               </button>
             ) : null}
             {step === "check_failed" ? (
               <>
-                <button type="button" onClick={close} className={secondaryBtn}>
+                <button type="button" onClick={close} className={btn.secondary}>
                   Close
                 </button>
-                <button type="button" onClick={() => void runCheck()} className={primaryBtn}>
+                <button type="button" onClick={() => void runCheck()} className={btn.primary}>
                   Try again
                 </button>
               </>
             ) : null}
             {step === "info" ? (
               <>
-                <button type="button" onClick={() => setStep("confirm")} className={dangerOutlineBtn}>
+                <button type="button" onClick={() => setStep("confirm")} className={btn.dangerOutline}>
                   Continue
                 </button>
-                <button type="button" onClick={close} className={primaryBtn}>
+                <button type="button" onClick={close} className={btn.primary}>
                   Keep my account
                 </button>
               </>
             ) : null}
             {step === "blocked" ? (
               <>
-                <button type="button" onClick={close} className={secondaryBtn}>
+                <button type="button" onClick={close} className={btn.secondary}>
                   Close
                 </button>
-                <a href={props.contactHref} className={secondaryBtn}>
+                <a href={props.contactHref} className={btn.secondary}>
                   Contact us
                 </a>
                 {props.onHandOver ? (
@@ -369,7 +403,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                       onOpenChange(false);
                       props.onHandOver?.();
                     }}
-                    className={primaryBtn}
+                    className={btn.primary}
                   >
                     Hand over ownership
                   </button>
@@ -381,7 +415,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 type="button"
                 onClick={() => void doDelete()}
                 disabled={!canPressDelete}
-                className={dangerBtn}
+                className={btn.danger}
                 data-testid="delete-account-confirm"
               >
                 {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -407,9 +441,30 @@ const dangerOutlineBtn = cn(
   "border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950",
 );
 const dangerBtn = cn(baseBtn, "bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-300 dark:disabled:bg-rose-900");
+const plainBtn = { primary: primaryBtn, secondary: secondaryBtn, dangerOutline: dangerOutlineBtn, danger: dangerBtn };
+
+/** Roam Fleet look: 52px on phones, 48px from sm up, 14px corners, Roam dusk gradient primary. */
+const fleetBase =
+  "inline-flex h-[52px] min-w-[44px] items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-semibold transition disabled:cursor-not-allowed sm:h-12";
+const fleetBtn = {
+  primary: cn(
+    fleetBase,
+    "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110",
+  ),
+  secondary: cn(
+    fleetBase,
+    "border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
+  ),
+  dangerOutline: cn(
+    fleetBase,
+    "border-[1.5px] border-[#f43f5e] bg-white text-[#e11d48] hover:bg-[#fff1f2] dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950",
+  ),
+  danger: cn(fleetBase, "bg-[#e11d48] text-white hover:bg-[#be123c] disabled:bg-[#fda4af]"),
+};
 
 /** Banner on the sign-in screen right after a deletion. Mount once at the app root. */
-export function AccountDeletedNotice({ className }: { className?: string }) {
+export function AccountDeletedNotice({ className, look }: { className?: string; look?: "roam-fleet" }) {
+  const fleet = look === "roam-fleet";
   const [show, setShow] = React.useState(false);
   React.useEffect(() => {
     const pick = () => {
@@ -438,16 +493,24 @@ export function AccountDeletedNotice({ className }: { className?: string }) {
       data-testid="account-deleted-notice"
       className={cn(
         "fixed inset-x-3 z-[200] mx-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg",
+        fleet &&
+          "max-w-[440px] rounded-[20px] border border-[#d1fae5] bg-white text-[15px] font-semibold text-[#0b1026] shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]",
         className,
       )}
       style={{ top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
     >
-      <Check className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden />
+      {fleet ? (
+        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d1fae5]" aria-hidden>
+          <Check className="h-5 w-5 text-[#059669]" />
+        </span>
+      ) : (
+        <Check className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden />
+      )}
       <span className="flex-1">Your account is deleted.</span>
       <button
         type="button"
         onClick={() => setShow(false)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10"
+        className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10", fleet && "hover:bg-[#f1f5f9]")}
         aria-label="Dismiss"
       >
         <X className="h-4 w-4" />

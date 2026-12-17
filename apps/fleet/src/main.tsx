@@ -12,6 +12,6 @@ void initFleetNative();
 createRoot(document.getElementById('root')!).render(
   <Sentry.ErrorBoundary fallback={<p>Something went wrong. Please refresh the page.</p>}>
     <App />
-    <AccountDeletedNotice />
+    <AccountDeletedNotice look="roam-fleet" />
   </Sentry.ErrorBoundary>,
 );

@@ -1,323 +1,461 @@
-import React, { useEffect, useState } from 'react';
-import { Button } from "../ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "../ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Switch } from "../ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from "../ui/dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Car,
+  Check,
+  ChevronRight,
+  HelpCircle,
+  Link as LinkIcon,
+  Loader2,
+  Mail,
+  Navigation as NavIcon,
+  Package,
+  RefreshCw,
+  Ship,
+  SlidersHorizontal,
+  Truck,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
+import { Switch } from '../ui/switch';
+import { useIsMobile } from '../ui/use-mobile';
+import { cn } from '../ui/utils';
 import { BUSINESS_TYPES } from '../../utils/businessTypes';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 import { api } from '../../services/api';
-import { 
-  Trash2, 
-  Plus, 
-  ShieldAlert, 
-  Activity,
-  Mail,
-  MoreHorizontal,
-  Check,
-  RefreshCw,
-  Link as LinkIcon,
-  Download,
-  AlertTriangle,
-  Loader2,
-  FileJson,
-  BookOpen,
-  HelpCircle,
-  Database,
-  Car,
-  Package,
-  Navigation as NavIcon,
-  Truck,
-  Ship
-} from 'lucide-react';
-import { Badge } from '../ui/badge';
-import { toast } from 'sonner';
 import { InstallDesktopGuideCard } from '../pwa/PwaLifecycleHost';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { UBER_FLEET_PORTAL } from '../../constants/uberFleetPortal';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "../ui/alert-dialog";
-import { Separator } from "../ui/separator";
-
-// DataResetModal kept as a file but no longer rendered from Settings — deletion centralized in Data Center > Delete tab
-import { SystemHardeningPanel } from '../admin/SystemHardeningPanel';
+import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { OwnerSecurityCard } from './OwnerSecurityCard';
-import { SyncCenter } from '../sync/SyncCenter';
 import { FleetEnableDriverCard } from './FleetEnableDriverCard';
 import { ServiceLinesSettingsCard } from './ServiceLinesSettingsCard';
 import { FleetSetupChecklistCard } from './FleetSetupChecklistCard';
+import { OPEN_SETTINGS_TAB_EVENT } from './settingsEvents';
+import { btn, CardHead, CardShimmer, Chip, headingFont, IconCircle, Panel, SCard, type Tone } from './settingsLook';
+
+/**
+ * Settings (Stitch "Roam Fleet Settings", 16 Dec): General, Integrations, Help & Training.
+ * System Hardening and the old Maintenance tab are gone: "Remove all test data" was deleted and the
+ * locked-records list moved to Fleet Admin → Health (Roam staff only).
+ * Desktop/tablet: pill tabs. Phone: a list of the 3 tabs, each opens full screen with a back arrow;
+ * Preferences is its own step on phone. The open tab lives in the web address (?tab=).
+ */
+
+type Tab = 'general' | 'integrations' | 'help';
+type View = 'home' | Tab | 'preferences';
+
+const TABS: { id: Tab; label: string; helper: string; tone: Tone; icon: React.ReactNode }[] = [
+  { id: 'general', label: 'General', helper: 'Preferences, platforms, checklist and ownership', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
+  { id: 'integrations', label: 'Integrations', helper: 'Connect Uber Fleet', tone: 'sky', icon: <LinkIcon className="h-5 w-5" /> },
+  { id: 'help', label: 'Help & Training', helper: 'Guides, install help and support', tone: 'violet', icon: <BookOpen className="h-5 w-5" /> },
+];
+
+const VIEWS: View[] = ['general', 'integrations', 'help', 'preferences'];
+
+/** Old bookmarks (?tab=hardening / maintenance) land on General. */
+function readView(): View {
+  if (typeof window === 'undefined') return 'home';
+  const t = new URLSearchParams(window.location.search).get('tab');
+  if (!t) return 'home';
+  return (VIEWS as string[]).includes(t) ? (t as View) : 'general';
+}
+
 
 export function SettingsPage() {
+  const isPhone = useIsMobile();
+  const [view, setView] = useState<View>(readView);
+  // Old bookmarks (?tab=hardening / maintenance) open General: fix the address to match.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t && !(VIEWS as string[]).includes(t)) window.history.replaceState({ page: 'settings' }, '', '/settings?tab=general');
+  }, []);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Each phone screen opens at its top. The page scrolls inside the app frame, not the window.
+  useLayoutEffect(() => {
+    let el: HTMLElement | null = rootRef.current?.parentElement ?? null;
+    while (el) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollTop > 0) el.scrollTop = 0;
+      el = el.parentElement;
+    }
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  const go = useCallback((next: View) => {
+    setView(next);
+    const url = next === 'home' ? '/settings' : `/settings?tab=${next}`;
+    if (`${window.location.pathname}${window.location.search}` !== url) {
+      window.history.pushState({ page: 'settings' }, '', url);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => setView(readView());
+    const onOpen = (e: Event) => {
+      const tab = (e as CustomEvent<View>).detail;
+      if (tab === 'home' || (VIEWS as string[]).includes(tab)) go(tab);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener(OPEN_SETTINGS_TAB_EVENT, onOpen);
+    };
+  }, [go]);
+
+  // Desktop/tablet: Home and Preferences both show General (Preferences is a card there).
+  const tab: Tab = view === 'home' || view === 'preferences' ? 'general' : view;
+
+  if (isPhone) {
+    if (view === 'home') {
+      return (
+        <div ref={rootRef}>
+          <PhoneHome onOpen={go} />
+        </div>
+      );
+    }
+    const title = view === 'preferences' ? 'Preferences' : TABS.find((t) => t.id === view)?.label ?? 'Settings';
+    return (
+      <div ref={rootRef} className="space-y-4 pb-2">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => go(view === 'preferences' ? 'general' : 'home')}
+            aria-label={view === 'preferences' ? 'Back to General' : 'Back to Settings'}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#0b1026] shadow-[0_4px_12px_-4px_rgba(15,23,42,0.15)] ring-1 ring-[#eef0f6] dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[24px] font-extrabold leading-8 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
+            {title}
+          </h1>
+        </div>
+        {view === 'general' ? <GeneralPanel phone onOpenPreferences={() => go('preferences')} /> : null}
+        {view === 'preferences' ? <PreferencesCard phone /> : null}
+        {view === 'integrations' ? <IntegrationsPanel phone /> : null}
+        {view === 'help' ? <HelpPanel phone /> : null}
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="hidden md:block">
-        <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Settings</h2>
-        <p className="text-slate-500 dark:text-slate-400">
+    <div ref={rootRef} className="space-y-6">
+      <div>
+        <h1 className="text-[36px] font-extrabold leading-[44px] tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
+          Settings
+        </h1>
+        <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
           Manage your fleet preferences, team, and system configurations.
         </p>
       </div>
 
-      <Tabs defaultValue="general" className="space-y-4">
-        <div className="w-full overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsList>
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="integrations">Integrations</TabsTrigger>
-            <TabsTrigger value="hardening">System Hardening</TabsTrigger>
-            <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-            <TabsTrigger value="help">Help & Training</TabsTrigger>
-          </TabsList>
-        </div>
-        
-        <TabsContent value="general">
-          <div className="space-y-6">
-            <GeneralPanel />
-            <OwnerSecurityCard />
-          </div>
-        </TabsContent>
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-[inset_0_0_0_1px_#e9ecf5] [scrollbar-width:none] dark:bg-slate-900 dark:shadow-[inset_0_0_0_1px_#1e293b]"
+      >
+        {TABS.map((t) => {
+          const on = t.id === tab;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`settings-tab-${t.id}`}
+              aria-selected={on}
+              aria-controls={`settings-panel-${t.id}`}
+              onClick={() => go(t.id)}
+              className={cn(
+                'min-h-[44px] shrink-0 rounded-full px-5 text-[15px] font-semibold transition-all',
+                on
+                  ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                  : 'text-[#0b1026] hover:bg-[#f5f6fe] dark:text-slate-200 dark:hover:bg-slate-800',
+              )}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
 
-        <TabsContent value="integrations">
-          <IntegrationsPanel />
-        </TabsContent>
-
-        <TabsContent value="hardening">
-          <SystemHardeningPanel />
-        </TabsContent>
-
-        <TabsContent value="maintenance">
-          <MaintenancePanel />
-        </TabsContent>
-        
-        <TabsContent value="help">
-          <HelpPanel />
-        </TabsContent>
-      </Tabs>
+      <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
+        {tab === 'general' ? <GeneralPanel /> : null}
+        {tab === 'integrations' ? <IntegrationsPanel /> : null}
+        {tab === 'help' ? <HelpPanel /> : null}
+      </div>
     </div>
   );
 }
 
-function GeneralPanel() {
+/** Phone: the 3 tabs as one list; each row opens its own full screen. */
+function PhoneHome({ onOpen }: { onOpen: (v: View) => void }) {
+  return (
+    <div className="space-y-4">
+      <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
+        Manage your fleet preferences, team, and system configurations.
+      </p>
+      <nav aria-label="Settings sections">
+        <SCard className="p-2 md:p-2">
+          <ul className="divide-y divide-[#e9ecf5] dark:divide-slate-800">
+            {TABS.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(t.id)}
+                  className="flex min-h-[72px] w-full items-center gap-4 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-[#f8f9fe] active:bg-[#f5f6fe] dark:hover:bg-slate-800"
+                >
+                  <IconCircle tone={t.tone}>{t.icon}</IconCircle>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold text-[#0b1026] dark:text-slate-100">{t.label}</span>
+                    <span className="block truncate text-[13px] text-[#475569] dark:text-slate-400">{t.helper}</span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </SCard>
+      </nav>
+    </div>
+  );
+}
+
+function GeneralPanel({ phone = false, onOpenPreferences }: { phone?: boolean; onOpenPreferences?: () => void }) {
+  return (
+    <div className="space-y-4 md:space-y-6">
+      <FleetEnableDriverCard />
+      <FleetSetupChecklistCard />
+      <ServiceLinesSettingsCard />
+      {phone ? (
+        <button
+          type="button"
+          onClick={onOpenPreferences}
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#eef0f6] bg-white p-5 text-left shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] transition-colors active:bg-[#f8f9fe] dark:border-slate-800 dark:bg-slate-900"
+        >
+          <IconCircle tone="indigo">
+            <SlidersHorizontal className="h-5 w-5" />
+          </IconCircle>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold text-[#0b1026] dark:text-slate-100" style={headingFont}>
+              Preferences
+            </span>
+            <span className="block text-[13px] text-[#475569] dark:text-slate-400">Business type, currency, time zone and dark mode</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
+        </button>
+      ) : (
+        <PreferencesCard />
+      )}
+      <OwnerSecurityCard />
+    </div>
+  );
+}
+
+function usePreferences() {
   const [isSaving, setIsSaving] = useState(false);
   // Locked Fleet Jamaica defaults — not user-selectable until multi-region orgs exist
   const currency = 'jmd';
   const timezone = 'America/Jamaica';
   const [darkMode, setDarkMode] = useState(false);
-  const businessConfig = useBusinessConfig();
-  const businessTypeEntry = BUSINESS_TYPES.find((bt) => bt.key === businessConfig.businessType);
-  const BusinessTypeIcon =
-    businessTypeEntry?.icon === 'Car'
-      ? Car
-      : businessTypeEntry?.icon === 'Package'
-        ? Package
-        : businessTypeEntry?.icon === 'Navigation'
-          ? NavIcon
-          : businessTypeEntry?.icon === 'Ship'
-            ? Ship
-            : Truck;
-  
-  useEffect(() => {
-    loadPreferences();
-  }, []);
 
-  const loadPreferences = async () => {
-      try {
-          const prefs = await api.getPreferences();
-          
-          const applyTheme = (isDark: boolean) => {
-              if (isDark) document.documentElement.classList.add('dark');
-              else document.documentElement.classList.remove('dark');
-          };
-
-          const localDarkMode = localStorage.getItem('preference_dark_mode');
-
-          // Currency / timezone are locked Fleet defaults (legacy est-jam maps to America/Jamaica)
-          localStorage.setItem('preference_currency', currency);
-          localStorage.setItem('preference_timezone', timezone);
-
-          if (prefs?.darkMode !== undefined) {
-              setDarkMode(prefs.darkMode);
-              applyTheme(prefs.darkMode);
-          } else if (localDarkMode !== null) {
-              const isDark = localDarkMode === 'true';
-              setDarkMode(isDark);
-              applyTheme(isDark);
-          }
-
-      } catch (err) {
-          console.error("Failed to load preferences", err);
-          const savedDarkMode = localStorage.getItem('preference_dark_mode');
-          if (savedDarkMode !== null) {
-              const isDark = savedDarkMode === 'true';
-              setDarkMode(isDark);
-              if (isDark) document.documentElement.classList.add('dark');
-          }
-      }
+  const applyTheme = (isDark: boolean) => {
+    if (isDark) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
   };
 
-  const handleSavePreferences = async () => {
-    setIsSaving(true);
-    try {
-        await api.savePreferences({
-            currency,
-            timezone,
-            darkMode,
-        });
-        
+  useEffect(() => {
+    void (async () => {
+      try {
+        const prefs = await api.getPreferences();
+        const localDarkMode = localStorage.getItem('preference_dark_mode');
+        // Currency / timezone are locked Fleet defaults (legacy est-jam maps to America/Jamaica)
         localStorage.setItem('preference_currency', currency);
         localStorage.setItem('preference_timezone', timezone);
-        localStorage.setItem('preference_dark_mode', String(darkMode));
+        if (prefs?.darkMode !== undefined) {
+          setDarkMode(prefs.darkMode);
+          applyTheme(prefs.darkMode);
+        } else if (localDarkMode !== null) {
+          const isDark = localDarkMode === 'true';
+          setDarkMode(isDark);
+          applyTheme(isDark);
+        }
+      } catch (err) {
+        console.error('Failed to load preferences', err);
+        const savedDarkMode = localStorage.getItem('preference_dark_mode');
+        if (savedDarkMode !== null) {
+          const isDark = savedDarkMode === 'true';
+          setDarkMode(isDark);
+          if (isDark) document.documentElement.classList.add('dark');
+        }
+      }
+    })();
+  }, []);
 
-        toast.success("Preferences saved successfully");
+  const save = async () => {
+    setIsSaving(true);
+    try {
+      await api.savePreferences({ currency, timezone, darkMode });
+      localStorage.setItem('preference_currency', currency);
+      localStorage.setItem('preference_timezone', timezone);
+      localStorage.setItem('preference_dark_mode', String(darkMode));
+      toast.success('Preferences saved');
     } catch (err) {
-        console.error(err);
-        toast.error("Failed to save preferences");
+      console.error(err);
+      toast.error("Preferences weren't saved. Try again.");
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
   };
 
-  const handleDarkModeChange = (checked: boolean) => {
+  const changeDarkMode = (checked: boolean) => {
     setDarkMode(checked);
-    if (checked) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    applyTheme(checked);
   };
+
+  return { darkMode, changeDarkMode, save, isSaving };
+}
+
+function businessTypeIcon(icon: string | undefined) {
+  if (icon === 'Car') return Car;
+  if (icon === 'Package') return Package;
+  if (icon === 'Navigation') return NavIcon;
+  if (icon === 'Ship') return Ship;
+  return Truck;
+}
+
+/** Desktop: a card with Save in its footer. Phone: its own step with a sticky Save bar. */
+function PreferencesCard({ phone = false }: { phone?: boolean }) {
+  const { darkMode, changeDarkMode, save, isSaving } = usePreferences();
+  const businessConfig = useBusinessConfig();
+  const entry = BUSINESS_TYPES.find((bt) => bt.key === businessConfig.businessType);
+  const BusinessIcon = businessTypeIcon(entry?.icon);
+
+  const saveButton = (
+    <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={() => void save()} disabled={isSaving}>
+      {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+      {isSaving ? 'Saving…' : 'Save changes'}
+    </button>
+  );
 
   return (
-    <div className="grid gap-6">
-      <FleetEnableDriverCard />
-      <FleetSetupChecklistCard />
-      <ServiceLinesSettingsCard />
-      <Card>
-        <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-          <CardDescription>
-            System-wide display and localization settings.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-           {/* Business type is account-level (signup); display only */}
-           <div className="space-y-3">
-              <div className="space-y-1">
-                <Label>Business Type</Label>
-                <p className="text-sm text-slate-500">
-                  Your fleet operating mode for this account. To change it, contact support — tier and driver settings are under Driver Operations.
-                </p>
-              </div>
-              <div
-                className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40"
-                aria-live="polite"
-              >
-                <div className="mt-0.5 rounded-md bg-white p-2 shadow-sm dark:bg-slate-800">
-                  <BusinessTypeIcon className="h-5 w-5 text-slate-600 dark:text-slate-300" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="font-medium text-slate-900 dark:text-slate-100">
-                    {businessTypeEntry?.label ?? 'Rideshare'}
-                  </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    {businessTypeEntry?.description ?? 'Ride-hailing and trip-based fleet metrics.'}
-                  </p>
-                </div>
-                <Badge variant="secondary" className="shrink-0 text-xs">
-                  Active
-                </Badge>
-              </div>
-           </div>
+    <>
+      <SCard>
+        <CardHead title="Preferences">Your display and regional settings.</CardHead>
 
-           <Separator />
+        <div className="space-y-1">
+          <p className="text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Business type</p>
+          <p className="text-[13px] leading-5 text-[#475569] dark:text-slate-400">
+            Your fleet operating mode. To change it, contact support — driver tiers and settings are under Driver Operations.
+          </p>
+        </div>
+        <Panel className="mt-3 flex items-center gap-3 p-4">
+          <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#4f46e5] shadow-sm dark:bg-slate-900">
+            <BusinessIcon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1" aria-live="polite">
+            <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{entry?.label ?? 'Rideshare'}</p>
+            <p className="truncate text-[13px] text-[#64748b] dark:text-slate-400">
+              {entry?.description ?? 'Ride-hailing and trip-based fleet metrics.'}
+            </p>
+          </div>
+          <Chip tone="emerald">Active</Chip>
+        </Panel>
 
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-             <div className="space-y-2">
-                <Label>Currency</Label>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/40">
-                  <p className="text-sm font-medium text-slate-900 dark:text-slate-100">JMD (J$)</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Fleet default for Jamaica</p>
-                </div>
-             </div>
-             <div className="space-y-2">
-                <Label>Timezone</Label>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/40">
-                  <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Jamaica (America/Jamaica)</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Fleet default</p>
-                </div>
-             </div>
-           </div>
-           <p className="text-xs text-slate-500">
-             Locked for Roam Fleet Jamaica. Multi-timezone / multi-currency comes later when a fleet runs outside Jamaica.
-           </p>
-           <div className="flex items-center justify-between pt-2">
-              <div className="space-y-0.5">
-                <Label>Dark Mode</Label>
-                <p className="text-sm text-slate-500">Toggle system dark theme.</p>
-              </div>
-              <Switch checked={darkMode} onCheckedChange={handleDarkModeChange} />
-           </div>
-        </CardContent>
-        <CardFooter className="bg-slate-50 dark:bg-slate-900 border-t px-6 py-4 flex justify-end">
-            <Button onClick={handleSavePreferences} disabled={isSaving}>
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                Save Changes
-            </Button>
-        </CardFooter>
-      </Card>
+        <div className="my-5 h-px bg-[#e9ecf5] dark:bg-slate-800" />
 
-    </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <p className="mb-2 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Currency</p>
+            <Panel className="px-4 py-3">
+              <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">JMD (J$)</p>
+              <p className="text-[13px] text-[#64748b] dark:text-slate-400">Fleet default for Jamaica</p>
+            </Panel>
+          </div>
+          <div>
+            <p className="mb-2 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Time zone</p>
+            <Panel className="px-4 py-3">
+              <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">Jamaica</p>
+              <p className="text-[13px] text-[#64748b] dark:text-slate-400">Fleet default</p>
+            </Panel>
+          </div>
+        </div>
+        <p className="mt-3 text-[13px] text-[#64748b] dark:text-slate-400">
+          Locked for Roam Fleet Jamaica. More currencies and time zones will come later.
+        </p>
+
+        <div className={cn('flex items-center justify-between gap-4 pt-5', !phone && 'mt-5 border-t border-[#e9ecf5] dark:border-slate-800')}>
+          <div className="min-w-0">
+            <label htmlFor="settings-dark-mode" className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
+              Dark mode
+            </label>
+            <p className="text-[13px] text-[#475569] dark:text-slate-400">Switch Roam Fleet to dark colours.</p>
+          </div>
+          <Switch id="settings-dark-mode" checked={darkMode} onCheckedChange={changeDarkMode} aria-label="Dark mode" />
+        </div>
+
+        {!phone ? (
+          <div className="mt-5 flex justify-end border-t border-[#e9ecf5] pt-5 dark:border-slate-800">{saveButton}</div>
+        ) : null}
+      </SCard>
+      {phone ? (
+        <div className="sticky bottom-0 z-10 -mx-4 border-t border-[#e9ecf5] bg-white/95 px-4 pt-3 pb-3 shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.2)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+          {saveButton}
+        </div>
+      ) : null}
+    </>
   );
 }
 
-function IntegrationsPanel() {
-  const [status, setStatus] = useState<'connected' | 'disconnected'>('disconnected');
-  const [lastSync, setLastSync] = useState('-');
-  const [secretsConfigured, setSecretsConfigured] = useState(false);
-  const [scopes, setScopes] = useState('');
-  const [lastSyncSummary, setLastSyncSummary] = useState<{
-    vehiclesMatched?: number;
-    vehiclesUpdated?: number;
-    driversLinked?: number;
-    unmatchedCount?: number;
-  } | null>(null);
+/** Uber scope codes → the plain words the owner sees. */
+const SCOPE_WORDS: Record<string, string> = {
+  'vehicle_suppliers.vehicles.read': 'View vehicles',
+  'vehicle_suppliers.vehicles.assignment': 'Assign vehicles',
+  'vehicle_suppliers.organizations.read': 'Organization details',
+  'solutions.suppliers.reports': 'Reports',
+  'solutions.suppliers.metrics.read': 'Metrics',
+  'supplier.partner.payments': 'Payments',
+};
+const scopeWords = (code: string) => SCOPE_WORDS[code] ?? code;
+
+type UberStatus = {
+  connected: boolean;
+  lastSync: string;
+  secretsConfigured: boolean;
+  scopes: string;
+  lastSyncSummary: { vehiclesUpdated?: number; driversLinked?: number; unmatchedCount?: number } | null;
+};
+
+function IntegrationsPanel({ phone = false }: { phone?: boolean }) {
+  const [status, setStatus] = useState<UberStatus | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState<'connect' | 'disconnect' | 'sync' | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
 
-  useEffect(() => {
-    loadStatus();
-  }, []);
-
-  const loadStatus = async () => {
+  const loadStatus = useCallback(async () => {
     try {
       const s = await api.getUberFleetStatus();
-      setStatus(s.status === 'connected' ? 'connected' : 'disconnected');
-      setLastSync(s.lastSync || '-');
-      setSecretsConfigured(!!s.secretsConfigured);
-      setScopes(s.scopes || '');
-      setLastSyncSummary(s.lastSyncSummary || null);
+      setStatus({
+        connected: s.status === 'connected',
+        lastSync: s.lastSync || '-',
+        secretsConfigured: !!s.secretsConfigured,
+        scopes: s.scopes || '',
+        lastSyncSummary: s.lastSyncSummary || null,
+      });
+      setLoadFailed(false);
     } catch (error) {
       console.error('Failed to load Uber Fleet status', error);
+      setLoadFailed(true);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
 
   const handleConnect = async () => {
     setBusy('connect');
@@ -328,10 +466,10 @@ function IntegrationsPanel() {
     } catch (error: any) {
       console.error(error);
       if (error?.code === 'SECRETS_MISSING') {
-        toast.error('Server secrets missing — open Setup checklist');
+        toast.error('Server setup is not finished. Open the setup guide.');
         setSetupOpen(true);
       } else {
-        toast.error(error?.message || 'Connect failed');
+        toast.error(error?.message || "Uber Fleet didn't connect. Try again.");
       }
     } finally {
       setBusy(null);
@@ -345,7 +483,7 @@ function IntegrationsPanel() {
       toast.info('Uber Fleet disconnected');
       await loadStatus();
     } catch (error: any) {
-      toast.error(error?.message || 'Disconnect failed');
+      toast.error(error?.message || "Uber Fleet didn't disconnect. Try again.");
     } finally {
       setBusy(null);
     }
@@ -360,300 +498,349 @@ function IntegrationsPanel() {
       const unmatched = summary.unmatchedUberVehicles?.length ?? 0;
       toast.success(
         `Synced ${matched} vehicle${matched === 1 ? '' : 's'}, linked ${linked} driver${linked === 1 ? '' : 's'}` +
-          (unmatched ? ` (${unmatched} unmatched on Uber)` : ''),
+          (unmatched ? ` (${unmatched} not matched on Uber)` : ''),
       );
       if (summary.warning) toast.warning(summary.warning);
-      if (summary.errors?.length) toast.error(`${summary.errors.length} sync error(s) — check console`);
+      if (summary.errors?.length) toast.error(`${summary.errors.length} ${summary.errors.length === 1 ? 'car' : 'cars'} didn't sync. Try again.`);
       await loadStatus();
     } catch (error: any) {
       console.error(error);
       if (error?.code === 'SECRETS_MISSING') {
-        toast.error('Server secrets missing — open Setup checklist');
+        toast.error('Server setup is not finished. Open the setup guide.');
         setSetupOpen(true);
       } else {
-        toast.error(error?.message || 'Sync failed');
+        toast.error(error?.message || "Sync didn't finish. Try again.");
       }
     } finally {
       setBusy(null);
     }
   };
 
+  if (!status && loadFailed) {
+    return (
+      <SCard>
+        <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
+          <IconCircle tone="amber" size={48}>
+            <WifiOff className="h-6 w-6" />
+          </IconCircle>
+          <p className="text-[17px] font-bold text-[#0b1026] dark:text-slate-100" style={headingFont}>
+            Couldn't load your integrations
+          </p>
+          <p className="text-[15px] text-[#475569] dark:text-slate-400">Check your connection and try again.</p>
+          <button
+            type="button"
+            className={cn(btn.primary, 'mt-1 w-full md:w-auto')}
+            disabled={retrying}
+            onClick={() => {
+              setRetrying(true);
+              void loadStatus().finally(() => setRetrying(false));
+            }}
+          >
+            {retrying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
+            {retrying ? 'Trying…' : 'Try again'}
+          </button>
+        </div>
+      </SCard>
+    );
+  }
+  if (!status) return <CardShimmer lines={1} />;
+
+  const connected = status.connected;
+  const summary = status.lastSyncSummary;
+  const spin = (kind: typeof busy) => (busy === kind ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null);
+
+  const buttons = connected ? (
+    <>
+      <button type="button" className={cn(btn.secondary, phone && 'order-2')} onClick={() => setSetupOpen(true)}>
+        Setup guide
+      </button>
+      <button type="button" className={cn(btn.primary, phone && 'order-1')} onClick={() => void handleSync()} disabled={!!busy}>
+        {spin('sync') ?? <RefreshCw className="h-4 w-4" aria-hidden />}
+        {busy === 'sync' ? 'Syncing…' : 'Sync now'}
+      </button>
+      <button type="button" className={cn(btn.danger, phone && 'order-3')} onClick={() => void handleDisconnect()} disabled={!!busy}>
+        {spin('disconnect')}
+        {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
+      </button>
+    </>
+  ) : (
+    <>
+      <button type="button" className={cn(btn.secondary, phone && 'order-2')} onClick={() => setSetupOpen(true)}>
+        Setup guide
+      </button>
+      <button type="button" className={cn(btn.primary, phone && 'order-1')} onClick={() => void handleConnect()} disabled={!!busy}>
+        {spin('connect')}
+        {busy === 'connect' ? 'Connecting…' : 'Connect'}
+      </button>
+    </>
+  );
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Platform Integrations</CardTitle>
-        <CardDescription>
-          Connect Uber Fleet (Vehicles API) to sync vehicles and driver assignments. Trip CSV imports stay separate.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="flex items-center justify-between p-4 border rounded-lg bg-white dark:bg-slate-950">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 bg-slate-100 rounded-lg flex items-center justify-center overflow-hidden p-2">
-              <div className="font-bold text-slate-400 text-xl">U</div>
-            </div>
-            <div>
-              <h4 className="font-medium text-slate-900 dark:text-slate-100">Uber Fleet</h4>
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                {status === 'connected' ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-500" />
-                    <span className="text-emerald-600">Connected</span>
-                    <span className="text-slate-300">•</span>
-                    <span>Synced {lastSync === '-' ? 'never' : lastSync}</span>
-                  </>
-                ) : (
-                  <span className="text-slate-400">
-                    {secretsConfigured ? 'Not connected' : 'Server secrets not set yet'}
-                  </span>
-                )}
-              </div>
-              {lastSyncSummary && status === 'connected' && (
-                <p className="text-xs text-slate-400 mt-1">
-                  Last sync: {lastSyncSummary.vehiclesUpdated ?? 0} vehicles updated,{' '}
-                  {lastSyncSummary.driversLinked ?? 0} drivers linked
-                  {(lastSyncSummary.unmatchedCount ?? 0) > 0
-                    ? `, ${lastSyncSummary.unmatchedCount} unmatched`
-                    : ''}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => setSetupOpen(true)}>
-              Setup
-            </Button>
-            {status === 'connected' && (
-              <Button variant="outline" size="sm" onClick={handleSync} disabled={!!busy}>
-                {busy === 'sync' ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                )}
-                Sync Now
-              </Button>
+    <SCard>
+      <CardHead title="Platform integrations">
+        Connect Uber Fleet to sync your vehicles and driver assignments. Trip imports stay separate.
+      </CardHead>
+      <Panel className="p-4 md:flex md:items-center md:gap-4 md:p-5">
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <span
+            aria-hidden
+            className={cn(
+              'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-[20px] font-extrabold',
+              phone ? 'bg-[#111827] text-white' : 'bg-[#e0e7ff] text-[#4338ca]',
             )}
-            <Button
-              variant={status === 'connected' ? 'outline' : 'default'}
-              size="sm"
-              className={
-                status === 'connected'
-                  ? 'border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700'
-                  : ''
-              }
-              onClick={() => (status === 'connected' ? handleDisconnect() : handleConnect())}
-              disabled={!!busy}
-            >
-              {(busy === 'connect' || busy === 'disconnect') && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              {status === 'connected' ? 'Disconnect' : 'Connect'}
-            </Button>
-          </div>
-        </div>
-
-        <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Uber Fleet setup</DialogTitle>
-              <DialogDescription>
-                Do this once in Uber&apos;s developer portal (org: {UBER_FLEET_PORTAL.orgName}), then set server secrets.
-                Never paste your Client Secret into RoamFleet.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3 text-sm py-2">
-              <ol className="list-decimal pl-5 space-y-2 text-slate-600 dark:text-slate-300">
-                <li>
-                  Open{' '}
-                  <a
-                    className="text-indigo-600 hover:underline"
-                    href="https://developer.uber.com/dashboard"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    developer.uber.com/dashboard
-                  </a>
-                  , stay in <strong>{UBER_FLEET_PORTAL.orgName}</strong>, click{' '}
-                  <strong>Applications</strong> (or Create Application).
-                </li>
-                <li>
-                  Name the app <code className="text-xs bg-slate-100 px-1 rounded">{UBER_FLEET_PORTAL.appNameSuggestion}</code>.
-                </li>
-                <li>
-                  In Setup, set Privacy Policy to:
-                  <code className="block text-xs bg-slate-100 p-2 rounded mt-1 break-all">
-                    {UBER_FLEET_PORTAL.privacyPolicyUrl}
-                  </code>
-                </li>
-                <li>
-                  Redirect URI:
-                  <code className="block text-xs bg-slate-100 p-2 rounded mt-1 break-all">
-                    {UBER_FLEET_PORTAL.redirectUriProduction}
-                  </code>
-                </li>
-                <li>
-                  Webhook URL:
-                  <code className="block text-xs bg-slate-100 p-2 rounded mt-1 break-all">
-                    {UBER_FLEET_PORTAL.webhookUrl}
-                  </code>
-                </li>
-                <li>
-                  Confirm Vehicles / Supplier Platform scopes include reports + metrics + payments (not just vehicle read). RoamFleet period imports need{" "}
-                  {UBER_FLEET_PORTAL.phase1Scopes.map((s) => (
-                    <Badge key={s} variant="secondary" className="text-[10px] h-5 mr-1">
-                      {s}
-                    </Badge>
-                  ))}
-                </li>
-                <li>
-                  Set Supabase Edge Function secrets{' '}
-                  <code className="text-xs">UBER_CLIENT_ID</code> and{' '}
-                  <code className="text-xs">UBER_CLIENT_SECRET</code> (Dashboard → Edge Functions → Secrets), then redeploy
-                  fleet server.
-                </li>
-              </ol>
-              <div className="bg-slate-50 dark:bg-slate-900 p-3 rounded text-xs text-slate-500 space-y-1">
-                <p>
-                  Secrets on server:{' '}
-                  <span className={secretsConfigured ? 'text-emerald-600' : 'text-amber-600'}>
-                    {secretsConfigured ? 'configured' : 'missing'}
-                  </span>
-                </p>
-                {scopes ? <p>Requested scopes: {scopes}</p> : null}
-                <p>
-                  Docs:{' '}
-                  <a className="text-indigo-600 hover:underline" href={UBER_FLEET_PORTAL.docsUrl} target="_blank" rel="noreferrer">
-                    Vehicles getting started
-                  </a>
-                </p>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setSetupOpen(false)}>
-                Close
-              </Button>
-              <Button
-                onClick={() => {
-                  setSetupOpen(false);
-                  handleConnect();
-                }}
-                disabled={!secretsConfigured || !!busy}
-              >
-                Connect now
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-      <CardFooter className="bg-slate-50 dark:bg-slate-900 border-t px-6 py-4">
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <LinkIcon className="h-4 w-4" />
-          <span>
-            Client ID/Secret stay on the server only — use Setup if Connect fails.
+            style={headingFont}
+          >
+            U
           </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">Uber Fleet</p>
+              {connected ? (
+                <Chip tone="emerald" icon={<Check className="h-3.5 w-3.5" aria-hidden />}>
+                  Connected
+                </Chip>
+              ) : (
+                <Chip tone={status.secretsConfigured ? 'neutral' : 'amber'}>
+                  {status.secretsConfigured ? 'Not connected' : 'Server setup not finished'}
+                </Chip>
+              )}
+            </div>
+            {connected ? (
+              <p className="mt-1 text-[13px] text-[#64748b] dark:text-slate-400">
+                {status.lastSync === '-' ? 'Not synced yet' : `Synced ${status.lastSync}`}
+              </p>
+            ) : null}
+            {summary && connected ? (
+              <p className="mt-1 text-[13px] text-[#64748b] dark:text-slate-400">
+                Last sync: {summary.vehiclesUpdated ?? 0} vehicles updated, {summary.driversLinked ?? 0} drivers linked
+                {(summary.unmatchedCount ?? 0) > 0 ? `, ${summary.unmatchedCount} unmatched` : ''}
+              </p>
+            ) : null}
+          </div>
         </div>
-      </CardFooter>
-    </Card>
+        {!phone ? <div className="mt-4 flex shrink-0 flex-wrap gap-3 md:mt-0">{buttons}</div> : null}
+      </Panel>
+      {phone ? <div className="mt-4 flex flex-col gap-3">{buttons}</div> : null}
+
+      <div className="mt-5 flex items-start gap-2 border-t border-[#e9ecf5] pt-4 text-[13px] text-[#64748b] dark:border-slate-800 dark:text-slate-400">
+        <LinkIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <span>Your Uber connection details stay on the server. Use Setup guide if Connect fails.</span>
+      </div>
+
+      <UberSetup
+        open={setupOpen}
+        onOpenChange={setSetupOpen}
+        phone={phone}
+        secretsConfigured={status.secretsConfigured}
+        scopes={status.scopes}
+        busy={!!busy}
+        onConnect={() => {
+          setSetupOpen(false);
+          void handleConnect();
+        }}
+      />
+    </SCard>
   );
 }
 
-function MaintenancePanel() {
-  const [isExporting, setIsExporting] = useState(false);
-
-  const handleExportData = () => {
-    setIsExporting(true);
-    setTimeout(() => {
-        // Mock export
-        const blob = new Blob([JSON.stringify({ timestamp: Date.now(), system: 'Roam', version: '1.0' }, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `roam_backup_${new Date().toISOString().split('T')[0]}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        
-        setIsExporting(false);
-        toast.success("System backup created successfully");
-    }, 1500);
-  };
+/** Desktop: 680px pop-up. Phone: full-screen step with a sticky button bar. */
+function UberSetup({
+  open,
+  onOpenChange,
+  phone,
+  secretsConfigured,
+  scopes,
+  busy,
+  onConnect,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  phone: boolean;
+  secretsConfigured: boolean;
+  scopes: string;
+  busy: boolean;
+  onConnect: () => void;
+}) {
+  const requested = scopes
+    ? scopes.split(/[\s,]+/).filter(Boolean).map(scopeWords).join(', ')
+    : UBER_FLEET_PORTAL.phase1Scopes.map(scopeWords).join(', ');
+  const field = (value: string) => (
+    <span className="mt-2 block break-all rounded-[12px] bg-[#f5f6fe] px-4 py-3 text-[14px] text-[#0b1026] dark:bg-slate-800 dark:text-slate-100">
+      {value}
+    </span>
+  );
+  const link = (href: string, text: string) => (
+    <a className="font-medium text-[#4f46e5] underline-offset-2 hover:underline dark:text-indigo-300" href={href} target="_blank" rel="noreferrer">
+      {text}
+    </a>
+  );
+  const canConnect = secretsConfigured && !busy;
 
   return (
-    <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>System Maintenance</CardTitle>
-          <CardDescription>Manage data retention, backups, and system logs.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50 dark:bg-slate-900">
-             <div className="space-y-1">
-               <h4 className="font-medium">Data Backup</h4>
-               <p className="text-sm text-slate-500">Create a full JSON export of all system configuration and trip data.</p>
-             </div>
-             <Button onClick={handleExportData} disabled={isExporting}>
-               {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-               Create Backup
-             </Button>
-          </div>
-          
-           <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50 dark:bg-slate-900">
-             <div className="space-y-1">
-               <h4 className="font-medium">System Logs</h4>
-               <p className="text-sm text-slate-500">Download server-side error and activity logs for debugging.</p>
-             </div>
-             <Button variant="outline">
-               <FileJson className="mr-2 h-4 w-4" />
-               Download Logs
-             </Button>
-          </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        hideCloseButton
+        overlayClassName="bg-[#0b1026]/40 backdrop-blur-sm"
+        className={cn(
+          'gap-0 border-[#eef0f6] bg-white p-0 text-[#0b1026] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
+          phone
+            ? 'inset-0 top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0'
+            : 'flex max-h-[90vh] flex-col rounded-[28px] shadow-[0_20px_40px_-20px_rgba(79,70,229,0.35)] sm:max-w-[680px]',
+        )}
+        style={phone ? { paddingTop: 'env(safe-area-inset-top, 0px)' } : undefined}
+      >
+        <div className={cn('flex items-center gap-4', phone ? 'min-h-16 border-b border-[#e9ecf5] px-5 dark:border-slate-800' : 'px-7 pt-7')}>
+          {!phone ? (
+            <IconCircle tone="indigo" size={48}>
+              <LinkIcon className="h-5 w-5" />
+            </IconCircle>
+          ) : null}
+          <DialogTitle className={cn('flex-1', phone ? 'text-[20px] font-extrabold' : 'text-[22px] font-bold')} style={headingFont}>
+            Uber Fleet setup
+          </DialogTitle>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f1f5f9] dark:hover:bg-slate-800"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50 dark:bg-slate-900">
-             <div className="space-y-1">
-               <h4 className="font-medium">Database Optimization</h4>
-               <p className="text-sm text-slate-500">Clean up old temporary records and optimize query performance.</p>
-             </div>
-             <Button variant="outline" onClick={() => toast.success("Database optimized successfully")}>
-               <Database className="mr-2 h-4 w-4" />
-               Optimize DB
-             </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className={cn('flex-1 overflow-y-auto', phone ? 'px-5 py-5' : 'px-7 pt-3 pb-2')}>
+          <DialogDescription className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">
+            Do this once in Uber&apos;s developer portal (org: {UBER_FLEET_PORTAL.orgName}), then set server secrets. Never paste your Client
+            Secret into RoamFleet.
+          </DialogDescription>
+          <ol className="mt-4 list-decimal space-y-3 pl-6 text-[15px] leading-[22px] text-[#0b1026] marker:font-semibold dark:text-slate-100">
+            <li>
+              Open {link('https://developer.uber.com/dashboard', 'developer.uber.com/dashboard')}, stay in {UBER_FLEET_PORTAL.orgName}, and click
+              Applications (or Create Application).
+            </li>
+            <li>Name the app {UBER_FLEET_PORTAL.appNameSuggestion}.</li>
+            <li>
+              In Setup, set Privacy Policy to:
+              {field(UBER_FLEET_PORTAL.privacyPolicyUrl)}
+            </li>
+            <li>
+              Redirect URI:
+              {field(UBER_FLEET_PORTAL.redirectUriProduction)}
+            </li>
+            <li>
+              Webhook URL:
+              {field(UBER_FLEET_PORTAL.webhookUrl)}
+            </li>
+            <li>
+              Confirm Vehicles / Supplier Platform permissions include reports, metrics and payments (not just viewing vehicles). RoamFleet
+              period imports need:
+              <span className="mt-2 flex flex-wrap gap-2">
+                {UBER_FLEET_PORTAL.phase1Scopes.map((s) => (
+                  <span key={s} className="rounded-full bg-[#f5f6fe] px-3 py-1 text-[13px] font-semibold text-[#0b1026] dark:bg-slate-800 dark:text-slate-100">
+                    {scopeWords(s)}
+                  </span>
+                ))}
+              </span>
+            </li>
+            <li>In Supabase, open Edge Functions → Secrets, add your Uber Client ID and Client Secret, then redeploy the fleet server.</li>
+          </ol>
+          <Panel className="mt-5 space-y-1.5 p-4 text-[13px] text-[#475569] dark:text-slate-300">
+            <p className={cn('font-semibold', secretsConfigured ? 'text-[#047857]' : 'text-[#b45309]')}>
+              Server setup: {secretsConfigured ? 'done' : 'not finished'}
+            </p>
+            <p>Requested permissions: {requested}</p>
+            <p>Guide: {link(UBER_FLEET_PORTAL.docsUrl, 'Vehicles getting started')}</p>
+          </Panel>
+        </div>
 
-      <SyncCenter />
-    </div>
+        <div
+          className={cn(
+            phone
+              ? 'flex flex-col gap-3 border-t border-[#e9ecf5] px-5 pt-3 dark:border-slate-800'
+              : 'flex flex-wrap items-center justify-end gap-3 px-7 pt-4 pb-7',
+          )}
+          style={phone ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+        >
+          {phone ? (
+            <>
+              <button type="button" className={btn.primary} disabled={!canConnect} onClick={onConnect}>
+                Connect now
+              </button>
+              {!secretsConfigured ? <p className="-mt-1 text-center text-[13px] text-[#64748b]">Finish server setup first.</p> : null}
+              <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              {!secretsConfigured ? <p className="text-[13px] text-[#64748b]">Finish server setup first.</p> : null}
+              <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
+                Close
+              </button>
+              <button type="button" className={btn.primary} disabled={!canConnect} onClick={onConnect}>
+                Connect now
+              </button>
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function HelpPanel() {
+function HelpPanel({ phone = false }: { phone?: boolean }) {
+  const items: { title: string; body: string; icon: React.ReactNode; href?: string }[] = [
+    {
+      title: 'Getting started guide',
+      body: 'Learn how to set up your fleet, add drivers and import trips.',
+      icon: <BookOpen className="h-5 w-5" />,
+    },
+    {
+      title: 'Knowledge base',
+      body: 'Detailed articles and answers to common questions about every part of the app.',
+      icon: <HelpCircle className="h-5 w-5" />,
+    },
+    {
+      title: 'Contact support',
+      body: 'Need help? Get in touch with our support team.',
+      icon: <Mail className="h-5 w-5" />,
+      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Roam Fleet help')}`,
+    },
+  ];
+
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card className="md:col-span-2">
-         <CardHeader>
-           <CardTitle>Documentation & Training</CardTitle>
-           <CardDescription>Resources to help you get the most out of Roam Fleet Management.</CardDescription>
-         </CardHeader>
-         <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <InstallDesktopGuideCard />
-            <a href="#" className="block p-6 border rounded-lg hover:bg-slate-50 transition-colors group">
-               <BookOpen className="h-8 w-8 text-indigo-600 mb-4 group-hover:scale-110 transition-transform" />
-               <h3 className="font-semibold mb-2">Getting Started Guide</h3>
-               <p className="text-sm text-slate-500">Learn the basics of setting up your fleet, adding drivers, and importing trips.</p>
+    <SCard>
+      <CardHead title="Documentation & training">Guides and help to get the most out of Roam Fleet.</CardHead>
+      <div className={cn('grid gap-3', !phone && 'gap-5 md:grid-cols-2 xl:grid-cols-4')}>
+        <InstallDesktopGuideCard />
+        {items.map((it) => {
+          const inner = (
+            <>
+              <span className={cn(!phone && 'md:mb-4')}>
+                <IconCircle tone="indigo">{it.icon}</IconCircle>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{it.title}</span>
+                  {!it.href ? <Chip tone="neutral">Coming soon</Chip> : null}
+                </span>
+                <span className="mt-1.5 block text-[13px] leading-5 text-[#475569] dark:text-slate-300">{it.body}</span>
+              </span>
+              {it.href && phone ? <ChevronRight className="h-5 w-5 shrink-0 self-center text-[#64748b]" aria-hidden /> : null}
+            </>
+          );
+          const box = cn('flex gap-4 rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60', !phone && 'md:flex-col md:gap-0 md:p-5');
+          return it.href ? (
+            <a key={it.title} href={it.href} className={cn(box, 'transition-colors hover:bg-[#eef0fd] dark:hover:bg-slate-800')}>
+              {inner}
             </a>
-            <a href="#" className="block p-6 border rounded-lg hover:bg-slate-50 transition-colors group">
-               <HelpCircle className="h-8 w-8 text-indigo-600 mb-4 group-hover:scale-110 transition-transform" />
-               <h3 className="font-semibold mb-2">Knowledge Base</h3>
-               <p className="text-sm text-slate-500">Detailed articles and FAQs about every feature in the dashboard.</p>
-            </a>
-            <a href="#" className="block p-6 border rounded-lg hover:bg-slate-50 transition-colors group">
-               <Mail className="h-8 w-8 text-indigo-600 mb-4 group-hover:scale-110 transition-transform" />
-               <h3 className="font-semibold mb-2">Contact Support</h3>
-               <p className="text-sm text-slate-500">Need help? Reach out to our dedicated support team for assistance.</p>
-            </a>
-         </CardContent>
-      </Card>
-    </div>
+          ) : (
+            <div key={it.title} className={box}>
+              {inner}
+            </div>
+          );
+        })}
+      </div>
+    </SCard>
   );
 }

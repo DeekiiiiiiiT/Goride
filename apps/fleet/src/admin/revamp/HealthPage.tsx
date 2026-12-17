@@ -5,9 +5,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   fetchFleetStorageOverview,
+  fetchLockedRecords,
   fetchWeekCalculator,
   setWeekCalculator,
   type FleetStorageOverview,
+  type LockedRecord,
   type WeekCalculatorNight,
   type WeekCalculatorStatus,
 } from '../fleetAdminService';
@@ -70,6 +72,7 @@ export function HealthPage({ token, go }: { token: string; go: (r: AdminRoute) =
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [storage, setStorage] = useState<FleetStorageOverview | null | 'error'>(null);
   const [tracking, setTracking] = useState<TrackersRead | null | 'error'>(null);
+  const [locks, setLocks] = useState<LockedRecord[] | null | 'error'>(null);
 
   const load = useCallback(async () => {
     try {
@@ -101,6 +104,9 @@ export function HealthPage({ token, go }: { token: string; go: (r: AdminRoute) =
     fetchTrackers(token)
       .then((d) => !stop && setTracking(d))
       .catch(() => !stop && setTracking('error'));
+    fetchLockedRecords(token)
+      .then((d) => !stop && setLocks(d))
+      .catch(() => !stop && setLocks('error'));
     return () => {
       stop = true;
     };
@@ -306,6 +312,38 @@ export function HealthPage({ token, go }: { token: string; go: (r: AdminRoute) =
               <p className="text-[14px] text-[#64748b]">Yesterday's reading. The limit is {limitMb} MB.</p>
               {status?.topSpillSource ? <p className="mt-1 text-[13px] text-[#64748b]">Biggest source: {status.topSpillSource}</p> : null}
             </>
+          )}
+        </Card>
+
+        <Card>
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <IconCircle tone="indigo" icon="lock" />
+              <h2 className="fa-head text-[18px] font-bold text-[#0f172a]">Locked records</h2>
+            </div>
+            {Array.isArray(locks) ? <Chip tone={locks.length ? 'amber' : 'emerald'}>{locks.length ? `${locks.length} locked` : 'None'}</Chip> : null}
+          </div>
+          {locks === null ? (
+            <div className="fa-shimmer h-12 rounded-[12px]" />
+          ) : locks === 'error' ? (
+            <p className="text-[14px] text-[#64748b]">Couldn't read the locked records. Reload the page to try again.</p>
+          ) : locks.length === 0 ? (
+            <p className="text-[14px] text-[#64748b]">Nobody is editing a locked record right now.</p>
+          ) : (
+            <ul className="space-y-2">
+              {locks.slice(0, 8).map((lock, i) => (
+                <li key={`${lock.resourceType}-${lock.resourceId}-${i}`} className="rounded-[12px] bg-[#f5f6fe] px-3 py-2 text-[14px]">
+                  <p className="font-semibold text-[#0f172a]">{lock.userName || 'Someone'}</p>
+                  <p className="text-[13px] text-[#64748b]">
+                    {(lock.resourceType || 'Record').replace(/_/g, ' ')}
+                    {lock.timestamp
+                      ? ` · since ${new Date(lock.timestamp).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Jamaica' })}`
+                      : ''}
+                  </p>
+                </li>
+              ))}
+              {locks.length > 8 ? <li className="text-[13px] text-[#64748b]">and {locks.length - 8} more</li> : null}
+            </ul>
           )}
         </Card>
       </div>
