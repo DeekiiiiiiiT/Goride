@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../services/api";
-import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
+import { btn, headingFont, MChip, PlateBox } from "./maintLook";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -62,81 +62,73 @@ export function LogOdometerDialog({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent hideCloseButton className="rvd sm:max-w-[520px] p-0 gap-0 overflow-hidden">
-        <div className="px-6 pt-6 pb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#eef0f6] flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[18px]">speed</span>
-            </div>
-            <h2 className="text-lg font-bold text-[#0b1026] tracking-tight">Log odometer</h2>
+        <div className="px-6 pt-6 pb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-[#eef2ff] text-[#4f46e5]">
+              <span className="material-symbols-outlined text-[24px]">speed</span>
+            </span>
+            <h2 className="text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>Log odometer</h2>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close">
-            <X className="h-4 w-4" />
-          </Button>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe]"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="mx-6 mb-4 p-3 bg-[#f5f6fe] rounded-lg flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded bg-[#eef0f6]-highest/60 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">directions_car</span>
-            </div>
+        <div className="mx-6 mb-5 flex items-center justify-between gap-3 rounded-[16px] bg-[#f5f6fe] p-3 dark:bg-slate-800/60">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {licensePlate ? <PlateBox plate={licensePlate} /> : null}
             <div className="min-w-0">
-              <span className="font-semibold text-[#0b1026] block truncate">{vehicleLabel}</span>
-              <div className="flex items-center gap-1 flex-wrap mt-0.5">
-                {licensePlate ? (
-                  <span className="text-[13px] font-bold bg-[#eef0f6] px-1.5 py-0.5 rounded tracking-wider">
-                    {licensePlate}
-                  </span>
-                ) : null}
-                {vin ? (
-                  <span className="text-[11px] text-[#64748b]">· Chassis #{vin}</span>
-                ) : null}
-              </div>
+              <span className="block truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{vehicleLabel}</span>
+              {vin ? <span className="block truncate text-[12px] text-[#64748b]">Chassis #{vin}</span> : null}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-variant text-[#475569] text-[11px] font-semibold shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-stitch-secondary" />
-            {hasReading ? "Has reading" : "No reading yet"}
-          </span>
+          <MChip tone="neutral">{hasReading ? "Has reading" : "No reading yet"}</MChip>
         </div>
 
         <div className="px-6 pb-6 space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="odo-date" className="text-sm font-semibold flex justify-between">
+          <div className="space-y-1.5">
+            <Label htmlFor="odo-date" className="flex justify-between text-[14px] font-semibold text-[#0b1026]">
               <span>Date</span>
-              <span className="text-[11px] font-normal text-[#64748b]">Eastern Standard Time</span>
+              <span className="text-[12px] font-normal text-[#64748b]">Eastern Standard Time</span>
             </Label>
             <Input
               id="odo-date"
               type="date"
-              className="tabular-nums bg-white"
+              className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white tabular-nums max-sm:h-[52px]"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="odo-km" className="text-sm font-semibold">
-              Odometer (km) *
+          <div className="space-y-1.5">
+            <Label htmlFor="odo-km" className="text-[14px] font-semibold text-[#0b1026]">
+              Odometer (km) <span className="text-[#be123c]">*</span>
             </Label>
             <Input
               id="odo-km"
               type="number"
               min={1}
-              className="text-lg font-semibold tabular-nums bg-white"
+              className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[16px] tabular-nums max-sm:h-[52px]"
               placeholder="Enter current km"
               value={reading}
               onChange={(e) => setReading(e.target.value)}
             />
+            <p className="text-[13px] text-[#64748b]">Enter the number on the dashboard.</p>
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-surface-container flex justify-end gap-2 bg-white">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="grid grid-cols-2 gap-3 border-t border-[#eef0f6] bg-white px-6 py-4 dark:bg-slate-900 sm:flex sm:justify-end">
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving} className="gap-2 font-semibold">
+          </button>
+          <button type="button" onClick={handleSave} disabled={saving} className={btn.primary}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Save reading
-          </Button>
+          </button>
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

@@ -148,15 +148,15 @@ export function MaintenanceDueItemsDrawer({
         data-testid="mm-due-line"
         data-retired={retired ? "true" : undefined}
       >
-        <div className="flex items-start gap-3">
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
-            <span className="material-symbols-outlined text-[20px]">build</span>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className={`text-[15px] font-semibold ${retired ? "text-slate-500 line-through" : "text-[#0b1026] dark:text-slate-50"}`}>
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <p className={`min-w-0 text-[16px] font-bold ${retired ? "text-slate-500 line-through" : "text-[#0b1026] dark:text-slate-50"}`} style={headingFont}>
               {row.category_name || row.category_code}
               {row.position ? ` · ${row.position}` : ""}
             </p>
+            {!retired ? <span className="shrink-0"><MmDueStatusChip status={row.due_status} /></span> : null}
+          </div>
+          <div className="min-w-0">
             {retired ? (
               // MER-18: the engine's own reason, not a generic line.
               <p className="text-xs text-slate-500 mt-1" data-testid="mm-retired-reason">
@@ -164,44 +164,23 @@ export function MaintenanceDueItemsDrawer({
               </p>
             ) : (
               <>
-                <p className="mt-1 flex items-center gap-1 text-[13px] text-slate-700" data-testid="mm-due-source">
-                  <span className="material-symbols-outlined text-[15px]">
-                    {row.source_type === "maker_manual" || row.source_type === "part_maker" ? "menu_book" : "verified_user"}
-                  </span>
+                <p className="mt-0.5 text-[13px] text-[#64748b]" data-testid="mm-due-source">
                   {mmSourceText(row)}
                 </p>
                 {mmCountingFromText(row) ? (
-                  <p className="mt-0.5 flex items-start gap-1 text-[12px] text-slate-600" data-testid="mm-due-counting-from">
-                    <span className="material-symbols-outlined text-[14px] mt-px">history</span>
+                  <p className="mt-2 text-[13px] text-[#475569]" data-testid="mm-due-counting-from">
                     {mmCountingFromText(row)}
                   </p>
                 ) : null}
-                <p className="mt-1 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">{mmFormatDueLine(row)}</p>
+                <p className="mt-1 text-[13px] text-[#475569] dark:text-slate-300">{mmFormatDueLine(row)}</p>
+                {mmOverdueText(row) ? (
+                  <p className="mt-1 text-[14px] font-semibold text-[#be123c]" data-testid="mm-due-overdue">
+                    {mmOverdueText(row)}
+                  </p>
+                ) : null}
               </>
             )}
           </div>
-          {!retired ? (
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <MmDueStatusChip status={row.due_status} />
-              {mmOverdueText(row) ? (
-                <span className="text-[15px] font-semibold text-red-700" data-testid="mm-due-overdue">
-                  {mmOverdueText(row)}
-                </span>
-              ) : null}
-              {onLogThis && canEditMaintenance && mmCanLogThis(row) && row.category_id ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-11 min-w-[96px] bg-white"
-                  onClick={() => onLogThis(vehicle!.vehicleId, String(row.category_id))}
-                  data-testid="mm-log-this"
-                >
-                  Log this
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
         </div>
         {!retired ? (
           <>
@@ -219,14 +198,24 @@ export function MaintenanceDueItemsDrawer({
                 <MmMetaChip tone="slate">Waiting for odometer</MmMetaChip>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-2" data-testid="mm-due-line-actions">
-              <Button type="button" variant="outline" size="sm" className="h-11 gap-1 bg-white" onClick={() => setWhyRow(row)}>
+            {onLogThis && canEditMaintenance && mmCanLogThis(row) && row.category_id ? (
+              <button
+                type="button"
+                className={`${btn.secondary} w-full`}
+                onClick={() => onLogThis(vehicle!.vehicleId, String(row.category_id))}
+                data-testid="mm-log-this"
+              >
+                Log this
+              </button>
+            ) : null}
+            <div className={`grid gap-2 ${canEditMaintenance ? "grid-cols-2" : "grid-cols-1"}`} data-testid="mm-due-line-actions">
+              <button type="button" className={`${btn.secondary} !h-11 !px-2 !text-[13px]`} onClick={() => setWhyRow(row)}>
                 Why this schedule?
-              </Button>
+              </button>
               {canEditMaintenance ? (
-                <Button type="button" variant="outline" size="sm" className="h-11 bg-white" onClick={() => setCustomRow(row)}>
+                <button type="button" className={`${btn.secondary} !h-11 !px-2 !text-[13px]`} onClick={() => setCustomRow(row)}>
                   Set custom schedule
-                </Button>
+                </button>
               ) : null}
             </div>
           </>
@@ -353,19 +342,19 @@ export function MaintenanceDueItemsDrawer({
               ) : null}
               {overdue.length ? (
                 <section>
-                  <h3 className="mb-3 text-[17px] font-bold text-[#be123c]">Overdue</h3>
+                  <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-100">Overdue</h3>
                   <ul className="space-y-3">{overdue.map(renderLine)}</ul>
                 </section>
               ) : null}
               {dueSoon.length ? (
                 <section>
-                  <h3 className="mb-3 text-[17px] font-bold text-[#b45309]">Due soon</h3>
+                  <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-100">Due soon</h3>
                   <ul className="space-y-3">{dueSoon.map(renderLine)}</ul>
                 </section>
               ) : null}
               {historyUnknown.length ? (
                 <section data-testid="mm-history-unknown-section">
-                  <h3 className="mb-3 text-[17px] font-bold text-[#6d28d9]">
+                  <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-100">
                     Last done unknown · {historyUnknown.length}
                   </h3>
                   <ul className="space-y-3">{historyUnknown.map(renderLine)}</ul>
@@ -373,13 +362,13 @@ export function MaintenanceDueItemsDrawer({
               ) : null}
               {ok.length ? (
                 <section>
-                  <h3 className="mb-3 text-[17px] font-bold text-[#047857]">OK</h3>
+                  <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-100">OK</h3>
                   <ul className="space-y-3">{ok.map(renderLine)}</ul>
                 </section>
               ) : null}
               {noRule.length ? (
                 <section data-testid="mm-no-rule-section">
-                  <h3 className="mb-3 text-[17px] font-bold text-[#334155]">No schedule yet · {noRule.length}</h3>
+                  <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-100">No schedule yet · {noRule.length}</h3>
                   <ul className="space-y-3">{noRule.map(renderLine)}</ul>
                 </section>
               ) : null}

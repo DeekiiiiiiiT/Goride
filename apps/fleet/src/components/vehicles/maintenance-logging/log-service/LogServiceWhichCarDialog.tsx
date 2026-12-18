@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { Button } from "../../../ui/button";
+import { btn, headingFont } from "../maintLook";
 import {
   Dialog,
   DialogContent,
@@ -81,12 +81,12 @@ export function LogServiceWhichCarDialog({
       <DialogContent hideCloseButton className="rvd sm:max-w-[620px] p-0 gap-0 overflow-hidden">
         <div className="px-6 pt-6 pb-3 flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[#0b1026] tracking-tight">{LOG_SERVICE_COPY.whichCarTitle}</h1>
+            <h1 className="text-[22px] font-bold text-[#0b1026]" style={headingFont}>{LOG_SERVICE_COPY.whichCarTitle}</h1>
             <p className="text-sm text-[#64748b] mt-0.5">{LOG_SERVICE_COPY.whichCarSubtitle}</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close">
-            <X className="h-4 w-4" />
-          </Button>
+          <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe]">
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         <div className="px-6 pb-4">
@@ -168,12 +168,13 @@ export function LogServiceWhichCarDialog({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-surface-container flex justify-end gap-2 bg-white">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="grid grid-cols-2 gap-3 border-t border-[#eef0f6] bg-white px-6 py-4 sm:flex sm:justify-end">
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
+            className={btn.primary}
             disabled={!selectedId || loading}
             onClick={() => {
               if (!selectedId) return;
@@ -181,7 +182,7 @@ export function LogServiceWhichCarDialog({
             }}
           >
             Continue
-          </Button>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

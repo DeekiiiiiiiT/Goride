@@ -67,7 +67,7 @@ function StepBar({
             </span>
           );
           return canClick ? (
-            <button key={label} type="button" onClick={() => onStepClick(stepNum)} className="rounded-md text-left hover:opacity-80 min-w-0">
+            <button key={label} type="button" onClick={() => onStepClick(stepNum)} className="flex min-h-[44px] min-w-0 items-center rounded-md text-left hover:opacity-80">
               {inner}
             </button>
           ) : (
@@ -160,12 +160,12 @@ export function LogServiceWizardChrome({
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <span className={`${LT.titleMd} font-medium truncate`}>{name}</span>
               {plate ? (
-                <span className={`${LT.labelMd} tracking-wider rounded-full bg-[#e3e1ec]/25 text-[#dad9e3] px-2 py-0.5`}>{plate}</span>
+                <span className={`${LT.labelMd} tracking-wider rounded-full bg-white/20 text-white px-2 py-0.5`}>{plate}</span>
               ) : null}
               {vehicle.powertrainLabel ? <PowertrainPill label={vehicle.powertrainLabel} /> : null}
             </div>
           </div>
-          <div className={`${LT.bodySm} text-[#84819a] flex items-center gap-1 tabular-nums max-sm:w-full`}>
+          <div className={`${LT.bodySm} text-white/85 flex items-center gap-1 tabular-nums max-sm:w-full`}>
             {odo ? (
               <>
                 <Gauge className="w-4 h-4 opacity-60" />
