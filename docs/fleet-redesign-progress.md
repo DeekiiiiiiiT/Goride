@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 18 Dec 2026, late (Money built, reviewed and checked on the branch; waiting for the owner to say "put it live").
+Last updated: 18 Dec 2026, night (Money LIVE via PR #150; Business Finance Stitch prompts written, owner drawing them next).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (393).
 
@@ -17,14 +17,18 @@ Last updated: 18 Dec 2026, late (Money built, reviewed and checked on the branch
 | 5. Maintenance | Done | **LIVE** (PR #144) | `pnpm check:maintenance` (+ `:side-by-side`) |
 | 6. Inventory | Done | **LIVE** (PR #146) | `pnpm check:inventory` (+ `:side-by-side`) |
 | 7. Tolls (Tag Inventory + Toll health) | Done (phone 13/13, web 10/10) | **LIVE** (PR #149, 18 Dec): moved under Fleet Operations → Toll Management (#147); Tag Inventory has its own address `/toll-management/tag-inventory` | `pnpm check:tolls` 38 pass + 2 skipped by size; `:side-by-side` 11 screens |
-| 8. Money | **Done (phone 29/29, web 29/29, 18 Dec)** | **Built on the branch (18 Dec, not live)**: Earnings, Earnings Policy, Wallet, Owed to drivers (now its own address `/owed-to-drivers`); code review: 8 found, 8 fixed | `pnpm check:money` 41 pass + 3 skipped (21 of 22 scenarios; #21 needs something owed on the test copy, #22 is phone-only) · `:side-by-side` 60 pictures (30 screens × 2). Checks press "Create default policy" when the test copy has no policy (it started with none) |
-| 9–15 (Business Finance → Data Center) | Not made yet (prompts in `C:/Roam/fleet-screens-to-make` 13–26) | Not started | — |
+| 8. Money | Done (phone 29/29, web 29/29) | **LIVE** (PR #150, 18 Dec, merge d6c7d6534): Earnings, Earnings Policy, Wallet, Owed to drivers (own address `/owed-to-drivers`); code review 8 found, 8 fixed | `pnpm check:money` 101 pass + 3 skipped (21 of 22 scenarios; #21 needs something owed on the test copy, #22 is phone-only) · `:side-by-side` 60 pictures |
+| 9. Business Finance (Overview, Statements, Expense Hub, Bank & Cards, InDrive Wallet, Ledgers) | **Prompt written 18 Dec**, not drawn yet: phone only, `13-business-finance-phone.txt` (91). No desktop drawings | Not started: desktop = new colours only, phone = new screens | — |
+| 10. Week Reconciliation | **Prompts written 18 Dec**, not drawn yet: `15-week-recon-phone.txt` (84), `16-week-recon-web.txt` (84) | Not started: full revamp | — |
+| 11. Driver Settlements | **Prompts written 18 Dec**, not drawn yet: `17-settlements-phone.txt` (34), `18-settlements-web.txt` (32) | Not started: full revamp | — |
+| 12–15 (Analytics → Data Center) | Not made yet (prompts in `C:/Roam/fleet-screens-to-make` 19–26) | Not started | — |
 
-**Next chat starts here:** Money is ready on the branch; when the owner says "put it live" → PR, wait for checks, merge, pull main. Then Section 9 (Business Finance) once its Stitch screens exist. Money Stitch exports (for the side-by-side):
-- Phone: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_mobile MONEY PART 1\stitch_roam_fleet_money_mobile` (29 screen folders + `roam_fleet_mobile` design system)
-- Web: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_redesign MONEY PART 2\stitch_roam_fleet_money_redesign` (29 screen folders + `roam_fleet` design system)
-- Prompts (with FOR CLAUDE fixes): `C:/Roam/fleet-screens-to-make/11-money-phone.txt`, `12-money-web.txt`; full prompts `docs/stitch/fleet-money-*-prompt.txt`. Read "Notes per section → 8 Money" below for the known bugs to fix while building.
-- Money pages: Earnings (All platforms / Roam / Uber / InDrive, period picker, all-amounts sheet, driver earnings), Earnings Policy (Rules + Schedule tabs; Create/Edit policy 5 steps; Add/Rename version; Assign driver; Edit driver period), Wallet (Balances / Payment methods / Payout tabs, choose period, bank breakdown, Add card, Add bank account), Owed to drivers.
+**Next chat starts here (18 Dec night):**
+- Money is LIVE (PR #150). Main folder pulled. Ports 3002 and 3004 are stopped. The worktree and branch stay for the next sections (the branch is 1 commit ahead of main: progress doc only).
+- Business Finance Stitch prompts are written in `C:/Roam/fleet-screens-to-make`: 13 (BF phone, 91), 15/16 (Week Reconciliation phone/web, 84/84), 17/18 (Driver Settlements phone/web, 34/32). No 14 (BF web not needed). Old 16 Dec versions are in `old-16dec/` (don't use). README counts updated.
+- **Next step:** the owner draws these in Stitch (2 first, then 3 at a time, count every screen). When the exports are in Downloads, Claude builds Section 9 → 10 → 11 the same way as Money: build, free checks `pnpm check:<x>` + `:side-by-side` on the test copy, code review, link on 3002, then live when the owner says.
+- Order to build: 9 Business Finance (desktop colours + phone screens) can start before 10/11 are drawn. 10 and 11 are designed together; build them together.
+- How the prompt files were made: `gen.mjs` (session scratchpad, may be gone) picked blocks from the full prompts in `docs/stitch/fleet-{business-finance-phone,week-recon-phone,week-recon-web,settlements-phone,settlements-web}-prompt.txt`. Each new file's FOR CLAUDE section maps every new SCREEN number to its old number and lists what was left out on purpose.
 
 ## How each section is done (since Inventory)
 
@@ -130,7 +134,7 @@ Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-
 
 - Files: `C:/Roam/fleet-screens-to-make` — one paste-only file per section and device, in order (`01-fuel-phone.txt` … `26-data-center-web.txt`), plus `PROMPTS-ONLY.txt`. Full prompts stay in `docs/stitch/fleet-*-prompt.txt`.
 - 1,076 screens after the 16 Dec trim: one shared set of loading/empty/error/offline screens (in the Fuel files); no tablet screens; look-alike pop-ups drawn once; no car pictures (the app makes its own).
-- Per file: Fuel 63 phone / 55 web · Settings 16 / 13 · Maintenance 71 / 66 · Inventory 44 / 38 · Tolls 11 / 9 · Money 30 / 30 · Business Finance 69 / 67 · Week Reconciliation 77 / 77 · Driver Settlements 71 / 76 · Analytics 14 / 13 · Reports 21 / 20 · User Management 13 / 12 · Data Center 50 / 50.
+- Per file: Fuel 63 phone / 55 web · Settings 16 / 13 · Maintenance 71 / 66 · Inventory 44 / 38 · Tolls 11 / 9 · Money 30 / 30 · Business Finance 91 phone / none on web · Week Reconciliation 84 / 84 · Driver Settlements 34 / 32 · Analytics 14 / 13 · Reports 21 / 20 · User Management 13 / 12 · Data Center 50 / 50.
 - **Stitch accounts:** `stitch-deeki`, `stitch-livewareint`, `stitch-promocomcast`; about 30–50 screens a day each. A project belongs to one account. Make 2 screens first, then 3 at a time, and count every screen against the prompt.
 - Add an account: `& "$env:USERPROFILE\.local\bin\claude.exe" mcp add stitch-<name> --scope user -e STITCH_API_KEY=<key> -- cmd /c npx -y @_davideast/stitch-mcp proxy` (shows up in new sessions only).
 
@@ -149,9 +153,10 @@ Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-
 - **7 Tolls:** tags show last 4 digits. Bugs: no web address, a tag can be retired while in a car, bulk import closes after 1.5 s with no result, no message when cars fail to load.
 - **8 Money:** Tolls page only with Week Reconciliation on. Bugs: Owed to drivers has no web address and mixed permissions, errors show J$0.00/empty, browser pop-up on remove card/bank, mixed JMD/$/J$, wizard errors only as toasts.
 - **Owner decision 18 Dec (Business Finance group):** Overview, Statements, Expense Hub, Bank & Cards, InDrive Wallet, Ledgers → keep desktop layout, restyle to the new colours only (no desktop Stitch drawings), plus NEW phone screens from Stitch. Week Reconciliation + Driver Settlements → full revamp (desktop + phone), designed together so close-week/restatements live in one place. Courier Settlements (delivery) → not touched.
+- **Business Finance prompts (18 Dec):** one job, one place. A week is closed ONLY in Week Reconciliation; Driver Settlements loses its Close Week tab (recon_v2 is ON) and gets a "Close a week" header button that opens Week Reconciliation. Pay driver / Collect cash / Write off cash live ONLY in Driver Settlements; the Week Reconciliation Settlement preview links there. Phone pages get one sliding strip of the 8 Business Finance pages (no Courier Settlements). InDrive Wallet + Ledgers phone screens are in the BF phone file; their desktop keeps its layout.
 - **9 Business Finance:** 4 pages without web addresses, inline errors, unsaved-changes guards, permission check on Mark repaid, keyboard rows, plain errors.
-- **10 Week Reconciliation:** toll statements say Skip, never "No activity". Old Fuel/Tolls tabs and the classic toll desk are not drawn (toll desk stays in code). 32 fixes in the web file's FOR CLAUDE. Skip delivery screens (web 5–6, 17–18, 23–24, 63–64, 137–138; phone 3, 10, 13, 33, 70).
-- **11 Driver Settlements, InDrive Wallet, Ledgers:** old Close Week/Restatements tabs are never shown (skip). Disputes tab needs `toll_disputes`. Bugs: no web addresses, raw server errors, browser pop-ups, Pay can run twice.
+- **10 Week Reconciliation:** toll statements say Skip, never "No activity". Old Fuel/Tolls tabs and the classic toll desk are not drawn (toll desk stays in code). 32 fixes in the web file's FOR CLAUDE. The new 15/16 files have no delivery screens and no skips (the "Rideshare / Delivery" switch and Assign service lines step stay, as in the app).
+- **11 Driver Settlements, InDrive Wallet, Ledgers:** no Close Week screens drawn (recon_v2 ON); Restatements stays here. Disputes tab needs `toll_disputes`. Bugs: no web addresses, raw server errors, browser pop-ups, Pay can run twice.
 - **12 Analytics:** 4 rideshare pages; phone charts one per card. Fixes: Driver Analytics hides errors as empty, filters in the web address, Trip toolbar under header, chart text alternatives.
 - **13 Reports:** 7 tabs; Business ties to Business Finance Overview; Year = sum of months.
 - **14 User Management:** Staff, Join Requests, Activity, Fleet Tag card. Removing/lowering a role asks first; owner can't be removed; managers don't see alert phone numbers.
