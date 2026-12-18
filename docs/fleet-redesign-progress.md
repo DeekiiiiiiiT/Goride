@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 18 Dec 2026, late (Money built + code review fixed on the branch; checks waiting for the test copy to be free).
+Last updated: 18 Dec 2026, late (Money built, reviewed and checked on the branch; waiting for the owner to say "put it live").
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (393).
 
@@ -17,10 +17,10 @@ Last updated: 18 Dec 2026, late (Money built + code review fixed on the branch; 
 | 5. Maintenance | Done | **LIVE** (PR #144) | `pnpm check:maintenance` (+ `:side-by-side`) |
 | 6. Inventory | Done | **LIVE** (PR #146) | `pnpm check:inventory` (+ `:side-by-side`) |
 | 7. Tolls (Tag Inventory + Toll health) | Done (phone 13/13, web 10/10) | **LIVE** (PR #149, 18 Dec): moved under Fleet Operations → Toll Management (#147); Tag Inventory has its own address `/toll-management/tag-inventory` | `pnpm check:tolls` 38 pass + 2 skipped by size; `:side-by-side` 11 screens |
-| 8. Money | **Done (phone 29/29, web 29/29, 18 Dec)** | **Built on the branch (18 Dec, not live)**: Earnings, Earnings Policy, Wallet, Owed to drivers (now its own address `/owed-to-drivers`); code review: 8 found, 8 fixed | `pnpm check:money` (22 scenarios × phone + desktop) + `:side-by-side` (~30 screens): written, **not run yet** (test copy was busy with goride-driver-offline) |
+| 8. Money | **Done (phone 29/29, web 29/29, 18 Dec)** | **Built on the branch (18 Dec, not live)**: Earnings, Earnings Policy, Wallet, Owed to drivers (now its own address `/owed-to-drivers`); code review: 8 found, 8 fixed | `pnpm check:money` 41 pass + 3 skipped (21 of 22 scenarios; #21 needs something owed on the test copy, #22 is phone-only) · `:side-by-side` 60 pictures (30 screens × 2). Checks press "Create default policy" when the test copy has no policy (it started with none) |
 | 9–15 (Business Finance → Data Center) | Not made yet (prompts in `C:/Roam/fleet-screens-to-make` 13–26) | Not started | — |
 
-**Next chat starts here:** run `FLEET_URL=http://localhost:3004 pnpm check:money` and `pnpm check:money:side-by-side` on the test copy (ask first if another session uses Playwright), fix what fails, rebuild 3002, then the owner says "put it live". Money Stitch exports (for the side-by-side):
+**Next chat starts here:** Money is ready on the branch; when the owner says "put it live" → PR, wait for checks, merge, pull main. Then Section 9 (Business Finance) once its Stitch screens exist. Money Stitch exports (for the side-by-side):
 - Phone: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_mobile MONEY PART 1\stitch_roam_fleet_money_mobile` (29 screen folders + `roam_fleet_mobile` design system)
 - Web: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_redesign MONEY PART 2\stitch_roam_fleet_money_redesign` (29 screen folders + `roam_fleet` design system)
 - Prompts (with FOR CLAUDE fixes): `C:/Roam/fleet-screens-to-make/11-money-phone.txt`, `12-money-web.txt`; full prompts `docs/stitch/fleet-money-*-prompt.txt`. Read "Notes per section → 8 Money" below for the known bugs to fix while building.
