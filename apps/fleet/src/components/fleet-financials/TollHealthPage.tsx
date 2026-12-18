@@ -167,7 +167,7 @@ export function TollHealthPage({
   return (
     <div className="space-y-6 pb-8" data-testid="toll-health-page">
       <nav className="flex items-center gap-1 text-sm text-[#47464c]" aria-label="Breadcrumb">
-        <span className="font-medium">Money</span>
+        <span className="font-medium">Toll Management</span>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <span className="font-semibold text-[#0b1c30]">Tolls</span>
       </nav>

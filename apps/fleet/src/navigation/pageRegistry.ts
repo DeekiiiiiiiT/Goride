@@ -96,7 +96,7 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
   },
   'toll-health': {
     id: 'toll-health',
-    path: '/money/tolls',
+    path: '/toll-management/tolls',
     permission: 'nav.toll_reconciliation',
   },
 };

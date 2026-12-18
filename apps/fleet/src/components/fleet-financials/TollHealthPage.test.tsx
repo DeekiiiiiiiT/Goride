@@ -80,10 +80,10 @@ describe('TollHealthPage', () => {
     metricsQueryState.isPending = false;
   });
 
-  it('renders Money › Tolls and metric tiles from fixtures', () => {
+  it('renders Toll Management › Tolls and metric tiles from fixtures', () => {
     wrap(<TollHealthPage />);
     expect(screen.getByTestId('toll-health-page')).toBeTruthy();
-    expect(screen.getByText('Money')).toBeTruthy();
+    expect(screen.getByText('Toll Management')).toBeTruthy();
     expect(screen.getByText('Tolls waiting for a decision')).toBeTruthy();
     expect(screen.getByText('Over 14 days')).toBeTruthy();
     expect(screen.getAllByText('All clear').length).toBeGreaterThan(0);
