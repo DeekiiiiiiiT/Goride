@@ -263,6 +263,8 @@ export function InventoryShellProvider({
   const closeModal = useCallback(() => setModal('none'), []);
 
   const openModal = useCallback((next: InventoryModalId) => {
+    // A plain Receive starts with no item picked; the item panel uses openGap('receive', { itemId }).
+    if (next === 'receive') setSelectedItemId(null);
     setModal(next);
   }, []);
 

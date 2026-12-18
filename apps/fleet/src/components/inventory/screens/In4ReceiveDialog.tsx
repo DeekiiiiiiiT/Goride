@@ -1,22 +1,31 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). */
-import { strField } from '../inventoryData';
+/** Receive stock (Stitch "Receive stock" desktop + phone). */
+import { numField, strField } from '../inventoryData';
 import { GapLoadState, GapSubmitError } from '../gap/GapLoadState';
 import { GapModalShell } from '../gap/GapModalShell';
 import { useIn4ReceiveForm } from './hooks/useIn4ReceiveForm';
 import type { ReceiveLine } from './hooks/useIn4ReceiveForm';
 
-function lineItemSerialTracked(
-  items: Record<string, unknown>[],
-  itemId: string,
-): boolean {
+/** The server marks serial items with tracking = 'serial' (older rows used the boolean names). */
+function lineItemSerialTracked(items: Record<string, unknown>[], itemId: string): boolean {
   const it = items.find((i) => String(i.id ?? '') === itemId);
   if (!it) return false;
-  return Boolean(it.is_serial_tracked ?? it.serial_tracked ?? it.track_serial);
+  return String(it.tracking ?? '') === 'serial' || Boolean(it.is_serial_tracked ?? it.serial_tracked ?? it.track_serial);
+}
+
+const FIELD = 'h-12 w-full px-4 rounded-[14px] text-[15px] text-on-surface';
+const LABEL = 'flex flex-col gap-2 text-[15px] font-semibold text-on-surface';
+
+function Chevron() {
+  return (
+    <span aria-hidden="true" className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant pointer-events-none">
+      expand_more
+    </span>
+  );
 }
 
 export function In4ReceiveDialog() {
   const form = useIn4ReceiveForm();
-  const { shell, live } = form;
+  const { shell } = form;
 
   const onItemSelect = (line: ReceiveLine, itemId: string) => {
     const item = form.items.find((i) => String(i.id ?? '') === itemId);
@@ -27,242 +36,244 @@ export function In4ReceiveDialog() {
       unitPrice: String(item?.default_unit_cost ?? '0'),
     });
   };
+
+  /** What will change: one line per received line, using today's stock at the chosen place. */
+  const onHandHere = (itemId: string) =>
+    shell.stockRows
+      .filter((r) => strField(r, 'item_id', '') === itemId && strField(r, 'location_id', '') === form.locationId)
+      .reduce((n, r) => n + numField(r, 'on_hand', 0), 0);
+  const added = new Map<string, number>();
+  const preview: string[] = [];
+  for (const line of form.lines) {
+    const qty = Number(line.qty);
+    if (!line.itemId || !Number.isFinite(qty) || qty <= 0) continue;
+    if (lineItemSerialTracked(form.items, line.itemId)) {
+      preview.push(
+        line.serial.trim()
+          ? `New serial-numbered unit ${line.serial.trim()} added to ${form.locationLabel}`
+          : `${line.name}: add the serial number to register this unit at ${form.locationLabel}`,
+      );
+      continue;
+    }
+    const before = onHandHere(line.itemId) + (added.get(line.itemId) ?? 0);
+    added.set(line.itemId, (added.get(line.itemId) ?? 0) + qty);
+    preview.push(`${form.locationLabel}: ${line.name} ${before} → ${before + qty} (+${qty} unit${qty === 1 ? '' : 's'})`);
+  }
+  if (form.grandTotal > 0) {
+    preview.push(
+      form.extraTotal > 0
+        ? `Stock value goes up by ${form.grandTotalLabel}, including ${form.formatJmd(form.extraTotal)} shipping and duty.`
+        : `Stock value goes up by ${form.grandTotalLabel}.`,
+    );
+  }
+
   return (
-    <GapModalShell onClose={() => shell.closeModal()} ariaLabel="Receive stock">
+    <GapModalShell ariaLabel="Receive stock">
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
-      <div className="fleet-inventory-stitch -mx-space-md -mt-space-md flex flex-col md:-mx-space-lg md:-mt-space-lg">
+        <div className="flex flex-col gap-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-4 min-w-0">
+              <span className="w-12 h-12 rounded-full bg-[rgba(226,223,255,0.6)] text-[#4f46e5] flex items-center justify-center shrink-0 max-md:hidden">
+                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">move_to_inbox</span>
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-headline-lg text-headline-lg text-on-surface">Receive stock</h2>
+                <p className="text-[15px] text-on-surface-variant mt-1">Record stock received into a store. Add shipping and duty so the item value is right.</p>
+              </div>
+            </div>
+            <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
+            </button>
+          </div>
 
-      <div className="px-space-xl pt-space-lg pb-space-lg flex items-start justify-between border-b border-surface-container">
-      <div className="flex flex-col gap-0.5">
-      <div className="flex items-center gap-space-sm">
-      <div className="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">move_to_inbox</span>
-      </div>
-      <h2 className="font-headline-lg text-headline-lg text-on-surface tracking-tight font-bold">Receive stock</h2>
-      </div>
-      <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                  Record new inventory items received into storage nodes with cost allocation and serial number tracking.
-                </p>
-      </div>
-      <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
-      </button>
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f2f3f7] p-5 rounded-[20px]">
+            <div className={LABEL}>
+              <label htmlFor="in4-receive-location">Into location</label>
+              {form.locations.length > 1 ? (
+                <div className="relative">
+                  <select id="in4-receive-location" aria-label="Into location" className={`${FIELD} pr-10 appearance-none`} value={form.locationId} onChange={(e) => form.setLocationId(e.target.value)}>
+                    {form.locations.map((loc) => {
+                      const id = String(loc.id ?? '');
+                      return (
+                        <option key={id} value={id}>{String(loc.name ?? loc.code ?? form.live.hubName)}</option>
+                      );
+                    })}
+                  </select>
+                  <Chevron />
+                </div>
+              ) : (
+                <div className={`${FIELD} bg-white border-[1.5px] border-[#d7dbe8] flex items-center gap-2`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#4f46e5]">warehouse</span>
+                  <span className="font-medium truncate">{form.locationLabel}</span>
+                </div>
+              )}
+              {form.locations.find((l) => String(l.id ?? '') === form.locationId)?.is_default === true ? (
+                <span className="text-[13px] font-normal text-on-surface-variant">Default store</span>
+              ) : null}
+            </div>
+            <label className={LABEL}>
+              Received on
+              <input className={FIELD} type="date" value={form.receivedOn} onChange={(e) => form.setReceivedOn(e.target.value)} />
+            </label>
+          </div>
 
-      <div className="px-space-xl py-space-sm flex flex-col gap-space-lg max-h-[calc(88vh-140px)] overflow-y-auto">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <h3 className="font-headline-md text-headline-md text-on-surface">Received lines</h3>
+                <span className="h-7 px-3 rounded-full bg-[#eef0f6] text-[13px] font-medium flex items-center tabular-nums">
+                  {form.lineCountLabel} item{form.lines.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <span className="text-[13px] text-on-surface-variant">Extra costs are shared across the lines by value.</span>
+            </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md bg-surface-container-low p-space-md rounded-lg">
+            <div className="md:rounded-[20px] md:border md:border-[#eef0f6] overflow-hidden flex flex-col max-md:gap-3">
+              <div className="grid grid-cols-[minmax(0,2.2fr)_110px_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.2fr)_44px] gap-4 px-5 py-3 bg-[#f8f9fd] text-[13px] font-semibold max-md:hidden">
+                <span>Item</span>
+                <span>Quantity</span>
+                <span>Unit price</span>
+                <span>Serial number</span>
+                <span className="text-right">Line total</span>
+                <span />
+              </div>
+              {form.lines.length === 0 ? (
+                <p className="px-5 py-4 text-[15px] text-on-surface-variant">No lines yet. Add an item to receive.</p>
+              ) : null}
+              {form.lines.map((line, index) => {
+                const serialTracked = lineItemSerialTracked(form.items, line.itemId);
+                return (
+                  <div
+                    key={line.key}
+                    className="grid grid-cols-2 md:grid-cols-[minmax(0,2.2fr)_110px_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.2fr)_44px] gap-3 md:gap-4 items-start px-4 md:px-5 py-4 md:border-t md:border-[#eef0f6] max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6]"
+                    data-testid="receive-line"
+                  >
+                    <div className="col-span-2 md:col-span-1 flex flex-col gap-1">
+                      <span className="text-[13px] font-semibold md:hidden">Item</span>
+                      <div className="relative">
+                        <select
+                          id={index === 0 ? 'in4-receive-first-item' : undefined}
+                          aria-label="Item"
+                          className={`${FIELD} pr-10 appearance-none font-medium`}
+                          value={line.itemId}
+                          onChange={(e) => onItemSelect(line, e.target.value)}
+                        >
+                          {form.items.map((item) => (
+                            <option key={String(item.id ?? '')} value={String(item.id ?? '')}>{String(item.name ?? '—')}</option>
+                          ))}
+                        </select>
+                        <Chevron />
+                      </div>
+                      <span className="text-[13px] text-on-surface-variant">{line.sku}</span>
+                    </div>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[13px] font-semibold md:hidden">Quantity</span>
+                      <span className="relative">
+                        <input
+                          id={index === 0 ? 'receive-line-0-qty' : undefined}
+                          aria-label="Quantity"
+                          className={`${FIELD} pr-9 tabular-nums`}
+                          type="text"
+                          inputMode="numeric"
+                          value={line.qty}
+                          onChange={(e) => form.updateLine(line.key, { qty: e.target.value })}
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-on-surface-variant pointer-events-none">ea</span>
+                      </span>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[13px] font-semibold md:hidden">Unit price (J$)</span>
+                      <input id={index === 0 ? 'receive-line-0-price' : undefined} aria-label="Unit price" className={`${FIELD} tabular-nums`} type="text" inputMode="decimal" value={line.unitPrice} onChange={(e) => form.updateLine(line.key, { unitPrice: e.target.value })} />
+                      <span className="text-[13px] text-on-surface-variant tabular-nums">{form.formatJmd(form.lineUnitTotal(line))}</span>
+                    </label>
+                    <div className="col-span-2 md:col-span-1 flex flex-col gap-1">
+                      <span className="text-[13px] font-semibold md:hidden">Serial number</span>
+                      {serialTracked ? (
+                        <input aria-label="Serial number" className={FIELD} type="text" placeholder="Serial number" value={line.serial} onChange={(e) => form.updateLine(line.key, { serial: e.target.value })} />
+                      ) : (
+                        <span className="inline-flex items-center min-h-12 px-4 py-2 rounded-[14px] bg-[#eef0f6] text-[14px] text-on-surface-variant w-fit">Counted by quantity</span>
+                      )}
+                    </div>
+                    <div className="flex items-center md:block md:pt-3 md:text-right max-md:justify-between max-md:col-span-1">
+                      <span className="text-[13px] font-semibold md:hidden mr-2">Line total</span>
+                      <span className="text-[15px] font-bold tabular-nums">{form.formatJmd(form.lineUnitTotal(line))}</span>
+                    </div>
+                    <div className="flex justify-end">
+                      <button type="button" className="w-11 h-11 rounded-[14px] bg-surface-container-lowest flex items-center justify-center" title="Remove line" aria-label={`Remove ${line.name}`} onClick={() => form.removeLine(line.key)}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-      <div className="flex flex-col gap-1.5">
-      <label className="font-caption text-caption text-secondary uppercase font-semibold tracking-wide">Into Location</label>
-      {form.locations.length > 1 ? (
-      <div className="relative">
-      <select id="in4-receive-location" aria-label="Into location" className="w-full bg-surface-container-lowest text-on-surface font-body-sm text-body-sm rounded-lg px-space-md py-2 appearance-none focus:outline-none" value={form.locationId} onChange={(e) => form.setLocationId(e.target.value)}>
-      {form.locations.map((loc) => {
-        const id = String(loc.id ?? '');
-        return (
-      <option key={id} value={id}>{String(loc.name ?? loc.code ?? live.hubName)}</option>
-        );
-      })}
-      </select>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-secondary absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
-      </div>
-      ) : (
-      <div className="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-2 rounded-lg">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-secondary">warehouse</span>
-      <div className="flex flex-col min-w-0">
-      <span className="font-body-sm text-body-sm font-semibold text-on-surface truncate">{form.locationLabel}</span>
-      <span className="font-caption text-[10px] text-secondary tracking-tight">Node: {form.locationId || live.hubShort}</span>
-      </div>
-      </div>
-      )}
-      <div className="mt-1 flex items-center gap-space-xs text-secondary font-caption text-caption">
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-secondary">lock</span>
-      <span>Primary secure lockup</span>
-      </div>
-      </div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <button type="button" className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2" onClick={() => form.addLine()}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
+                Add another item
+              </button>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px] text-on-surface-variant">
+                <span>Subtotal ({form.lineCountLabel} line{form.lines.length === 1 ? '' : 's'}): <strong className="text-on-surface tabular-nums">{form.subtotalLabel}</strong></span>
+                <span className="text-[17px]">Total: <strong className="text-on-surface tabular-nums">{form.grandTotalLabel}</strong></span>
+              </div>
+            </div>
+          </div>
 
-      <div className="flex flex-col gap-1.5">
-      <label className="font-caption text-caption text-secondary uppercase font-semibold tracking-wide">Received On</label>
-      <div className="relative flex items-center bg-surface-container-lowest rounded-lg px-space-md py-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-secondary mr-2">calendar_today</span>
-      <input className="bg-transparent font-label-code text-label-code text-on-surface focus:outline-none w-full" type="date" value={form.receivedOn} onChange={(e) => form.setReceivedOn(e.target.value)}/>
-      </div>
-      </div>
-      </div>
+          <div className="bg-[#f2f3f7] rounded-[20px] p-5 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[17px] font-semibold">Extra costs</h3>
+              <span className="text-[13px] text-on-surface-variant">Extra costs are added to the item value.</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className={LABEL}>
+                Freight &amp; shipping
+                <span className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-on-surface-variant pointer-events-none">J$</span>
+                  <input className={`${FIELD} pl-11 tabular-nums`} type="text" inputMode="decimal" value={form.freightCost} onChange={(e) => form.setFreightCost(e.target.value)} />
+                </span>
+              </label>
+              <label className={LABEL}>
+                Customs &amp; duty
+                <span className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-on-surface-variant pointer-events-none">J$</span>
+                  <input className={`${FIELD} pl-11 tabular-nums`} type="text" inputMode="decimal" value={form.dutyCost} onChange={(e) => form.setDutyCost(e.target.value)} />
+                </span>
+              </label>
+            </div>
+          </div>
 
-      <div className="flex flex-col gap-space-sm">
-      <div className="flex items-center justify-between">
-      <div className="flex items-center gap-space-xs">
-      <span className="font-headline-sm text-headline-sm text-on-surface font-semibold">Received Lines</span>
-      <span className="font-label-code text-caption bg-surface-container px-2 py-0.5 rounded-full font-bold text-on-surface">{form.lineCountLabel} items</span>
-      </div>
-      <span className="font-caption text-caption text-secondary">FIFO landed valuation auto-apportioned</span>
-      </div>
+          {preview.length ? (
+            <div className="rounded-[20px] border border-[#c7c4ff] bg-[rgba(226,223,255,0.35)] p-5" data-testid="receive-preview">
+              <p className="flex items-center gap-2 text-[17px] font-semibold text-[#3525cd]">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">info</span>
+                What will change
+              </p>
+              <ul className="mt-3 flex flex-col gap-2 text-[15px] text-on-surface">
+                {preview.map((t) => (
+                  <li key={t} className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 mt-2 rounded-full bg-[#4f46e5] shrink-0" aria-hidden="true" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
-      <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
-
-      <div className="grid grid-cols-12 bg-surface-container-low px-space-md py-2.5 font-caption text-caption uppercase text-secondary font-semibold">
-      <div className="col-span-4">Item & SKU</div>
-      <div className="col-span-2">Qty</div>
-      <div className="col-span-2">Unit Price</div>
-      <div className="col-span-3">Tracking / Serials</div>
-      <div className="col-span-1 text-right">Action</div>
-      </div>
-
-      <div className="flex flex-col">
-      {form.lines.map((line, index) => {
-        const serialTracked = lineItemSerialTracked(form.items, line.itemId);
-        return (
-      <div key={line.key} className="grid grid-cols-12 px-space-md py-space-md items-center gap-space-xs bg-surface-container-lowest hover:bg-surface-container-low/40 transition-colors">
-
-      <div className="col-span-4 flex flex-col pr-space-xs">
-      <select
-        id={index === 0 ? 'in4-receive-first-item' : undefined}
-        className="w-full bg-surface-container-low rounded-lg px-2 py-1 font-body-md text-body-md font-semibold text-on-surface"
-        value={line.itemId}
-        onChange={(e) => onItemSelect(line, e.target.value)}
-      >
-      {form.items.map((item) => (
-      <option key={String(item.id ?? '')} value={String(item.id ?? '')}>{String(item.name ?? '—')}</option>
-      ))}
-      </select>
-      <div className="flex items-center gap-space-xs mt-0.5">
-      <span className="font-label-code text-[11px] text-secondary bg-surface-container px-1 rounded">{line.sku}</span>
-      </div>
-      </div>
-
-      <div className="col-span-2">
-      <div className="flex items-center bg-surface-container-low rounded-lg px-2 py-1.5 w-24">
-      <input id={index === 0 ? 'receive-line-0-qty' : undefined} className="w-full bg-transparent font-label-code text-label-code text-on-surface font-bold focus:outline-none" type="text" value={line.qty} onChange={(e) => form.updateLine(line.key, { qty: e.target.value })}/>
-      <span className="font-caption text-caption text-secondary">ea</span>
-      </div>
-      </div>
-
-      <div className="col-span-2">
-      <div className="flex items-center bg-surface-container-low rounded-lg px-2 py-1.5">
-      <input className="w-full bg-transparent font-label-code text-label-code text-on-surface font-semibold focus:outline-none" type="text" value={line.unitPrice} onChange={(e) => form.updateLine(line.key, { unitPrice: e.target.value })}/>
-      </div>
-      <span className="font-caption text-[10px] text-secondary mt-0.5 block">{form.formatJmd(form.lineUnitTotal(line))}</span>
-      </div>
-
-      <div className="col-span-3">
-      {serialTracked ? (
-      <div className="flex items-center bg-surface-container-low rounded-lg px-2 py-1 gap-1">
-      <input className="flex-1 bg-transparent font-label-code text-[11px] text-on-surface font-semibold tracking-wider focus:outline-none" type="text" placeholder="Serial" value={line.serial} onChange={(e) => form.updateLine(line.key, { serial: e.target.value })}/>
-      </div>
-      ) : (
-      <div className="inline-flex items-center gap-1 bg-surface-container px-2 py-1 rounded text-secondary">
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">pin</span>
-      <span className="font-caption text-[11px]">Quantity-tracked only</span>
-      </div>
-      )}
-      </div>
-
-      <div className="col-span-1 text-right">
-      <button type="button" className="w-8 h-8 rounded flex items-center justify-center text-secondary hover:text-error hover:bg-error-container/20 transition-colors ml-auto" title="Remove line" onClick={() => form.removeLine(line.key)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">delete</span>
-      </button>
-      </div>
-      </div>
-        );
-      })}
-      </div>
-
-      <div className="p-space-sm bg-surface-container-low/50 flex items-center justify-between">
-      <button type="button" className="flex items-center gap-space-xs font-body-sm text-body-sm font-semibold text-on-surface hover:text-primary px-space-md py-1.5 rounded-lg hover:bg-surface-container transition-colors" onClick={() => form.addLine()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add</span>
-      <span>Add another item</span>
-      </button>
-      <div className="flex items-center gap-space-md font-caption text-caption text-secondary pr-space-md">
-      <span>Subtotal ({form.lineCountLabel} lines): <strong className="font-label-price text-on-surface font-semibold">{form.subtotalLabel}</strong></span>
-      <span>Total: <strong className="font-label-price text-on-surface font-semibold">{form.grandTotalLabel}</strong></span>
-      </div>
-      </div>
-      </div>
-      </div>
-
-      <div className="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-secondary">local_shipping</span>
-      <span className="font-headline-sm text-body-md font-semibold text-on-surface">Extra costs (landed cost allocation)</span>
-      </div>
-      <span className="font-caption text-caption text-secondary">Spread across lines weighted by item value (FIFO landed valuation)</span>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md pt-1">
-
-      <div className="flex items-center justify-between bg-surface-container-lowest px-space-md py-2 rounded-lg">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-secondary">flight_takeoff</span>
-      <span className="font-body-sm text-body-sm text-secondary">Freight & Shipping</span>
-      </div>
-      <div className="flex items-center gap-1 font-label-price text-label-code text-on-surface font-bold">
-      <span>J$</span>
-      <input className="w-20 bg-transparent text-right font-label-price text-label-code focus:outline-none" type="text" value={form.freightCost} onChange={(e) => form.setFreightCost(e.target.value)}/>
-      </div>
-      </div>
-
-      <div className="flex items-center justify-between bg-surface-container-lowest px-space-md py-2 rounded-lg">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-secondary">account_balance</span>
-      <span className="font-body-sm text-body-sm text-secondary">Customs & Tariffs (Duty)</span>
-      </div>
-      <div className="flex items-center gap-1 font-label-price text-label-code text-on-surface font-bold">
-      <span>J$</span>
-      <input className="w-20 bg-transparent text-right font-label-price text-label-code focus:outline-none" type="text" value={form.dutyCost} onChange={(e) => form.setDutyCost(e.target.value)}/>
-      </div>
-      </div>
-      </div>
-      </div>
-
-      <div className="bg-surface-container-high rounded-xl p-space-md flex flex-col gap-space-xs">
-      <div className="flex items-center gap-space-xs text-on-surface">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-on-surface">auto_awesome</span>
-      <span className="font-body-md text-body-md font-semibold">What will change</span>
-      </div>
-      <ul className="flex flex-col gap-1.5 mt-1 font-body-sm text-body-sm text-on-surface">
-      <li className="flex items-start gap-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface mt-0.5">arrow_forward</span>
-      <span>
-      <strong>Main store:</strong> Phone Holder Mount <span className="font-label-code text-caption bg-surface-container-lowest px-1.5 py-0.5 rounded">1 → 6</span> (+5 units)
-                    </span>
-      </li>
-      <li className="flex items-start gap-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface mt-0.5">arrow_forward</span>
-      <span>
-                      New asset <code className="font-label-code text-caption font-bold bg-surface-container-lowest px-1.5 py-0.5 rounded">{form.lines.find((l) => l.serial.trim())?.serial || '—'}</code> added to {form.locationLabel}
-                    </span>
-      </li>
-      <li className="flex items-start gap-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface mt-0.5">arrow_forward</span>
-      <span>
-                      Average cost {form.lines[0]?.name ?? 'item'} <span className="font-label-price text-caption">{form.grandTotalLabel}</span> (includes apportioned shipping and duty)
-                    </span>
-      </li>
-      </ul>
-      </div>
-      </div>
-
-      <div className="px-space-xl py-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-md border-t border-surface-container">
-
-      <div className="flex items-center gap-space-xs text-secondary">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">verified</span>
-      <span className="font-caption text-caption tracking-tight">Audit note: Creates immutable RECEIVE ledger entry</span>
-      </div>
-
-      <div className="flex items-center gap-space-sm w-full sm:w-auto justify-end">
-      <button type="button" className="bg-surface-container-lowest text-on-surface px-space-lg py-2 rounded-lg font-headline-sm text-body-md font-semibold hover:bg-surface-container transition-colors shadow-sm" onClick={() => form.close()}>
-                  Cancel
-                </button>
-      <button type="button" className="bg-primary text-on-primary px-space-xl py-2 rounded-lg font-headline-sm text-body-md font-semibold flex items-center gap-space-xs shadow-md hover:bg-primary-container transition-colors disabled:opacity-60" disabled={!form.canSubmit || form.submit.saving} onClick={() => void form.receive()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{form.submit.saving ? 'progress_activity' : 'archive'}</span>
-      <span>{form.submit.saving ? 'Receiving…' : 'Receive'}</span>
-      </button>
-      </div>
-      </div>
-      </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-[#eef0f6]">
+            <p className="text-[14px] text-on-surface-variant">This adds a permanent Receive entry to Movements.</p>
+            <div className="flex items-center gap-3 max-sm:[&>button]:flex-1">
+              <button type="button" className="h-12 px-6 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => form.close()}>
+                Cancel
+              </button>
+              <button type="button" className="h-12 px-6 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60" disabled={!form.canSubmit || form.submit.saving} onClick={() => void form.receive()}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{form.submit.saving ? 'progress_activity' : 'move_to_inbox'}</span>
+                {form.submit.saving ? 'Receiving…' : 'Receive'}
+              </button>
+            </div>
+          </div>
+        </div>
       </GapLoadState>
     </GapModalShell>
   );

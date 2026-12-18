@@ -97,11 +97,7 @@ export async function runDoneTest01(page: Page) {
   await expect(page.getByRole('heading', { name: /Receive stock/i })).toBeVisible({ timeout: 60_000 });
   await page.locator('#in4-receive-first-item').selectOption({ label: 'Tyre pump' });
   await page.locator('#receive-line-0-qty').fill('2');
-  const priceInput = page
-    .locator('.grid.grid-cols-12')
-    .filter({ has: page.locator('#receive-line-0-qty') })
-    .locator('input[type="text"]')
-    .nth(1);
+  const priceInput = page.locator('#receive-line-0-price');
   await priceInput.fill('6500');
   await saveLiveScreenshot(page, 'inventory_asset_management_receive_dialog');
   await page.getByRole('button', { name: /^Receive$/i }).last().click();
@@ -171,7 +167,7 @@ export async function runDoneTest04(page: Page) {
   await expect(page.getByRole('heading', { name: /Write off stock/i })).toBeVisible({ timeout: 60_000 });
   await page.locator('#custody-reason').selectOption('damaged');
   await saveLiveScreenshot(page, 'inventory_asset_management_approval_review_drawer');
-  await page.getByRole('button', { name: /Confirm write-off/i }).click();
+  await page.getByRole('button', { name: /^Write off \d/i }).click();
   await expect.poll(() => balanceQty(INV_DONE_ORG, 'ZZ-TEST-PUMP'), { timeout: 30_000 }).toBe(stockBefore - 1);
 }
 
@@ -469,11 +465,7 @@ export async function runDoneTest17(page: Page) {
   await page.getByRole('button', { name: /^Receive$/i }).first().click();
   await page.locator('#in4-receive-first-item').selectOption({ label: 'Tyre pump' });
   await page.locator('#receive-line-0-qty').fill('2');
-  const priceInput = page
-    .locator('.grid.grid-cols-12')
-    .filter({ has: page.locator('#receive-line-0-qty') })
-    .locator('input[type="text"]')
-    .nth(1);
+  const priceInput = page.locator('#receive-line-0-price');
   await priceInput.fill('6500');
   const receiveSaved = page.waitForResponse(
     (r) => r.request().method() === 'POST' && /\/inventory\/receive/.test(r.url()),

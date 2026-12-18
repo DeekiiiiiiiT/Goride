@@ -69,8 +69,7 @@ export function useIn3ItemDrawerForm() {
   );
 
   const openReceive = () => {
-    if (itemId) shell.setSelectedItemId(itemId);
-    shell.openModal('receive');
+    shell.openGap('receive', { itemId: itemId || null });
   };
   const openIssue = () => {
     const missing = kitCells.filter((c) => c.required && c.status !== 'ok');

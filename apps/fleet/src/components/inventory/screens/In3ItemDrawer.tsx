@@ -184,15 +184,15 @@ export function In3ItemDrawer() {
         {!readOnly ? (
           <div className="px-4 md:px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-white border-t border-[#eef0f6] grid grid-cols-3 gap-3 shrink-0">
             <button type="button" className={`${FOOT_BTN} bg-surface-container-lowest`} onClick={() => form.openReceive()}>
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">inbox</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:!hidden">inbox</span>
               Receive
             </button>
             <button type="button" className={`${FOOT_BTN} bg-surface-container-lowest`} onClick={() => form.openTransfer()}>
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">swap_horiz</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:!hidden">swap_horiz</span>
               Move
             </button>
             <button type="button" className={`${FOOT_BTN} bg-primary text-on-primary`} onClick={() => form.openIssue()}>
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">send</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:!hidden">send</span>
               Issue
             </button>
           </div>
