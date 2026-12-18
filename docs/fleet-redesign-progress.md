@@ -28,7 +28,7 @@ Last updated: 18 Dec 2026, night (Money LIVE via PR #150; Business Finance Stitc
 - Business Finance Stitch prompts are written in `C:/Roam/fleet-screens-to-make`: 13 (BF phone, 91), 15/16 (Week Reconciliation phone/web, 84/84), 17/18 (Driver Settlements phone/web, 34/32). No 14 (BF web not needed). Old 16 Dec versions are in `old-16dec/` (don't use). README counts updated.
 - **Next step:** the owner draws these in Stitch (2 first, then 3 at a time, count every screen). When the exports are in Downloads, Claude builds Section 9 → 10 → 11 the same way as Money: build, free checks `pnpm check:<x>` + `:side-by-side` on the test copy, code review, link on 3002, then live when the owner says.
 - Order to build: 9 Business Finance (desktop colours + phone screens) can start before 10/11 are drawn. 10 and 11 are designed together; build them together.
-- How the prompt files were made: `gen.mjs` (session scratchpad, may be gone) picked blocks from the full prompts in `docs/stitch/fleet-{business-finance-phone,week-recon-phone,week-recon-web,settlements-phone,settlements-web}-prompt.txt`. Each new file's FOR CLAUDE section maps every new SCREEN number to its old number and lists what was left out on purpose.
+- How the prompt files were made: `C:/Roam/fleet-screens-to-make/_tools/make-bf-prompts.mjs` picked blocks from the full prompts in `docs/stitch/fleet-{business-finance-phone,week-recon-phone,week-recon-web,settlements-phone,settlements-web}-prompt.txt`. Each new file's FOR CLAUDE section maps every new SCREEN number to its old number and lists what was left out on purpose.
 
 ## How each section is done (since Inventory)
 
