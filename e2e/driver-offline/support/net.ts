@@ -1,0 +1,136 @@
+/**
+ * The "network" for the offline checks. Every call to the local test server goes through here, so a
+ * check can take the signal away, slow it, lose a reply after the server has done the work, or fake
+ * a photo upload (the test copy has no photo storage). App files (the page itself) are never blocked,
+ * just like a phone that already has the app installed.
+ */
+import type { BrowserContext, Page, Route } from '@playwright/test';
+
+const SERVER_PATH = /\/(functions|rest|auth|storage)\/v1\//;
+
+type DropRule = { method: string; path: RegExp; left: number };
+
+export type NetLogLine = { at: number; method: string; path: string; status?: number; note?: string };
+
+export class Net {
+  private down = false;
+  private pingDown = false;
+  private readDelayMs = 0;
+  private refuseRefresh = false;
+  private refuseSaves = false;
+  private fakeUploads = true;
+  private drops: DropRule[] = [];
+  readonly log: NetLogLine[] = [];
+
+  constructor(private readonly context: BrowserContext) {}
+
+  async install() {
+    await this.context.route(SERVER_PATH, (route) => this.handle(route));
+  }
+
+  private async handle(route: Route) {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (!/^(127\.0\.0\.1|localhost)$/.test(url.hostname)) {
+      // Never let a check reach a real (hosted) server.
+      this.log.push({ at: Date.now(), method: req.method(), path: url.href, note: 'BLOCKED not local' });
+      return route.abort('blockedbyclient');
+    }
+    const path = url.pathname.replace(/^\/functions\/v1\//, '');
+    const method = req.method();
+    if (this.down) return route.abort('internetdisconnected');
+    if (method === 'OPTIONS') return route.continue();
+    if (path.endsWith('fleet-core/ping') && this.pingDown) return route.abort('internetdisconnected');
+
+    const cors = {
+      'access-control-allow-origin': req.headers()['origin'] || '*',
+      'access-control-allow-credentials': 'true',
+      'content-type': 'application/json',
+    };
+    if (this.fakeUploads && method === 'POST' && /fleet-core\/upload$/.test(path)) {
+      this.log.push({ at: Date.now(), method, path, status: 200, note: 'upload faked' });
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        body: JSON.stringify({ url: `https://fake.local/photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg` }),
+      });
+    }
+    if (this.refuseRefresh && url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
+      this.log.push({ at: Date.now(), method, path, status: 400, note: 'refresh refused' });
+      return route.fulfill({
+        status: 400,
+        headers: cors,
+        body: JSON.stringify({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }),
+      });
+    }
+    if (this.refuseSaves && method !== 'GET' && /^fleet-(core|ops)\//.test(path) && !/\/(ping|upload)$/.test(path)) {
+      // The server no longer accepts this sign-in.
+      this.log.push({ at: Date.now(), method, path, status: 401, note: 'sign-in refused' });
+      return route.fulfill({ status: 401, headers: cors, body: JSON.stringify({ code: 401, message: 'Invalid JWT' }) });
+    }
+    const rule = this.drops.find((d) => d.left > 0 && d.method === method && d.path.test(path));
+    if (rule) {
+      rule.left -= 1;
+      // The server does the work; the phone never hears back.
+      const res = await route.fetch();
+      this.log.push({ at: Date.now(), method, path, status: res.status(), note: 'reply LOST' });
+      return route.abort('connectionreset');
+    }
+    if (this.readDelayMs && method === 'GET') await new Promise((r) => setTimeout(r, this.readDelayMs));
+    try {
+      const res = await route.fetch();
+      this.log.push({ at: Date.now(), method, path, status: res.status() });
+      return route.fulfill({ response: res });
+    } catch {
+      return route.abort('failed').catch(() => undefined);
+    }
+  }
+
+  /** No signal. Pass the page so the app also hears the phone's "offline" event at once. */
+  async off(page?: Page) {
+    this.down = true;
+    if (page) await page.evaluate(() => window.dispatchEvent(new Event('offline'))).catch(() => undefined);
+  }
+
+  /** Signal back. The app needs two good pings ~5 s apart before it says online again. */
+  async on(page?: Page) {
+    this.down = false;
+    this.pingDown = false;
+    if (page) await page.evaluate(() => window.dispatchEvent(new Event('online'))).catch(() => undefined);
+  }
+
+  setPingDown(v: boolean) {
+    this.pingDown = v;
+  }
+  setReadDelay(ms: number) {
+    this.readDelayMs = ms;
+  }
+  setRefuseRefresh(v: boolean) {
+    this.refuseRefresh = v;
+  }
+  /** Every save answers 401 and the sign-in can't be renewed (a sign-in the server refused). */
+  setRefuseSignIn(v: boolean) {
+    this.refuseSaves = v;
+    this.refuseRefresh = v;
+  }
+  setFakeUploads(v: boolean) {
+    this.fakeUploads = v;
+  }
+
+  /** Lose the next `count` replies to `method path` (the server still saves). */
+  loseReplies(method: string, path: RegExp, count = 1) {
+    this.drops.push({ method, path, left: count });
+  }
+
+  sent(method: string, path: RegExp): NetLogLine[] {
+    return this.log.filter((l) => l.method === method && path.test(l.path) && !l.note?.startsWith('BLOCKED'));
+  }
+
+  lost(path: RegExp): NetLogLine[] {
+    return this.log.filter((l) => l.note === 'reply LOST' && path.test(l.path));
+  }
+
+  clearLog() {
+    this.log.length = 0;
+  }
+}

@@ -6,6 +6,7 @@ dist
 # Playwright
 /test-results/
 /playwright-report/
+/playwright-report-driver-offline/
 /blob-report/
 /playwright/.cache/
 .playwright-mcp/

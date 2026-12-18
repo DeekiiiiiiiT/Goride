@@ -112,6 +112,8 @@ async function resolveCurrentDriver(
     };
   }
 
+  // A car lookup that failed (signal lost midway) is not "no car".
+  let carLookupFailed = false;
   // Always heal vehicle assignment from vehicles SSOT (currentDriverId / assignedVehicleId).
   if (!match.assignedVehicleId || !match.assignedVehiclePlate) {
     try {
@@ -149,6 +151,7 @@ async function resolveCurrentDriver(
       }
     } catch (err) {
       console.warn('[DriverSync] Failed to check vehicles for assignment', err);
+      carLookupFailed = true;
     }
   }
 
@@ -166,6 +169,18 @@ async function resolveCurrentDriver(
       }
     } catch (err) {
       console.warn('[DriverSync] Eligibility vehicle heal failed', err);
+      carLookupFailed = true;
+    }
+  }
+
+  if (!match.assignedVehicleId && carLookupFailed) {
+    // Signal dropped before the car was known: keep the car this phone saved for this driver.
+    const saved = await loadDriverRecord().catch(() => undefined);
+    if (saved?.assignedVehicleId && (saved.id === match.id || saved.driverId === match.id)) {
+      match.assignedVehicleId = saved.assignedVehicleId;
+      match.vehicle = saved.vehicle || saved.assignedVehicleId;
+      match.assignedVehiclePlate = saved.assignedVehiclePlate;
+      match.assignedVehicleName = saved.assignedVehicleName;
     }
   }
 
@@ -173,7 +188,10 @@ async function resolveCurrentDriver(
   if (fleetId && !(record as any).organizationId) {
     record = { ...record, organizationId: fleetId };
   }
-  if (driversRead && match.id && match.driverName) void saveDriverRecord(record).catch(() => undefined);
+  // Never save a car-less copy over the saved one just because the car could not be read.
+  if (driversRead && match.id && match.driverName && !(carLookupFailed && !match.assignedVehicleId)) {
+    void saveDriverRecord(record).catch(() => undefined);
+  }
   return record;
 }
 
@@ -193,8 +211,18 @@ export function useCurrentDriver() {
     retryDelay: (n) => Math.min(30_000, 2_000 * 2 ** n),
   });
 
+  // Until the server answers, use the copy this phone saved (same driver), never a car-less stand-in.
+  const saved = useQuery({
+    queryKey: ['driver-record-saved', user?.id],
+    queryFn: async () => (await loadDriverRecord().catch(() => undefined)) ?? null,
+    enabled: Boolean(user?.id) && !query.data,
+    staleTime: Infinity,
+  });
+  // The saved copy is kept per signed-in driver, so it is always this driver's.
+  const savedForUser = saved.data ?? undefined;
+
   return {
-    driverRecord: query.data ?? (user ? { id: user.id } : null),
+    driverRecord: query.data ?? savedForUser ?? (user ? { id: user.id } : null),
     loading: query.isLoading || query.isFetching,
   };
 }

@@ -1,0 +1,101 @@
+/** Driver tasks, step by step, the way a driver taps them. */
+import { expect, type Page } from '@playwright/test';
+import { exec } from './db';
+import { TC } from './accounts';
+import { button, itemsOfType, menu } from './phone';
+
+export async function openLogExpenses(page: Page) {
+  await menu(page, 'Manage expenses');
+  await page.getByRole('button', { name: /Log expenses/ }).click();
+  await expect(page.getByText('Log New Expense')).toBeVisible();
+}
+
+export type FuelPay = 'Cash' | 'Gas Card' | 'Gas Card + Cash';
+const PAY_BUTTON: Record<FuelPay, RegExp> = {
+  Cash: /I paid with cash/,
+  'Gas Card': /Company fuel card/,
+  'Gas Card + Cash': /Part on the card/,
+};
+
+/** Fuel: odometer photo → how paid → pump/receipt photo → Save. Returns at the expenses page. */
+export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: boolean } = {}) {
+  await openLogExpenses(page);
+  await page.getByText('Fuel', { exact: true }).click();
+  await expect(page.getByText(/Step 1 of 3/)).toBeVisible();
+  await button(page, /Take a photo/).click();
+  await expect(page.getByText(/Odometer done|Retake/).first()).toBeVisible().catch(() => undefined);
+  await button(page, /^Next/).click();
+  await page.getByRole('button', { name: PAY_BUTTON[how] }).click();
+  await button(page, /^Next/).click();
+  await expect(page.getByText(/Step 3 of 3/)).toBeVisible();
+  const photoButton = page.getByRole('button', { name: /Take a photo/ }).filter({ visible: true });
+  if (await photoButton.count()) {
+    await photoButton.first().click();
+    await page.waitForTimeout(800);
+  }
+  const save = button(page, /^Save/);
+  if (opts.saveTwice) {
+    await save.dblclick();
+  } else {
+    await save.click();
+  }
+  await expect(page.getByText('Saved on this phone').first()).toBeVisible();
+}
+
+/** Cash toll: receipt photo → review (amount typed only when it can't be read) → Accept & Save. */
+export async function logToll(page: Page, amount = '130') {
+  const before = (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length;
+  await openLogExpenses(page);
+  await page.getByText('Tolls', { exact: true }).click();
+  await page.getByText('Take a Photo of Toll Receipt').click();
+  await expect(page.getByText('Review Toll Details')).toBeVisible();
+  const amountBox = page.getByPlaceholder(/e\.g\. 370/).first();
+  if (!(await amountBox.inputValue())) await amountBox.fill(amount);
+  await button(page, 'Accept & Save').click();
+  await expect(page.getByText(/Toll saved on this phone/i).first()).toBeVisible();
+  await expect.poll(async () => (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length).toBe(before + 1);
+}
+
+/** Start Trip on Home. */
+export async function startTrip(page: Page) {
+  await page.getByRole('button', { name: 'Home' }).last().click();
+  await page.getByRole('button', { name: 'Start a manual trip' }).click();
+  await page.getByRole('button', { name: 'START TRIP' }).click();
+  await expect(page.getByText('TRIP IN PROGRESS').first()).toBeVisible();
+}
+
+
+/** Complete → fare → Save trip. */
+export async function finishTrip(page: Page, fare = '1300') {
+  await page.getByRole('button', { name: 'Complete', exact: true }).click();
+  await page.locator('#trip-fare-amount').fill(fare);
+  await page.getByRole('button', { name: 'Save trip' }).click();
+}
+
+/** Make the fleet's "hand the car over" state (the hand-over then pops up on Home). */
+export function handOverCar(car = TC.ownCar) {
+  exec(`update fleet.vehicles set custody_status='handed_over', handed_over_at=now() where id='${car}'`);
+}
+export function carBackInCustody(car = TC.ownCar) {
+  exec(`update fleet.vehicles set custody_status='in_custody' where id='${car}'`);
+}
+
+/** Hand-over sheet: odometer photo → Next → kit all there → Finish. */
+export async function doHandover(page: Page, kit: 'all' | 'missing' = 'all') {
+  const sheet = page.getByRole('dialog').filter({ hasText: 'Vehicle Handover' });
+  await expect(sheet).toBeVisible({ timeout: 30_000 });
+  await sheet.getByRole('button', { name: /Take Photo/ }).click();
+  await expect(sheet.getByText(/Odometer photo saved/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await expect(sheet.getByText(/Kit check/)).toBeVisible();
+  if (kit === 'all') {
+    await sheet.getByText(/Yes, it.s all there/).click();
+  } else {
+    await sheet.getByText(/something.s missing/).click();
+    await sheet.getByRole('checkbox').first().check().catch(async () => {
+      await sheet.locator('label, [role=checkbox], button[aria-pressed]').nth(0).click();
+    });
+  }
+  await sheet.getByRole('button', { name: 'Finish hand-over' }).click();
+  await expect(page.getByText('Saved on this phone').first()).toBeVisible();
+}
