@@ -16,7 +16,13 @@ export type { MaintenanceLog };
 const numOrNull = (v: unknown): number | null => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const dayText = (v: unknown, pattern: string) => { const d = v ? new Date(String(v)) : null; return d && !Number.isNaN(d.getTime()) ? format(d, pattern) : "—"; };
 const kmText = (v: unknown) => { const n = numOrNull(v); return n == null ? "—" : `${n.toLocaleString("en-US")} km`; };
-const jmd = (v: unknown) => { const n = numOrNull(v); return n == null ? "—" : `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
+const jmd = (v: unknown, currency?: string | null) => {
+  const n = numOrNull(v);
+  if (n == null) return "—";
+  const cur = currency?.trim() || "JMD";
+  const num = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return cur === "JMD" ? `J$${num}` : `${cur} ${num}`;
+};
 
 interface MaintenanceManagerProps {
   vehicleId: string;
@@ -201,7 +207,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
                         {log.status || "Completed"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-semibold">{jmd(log.cost)}</TableCell>
+                    <TableCell className="text-right font-semibold">{jmd(log.cost, log.currency)}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => openViewDialog(log)}>
                         <Eye className="h-4 w-4 text-slate-400 hover:text-indigo-600" />
@@ -229,7 +235,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-slate-500 text-xs uppercase tracking-wide">Cost</Label>
-                  <p className="text-2xl font-bold text-slate-900">{jmd(selectedLog.cost)}</p>
+                  <p className="text-2xl font-bold text-slate-900">{jmd(selectedLog.cost, selectedLog.currency)}</p>
                 </div>
                 <div>
                   <Label className="text-slate-500 text-xs uppercase tracking-wide">Odometer</Label>

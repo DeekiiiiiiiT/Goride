@@ -386,6 +386,13 @@ function FuelManagementInner({
     setIsLogModalOpen(true);
     onLogFuelOpened?.();
   }, [logFuelForVehicleId, onLogFuelOpened]);
+  // Once an open pop-up closes (saved or cancelled), the next Log fuel starts with no car picked.
+  // Only on open → closed: on the first render the pop-up is still closed while the car is being set.
+  const logWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (logWasOpenRef.current && !isLogModalOpen) setLogVehicleId(undefined);
+    logWasOpenRef.current = isLogModalOpen;
+  }, [isLogModalOpen]);
   const [editingLog, setEditingLog] = useState<FuelEntry | null>(null);
   /** When Edit is opened from Flags desk — write `corrected` on save for these codes (R-3). */
   const [deskEditOpenCodes, setDeskEditOpenCodes] = useState<{
