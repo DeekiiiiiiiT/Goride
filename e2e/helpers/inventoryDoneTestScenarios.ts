@@ -403,7 +403,7 @@ export async function runDoneTest13(page: Page) {
   const registerOnce = async () => {
     await page.getByRole('button', { name: 'Register asset', exact: true }).first().click();
     await page.locator('#register-asset-form-root select').first().selectOption({ label: 'Dash camera' });
-    await page.getByLabel(/serial/i).fill('ZZ-DT13-SN-001');
+    await page.locator('#register-asset-serial').fill('ZZ-DT13-SN-001');
     await page.getByRole('button', { name: 'Register asset', exact: true }).last().click();
   };
   await registerOnce();
@@ -457,8 +457,8 @@ export async function runDoneTest17(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'overview');
   // Setup guide only auto-opens for an empty inventory now; open it from the More menu.
-  await page.getByTitle('More Options').first().click();
-  await page.getByText('Setup guide', { exact: true }).click();
+  await page.getByRole('button', { name: /^More (options|actions)$/i }).filter({ visible: true }).first().click();
+  await page.getByRole('menuitem', { name: /Setup guide/i }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: /Add location/i }).click();
   await page.getByRole('button', { name: /Finish setup/i }).click();
   await gotoFleetInventory(page);
