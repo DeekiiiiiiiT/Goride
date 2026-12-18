@@ -197,7 +197,9 @@
     "check:fuel": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-fuel-check.config.ts e2e/fleet-fuel-scenarios.spec.ts",
     "check:fuel:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-fuel-check.config.ts e2e/fleet-fuel-side-by-side.spec.ts",
     "check:settings": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settings-check.config.ts e2e/fleet-settings-scenarios.spec.ts",
-    "check:settings:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settings-check.config.ts e2e/fleet-settings-side-by-side.spec.ts"
+    "check:settings:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settings-check.config.ts e2e/fleet-settings-side-by-side.spec.ts",
+    "check:tolls": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-tolls-check.config.ts e2e/fleet-tolls-scenarios.spec.ts",
+    "check:tolls:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-tolls-check.config.ts e2e/fleet-tolls-side-by-side.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

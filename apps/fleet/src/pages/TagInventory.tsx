@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { Plus, Upload } from "lucide-react";
-import { Input } from "../components/ui/input";
+import { AlertTriangle, Download, HelpCircle, Link as LinkIcon, MoreHorizontal, Plus, Search, Settings2, SlidersHorizontal, Tag, Upload, Car } from "lucide-react";
 import { tollErrorMessage } from "../services/tollApiError";
 import { TollLoadError } from "../components/toll-tags/TollLoadError";
 import { classifyTagBalance, isLowBalance, resolveLowBalanceThreshold } from "../utils/tollTagBurnRate";
@@ -21,8 +18,24 @@ import { TollTagDetail } from "../components/toll-tags/TollTagDetail";
 import { AddTollTagModal } from "../components/toll-tags/AddTollTagModal";
 import { AssignTagModal } from "../components/toll-tags/AssignTagModal";
 import { BulkImportTagsModal } from "../components/toll-tags/BulkImportTagsModal";
+import { PhoneActionSheet } from "../components/drivers/look/PhoneActionSheet";
+import {
+  btn,
+  CardHead,
+  headingFont,
+  helpCls,
+  IconCircle,
+  inputCls,
+  labelCls,
+  SCard,
+  StatCard,
+  tagLast4,
+  TollPopup,
+} from "../components/toll-tags/tollLook";
+import { useIsMobile } from "../components/ui/use-mobile";
+import { cn } from "../components/ui/utils";
 import { api } from "../services/api";
-import { TollTag, TollProvider, TollTagStatus, Vehicle } from "../types/vehicle";
+import { TollTag, TollProvider, TollTagStatus } from "../types/vehicle";
 import { toast } from "sonner";
 import { FleetBusyProvider } from "../components/shared/FleetBusyLock";
 
@@ -38,11 +51,15 @@ export function TagInventory({
   );
 }
 
+/** Pop-ups that ask before changing a tag: Stitch look, 44px+ buttons. */
+const confirmCls = 'rounded-[28px] border-0 bg-white p-7 sm:max-w-[480px] dark:bg-slate-900';
+
 function TagInventoryInner({
-  onNavigate,
+  onNavigate: _onNavigate,
 }: {
   onNavigate?: (page: string, opts?: { vehicleId?: string; driverId?: string; vehicleLabel?: string }) => void;
 }) {
+  const phone = useIsMobile();
   const [tags, setTags] = useState<TollTag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -63,6 +80,9 @@ function TagInventoryInner({
   const [savingAlert, setSavingAlert] = useState(false);
   const [downtimeCost, setDowntimeCost] = useState('');
   const [savingDowntime, setSavingDowntime] = useState(false);
+  const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const [alertSheetOpen, setAlertSheetOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const fetchTags = async () => {
     setIsLoading(true);
@@ -138,7 +158,7 @@ function TagInventoryInner({
     } catch (error) {
       console.error("Failed to save tag:", error);
       toast.error(tollErrorMessage(error, "Failed to save toll tag"));
-      throw error; 
+      throw error;
     }
   };
 
@@ -206,9 +226,9 @@ function TagInventoryInner({
   // If a tag is selected, show detail view
   if (selectedTag) {
       return (
-          <div className="p-6">
-              <TollTagDetail 
-                  tag={selectedTag} 
+          <div className="pb-10">
+              <TollTagDetail
+                  tag={selectedTag}
                   onBack={() => setSelectedTag(null)}
                   onRequestAssign={() => {
                     setAssignModalState({ isOpen: true, tag: selectedTag });
@@ -262,112 +282,198 @@ function TagInventoryInner({
     URL.revokeObjectURL(url);
   };
 
+  const openAdd = () => { setEditingTag(null); setIsAddModalOpen(true); };
+
+  const stats = [
+    { key: 'total', label: 'Total tags', helper: 'All live tags', value: countOf(() => true), edge: '#4f46e5', tone: 'indigo' as const, icon: <Tag className="h-5 w-5" /> },
+    { key: 'assigned', label: 'Assigned', helper: 'Linked to a car', value: countOf((tag) => Boolean(tag.assignedVehicleId)), edge: '#0369a1', tone: 'sky' as const, icon: <Car className="h-5 w-5" /> },
+    { key: 'unassigned', label: 'Unassigned', helper: 'Waiting for a car', value: countOf((tag) => !tag.assignedVehicleId), edge: '#0ea5e9', tone: 'sky' as const, icon: <LinkIcon className="h-5 w-5" /> },
+    { key: 'low', label: 'Low balance', helper: 'Low or empty', value: countOf((tag) => isLowBalance(tag.lastCalculatedBalance, thresholdOf(tag))), edge: '#e11d48', tone: 'rose' as const, icon: <AlertTriangle className="h-5 w-5" /> },
+    { key: 'unknown', label: 'Unknown balance', helper: 'No balance recorded yet', value: countOf((tag) => classifyTagBalance(tag.lastCalculatedBalance, thresholdOf(tag)) === 'unknown'), edge: '#64748b', tone: 'violet' as const, icon: <HelpCircle className="h-5 w-5" /> },
+  ];
+
+  const alertFields = (
+    <>
+      <div>
+        <label className={labelCls} htmlFor="toll-fleet-alert">Low-balance alert (J$)</label>
+        <div className={cn('flex gap-3', phone && 'flex-col')}>
+          <input id="toll-fleet-alert" className={inputCls} inputMode="decimal" value={fleetAlert} onChange={(e) => setFleetAlert(e.target.value)} />
+          <button type="button" className={cn(btn.secondary, 'shrink-0')} onClick={() => void saveFleetAlert()} disabled={savingAlert}>
+            {savingAlert ? 'Saving…' : 'Save alert'}
+          </button>
+        </div>
+        <p className={helpCls}>Alert when a tag&apos;s balance falls below this amount.</p>
+      </div>
+      <div className={cn(phone && 'border-t border-[#e9ecf5] pt-5')}>
+        <label className={labelCls} htmlFor="toll-downtime-cost">Car off the road (J$ / day)</label>
+        <div className={cn('flex gap-3', phone && 'flex-col')}>
+          <input id="toll-downtime-cost" className={inputCls} inputMode="decimal" value={downtimeCost} onChange={(e) => setDowntimeCost(e.target.value)} />
+          <button type="button" className={cn(btn.secondary, 'shrink-0')} onClick={() => void saveDowntime()} disabled={savingDowntime}>
+            {savingDowntime ? 'Saving…' : 'Save daily cost'}
+          </button>
+        </div>
+        <p className={helpCls}>What a day without the car costs the fleet.</p>
+      </div>
+    </>
+  );
+
+  const providerSelect = (
+    <select
+      className={cn(inputCls, 'w-full pr-10 font-semibold md:w-auto md:min-w-[160px]')}
+      value={provider}
+      aria-label="Provider"
+      onChange={(e) => setProvider(e.target.value)}
+    >
+      <option value="all">All providers</option>
+      {providers.map((name) => <option key={name} value={name}>{name}</option>)}
+    </select>
+  );
+
+  const searchBox = (
+    <div className="relative flex-1">
+      <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
+      <input
+        className={cn(inputCls, 'pl-11')}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search tag or vehicle"
+        aria-label="Search tags"
+      />
+    </div>
+  );
+
+  const list = loadError ? (
+    <TollLoadError message={loadError} onRetry={() => void fetchTags()} />
+  ) : (
+    <TollTagList
+      tags={visibleTags}
+      isLoading={isLoading}
+      emptyTitle={liveTags.length === 0 ? 'No tags yet' : 'No tags match'}
+      emptyDescription={liveTags.length === 0 ? 'Add your first toll tag to start tracking it.' : 'Try a different search or provider.'}
+      emptyAction={
+        liveTags.length === 0 ? (
+          <button type="button" className={btn.primary} onClick={openAdd}><Plus className="h-4 w-4" aria-hidden />Add tag</button>
+        ) : (
+          <button type="button" className={btn.secondary} onClick={() => { setSearch(''); setProvider('all'); }}>Clear search</button>
+        )
+      }
+      onDelete={handleDeleteTag}
+      onAssign={handleAssignClick}
+      onUnassign={handleUnassignClick}
+      onViewHistory={setSelectedTag}
+      onEdit={handleEditTag}
+    />
+  );
+
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="hidden md:block">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Tag Inventory
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-                Manage your toll transponders and vehicle assignments.
-            </p>
-        </div>
-        
-        <div className="flex gap-2 shrink-0">
-            <Button variant="outline" onClick={exportCsv} disabled={!visibleTags.length}>Export</Button>
-            <Button variant="outline" onClick={() => setIsImportModalOpen(true)}>
-                <Upload className="mr-2 h-4 w-4" />
-                Import
-            </Button>
-            <Button onClick={() => { setEditingTag(null); setIsAddModalOpen(true); }}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add New Tag
-            </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-sm text-slate-600">
-          Fleet alert (J$)
-          <Input
-            className="mt-1 w-36"
-            inputMode="decimal"
-            value={fleetAlert}
-            onChange={(e) => setFleetAlert(e.target.value)}
-          />
-        </label>
-        <Button variant="outline" onClick={() => void saveFleetAlert()} disabled={savingAlert}>
-          {savingAlert ? 'Saving…' : 'Save alert'}
-        </Button>
-        <label className="text-sm text-slate-600">
-          Vehicle off the road (J$ / day)
-          <Input
-            className="mt-1 w-36"
-            inputMode="decimal"
-            value={downtimeCost}
-            onChange={(e) => setDowntimeCost(e.target.value)}
-          />
-        </label>
-        <Button variant="outline" onClick={() => void saveDowntime()} disabled={savingDowntime}>
-          {savingDowntime ? 'Saving…' : 'Save downtime cost'}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          ['Total', countOf(() => true)],
-          ['Assigned', countOf((tag) => Boolean(tag.assignedVehicleId))],
-          ['Unassigned', countOf((tag) => !tag.assignedVehicleId)],
-          ['Low', countOf((tag) => isLowBalance(tag.lastCalculatedBalance, thresholdOf(tag)))],
-          ['Unknown', countOf((tag) => classifyTagBalance(tag.lastCalculatedBalance, thresholdOf(tag)) === 'unknown')],
-        ].map(([label, value]) => (
-          <Card key={label}>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-          <CardHeader>
-          <CardTitle>Inventory</CardTitle>
-          <CardDescription>
-              A centralized list of all toll tags owned by the fleet.
-          </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tag or vehicle" aria-label="Search tags" />
-            <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={provider} aria-label="Provider" onChange={(e) => setProvider(e.target.value)}>
-              <option value="all">All providers</option>
-              {providers.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
+    <div className="space-y-6 pb-10">
+      {phone ? (
+        <>
+          <p className="text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
+          <div className="flex gap-3">
+            <button type="button" className={cn(btn.primary, 'flex-1')} onClick={openAdd}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Add tag
+            </button>
+            <button type="button" className={cn(btn.secondary, 'w-[52px] px-0')} aria-label="More Tag Inventory actions" onClick={() => setPageMenuOpen(true)}>
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </button>
           </div>
-          {loadError ? (
-            <TollLoadError message={loadError} onRetry={() => void fetchTags()} />
-          ) : (
-          <TollTagList 
-              tags={visibleTags} 
-              isLoading={isLoading}
-              emptyTitle={liveTags.length === 0 ? 'No tags found' : 'No tags match'}
-              emptyDescription={liveTags.length === 0 ? 'Get started by adding your first toll tag.' : 'Try a different search or provider.'}
-              onDelete={handleDeleteTag} 
-              onAssign={handleAssignClick}
-              onUnassign={handleUnassignClick}
-              onViewHistory={setSelectedTag}
-              onEdit={handleEditTag}
-          />
-          )}
-          </CardContent>
-      </Card>
+        </>
+      ) : (
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Tag Inventory</h1>
+            <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
+          </div>
+          <div className="flex shrink-0 gap-3">
+            <button type="button" className={btn.secondary} onClick={exportCsv} disabled={!visibleTags.length}>
+              <Download className="h-4 w-4" aria-hidden />
+              Export CSV
+            </button>
+            <button type="button" className={btn.secondary} onClick={() => setIsImportModalOpen(true)}>
+              <Upload className="h-4 w-4" aria-hidden />
+              Import tags
+            </button>
+            <button type="button" className={btn.primary} onClick={openAdd}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Add tag
+            </button>
+          </div>
+        </header>
+      )}
 
-      <AddTollTagModal 
-        isOpen={isAddModalOpen} 
-        onClose={() => { setIsAddModalOpen(false); setEditingTag(null); }} 
-        onSave={handleSaveTag} 
+      {!phone ? (
+        <SCard>
+          <CardHead title="Alert settings">Used to flag low balances and what a day off the road costs.</CardHead>
+          <div className="grid gap-6 lg:grid-cols-2">{alertFields}</div>
+        </SCard>
+      ) : null}
+
+      {phone ? (
+        <div className="grid grid-cols-2 gap-3">
+          {stats.filter((s) => s.key === 'total' || s.key === 'unassigned').map((s) => (
+            <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} helper={s.helper} />
+          ))}
+          {stats.filter((s) => s.key === 'low').map((s) => (
+            <div key={s.key} className="col-span-2 relative flex items-center gap-4 overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900">
+              <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[#d97706]" />
+              <IconCircle tone="amber">{s.icon}</IconCircle>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-[#0b1026] dark:text-slate-100">{s.label}</p>
+                <p className="text-[12px] text-[#64748b] dark:text-slate-400">{s.helper}</p>
+              </div>
+              <p className="text-[24px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>{s.value}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {stats.map((s) => (
+            <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} helper={s.helper} />
+          ))}
+        </div>
+      )}
+
+      {phone ? (
+        <>
+          <div className="flex gap-3">
+            {searchBox}
+            <button
+              type="button"
+              className={cn(btn.secondary, 'relative w-[52px] px-0')}
+              aria-label={provider === 'all' ? 'Filter tags' : 'Filter tags, 1 filter on'}
+              onClick={() => setFilterOpen(true)}
+            >
+              <SlidersHorizontal className="h-5 w-5" aria-hidden />
+              {provider !== 'all' ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
+            </button>
+          </div>
+          {list}
+        </>
+      ) : (
+        <SCard>
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <CardHead title="Inventory">Every toll tag your fleet owns and the car it is in.</CardHead>
+            {!isLoading && !loadError ? (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155]">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                {visibleTags.length} {visibleTags.length === 1 ? 'tag' : 'tags'}
+              </span>
+            ) : null}
+          </div>
+          <div className="mb-5 flex gap-3">
+            {searchBox}
+            {providerSelect}
+          </div>
+          {list}
+        </SCard>
+      )}
+
+      <AddTollTagModal
+        isOpen={isAddModalOpen}
+        onClose={() => { setIsAddModalOpen(false); setEditingTag(null); }}
+        onSave={handleSaveTag}
         initialData={editingTag || undefined}
       />
 
@@ -379,33 +485,66 @@ function TagInventoryInner({
         }}
       />
 
+      <PhoneActionSheet
+        open={pageMenuOpen}
+        onOpenChange={setPageMenuOpen}
+        title="Tag Inventory"
+        actions={[
+          { key: 'alerts', label: 'Alert settings', icon: <Settings2 className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => setAlertSheetOpen(true) },
+          { key: 'import', label: 'Import tags', icon: <Upload className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setIsImportModalOpen(true) },
+          { key: 'export', label: 'Export CSV', icon: <Download className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', disabled: !visibleTags.length, onSelect: exportCsv },
+        ]}
+      />
+
+      <TollPopup open={alertSheetOpen} onOpenChange={setAlertSheetOpen} title="Alert settings" description="Used to flag low balances and what a day off the road costs.">
+        <div className="space-y-5">{alertFields}</div>
+      </TollPopup>
+
+      <TollPopup
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        title="Filter tags"
+        footer={
+          <>
+            <button type="button" className={btn.secondary} onClick={() => { setProvider('all'); setFilterOpen(false); }}>Clear filter</button>
+            <button type="button" className={btn.primary} onClick={() => setFilterOpen(false)}>Show {visibleTags.length} {visibleTags.length === 1 ? 'tag' : 'tags'}</button>
+          </>
+        }
+      >
+        <p className={labelCls}>Provider</p>
+        {providerSelect}
+      </TollPopup>
+
       <AlertDialog open={!!unassignTag} onOpenChange={(open) => { if (!open) setUnassignTag(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent className={confirmCls}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unassign this tag?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {unassignTag?.tagNumber} will come off {unassignTag?.assignedVehicleName || 'its vehicle'}.
+            <AlertDialogTitle className="text-[20px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>Unassign this tag?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px] text-[#475569] dark:text-slate-300">
+              The tag ending {unassignTag ? tagLast4(unassignTag.tagNumber) : ''} will come off {unassignTag?.assignedVehicleName || 'its car'}.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmUnassign()}>Unassign</AlertDialogAction>
+          <AlertDialogFooter className="gap-3">
+            <AlertDialogCancel className={cn(btn.secondary, 'mt-0')}>Keep it</AlertDialogCancel>
+            <AlertDialogAction className={btn.primary} onClick={() => void confirmUnassign()}>Unassign</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={!!retireTag} onOpenChange={(open) => { if (!open) setRetireTag(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent className={confirmCls}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Retire this tag?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {retireTag?.tagNumber} stays on past toll charges and must be unassigned first.
+            <AlertDialogTitle className="text-[20px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>Retire this tag?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px] text-[#475569] dark:text-slate-300">
+              The tag ending {retireTag ? tagLast4(retireTag.tagNumber) : ''} stays on past toll charges and must be unassigned first.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <Input value={retireReason} onChange={(e) => setRetireReason(e.target.value)} placeholder="Reason" aria-label="Retire reason" />
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmRetire()}>Retire tag</AlertDialogAction>
+          <div>
+            <label className={labelCls} htmlFor="toll-retire-reason">Reason</label>
+            <input id="toll-retire-reason" className={inputCls} value={retireReason} onChange={(e) => setRetireReason(e.target.value)} placeholder="Why is this tag being retired?" aria-label="Retire reason" />
+          </div>
+          <AlertDialogFooter className="gap-3">
+            <AlertDialogCancel className={cn(btn.secondary, 'mt-0')}>Keep it</AlertDialogCancel>
+            <AlertDialogAction className={btn.danger} onClick={(e) => { if (!retireReason.trim()) e.preventDefault(); void confirmRetire(); }}>Retire tag</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
