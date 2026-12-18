@@ -54,6 +54,7 @@ import { fuelService } from '../../services/fuelService';
 import { findActiveFuelCardForSession } from '../../utils/fuelCardMatch';
 import type { FuelCard } from '../../types/fuel';
 import { useOffline } from '../providers/OfflineProvider';
+import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { tollDependsOn } from '../../services/offline/tripLink';
 import { offlineBlobStore } from '../../services/offlineBlobStore';
 import { offlineStorage } from '../../services/offlineStorage';
@@ -268,6 +269,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   const { isFleetDriver } = useDriver();
   const { driverRecord } = useCurrentDriver();
   const { isOnline, addToQueue, queue, processQueue, items: outboxItems } = useOffline();
+  // G3-15: Maintenance and Other are typed expenses with no offline path: online only.
+  const needsSignal = useNeedsSignal();
+  const onlineOnlyCategory = (c: string) => c === 'Maintenance' || c === 'Other Expenses';
   const { getLocation } = useGeolocation();
   const { enabled: fuelSplitEnabled, loading: fuelSplitLoading, known: fuelSplitKnown } = useFuelSplitPaymentEnabled();
   const isLogMode = mode === 'log' || (mode == null && defaultOpen);
@@ -2578,21 +2582,28 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   { id: 'Maintenance', icon: Wrench, color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-950/40', border: 'border-blue-200 dark:border-blue-700' },
                   { id: 'Tolls', icon: Ticket, color: 'text-purple-500', bg: 'bg-purple-50 dark:bg-purple-950/40', border: 'border-purple-200 dark:border-purple-700' },
                   { id: 'Other Expenses', icon: Receipt, color: 'text-slate-500 dark:text-slate-400', bg: 'bg-slate-50 dark:bg-slate-800', border: 'border-slate-200 dark:border-slate-600' },
-                ].map((item) => (
-                  <div 
+                ].map((item) => {
+                  const blocked = needsSignal && onlineOnlyCategory(item.id);
+                  return (
+                  <button
+                    type="button"
                     key={item.id}
+                    disabled={blocked}
                     className={cn(
-                      "flex flex-col items-center justify-center p-6 rounded-xl border-2 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]",
+                      "flex flex-col items-center justify-center p-6 rounded-xl border-2 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98] disabled:cursor-default disabled:opacity-60 disabled:hover:scale-100",
                       category === item.id
                         ? `${item.border} ${item.bg} text-slate-900 dark:text-slate-100`
                         : "border-slate-200 text-slate-900 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800/50",
                     )}
                     onClick={() => handleCategorySelect(item.id)}
+                    data-testid={`expense-category-${item.id}`}
                   >
                     <item.icon className={cn("h-8 w-8 mb-2", item.color)} />
                     <span className="text-sm font-bold">{item.id === 'Other Expenses' ? 'Other' : item.id}</span>
-                  </div>
-                ))}
+                    {blocked ? <NeedsSignalNote className="mt-1" /> : null}
+                  </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -3062,13 +3073,20 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   </div>
                 )}
                 {(category !== 'Fuel' || fuelPumpStep === 'submit') && (
+                <>
+                {needsSignal && onlineOnlyCategory(category) ? (
+                  <p className="mb-2 flex justify-center" role="status">
+                    <NeedsSignalNote text="Needs signal — this expense can't be saved on the phone" />
+                  </p>
+                ) : null}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || (needsSignal && onlineOnlyCategory(category))}
                   className="w-full h-14 text-lg font-bold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 shadow-lg transition-colors"
                 >
                   {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Save Expense"}
                 </button>
+                </>
                 )}
                 {category === 'Fuel' && fuelPumpStep === 'submit' && (
                   <button

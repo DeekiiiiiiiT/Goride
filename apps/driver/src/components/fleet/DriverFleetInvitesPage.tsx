@@ -6,11 +6,12 @@ import type { WorkforceInviteMineDto } from '@roam/types';
 import {
   acceptFleetInviteById,
   declineFleetInviteById,
-  loadMyFleetInvites,
+  loadMyFleetInvitesOrNull,
   leaveDriverFleet,
   previewLeaveFleet,
 } from '../../lib/driverRoamTagService';
 import { useDriver } from '../../contexts/DriverContext';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 
 type Props = {
   onBack: () => void;
@@ -18,7 +19,9 @@ type Props = {
 
 export function DriverFleetInvitesPage({ onBack }: Props) {
   const { refreshProfile, isFleetDriver } = useDriver();
-  const [invites, setInvites] = useState<WorkforceInviteMineDto[]>([]);
+  // G3-04: accept / decline / leave need signal. null = the list couldn't be loaded (never a fake empty list).
+  const needsSignal = useNeedsSignal();
+  const [invites, setInvites] = useState<WorkforceInviteMineDto[] | null>([]);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -31,7 +34,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const rows = await loadMyFleetInvites();
+    const rows = await loadMyFleetInvitesOrNull();
     setInvites(rows);
     setLoading(false);
     return rows;
@@ -45,14 +48,14 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     setLeaveOpen(true);
     setLeaveName('');
     setLeaveReport(null);
-    const preview = await previewLeaveFleet();
+    const preview = await previewLeaveFleet().catch(() => ({ ok: false as const }));
     if (!preview.ok) setLeaveReport({ failed: true });
     else setLeaveReport({ failed: false, displayName: preview.displayName, blockers: preview.blockers });
   };
 
   const leaveThisFleet = async () => {
     if (!leaveReport || leaveReport.failed) return;
-    const result = await leaveDriverFleet(leaveName);
+    const result = await leaveDriverFleet(leaveName).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't leave the fleet. Try again.") }));
     if (result.ok) {
       toast.success('You left the fleet');
       setLeaveOpen(false);
@@ -64,7 +67,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
   const onAccept = async (id: string) => {
     setActingId(id);
-    const result = await acceptFleetInviteById(id);
+    const result = await acceptFleetInviteById(id).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't join. Try again.") }));
     setActingId(null);
     if (result.ok) {
       toast.success('Joined fleet');
@@ -77,7 +80,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
   const onDecline = async (id: string) => {
     setActingId(id);
-    const result = await declineFleetInviteById(id);
+    const result = await declineFleetInviteById(id).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't decline. Try again.") }));
     setActingId(null);
     if (result.ok) {
       toast.success('Invite declined');
@@ -114,11 +117,13 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
               </p>
               <button
                 type="button"
-                className="mt-3 text-sm font-semibold text-rose-600"
+                className="mt-3 flex min-h-[44px] items-center justify-center rounded-xl border border-rose-300 px-4 text-sm font-semibold text-rose-700 disabled:opacity-60 dark:border-rose-800 dark:text-rose-300"
+                disabled={needsSignal}
                 onClick={() => void startLeave()}
               >
                 Leave fleet
               </button>
+              {needsSignal ? <NeedsSignalNote className="mt-2 flex" /> : null}
               {leaveOpen && (
                 <div className="mt-3 space-y-2 text-sm">
                   <p>
@@ -143,8 +148,9 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
                   )}
                   <button
                     type="button"
-                    className="text-sm font-semibold text-rose-600"
+                    className="flex min-h-[44px] items-center justify-center rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
                     disabled={
+                      needsSignal ||
                       !leaveReport ||
                       leaveReport.failed ||
                       (leaveReport.failed === false &&
@@ -164,6 +170,17 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>
+      ) : invites === null ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center" data-testid="invites-not-loaded">
+          <p className="text-base font-medium text-slate-900 dark:text-white">
+            {needsSignal ? 'Needs signal to load your invites' : "Couldn't load your invites."}
+          </p>
+          {needsSignal ? null : (
+            <Button type="button" variant="outline" onClick={() => void refresh()}>
+              Try again
+            </Button>
+          )}
+        </div>
       ) : invites.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
@@ -193,7 +210,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  disabled={actingId === inv.id}
+                  disabled={needsSignal || actingId === inv.id}
                   onClick={() => void onDecline(inv.id)}
                 >
                   Decline
@@ -201,12 +218,13 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
                 <Button
                   type="button"
                   className="flex-1 bg-[#004ac6] hover:bg-[#003da3]"
-                  disabled={actingId === inv.id}
+                  disabled={needsSignal || actingId === inv.id}
                   onClick={() => void onAccept(inv.id)}
                 >
                   {actingId === inv.id ? 'Working…' : 'Accept'}
                 </Button>
               </div>
+              {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" /> : null}
             </div>
           ))}
         </div>

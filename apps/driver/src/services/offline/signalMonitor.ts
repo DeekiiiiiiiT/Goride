@@ -5,12 +5,14 @@
 import {
   initialSignal,
   isNetworkError,
+  NeedsSignalError,
   nextSignal,
   probeDelay,
   SIGNAL_LIMITS,
   type SignalEvent,
   type SignalState,
 } from './signalState';
+import { gateDecision, headersOf, isGatedWrite, isOutboxSending } from './actionGate';
 
 export interface SignalMonitorDeps {
   /** The real fetch (never the observed one). */
@@ -152,6 +154,38 @@ export class SignalMonitor {
     );
   }
 
+  /** One online-only action: past the 8 s limit it is stopped and the driver told "Needs signal". */
+  private withActionBudget(realFetch: typeof fetch, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const ctrl = new AbortController();
+    const outer = init?.signal ?? (typeof Request !== 'undefined' && input instanceof Request ? input.signal : null);
+    if (outer?.aborted) ctrl.abort();
+    else outer?.addEventListener('abort', () => ctrl.abort(), { once: true });
+    let timedOut = false;
+    const timer = this.d.setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, SIGNAL_LIMITS.actionMs);
+    return realFetch(input, { ...init, signal: ctrl.signal }).then(
+      (res) => {
+        this.d.clearTimeout(timer);
+        return res;
+      },
+      (err) => {
+        this.d.clearTimeout(timer);
+        if (timedOut) {
+          this.probeNow();
+          throw new NeedsSignalError();
+        }
+        if (isNetworkError(err) && !outer?.aborted) {
+          this.dispatch({ type: 'request_network_error' });
+          this.probeNow();
+          throw new NeedsSignalError();
+        }
+        throw err;
+      },
+    );
+  }
+
   start(win: Window & typeof globalThis = window): () => void {
     if (this.started) return () => undefined;
     this.started = true;
@@ -173,6 +207,10 @@ export class SignalMonitor {
     const observed: typeof fetch = (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      // P1.6: an online-only action is refused at once with no signal, and gets 8 s otherwise.
+      const gate = gateDecision(isGatedWrite(url, method, headersOf(input, init)), this.state.status, isOutboxSending());
+      if (gate === 'refuse') return Promise.reject(new NeedsSignalError());
+      if (gate === 'budget') return this.observe(url, method, () => this.withActionBudget(realFetch, input, init));
       return this.observe(url, method, () => realFetch(input, init));
     };
     win.fetch = observed;

@@ -13,6 +13,7 @@ import { useRef, useState } from 'react';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { useOffline } from '../../providers/OfflineProvider';
 import { queuePaperPage } from './queuePaperPage';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../../offline/NeedsSignal';
 import { jmd, serviceWorkOrdersApi, shortDay, shortWhen, type DriverWorkOrder } from '../../../services/serviceWorkOrdersApi';
 
 const GREEN_BTN = 'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white disabled:opacity-50';
@@ -70,6 +71,8 @@ export function DriverWorkOrderScreen({
 }) {
   const w = workOrder;
   const { addToQueue, queue, isOnline } = useOffline();
+  // G3-17: at the shop / money received / not in my account tell the fleet money moved: online only.
+  const needsSignal = useNeedsSignal();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [notYet, setNotYet] = useState(false);
@@ -81,7 +84,7 @@ export function DriverWorkOrderScreen({
     try {
       onChanged(await fn());
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "That didn't save. Try again.");
+      setErr(actionErrorText(e, "That didn't save. Try again."));
     } finally {
       setBusy(false);
     }
@@ -147,10 +150,13 @@ export function DriverWorkOrderScreen({
               Show this to the mechanic. Ask for the prices first — no work starts until the fleet says OK.
             </p>
             {w.status === 'sent' ? (
-              <button type="button" className={GREEN_BTN} disabled={busy} onClick={() => void act(() => serviceWorkOrdersApi.atShop(w.id))} data-testid="wo-at-shop">
+              <>
+              <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.atShop(w.id))} data-testid="wo-at-shop">
                 <span className="material-symbols-outlined text-[20px]">storefront</span>
                 I'm at the shop
               </button>
+              {needsSignal ? <NeedsSignalNote className="justify-center" /> : null}
+              </>
             ) : (
               <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('quote')} data-testid="wo-send-prices">
                 <span className="material-symbols-outlined text-[20px]">photo_camera</span>
@@ -235,14 +241,15 @@ export function DriverWorkOrderScreen({
                       <p className="mt-2 text-[14px]">The fleet knows it hasn't arrived yet.</p>
                     ) : null}
                     <div className="mt-3 flex flex-col gap-2">
-                      <button type="button" className={GREEN_BTN} disabled={busy} onClick={() => void act(() => serviceWorkOrdersApi.money(w.id, true))}>
+                      <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.money(w.id, true))}>
                         Money received
                       </button>
+                      {needsSignal ? <NeedsSignalNote className="justify-center" /> : null}
                       {!(notYet || w.money.notReceivedAt) ? (
                         <button
                           type="button"
                           className={PLAIN_BTN}
-                          disabled={busy}
+                          disabled={busy || needsSignal}
                           onClick={() =>
                             void act(async () => {
                               const r = await serviceWorkOrdersApi.money(w.id, false);
@@ -364,7 +371,7 @@ export function DriverWorkOrderScreen({
           </div>
         ) : null}
 
-        {err ? <p className="text-[14px] text-red-700 dark:text-red-300">{err}</p> : null}
+        {err ? <p className="text-[14px] text-red-700 dark:text-red-300" role="alert">{err}</p> : null}
         <button type="button" onClick={onBack} className={PLAIN_BTN}>
           Back to My car kit
         </button>

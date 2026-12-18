@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTitle } from '@roam/ui';
 import { api } from '../../../services/api';
 import { uploadEvidenceFile } from '../../../services/uploadEvidence';
 import { captureNativePhoto } from '../../../utils/nativePhotoCapture';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../../offline/NeedsSignal';
 
 export interface NeedsLookFill {
   id: string;
@@ -33,13 +34,12 @@ export function FuelNeedsLookSheet({
 }) {
   const [busy, setBusy] = useState(false);
 
+  // G3-14: a retake asked for by the fleet goes to the photo reader: online only.
+  const needsSignal = useNeedsSignal();
   if (!fill) return null;
 
   const retake = async () => {
-    if (!isOnline) {
-      toast.message('This needs signal. Try again when you have signal.');
-      return;
-    }
+    if (needsSignal) return;
     const file = await captureNativePhoto('fuel', { maxSize: 1600 });
     if (!file) return;
     setBusy(true);
@@ -56,7 +56,7 @@ export function FuelNeedsLookSheet({
       toast.success("New photo sent. We'll read it again.");
       onSaved();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not send the photo');
+      toast.error(actionErrorText(e, 'Could not send the photo'));
     } finally {
       setBusy(false);
     }
@@ -98,11 +98,12 @@ export function FuelNeedsLookSheet({
           <button
             type="button"
             onClick={() => void retake()}
-            disabled={busy}
+            disabled={busy || needsSignal}
             className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-base font-bold text-white disabled:opacity-50"
           >
             <Camera className="h-4 w-4" /> {busy ? 'Sending…' : 'Retake pump photo'}
           </button>
+          {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" /> : null}
         </div>
       </SheetContent>
     </Sheet>

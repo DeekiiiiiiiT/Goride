@@ -18,7 +18,7 @@ const action = (p: Partial<SubmitHandoverPayload> = {}) =>
     { type: 'SUBMIT_HANDOVER' }
   >;
 
-function deps(over: Partial<Parameters<typeof sendHandover>[2]> = {}) {
+function deps(over: Partial<Record<keyof Parameters<typeof sendHandover>[2], ReturnType<typeof vi.fn>>> = {}) {
   return {
     getBlob: vi.fn(async () => new Blob(['x'], { type: 'image/jpeg' })),
     upload: vi.fn(async () => 'https://files/photo.jpg'),

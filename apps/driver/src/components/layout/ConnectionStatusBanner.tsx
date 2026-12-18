@@ -26,12 +26,12 @@ export function ConnectionStatusBanner({ reconnecting = false }: Props) {
       ) : status === 'slow' ? (
         <>
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Slow signal — your trip is still active. We&apos;ll sync when it improves.
+          Slow signal — your trip is still active. Ride buttons may take a few seconds.
         </>
       ) : (
         <>
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          You&apos;re offline — your trip is still active. We&apos;ll sync when connection returns.
+          Offline — your trip is still active. Ride buttons need signal; nothing changes until you have it.
         </>
       )}
     </div>

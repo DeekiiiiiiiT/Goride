@@ -35,6 +35,7 @@ import {
 import { unsavedTripIds } from '../../services/offline/tripLink';
 import { sendKitReport, sendReportUpdate, sendServiceReport, type ReportSendDeps } from '../../services/syncReports';
 import { signalMonitor } from '../../services/offline/signal';
+import { outboxSendingEnded, outboxSendingStarted } from '../../services/offline/actionGate';
 import {
   buildOutboxReport,
   OUTBOX_MAX_DELAY_MS,
@@ -586,7 +587,15 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         if (action.sendKey !== itemKey) await offlineStorage.updateAction(action.id, { sendKey: itemKey });
         setSendingId(action.id);
         try {
-          const { kind, outcome } = await withTimeout(sendOne({ ...action, sendKey: itemKey }, currentUser, itemKey), OUTBOX_SEND_TIMEOUT_MS, 'Sending');
+          // P1.6: these are the waiting list's own sends, not online-only driver actions.
+          outboxSendingStarted();
+          let result: Awaited<ReturnType<typeof sendOne>>;
+          try {
+            result = await withTimeout(sendOne({ ...action, sendKey: itemKey }, currentUser, itemKey), OUTBOX_SEND_TIMEOUT_MS, 'Sending');
+          } finally {
+            outboxSendingEnded();
+          }
+          const { kind, outcome } = result;
           // Recorded on the phone before anything is shown.
           await offlineStorage.finish(action.id, outcome);
           if (outcome === 'review') reviewed++;

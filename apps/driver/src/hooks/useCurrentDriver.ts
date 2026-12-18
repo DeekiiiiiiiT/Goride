@@ -219,7 +219,8 @@ export function useCurrentDriver() {
     staleTime: Infinity,
   });
   // The saved copy is kept per signed-in driver, so it is always this driver's.
-  const savedForUser = saved.data ?? undefined;
+  // Same shape as the live record (it is a saved copy of it).
+  const savedForUser = (saved.data ?? undefined) as typeof query.data | undefined;
 
   return {
     driverRecord: query.data ?? savedForUser ?? (user ? { id: user.id } : null),

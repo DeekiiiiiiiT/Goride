@@ -92,6 +92,18 @@ export class Net {
       this.log.push({ at: Date.now(), method, path, status: 401, note: 'sign-in refused' });
       return route.fulfill({ status: 401, headers: cors, body: JSON.stringify({ code: 401, message: 'Invalid JWT' }) });
     }
+    const failing = this.failing.find((x) => x.method === method && x.path.test(path));
+    if (failing) {
+      this.log.push({ at: Date.now(), method, path, status: 503, note: 'server error' });
+      return route.fulfill({ status: 503, headers: cors, body: JSON.stringify({ error: 'Service unavailable' }) });
+    }
+    const hang = this.hangs.find((h) => h.method === method && h.path.test(path));
+    if (hang) {
+      // Weak signal: the request never gets through; the phone gives up first.
+      this.log.push({ at: Date.now(), method, path, note: 'HUNG' });
+      await new Promise((r) => setTimeout(r, hang.ms));
+      return route.abort('timedout').catch(() => undefined);
+    }
     const rule = this.drops.find((d) => d.left > 0 && d.method === method && d.path.test(path));
     if (rule) {
       rule.left -= 1;
@@ -142,6 +154,18 @@ export class Net {
   }
 
   /** Lose the next `count` replies to `method path` (the server still saves). */
+  /** Requests the server answers with 503 (it is having trouble), so items stay waiting. */
+  private failing: Array<{ method: string; path: RegExp }> = [];
+  failRequests(method: string, path: RegExp) {
+    this.failing.push({ method, path });
+  }
+
+  /** Requests that hang for `ms` and never reach the server (weak signal). */
+  private hangs: Array<{ method: string; path: RegExp; ms: number }> = [];
+  hangRequests(method: string, path: RegExp, ms = 15_000) {
+    this.hangs.push({ method, path, ms });
+  }
+
   loseReplies(method: string, path: RegExp, count = 1) {
     this.drops.push({ method, path, left: count });
   }

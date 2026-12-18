@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useId } from 'react';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { toast } from 'sonner';
 import {
   AtSign,
@@ -55,6 +56,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   const [roamTagDraft, setRoamTagDraft] = useState('');
   const [roamTagLocked, setRoamTagLocked] = useState(false);
   const [roamTagSaving, setRoamTagSaving] = useState(false);
+  const needsSignal = useNeedsSignal();
   const [roamTagLoading, setRoamTagLoading] = useState(true);
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
 
@@ -98,7 +100,10 @@ export function IndependentProfilePage({ onNavigate }: Props) {
       return;
     }
     setRoamTagSaving(true);
-    const result = await claimDriverRoamTag(normalizeDriverRoamTagName(roamTagDraft));
+    const result = await claimDriverRoamTag(normalizeDriverRoamTagName(roamTagDraft)).catch((e: unknown) => ({
+      ok: false as const,
+      error: actionErrorText(e, "Couldn't save your Roam Tag. Try again."),
+    }));
     setRoamTagSaving(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -249,11 +254,12 @@ export function IndependentProfilePage({ onNavigate }: Props) {
               <Button
                 type="button"
                 className="w-full bg-[#004ac6] hover:bg-[#003da3]"
-                disabled={roamTagSaving || !normalizeDriverRoamTagName(roamTagDraft)}
+                disabled={roamTagSaving || needsSignal || !normalizeDriverRoamTagName(roamTagDraft)}
                 onClick={() => void saveRoamTag()}
               >
                 {roamTagSaving ? 'Saving…' : 'Save Roam Tag'}
               </Button>
+              {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
             </>
           ) : null}
             </>
@@ -402,6 +408,8 @@ function PersonalInfoSheet({
   const [hasSavedBankInfo, setHasSavedBankInfo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { driverRecord } = useCurrentDriver();
+  // G3-16: bank details are saved only with signal and never kept on the phone.
+  const needsSignal = useNeedsSignal();
 
   useEffect(() => {
     if (driverRecord?.bankInfo) {
@@ -417,8 +425,8 @@ function PersonalInfoSheet({
       await api.saveDriver({ ...driverRecord, bankInfo });
       toast.success('Bank information saved');
       setHasSavedBankInfo(true);
-    } catch {
-      toast.error('Failed to save bank information');
+    } catch (e) {
+      toast.error(actionErrorText(e, 'Failed to save bank information'));
     } finally {
       setIsSaving(false);
     }
@@ -478,7 +486,7 @@ function PersonalInfoSheet({
               Request Change
             </Button>
           ) : (
-            <Button className="w-full bg-[#004ac6] hover:bg-[#003ea8]" onClick={() => void saveBankInfo()} disabled={isSaving}>
+            <Button className="w-full bg-[#004ac6] hover:bg-[#003ea8]" onClick={() => void saveBankInfo()} disabled={isSaving || needsSignal}>
               {isSaving ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -489,6 +497,7 @@ function PersonalInfoSheet({
               )}
             </Button>
           )}
+          {!hasSavedBankInfo && needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
         </div>
       </SheetContent>
     </Sheet>
@@ -515,10 +524,12 @@ function EditableField({
   onChange: (v: string) => void;
   readOnly?: boolean;
 }) {
+  const id = useId();
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}

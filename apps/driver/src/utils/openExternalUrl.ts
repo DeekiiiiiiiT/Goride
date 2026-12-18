@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { signalMonitor } from '../services/offline/signal';
 /**
  * Opens an external URL in the system browser or native maps app.
  * Never throws — navigation failures must not break ride flows.

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, Check, ChevronRight, Clock, Copy, ExternalLink, Info } from 'lucide-react';
 import { openExternalUrl } from '../../utils/openExternalUrl';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import {
   DRIVER_TOLL_DISPUTES_KEY,
   DriverDisputeError,
@@ -147,6 +148,8 @@ function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // G3-12: copying, opening Uber and marking sent all need signal (the dispute is sent in Uber).
+  const needsSignal = useNeedsSignal();
   const [saving, setSaving] = useState(false);
   const [closedNow, setClosedNow] = useState(false);
   const trip = tripPill(d);
@@ -176,7 +179,7 @@ function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
       if (err instanceof DriverDisputeError && err.code === 'window_closed') {
         setClosedNow(true);
       } else {
-        toast.error(err instanceof Error ? err.message : 'That did not work. Please try again.');
+        toast.error(actionErrorText(err, 'That did not work. Please try again.'));
         await queryClient.invalidateQueries({ queryKey: DRIVER_TOLL_DISPUTES_KEY });
       }
     } finally {
@@ -244,13 +247,19 @@ function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
           </>
         ) : (
           <>
+            {needsSignal ? (
+              <p className="flex justify-center" role="status">
+                <NeedsSignalNote text="Needs signal — sending a dispute needs Uber and Roam online" />
+              </p>
+            ) : null}
             <Step n={1} title="Copy the message">
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[15px] leading-relaxed text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-testid="toll-dispute-text">
                 {d.text}
               </p>
               <button
                 type="button"
-                className={copied ? `${BTN_SECONDARY} border-emerald-300 bg-emerald-50 text-emerald-800` : BTN_SECONDARY}
+                className={`${copied ? `${BTN_SECONDARY} border-emerald-300 bg-emerald-50 text-emerald-800` : BTN_SECONDARY} disabled:opacity-60`}
+                disabled={needsSignal}
                 onClick={() => void copy()}
                 data-testid="toll-dispute-copy"
               >
@@ -260,13 +269,13 @@ function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
             </Step>
             <Step n={2} title="Open Uber and paste it on this trip">
               <p className="text-[15px] text-slate-600 dark:text-slate-300">{uberHelpLine(d)}</p>
-              <button type="button" className={BTN_SECONDARY} onClick={() => void openExternalUrl('uberdriver://')} data-testid="toll-dispute-open-uber">
+              <button type="button" className={`${BTN_SECONDARY} disabled:opacity-60`} disabled={needsSignal} onClick={() => void openExternalUrl('uberdriver://')} data-testid="toll-dispute-open-uber">
                 Open Uber App <ExternalLink className="h-4 w-4" aria-hidden />
               </button>
             </Step>
             <Step n={3} title="Mark as sent">
               <p className="text-[15px] text-slate-600 dark:text-slate-300">Tap this once you&apos;ve sent it in Uber.</p>
-              <button type="button" className={BTN_PRIMARY} onClick={() => setSheet(true)} data-testid="toll-dispute-mark-sent">
+              <button type="button" className={BTN_PRIMARY} disabled={needsSignal} onClick={() => setSheet(true)} data-testid="toll-dispute-mark-sent">
                 Mark as sent
               </button>
             </Step>

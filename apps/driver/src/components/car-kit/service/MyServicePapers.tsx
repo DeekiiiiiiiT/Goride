@@ -8,6 +8,7 @@ import { servicePapersApi } from '../../../services/servicePapersApi';
 import { useOffline } from '../../providers/OfflineProvider';
 import { WhoPaidScreen } from './ScanServicePapers';
 import { queuePaperPage } from './queuePaperPage';
+import { useNeedsSignal } from '../../offline/NeedsSignal';
 import {
   CHIP_CLASS,
   CHIP_WORDS,
@@ -203,6 +204,7 @@ function PaperOpen({
   onOpenSettlement?: () => void;
 }) {
   const { isOnline, addToQueue, queue } = useOffline();
+  const needsSignal = useNeedsSignal();
   const [fixing, setFixing] = useState(false);
   const [answer, setAnswer] = useState<PaidAnswer>(paper.answer);
   const [amountText, setAmountText] = useState(paper.paidAmount != null ? String(paper.paidAmount) : '');
@@ -367,12 +369,12 @@ function PaperOpen({
           // Changing who paid moves money between the driver and the fleet: only with signal.
           <button
             type="button"
-            disabled={busy || !isOnline}
+            disabled={busy || needsSignal}
             onClick={() => setFixing(true)}
             className="flex min-h-[52px] flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold disabled:opacity-60"
           >
             Fix what I paid
-            {!isOnline ? <span className="text-[13px] font-normal text-slate-600 dark:text-slate-300">Needs signal</span> : null}
+            {needsSignal ? <span className="text-[13px] font-normal text-slate-600 dark:text-slate-300">Needs signal</span> : null}
           </button>
         ) : null}
       </div>

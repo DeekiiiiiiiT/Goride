@@ -1,0 +1,143 @@
+/** P1.6 — online-only (Group 3) actions say "Needs signal" calmly; nothing is queued, nothing spins. */
+import type { Page } from '@playwright/test';
+import { DRIVER_URL } from './support/accounts';
+import { expect, test } from './support/fixtures';
+import { openLogExpenses } from './support/flows';
+import { Net } from './support/net';
+import { expectOffline, menu, outbox, shot } from './support/phone';
+
+const NEEDS_SIGNAL = 'Needs signal — nothing was changed. Your details are still here. Try again.';
+
+async function openProfile(page: Page) {
+  await page.getByRole('button', { name: 'Profile' }).last().click();
+  await expect(page.getByText('Personal Information').first()).toBeVisible();
+}
+
+test.describe('P1.6 Needs signal', () => {
+  test('expenses offline: Maintenance and Other say Needs signal; Fuel and Tolls still open', async ({ driver, net }, info) => {
+    await openLogExpenses(driver);
+    await net.off(driver);
+    await expectOffline(driver);
+    for (const id of ['Maintenance', 'Other Expenses']) {
+      const tile = driver.getByTestId(`expense-category-${id}`);
+      await expect(tile).toBeDisabled();
+      await expect(tile).toContainText('Needs signal');
+    }
+    await expect(driver.getByTestId('expense-category-Fuel')).toBeEnabled();
+    await expect(driver.getByTestId('expense-category-Tolls')).toBeEnabled();
+    await shot(driver, 'expense categories offline', info);
+  });
+
+  test('fleet invites offline: opened with no signal says "Needs signal to load your invites", not "No pending invites"; Leave fleet greyed', async ({ driver, net }, info) => {
+    await openProfile(driver);
+    await net.off(driver);
+    await expectOffline(driver);
+    await driver.getByText('Fleet invites').first().click();
+    await expect(driver.getByTestId('invites-not-loaded')).toContainText('Needs signal to load your invites');
+    await expect(driver.getByText('No pending invites')).toHaveCount(0);
+    const leave = driver.getByRole('button', { name: 'Leave fleet' });
+    if (await leave.count()) {
+      await expect(leave).toBeDisabled();
+      await expect(driver.getByTestId('needs-signal').first()).toBeVisible();
+    }
+    await shot(driver, 'fleet invites offline', info);
+  });
+
+  test('bank details offline: Save is greyed with Needs signal and nothing is kept to send later', async ({ driver, net }, info) => {
+    await openProfile(driver);
+    await driver.getByText('Personal Information').first().click();
+    const save = driver.getByRole('button', { name: 'Save Bank Information' });
+    await expect(save).toBeVisible();
+    const before = (await outbox(driver)).length;
+    await net.off(driver);
+    await expectOffline(driver);
+    await expect(save).toBeDisabled();
+    await expect(driver.getByTestId('needs-signal').last()).toBeVisible();
+    await shot(driver, 'bank details offline', info);
+    expect((await outbox(driver)).length).toBe(before);
+  });
+
+  test('weak signal: a save that hangs stops at 8 s with "Needs signal — nothing was changed…", the button comes back', async ({ driver, net }, info) => {
+    await openProfile(driver);
+    await driver.getByText('Personal Information').first().click();
+    const save = driver.getByRole('button', { name: /Save Bank Information|Saving/ });
+    await expect(save).toBeVisible();
+    await driver.getByLabel('Name on Account').fill('Test Driver');
+    await driver.getByLabel('Account Number').fill('000');
+    net.hangRequests('POST', /fleet-core\/drivers$/, 20_000);
+    const started = Date.now();
+    await driver.getByRole('button', { name: 'Save Bank Information' }).click();
+    await expect(driver.getByText(NEEDS_SIGNAL)).toBeVisible({ timeout: 12_000 });
+    const took = Date.now() - started;
+    expect(took).toBeGreaterThan(7_000);
+    expect(took).toBeLessThan(11_500);
+    await expect(driver.getByRole('button', { name: 'Save Bank Information' })).toBeEnabled();
+    await shot(driver, 'weak signal 8 s', info);
+    // Never tried again behind the driver's back.
+    expect(net.sent('POST', /fleet-core\/drivers$/).length).toBe(1);
+  });
+
+  test('delete account offline: greyed with Needs signal', async ({ driver, net }, info) => {
+    await menu(driver, 'Settings');
+    const del = driver.getByTestId('driver-delete-account');
+    await expect(del).toBeEnabled();
+    await net.off(driver);
+    await expectOffline(driver);
+    await expect(del).toBeDisabled();
+    await expect(del).toContainText('Needs signal');
+    await shot(driver, 'delete account offline', info);
+  });
+
+  test('delete account with work still on the phone: refused with the reason, the delete box never opens', async ({ driver, net }, info) => {
+    // A toll saved with no signal, then the signal comes back but the server refuses sends.
+    await net.off(driver);
+    const { logToll } = await import('./support/flows');
+    await logToll(driver);
+    // The server is having trouble, so it stays on the phone.
+    net.failRequests('POST', /toll\/v2\/driver-cash$/);
+    await net.on(driver);
+    await menu(driver, 'Settings');
+    await driver.getByTestId('driver-delete-account').click();
+    const blocked = driver.getByTestId('delete-blocked-unsent');
+    await expect(blocked).toBeVisible({ timeout: 70_000 });
+    await expect(blocked).toContainText("haven't reached your fleet yet");
+    await expect(driver.getByRole('dialog').filter({ hasText: /delete/i })).toHaveCount(0);
+    await shot(driver, 'delete refused unsent', info);
+    expect((await outbox(driver)).some((r) => r.item.type === 'SUBMIT_CASH_TOLL' && r.state === 'waiting')).toBe(true);
+  });
+
+  test('theme and menu work with no signal (local controls)', async ({ driver, net }) => {
+    await net.off(driver);
+    await expectOffline(driver);
+    const html = driver.locator('html');
+    const wasDark = ((await html.getAttribute('class')) ?? '').includes('dark');
+    await driver.getByRole('button', { name: /theme|dark|light/i }).first().click();
+    await expect.poll(async () => ((await html.getAttribute('class')) ?? '').includes('dark')).toBe(!wasDark);
+    await driver.getByRole('button', { name: /theme|dark|light/i }).first().click();
+    await menu(driver, 'Settings');
+    await expect(driver.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await menu(driver, 'Manage expenses');
+    await expect(driver.getByRole('button', { name: /Log expenses/ })).toBeVisible();
+  });
+
+  test('sign-in: signal drops on the form → typed email stays, "Needs signal to sign in", button greyed; signal back → can sign in', async ({ browser }, info) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+    const net = new Net(ctx);
+    await net.install();
+    const page = await ctx.newPage();
+    await page.goto(DRIVER_URL);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByPlaceholder('you@example.com').fill('nobody@local.test');
+    await net.off(page);
+    await expect(page.getByTestId('needs-signal')).toContainText('Needs signal to sign in');
+    await expect(page.getByPlaceholder('you@example.com')).toHaveValue('nobody@local.test');
+    await expect(page.locator('button[form="driver-signin"]')).toBeDisabled();
+    await expect(page.getByText('No connection')).toHaveCount(0);
+    await shot(page, 'sign-in offline', info);
+    await net.on(page);
+    await expect(page.locator('button[form="driver-signin"]')).toBeEnabled({ timeout: 30_000 });
+    await expect(page.getByPlaceholder('you@example.com')).toHaveValue('nobody@local.test');
+    await ctx.close();
+  });
+});
+

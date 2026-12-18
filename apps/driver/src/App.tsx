@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DriverProvider, useDriver } from './contexts/DriverContext';
@@ -72,9 +72,13 @@ function AuthenticatedDriverRoute() {
 function AppContent() {
   const { user, loading, signInAgainOpen } = useAuth();
   const signal = useSignalStatus();
+  // P1.6: once the sign-in form is on screen, losing signal must not throw away what was typed;
+  // the form itself says "Needs signal to sign in".
+  const loginShown = useRef(false);
+  if (user) loginShown.current = false;
 
   // Signed-out opening screens can't do anything offline: say so instead of spinning.
-  if (signal === 'offline' && !user && !loading) {
+  if (signal === 'offline' && !user && !loading && !loginShown.current) {
     return <NoConnectionScreen onRetry={() => signalMonitor.probeNow()} />;
   }
 
@@ -84,6 +88,7 @@ function AppContent() {
   }
 
   if (!user) {
+    loginShown.current = true;
     return <DriverLoginPage />;
   }
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { CheckCircle, Loader2, Radio, RefreshCw, Star } from 'lucide-react';
 import { cn } from '@roam/ui';
 import { formatMoneyMinor } from '@roam/types/rides';
@@ -54,6 +55,8 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
   const signal = useSignalStatus();
   const showEarningsError = Boolean(error) && signal !== 'offline';
   const goOnlineBlocked = !canGoOnlineForDispatch || locationGoOnlineBlocked;
+  // G3-05: going online or offline for rides is live dispatch: needs signal.
+  const needsSignal = useNeedsSignal();
 
   const rating =
     typeof driverRecord?.rating === 'number'
@@ -174,8 +177,9 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
               online={online}
               goingOnline={goingOnline}
               onToggle={toggleOnline}
-              disabled={!online && goOnlineBlocked}
+              disabled={(!online && goOnlineBlocked) || needsSignal}
             />
+            {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" text="Needs signal for rides" /> : null}
           </div>
         ) : (
           <div className="driver-home-premium-card mt-4 rounded-3xl p-4 text-center text-sm text-slate-600 dark:text-slate-300">

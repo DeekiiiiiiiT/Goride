@@ -73,6 +73,8 @@ export async function fetchWithRetry(url: string, options: RequestInit = {}, ret
   } catch (err: any) {
     // Don't retry intentional aborts / timeouts
     if (err?.name === 'AbortError') throw err;
+    // P1.6: an online-only action that ran out of signal is never tried again behind the driver's back.
+    if (err?.code === 'NEEDS_SIGNAL') throw err;
     if (retries > 0) {
       // Wait before retrying
       await new Promise(resolve => setTimeout(resolve, backoff));
