@@ -7,7 +7,6 @@ import { applyDriverAssignmentChange } from '../../utils/vehicleDriverAssignment
 import { VehicleListCard } from './add-vehicle/VehicleListCard';
 import { VehicleDetail } from './VehicleDetail'; // New Component
 import { DriverAssignmentModal } from './DriverAssignmentModal';
-import { FuelLogForm } from './FuelLogForm';
 import { LogMaintenanceServiceDialog } from './LogMaintenanceServiceDialog';
 import { AddVehicleFlow } from './add-vehicle/AddVehicleFlow';
 import { useTrackingNow } from './tracking/trackingNow';
@@ -102,7 +101,10 @@ import { ListChecks } from 'lucide-react';
 
 export function VehiclesPage({
   onNavigateToExpenseHub,
+  onLogFuel,
 }: {
+  /** ⋯ → Log fuel: parent opens Fuel → Transaction Logs with the Log fuel pop-up for this car (the real save). */
+  onLogFuel?: (vehicleId: string) => void;
   /** Expense Hub deep link — parent switches to Business Finance → Expenses for this vehicle. */
   onNavigateToExpenseHub?: (vehicleId: string) => void;
 } = {}) {
@@ -165,7 +167,6 @@ export function VehiclesPage({
   const [handoverBusy, setHandoverBusy] = useState(false);
 
   // Action States
-  const [isFuelModalOpen, setIsFuelModalOpen] = useState(false);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [serviceCatalog, setServiceCatalog] = useState<CatalogMaintenanceTaskOption[]>([]);
   const [serviceOdo, setServiceOdo] = useState<number | undefined>(undefined);
@@ -639,24 +640,8 @@ export function VehiclesPage({
     setIsServiceModalOpen(true);
   };
 
-  const handleAddFuel = (id: string) => {
-    setActionVehicleId(id);
-    setIsFuelModalOpen(true);
-  };
-
-  const handleSendAlert = (id: string) => {
-    toast.success("Alert sent to driver", {
-        description: `Notification dispatched for vehicle ${id}`
-    });
-  };
-
-  const onFuelSubmit = (data: any) => {
-      console.log("Fuel Logged", data);
-      toast.success("Fuel Log Added", {
-        description: "Fuel consumption metrics updated."
-      });
-      setIsFuelModalOpen(false);
-  };
+  // Log fuel uses the Fuel section's own Log fuel pop-up, so the fill really saves (the old form here only showed a toast).
+  const handleAddFuel = (id: string) => onLogFuel?.(id);
 
   const confirmDelete = async () => {
     if (!vehicleToDelete) return;
@@ -735,11 +720,8 @@ export function VehiclesPage({
           <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
             <Wrench className="mr-2 h-[18px] w-[18px]" /> Log service
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked}>
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked || !onLogFuel}>
             <Fuel className="mr-2 h-[18px] w-[18px]" /> Log fuel
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleSendAlert(vehicle.id)} disabled={parked}>
-            <AlertTriangle className="mr-2 h-[18px] w-[18px]" /> Send alert to driver
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -1234,12 +1216,6 @@ export function VehiclesPage({
         allDrivers={allDrivers}
         serviceLine={activeServiceLine}
         onAssign={handleAssignDriver}
-      />
-
-      <FuelLogForm 
-        open={isFuelModalOpen} 
-        onOpenChange={setIsFuelModalOpen}
-        onSubmit={onFuelSubmit}
       />
 
       {actionVehicleId ? (

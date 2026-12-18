@@ -136,6 +136,9 @@ import {
 
 export function FuelManagement(props: {
   defaultTab?: string;
+  /** Vehicles ⋯ → Log fuel: open the Log fuel pop-up with this car picked, then call onLogFuelOpened. */
+  logFuelForVehicleId?: string | null;
+  onLogFuelOpened?: () => void;
   onViewDriverLedger?: (driverId: string) => void;
   onTabChange?: (tab: string) => void;
   /** When true, omit FuelLayout H1 — Week Reconciliation hub owns chrome. */
@@ -162,6 +165,8 @@ export function FuelManagement(props: {
 
 function FuelManagementInner({
   defaultTab = 'logs',
+  logFuelForVehicleId,
+  onLogFuelOpened,
   onViewDriverLedger,
   onTabChange,
   embedded = false,
@@ -173,6 +178,9 @@ function FuelManagementInner({
   onDeskFinalized,
 }: {
   defaultTab?: string;
+  /** Vehicles ⋯ → Log fuel: open the Log fuel pop-up with this car picked, then call onLogFuelOpened. */
+  logFuelForVehicleId?: string | null;
+  onLogFuelOpened?: () => void;
   onViewDriverLedger?: (driverId: string) => void;
   onTabChange?: (tab: string) => void;
   embedded?: boolean;
@@ -368,6 +376,16 @@ function FuelManagementInner({
   const [fuelDataTruncated, setFuelDataTruncated] = useState(false);
   const [transactionsTruncated, setTransactionsTruncated] = useState(false);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+  /** Car picked for a new fill opened from the Vehicles list. */
+  const [logVehicleId, setLogVehicleId] = useState<string | undefined>(undefined);
+  // Vehicles ⋯ → Log fuel lands here: the same Log fuel pop-up as the Log fuel button, car already picked.
+  useEffect(() => {
+    if (!logFuelForVehicleId) return;
+    setEditingLog(null);
+    setLogVehicleId(logFuelForVehicleId);
+    setIsLogModalOpen(true);
+    onLogFuelOpened?.();
+  }, [logFuelForVehicleId, onLogFuelOpened]);
   const [editingLog, setEditingLog] = useState<FuelEntry | null>(null);
   /** When Edit is opened from Flags desk — write `corrected` on save for these codes (R-3). */
   const [deskEditOpenCodes, setDeskEditOpenCodes] = useState<{
@@ -2857,9 +2875,11 @@ function FuelManagementInner({
               setIsLogModalOpen(false);
               setEditingLog(null);
               setDeskEditOpenCodes(null);
+              setLogVehicleId(undefined);
             }}
             onSave={handleSaveLog}
             initialData={editingLog}
+            initialVehicleId={editingLog ? undefined : logVehicleId}
             vehicles={vehicles}
             drivers={drivers}
             cards={cards}

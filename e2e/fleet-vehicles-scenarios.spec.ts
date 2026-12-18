@@ -89,9 +89,11 @@ test.describe("Vehicles list", () => {
   test("7. A car's ⋯ menu lists every action", async ({ page }, ti) => {
     await openVehicles(page);
     await openCarMenu(page);
-    for (const name of ["View details", /Assign (driver|courier)/, "Log service", "Log fuel", "Send alert to driver", "Delete vehicle"]) {
+    for (const name of ["View details", /Assign (driver|courier)/, "Log service", "Log fuel", "Delete vehicle"]) {
       await expect(page.getByRole("menuitem", { name }).first()).toBeVisible();
     }
+    // The old Send alert item only showed a fake "sent" message; it is gone until drivers can really get alerts.
+    await expect(page.getByRole("menuitem", { name: /Send alert/ })).toHaveCount(0);
     await expectGoodLook(page, ti, "car-menu");
     await page.keyboard.press("Escape");
   });
@@ -115,10 +117,12 @@ test.describe("Vehicles list", () => {
     await closeDialog(page);
   });
 
-  test("10. Log fuel opens its form and closes without saving", async ({ page }, ti) => {
+  test("10. Log fuel opens the Fuel section's Log fuel pop-up for that car, and closes without saving", async ({ page }, ti) => {
     await openVehicles(page);
     await carAction(page, "Log fuel");
-    await expect(openDialog(page)).toBeVisible();
+    const d = openDialog(page);
+    await expect(d.getByRole("heading", { name: /Known fill|Log fuel/ })).toBeVisible({ timeout: 30_000 });
+    await expect(d.getByRole("combobox").filter({ hasText: /Roomy/ }).first()).toBeVisible();
     await expectGoodLook(page, ti, "log-fuel");
     await closeDialog(page);
     await expect(openDialog(page)).toHaveCount(0);
