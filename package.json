@@ -193,7 +193,9 @@
     "check:vehicles": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-scenarios.spec.ts",
     "check:vehicles:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-side-by-side.spec.ts",
     "check:inventory": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-inventory-check.config.ts e2e/fleet-inventory-scenarios.spec.ts",
-    "check:inventory:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-inventory-check.config.ts e2e/fleet-inventory-side-by-side.spec.ts"
+    "check:inventory:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-inventory-check.config.ts e2e/fleet-inventory-side-by-side.spec.ts",
+    "check:fuel": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-fuel-check.config.ts e2e/fleet-fuel-scenarios.spec.ts",
+    "check:fuel:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-fuel-check.config.ts e2e/fleet-fuel-side-by-side.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

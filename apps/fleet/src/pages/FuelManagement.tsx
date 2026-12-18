@@ -409,6 +409,9 @@ function FuelManagementInner({
   const [isSubmitExpenseModalOpen, setIsSubmitExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<FinancialTransaction | null>(null);
   const [deleteConfirmationId, setDeleteConfirmationId] = useState<string | null>(null);
+  // Delete card from the ⋯ menu asks first (it used to delete straight away).
+  const [cardToDelete, setCardToDelete] = useState<string | null>(null);
+  const [deletingCard, setDeletingCard] = useState(false);
   const [deleteLogConfirmationId, setDeleteLogConfirmationId] = useState<string | null>(null);
   const [cascadeDelete, setCascadeDelete] = useState(true);
   const [deleteLogReason, setDeleteLogReason] = useState('');
@@ -1340,21 +1343,32 @@ function FuelManagementInner({
       }
   }, [editingCard, assigningCard, cards, drivers, vehicles]);
 
-  const handleDeleteCard = useCallback(async (id: string) => {
+  const handleDeleteCard = useCallback((id: string) => {
       const card = cards.find((c) => c.id === id);
       if (isRoamManagedCard(card)) {
           toast.error("Roam-managed cards cannot be deleted here. Contact Roam admin.");
           return;
       }
+      setCardToDelete(id);
+  }, [cards, isRoamManagedCard]);
+
+  const confirmDeleteCard = async () => {
+      const id = cardToDelete;
+      if (!id || deletingCard) return;
+      setDeletingCard(true);
       try {
           await fuelService.deleteFuelCard(id);
           setCards(prev => prev.filter(c => c.id !== id));
           toast.success("Fuel card deleted");
+          setCardToDelete(null);
       } catch (e: any) {
           console.error(e);
-          toast.error(e?.message || "Failed to delete fuel card");
+          toast.error(e?.message || "Couldn't delete the fuel card. Try again.");
+      } finally {
+          setDeletingCard(false);
       }
-  }, [cards, isRoamManagedCard]);
+  };
+  const cardToDeleteRow = cardToDelete ? cards.find((c) => c.id === cardToDelete) : undefined;
 
   // Log Handlers
   type GasCardAnchorSave = { _saveAsGasCardAnchor: true; fuelEntry: FuelEntry };
@@ -2344,7 +2358,7 @@ function FuelManagementInner({
                     void loadLogsAndTransactions();
                 }} 
                 disabled={isRefreshing}
-                className={`text-slate-600 border-slate-200${
+                className={`h-11 text-slate-600 border-slate-200${
                   // Week Reconciliation step 5 has "Refresh fuel" (same reload) — one button only.
                   deskSections ? ' hidden' : activeTab === 'logs' ? ' hidden md:inline-flex' : ''
                 }`}
@@ -2929,7 +2943,7 @@ function FuelManagementInner({
       )}
 
       <AlertDialog open={!!deleteConfirmationId} onOpenChange={(open) => !open && setDeleteConfirmationId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rfu">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Reimbursement Request?</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -2966,11 +2980,33 @@ function FuelManagementInner({
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog open={!!cardToDelete} onOpenChange={(open) => { if (!open && !deletingCard) setCardToDelete(null); }}>
+        <AlertDialogContent className="rfu">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this fuel card?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {cardToDeleteRow?.cardNumber ? `Card ending ${String(cardToDeleteRow.cardNumber).slice(-4)} will be removed from your cards. ` : 'This card will be removed from your cards. '}
+              This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingCard}>Keep card</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deletingCard}
+              onClick={(e) => { e.preventDefault(); void confirmDeleteCard(); }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {deletingCard ? 'Deleting…' : 'Delete card'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {settlementReopenDialog}
       {forceClientMoneyDialog}
 
       <AlertDialog open={!!deleteLogConfirmationId} onOpenChange={(open) => !open && setDeleteLogConfirmationId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rfu">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Fuel Log Entry?</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -3032,7 +3068,7 @@ function FuelManagementInner({
 
       {/* Phase 3: Odometer Bucket Sheet — widened for Timeline + Trip Manifest drill-down */}
       <Sheet open={isBucketSheetOpen} onOpenChange={setIsBucketSheetOpen}>
-        <SheetContent className="sm:max-w-[1100px] overflow-y-auto">
+        <SheetContent className="rfu sm:max-w-[1100px] overflow-y-auto">
           <SheetHeader className="mb-6">
             <SheetTitle className="flex items-center gap-2">
               <History className="h-5 w-5 text-blue-600" />

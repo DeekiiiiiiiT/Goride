@@ -21,7 +21,7 @@ export function FuelFlagGlossaryPopover() {
           <HelpCircle className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(100vw-2rem,22rem)] p-0" sideOffset={8}>
+      <PopoverContent align="start" className="rfu w-[min(100vw-2rem,22rem)] p-0" sideOffset={8}>
         <div className="border-b px-4 py-3">
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Fuel flag guide</p>
           <p className="text-xs text-slate-500 mt-0.5">

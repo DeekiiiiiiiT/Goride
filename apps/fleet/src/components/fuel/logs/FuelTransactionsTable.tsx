@@ -258,7 +258,7 @@ export function FuelTransactionsTable({
   return (
     <>
       <Table>
-        <TableHeader className="max-md:hidden sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
+        <TableHeader className="max-md:hidden sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[13px] [&_th]:font-semibold [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
           <TableRow>
             <TableHead className="hidden w-10 md:table-cell">
               <Checkbox

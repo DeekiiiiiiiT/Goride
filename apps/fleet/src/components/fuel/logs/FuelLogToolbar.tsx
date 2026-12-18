@@ -154,8 +154,8 @@ export function FuelLogToolbar({
               onClick={() => onUnattributedOnlyChange(!unattributedOnly)}
               className={
                 unattributedOnly
-                  ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
-                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
+                  ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
+                  : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
               }
               aria-pressed={unattributedOnly}
             >
@@ -168,8 +168,8 @@ export function FuelLogToolbar({
               onClick={() => onUnlinkedCardChargesOnlyChange(!unlinkedCardChargesOnly)}
               className={
                 unlinkedCardChargesOnly
-                  ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
-                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
+                  ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
+                  : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
               }
               aria-pressed={unlinkedCardChargesOnly}
             >
@@ -219,7 +219,7 @@ export function FuelLogToolbar({
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-80 max-h-[70vh] overflow-y-auto">
+              <PopoverContent className="rfu w-80 max-h-[70vh] overflow-y-auto">
                 <div className="grid gap-2">
                   <Label>Vehicle</Label>
                   <Select value={filterVehicle} onValueChange={onFilterVehicle}>

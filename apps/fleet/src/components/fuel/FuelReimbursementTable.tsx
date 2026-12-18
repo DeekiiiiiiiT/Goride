@@ -919,7 +919,7 @@ export function FuelReimbursementTable({
 
             {/* Fill window — Stitch docs/stitch/fuel-review-and-logs-fleet/check_a_fill_* (approve, reject, station check). */}
             <Dialog open={isDetailsOpen} onOpenChange={(open) => { if(!open) { setIsDetailsOpen(false); setAction(null); } }}>
-                <DialogContent hideCloseButton className="sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-[#e9ecf5] p-0 gap-0 bg-white dark:border-slate-800 dark:bg-slate-900 max-md:top-auto max-md:bottom-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[env(safe-area-inset-bottom,0px)]">
+                <DialogContent hideCloseButton className="rfu sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-[#e9ecf5] p-0 gap-0 bg-white dark:border-slate-800 dark:bg-slate-900 max-md:top-auto max-md:bottom-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[env(safe-area-inset-bottom,0px)]">
                     {selectedTx && (() => {
                         const tx = selectedTx;
                         const m = (tx.metadata || {}) as Record<string, unknown>;

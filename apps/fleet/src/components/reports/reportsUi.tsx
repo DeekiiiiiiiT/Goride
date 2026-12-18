@@ -26,9 +26,9 @@ export const r = {
   td: 'py-3 px-3 first:pl-0 last:pr-0 text-[14px] leading-[20px] tabular-nums align-middle',
   row: 'border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]',
   /** Secondary button: white, outlined, never a link. */
-  btn: 'inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] text-[14px] font-medium hover:bg-[#f2f3ff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] dark:hover:bg-[#1f1f2a]',
-  btnPrimary: 'inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#4f46e5] text-[#ffffff] text-[14px] font-semibold hover:bg-[#3525cd] transition-colors disabled:bg-[#e2e8f0] disabled:text-[#94a3b8] disabled:cursor-not-allowed dark:bg-[#818cf8] dark:text-[#0b0b14]',
-  btnDanger: 'inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#ffffff] border border-[#ffdad6] text-[#ba1a1a] text-[14px] font-medium hover:bg-[#fff5f4] transition-colors dark:bg-[#16161f] dark:border-[#3b1414] dark:text-[#ffb4ab]',
+  btn: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] text-[14px] font-medium hover:bg-[#f2f3ff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] dark:hover:bg-[#1f1f2a]',
+  btnPrimary: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#4f46e5] text-[#ffffff] text-[14px] font-semibold hover:bg-[#3525cd] transition-colors disabled:bg-[#e2e8f0] disabled:text-[#94a3b8] disabled:cursor-not-allowed dark:bg-[#818cf8] dark:text-[#0b0b14]',
+  btnDanger: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#ffdad6] text-[#ba1a1a] text-[14px] font-medium hover:bg-[#fff5f4] transition-colors dark:bg-[#16161f] dark:border-[#3b1414] dark:text-[#ffb4ab]',
   round: 'inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] hover:bg-[#f2f3ff] transition-colors disabled:opacity-40 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc]',
   skeleton: 'animate-pulse rounded-lg bg-[#eaedff] dark:bg-[#2a2a35]',
   green: 'text-[#005338] dark:text-[#68dba9]',
