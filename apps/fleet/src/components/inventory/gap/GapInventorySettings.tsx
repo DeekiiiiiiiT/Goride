@@ -40,7 +40,7 @@ export function GapInventorySettings(p: { onClose?: () => void }) {
                 ['snooze-settings', 'notifications_active', 'Alerts & escalation'],
                 ['opening-balances', 'account_balance_wallet', 'Opening balances'],
               ] as const).map(([gap, icon, label]) => (
-                <button key={gap} type="button" onClick={() => shell.openGap(gap)} className="w-full min-h-[56px] px-4 flex items-center justify-between gap-3 rounded-[14px] hover:bg-[#f6f7fb] text-left text-[15px] font-semibold text-on-surface whitespace-nowrap">
+                <button key={gap} type="button" onClick={() => shell.openGap(gap, { returnTo: 'inventory-settings' })} className="w-full min-h-[56px] px-4 flex items-center justify-between gap-3 rounded-[14px] hover:bg-[#f6f7fb] text-left text-[15px] font-semibold text-on-surface whitespace-nowrap">
                   <span className="flex items-center gap-3">
                     <span aria-hidden="true" className="material-symbols-outlined text-[22px] text-[#4f46e5]">{icon}</span>
                     {label}

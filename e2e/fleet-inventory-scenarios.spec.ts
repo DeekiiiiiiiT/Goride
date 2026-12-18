@@ -350,3 +350,45 @@ test.describe("Settings and setup", () => {
     await expectGoodLook(page, ti, "opening-balances");
   });
 });
+
+test.describe("Review fixes", () => {
+  test("32. Back from Alerts & escalation and Locations returns to Settings", async ({ page }) => {
+    await openFromMenu(page, "Settings");
+    for (const sub of [/Alerts & escalation/, /^Locations/]) {
+      await press(page, sub);
+      await press(page, /^Back$/);
+      await expect(page.getByText("What drivers see").first()).toBeVisible();
+    }
+  });
+
+  test("33. Opening balances: lines stay with their place, and a blank cost blocks Review", async ({ page }, ti) => {
+    await openFromMenu(page, "Setup guide");
+    await press(page, /Enter opening balances/);
+    await page.waitForTimeout(1200);
+    const pick = page.locator("#item-search-input");
+    const value = await pick.locator("option").nth(1).getAttribute("value");
+    await pick.selectOption(value!);
+    await press(page, /^Add line$/);
+    const cost = page.getByRole("textbox", { name: /^Unit cost of / }).first();
+    await cost.fill("");
+    await expect(page.getByText(/Every line needs a quantity and a cost/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Review/ })).toBeDisabled();
+    await expectGoodLook(page, ti, "opening-missing-cost");
+    const tabs = page.getByRole("tablist", { name: "Place" }).getByRole("tab");
+    await tabs.nth(1).click();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("textbox", { name: /^Unit cost of / })).toHaveCount(0);
+    await tabs.nth(0).click();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("textbox", { name: /^Unit cost of / })).toHaveCount(1);
+  });
+
+  test("34. Receive: removing the only line leaves the list empty", async ({ page }) => {
+    await openInventory(page);
+    await press(page, /^Receive$/);
+    const remove = openDialog(page).getByRole("button", { name: /^Remove / }).first();
+    await remove.click();
+    await page.waitForTimeout(800);
+    await expect(openDialog(page).getByRole("button", { name: /^Remove / })).toHaveCount(0);
+  });
+});

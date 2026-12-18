@@ -218,7 +218,7 @@ export function In2Stock() {
               ? [
                   ...(!shell.readOnly
                     ? [
-                        { label: 'Issue to car', icon: 'send', onClick: () => { shell.setSelectedItemId(strField(sheetRow, 'item_id', '') || null); shell.openModal('issue'); } },
+                        { label: 'Issue to car', icon: 'send', onClick: () => shell.openIssue({ itemId: strField(sheetRow, 'item_id', '') || null }) },
                         { label: 'Move stock', icon: 'swap_horiz', onClick: () => { shell.setSelectedItemId(strField(sheetRow, 'item_id', '') || null); shell.openModal('custody'); } },
                       ]
                     : []),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { inventoryApi } from '../../inventoryApi';
 import { asPagedItems, strField } from '../../inventoryData';
 import { formatJmd } from '../../inventoryFormat';
@@ -58,8 +58,13 @@ export function useIn4ReceiveForm() {
     if (primary) setLocationId(String(primary.id ?? ''));
   }, [locations, locationId]);
 
+  /** The first line is filled once; removing every line later leaves the list empty. */
+  const filled = useRef(false);
+  /** One key per receipt: pressing Save again after a lost reply never records it twice. */
+  const receiveKey = useRef(newInventoryIdempotencyKey('receive'));
   useEffect(() => {
-    if (lines.length || !items.length) return;
+    if (filled.current || lines.length || !items.length) return;
+    filled.current = true;
     // Opened from an item's panel: start with that item.
     const first = items.find((i) => String(i.id ?? '') === shell.selectedItemId) ?? items[0];
     setLines([
@@ -147,7 +152,7 @@ export function useIn4ReceiveForm() {
         serial_number: line.serial.trim() || null,
       }));
 
-      const key = newInventoryIdempotencyKey('receive');
+      const key = receiveKey.current;
       await inventoryApi.receive(
         {
           receipt: {

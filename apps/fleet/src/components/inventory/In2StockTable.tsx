@@ -100,7 +100,7 @@ export function In2StockTable({
                 {!shell.readOnly ? (
                   <button
                     type="button"
-                    onClick={() => shell.openIssue()}
+                    onClick={() => shell.openIssue({ itemId: itemId || null })}
                     className={SQUARE_BTN}
                     title="Issue to cars"
                     aria-label={`Issue ${name} to cars`}

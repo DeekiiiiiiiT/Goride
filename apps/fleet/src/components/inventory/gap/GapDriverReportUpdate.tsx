@@ -23,7 +23,7 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
   const reportRef = report ? String(report.report_no ?? String(report.id ?? '').slice(0, 8)) : '—';
   const itemLabel = report ? String(report.item_name ?? 'Kit item') : '—';
   const issue = report ? String(report.issue ?? 'missing') : 'missing';
-  const plate = report ? String(report.license_plate ?? report.vehicle_id ?? '—') : '—';
+  const plate = report ? String(report.license_plate || report.plate || 'the car') : '—';
   const status = report ? String(report.status ?? 'sent') : 'sent';
   const photos = Array.isArray(report?.photo_paths) ? (report!.photo_paths as unknown[]).map(String) : [];
   const hasGps = report?.gps_lat != null && report?.gps_lng != null;

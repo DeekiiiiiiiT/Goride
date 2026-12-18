@@ -105,7 +105,7 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
         <div className="fleet-inventory-stitch inventory-stitch-root">
           <div className="w-full px-1 md:px-2 py-2 flex flex-col gap-6">
             <div className="flex flex-col md:flex-row md:items-start gap-4 md:pr-14">
-              <button type="button" onClick={() => p.onClose?.()} className="self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0">
+              <button type="button" onClick={() => (shell.returnTo ? shell.openModal(shell.returnTo) : p.onClose?.())} className="self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0">
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>
                 <span>Back</span>
               </button>

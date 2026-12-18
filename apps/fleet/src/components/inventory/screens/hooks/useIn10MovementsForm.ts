@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { inventoryApi } from '../../inventoryApi';
 import { strField } from '../../inventoryData';
 import { downloadInventoryExportCsv } from '../../inventoryDownload';
@@ -13,6 +13,16 @@ export function useIn10MovementsForm(pageSize = 25) {
   const [page, setPage] = useState(0);
   const [selectedMovementId, setSelectedMovementId] = useState<string | null>(null);
   const [reverseReason, setReverseReason] = useState('');
+  /** One key per movement being reversed, so a retry after a lost reply never reverses twice. */
+  const reverseKeys = useRef(new Map<string, string>());
+  const reverseKeyFor = (id: string) => {
+    let k = reverseKeys.current.get(id);
+    if (!k) {
+      k = newInventoryIdempotencyKey('reverse');
+      reverseKeys.current.set(id, k);
+    }
+    return k;
+  };
 
   const rows = shell.movements;
   const filtered = useMemo(() => {
@@ -56,7 +66,7 @@ export function useIn10MovementsForm(pageSize = 25) {
       if (!reverseReason.trim()) throw new Error('Reason is required');
       await inventoryApi.reverseMovement(
         { movement_id: selectedMovementId, reason: reverseReason.trim() },
-        newInventoryIdempotencyKey('reverse'),
+        reverseKeyFor(selectedMovementId),
       );
       setSelectedMovementId(null);
       setReverseReason('');

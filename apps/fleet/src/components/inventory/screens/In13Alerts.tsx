@@ -1,5 +1,7 @@
 /** Alerts (Stitch "Alerts" desktop + "alerts_phone_loaded" + card sheet). */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { inventoryApi } from '../inventoryApi';
 import { useIn13AlertsForm, isStoredAlert } from './hooks/useIn13AlertsForm';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
@@ -10,6 +12,9 @@ import { strField } from '../inventoryData';
 import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { InAlertSnoozeDialog } from './InAlertSnoozeDialog';
 import type { AlertRow } from '../inventoryTypes';
+
+/** Never snoozable, whatever the rules say (the server refuses these too). */
+const NEVER_SNOOZED = ['safety_kit', 'urgent_safety', 'ledger_variance', 'integrity'];
 
 function kindLabel(row: AlertRow, type = ''): string {
   const k = (row.kind || type || '').toLowerCase();
@@ -46,13 +51,34 @@ export function In13Alerts() {
   /** Nothing loaded yet: numbers and the list wait as placeholders. */
   const pending = form.firstLoading || (form.loadingData && shell.alerts.length === 0);
   const alertRecord = (id: string) => form.filtered.find((a) => strField(a, 'id', '') === id) ?? {};
-  const canAct = (id: string) => isStoredAlert(alertRecord(id)) && !shell.readOnly;
+  /** Mark done and Snooze need the stock approver right (the server refuses without it). */
+  const { can } = usePermissions();
+  const canApprove = !shell.readOnly && can('inventory.approve');
+  /** Alert types that can't be snoozed: safety and stock-count types always, plus any rule switched off. */
+  const [noSnooze, setNoSnooze] = useState<Set<string>>(() => new Set(NEVER_SNOOZED));
+  useEffect(() => {
+    let live = true;
+    inventoryApi
+      .alertRules()
+      .then((data) => {
+        const rules = ((data as { rules?: Record<string, unknown>[] }).rules ?? []) as Record<string, unknown>[];
+        const off = new Set(NEVER_SNOOZED);
+        for (const r of rules) if (r.can_snooze === false) off.add(String(r.alert_type ?? ''));
+        if (live) setNoSnooze(off);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const canAct = (id: string) => isStoredAlert(alertRecord(id)) && canApprove;
+  const canSnooze = (id: string) => canAct(id) && form.tab !== 'snoozed' && !noSnooze.has(strField(alertRecord(id), 'type', ''));
   const alertActions = (id: string): ActionSheetRow[] => {
     const a = alertRecord(id);
     const rows: ActionSheetRow[] = [];
     if (canAct(id)) {
       rows.push({ label: 'Mark done', icon: 'check', onClick: () => void form.markDone(id).catch(() => undefined) });
-      if (form.tab !== 'snoozed') rows.push({ label: 'Snooze', icon: 'schedule', onClick: () => setSnoozeId(id) });
+      if (canSnooze(id)) rows.push({ label: 'Snooze', icon: 'schedule', onClick: () => setSnoozeId(id) });
     }
     rows.push({ label: form.openLabel(a), icon: 'open_in_new', onClick: () => form.openRelated(a) });
     return rows;
@@ -296,7 +322,7 @@ export function In13Alerts() {
                     >
                       Mark done
                     </button>
-                    {form.tab !== 'snoozed' ? (
+                    {canSnooze(sel.id) ? (
                       <button type="button" className="h-12 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => setSnoozeId(sel.id)}>
                         Snooze
                       </button>

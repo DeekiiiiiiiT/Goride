@@ -138,6 +138,9 @@ export function GapOpeningBalances(p: { onClose?: () => void }) {
                   <p className="text-[15px] font-semibold text-on-surface">Recorded as {operatorLabel}</p>
                   <p className="text-[14px] text-on-surface-variant">Saving adds these quantities to {placeLabel} and records them in History. After that, quantities change only through Receive, Issue, Move or Write off.</p>
                 </div>
+                {form.lines.length > 0 && !form.canReview ? (
+                  <p className="text-[14px] text-[#b45309]" role="status">Every line needs a quantity and a cost each. Type 0 if it was free.</p>
+                ) : null}
                 <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
                   <button className={whiteBtn} type="button" onClick={() => (reviewing ? form.setStep('edit') : p.onClose?.())}>
                     {reviewing ? 'Back' : 'Cancel'}

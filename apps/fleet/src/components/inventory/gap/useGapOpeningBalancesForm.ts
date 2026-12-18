@@ -28,7 +28,14 @@ export function useGapOpeningBalancesForm(onClose?: () => void) {
   const items = (load.data?.items ?? []).filter((it) => !it.archived_at);
   const locations = load.data?.locations ?? [];
   const [locationId, setLocationIdRaw] = useState('');
-  const [lines, setLines] = useState<OpeningLine[]>([]);
+  /** Lines are kept per place, so switching place never moves typed lines to another place. */
+  const [linesByPlace, setLinesByPlace] = useState<Record<string, OpeningLine[]>>({});
+  const lines = linesByPlace[locationId] ?? [];
+  const setLines = (next: OpeningLine[] | ((prev: OpeningLine[]) => OpeningLine[])) =>
+    setLinesByPlace((all) => {
+      const prev = all[locationId] ?? [];
+      return { ...all, [locationId]: typeof next === 'function' ? next(prev) : next };
+    });
   const [pickItemId, setPickItemId] = useState('');
   const [memo, setMemo] = useState('');
   const [step, setStep] = useState<'edit' | 'review'>('edit');
@@ -77,7 +84,8 @@ export function useGapOpeningBalancesForm(onClose?: () => void) {
     q: Number(l.qty),
     c: Number(String(l.unitCost).replace(/,/g, '')),
   }));
-  const validLines = parsed.filter((l) => Number.isFinite(l.q) && l.q > 0 && Number.isFinite(l.c) && l.c >= 0);
+  // A blank cost is missing, not J$0: type 0 on purpose for free items.
+  const validLines = parsed.filter((l) => Number.isFinite(l.q) && l.q > 0 && String(l.unitCost).trim() !== '' && Number.isFinite(l.c) && l.c >= 0);
   const total = validLines.reduce((s, l) => s + l.q * l.c, 0);
   const units = validLines.reduce((s, l) => s + l.q, 0);
   const canReview = Boolean(locationId) && lines.length > 0 && validLines.length === lines.length;

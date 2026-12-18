@@ -74,7 +74,7 @@ export function useIn3ItemDrawerForm() {
   const openIssue = () => {
     const missing = kitCells.filter((c) => c.required && c.status !== 'ok');
     if (missing.length === 1) shell.openIssue({ vehicleId: missing[0].vehicleId, kitLineIds: [missing[0].kitLineId] });
-    else shell.openIssue();
+    else shell.openIssue({ itemId: itemId || null });
   };
   const openTransfer = () => {
     if (itemId) shell.setSelectedItemId(itemId);
