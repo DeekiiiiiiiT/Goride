@@ -95,7 +95,8 @@
   border: 1.5px solid #94a3b8;
   background: #fff;
 }
-.rfu button[role="checkbox"][data-state="checked"]::before {
+.rfu button[role="checkbox"][data-state="checked"]::before,
+.rfu button[role="checkbox"][data-state="indeterminate"]::before {
   border-color: transparent;
   background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
 }

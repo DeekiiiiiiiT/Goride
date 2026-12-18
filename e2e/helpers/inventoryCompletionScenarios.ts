@@ -49,8 +49,8 @@ export async function runCompletion05(page: Page) {
   await gotoFleetInventory(page, 'overview');
   const line = page.getByTestId('nightly-check-line');
   await expect(line).toContainText("Nightly check hasn't run since", { timeout: 60_000 });
-  // Red line: the Stitch look uses rose #e11d48 (older screens used text-error).
-  await expect(line).toHaveClass(/text-error|e11d48/);
+  // Red line in the Stitch rose colour.
+  await expect(line).toHaveClass(/e11d48/);
   await expect(line).not.toContainText('06:30');
 }
 

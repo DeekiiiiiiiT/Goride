@@ -282,7 +282,7 @@ export function FuelCardList({
                                                     {getCustomerFacingFuelProvider(card, roamManaged)}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="tabular-nums text-slate-700">{card.cardNumber}</TableCell>
+                                            <TableCell className="tabular-nums text-slate-700">•••• {cardCodeMobile(card.cardNumber)}</TableCell>
                                             <TableCell>
                                                 {card.assignedDriverId ? (
                                                     <div className="flex items-center gap-1.5 text-sm">

@@ -99,6 +99,8 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     path: '/toll-management/tolls',
     permission: 'nav.toll_reconciliation',
   },
+  /** Legacy bookmark — Tolls lived under Money until 18 Dec 2026. */
+  'money-tolls': { id: 'toll-health', path: '/money/tolls', permission: 'nav.toll_reconciliation' },
 };
 
 const PATH_TO_PAGE = Object.values(FLEET_PAGE_REGISTRY)
