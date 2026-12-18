@@ -94,6 +94,11 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     path: '/toll-tags',
     permission: 'nav.toll_reconciliation',
   },
+  'tag-inventory': {
+    id: 'tag-inventory',
+    path: '/toll-management/tag-inventory',
+    permission: 'nav.toll_tag_inventory',
+  },
   'toll-health': {
     id: 'toll-health',
     path: '/toll-management/tolls',

@@ -1,14 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   Banknote,
   Camera,
-  ChevronRight,
+  ChevronDown,
+  Clock,
+  Copy,
   GitCompareArrows,
-  History,
   Landmark,
   Loader2,
-  Lock,
   Undo2,
 } from 'lucide-react';
 import { formatWeekTitle } from './recon/weekListFormat';
@@ -21,6 +22,9 @@ import {
 } from './recon/tolls-v2/useTollV2Metrics';
 import { useTollV2Weeks } from './recon/tolls-v2/useTollV2Weeks';
 import { Skeleton } from '../ui/skeleton';
+import { useIsMobile } from '../ui/use-mobile';
+import { cn } from '../ui/utils';
+import { btn, Chip, headingFont, IconCircle, SCard, TollPopup } from '../toll-tags/tollLook';
 import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './recon/tolls-v2/tollV2ReadAccess';
 
 /** Week Reconciliation opens a week only after its Sunday (Jamaica time). */
@@ -47,7 +51,7 @@ function OpenWeekButton({
   className: string;
 }) {
   const wait = weekOpensAfter(weekKey);
-  if (wait) return <span className="text-xs text-[#47464c]">{wait}</span>;
+  if (wait) return <span className="text-[13px] text-[#64748b] dark:text-slate-400">{wait}</span>;
   return (
     <button
       type="button"
@@ -127,7 +131,7 @@ export function TollHealthPage({
       {
         key: 'after-seal',
         label: 'Arrived after sealing',
-        icon: <Lock className="h-5 w-5" aria-hidden />,
+        icon: <Clock className="h-5 w-5" aria-hidden />,
         bucket: metricsQ.data?.afterSeal,
         showAmount: false,
         openWeek,
@@ -136,7 +140,7 @@ export function TollHealthPage({
       {
         key: 'dupes',
         label: 'Possible duplicates',
-        icon: <GitCompareArrows className="h-5 w-5" aria-hidden />,
+        icon: <Copy className="h-5 w-5" aria-hidden />,
         countOverride: metricsQ.data?.reviewPairsOpen ?? 0,
         showAmount: false,
         openWeek,
@@ -164,120 +168,168 @@ export function TollHealthPage({
   // A permission refusal is not a connection problem — say what actually happened.
   const noAccess = isTollReadAccessRefusal(metricsQ.error) || isTollReadAccessRefusal(weeksQ.error);
 
-  return (
-    <div className="space-y-6 pb-8" data-testid="toll-health-page">
-      <nav className="flex items-center gap-1 text-sm text-[#47464c]" aria-label="Breadcrumb">
-        <span className="font-medium">Toll Management</span>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-semibold text-[#0b1c30]">Tolls</span>
-      </nav>
+  const phone = useIsMobile();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const firstTiles = phone ? tiles.slice(0, 3) : tiles;
+  const moreTiles = phone ? tiles.slice(3) : [];
+  const nightlyFailed = Boolean(nightly && (nightly.ok === false || failedCheck));
 
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">Toll health</h1>
-        <p className="mt-1 text-sm text-[#47464c]">What needs attention across your toll weeks</p>
-      </header>
+  return (
+    <div className="space-y-6 pb-10" data-testid="toll-health-page">
+      {phone ? (
+        <p className="text-[15px] text-[#475569] dark:text-slate-300">What needs attention across your toll weeks</p>
+      ) : (
+        <>
+          <nav className="flex items-center gap-2 text-[14px] text-[#475569] dark:text-slate-300" aria-label="Breadcrumb">
+            <span>Toll Management</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            <span className="font-semibold text-[#0b1026] dark:text-slate-100">Tolls</span>
+          </nav>
+          <header>
+            <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Toll health</h1>
+            <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">What needs attention across your toll weeks</p>
+          </header>
+        </>
+      )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-[#47464c]">
-          <Loader2 className="h-4 w-4 animate-spin" />
+        <p className="flex items-center gap-2 text-[13px] font-medium text-[#4f46e5]" role="status">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Refreshing numbers…
-        </div>
+        </p>
       ) : null}
 
       {errored ? (
         <div
-          className="rounded-xl border border-[#ba1a1a]/30 bg-[#ffdad6]/30 p-4 text-sm text-[#ba1a1a]"
-          data-testid="toll-health-error"
+          className="flex items-start gap-3 rounded-2xl bg-[#ffe4e6] px-5 py-4 text-[15px] text-[#be123c] dark:bg-rose-950/40 dark:text-rose-200"
+          role="alert"
         >
-          {noAccess ? TOLL_V2_NO_ACCESS_MESSAGE : 'Check your connection and try again.'}
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <span data-testid="toll-health-error">{noAccess ? TOLL_V2_NO_ACCESS_MESSAGE : 'Check your connection and try again.'}</span>
         </div>
       ) : null}
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-label="Toll health tiles">
-        {tiles.map((t) => (
-          <HealthTile key={t.key} spec={t} openWeek={openWeek} onNavigate={onNavigate} />
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3" aria-label="Toll health tiles">
+        {firstTiles.map((t, i) => (
+          <HealthTile
+            key={t.key}
+            spec={t}
+            openWeek={openWeek}
+            onNavigate={onNavigate}
+            className={phone && i === 2 ? 'col-span-2' : undefined}
+          />
         ))}
       </section>
 
+      {phone && moreTiles.length ? (
+        <button type="button" className={cn(btn.secondary, 'w-full')} onClick={() => setMoreOpen(true)}>
+          More toll checks ({moreTiles.length})
+          <ChevronDown className="h-4 w-4" aria-hidden />
+        </button>
+      ) : null}
+
       <section
-        className={`rounded-2xl border p-4 ${
-          nightly && (nightly.ok === false || failedCheck)
-            ? 'border-[#ba1a1a]/40 bg-[#ffdad6]/20'
-            : 'border-[#e5eeff] bg-[#eff4ff]/50'
-        }`}
+        className="relative overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900"
         data-testid="toll-health-nightly"
       >
-        <p className="flex items-center gap-2 text-sm font-semibold text-[#0b1c30]">
-          <Landmark className={`h-4 w-4 ${nightly ? '' : 'text-[#78767d]'}`} aria-hidden />
-          Nightly money check
-        </p>
-        {weeksQ.isError ? (
-          <p className="mt-1 text-sm text-[#47464c]">Couldn't check</p>
-        ) : weeksQ.isPending ? (
-          <Skeleton className="mt-2 h-4 w-56" aria-hidden data-loading-row />
-        ) : !nightly ? (
-          <p className="mt-1 text-sm text-[#47464c]">No nightly check has run yet</p>
-        ) : nightly.ok !== false && !failedCheck ? (
-          <p className="mt-1 text-sm text-[#47464c]">
-            All checks passed
-            {nightly.at ? ` last night at ${formatNightlyAt(nightly.at)}` : ''}
-          </p>
-        ) : (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-[#ba1a1a]">
-              {failedCheck?.name ? `1 check failed — ${plainCheckName(failedCheck.name)}` : '1 check failed'}
-            </p>
-            {openWeek && onNavigate ? (
-              <OpenWeekButton
-                weekKey={openWeek}
-                onNavigate={onNavigate}
-                label="Open the week"
-                className="rounded-lg border border-[#ba1a1a]/40 px-3 py-1 text-sm font-medium text-[#ba1a1a]"
-              />
-            ) : null}
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-2xl border border-[#e5eeff] bg-white shadow-sm" data-testid="toll-health-weeks">
-        <h2 className="border-b border-[#e5eeff] px-4 py-3 text-sm font-semibold text-[#0b1c30]">Weeks</h2>
-        <ul className="divide-y divide-[#e5eeff]">
-          {weeksQ.isError ? (
-            <li className="px-4 py-3 text-sm text-[#47464c]">Couldn't load weeks</li>
-          ) : (
-            (weeksQ.data?.weeks ?? []).map((w) => (
-            <li key={w.weekKey} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-sm font-semibold text-[#0b1c30]">{formatWeekTitle(w.weekKey)}</p>
-                <p className="text-xs text-[#47464c]">
-                  {w.tolls ?? 0} tolls · {fmtTollMinor(w.spendMinor)}
-                  {(w.toDecideMinor ?? 0) > 0 ? (
-                    <span> · Still to decide {fmtTollMinor(w.toDecideMinor)}</span>
-                  ) : null}
+        <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', nightlyFailed ? 'bg-[#e11d48]' : phone ? 'bg-[#059669]' : 'bg-[#0ea5e9]')} />
+        <div className="flex items-start gap-4">
+          <IconCircle tone={nightlyFailed ? 'rose' : phone ? 'emerald' : 'sky'}>
+            <Landmark className="h-5 w-5" />
+          </IconCircle>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[17px] font-bold text-[#0b1026] md:text-[20px] dark:text-slate-50" style={headingFont}>Nightly money check</h2>
+            {weeksQ.isError ? (
+              <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">Couldn't check</p>
+            ) : weeksQ.isPending ? (
+              <Skeleton className="mt-2 h-4 w-56" aria-hidden data-loading-row />
+            ) : !nightly ? (
+              <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">No nightly check has run yet</p>
+            ) : !nightlyFailed ? (
+              <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">
+                All checks passed
+                {nightly.at ? ` last night at ${formatNightlyAt(nightly.at)}` : ''}
+              </p>
+            ) : (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[15px] font-semibold text-[#e11d48]">
+                  {failedCheck?.name ? `1 check failed — ${plainCheckName(failedCheck.name)}` : '1 check failed'}
                 </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    w.sealed ? 'bg-[#eff4ff] text-[#47464c]' : 'bg-[#fffbeb] text-[#b45309]'
-                  }`}
-                >
-                  {w.sealed ? 'Sealed' : `${w.toDecide ?? 0} left to decide`}
-                </span>
-                {onNavigate ? (
-                  <OpenWeekButton
-                    weekKey={w.weekKey}
-                    onNavigate={onNavigate}
-                    label="Open"
-                    className="w-full rounded-lg border border-[#cbd5e1] px-3 py-1.5 text-sm font-medium sm:w-auto"
-                  />
+                {openWeek && onNavigate ? (
+                  <OpenWeekButton weekKey={openWeek} onNavigate={onNavigate} label="Open the week" className={btn.danger} />
                 ) : null}
               </div>
-            </li>
-            ))
-          )}
-        </ul>
+            )}
+          </div>
+        </div>
       </section>
+
+      <SCard>
+        <div data-testid="toll-health-weeks">
+          <h2 className="mb-4 text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>Weeks</h2>
+          <ul className={cn(phone ? 'space-y-4' : 'divide-y divide-[#e9ecf5] dark:divide-slate-800')}>
+            {weeksQ.isError ? (
+              <li className="py-3 text-[15px] text-[#475569] dark:text-slate-300">Couldn't load weeks</li>
+            ) : weeksQ.isPending ? (
+              [0, 1, 2].map((i) => (
+                <li key={i} className="py-3">
+                  <Skeleton className="h-14 w-full rounded-2xl" aria-hidden data-loading-row />
+                </li>
+              ))
+            ) : (weeksQ.data?.weeks ?? []).length === 0 ? (
+              <li className="py-3 text-[15px] text-[#475569] dark:text-slate-300">No toll weeks yet</li>
+            ) : (
+              (weeksQ.data?.weeks ?? []).map((w) => {
+                const chip = w.sealed ? (
+                  <Chip tone="neutral">Sealed</Chip>
+                ) : (
+                  <Chip tone={phone ? 'amber' : 'rose'}>{`${w.toDecide ?? 0} left to decide`}</Chip>
+                );
+                const summary = (
+                  <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-300">
+                    {w.tolls ?? 0} tolls · {fmtTollMinor(w.spendMinor)}
+                    {(w.toDecideMinor ?? 0) > 0 ? <span> · Still to decide {fmtTollMinor(w.toDecideMinor)}</span> : null}
+                  </p>
+                );
+                const open = onNavigate ? (
+                  <OpenWeekButton weekKey={w.weekKey} onNavigate={onNavigate} label="Open" className={cn(btn.secondary, 'h-11 md:h-11')} />
+                ) : null;
+                return phone ? (
+                  <li key={w.weekKey} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>{formatWeekTitle(w.weekKey)}</p>
+                      {chip}
+                    </div>
+                    {summary}
+                    {open ? <div className="mt-3 flex justify-end">{open}</div> : null}
+                  </li>
+                ) : (
+                  <li key={w.weekKey} className="flex items-center justify-between gap-4 py-4">
+                    <div className="min-w-0">
+                      <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>{formatWeekTitle(w.weekKey)}</p>
+                      {summary}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {chip}
+                      {open}
+                    </div>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      </SCard>
+
+      {phone ? (
+        <TollPopup open={moreOpen} onOpenChange={setMoreOpen} title="More toll checks" description="Checks that only need a look now and then.">
+          <div className="space-y-4">
+            {moreTiles.map((t) => (
+              <HealthTile key={t.key} spec={t} openWeek={openWeek} onNavigate={onNavigate} flat />
+            ))}
+          </div>
+        </TollPopup>
+      ) : null}
     </div>
   );
 }
@@ -286,68 +338,94 @@ function HealthTile({
   spec,
   openWeek,
   onNavigate,
+  className,
+  flat,
 }: {
   spec: TileSpec;
   openWeek: string;
   onNavigate?: TollHealthNavigate;
+  className?: string;
+  /** Inside the phone "More toll checks" sheet: soft panel, no shadow. */
+  flat?: boolean;
 }) {
+  const phone = useIsMobile();
   const count = spec.countOverride ?? spec.bucket?.count ?? 0;
   const amount = spec.amountOverride ?? spec.bucket?.amountMinor ?? 0;
   const days = metricAgeDays(spec.bucket?.oldestAt);
   const over14 = days != null && days > 14;
   const clear = count === 0;
   const unknown = spec.unknown === true;
+  const edge = unknown ? '#cbd5e1' : clear ? '#059669' : phone ? '#4f46e5' : '#fda4af';
+
+  const badge = unknown ? null : over14 && count > 0 ? (
+    <Chip tone="amber">Over 14 days</Chip>
+  ) : clear ? (
+    <Chip tone="emerald">All clear</Chip>
+  ) : count > 0 ? (
+    <AlertTriangle className="h-5 w-5 shrink-0 text-[#e11d48]" aria-label="Needs a look" />
+  ) : null;
+
+  const footer = unknown ? (
+    <span>Couldn't check</span>
+  ) : spec.footerHint ? (
+    <span>{spec.footerHint}</span>
+  ) : spec.bucket ? (
+    <span>Oldest {metricAgeLabel(days)}</span>
+  ) : (
+    <span>{clear ? 'Nothing to check' : 'Needs a look'}</span>
+  );
+
+  const openBtn =
+    !unknown && count > 0 && openWeek && onNavigate ? (
+      <OpenWeekButton
+        weekKey={openWeek}
+        onNavigate={onNavigate}
+        label="Open week"
+        className={cn(btn.secondary, 'h-11 md:h-12', phone && 'w-full')}
+      />
+    ) : null;
 
   return (
     <article
-      className="flex h-full min-h-[168px] flex-col justify-between rounded-2xl border border-[#e5eeff] bg-white p-5 shadow-sm"
+      className={cn(
+        'relative flex h-full flex-col justify-between overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white dark:border-slate-800 dark:bg-slate-900',
+        flat ? 'bg-[#f5f6fe] p-4 dark:bg-slate-800/60' : 'p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7',
+        className,
+      )}
       data-testid={`toll-health-tile-${spec.key}`}
     >
+      {!flat ? <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: edge }} /> : null}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e5eeff] text-[#47464c]">
-            {spec.icon}
-          </div>
-          <p className="text-xs font-medium text-[#47464c]">{spec.label}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          {!phone ? <IconCircle tone="indigo" size={48}>{spec.icon}</IconCircle> : null}
+          <p className="text-[13px] font-medium text-[#0b1026] md:text-[15px] dark:text-slate-100">{spec.label}</p>
         </div>
-        {unknown ? null : over14 && count > 0 ? (
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900">
-            Over 14 days
-          </span>
-        ) : clear ? (
-          <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-semibold text-[#069669]">All clear</span>
-        ) : count > 0 ? (
-          <AlertTriangle className="h-4 w-4 text-[#ba1a1a]" aria-hidden />
-        ) : null}
+        {phone ? <IconCircle tone="indigo" size={40}>{spec.icon}</IconCircle> : badge}
       </div>
-      <div className="my-2 flex items-baseline justify-between gap-2">
-        <span className="text-2xl font-bold tabular-nums text-[#0b1c30]">{unknown ? '—' : count}</span>
+      <div className="my-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 md:my-4">
+        <span className="text-[24px] font-extrabold tabular-nums text-[#0b1026] md:text-[36px] dark:text-slate-50" style={headingFont}>
+          {unknown ? '—' : count}
+        </span>
         {spec.showAmount !== false ? (
-          <span className="text-sm font-semibold tabular-nums text-[#0b1c30]">
+          <span className="text-[14px] font-semibold tabular-nums text-[#0b1026] md:text-[17px] dark:text-slate-100">
             {unknown ? '—' : fmtTollMinor(amount)}
           </span>
         ) : null}
       </div>
-      <div className="flex items-center justify-between border-t border-[#e5eeff] pt-2 text-xs text-[#47464c]">
-        {unknown ? (
-          <span>Couldn't check</span>
-        ) : spec.footerHint ? (
-          <span>{spec.footerHint}</span>
-        ) : (
-          <span className="inline-flex items-center gap-1">
-            <History className="h-3.5 w-3.5" aria-hidden />
-            Oldest {metricAgeLabel(days)}
-          </span>
-        )}
-        {!unknown && count > 0 && openWeek && onNavigate ? (
-          <OpenWeekButton
-            weekKey={openWeek}
-            onNavigate={onNavigate}
-            label="Open week"
-            className="rounded-lg border border-[#cbd5e1] px-2 py-1 text-xs font-medium"
-          />
-        ) : null}
-      </div>
+      {phone ? (
+        <div className="space-y-3">
+          <p className="flex items-center gap-1.5 text-[13px] text-[#475569] dark:text-slate-300">
+            {!unknown && count > 0 ? <AlertTriangle className="h-4 w-4 shrink-0 text-[#e11d48]" aria-hidden /> : null}
+            {badge && clear ? badge : footer}
+          </p>
+          {openBtn}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3 border-t border-[#e9ecf5] pt-4 text-[14px] text-[#475569] dark:border-slate-800 dark:text-slate-300">
+          {footer}
+          {openBtn}
+        </div>
+      )}
     </article>
   );
 }

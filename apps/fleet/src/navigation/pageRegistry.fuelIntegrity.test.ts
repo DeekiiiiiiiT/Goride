@@ -18,5 +18,7 @@ describe('Tolls page registry', () => {
     expect(pathForPageId('toll-health')).toBe('/toll-management/tolls');
     expect(resolvePageFromPathname('/toll-management/tolls')).toBe('toll-health');
     expect(resolvePageFromPathname('/money/tolls')).toBe('toll-health');
+    expect(pathForPageId('tag-inventory')).toBe('/toll-management/tag-inventory');
+    expect(resolvePageFromPathname('/toll-management/tag-inventory')).toBe('tag-inventory');
   });
 });
