@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { btn, headingFont } from "../maintLook";
+import { btn, headingFont, PlateBox } from "../maintLook";
 import {
   Dialog,
   DialogContent,
@@ -26,18 +26,18 @@ function vehicleTitle(row: LogServiceVehicleOption): string {
 function statusChip(status?: string): { label: string; className: string } {
   const s = (status ?? "").toLowerCase();
   if (s.includes("history unknown")) {
-    return { label: "History unknown", className: "bg-violet-50 text-violet-800" };
+    return { label: "History unknown", className: "bg-[#ede9fe] text-[#6d28d9]" };
   }
   if (s.includes("overdue")) {
-    return { label: "Overdue", className: "bg-error-container text-on-error-container" };
+    return { label: "Overdue", className: "bg-[#ffe4e6] text-[#be123c]" };
   }
   if (s.includes("odometer")) {
-    return { label: "Odometer needed", className: "bg-[#eef0f6]-high text-[#475569]" };
+    return { label: "Odometer needed", className: "bg-[#eef0f6] text-[#475569]" };
   }
   if (s.includes("due")) {
-    return { label: "Due soon", className: "bg-secondary-container text-on-secondary-container" };
+    return { label: "Due soon", className: "bg-[#fef3c7] text-[#b45309]" };
   }
-  return { label: "OK", className: "bg-[#eef0f6] text-[#475569]" };
+  return { label: "OK", className: "bg-[#d1fae5] text-[#047857]" };
 }
 
 export function LogServiceWhichCarDialog({
@@ -90,12 +90,12 @@ export function LogServiceWhichCarDialog({
         </div>
 
         <div className="px-6 pb-4">
-          <div className="relative flex items-center rounded-xl shadow-sm focus-within:shadow-md transition-shadow">
+          <div className="relative flex items-center">
             <span className="material-symbols-outlined absolute left-3 text-[#64748b] text-[20px] pointer-events-none">
               search
             </span>
             <input
-              className="w-full h-11 pl-11 pr-3 bg-[#f5f6fe] hover:bg-[#eef0f6]/60 rounded-xl text-sm text-[#0b1026] placeholder:text-[#64748b] outline-none"
+              className="rmt-bare h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-11 pr-3 text-[15px] text-[#0b1026] placeholder:text-[#64748b] outline-none focus:border-[#4f46e5]"
               placeholder={LOG_SERVICE_COPY.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -114,10 +114,8 @@ export function LogServiceWhichCarDialog({
               return (
                 <label
                   key={row.vehicleId}
-                  className={`relative flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all ${
-                    selected
-                      ? "bg-white shadow-md ring-2 ring-primary"
-                      : "bg-[#f5f6fe] hover:shadow-sm"
+                  className={`relative flex cursor-pointer items-center justify-between gap-3 rounded-[16px] border-[1.5px] p-4 transition-colors ${
+                    selected ? "border-[#4f46e5] bg-[#eef2ff]" : "border-[#d7dbe8] bg-white hover:bg-[#f5f6fe]"
                   }`}
                 >
                   <input
@@ -127,45 +125,33 @@ export function LogServiceWhichCarDialog({
                     checked={selected}
                     onChange={() => setSelectedId(row.vehicleId)}
                   />
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-                        selected ? "bg-primary text-on-primary" : "border-2 border-outline"
-                      }`}
-                    >
-                      {selected ? (
-                        <span className="material-symbols-outlined text-[14px] font-bold">check</span>
-                      ) : null}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {row.licensePlate ? <PlateBox plate={row.licensePlate} /> : null}
+                      <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${chip.className}`}>{chip.label}</span>
                     </div>
-                    <div className="w-10 h-10 rounded-lg bg-[#eef0f6]-high flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[20px]">directions_car</span>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-[#0b1026] truncate">{vehicleTitle(row)}</div>
-                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        {row.licensePlate ? (
-                          <span className="text-[13px] font-bold bg-[#eef0f6] px-1.5 py-0.5 rounded">
-                            {row.licensePlate}
-                          </span>
-                        ) : null}
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${chip.className}`}>
-                          {chip.label}
-                        </span>
-                      </div>
-                    </div>
+                    <div className="mt-1.5 truncate text-[15px] font-semibold text-[#0b1026]">{vehicleTitle(row)}</div>
                   </div>
                   <div className="text-right shrink-0 pl-2">
-                    <div className="text-sm font-bold text-[#0b1026]">
+                    <div className="text-[14px] font-bold tabular-nums text-[#0b1026]">
                       {odo > 0 ? `${odo.toLocaleString()} km` : "—"}
                     </div>
                     {row.odometerMeta?.sourceLabel ? (
-                      <div className="text-[10px] text-[#64748b]">{row.odometerMeta.sourceLabel}</div>
+                      <div className="text-[12px] text-[#64748b]">{row.odometerMeta.sourceLabel}</div>
                     ) : null}
                   </div>
+                  <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-[#4f46e5]" : "border-[#94a3b8]"}`}>
+                    {selected ? <span className="h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
+                  </span>
                 </label>
               );
             })
           )}
+          {filtered.length > 0 ? (
+            <p className="pt-1 text-center text-[13px] text-[#64748b]">
+              {vehicles.length} car{vehicles.length === 1 ? "" : "s"} in your fleet · search to find another.
+            </p>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-2 gap-3 border-t border-[#eef0f6] bg-white px-6 py-4 sm:flex sm:justify-end">

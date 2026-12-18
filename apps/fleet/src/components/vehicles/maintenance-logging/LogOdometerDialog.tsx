@@ -108,15 +108,18 @@ export function LogOdometerDialog({
             <Label htmlFor="odo-km" className="text-[14px] font-semibold text-[#0b1026]">
               Odometer (km) <span className="text-[#be123c]">*</span>
             </Label>
+            <div className="relative">
             <Input
               id="odo-km"
               type="number"
               min={1}
-              className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[16px] tabular-nums max-sm:h-[52px]"
+              className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pr-12 text-[16px] tabular-nums max-sm:h-[52px]"
               placeholder="Enter current km"
               value={reading}
               onChange={(e) => setReading(e.target.value)}
             />
+            <span aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[15px] text-[#64748b]">km</span>
+            </div>
             <p className="text-[13px] text-[#64748b]">Enter the number on the dashboard.</p>
           </div>
         </div>

@@ -291,18 +291,18 @@ export function StateNoMatch({ message = "Nothing matches your search or filters
 /** Phone tab screen header: round back button + title. */
 export function PhoneBackHeader({ title, backLabel, onBack }: { title: string; backLabel: string; onBack: () => void }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="space-y-3">
       <button
         type="button"
         onClick={onBack}
-        aria-label={backLabel}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#0b1026] shadow-[0_4px_12px_-4px_rgba(15,23,42,0.15)] ring-1 ring-[#eef0f6] dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
+        className="inline-flex h-11 items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[14px] font-semibold text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
-        <span className="material-symbols-outlined text-[22px]" aria-hidden>
+        <span className="material-symbols-outlined text-[18px]" aria-hidden>
           arrow_back
         </span>
+        {backLabel}
       </button>
-      <h1 className="min-w-0 truncate text-[24px] font-extrabold leading-8 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
+      <h1 className="min-w-0 text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
         {title}
       </h1>
     </div>

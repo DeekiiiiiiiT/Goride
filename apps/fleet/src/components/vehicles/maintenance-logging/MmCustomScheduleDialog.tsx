@@ -84,14 +84,16 @@ export function MmCustomScheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${MM_DIALOG_LAYER} rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-custom-schedule">
-        <DialogHeader className="gap-3">
-          <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
-            <span className="material-symbols-outlined text-[24px]">edit_calendar</span>
-          </span>
-          <DialogTitle className="pr-10">
-            Custom schedule · {row.category_name} · {plate}
-          </DialogTitle>
+      <DialogContent className={`${MM_DIALOG_LAYER} rmt rounded-[28px] sm:max-w-[620px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-custom-schedule">
+        <DialogHeader className="gap-2">
+          <div className="flex items-center gap-3 pr-10">
+            <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+              <span className="material-symbols-outlined text-[24px]">edit_calendar</span>
+            </span>
+            <DialogTitle className="text-left">
+              Custom schedule · {row.category_name} · {plate}
+            </DialogTitle>
+          </div>
           <DialogDescription className="text-[14px] text-[#64748b]">
             Roam&apos;s schedule: every {row.interval_sentence ?? "—"}.
           </DialogDescription>
@@ -102,34 +104,36 @@ export function MmCustomScheduleDialog({
           </p>
         ) : null}
         <div className="grid gap-3 py-2">
+          <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="mm-custom-km" className="mb-1.5">Every (km)</Label>
-            <Input id="mm-custom-km" inputMode="numeric" className="h-12" value={km} onChange={(e) => setKm(e.target.value)} />
+            <Input id="mm-custom-km" inputMode="numeric" className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white focus-visible:border-[#4f46e5]" value={km} onChange={(e) => setKm(e.target.value)} />
           </div>
           <div>
             <Label htmlFor="mm-custom-mo" className="mb-1.5">Or every (months)</Label>
-            <Input id="mm-custom-mo" inputMode="numeric" className="h-12" value={months} onChange={(e) => setMonths(e.target.value)} />
+            <Input id="mm-custom-mo" inputMode="numeric" className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white focus-visible:border-[#4f46e5]" value={months} onChange={(e) => setMonths(e.target.value)} />
+          </div>
           </div>
           <div>
             <Label htmlFor="mm-custom-reason" className="mb-1.5">Reason</Label>
-            <Input id="mm-custom-reason" className="h-12" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Input id="mm-custom-reason" className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white focus-visible:border-[#4f46e5]" value={reason} onChange={(e) => setReason(e.target.value)} />
             <p className="mt-1.5 text-[13px] text-[#64748b]">Saved with your name and today&apos;s date.</p>
           </div>
         </div>
-        <DialogFooter className="flex-col gap-3 sm:flex-col">
-          <Button type="button" className="h-12 w-full max-md:h-[52px]" disabled={busy} onClick={() => void save()}>
+        <DialogFooter className="flex-col gap-3 sm:flex-row sm:items-center">
+          <Button type="button" className="h-12 w-full max-md:h-[52px] sm:order-3 sm:ml-auto sm:w-auto" disabled={busy} onClick={() => void save()}>
             Save custom schedule
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="h-12 w-full border-[#fecdd3] bg-white text-[#be123c] hover:bg-[#fff1f2] max-md:h-[52px]"
+            className="h-12 w-full border-[#fecdd3] bg-white text-[#be123c] hover:bg-[#fff1f2] max-md:h-[52px] sm:order-2 sm:w-auto"
             disabled={busy}
             onClick={() => void revert()}
           >
             Go back to Roam&apos;s schedule
           </Button>
-          <Button type="button" variant="outline" className="h-12 w-full bg-white max-md:h-[52px]" disabled={busy} onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" className="h-12 w-full bg-white max-md:h-[52px] sm:order-1 sm:w-auto" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </DialogFooter>

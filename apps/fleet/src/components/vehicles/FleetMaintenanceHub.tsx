@@ -782,6 +782,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
                 );
               })}
           </nav>
+          <p className="text-center text-[13px] text-[#64748b]">
+            Today is {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(",", "")}.
+          </p>
         </>
       ) : isPhone && hubTab === "work-orders" && woView ? null : isPhone ? (
         <PhoneBackHeader

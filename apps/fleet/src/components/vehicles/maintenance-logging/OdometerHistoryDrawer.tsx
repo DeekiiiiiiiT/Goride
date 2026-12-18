@@ -43,11 +43,24 @@ function sourceName(source?: string | null): string {
   return s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, " ");
 }
 
+/** Plain words for where a reading came from, never a code like "fuel_entry". */
+function referenceText(label?: string | null, type?: string | null): string {
+  if (label) return label;
+  const t = String(type ?? "").toLowerCase();
+  if (!t) return "";
+  if (t.startsWith("fuel")) return "Fuel receipt";
+  if (t.includes("check") || t === "pre_shift") return "Driver check-in";
+  if (t.includes("service") || t.startsWith("maint")) return "Service log";
+  if (t === "manual") return "Typed in";
+  if (t.includes("trip")) return "Trip";
+  return t.charAt(0).toUpperCase() + t.slice(1).replace(/[_-]+/g, " ");
+}
+
 function formatReadingDate(iso?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function OdometerHistoryDrawer({
@@ -292,7 +305,7 @@ export function OdometerHistoryDrawer({
                       {Math.round(km).toLocaleString("en-US")} km
                     </p>
                     {row.reference_label || row.reference_type ? (
-                      <p className="text-[13px] text-[#475569] dark:text-slate-400">{row.reference_label ?? row.reference_type}</p>
+                      <p className="text-[13px] text-[#475569] dark:text-slate-400">{referenceText(row.reference_label, row.reference_type)}</p>
                     ) : null}
                     {anomaly ? (
                       <>
