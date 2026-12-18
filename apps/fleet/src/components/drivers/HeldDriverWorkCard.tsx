@@ -37,7 +37,7 @@ const ACTION_TEXT: Record<string, string> = {
   dont_add: "Don't add",
 };
 
-const TITLE: Record<string, string> = { handover: 'Vehicle hand-over', kit_check: 'Kit check', manual_trip: 'Saved trip' };
+const TITLE: Record<string, string> = { handover: 'Vehicle hand-over', kit_check: 'Kit check', manual_trip: 'Trip' };
 
 function when(iso: string | null): string {
   if (!iso) return '—';
@@ -55,6 +55,12 @@ function detailLine(w: HeldDriverWork): string {
   }
   if (w.workType === 'kit_check') {
     return s.allPresent ? 'All there' : `${(s.missingItemIds || []).length} missing or broken${s.note ? ` · “${s.note}”` : ''}`;
+  }
+  if (w.workType === 'manual_trip') {
+    const fare = s.amount != null ? `J$${Number(s.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} fare` : 'Fare not given';
+    const km = s.distanceKm ? ` · ${Number(s.distanceKm).toFixed(1)} km` : '';
+    const from = s.pickup && s.pickup !== 'Manual Entry' ? ` · from ${s.pickup}` : '';
+    return fare + km + from;
   }
   return '';
 }

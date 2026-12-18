@@ -14,8 +14,7 @@ import {
   resolveTripIdentity,
   withTripVehicle,
 } from '../../utils/tripFactory';
-import { api } from '../../services/api';
-import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
+import { useOffline } from '../providers/OfflineProvider';
 
 const TIMER_STORAGE_KEY = 'current_trip_session';
 
@@ -26,8 +25,7 @@ function hasActiveTimerSession(): boolean {
     if (!raw) return false;
     const session = JSON.parse(raw) as { isActive?: boolean; status?: string; startTime?: number };
     if (!session.startTime) return false;
-    const ageHours = (Date.now() - session.startTime) / (1000 * 60 * 60);
-    if (ageHours > 12) return false;
+    // P1.3: an old trip still opens (the timer says it is old); it is never dropped silently.
     return session.isActive === true || (!!session.status && session.status !== 'IDLE');
   } catch {
     return false;
@@ -72,6 +70,8 @@ export function FleetStartTripLauncher() {
   const [pendingDrawerOpen, setPendingDrawerOpen] = useState(false);
   const [tripInitialData, setTripInitialData] = useState<TripFareInitialData | undefined>(undefined);
   const [activeSession, setActiveSession] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const { addToQueue, isOnline } = useOffline();
 
   // Recovery: reopen live timer sheet and/or unsaved fare draft after restart.
   useEffect(() => {
@@ -115,6 +115,9 @@ export function FleetStartTripLauncher() {
     totalWaitTime?: number;
     distance?: number;
     isOffline?: boolean;
+    tripId: string;
+    startedAt: string;
+    vehicleId: string | null;
   }) => {
     setTripInitialData({
       date: data.startDate,
@@ -133,6 +136,9 @@ export function FleetStartTripLauncher() {
       resolutionMethod: (data as { resolutionMethod?: TripFareInitialData['resolutionMethod'] })
         .resolutionMethod,
       geocodeError: (data as { geocodeError?: string }).geocodeError,
+      tripId: data.tripId,
+      startedAt: data.startedAt,
+      vehicleId: data.vehicleId,
     });
     setFareDialogOpen(true);
   };
@@ -141,10 +147,17 @@ export function FleetStartTripLauncher() {
   const handleFareClose = () => {
     const stillPending = !!localStorage.getItem(PENDING_FARE_STORAGE_KEY);
     if (stillPending) {
-      const discard = window.confirm("Discard this trip? It won't be saved.");
-      if (!discard) return;
-      clearPendingFareTrip();
+      setDiscardOpen(true);
+      return;
     }
+    setTripInitialData(undefined);
+    setFareDialogOpen(false);
+    setActiveSession(false);
+  };
+
+  const confirmDiscard = () => {
+    clearPendingFareTrip();
+    setDiscardOpen(false);
     setTripInitialData(undefined);
     setFareDialogOpen(false);
     setActiveSession(false);
@@ -157,15 +170,27 @@ export function FleetStartTripLauncher() {
     }
     try {
       const identity = resolveTripIdentity(user, driverRecord);
-      const trip = createManualTrip(
-        withTripVehicle(data, identity.vehicleId),
-        identity.driverId,
-        identity.driverName,
+      // P1.3: the id and car fixed at Start; an older draft without one gets its id now, once.
+      const tripId = tripInitialData?.tripId || crypto.randomUUID();
+      const startedAt = tripInitialData?.startedAt || new Date(`${data.date}T${data.time}:00`).toISOString();
+      const vehicleId = tripInitialData?.vehicleId || identity.vehicleId;
+      const trip = {
+        // The car the trip started with wins over today's car in the fare form.
+        ...createManualTrip(
+          tripInitialData?.vehicleId ? { ...data, vehicleId: tripInitialData.vehicleId } : withTripVehicle(data, vehicleId),
+          identity.driverId,
+          identity.driverName,
+        ),
+        id: tripId,
+        capturedAt: startedAt,
+      };
+      await addToQueue(
+        { type: 'SUBMIT_MANUAL_TRIP', payload: { trip: trip as unknown as Record<string, unknown> } },
+        { id: tripId, capturedAt: new Date(startedAt).getTime() },
       );
-      await api.saveTrips([trip]);
       clearPendingFareTrip();
-      toast.success('Trip Logged Successfully', {
-        description: `$${data.amount} on ${data.date}`,
+      toast.success('Saved on this phone', {
+        description: isOnline ? 'Your trip is sending now.' : 'Your trip will go when you have signal.',
       });
       setTripInitialData(undefined);
       setFareDialogOpen(false);
@@ -174,11 +199,7 @@ export function FleetStartTripLauncher() {
     } catch (e: unknown) {
       const err = e as Error;
       console.error('Failed to save manual trip', err);
-      const handled = showCatalogGateToastIfApplicable(err, {
-        actionLabel: 'View pending requests',
-        onAction: () => setPendingDrawerOpen(true),
-      });
-      if (!handled) toast.error(err.message || 'Failed to save trip');
+      toast.error(err.message || "Couldn't save the trip on this phone. Try again.");
       throw err;
     }
   };
@@ -234,7 +255,7 @@ export function FleetStartTripLauncher() {
               </button>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
-              <TripTimer onComplete={handleTimerComplete} />
+              <TripTimer onComplete={handleTimerComplete} vehicleId={defaultVehicleId ?? null} />
             </div>
           </div>,
           document.body,
@@ -247,6 +268,25 @@ export function FleetStartTripLauncher() {
         defaultVehicleId={defaultVehicleId}
         onSubmit={handleManualTripSubmit}
       />
+
+      {discardOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="presentation">
+            <div role="alertdialog" aria-modal="true" aria-labelledby="discard-trip-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
+              <h2 id="discard-trip-title" className="text-lg font-bold text-slate-900 dark:text-white">Discard this trip?</h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">It hasn't been saved. Only this unsaved trip is removed.</p>
+              <div className="mt-4 flex flex-col gap-2">
+                <button type="button" onClick={() => setDiscardOpen(false)} className="min-h-[48px] rounded-xl bg-emerald-600 font-semibold text-white">
+                  Keep the trip
+                </button>
+                <button type="button" onClick={confirmDiscard} className="min-h-[48px] rounded-xl border border-red-200 font-semibold text-red-700 dark:border-red-900 dark:text-red-300">
+                  Discard trip
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <PendingCatalogRequestsDrawer
         open={pendingDrawerOpen}

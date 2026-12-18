@@ -69,6 +69,8 @@ export const offlineStorage = {
       id?: string;
       capturedAt?: number;
       releaseDraft?: { flow: string; recordId: string };
+      /** P1.3: `local:trip:<id>` — this item waits until that item has gone. */
+      dependsOn?: string;
     } = {},
   ): Promise<OfflineAction> => {
     const owner = requireOwner();
@@ -78,6 +80,7 @@ export const offlineStorage = {
       id: opts.id || crypto.randomUUID(),
       timestamp: opts.capturedAt ?? now,
       retryCount: 0,
+      ...(opts.dependsOn ? { dependsOn: opts.dependsOn } : {}),
     } as OfflineAction;
     await saveOutboxItem({
       id: newAction.id,

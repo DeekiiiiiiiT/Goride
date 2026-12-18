@@ -85,7 +85,10 @@ describe('what to send, in which order', () => {
     const sentParent = { ...parent, outboxState: 'sent' as const };
     expect(itemsToSend([sentParent, child], now, false).map((i) => i.id)).toEqual(['toll1']);
     const reviewParent = { ...parent, outboxState: 'review' as const };
-    expect(itemsToSend([reviewParent, child], now, false)).toEqual([]);
+    expect(itemsToSend([reviewParent, child], now, false).map((i) => i.id)).toEqual(['toll1']);
+    // The trip is still running (not saved yet): the toll waits; a discarded trip frees it.
+    expect(itemsToSend([child], now, false, new Set(['trip1']))).toEqual([]);
+    expect(itemsToSend([child], now, false).map((i) => i.id)).toEqual(['toll1']);
   });
 });
 

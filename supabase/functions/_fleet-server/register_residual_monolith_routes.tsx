@@ -1617,6 +1617,55 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return stamped as T;
       };
 
+      // P1.3: a manual trip saved on the driver's phone (trip id = item key, captured car + start).
+      const { readIdempotencyKey } = await import("./driver_offline_receipts.ts");
+      const tripMod = await import("./driver_manual_trip.ts");
+      const tripKey = isInternalProjection ? null : readIdempotencyKey(c.req.header("Idempotency-Key"));
+      if (tripKey !== null && tripMod.isPhoneTrip(processedTrips, tripKey)) {
+        const phoneTrip = processedTrips[0] as Record<string, unknown>;
+        const stored = await kv.get(`trip:${phoneTrip.id}`) as Record<string, unknown> | null;
+        const holdTrip = async (reason: "VEHICLE_NOT_YOURS_AT_CAPTURE" | "CLOSED_WEEK") => {
+          const { getServiceClient } = await import("./service_client.ts");
+          const { supabaseWorkReviewStore } = await import("./driver_work_review.ts");
+          const { acceptedForReviewBody } = await import("./driver_offline_receipts.ts");
+          const holder = c.get("rbacUser") as RbacUser | undefined;
+          const row = await supabaseWorkReviewStore(getServiceClient()).hold({
+            organizationId: writeOrgId ?? null,
+            userId: String(holder?.userId || phoneTrip.driverId),
+            driverId: String(phoneTrip.driverId),
+            clientItemId: String(phoneTrip.id),
+            workType: "manual_trip",
+            vehicleId: phoneTrip.vehicleId ? String(phoneTrip.vehicleId) : null,
+            capturedAt: String(phoneTrip.capturedAt),
+            reason,
+            destination: "driver_work_review",
+            payload: { ...phoneTrip, organizationId: writeOrgId ?? phoneTrip.organizationId ?? null },
+          });
+          return c.json(acceptedForReviewBody({ reviewId: row.id, reason }));
+        };
+        if (stored) {
+          // The same trip sent again (lost reply). Saving it again completes anything the first
+          // try left undone; a week closed since then keeps the first booking as it is.
+          const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");
+          if (await appLoggedWriteBlock(phoneTrip, stored)) {
+            return c.json({ success: true, replay: true, count: 0 });
+          }
+        } else {
+          const { expandDriverIdVariants } = await import("./driver_vehicle_assignment.ts");
+          const holder = c.get("rbacUser") as RbacUser | undefined;
+          const ids = [
+            ...(await expandDriverIdVariants(String(phoneTrip.driverId))),
+            ...(holder?.userId ? await expandDriverIdVariants(String(holder.userId)) : []),
+          ];
+          const vehicleId = phoneTrip.vehicleId && phoneTrip.vehicleId !== "unknown" ? String(phoneTrip.vehicleId) : null;
+          const vehicle = vehicleId ? (await kv.get(`vehicle:${vehicleId}`)) as Record<string, unknown> | null : null;
+          const gate = tripMod.gatePhoneTripCar({ vehicleId, vehicle, driverIds: ids, capturedAt: String(phoneTrip.capturedAt) });
+          if (gate.kind === "hold") return await holdTrip("VEHICLE_NOT_YOURS_AT_CAPTURE");
+          const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");
+          if (await appLoggedWriteBlock(phoneTrip, null)) return await holdTrip("CLOSED_WEEK");
+        }
+      }
+
       // Create keys for each trip
       // Assuming each trip has a unique 'id' field
       const keys = processedTrips.map((t: any) => `trip:${t.id}`);

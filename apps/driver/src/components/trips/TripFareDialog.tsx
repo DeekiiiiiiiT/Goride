@@ -28,6 +28,10 @@ export type TripFareInitialData = {
   resolutionMethod?: 'instant' | 'background' | 'manual' | 'pending';
   geocodeError?: string;
   isOffline?: boolean;
+  /** P1.3: fixed at Start (older drafts get one when saved). */
+  tripId?: string;
+  startedAt?: string;
+  vehicleId?: string | null;
 };
 
 type TripFareDialogProps = {

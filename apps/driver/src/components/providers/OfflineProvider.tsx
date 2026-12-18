@@ -31,6 +31,7 @@ import {
   PhotoMissingError,
   sendKeyFor,
 } from '../../services/offline/outboxRules';
+import { unsavedTripIds } from '../../services/offline/tripLink';
 import { signalMonitor } from '../../services/offline/signal';
 import {
   buildOutboxReport,
@@ -442,6 +443,12 @@ async function sendOne(
       }),
     };
   }
+  if (action.type === 'SUBMIT_MANUAL_TRIP') {
+    // The same id on every try: the server books it once (plan 5.5).
+    const trip = { ...action.payload.trip, id: itemKey };
+    const reply = await api.sendManualTrip(trip, itemKey);
+    return { kind: 'trip', outcome: reply.acceptedForReview === true ? 'review' : 'sent' };
+  }
   if (action.type === 'SUBMIT_KIT_CHECK') {
     return { kind: 'other', outcome: await sendKitCheck(action, itemKey, { postKitCheck: (body, key) => api.sendKitCheck(body, key) }) };
   }
@@ -595,7 +602,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       // P0.4: one at a time; a parent before its child, otherwise oldest captured first.
       // Needs a look and held items are never sent automatically, and Send now does not skip them.
-      const due = itemsToSend(await offlineStorage.getQueue(), now, forceRetry).filter(
+      const due = itemsToSend(await offlineStorage.getQueue(), now, forceRetry, unsavedTripIds()).filter(
         (item) => !isClosedWeekSaveError(item.lastError),
       );
 
@@ -684,7 +691,10 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       setSyncStatus(errorCount > 0 ? 'ERROR' : 'IDLE');
       refreshQueue();
       void reportToFleet();
-      const again = rerunRef.current;
+      // P1.3: something went, so a toll waiting for that trip may be free now: one more quiet run
+      // (it only runs on when it sends something, so it stops by itself).
+      const movedOn = sent.trip + sent.toll + sent.fuel + sent.other + reviewed > 0 && errorCount === 0;
+      const again = rerunRef.current ?? (movedOn ? false : null);
       rerunRef.current = null;
       if (again !== null) void processQueue(again);
     }

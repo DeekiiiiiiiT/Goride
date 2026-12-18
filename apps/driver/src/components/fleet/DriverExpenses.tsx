@@ -54,6 +54,7 @@ import { fuelService } from '../../services/fuelService';
 import { findActiveFuelCardForSession } from '../../utils/fuelCardMatch';
 import type { FuelCard } from '../../types/fuel';
 import { useOffline } from '../providers/OfflineProvider';
+import { tollDependsOn } from '../../services/offline/tripLink';
 import { offlineBlobStore } from '../../services/offlineBlobStore';
 import { offlineStorage } from '../../services/offlineStorage';
 import { useFuelSplitPaymentEnabled } from '../../hooks/useFuelSplitPaymentEnabled';
@@ -266,7 +267,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   const { user } = useAuth();
   const { isFleetDriver } = useDriver();
   const { driverRecord } = useCurrentDriver();
-  const { isOnline, addToQueue, queue, processQueue } = useOffline();
+  const { isOnline, addToQueue, queue, processQueue, items: outboxItems } = useOffline();
   const { getLocation } = useGeolocation();
   const { enabled: fuelSplitEnabled, loading: fuelSplitLoading, known: fuelSplitKnown } = useFuelSplitPaymentEnabled();
   const isLogMode = mode === 'log' || (mode == null && defaultOpen);
@@ -1131,7 +1132,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         const tollItemId = crypto.randomUUID();
         await addToQueue(
           { type: 'SUBMIT_CASH_TOLL', payload: queuePayload },
-          { id: tollItemId, capturedAt: Date.parse(tollCapturedAt) || undefined },
+          // A trip not sent yet goes first (plan 5.4).
+          { id: tollItemId, capturedAt: Date.parse(tollCapturedAt) || undefined, dependsOn: tollDependsOn(outboxItems ?? []) },
         );
         toast.success(isOnline ? 'Toll saved — sending now' : 'Toll saved on this phone');
         setViewState('list');

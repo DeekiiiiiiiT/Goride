@@ -9,7 +9,13 @@ export type OfflineActionType =
   | 'SUBMIT_DRIVER_REPORT_UPDATE'
   | 'SUBMIT_SERVICE_PAPER'
   | 'SUBMIT_HANDOVER'
-  | 'SUBMIT_KIT_CHECK';
+  | 'SUBMIT_KIT_CHECK'
+  | 'SUBMIT_MANUAL_TRIP';
+
+/** P1.3: a Start Trip trip saved on the phone. `trip.id` = item id = send key (made at Start). */
+export interface SubmitManualTripPayload {
+  trip: Record<string, unknown>;
+}
 
 /** P1.2: the kit answer, inside a hand-over or on its own ("Check my kit"). */
 export interface KitCheckResult {
@@ -234,6 +240,14 @@ export type OfflineAction = OfflineSendTiming & (
       id: string;
       type: 'SUBMIT_HANDOVER';
       payload: SubmitHandoverPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_MANUAL_TRIP';
+      payload: SubmitManualTripPayload;
       timestamp: number;
       retryCount: number;
       lastError?: string;

@@ -29,6 +29,8 @@ export interface TripSession {
     lon: number;
   } | null;
   vehicleId: string | null;
+  /** P1.3: made once at Start; the trip's id and send key on every try. */
+  tripId?: string;
   route: RoutePoint[];
   stops: TripStop[];
   currentStop: TripStop | null;

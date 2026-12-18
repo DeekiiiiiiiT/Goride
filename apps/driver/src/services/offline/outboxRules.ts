@@ -82,17 +82,25 @@ function isWaitingWork(item: OfflineAction): boolean {
 /**
  * What to send now, in order: one at a time, a parent before its child, otherwise oldest captured
  * first. Needs a look and held items are never sent automatically, and "Send now" doesn't skip them.
- * A child waits while its parent is still on the phone (waiting / Needs a look); a parent held for
- * Fleet review keeps the child waiting too (P1 sends it to review with the parent).
+ * A child waits while its parent is still on the phone (waiting / Needs a look). A parent held for
+ * Fleet review has reached the fleet, so the child goes too (the server checks it on its own).
  */
-export function itemsToSend(all: OfflineAction[], now: number, force: boolean): OfflineAction[] {
+export function itemsToSend(
+  all: OfflineAction[],
+  now: number,
+  force: boolean,
+  /** Trips still on the screen (running, or finished and waiting for the fare): not saved yet. */
+  unsavedParentIds: ReadonlySet<string> = new Set(),
+): OfflineAction[] {
   const byId = new Map(all.map((i) => [i.id, i]));
   const ready = all.filter((item) => {
     if (!isWaitingWork(item) || item.needsLook || item.outboxState === 'needs_look') return false;
     if (!isOutboxItemDue(item, now, force)) return false;
     const parentId = parentIdOf(item.dependsOn);
     const parent = parentId ? byId.get(parentId) : undefined;
-    if (parent && (isWaitingWork(parent) || parent.outboxState === 'review')) return false;
+    // A parent held for Fleet review has reached the fleet: the child goes and is checked on its own.
+    if (parentId && !parent && unsavedParentIds.has(parentId)) return false;
+    if (parent && isWaitingWork(parent)) return false;
     return true;
   });
   return ready.sort((a, b) => a.timestamp - b.timestamp || a.id.localeCompare(b.id));

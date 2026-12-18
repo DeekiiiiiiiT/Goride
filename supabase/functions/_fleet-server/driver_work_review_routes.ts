@@ -151,8 +151,47 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
     return { ok: true, recordType: "kit_check", recordId: r.check_id ?? null };
   };
 
+  /** P1.3: a held manual trip, booked the same way POST /trips books an app trip. */
+  const postManualTrip: PostHeldWork = async (row, action) => {
+    const p = (row.payload_json || {}) as Rec;
+    const id = String(p.id || row.client_item_id);
+    if (row.vehicle_id && action === "add_to_captured_car" && !(await orgVehicle(orgId, row.vehicle_id))) {
+      return { ok: false, status: 409, code: "CAR_NOT_IN_COMPANY" };
+    }
+    const { tripForOpenWeek } = await import("./driver_manual_trip.ts");
+    const base: Rec = { ...p, id, organizationId: orgId, fleetDecision: action, fleetDecidedBy: actor.userId, heldReviewId: row.id };
+    const trip = action === "add_to_open_week" ? tripForOpenWeek(base, new Date().toISOString()) : base;
+    trip.updatedAt = new Date().toISOString();
+    await kv.set(`trip:${id}`, stampOrgFields(trip, orgId).value);
+    try {
+      const { deleteCanonicalLedgerBySource } = await import("./ledger_canonical.ts");
+      const { appendCanonicalTripFaresIfEligible } = await import("./canonical_from_ops.ts");
+      await deleteCanonicalLedgerBySource("trip", [id]);
+      await appendCanonicalTripFaresIfEligible([trip], c as never);
+    } catch (e) {
+      console.error("[driver-work-review] trip fare append failed:", e);
+    }
+    try {
+      const { rebuildPeriodsForAnchors } = await import("./driver_financial_periods.ts");
+      const { periodKeyFor } = await import("../../../packages/finance-core/src/periodKey.ts");
+      const day = String(trip.date ?? "").slice(0, 10);
+      const anchor = day ? periodKeyFor(day) : null;
+      if (anchor && trip.driverId) await rebuildPeriodsForAnchors(String(trip.driverId), [anchor]);
+    } catch (e) {
+      console.error("[driver-work-review] pay week rebuild failed:", e);
+    }
+    try {
+      const cache = await import("./cache.ts");
+      await cache.invalidateCacheVersion("stats");
+      await cache.invalidateCacheVersion("performance");
+    } catch {
+      /* stats refresh on their own */
+    }
+    return { ok: true, recordType: "trip", recordId: id };
+  };
+
   const result = await decideHeldWork(
-    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck } },
+    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip } },
     {
       organizationId: orgId,
       reviewId: String(c.req.param("id") || ""),

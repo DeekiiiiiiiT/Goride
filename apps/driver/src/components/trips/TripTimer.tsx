@@ -26,7 +26,13 @@ interface TripTimerProps {
     totalWaitTime?: number; // Phase 2: Wait Time Tracking
     distance?: number; // Phase 3: Snapped Distance (KM)
     isOffline?: boolean;
+    /** P1.3: fixed at Start. */
+    tripId: string;
+    startedAt: string;
+    vehicleId: string | null;
   }) => void;
+  /** The driver's car when the trip starts (saved with the trip). */
+  vehicleId?: string | null;
 }
 
 const STORAGE_KEY = 'current_trip_session';
@@ -63,7 +69,10 @@ const getOrdinal = (n: number) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 
-export function TripTimer({ onComplete }: TripTimerProps) {
+export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null }: TripTimerProps) {
+  // P1.3: the trip id and car are fixed at Start and survive an app kill (saved in the session).
+  const tripIdRef = useRef<string | null>(null);
+  const tripVehicleRef = useRef<string | null>(null);
   const { isOnline } = useOffline();
   const [tripStatus, setTripStatus] = useState<TripStatus>('IDLE');
   const [stops, setStops] = useState<TripStop[]>([]);
@@ -103,15 +112,14 @@ export function TripTimer({ onComplete }: TripTimerProps) {
         const session: TripSession = JSON.parse(storedSession);
         if (cancelled) return;
         
-        // Check for stale session (> 12 hours)
+        // P1.3: an old trip is never thrown away silently; the driver finishes or cancels it.
         const now = Date.now();
         const ageHours = (now - session.startTime!) / (1000 * 60 * 60);
-        
-        if (ageHours > 12) {
-            console.log("Clearing stale trip session");
-            localStorage.removeItem(STORAGE_KEY);
-            return;
+        if (ageHours > 24) {
+          toast.warning('This trip is old. Finish or cancel it before starting another.', { duration: 10000 });
         }
+        tripIdRef.current = session.tripId || crypto.randomUUID();
+        tripVehicleRef.current = session.vehicleId ?? null;
 
         const isActiveSession = session.isActive || (session.status && session.status !== 'IDLE');
 
@@ -165,7 +173,8 @@ export function TripTimer({ onComplete }: TripTimerProps) {
       startTime,
       startLocation,
       startCoords,
-      vehicleId: null,
+      vehicleId: tripVehicleRef.current,
+      tripId: tripIdRef.current ?? undefined,
       route: routeForStorage,
       stops,
       currentStop,
@@ -266,7 +275,9 @@ export function TripTimer({ onComplete }: TripTimerProps) {
   const startTrip = async () => {
     setIsStarting(true);
     const now = Date.now();
-    
+    tripIdRef.current = crypto.randomUUID();
+    tripVehicleRef.current = vehicleAtHand ?? null;
+
     // Default session state
     let session: TripSession = {
       isActive: true,
@@ -274,7 +285,8 @@ export function TripTimer({ onComplete }: TripTimerProps) {
       startTime: now,
       startLocation: null,
       startCoords: null,
-      vehicleId: null,
+      vehicleId: tripVehicleRef.current,
+      tripId: tripIdRef.current,
       route: [],
       stops: [],
       currentStop: null
@@ -292,7 +304,8 @@ export function TripTimer({ onComplete }: TripTimerProps) {
           toast.success("Location detected: " + address.split(',')[0]);
       } catch (e) {
           console.warn("Initial geocode failed, using coords", e);
-          session.startLocation = `Lat: ${position.latitude.toFixed(5)}, Lon: ${position.longitude.toFixed(5)}`;
+          // No signal: the driver sees a plain name; the GPS point is kept for later.
+          session.startLocation = 'Start point (GPS)';
       }
       
       setStartCoords(session.startCoords);
@@ -433,6 +446,9 @@ export function TripTimer({ onComplete }: TripTimerProps) {
         resolutionMethod: 'pending' as const,
         resolutionTimestamp: undefined,
         geocodeError,
+        tripId: tripIdRef.current || crypto.randomUUID(),
+        startedAt: startObj.toISOString(),
+        vehicleId: tripVehicleRef.current,
       };
 
       // Persist fare draft before wiping live session so Cancel/crash can still recover.
@@ -455,6 +471,9 @@ export function TripTimer({ onComplete }: TripTimerProps) {
             isOffline: tripData.isOffline,
             resolutionMethod: tripData.resolutionMethod,
             geocodeError: tripData.geocodeError,
+            tripId: tripData.tripId,
+            startedAt: tripData.startedAt,
+            vehicleId: tripData.vehicleId,
           }),
         );
       } catch (persistErr) {

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { decideHeldWork } from "./driver_work_review_decide.ts";
+import { decideHeldWork, heldWorkSummary } from "./driver_work_review_decide.ts";
 import type { ResolveInput, WorkReviewRow, WorkReviewStore } from "./driver_work_review.ts";
 
 function row(over: Partial<WorkReviewRow> = {}): WorkReviewRow {
@@ -60,4 +60,12 @@ Deno.test("already decided: no second post", async () => {
 Deno.test("a toll row is not this list's", async () => {
   const out = await decideHeldWork({ store: store(row({ work_type: "cash_toll", destination: "toll_reconciliation" }), []), post: {} }, { ...input, action: "dont_add", reason: "x" });
   assertEquals(out.status, 404);
+});
+
+Deno.test("P1.3 held manual trip summary shows the fare and the start", () => {
+  const sum = heldWorkSummary({
+    work_type: "manual_trip",
+    payload_json: { amount: 1500, pickupLocation: "Half Way Tree", capturedAt: "2026-12-17T10:00:00.000Z", distance: 4.2 },
+  } as never);
+  if (sum.amount !== 1500 || sum.pickup !== "Half Way Tree" || sum.distanceKm !== 4.2) throw new Error(JSON.stringify(sum));
 });

@@ -58,6 +58,11 @@ export function describeItem(item: OfflineAction): Described {
     return { Icon: Receipt, title: 'Cash toll', right: Number(p.amountMinor) ? money(Number(p.amountMinor) / 100) : undefined, detail: p.plazaName || p.merchant || undefined };
   }
   if (item.type === 'SUBMIT_TRIP') return { Icon: Route, title: 'Trip' };
+  if (item.type === 'SUBMIT_MANUAL_TRIP') {
+    const t = item.payload.trip as { amount?: unknown; pickupLocation?: unknown };
+    const amount = Number(t.amount);
+    return { Icon: Route, title: 'Trip', right: amount ? money(amount) : undefined, detail: typeof t.pickupLocation === 'string' && t.pickupLocation ? t.pickupLocation : undefined };
+  }
   if (item.type === 'SUBMIT_SERVICE_PAPER') {
     const n = item.payload.pages.filter((p) => p.kind === 'page').length;
     return { Icon: Wrench, title: 'Service paper', right: n === 1 ? '1 page' : `${n} pages` };

@@ -8184,6 +8184,11 @@ export interface HeldDriverWork {
     photoUrl?: string | null;
     kitAllPresent?: boolean | null;
     kitMissingCount?: number;
+    amount?: number | null;
+    pickup?: string | null;
+    dropoff?: string | null;
+    distanceKm?: number | null;
+    startedAt?: string | null;
     allPresent?: boolean;
     missingItemIds?: string[];
     note?: string | null;

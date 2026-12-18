@@ -96,6 +96,16 @@ export function heldWorkSummary(row: WorkReviewRow): Rec {
       kitMissingCount: kit && Array.isArray(kit.missingItemIds) ? kit.missingItemIds.length : 0,
     };
   }
+  if (row.work_type === "manual_trip") {
+    const amount = Number(p.amount);
+    return {
+      amount: Number.isFinite(amount) ? amount : null,
+      pickup: s(p.pickupLocation) || null,
+      dropoff: s(p.dropoffLocation) || null,
+      distanceKm: Number.isFinite(Number(p.distance)) ? Number(p.distance) : null,
+      startedAt: s(p.capturedAt) || s(p.date) || null,
+    };
+  }
   if (row.work_type === "kit_check") {
     return {
       allPresent: p.allPresent === true,
