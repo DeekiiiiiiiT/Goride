@@ -7,7 +7,52 @@ export type OfflineActionType =
   | 'SUBMIT_SPLIT_FUEL_FILL'
   | 'SUBMIT_CASH_TOLL'
   | 'SUBMIT_DRIVER_REPORT_UPDATE'
-  | 'SUBMIT_SERVICE_PAPER';
+  | 'SUBMIT_SERVICE_PAPER'
+  | 'SUBMIT_HANDOVER'
+  | 'SUBMIT_KIT_CHECK';
+
+/** P1.2: the kit answer, inside a hand-over or on its own ("Check my kit"). */
+export interface KitCheckResult {
+  /** Its own item key (the kit check is saved once even if the hand-over is sent twice). */
+  clientKey: string;
+  allPresent: boolean;
+  /** Kit line ids of the items that are missing or broken. */
+  missingItemIds: string[];
+  /** Their names, for the phone's own list only. */
+  missingLabels?: string[];
+  note: string | null;
+}
+
+/** P1.2: one Vehicle Handover saved on this phone (photo + kit), sent as one item. */
+export interface SubmitHandoverPayload {
+  /** = the item id and the check-in id on the server. */
+  checkInId: string;
+  driverId: string;
+  vehicleId: string;
+  vehiclePlate?: string;
+  /** Photo time; never the time it was sent. */
+  capturedAt: string;
+  weekStart: string;
+  odometerBlobKey: string;
+  /** Read and confirmed while online; otherwise read when it is sent, or typed by Fleet. */
+  odometer?: number | null;
+  aiReading?: number | null;
+  method?: 'ai_verified' | 'manual_override';
+  reviewStatus?: 'auto_approved' | 'pending_review';
+  manualReadingReason?: string;
+  kit?: KitCheckResult | null;
+}
+
+/** P1.2: "Check my kit" on its own. The item id is the kit check key. */
+export interface SubmitKitCheckPayload {
+  vehicleId: string;
+  vehiclePlate?: string;
+  capturedAt: string;
+  allPresent: boolean;
+  missingItemIds: string[];
+  missingLabels?: string[];
+  note: string | null;
+}
 
 /** Scan service papers: one paper waiting for signal. Pages live in IndexedDB; the capture id makes a re-send the same paper. */
 export interface SubmitServicePaperPayload {
@@ -181,6 +226,22 @@ export type OfflineAction = OfflineSendTiming & (
       id: string;
       type: 'SUBMIT_SERVICE_PAPER';
       payload: SubmitServicePaperPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_HANDOVER';
+      payload: SubmitHandoverPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_KIT_CHECK';
+      payload: SubmitKitCheckPayload;
       timestamp: number;
       retryCount: number;
       lastError?: string;

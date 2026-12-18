@@ -12,6 +12,8 @@ import { servicePapersApi } from '../../services/servicePapersApi';
 import { useOffline } from '../providers/OfflineProvider';
 import './car-kit.css';
 import { CarKitNavHost } from './CarKitNavHost';
+import { CheckMyKit } from './CheckMyKit';
+import { saveKitList } from '../../services/offline/handoverSavedCopies';
 import { type CarKitNavAction } from './carKitNavigation';
 import { useCarKitFlow } from './useCarKitFlow';
 import { Dk1MyCarKit } from './screens/Dk1MyCarKit';
@@ -31,6 +33,11 @@ export function CarKitPage({
   vehicleId?: string | null;
 }) {
   const flow = useCarKitFlow(vehicleId);
+  // P1.2: "Check my kit" saves on the phone; the kit list is kept for no-signal checks.
+  const [checkingKit, setCheckingKit] = useState(false);
+  useEffect(() => {
+    if (flow.kit?.vehicleId) void saveKitList(flow.kit);
+  }, [flow.kit]);
   const [activeReport, setActiveReport] = useState<DriverReportRow | null>(null);
   // Maintenance step 13: the car's service state (do-not-drive, what's due) and the Report a problem sheet.
   const [service, setService] = useState<DriverCarService | null>(null);
@@ -266,8 +273,29 @@ export function CarKitPage({
 
       {papersScreen}
 
+      {checkingKit && !papersScreen ? (
+        <CheckMyKit
+          kit={flow.kit}
+          vehicleId={flow.kit?.vehicleId ?? vehicleId ?? null}
+          onBack={() => setCheckingKit(false)}
+          onRetryLoad={flow.reload}
+        />
+      ) : null}
+
+      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.showDk6) && flow.kit?.state !== 'no_kit' ? (
+        <div className="px-4 pt-3">
+          <button
+            type="button"
+            onClick={() => setCheckingKit(true)}
+            className="min-h-[52px] w-full rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white shadow-sm"
+          >
+            Check my kit
+          </button>
+        </div>
+      ) : null}
+
       {/* Maintenance step 13: shown on My car kit whatever state the kit is in (also "Kit not configured"). */}
-      {!papersScreen && (flow.screen === 'dk1' || flow.showDk6) ? (
+      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.showDk6) ? (
         <CarServiceSection
           service={service}
           loading={serviceLoading}
@@ -284,7 +312,7 @@ export function CarKitPage({
         />
       ) : null}
 
-      {papersScreen ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
+      {papersScreen || checkingKit ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
 
       {flow.screen === 'dk2' && !flow.showDk6 ? (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-inverse-surface/65 backdrop-blur-[2px]">

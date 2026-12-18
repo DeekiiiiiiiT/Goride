@@ -11,6 +11,7 @@ import { api } from '../../services/api';
 import { supabase } from '../../utils/supabase/client';
 import { driverInventoryApi } from '../../services/driverInventoryApi';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
+import { sendHandover, sendKitCheck } from '../../services/syncHandover';
 import { servicePapersApi, type PaperPageFile } from '../../services/servicePapersApi';
 import { createManualTrip } from '../../utils/tripFactory';
 import { mapMatchService } from '../../services/mapMatchService';
@@ -417,6 +418,32 @@ async function sendOne(
   }
   if (action.type === 'SUBMIT_CASH_TOLL') {
     return { kind: 'toll', outcome: await syncCashTollAction(action, itemKey) };
+  }
+  if (action.type === 'SUBMIT_HANDOVER') {
+    return {
+      kind: 'other',
+      outcome: await sendHandover(action, itemKey, {
+        getBlob: (key) => offlineBlobStore.get(key),
+        upload: async (file, captureId) =>
+          // Fixed key (check-in id + odometer): a re-send replaces the photo, never a second copy.
+          (await uploadEvidenceFile(file, { evidenceType: 'odometer_proof', sourceType: 'transaction', sourceId: captureId, retentionClass: 'permanent', captureId, photoKind: 'odometer' })).url,
+        readOdometer: async (file) => {
+          const ctl = new AbortController();
+          const t = setTimeout(() => ctl.abort(), 25_000);
+          try {
+            const res = await api.scanOdometerWithAI(file, ctl.signal);
+            const n = Number(res?.data?.reading);
+            return Number.isFinite(n) && n > 0 ? n : null;
+          } finally {
+            clearTimeout(t);
+          }
+        },
+        postCheckIn: (body, key) => api.sendHandover(body, key),
+      }),
+    };
+  }
+  if (action.type === 'SUBMIT_KIT_CHECK') {
+    return { kind: 'other', outcome: await sendKitCheck(action, itemKey, { postKitCheck: (body, key) => api.sendKitCheck(body, key) }) };
   }
   return { kind: await sendOther(action, user), outcome: 'sent' };
 }

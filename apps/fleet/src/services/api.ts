@@ -4265,6 +4265,31 @@ export const api = {
   },
 
   /** Driver offline P1.1: phone cash tolls held for Fleet (closed week, car not his, tolls off). */
+  /** P1.2: hand-overs and kit checks from drivers' phones that wait for a Fleet decision. */
+  async listHeldDriverWork(): Promise<HeldDriverWork[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/driver-work-review`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) throw new Error('Could not load driver work needing review');
+    const data = (await response.json().catch(() => ({}))) as { items?: HeldDriverWork[] };
+    return data.items ?? [];
+  },
+
+  async decideHeldDriverWork(id: string, action: string, reason: string | null, key: string): Promise<void> {
+    const response = await fetch(`${API_ENDPOINTS.fleetCore}/driver-work-review/${encodeURIComponent(id)}/actions`, {
+      method: 'POST',
+      headers: { ...(await requireAuthHeaders()), 'Idempotency-Key': key },
+      body: JSON.stringify({ action, reason }),
+    });
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { code?: string };
+      throw Object.assign(new Error(heldTollErrorText(String(data.code || '')).replace('this toll', 'this item').replace('the toll', 'it')), {
+        code: data.code,
+        status: response.status,
+      });
+    }
+  },
+
   async listHeldDriverTolls(): Promise<HeldDriverToll[]> {
     const response = await fetchWithRetry(`${API_ENDPOINTS.toll}/toll/v2/driver-cash-review`, {
       headers: await requireAuthHeaders(null),
@@ -4783,6 +4808,16 @@ export const api = {
     });
     if (!response.ok) throw new Error("Failed to delete claim");
     return response.json();
+  },
+
+  /** P1.2: phone hand-overs waiting for the fleet to type the odometer from the photo. */
+  async getCheckInsNeedingOdometer(): Promise<WeeklyCheckInRow[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/check-ins?odometerPending=1&limit=100`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) throw new Error('Could not load hand-overs');
+    const rows = (await response.json().catch(() => [])) as WeeklyCheckInRow[];
+    return Array.isArray(rows) ? rows.filter((r) => r && r.odometerPending === true && r.reviewStatus === 'pending_review') : [];
   },
 
   async getCheckIns(weekStart?: string) {
@@ -8116,6 +8151,43 @@ export async function fetchFleetTimezone(): Promise<string> {
     console.log('Failed to fetch fleet timezone, using default:', e);
     return 'America/Jamaica';
   }
+}
+
+/** P1.2: a hand-over row as the check-ins list returns it (only what the review card needs). */
+export interface WeeklyCheckInRow {
+  id: string;
+  driverId: string;
+  vehicleId: string;
+  timestamp: string;
+  photoUrl?: string;
+  odometer: number | null;
+  odometerPending?: boolean;
+  reviewStatus?: string;
+}
+
+/** P1.2: one held hand-over or kit check (Fleet → Drivers). */
+export interface HeldDriverWork {
+  id: string;
+  workType: 'handover' | 'kit_check' | 'manual_trip' | string;
+  driverId: string;
+  driverName: string | null;
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  vehicleInCompany: boolean;
+  capturedAt: string | null;
+  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED';
+  allowed: string[];
+  status: string;
+  summary: {
+    odometer?: number | null;
+    odometerPending?: boolean;
+    photoUrl?: string | null;
+    kitAllPresent?: boolean | null;
+    kitMissingCount?: number;
+    allPresent?: boolean;
+    missingItemIds?: string[];
+    note?: string | null;
+  };
 }
 
 export interface HeldDriverToll {

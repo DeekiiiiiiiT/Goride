@@ -63,6 +63,14 @@ export function describeItem(item: OfflineAction): Described {
     return { Icon: Wrench, title: 'Service paper', right: n === 1 ? '1 page' : `${n} pages` };
   }
   if (item.type === 'SUBMIT_DRIVER_REPORT_UPDATE') return { Icon: Package, title: item.payload.label || 'Car kit update' };
+  if (item.type === 'SUBMIT_HANDOVER') {
+    const k = item.payload.kit;
+    return { Icon: Car, title: 'Vehicle hand-over', right: item.payload.vehiclePlate || undefined, detail: k ? (k.allPresent ? 'Kit checked — all there' : `Kit checked — ${k.missingItemIds.length} missing`) : undefined };
+  }
+  if (item.type === 'SUBMIT_KIT_CHECK') {
+    const p = item.payload;
+    return { Icon: Package, title: 'Kit check', right: p.vehiclePlate || undefined, detail: p.allPresent ? 'All there' : `${p.missingItemIds.length} missing or broken` };
+  }
   return { Icon: Car, title: 'Item' };
 }
 

@@ -58,6 +58,9 @@ import { DriverArrivedPickupOverlay } from '../rides/DriverArrivedPickupOverlay'
 import { DriverSettingsPage } from '../settings/DriverSettingsPage';
 import { DriverFleetInvitesPage } from '../fleet/DriverFleetInvitesPage';
 import { useSignOutWithSavedWork } from '../offline/SignOutSavedWorkSheet';
+import { useOffline } from '../providers/OfflineProvider';
+import type { HandoverSaveInput } from '../fleet/WeeklyCheckInModal';
+import { HANDOVER_DRAFT_REF, loadHandoverDraft, weekStartOf } from '../fleet/handover/handoverDraft';
 
 export function DriverShell({ forcePassengerRides = false }: { forcePassengerRides?: boolean }) {
   const { mode, isFleetDriver, fleet, loading, profile } = useDriver();
@@ -70,9 +73,18 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
     custodyStatus,
     custodyKnown,
     vehicleId: custodyVehicleId,
+    vehicleLabel: custodyVehicleLabel,
     isLoading: checkInHookLoading,
-    submitCheckIn,
+    markSavedOnPhone,
   } = useWeeklyCheckIn(driverRecord?.id || user?.id);
+  const { isOnline, addToQueue, items: phoneItems, queue: phoneQueue } = useOffline();
+  // P1.2: a hand-over already on this phone (waiting, or sent for the fleet to check) is not asked again.
+  const handoverOnPhone = (phoneItems ?? phoneQueue).some(
+    (i) => i.type === 'SUBMIT_HANDOVER' && i.outboxState !== 'sent',
+  );
+  const handoverWaiting = (phoneItems ?? phoneQueue).some(
+    (i) => i.type === 'SUBMIT_HANDOVER' && (i.outboxState === undefined || i.outboxState === 'waiting' || i.outboxState === 'needs_look'),
+  );
 
   const [currentPage, setCurrentPage] = useState(() => {
     if (forcePassengerRides) return 'passenger-rides';
@@ -144,7 +156,19 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
   }, [custodyVehicleId, driverRecord, user?.id]);
 
   // Forced when fleet marked handed_over and Vehicle Handover proof is still due.
-  const checkInForced = isFleetDriver && needsCheckIn;
+  const checkInForced = isFleetDriver && needsCheckIn && !handoverOnPhone;
+  // An unfinished hand-over on this phone (shown on My Vehicle as "Continue hand-over").
+  const [handoverDraftOpen, setHandoverDraftOpen] = useState(false);
+  useEffect(() => {
+    if (currentPage !== 'vehicle' || checkInOpen) return;
+    let cancelled = false;
+    void loadHandoverDraft().then((d) => {
+      if (!cancelled) setHandoverDraftOpen(Boolean(d));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPage, checkInOpen]);
   const checkInModalOpen = checkInForced || checkInOpen;
   // Shared mint chrome for fleet + independent (fleet extras stay outside page routing).
   const mintHomeLayout = currentPage === 'dashboard';
@@ -196,14 +220,8 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
     await requestSignOut();
   };
 
-  const handleWeeklyCheckInSubmit = async (
-    odometer: number,
-    photo: File | null,
-    method: 'ai_verified' | 'manual_override',
-    reviewStatus: 'auto_approved' | 'pending_review',
-    aiReading: number | null,
-    manualReadingReason?: string,
-  ) => {
+  /** P1.2: the hand-over (photo + kit) is saved on this phone as one item; it sends by itself. */
+  const handleHandoverSave = async (input: HandoverSaveInput) => {
     setCheckInSubmitting(true);
     try {
       const vehicleId =
@@ -213,15 +231,41 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
         driverRecord?.assignedVehicleId ||
         driverRecord?.vehicleId ||
         driverRecord?.vehicle;
-      if (!vehicleId || vehicleId === 'unknown') {
-        // Throw so the modal leaves SUBMITTING (silent return left an endless spinner)
+      const driverId = driverRecord?.id || user?.id;
+      if (!vehicleId || vehicleId === 'unknown' || !driverId) {
         throw new Error('No vehicle assigned — ask fleet to assign your vehicle before handover');
       }
-      await submitCheckIn(odometer, photo, vehicleId, method, reviewStatus, aiReading, manualReadingReason);
-      setCheckInOpen(false);
-      toast.success('Vehicle handover recorded');
+      await addToQueue(
+        {
+          type: 'SUBMIT_HANDOVER',
+          payload: {
+            checkInId: input.checkInId,
+            driverId,
+            vehicleId,
+            vehiclePlate: custodyVehicleLabel || undefined,
+            capturedAt: input.capturedAt,
+            weekStart: weekStartOf(new Date(input.capturedAt)),
+            odometerBlobKey: input.photoBlobKey,
+            odometer: input.odometer,
+            aiReading: input.aiReading,
+            method: input.method,
+            reviewStatus: input.reviewStatus,
+            manualReadingReason: input.manualReadingReason,
+            kit: input.kit,
+          },
+        },
+        {
+          id: input.checkInId,
+          capturedAt: new Date(input.capturedAt).getTime(),
+          blobs: [{ key: input.photoBlobKey, blob: input.photo }],
+          releaseDraft: HANDOVER_DRAFT_REF,
+        },
+      );
+      // Keep the sheet open on "Saved on this phone" until Done.
+      setCheckInOpen(true);
+      markSavedOnPhone();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save vehicle handover');
+      toast.error(e?.message || "Couldn't save the hand-over on this phone");
       throw e;
     } finally {
       setCheckInSubmitting(false);
@@ -269,7 +313,25 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
           <IndependentEarningsPage />
         );
       case 'vehicle':
-        return <MyVehicle onOpenCarKit={() => setCurrentPage('car-kit')} />;
+        return (
+          <MyVehicle
+            onOpenCarKit={() => setCurrentPage('car-kit')}
+            handoverState={
+              !isFleetDriver
+                ? null
+                : handoverWaiting
+                  ? 'waiting'
+                  : handoverOnPhone
+                    ? 'review'
+                    : handoverDraftOpen
+                      ? 'draft'
+                      : needsCheckIn
+                        ? 'due'
+                        : null
+            }
+            onOpenHandover={() => setCheckInOpen(true)}
+          />
+        );
       case 'toll-disputes':
         return <TollDisputesPage onBack={() => setCurrentPage('dashboard')} />;
       case 'car-kit':
@@ -647,10 +709,12 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
           onClose={() => {
             if (!needsCheckIn) setCheckInOpen(false);
           }}
-          onSubmit={handleWeeklyCheckInSubmit}
+          onSave={handleHandoverSave}
           isLoading={checkInSubmitting || checkInHookLoading}
           isForced={checkInForced}
           vehicleId={custodyVehicleId ?? driverRecord?.vehicleId ?? null}
+          vehicleLabel={custodyVehicleLabel}
+          isOnline={isOnline}
         />
       )}
     </div>

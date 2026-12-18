@@ -630,4 +630,57 @@ INSERT INTO public.kv_store_37f42386 (key, value)
 VALUES ('feature_flag:recon_v2', '{"enabled": true, "enabledForOrgs": [], "disabledForOrgs": []}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 
+-- Driver offline P1.2: live has the inventory kit switches on; the test car gets a small kit so
+-- "Check my kit" and the hand-over kit step can be tried.
+INSERT INTO public.platform_feature_flags (name, enabled) VALUES
+  ('fleet_inventory_phase1_engine', true),
+  ('fleet_inventory_phase2_stock', true),
+  ('fleet_inventory_phase3_kits', true)
+ON CONFLICT (name) DO UPDATE SET enabled = EXCLUDED.enabled;
+
+DO $$
+DECLARE
+  v_org text := 'a7e50000-0000-4000-8000-000000000001';
+  v_tpl uuid;
+  v_ver uuid;
+  v_vest uuid;
+  v_tri uuid;
+  v_aid uuid;
+  v_mount uuid;
+BEGIN
+  INSERT INTO fleet.inv_settings (organization_id) VALUES (v_org) ON CONFLICT (organization_id) DO NOTHING;
+  INSERT INTO fleet.inv_item (organization_id, sku, name, tracking, uom, default_unit_cost) VALUES
+    (v_org, 'TC-VEST', 'Reflective vest', 'quantity', 'ea', 2500),
+    (v_org, 'TC-TRI', 'Warning triangle', 'quantity', 'ea', 1200),
+    (v_org, 'TC-AID', 'First aid kit', 'quantity', 'ea', 3000),
+    (v_org, 'TC-MOUNT', 'Phone mount', 'quantity', 'ea', 1800)
+  ON CONFLICT DO NOTHING;
+  SELECT id INTO v_vest FROM fleet.inv_item WHERE organization_id = v_org AND sku = 'TC-VEST';
+  SELECT id INTO v_tri FROM fleet.inv_item WHERE organization_id = v_org AND sku = 'TC-TRI';
+  SELECT id INTO v_aid FROM fleet.inv_item WHERE organization_id = v_org AND sku = 'TC-AID';
+  SELECT id INTO v_mount FROM fleet.inv_item WHERE organization_id = v_org AND sku = 'TC-MOUNT';
+
+  IF NOT EXISTS (SELECT 1 FROM fleet.kit_template WHERE organization_id = v_org AND code = 'TC-KIT') THEN
+    INSERT INTO fleet.kit_template (organization_id, code, name, classification)
+    VALUES (v_org, 'TC-KIT', 'Test car kit', 'rideshare');
+  END IF;
+  SELECT id INTO v_tpl FROM fleet.kit_template WHERE organization_id = v_org AND code = 'TC-KIT';
+  IF NOT EXISTS (SELECT 1 FROM fleet.kit_template_version WHERE organization_id = v_org AND template_id = v_tpl AND status = 'production') THEN
+    INSERT INTO fleet.kit_template_version (organization_id, template_id, version, status)
+    VALUES (v_org, v_tpl, 1, 'production');
+  END IF;
+  SELECT id INTO v_ver FROM fleet.kit_template_version
+   WHERE organization_id = v_org AND template_id = v_tpl AND status = 'production' LIMIT 1;
+  IF NOT EXISTS (SELECT 1 FROM fleet.kit_template_line WHERE organization_id = v_org AND version_id = v_ver) THEN
+    INSERT INTO fleet.kit_template_line (organization_id, version_id, line_type, item_id, qty_required, required, blocks_road_clearance, install_position, sort_order) VALUES
+      (v_org, v_ver, 'item', v_vest, 1, true, false, 'Door pocket', 1),
+      (v_org, v_ver, 'item', v_tri, 1, true, false, 'Boot', 2),
+      (v_org, v_ver, 'item', v_aid, 1, true, false, 'Glovebox', 3),
+      (v_org, v_ver, 'item', v_mount, 1, true, false, 'Dashboard', 4);
+  END IF;
+  INSERT INTO fleet.vehicle_kit (organization_id, vehicle_id, template_id, version_id)
+  VALUES (v_org, 'tc_car_01', v_tpl, v_ver)
+  ON CONFLICT (organization_id, vehicle_id) DO NOTHING;
+END $$;
+
 COMMIT;

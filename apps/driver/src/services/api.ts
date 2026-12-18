@@ -905,6 +905,16 @@ export const api = {
   },
 
   /** P1.1: a phone toll with its item key; a business refusal comes back as acceptedForReview. */
+  /** P1.2: a Vehicle Handover saved on the phone; item key = check-in id. */
+  async sendHandover(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/check-ins`, body, itemKey);
+  },
+
+  /** P1.2: a kit check saved on the phone; item key = kit check key. */
+  async sendKitCheck(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/inventory/driver/kit-check`, body, itemKey);
+  },
+
   async sendCashToll(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
     return await sendWithItemKey(`${API_ENDPOINTS.toll}/toll/v2/driver-cash`, body, itemKey);
   },

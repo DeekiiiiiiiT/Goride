@@ -5,6 +5,11 @@ import type { Context } from "npm:hono@4.3.11";
 import { resolveDriverVehicleAssignment } from "./driver_vehicle_assignment.ts";
 import { invDb } from "./inventory_db.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
+import { expandDriverIdVariants } from "./driver_vehicle_assignment.ts";
+import { kitCheckClientKey, readKitCheckBody, saveKitCheck, type KitPutResult } from "./driver_kit_check.ts";
+import { supabaseWorkReviewStore } from "./driver_work_review.ts";
+import * as kv from "./kv_store.tsx";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 
 type InvCtx = Context<{ Variables: { rbacUser?: RbacUser } }>;
 
@@ -444,6 +449,62 @@ export async function handleDriverKitCheckPost(c: InvCtx, org: string, idem: str
   const vehicleId = String(body.vehicleId ?? body.vehicle_id ?? "");
   if (!vehicleId) {
     return c.json({ error: "vehicleId required" }, 400);
+  }
+
+  // P1.2: a check from the phone (captured time + item key) is a real saved record.
+  const clientKey = kitCheckClientKey(idem);
+  const userId = driverId(c);
+  if (clientKey && userId && (body.checkedAt != null || body.capturedAt != null || body.allPresent === true)) {
+    const parsed = readKitCheckBody(body, new Date().toISOString());
+    if ("error" in parsed) return c.json({ error: parsed.error }, 400);
+    const { getServiceClient } = await import("./service_client.ts");
+    const svc = getServiceClient();
+    const reviews = supabaseWorkReviewStore(svc);
+    const driverIds = await expandDriverIdVariants(userId);
+    const out = await saveKitCheck({
+      organizationId: org,
+      userId,
+      clientKey,
+      driverIds: driverIds.length ? driverIds : [userId],
+      loadVehicle: async (id) => {
+        const v = await kv.get(`vehicle:${id}`);
+        return v && typeof v === "object" && recordBelongsToOrg(v as Record<string, unknown>, org)
+          ? (v as Record<string, unknown>)
+          : null;
+      },
+      put: async (input) => {
+        const { data, error } = await svc.rpc("driver_kit_check_put", {
+          p_organization_id: org,
+          p_vehicle_id: input.vehicleId,
+          p_driver_id: input.driverId,
+          p_user_id: userId,
+          p_client_key: input.clientKey,
+          p_handover_id: input.handoverId,
+          p_checked_at: input.checkedAt,
+          p_all_present: input.allPresent,
+          p_missing_item_ids: input.missingItemIds,
+          p_note: input.note,
+        });
+        if (error) throw new Error(error.message || "kit check failed");
+        return data as KitPutResult;
+      },
+      hold: async (input) => {
+        const row = await reviews.hold({
+          organizationId: org,
+          userId,
+          driverId: input.driverId,
+          clientItemId: clientKey,
+          workType: "kit_check",
+          vehicleId: input.vehicleId,
+          capturedAt: input.capturedAt,
+          reason: input.reason,
+          destination: "driver_work_review",
+          payload: input.payload,
+        });
+        return { id: row.id };
+      },
+    }, parsed);
+    return c.json(out.body, out.status);
   }
 
   const { error } = await db()
