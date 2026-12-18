@@ -3,7 +3,7 @@
  * Cards: Earned / Deductions / Net. Details: Fuel / Toll / Maintenance / Misc.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardContent } from '@roam/ui';
 import { Button } from '@roam/ui';
@@ -21,9 +21,17 @@ import {
 const RECENT_WEEK_LIMIT = 5;
 
 type FleetEarningsSettlementTabProps = {
-  periods: DriverFinancialPeriodClient[];
-  transactions: FinancialTransaction[];
+  /** Built from the server rows and saved whole on the phone (driver offline L1). */
+  weeks: FleetExpenseWeekGroup[];
 };
+
+/** The week cards for the Earnings tab. */
+export function buildEarningsSettlementWeeks(
+  periods: DriverFinancialPeriodClient[],
+  transactions: FinancialTransaction[],
+): FleetExpenseWeekGroup[] {
+  return buildEarningsWeeksFromPeriods({ periods, transactions, limit: RECENT_WEEK_LIMIT });
+}
 
 function plainAmount(n: number) {
   return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -144,19 +152,7 @@ function EarningsWeekCard({
   );
 }
 
-export function FleetEarningsSettlementTab({
-  periods,
-  transactions,
-}: FleetEarningsSettlementTabProps) {
-  const weeks = useMemo(
-    () =>
-      buildEarningsWeeksFromPeriods({
-        periods,
-        transactions,
-        limit: RECENT_WEEK_LIMIT,
-      }),
-    [periods, transactions],
-  );
+export function FleetEarningsSettlementTab({ weeks }: FleetEarningsSettlementTabProps) {
   const [selected, setSelected] = useState<FleetExpenseWeekGroup | null>(null);
 
   return (

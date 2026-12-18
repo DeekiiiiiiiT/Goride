@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
-import { CheckCircle, Loader2, Radio, RefreshCw, Star } from 'lucide-react';
+import { CheckCircle, Loader2, Radio, Star } from 'lucide-react';
 import { cn } from '@roam/ui';
 import { formatMoneyMinor } from '@roam/types/rides';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
-import { useIndependentEarnings } from '../../hooks/useIndependentEarnings';
+import { useSavedEarnings } from '../../hooks/useIndependentEarnings';
+import { HOURS } from '../../hooks/useSavedBlock';
+import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { useOnlineSessionDuration } from '../../hooks/useOnlineSessionDuration';
 import { OnlineGaugeSlider } from '../rides/OnlineGaugeSlider';
 import { DriverHomePeriodToggle, type HomePeriod } from './DriverHomeEarningsHero';
@@ -46,14 +48,15 @@ type Props = {
 
 export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
   const [period, setPeriod] = useState<HomePeriod>('today');
-  const { data, loading, error, refresh } = useIndependentEarnings(period);
+  // L1 (plan G2-01): the saved copy shows at once; no spinner and no 0 when there is no signal.
+  const earnings = useSavedEarnings(period, { screen: 'home-earnings', maxAgeMs: 48 * HOURS });
+  const data = earnings.data;
+  const loading = earnings.state === 'loading';
   const { driverRecord } = useCurrentDriver();
   const { canGoOnlineForDispatch } = useDriver();
   const { online, goingOnline, toggleOnline, locationGoOnlineBlocked } = useRideDispatchContext();
   const onlineTime = useOnlineSessionDuration(online);
-  // Plan 10.3: no raw errors. With no signal the Offline chip already says it — show nothing here.
   const signal = useSignalStatus();
-  const showEarningsError = Boolean(error) && signal !== 'offline';
   const goOnlineBlocked = !canGoOnlineForDispatch || locationGoOnlineBlocked;
   // G3-05: going online or offline for rides is live dispatch: needs signal.
   const needsSignal = useNeedsSignal();
@@ -65,15 +68,14 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
         ? driverRecord.ratingLast500
         : null;
 
+  // Never a made-up zero: no figures → a dash and the saved-copy note says why.
   const earningsAmount =
-    data != null
+    data != null && hasFigures(earnings)
       ? formatStatAmount(data.total_minor ?? data.cash_minor + data.digital_minor, data.currency)
-      : loading
-        ? null
-        : formatStatAmount(0, 'JMD');
+      : null;
 
   const tripCount = data?.trip_count ?? 0;
-  const tripLabel = tripCount === 1 ? '1 Trip' : `${tripCount} Trips`;
+  const tripLabel = data == null ? '—' : tripCount === 1 ? '1 Trip' : `${tripCount} Trips`;
   const earningsLabel = period === 'today' ? "Today's Earnings" : 'Work Week Earnings';
 
   if (tripFlowActive) return null;
@@ -87,30 +89,19 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
           label={earningsLabel}
           value={earningsAmount ?? '—'}
           valueClassName="text-[#006d43] dark:text-[#59de9b]"
-          loading={loading && !data}
+          loading={loading}
         />
         <StatCard
           label="Online Time"
-          value={online ? onlineTime : '0m'}
+          value={signal === 'offline' ? 'Offline' : online ? onlineTime : '0m'}
+          valueClassName={signal === 'offline' ? 'text-base' : undefined}
           loading={false}
         />
         </div>
         {startTripSlot ? <div className="mt-3 flex justify-end">{startTripSlot}</div> : null}
       </div>
 
-      {showEarningsError ? (
-        <div className="mt-3 flex shrink-0 items-center justify-center gap-2 text-center">
-          <p className="text-xs text-red-500">Couldn't load your earnings.</p>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#006d43] dark:text-[#59de9b]"
-          >
-            <RefreshCw className="h-3 w-3" aria-hidden />
-            Retry
-          </button>
-        </div>
-      ) : null}
+      <SavedCopyNote blocks={[earnings]} className="mt-3 shrink-0" />
 
       <div className="flex min-h-0 flex-1 items-center justify-center py-2">
         <div className="driver-home-pulse-container flex items-center justify-center">

@@ -14,7 +14,7 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 
 ### Where we stopped (18 Dec) — read this first in a new chat
 
-**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy, and the P1.7 week of journeys passes there (5 of 5). Left for P1.7: the real-phone checklist. Then the saved copies L1–L6. Nothing is pushed or live.
+**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy, the P1.7 week of journeys passes there (5 of 5), and L1 (saved Home / Earnings / Fleet Settlement) is done there (11 of 11). Left: the real-phone checklist (P1.7), then L2–L6. Nothing is pushed or live.
 
 **Where the work is**
 - Folder `C:/Roam/goride-driver-offline`, branch `driver-offline`. Work only here (never in `C:/Roam/Goride`).
@@ -32,15 +32,38 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 | P1.5 | Service papers saved on the phone; pages back after an app kill; Fleet flag for a car he didn't have | 6/6 automatic |
 | P1.6 | "Needs signal" for every online-only button; 8-second limit; delete account sends saved work first | 8/8 automatic |
 
-- **Automatic checks (Playwright): 46 of 46 pass** in about 10 minutes (41 for P0.2–P1.6 + 5 P1.7 week days, 17 Dec). Driver unit tests: 202 pass.
+- **Automatic checks (Playwright): 57 of 57 pass** (41 for P0.2–P1.6 + 5 P1.7 week days + 11 L1, 18 Dec). The whole run took 27 min this time; one P0.3 check timed out while the browser was being set up (it never reached the app) and passed on a rerun. Driver unit tests: 202 + 3 new pass.
 - How to run them: start the test copy from this folder (`pnpm testcopy --built --only=fleet,driver`, wait until it says ready), then `pnpm test:e2e:driver-offline`. Pictures of every step: `playwright-report-driver-offline/` (or `playwright-report/`).
 - After changing Driver code, rebuild the test-copy app: in `apps/driver` run `pnpm exec vite build --mode testcopy --outDir build-testcopy --emptyOutDir`. Server code in `supabase/functions/_fleet-server`: rebuild with `node scripts/build-edge-bundle.mjs fleet-ops` (or `fleet-core`).
 
 **P1.7 test-copy half done (17 Dec):** `e2e/driver-offline/p1-7-week.spec.ts` — a working week, 5 whole days, **5 of 5 pass**: Monday (opened with no signal; hand-over, Start Trip with the app closed mid-trip, toll, fuel; every first reply lost → each booked once, trip before its toll); Tuesday (weak signal all day: Slow label, saves don't wait on the signal, hung sends stay waiting, then each once); Wednesday (signal back at another place: fuel place and trip end stay where captured — done test 23); Thursday (shop day: car problem + 2-page paper with the app closed mid-scan, lost replies → one of each); Friday (5 items over 4 app closes, sent in one go, each sent once). No app bug found. `Net.clearTrouble()` added to the test helpers. Seen on the screenshots, left for L1: Home "Today's earnings $0.00" after a J$1,800 Start Trip trip was booked.
 
+**L1 done on the test copy (18 Dec):** Home numbers, Earnings and Fleet Settlement keep their own saved copy (plan G2-01, G2-03, G2-04).
+- One shared piece, `hooks/useSavedBlock.ts`:
+  - the saved copy shows at once and the server read runs behind it, replacing the block whole;
+  - a failed read keeps the copy;
+  - with no signal nothing waits on the network, and a read that is still hanging is dropped;
+  - it reads again when the signal comes back.
+- Copies are keyed by owner + fleet + screen; "today" by the Jamaica day and "work week" by its Monday, so yesterday's copy is never shown as today's.
+- How long a copy lasts: Home 48 h; Earnings, wallets and Settlement 7 days.
+- `components/offline/SavedCopyNote.tsx` shows **Last updated …** (hidden when it repeats the top line), **Couldn't update. Showing the saved copy.**, **Updating…**, **No saved copy on this phone. Connect to see this.** + Try again, and **This saved copy is too old. Connect to see the latest.**
+- A block with no figures shows "—", never 0.00. No raw server errors on Earnings any more.
+- Online Time says **Offline** with no signal.
+- Cash in hand offline is the server's own total; the trip-list top-up is added only to a fresh answer.
+- Settlement saves both tabs exactly as built (cash week cards + earnings weeks), so nothing is added up again offline. A failed read is no longer shown as "No cash settlement weeks yet."
+- The Offline pill is now warm amber (light #fff7ec / dark #2a1d0c), never red.
+- Fixed from the P1.7 notes: the endless spinner when signal drops right after sign-in, and the reddish pill.
+- Checks:
+  - `e2e/driver-offline/l1-saved-copies.spec.ts`, **11 of 11**: Home with a copy / no copy / hung read then offline / too old / server fails / signal back; Earnings with a copy / no copy; Settlement with a copy (+ Details) / no copy; pill colour.
+  - Unit tests `hooks/savedBlockKeys.test.ts`, 3 of 3.
+- Not in L1:
+  - the other Home cards (car banner, invites, tolls to dispute) point into lists saved in L3/L5;
+  - "Refresh earnings" doesn't exist on the Earnings screen, so there is nothing to grey.
+- Product note: "Today's Earnings" counts Roam ride-dispatch trips only, so a Start Trip trip doesn't move it. That's how the server counts it, not an offline fault.
+
 **What's next, in order**
 1. **P1.7 phone half** — `docs/driver-offline-phone-checklist.md` (17 checks, also covers the open P0.6 phone half). Needs the owner's phone by USB. **Phone build ready (17 Dec):** `node scripts/driver-phone-build.mjs` makes **Roam Driver TEST** (`co.roamenterprise.driver.testcopy`, debug, own sign-in link `co.roamenterprise.driver.testcopy://login`) at `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk` and installs it + `adb reverse tcp:54398` when one phone is plugged in (`--install` = install only). It talks only to `scripts/driver-phone-relay.mjs` (port 54398 → test copy 54321): answers photo uploads, `/__ctl?signal=off|on` is "no signal" (airplane mode doesn't cut USB), `/__ctl?loseReplies=N`. The switch is `-ProamTestcopy` in `app/build.gradle` + `CAP_TESTCOPY=1` in `capacitor.config.ts` (http scheme, cleartext on); a normal release manifest was checked unchanged. `build-android-aab.mjs` refuses to bundle while the test-copy web files are in the Android project. Checked: APK name/id/link/cleartext; its web files point only at the relay; the same web build in a phone-size browser signed in through the relay, signal off → Offline, on → back. **Not checked:** on a real phone (none plugged in). Seen, left for L1: Home earnings tiles keep spinning when signal drops right after sign-in; the Offline pill looks reddish (build note 1 says amber). Outside this work: `cap sync` adds the apple-sign-in plugin to `capacitor.build.gradle` / `capacitor.settings.gradle` (main is missing it; left uncommitted here).
-2. **L1–L6 — saved copies** (Group 2, section 11 "Later"): Home/Earnings/Settlement first, then the rest, one block at a time.
+2. **L2–L6 — saved copies** (Group 2, section 11 "Later"): next is L2 (Trip history and Expense list), reusing `useSavedBlock` + `SavedCopyNote`; then the rest, one block at a time. L1 is done.
 3. **Before anything goes live:** code review of the whole branch, then the owner's go-ahead.
 
 **Database changes still to paste on live (test copy only so far)** — 6 files, in this order. The SQL pasted on live gets the logbook line at the end; the files in the repo never do.

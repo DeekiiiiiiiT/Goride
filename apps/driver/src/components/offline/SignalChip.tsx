@@ -21,9 +21,8 @@ export function SignalChip({ className }: { className?: string }) {
       aria-live="polite"
       className={cn(
         'inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium leading-tight',
-        offline
-          ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-200'
-          : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200',
+        // Build note 1: one warm amber colour for Offline and Slow, never red (plan 4.6, Stitch).
+        'border-[#f3d3a4] bg-[#fff7ec] text-[#8a4b00] dark:border-[#5c3d12] dark:bg-[#2a1d0c] dark:text-[#ffd28f]',
         className,
       )}
     >

@@ -122,6 +122,11 @@ export class Net {
     }
   }
 
+  /** True while the check has the signal off. */
+  get isDown() {
+    return this.down;
+  }
+
   /** No signal. Pass the page so the app also hears the phone's "offline" event at once. */
   async off(page?: Page) {
     this.down = true;

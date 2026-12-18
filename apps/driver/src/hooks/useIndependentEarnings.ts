@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DriverEarningsPeriod, DriverEarningsSummary } from '@roam/types/rides';
 import { ridesDriverMyEarnings } from '../services/ridesDriverEdge';
+import { jamaicaDay, jamaicaWeekMonday, useSavedBlock, useSavedBlockOrg, type SavedBlock } from './useSavedBlock';
 
 export function useIndependentEarnings(period: DriverEarningsPeriod) {
   const [data, setData] = useState<DriverEarningsSummary | null>(null);
@@ -37,4 +38,30 @@ export function useIndependentEarnings(period: DriverEarningsPeriod) {
   }, [refresh]);
 
   return { data, loading, error, refresh };
+}
+
+/**
+ * Driver offline L1: the same summary with its own saved copy on this phone (plan 4.6, 6).
+ * "today" and "week" copies are keyed by the Jamaica day / work-week Monday, so yesterday's
+ * copy is never shown as today's.
+ */
+export function useSavedEarnings(
+  period: DriverEarningsPeriod,
+  opts: { screen: string; maxAgeMs: number },
+): SavedBlock<DriverEarningsSummary> {
+  const org = useSavedBlockOrg();
+  const params: Record<string, string> =
+    period === 'today'
+      ? { period, day: jamaicaDay() }
+      : period === 'week'
+        ? { period, week: jamaicaWeekMonday() }
+        : { period };
+  return useSavedBlock<DriverEarningsSummary>({
+    screen: opts.screen,
+    params,
+    org,
+    maxAgeMs: opts.maxAgeMs,
+    fetcher: () => ridesDriverMyEarnings(period),
+    refreshEvents: ['roam-driver-trip-completed', 'roam-driver-earnings-refresh'],
+  });
 }

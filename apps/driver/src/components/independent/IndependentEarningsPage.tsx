@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 import { formatMoneyMinor, formatMoneyMinorPlain } from '@roam/types/rides';
 import { sumCashInHandFromTrips } from '@roam/types/cashInHand';
-import { useIndependentEarnings } from '../../hooks/useIndependentEarnings';
+import { useSavedEarnings } from '../../hooks/useIndependentEarnings';
 import { useIndependentTrips } from '../../hooks/useIndependentTrips';
-import { useDriverWallets } from '../../hooks/useDriverWallets';
+import { useSavedWallets } from '../../hooks/useDriverWallets';
+import { DAYS } from '../../hooks/useSavedBlock';
+import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
 import { CASH_SETTLEMENT_ENABLED } from '../../lib/cashSettlementFlags';
 
@@ -52,14 +54,22 @@ function WalletChip({
 
 export function IndependentEarningsPage() {
   const { isFleetDriver } = useDriver();
-  const { data: allData, loading: allLoading, error } = useIndependentEarnings('all');
-  const { data: weekData, loading: weekLoading } = useIndependentEarnings('week');
+  // L1 (plan G2-03): every figure is a server total with its own saved copy. With no signal the
+  // saved copy shows at once; a block with no copy shows a dash, never a zero.
+  const all = useSavedEarnings('all', { screen: 'earnings-summary', maxAgeMs: 7 * DAYS });
+  const week = useSavedEarnings('week', { screen: 'earnings-summary', maxAgeMs: 7 * DAYS });
+  const walletsBlock = useSavedWallets();
+  const allData = hasFigures(all) ? all.data : null;
+  const weekData = hasFigures(week) ? week.data : null;
+  const wallets = hasFigures(walletsBlock) ? walletsBlock.data : null;
+  const allLoading = all.state === 'loading';
+  const weekLoading = week.state === 'loading';
+  const walletsLoading = walletsBlock.state === 'loading';
   const { trips, loading: tripsLoading, loadAll } = useIndependentTrips();
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
-  const { wallets, loading: walletsLoading } = useDriverWallets();
 
   const currency = allData?.currency ?? weekData?.currency ?? wallets?.currency ?? 'JMD';
   const totalMinor =
@@ -71,36 +81,40 @@ export function IndependentEarningsPage() {
     [trips],
   );
   const apiCashInHandMinor = allData?.cash_in_hand_minor ?? 0;
-  const cashInHandMinor = Math.max(apiCashInHandMinor, cashInHandFromTrips);
+  // The trip list is only added in on a fresh server answer; a saved copy shows the server's own
+  // total (plan G2-03: no adding up a trimmed list offline).
+  const cashInHandMinor =
+    all.state === 'live' ? Math.max(apiCashInHandMinor, cashInHandFromTrips) : apiCashInHandMinor;
   const weekTotalMinor =
     weekData?.total_minor ?? (weekData?.cash_minor ?? 0) + (weekData?.digital_minor ?? 0);
   const weekTrips = weekData?.trip_count ?? 0;
 
-  const totalLabel = formatMoneyMinor(totalMinor, currency);
-  const cashInHandLabel = formatMoneyMinor(cashInHandMinor, currency);
-  const weekLabel = formatMoneyMinor(weekTotalMinor, currency);
+  // No figures for a block (no saved copy / too old) → a dash, never a made-up zero.
+  const DASH = '—';
+  const totalLabel = allData ? formatMoneyMinor(totalMinor, currency) : DASH;
+  const cashInHandLabel = allData ? formatMoneyMinor(cashInHandMinor, currency) : DASH;
+  const weekLabel = weekData ? `+${formatMoneyMinor(weekTotalMinor, currency)}` : DASH;
+  const weekTripsLabel = weekData ? `${weekTrips} ${weekTrips === 1 ? 'trip' : 'trips'} completed` : DASH;
 
   const digitalBal = wallets?.digital.balance_minor ?? 0;
   const debtOwed = wallets?.debt.arrears_minor ?? 0;
-  const debtDisplay =
-    debtOwed > 0 ? `-${formatMoneyMinorPlain(debtOwed)}` : formatMoneyMinorPlain(0);
+  const debtDisplay = !wallets
+    ? DASH
+    : debtOwed > 0
+      ? `-${formatMoneyMinorPlain(debtOwed)}`
+      : formatMoneyMinorPlain(0);
 
   return (
     <div className="space-y-8 pb-4">
-      {error && (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">
-          {error.includes('payment_method') && error.includes('does not exist')
-            ? 'Database update required. Run apply_ride_payment_and_completion.sql in Supabase, then redeploy the rides edge function.'
-            : error}
-        </div>
-      )}
+      {/* Plan 6.1: Offline / Last updated / no saved copy — never a raw server error. */}
+      <SavedCopyNote blocks={[all, week, walletsBlock]} align="start" />
 
       <section className="flex items-end justify-between gap-4">
         <div>
           <p className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
             {isFleetDriver ? 'Roam trip earnings' : 'Total earnings'}
           </p>
-          {allLoading && !allData ? (
+          {allLoading ? (
             <Loader2 className="h-9 w-9 animate-spin text-emerald-600" />
           ) : (
             <h2 className="text-[30px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white tabular-nums">
@@ -131,18 +145,18 @@ export function IndependentEarningsPage() {
           <div className="grid grid-cols-3 gap-2">
             <WalletChip
               label={isFleetDriver ? 'Roam cash' : 'Cash'}
-              amount={formatMoneyMinorPlain(cashFareMinor)}
-              loading={allLoading && !allData}
+              amount={allData ? formatMoneyMinorPlain(cashFareMinor) : DASH}
+              loading={allLoading}
             />
             <WalletChip
               label="Digital"
-              amount={formatMoneyMinorPlain(digitalBal)}
-              loading={walletsLoading && !wallets}
+              amount={wallets ? formatMoneyMinorPlain(digitalBal) : DASH}
+              loading={walletsLoading}
             />
             <WalletChip
               label="Debt"
               amount={debtDisplay}
-              loading={walletsLoading && !wallets}
+              loading={walletsLoading}
               variant={debtOwed > 0 ? 'debt' : 'default'}
             />
           </div>
@@ -163,7 +177,7 @@ export function IndependentEarningsPage() {
             </div>
             <div className="flex-1 space-y-1">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Cash in hand</p>
-              {(allLoading && !allData) || (cashInHandMinor === 0 && tripsLoading && trips.length === 0) ? (
+              {allLoading || (all.state === 'live' && cashInHandMinor === 0 && tripsLoading && trips.length === 0) ? (
                 <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
               ) : (
                 <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
@@ -187,11 +201,11 @@ export function IndependentEarningsPage() {
             </div>
             <div className="flex-1 space-y-1">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Card trips</p>
-              {allLoading && !allData ? (
+              {allLoading ? (
                 <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
               ) : (
                 <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-                  {formatMoneyMinor(cardTripEarningsMinor, currency)}
+                  {allData ? formatMoneyMinor(cardTripEarningsMinor, currency) : DASH}
                 </p>
               )}
             </div>
@@ -209,20 +223,18 @@ export function IndependentEarningsPage() {
               </div>
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">This week</p>
-                {weekLoading && !weekData ? (
+                {weekLoading ? (
                   <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
                 ) : (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {weekTrips} {weekTrips === 1 ? 'trip' : 'trips'} completed
-                  </p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{weekTripsLabel}</p>
                 )}
               </div>
             </div>
-            {weekLoading && !weekData ? (
+            {weekLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
             ) : (
               <p className="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                +{weekLabel}
+                {weekLabel}
               </p>
             )}
           </div>

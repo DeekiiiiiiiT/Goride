@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DriverWalletsResponse } from '@roam/types/rides';
 import { ridesDriverWallets } from '../services/ridesDriverEdge';
+import { DAYS, useSavedBlock, useSavedBlockOrg, type SavedBlock } from './useSavedBlock';
 
 export function useDriverWallets(currency = 'JMD') {
   const [wallets, setWallets] = useState<DriverWalletsResponse | null>(null);
@@ -32,4 +33,17 @@ export function useDriverWallets(currency = 'JMD') {
   }, [refresh]);
 
   return { wallets, loading, error, refresh };
+}
+
+/** Driver offline L1: wallets with their own saved copy (plan 6, G2-03). */
+export function useSavedWallets(currency = 'JMD'): SavedBlock<DriverWalletsResponse> {
+  const org = useSavedBlockOrg();
+  return useSavedBlock<DriverWalletsResponse>({
+    screen: 'earnings-wallets',
+    params: { currency },
+    org,
+    maxAgeMs: 7 * DAYS,
+    fetcher: async () => (await ridesDriverWallets(currency)).wallets,
+    refreshEvents: ['roam-driver-trip-completed'],
+  });
 }

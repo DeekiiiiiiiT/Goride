@@ -4,7 +4,7 @@
  * Week cards: Cash Received / Cash returned / Paid To You.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardContent } from '@roam/ui';
 import { Badge } from '@roam/ui';
@@ -27,15 +27,18 @@ import {
   type WalletCallOutstanding,
 } from '../../../utils/walletCallOutstanding';
 
+/** What the tab shows; built from the server rows and saved whole on the phone (driver offline L1). */
+export type CashSettlementView = { recent: WeekCardModel[]; olderOpen: WeekCardModel[] };
+
 type FleetCashSettlementTabProps = {
-  periodRows: PayoutPeriodRow[];
+  view: CashSettlementView;
 };
 
 function plainAmount(n: number) {
   return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-type WeekCardModel = {
+export type WeekCardModel = {
   row: PayoutPeriodRow;
   call: WalletCallOutstanding;
   /** Amount the driver still owes the fleet (0 when cleared or fleet owes). */
@@ -82,6 +85,10 @@ function isOpenCashPosition(week: WeekCardModel): boolean {
  * Last N weeks always, plus any older weeks that are not fully settled
  * (driver still owes or fleet owes the driver).
  */
+export function buildCashSettlementView(periodRows: PayoutPeriodRow[]): CashSettlementView {
+  return selectVisibleCashWeeks(buildWeekCards(periodRows));
+}
+
 function selectVisibleCashWeeks(all: WeekCardModel[]): {
   recent: WeekCardModel[];
   olderOpen: WeekCardModel[];
@@ -253,11 +260,8 @@ function CashWeekCard({
   );
 }
 
-export function FleetCashSettlementTab({ periodRows }: FleetCashSettlementTabProps) {
-  const { recent, olderOpen } = useMemo(
-    () => selectVisibleCashWeeks(buildWeekCards(periodRows)),
-    [periodRows],
-  );
+export function FleetCashSettlementTab({ view }: FleetCashSettlementTabProps) {
+  const { recent, olderOpen } = view;
   const [selected, setSelected] = useState<WeekCardModel | null>(null);
 
   return (
