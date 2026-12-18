@@ -67,7 +67,8 @@ export async function lookProblems(page: Page): Promise<string[]> {
     const label = (el: Element) => ((el as HTMLElement).innerText || el.getAttribute("aria-label") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
     const overflow = document.documentElement.scrollWidth - innerWidth;
     if (overflow > 1) out.push(`page is ${overflow}px wider than the screen`);
-    const scope = document.querySelector('[role="dialog"]:not([hidden])') ?? document.querySelector("main") ?? document.body;
+    const scope =
+      document.querySelector('[role="menu"], [role="alertdialog"], [role="dialog"]:not([hidden])') ?? document.querySelector("main") ?? document.body;
     for (const b of scope.querySelectorAll('button, a[href], [role="button"], [role="tab"]')) {
       if (!vis(b) || (b as HTMLButtonElement).closest("nav[aria-label='Breadcrumb'], header, [data-sonner-toaster]")) continue;
       const r = b.getBoundingClientRect();

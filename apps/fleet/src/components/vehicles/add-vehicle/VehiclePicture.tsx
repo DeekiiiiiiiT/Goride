@@ -160,7 +160,7 @@ export function VehicleColorRow({
       )}
       <FlowButton
         tone="secondary"
-        className="min-h-9 rounded-full border-[#e2e8f0] px-3 text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+        className="min-h-11 rounded-full border-[#e2e8f0] px-4 text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
         onClick={() => {
           setPick(current);
           setOpen(true);

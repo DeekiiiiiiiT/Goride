@@ -73,7 +73,7 @@ export function VehicleAssignmentSelect({
       >
         <SelectTrigger
           className={cn(
-            'h-11 w-full rounded-full border-[1.5px] border-[#d7dbe8] bg-white pl-1.5 text-left text-[15px] font-medium',
+            'h-11 data-[size=default]:h-11 w-full rounded-full border-[1.5px] border-[#d7dbe8] bg-white pl-1.5 text-left text-[15px] font-medium',
             selectedId === UNASSIGNED ? 'pl-3 text-slate-500' : 'text-slate-900',
           )}
           aria-label={`Assign ${personLabel.toLowerCase()}`}

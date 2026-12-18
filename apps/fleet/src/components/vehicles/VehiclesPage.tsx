@@ -1084,7 +1084,7 @@ export function VehiclesPage({
                             </TableCell>
                             <TableCell>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-md bg-[#e5eeff] px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-wider text-slate-900">
+                                <span className="rounded-md bg-[#e5eeff] px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-slate-900">
                                   {vehicle.licensePlate}
                                 </span>
                                 <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
@@ -1183,7 +1183,7 @@ export function VehiclesPage({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13px] text-slate-500 max-md:hidden">Rows per page</span>
                 <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setPage(1); }}>
-                  <SelectTrigger className="h-11 w-[76px] rounded-[14px] border-[1.5px] border-[#d7dbe8] max-md:hidden" aria-label="Rows per page">
+                  <SelectTrigger className="h-11 data-[size=default]:h-11 w-[76px] rounded-[14px] border-[1.5px] border-[#d7dbe8] max-md:hidden" aria-label="Rows per page">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1350,7 +1350,7 @@ export function VehiclesPage({
 }
 
 const filterPill =
-  'h-11 rounded-full border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-800';
+  'h-11 data-[size=default]:h-11 rounded-full border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-800';
 const filterPillOn =
   'border-transparent bg-gradient-to-r from-indigo-600 to-sky-500 text-white [&_svg]:text-white';
 
