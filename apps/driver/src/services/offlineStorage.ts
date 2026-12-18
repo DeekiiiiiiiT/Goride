@@ -8,6 +8,7 @@ import {
   finishOutboxItem,
   listOutbox,
   pruneFinishedOutbox,
+  pruneOldSnapshots,
   replaceWaitingPhoto,
   saveAsNewOutboxItem,
   saveOutboxItem,
@@ -109,6 +110,7 @@ export const offlineStorage = {
     if (!owner) return [];
     try {
       await pruneFinishedOutbox(owner, Date.now());
+      await pruneOldSnapshots(owner, Date.now()).catch(() => 0);
       return (await listOutbox<OfflineAction>(owner)).map(withState);
     } catch (e) {
       console.error('Error reading the items on this phone', e);

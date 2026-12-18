@@ -4,6 +4,8 @@
  * docs/stitch/service-papers-driver-prompt.txt. Remove exists only before Send; after Send nothing is ever deleted.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { checkPhotoSharpness } from './photoSharpness';
 import {
@@ -104,7 +106,9 @@ export function ScanServicePapers({
       await putPaperPhoto(captureIdRef.current, shot.key, file);
       const blurry = (await checkPhotoSharpness(file)) === 'blurry';
       return { ...shot, file, url, preparing: false, failed: false, blurry };
-    } catch {
+    } catch (e) {
+      // L6: a full phone says so; the page is not kept, and the pages already saved stay.
+      if (e instanceof PhotoStorageFullError) toast.error(PHOTO_STORAGE_FULL_MESSAGE);
       return { ...shot, preparing: false, failed: true };
     }
   };

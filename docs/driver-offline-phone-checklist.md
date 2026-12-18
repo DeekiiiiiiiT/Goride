@@ -36,11 +36,12 @@ Tick each one. If anything looks wrong, take a screenshot on the phone and say w
 | 12 | Signal on. | Hand-over **Sent**. Fleet → Drivers shows it once (type the km if asked). |
 | 13 | Signal off. My car kit → Scan service papers → photograph 2 pages. Swipe the app away. Open again. | "We kept the pages you took before", both pages there. Send → **Saved on this phone**. Signal on → one paper with 2 pages in Fleet. |
 | 14 | Signal off. Profile → Delete my account (do not finish it). | Greyed with **Needs signal**. Nothing spins. |
-| 15 | Signal on, fill a bank detail box, then signal off and tap Save. | **Needs signal — nothing was changed…** within 8 seconds; what you typed is still there. |
+| 15 | Signal off. Profile → Personal Information. | **Request Change** is greyed with **Needs signal**. The bank part says **Bank details are not saved on this phone. Connect to see or change them.** No Save button. |
 | 16 | Signal off. Save a toll. Side menu → Sign Out. | The sheet says the item stays on this phone. Sign out. Sign in as `testfleet-independent`: none of the first driver's work shows. Sign out, sign back in as `testfleet-driver`, signal on → the toll sends once. |
 | 17 | Phone settings → Google backup (or "Back up now"). Then Claude checks the backup. | No Roam Driver TEST data in the backup. |
+| 18 | Claude fills the phone until less than 25 MB is free (a big file over USB). Signal off. Save one toll, then try a second toll and a hand-over photo. | The first toll is kept. The second toll and the photo say **Phone storage for waiting photos is full. Connect to send, or free space in the phone settings.** and stay on their screen. The phone never says it is out of space for other apps. Claude deletes the big file → the second toll saves. Signal on → both tolls send once. |
 
-**Result to report:** "N of 17 pass", plus the numbers that failed and what you saw.
+**Result to report:** "N of 18 pass", plus the numbers that failed and what you saw.
 
 ## After
 

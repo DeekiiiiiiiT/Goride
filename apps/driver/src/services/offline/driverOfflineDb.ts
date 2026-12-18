@@ -28,6 +28,12 @@ export const PHOTO_BUDGET_COUNT = 60;
 export const TOTAL_BUDGET_BYTES = 40 * 1024 * 1024;
 /** An unfinished draft is not offered after 7 days (a saved outbox item never expires). */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** L6: room kept for waiting items (no photos) and drafts inside the 40 MB office. */
+export const ITEMS_ALLOWANCE_BYTES = 8 * 1024 * 1024;
+/** L6: photos are refused when the phone itself has less free than this (never fill the phone). */
+export const PHONE_FREE_MARGIN_BYTES = 25 * 1024 * 1024;
+/** L6: a saved copy this long past its age is deleted (until then it says "too old"). */
+export const SNAPSHOT_PURGE_AFTER_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** The one tiny localStorage hint (no money, profile, photo or token in it). */
 export const OWNER_HINT_KEY = 'roam:driver:offline-owner-hint';
@@ -219,8 +225,14 @@ async function inTx<T>(
     let result: T;
     let failed: unknown = null;
     tx.oncomplete = () => (failed ? reject(failed) : resolve(result));
-    tx.onerror = () => reject(failed || tx.error || new Error('Offline store write failed'));
-    tx.onabort = () => reject(failed || tx.error || new Error('Offline store write was cancelled'));
+    // L6: the phone ran out of room mid-write → a photo write says "storage full", never a half item.
+    const fail = (fallback: string) => {
+      const err = failed || tx.error || new Error(fallback);
+      if (isQuotaError(err) && stores.includes(STORE_BLOBS)) reject(new PhotoStorageFullError());
+      else reject(err);
+    };
+    tx.onerror = () => fail('Offline store write failed');
+    tx.onabort = () => fail('Offline store write was cancelled');
     Promise.resolve()
       .then(() => fn(tx))
       .then((r) => {
@@ -236,6 +248,32 @@ async function inTx<T>(
       });
   });
 }
+
+export function isQuotaError(e: unknown): boolean {
+  const name = (e as { name?: string } | null)?.name;
+  return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED';
+}
+
+/**
+ * L6 (plan 4.7): before keeping new photos, ask the phone how much room is left. Below the margin the
+ * photo is refused with the "storage full" words; waiting items already on the phone are untouched.
+ * Phones that can't say (no StorageManager) fall back to the app's own 24 MB / 40 MB caps.
+ */
+export async function checkPhoneSpace(addingBytes: number): Promise<void> {
+  if (addingBytes <= 0) return;
+  const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!storage?.estimate) return;
+  let est: StorageEstimate;
+  try {
+    est = await storage.estimate();
+  } catch {
+    return;
+  }
+  if (typeof est.quota !== 'number' || typeof est.usage !== 'number') return;
+  if (est.quota - est.usage < addingBytes + PHONE_FREE_MARGIN_BYTES) throw new PhotoStorageFullError();
+}
+
+const blobBytes = (blobs: Array<{ blob: Blob }> | undefined) => (blobs ?? []).reduce((n, b) => n + b.blob.size, 0);
 
 function allByOwner<T>(tx: IDBTransaction, store: string, owner: string): Promise<T[]> {
   return reqP(tx.objectStore(store).index('owner').getAll(owner) as IDBRequest<T[]>);
@@ -282,6 +320,12 @@ async function putBlobsInTx(
     addBytes += b.blob.size - (old?.bytes || 0);
   }
   if (exceedsPhotoBudget(usage, { count: addCount, bytes: addBytes })) throw new PhotoStorageFullError();
+  // L6: the whole office (every driver on this phone) stays under 40 MB: photos + 8 MB copies + items.
+  const everyone = (await reqP(store.getAll())) as BlobRecord[];
+  const allPhotoBytes = everyone.reduce((n, r) => n + (r.bytes || 0), 0);
+  if (allPhotoBytes + addBytes + SNAPSHOT_BUDGET_BYTES + ITEMS_ALLOWANCE_BYTES > TOTAL_BUDGET_BYTES) {
+    throw new PhotoStorageFullError();
+  }
   const now = Date.now();
   for (const b of blobs) {
     const rec: BlobRecord = { key: b.key, owner, use, bytes: b.blob.size, createdAt: now, blob: b.blob };
@@ -293,7 +337,8 @@ async function putBlobsInTx(
 // Blobs
 // ---------------------------------------------------------------------------------------------
 
-export function putBlob(owner: string, key: string, blob: Blob, use: BlobUse = 'draft'): Promise<void> {
+export async function putBlob(owner: string, key: string, blob: Blob, use: BlobUse = 'draft'): Promise<void> {
+  await checkPhoneSpace(blob.size);
   return inTx([STORE_BLOBS], 'readwrite', (tx) => putBlobsInTx(tx, owner, [{ key, blob }], use));
 }
 
@@ -351,7 +396,8 @@ export interface SaveOutboxInput<T> {
  * The atomic save: the item, its new photos, and the "these photos now belong to a waiting item"
  * mark commit together or not at all. An app kill never leaves an item without its photo.
  */
-export function saveOutboxItem<T>(input: SaveOutboxInput<T>): Promise<OutboxRecord<T>> {
+export async function saveOutboxItem<T>(input: SaveOutboxInput<T>): Promise<OutboxRecord<T>> {
+  await checkPhoneSpace(blobBytes(input.blobs));
   const stores = input.releaseDraft ? [STORE_OUTBOX, STORE_BLOBS, STORE_DRAFTS] : [STORE_OUTBOX, STORE_BLOBS];
   return inTx(stores, 'readwrite', async (tx) => {
     const blobs = input.blobs ?? [];
@@ -468,13 +514,14 @@ export function pruneFinishedOutbox(owner: string, now: number, keepMs = FINISHE
  * Needs a look — photo missing: the driver takes it again. The new photo goes under the same key,
  * the item waits again, and nothing else on it changes. Photo and item commit together.
  */
-export function replaceWaitingPhoto<T>(
+export async function replaceWaitingPhoto<T>(
   owner: string,
   id: string,
   key: string,
   blob: Blob,
   patchItem: (item: T) => T,
 ): Promise<void> {
+  await checkPhoneSpace(blob.size);
   return inTx([STORE_OUTBOX, STORE_BLOBS], 'readwrite', async (tx) => {
     const outbox = tx.objectStore(STORE_OUTBOX);
     const rec = (await reqP(outbox.get(id))) as OutboxRecord<T> | undefined;
@@ -525,14 +572,26 @@ export function saveAsNewOutboxItem<T>(
 // Snapshots (4.6): replaced whole; oldest whole blocks dropped past 8 MB.
 // ---------------------------------------------------------------------------------------------
 
-export function putSnapshot<T>(input: {
+type PutSnapshotInput<T> = {
   owner: string;
   org: string | null;
   key: string;
   data: T;
   maxAgeMs: number;
   now?: number;
-}): Promise<SnapshotRecord<T>> {
+};
+
+export async function putSnapshot<T>(input: PutSnapshotInput<T>): Promise<SnapshotRecord<T>> {
+  try {
+    return await putSnapshotOnce(input, SNAPSHOT_BUDGET_BYTES);
+  } catch (e) {
+    if (!isQuotaError(e)) throw e;
+    // L6: the phone itself is full — keep at most half the copy budget and try once more.
+    return putSnapshotOnce(input, Math.floor(SNAPSHOT_BUDGET_BYTES / 2));
+  }
+}
+
+function putSnapshotOnce<T>(input: PutSnapshotInput<T>, budget: number): Promise<SnapshotRecord<T>> {
   const now = input.now ?? Date.now();
   const bytes = approxBytes(input.data);
   return inTx([STORE_SNAPSHOTS], 'readwrite', async (tx) => {
@@ -548,13 +607,30 @@ export function putSnapshot<T>(input: {
     };
     const rows = (await allByOwner<SnapshotRecord>(tx, STORE_SNAPSHOTS, input.owner)).filter((r) => r.key !== input.key);
     let total = rows.reduce((s, r) => s + (r.bytes || 0), 0) + bytes;
-    for (const old of rows.sort((a, b) => a.updatedAt - b.updatedAt)) {
-      if (total <= SNAPSHOT_BUDGET_BYTES) break;
+    // Whole blocks only: blocks already past their age first, then the oldest.
+    const order = rows.sort((a, b) => Number(a.expiresAt > now) - Number(b.expiresAt > now) || a.updatedAt - b.updatedAt);
+    for (const old of order) {
+      if (total <= budget) break;
       store.delete(old.key);
       total -= old.bytes || 0;
     }
-    if (bytes <= SNAPSHOT_BUDGET_BYTES) store.put(rec);
+    if (bytes <= budget) store.put(rec);
     return rec;
+  });
+}
+
+/** L6: delete saved copies long past their age (they only said "too old"). Waiting work is never touched. */
+export function pruneOldSnapshots(owner: string, now: number): Promise<number> {
+  return inTx([STORE_SNAPSHOTS], 'readwrite', async (tx) => {
+    const store = tx.objectStore(STORE_SNAPSHOTS);
+    let removed = 0;
+    for (const r of await allByOwner<SnapshotRecord>(tx, STORE_SNAPSHOTS, owner)) {
+      if (r.expiresAt + SNAPSHOT_PURGE_AFTER_EXPIRY_MS < now) {
+        store.delete(r.key);
+        removed += 1;
+      }
+    }
+    return removed;
   });
 }
 

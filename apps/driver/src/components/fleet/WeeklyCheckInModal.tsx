@@ -16,6 +16,7 @@ import {
   saveCameraDraft,
 } from '../../utils/nativePhotoCapture';
 import { toast } from 'sonner';
+import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../services/offlineBlobStore';
 import { Dk5KitStep } from '../car-kit/screens/Dk5KitStep';
 import { useCarKitFlow } from '../car-kit/useCarKitFlow';
 import { driverInventoryApi } from '../../services/driverInventoryApi';
@@ -170,13 +171,20 @@ export function WeeklyCheckInModal({
     scanGenerationRef.current += 1;
   };
 
-  const persist = async (next: HandoverDraft, blob?: Blob) => {
-    setDraft(next);
+  /** False only when the phone had no room for the photo (L6): the driver is told and stays on the photo step. */
+  const persist = async (next: HandoverDraft, blob?: Blob): Promise<boolean> => {
+    if (!blob) setDraft(next);
     try {
       await saveHandoverDraft(next, blob);
     } catch (e) {
+      if (e instanceof PhotoStorageFullError) {
+        toast.error(PHOTO_STORAGE_FULL_MESSAGE);
+        return false;
+      }
       console.warn('[handover] draft not saved', e);
     }
+    if (blob) setDraft(next);
+    return true;
   };
 
   /** The photo is stored at once, whatever the signal. Offline: no reading spinner. */
@@ -191,11 +199,11 @@ export function WeeklyCheckInModal({
       step: 'PHOTO_SAVED',
       kit: draft?.kit || emptyKitAnswer(),
     };
+    if (!(await persist(base, file))) return;
     setPhoto(file);
     setPhotoPreview(URL.createObjectURL(file));
     setOdometer('');
     setScanResult(null);
-    await persist(base, file);
     if (!isOnline) {
       setStep('PHOTO_SAVED');
       return;
