@@ -285,7 +285,7 @@ export function EarningsPolicySchedulePanel({
     </div>
   ) : (
     <div className="space-y-2" role="tablist" aria-label="Policies">
-      <p className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#64748B]">Policies</p>
+      <p className="mb-2 px-1 text-[14px] font-semibold text-[#475569] dark:text-slate-400">Policies</p>
       {policies.map((p) => {
         const n = normalizePolicyVersions(p);
         const count = n.versions?.length || 0;
@@ -399,7 +399,7 @@ export function EarningsPolicySchedulePanel({
 
                         <div className="mt-4">
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#475569] dark:text-slate-400">
                               <Users className="h-4 w-4" aria-hidden />
                               Drivers ({assignments.length})
                             </p>
