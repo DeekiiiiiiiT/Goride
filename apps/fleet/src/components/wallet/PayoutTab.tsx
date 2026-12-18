@@ -254,7 +254,7 @@ export function PayoutTab() {
               type="password"
               className={inputCls}
               inputMode="numeric"
-              autoComplete="off"
+              autoComplete="new-password"
               value={form.accountNumber}
               onChange={(e) => set({ accountNumber: e.target.value.replace(/\D/g, '').slice(0, 34) })}
               placeholder="Digits only"

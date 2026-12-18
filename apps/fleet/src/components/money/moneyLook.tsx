@@ -199,6 +199,16 @@ export function PillTabs<T extends string>({
   );
 }
 
+/**
+ * Words for a failed save: the real reason when the server or a rule gave one,
+ * else the plain "check your connection" line. Null when it was a network failure.
+ */
+export function failReason(e: unknown): string | null {
+  const msg = e instanceof Error ? e.message.trim() : '';
+  if (!msg || /failed to fetch|network|load failed|server error|^failed to |didn't save|timeout/i.test(msg)) return null;
+  return msg;
+}
+
 /** Soft rose strip for a failed save / remove. Announced. */
 export function FailStrip({ children, onRetry }: { children: React.ReactNode; onRetry?: () => void }) {
   return (

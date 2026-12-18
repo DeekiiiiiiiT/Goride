@@ -10,7 +10,7 @@ import { PersonalAllowanceConfigTab } from '../tiers/PersonalAllowanceConfigTab'
 import { createDefaultTiers, createEmptyQuotas, createDefaultPersonalAllowance } from '../../utils/earningsPolicyDefaults';
 import { applyPolicyTemplateSave } from '../../utils/earningsPolicyVersion';
 import { validatePersonalAllowanceBands } from '../../utils/personalAllowance';
-import { BusyLabel, DiscardChangesPopup, FailStrip, MoneyDialog, Panel, btn, headingFont, helpCls, inputCls, jd, labelCls } from '../money/moneyLook';
+import { BusyLabel, DiscardChangesPopup, FailStrip, failReason, MoneyDialog, Panel, btn, headingFont, helpCls, inputCls, jd, labelCls } from '../money/moneyLook';
 
 interface Props {
   isOpen: boolean;
@@ -66,7 +66,7 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
   const [personalAllowance, setPersonalAllowance] = useState<PersonalAllowanceTierConfig>(createDefaultPersonalAllowance());
   const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState<string | false>(false);
   /** User confirmed leaving weekly quota disabled (intentional, not skipped). */
   const [confirmQuotaOff, setConfirmQuotaOff] = useState(false);
   /** User confirmed leaving Personal Allowance disabled. */
@@ -229,8 +229,8 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
       });
       await onSave(next);
       setDirty(false);
-    } catch {
-      setSaveFailed(true);
+    } catch (e) {
+      setSaveFailed(failReason(e) ?? "Couldn't save this policy. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -326,7 +326,7 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
 
         {saveFailed ? (
           <div className="mb-4">
-            <FailStrip onRetry={handleSave}>Couldn&apos;t save this policy. Check your connection and try again.</FailStrip>
+            <FailStrip onRetry={handleSave}>{saveFailed}</FailStrip>
           </div>
         ) : null}
 

@@ -17,12 +17,14 @@ import {
   DiscardChangesPopup,
   DriverAvatar,
   FailStrip,
+  failReason,
   MoneyDialog,
   PlateBox,
   btn,
   helpCls,
   inputCls,
   labelCls,
+  periodLabel,
 } from '../money/moneyLook';
 
 function driverDisplayName(d: any): string {
@@ -73,7 +75,12 @@ export function EarningsPolicyAssignmentEditor({
     const opts = upcomingMondayOptions(16, tz, new Date(), editingAssignment?.effectiveFrom);
     const savedUntil = editingAssignment?.effectiveUntil;
     if (savedUntil && !opts.some((o) => o.value === savedUntil)) {
-      opts.push({ value: savedUntil, label: `Week of ${savedUntil}` });
+      {
+        const [y, m, d] = savedUntil.split('-').map(Number);
+        const sun = new Date(y!, (m ?? 1) - 1, (d ?? 1) + 6);
+        const sunYmd = `${sun.getFullYear()}-${String(sun.getMonth() + 1).padStart(2, '0')}-${String(sun.getDate()).padStart(2, '0')}`;
+        opts.push({ value: savedUntil, label: periodLabel(savedUntil, sunYmd) });
+      }
       opts.sort((a, b) => a.value.localeCompare(b.value));
     }
     return opts;
@@ -159,7 +166,7 @@ export function EarningsPolicyAssignmentEditor({
       });
       await onSave(next);
     } catch (e: any) {
-      const msg = typeof e?.message === 'string' && /already|overlap/i.test(e.message) ? e.message : null;
+      const msg = failReason(e);
       setError(msg || "Couldn't save this assignment. Check your connection and try again.");
     } finally {
       setIsSubmitting(false);

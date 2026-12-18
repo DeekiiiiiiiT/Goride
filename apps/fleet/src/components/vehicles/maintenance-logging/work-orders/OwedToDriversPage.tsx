@@ -158,6 +158,8 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
       const msg = e instanceof Error ? e.message : "";
       // The server explains a blocked settlement (e.g. no open settlement week); anything else is a plain failure.
       const specific = msg && !/didn't save|failed to fetch|network|load failed/i.test(msg) ? msg : "";
+      // Settled elsewhere meanwhile: refresh so the stale row and its buttons go away.
+      if (/already settled|not found/i.test(specific)) void load();
       if (specific && confirm.how === "settlement" && /open|week/i.test(specific)) {
         const hint = /Paid by bank|Got it back/i.test(specific)
           ? ""
@@ -301,7 +303,15 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
           <span aria-hidden className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1] md:inline-flex">
             <Wallet className="h-6 w-6" />
           </span>
-          <MoneyHeader title="Owed to drivers" subtitle="Repairs drivers paid for, and money a driver needs to return." />
+          <div className="min-w-0">
+            {/* Inside Maintenance the phone top bar says "Maintenance", so the page names itself there. */}
+            {onBack ? (
+              <h1 className="text-[22px] font-extrabold text-[#0b1026] md:hidden dark:text-slate-50" style={headingFont}>
+                Owed to drivers
+              </h1>
+            ) : null}
+            <MoneyHeader title="Owed to drivers" subtitle="Repairs drivers paid for, and money a driver needs to return." />
+          </div>
         </div>
         {onBack ? (
           <button type="button" className={btn.secondary} onClick={onBack}>

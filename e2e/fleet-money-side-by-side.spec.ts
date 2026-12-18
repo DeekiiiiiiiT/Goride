@@ -106,9 +106,23 @@ const editorAt = async (p: Page, steps: number, projection?: "Daily" | "Weekly" 
   await p.waitForTimeout(700);
   await top(p).getByLabel("Policy name").fill("Standard Fleet");
   for (let i = 0; i < steps; i++) {
+    // Quotas step (3): a weekly target so Next can go on and the projection tables have numbers.
+    if (i === 2) await top(p).getByLabel("Weekly target (J$)").fill("25000");
     await top(p).getByTestId("policy-next").click();
     await p.waitForTimeout(500);
+    // A step that still asks "confirm you want to leave it off": tick that box and go on.
+    const d = top(p);
+    if (await d.getByRole("alert").count()) {
+      const box = d.getByRole("checkbox").filter({ visible: true }).last();
+      if (await box.count()) {
+        await box.click();
+        await d.getByTestId("policy-next").click();
+        await p.waitForTimeout(500);
+      }
+    }
   }
+  if (steps === 2 && !projection) return;
+  if (steps === 2) await top(p).getByLabel("Weekly target (J$)").fill("25000");
   if (projection) {
     const tab = top(p).getByRole("tab", { name: new RegExp(`^${projection}`) });
     if (await tab.count()) await tab.first().click();

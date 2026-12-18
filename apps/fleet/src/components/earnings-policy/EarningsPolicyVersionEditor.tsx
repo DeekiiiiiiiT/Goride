@@ -4,7 +4,7 @@ import type { EarningsPolicy, EarningsPolicyVersion } from '../../types/earnings
 import { upsertPolicyVersion } from '../../utils/earningsPolicyVersion';
 import { cn } from '../ui/utils';
 import { useIsMobile } from '../ui/use-mobile';
-import { BusyLabel, DiscardChangesPopup, FailStrip, MoneyDialog, btn, inputCls, labelCls } from '../money/moneyLook';
+import { BusyLabel, DiscardChangesPopup, FailStrip, failReason, MoneyDialog, btn, inputCls, labelCls } from '../money/moneyLook';
 
 /** Create or rename a frozen version (content only — no dates/drivers). */
 export function EarningsPolicyVersionEditor({
@@ -24,7 +24,7 @@ export function EarningsPolicyVersionEditor({
   const phone = useIsMobile();
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | false>(false);
   const [askDiscard, setAskDiscard] = useState(false);
 
   const displayBundle = editingVersion
@@ -47,8 +47,8 @@ export function EarningsPolicyVersionEditor({
     try {
       const next = upsertPolicyVersion({ policy, versionId: editingVersion?.id, name: name.trim() || null });
       await onSave(next);
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(failReason(e) ?? "Couldn't save this version. Check your connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -88,7 +88,7 @@ export function EarningsPolicyVersionEditor({
         }
       >
         <div className="space-y-5">
-          {failed ? <FailStrip onRetry={handleSubmit}>Couldn&apos;t save this version. Check your connection and try again.</FailStrip> : null}
+          {failed ? <FailStrip onRetry={handleSubmit}>{failed}</FailStrip> : null}
           <div>
             <label htmlFor="version-name" className={labelCls}>
               Name (optional)

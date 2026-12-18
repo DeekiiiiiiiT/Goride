@@ -60,7 +60,7 @@ export function EarningsDriverTable({
   filterButton,
 }: Props) {
   const phone = useIsMobile();
-  const [selectedDriver, setSelectedDriver] = useState<{ id: string; name: string; avatarUrl?: string } | null>(null);
+  const [selectedDriver, setSelectedDriver] = useState<{ id: string; name: string; avatarUrl?: string; uberDriverId?: string } | null>(null);
   const rosterQuery = useEarningsRoster();
   const drivers = rosterQuery.data?.data ?? [];
 
@@ -94,8 +94,8 @@ export function EarningsDriverTable({
     return byDriver.get(driver.id) ?? (uberId ? byDriver.get(uberId) ?? [] : []);
   };
 
-  const open = (driver: { id: string; name?: string; avatarUrl?: string }) =>
-    setSelectedDriver({ id: driver.id, name: driver.name?.trim() || 'Unknown driver', avatarUrl: driver.avatarUrl });
+  const open = (driver: { id: string; name?: string; avatarUrl?: string; uberDriverId?: string }) =>
+    setSelectedDriver({ id: driver.id, name: driver.name?.trim() || 'Unknown driver', avatarUrl: driver.avatarUrl, uberDriverId: driver.uberDriverId });
 
   const busy = rosterQuery.isLoading || loading;
 
@@ -164,7 +164,7 @@ export function EarningsDriverTable({
       startDate={startDate}
       endDate={endDate}
       platformTab={platformTab}
-      summaries={selectedDriver && !loading ? byDriver.get(selectedDriver.id) ?? [] : undefined}
+      summaries={selectedDriver && !loading ? rowsFor(selectedDriver) : undefined}
     />
   );
 

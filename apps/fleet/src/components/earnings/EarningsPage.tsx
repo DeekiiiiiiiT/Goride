@@ -14,8 +14,8 @@ import { MoneyHeader, MoneyPageStrip, MoneyPopup, PillTabs, StateError, btn, per
 const PLATFORMS: EarningsPlatformTab[] = ['all', 'Roam', 'Uber', 'InDrive'];
 
 function platformFromUrl(): EarningsPlatformTab {
-  const p = readParam('platform');
-  return (PLATFORMS as string[]).includes(p ?? '') ? (p as EarningsPlatformTab) : 'all';
+  const p = (readParam('platform') ?? '').toLowerCase();
+  return PLATFORMS.find((x) => x.toLowerCase() === p) ?? 'all';
 }
 
 export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => void } = {}) {
@@ -31,7 +31,7 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
     const def = initialEarningsPeriod();
     const isDefault = period.startDate === def.startDate && period.endDate === def.endDate;
     writeParams({
-      platform: platformTab === 'all' ? null : platformTab,
+      platform: platformTab === 'all' ? null : platformTab.toLowerCase(),
       from: isDefault ? null : period.startDate,
       to: isDefault ? null : period.endDate,
       q: search.trim() || null,
