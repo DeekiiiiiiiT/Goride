@@ -107,6 +107,8 @@ export function useSavedBlock<T>(opts: SavedBlockOptions<T>): SavedBlock<T> {
       const at = Date.now();
       setLive({ key, data, at });
       setFailedKey(null);
+      // Signed out (or another driver) while this read ran: nothing goes back on the phone (4.10).
+      if (getOfflineOwner() !== owner) return;
       const saved = toSaveRef.current ? toSaveRef.current(data) : data;
       await putSnapshot({ owner, org: org ?? null, key, data: saved, maxAgeMs, now: at }).catch(() => undefined);
     } catch {

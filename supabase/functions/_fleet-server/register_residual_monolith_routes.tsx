@@ -1658,7 +1658,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
             ...(holder?.userId ? await expandDriverIdVariants(String(holder.userId)) : []),
           ];
           const vehicleId = phoneTrip.vehicleId && phoneTrip.vehicleId !== "unknown" ? String(phoneTrip.vehicleId) : null;
-          const vehicle = vehicleId ? (await kv.get(`vehicle:${vehicleId}`)) as Record<string, unknown> | null : null;
+          // The car must be this company's car; another company's car is held, never booked (same as tolls).
+          const { recordBelongsToOrg } = await import("../_shared/orgRecordScope.ts");
+          const loaded = vehicleId ? (await kv.get(`vehicle:${vehicleId}`)) as Record<string, unknown> | null : null;
+          const vehicle = loaded && recordBelongsToOrg(loaded, writeOrgId) ? loaded : null;
           const gate = tripMod.gatePhoneTripCar({ vehicleId, vehicle, driverIds: ids, capturedAt: String(phoneTrip.capturedAt) });
           if (gate.kind === "hold") return await holdTrip("VEHICLE_NOT_YOURS_AT_CAPTURE");
           const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");

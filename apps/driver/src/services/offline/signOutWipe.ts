@@ -19,6 +19,7 @@ export const SIGN_OUT_LOCAL_KEYS: readonly string[] = [
   'roam-driver-cash-settlement-pending',
   // read copies
   'roam:driver:gas-card-id',
+  'roam:driver:car-kit-on',
   // preferences and acceptances
   'roam-driver-theme',
   'roam-driver-navigation-provider',

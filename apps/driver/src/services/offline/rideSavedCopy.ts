@@ -5,7 +5,7 @@
  */
 import type { RideRequestRow } from '@roam/types/rides';
 import { getSnapshot, putSnapshot, snapshotKey } from './driverOfflineDb';
-import { getOfflineOwner } from './offlineOwner';
+import { getOfflineOwner, onOfflineOwnerChange } from './offlineOwner';
 
 export const ACTIVE_RIDE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
@@ -25,17 +25,31 @@ export function rideForSaving(ride: RideRequestRow): RideRequestRow {
 }
 
 let lastSavedAt: number | null = null;
+/** What was last written, so an unchanged ride is not written again on every update. */
+let lastWritten: { owner: string; text: string; at: number } | null = null;
+/** An unchanged ride is written again at most this often (keeps its "Last updated" honest). */
+export const UNCHANGED_RIDE_REWRITE_MS = 60_000;
+// Sign-out wipes the copy: the next save must write it again, changed or not.
+onOfflineOwnerChange(() => {
+  lastWritten = null;
+});
 
 /** Saved every time the app's active ride changes; `null` (no ride) is saved too, so an ended ride never comes back. */
 export async function saveActiveRide(ride: RideRequestRow | null, now = Date.now()): Promise<void> {
   const owner = getOfflineOwner();
   if (!owner) return;
   lastSavedAt = now;
+  const data = { ride: ride ? rideForSaving(ride) : null };
+  const text = JSON.stringify(data);
+  if (lastWritten && lastWritten.owner === owner && lastWritten.text === text && now - lastWritten.at < UNCHANGED_RIDE_REWRITE_MS) {
+    return;
+  }
+  lastWritten = { owner, text, at: now };
   await putSnapshot({
     owner,
     org: null,
     key: key(owner),
-    data: { ride: ride ? rideForSaving(ride) : null },
+    data,
     maxAgeMs: ACTIVE_RIDE_MAX_AGE_MS,
     now,
   }).catch(() => undefined);

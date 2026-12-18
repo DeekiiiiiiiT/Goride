@@ -186,8 +186,14 @@ describe('signal monitor', () => {
 
 describe('isServerRefusal (L5)', () => {
   it('tells an HTTP refusal from api.ts apart from a lost connection', () => {
-    expect(isServerRefusal(new Error('Failed to fetch transactions'))).toBe(true);
-    expect(isServerRefusal(new Error('Failed to fetch vehicles'))).toBe(true);
+    const http = (status: number) => Object.assign(new Error('Failed to fetch transactions'), { status });
+    expect(isServerRefusal(http(403))).toBe(true);
+    expect(isServerRefusal(http(404))).toBe(true);
+    // an outage or a sign-in problem is not "nothing on file"
+    expect(isServerRefusal(http(401))).toBe(false);
+    expect(isServerRefusal(http(500))).toBe(false);
+    expect(isServerRefusal(http(503))).toBe(false);
+    expect(isServerRefusal(new Error('Failed to fetch vehicles'))).toBe(false);
     expect(isServerRefusal(new TypeError('Failed to fetch'))).toBe(false);
     expect(isServerRefusal(new Error('Load failed'))).toBe(false);
   });

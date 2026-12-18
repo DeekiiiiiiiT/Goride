@@ -104,9 +104,17 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 - Checks: `e2e/driver-offline/l6-storage-limits.spec.ts`, **3 of 3** (toll refused + first toll kept + saves with room again; hand-over refused; 8.25 MB of old copies → oldest dropped whole, newest kept, toll kept). Unit: `storageLimits.test.ts` (8).
 - The real low-storage phone run is check 18 in `docs/driver-offline-phone-checklist.md`. Check 15 there was updated for L5 (bank details are not saved offline).
 
+**Whole-branch code review (18 Dec)** — 6 findings, all fixed on the test copy:
+1. A server outage or an expired sign-in (401/5xx) counted as "nothing on file" for Tax / My Vehicle / Insurance and replaced the good saved copy with zeros. Now only 403/404 means "nothing on file" (`httpError` in `api.ts`, `isServerRefusal`); Tax also never does this for a fleet driver.
+2. A read still running at Sign Out could put that driver's saved copy back after the wipe. `useSavedBlock` now saves only if the same driver is still signed in.
+3. Every saved-copy save read all saved copies (up to 8 MB) to add up sizes, and the active ride was saved on every ride update. Sizes are now kept in memory (`snapSizes`), and an unchanged ride is written at most once a minute.
+4. A phone trip's car check did not check the company (tolls did). Another company's car is now held for Fleet.
+5. The "photo storage is full" words could show on non-photo writes (e.g. marking an item sent). Now only photo saves use them.
+6. Sign Out now also clears the "car kit is on" flag.
+
 **What's next, in order**
 1. **P1.7 phone half** — `docs/driver-offline-phone-checklist.md` (17 checks, also covers the open P0.6 phone half). Needs the owner's phone by USB. **Phone build ready (17 Dec):** `node scripts/driver-phone-build.mjs` makes **Roam Driver TEST** (`co.roamenterprise.driver.testcopy`, debug, own sign-in link `co.roamenterprise.driver.testcopy://login`) at `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk` and installs it + `adb reverse tcp:54398` when one phone is plugged in (`--install` = install only). It talks only to `scripts/driver-phone-relay.mjs` (port 54398 → test copy 54321): answers photo uploads, `/__ctl?signal=off|on` is "no signal" (airplane mode doesn't cut USB), `/__ctl?loseReplies=N`. The switch is `-ProamTestcopy` in `app/build.gradle` + `CAP_TESTCOPY=1` in `capacitor.config.ts` (http scheme, cleartext on); a normal release manifest was checked unchanged. `build-android-aab.mjs` refuses to bundle while the test-copy web files are in the Android project. Checked: APK name/id/link/cleartext; its web files point only at the relay; the same web build in a phone-size browser signed in through the relay, signal off → Offline, on → back. **Not checked:** on a real phone (none plugged in). Seen, left for L1: Home earnings tiles keep spinning when signal drops right after sign-in; the Offline pill looks reddish (build note 1 says amber). Outside this work: `cap sync` adds the apple-sign-in plugin to `capacitor.build.gradle` / `capacitor.settings.gradle` (main is missing it; left uncommitted here).
-2. **Before anything goes live:** code review of the whole branch, then the owner's go-ahead.
+2. **Before anything goes live:** the owner's go-ahead (code review done 18 Dec, see above). The 6 database files below go on live first.
 
 **Database changes still to paste on live (test copy only so far)** — 6 files, in this order. The SQL pasted on live gets the logbook line at the end; the files in the repo never do.
 1. `20261217210421_driver_offline_receipts.sql`

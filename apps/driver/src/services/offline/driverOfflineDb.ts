@@ -197,6 +197,7 @@ export function openOfflineDb(): Promise<IDBDatabase> {
 
 /** Tests only: forget the open connection. */
 export async function closeOfflineDbForTests(): Promise<void> {
+  snapSizes.clear();
   if (!dbPromise) return;
   try {
     (await dbPromise).close();
@@ -225,14 +226,8 @@ async function inTx<T>(
     let result: T;
     let failed: unknown = null;
     tx.oncomplete = () => (failed ? reject(failed) : resolve(result));
-    // L6: the phone ran out of room mid-write → a photo write says "storage full", never a half item.
-    const fail = (fallback: string) => {
-      const err = failed || tx.error || new Error(fallback);
-      if (isQuotaError(err) && stores.includes(STORE_BLOBS)) reject(new PhotoStorageFullError());
-      else reject(err);
-    };
-    tx.onerror = () => fail('Offline store write failed');
-    tx.onabort = () => fail('Offline store write was cancelled');
+    tx.onerror = () => reject(failed || tx.error || new Error('Offline store write failed'));
+    tx.onabort = () => reject(failed || tx.error || new Error('Offline store write was cancelled'));
     Promise.resolve()
       .then(() => fn(tx))
       .then((r) => {
@@ -271,6 +266,11 @@ export async function checkPhoneSpace(addingBytes: number): Promise<void> {
   }
   if (typeof est.quota !== 'number' || typeof est.usage !== 'number') return;
   if (est.quota - est.usage < addingBytes + PHONE_FREE_MARGIN_BYTES) throw new PhotoStorageFullError();
+}
+
+/** L6: the phone ran out of room while keeping a photo → the storage-full words; nothing is half saved. */
+function photoFull(e: unknown): never {
+  throw isQuotaError(e) ? new PhotoStorageFullError() : e;
 }
 
 const blobBytes = (blobs: Array<{ blob: Blob }> | undefined) => (blobs ?? []).reduce((n, b) => n + b.blob.size, 0);
@@ -339,7 +339,7 @@ async function putBlobsInTx(
 
 export async function putBlob(owner: string, key: string, blob: Blob, use: BlobUse = 'draft'): Promise<void> {
   await checkPhoneSpace(blob.size);
-  return inTx([STORE_BLOBS], 'readwrite', (tx) => putBlobsInTx(tx, owner, [{ key, blob }], use));
+  return inTx([STORE_BLOBS], 'readwrite', (tx) => putBlobsInTx(tx, owner, [{ key, blob }], use)).catch(photoFull);
 }
 
 /** Another driver's photo is never handed out (the owner lock). */
@@ -430,7 +430,7 @@ export async function saveOutboxItem<T>(input: SaveOutboxInput<T>): Promise<Outb
       if (draft && draft.owner === input.owner) drafts.delete(key);
     }
     return rec;
-  });
+  }).catch((e) => (blobBytes(input.blobs) > 0 ? photoFull(e) : Promise.reject(e)));
 }
 
 /** Only this driver's items, oldest captured first. */
@@ -534,7 +534,7 @@ export async function replaceWaitingPhoto<T>(
       blobKeys: [...new Set([...rec.blobKeys, key])],
       updatedAt: Date.now(),
     });
-  });
+  }).catch(photoFull);
 }
 
 /**
@@ -591,10 +591,30 @@ export async function putSnapshot<T>(input: PutSnapshotInput<T>): Promise<Snapsh
   }
 }
 
+/**
+ * Sizes of each owner's saved copies, kept in memory so a save does not read every copy's data just
+ * to add up sizes (the active ride is saved on every ride update). Filled once per owner from the
+ * store; changed in step with each write; dropped (read again next time) after a wipe, a clean-up or
+ * a failed write.
+ */
+type SnapSize = { bytes: number; updatedAt: number; expiresAt: number };
+const snapSizes = new Map<string, Map<string, SnapSize>>();
+
+async function snapSizesInTx(tx: IDBTransaction, owner: string): Promise<Map<string, SnapSize>> {
+  const known = snapSizes.get(owner);
+  if (known) return known;
+  const rows = await allByOwner<SnapshotRecord>(tx, STORE_SNAPSHOTS, owner);
+  const sizes = new Map(rows.map((r) => [r.key, { bytes: r.bytes || 0, updatedAt: r.updatedAt, expiresAt: r.expiresAt }]));
+  if (!snapSizes.has(owner)) snapSizes.set(owner, sizes);
+  return snapSizes.get(owner)!;
+}
+
 function putSnapshotOnce<T>(input: PutSnapshotInput<T>, budget: number): Promise<SnapshotRecord<T>> {
   const now = input.now ?? Date.now();
   const bytes = approxBytes(input.data);
   return inTx([STORE_SNAPSHOTS], 'readwrite', async (tx) => {
+    tx.addEventListener('abort', () => snapSizes.delete(input.owner));
+    tx.addEventListener('error', () => snapSizes.delete(input.owner));
     const store = tx.objectStore(STORE_SNAPSHOTS);
     const rec: SnapshotRecord<T> = {
       key: input.key,
@@ -605,22 +625,32 @@ function putSnapshotOnce<T>(input: PutSnapshotInput<T>, budget: number): Promise
       bytes,
       data: input.data,
     };
-    const rows = (await allByOwner<SnapshotRecord>(tx, STORE_SNAPSHOTS, input.owner)).filter((r) => r.key !== input.key);
-    let total = rows.reduce((s, r) => s + (r.bytes || 0), 0) + bytes;
+    const sizes = await snapSizesInTx(tx, input.owner);
+    const rows = [...sizes.entries()].filter(([k]) => k !== input.key).map(([key, v]) => ({ key, ...v }));
+    let total = rows.reduce((s, r) => s + r.bytes, 0) + bytes;
     // Whole blocks only: blocks already past their age first, then the oldest.
     const order = rows.sort((a, b) => Number(a.expiresAt > now) - Number(b.expiresAt > now) || a.updatedAt - b.updatedAt);
     for (const old of order) {
       if (total <= budget) break;
       store.delete(old.key);
-      total -= old.bytes || 0;
+      sizes.delete(old.key);
+      total -= old.bytes;
     }
-    if (bytes <= budget) store.put(rec);
+    if (bytes <= budget) {
+      store.put(rec);
+      sizes.set(input.key, { bytes, updatedAt: now, expiresAt: rec.expiresAt });
+    } else {
+      // A block bigger than the budget is not kept; an older copy under the same key stays as it was.
+      const old = (await reqP(store.get(input.key))) as SnapshotRecord | undefined;
+      if (!old) sizes.delete(input.key);
+    }
     return rec;
   });
 }
 
 /** L6: delete saved copies long past their age (they only said "too old"). Waiting work is never touched. */
 export function pruneOldSnapshots(owner: string, now: number): Promise<number> {
+  snapSizes.delete(owner);
   return inTx([STORE_SNAPSHOTS], 'readwrite', async (tx) => {
     const store = tx.objectStore(STORE_SNAPSHOTS);
     let removed = 0;
@@ -748,6 +778,7 @@ export function wipeOwnerForSignOut(owner: string): Promise<WipeResult> {
       else blobs.delete(b.key);
     }
     const snaps = tx.objectStore(STORE_SNAPSHOTS);
+    snapSizes.delete(owner);
     for (const s of await allByOwner<SnapshotRecord>(tx, STORE_SNAPSHOTS, owner)) snaps.delete(s.key);
     const drafts = tx.objectStore(STORE_DRAFTS);
     for (const d of await allByOwner<DraftRecord>(tx, STORE_DRAFTS, owner)) drafts.delete(d.key);

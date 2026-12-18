@@ -164,8 +164,11 @@ export async function withSignalBudget<T>(
  * not a lost connection — the browser's own message is just "Failed to fetch".
  */
 export function isServerRefusal(e: unknown): boolean {
-  const msg = String((e as { message?: string } | null)?.message || '');
-  return /^Failed to fetch \w/.test(msg);
+  const err = e as { message?: string; status?: number } | null;
+  // Only "not for you" (403) or "not there" (404). A sign-in problem (401) or an outage (5xx) is
+  // not an answer: the saved copy stays.
+  if (err?.status !== 403 && err?.status !== 404) return false;
+  return /^Failed to fetch \w/.test(String(err?.message || ''));
 }
 
 /** fetch() threw because there is no connection (not an HTTP error answer). */

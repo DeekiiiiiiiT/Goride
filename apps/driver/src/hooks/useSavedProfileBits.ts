@@ -10,6 +10,7 @@ import { ridesDriverMyEarnings } from '../services/ridesDriverEdge';
 import type { FinancialTransaction } from '../types/data';
 import { DAYS, useSavedBlock, useSavedBlockOrg, type SavedBlock } from './useSavedBlock';
 import { isServerRefusal } from '../services/offline/signalState';
+import { useDriver } from '../contexts/DriverContext';
 
 /** G2-17: at most 20 invite cards are kept. */
 export const SAVED_INVITE_LIMIT = 20;
@@ -81,6 +82,7 @@ export function taxTotals(transactions: FinancialTransaction[], year: number) {
 
 /** G2-15: the current calendar year's summary, one saved copy, 30 days. */
 export function useSavedTaxSummary(year = new Date().getFullYear()): SavedBlock<TaxSummary> {
+  const { isFleetDriver } = useDriver();
   return useSavedBlock<TaxSummary>({
     screen: 'tax-summary',
     params: { year: String(year) },
@@ -93,7 +95,7 @@ export function useSavedTaxSummary(year = new Date().getFullYear()): SavedBlock<
       const [earnings, txs] = await Promise.all([
         ridesDriverMyEarnings('all'),
         api.getTransactions().catch((e: unknown) => {
-          if (!isServerRefusal(e)) throw e;
+          if (isFleetDriver || !isServerRefusal(e)) throw e;
           return [];
         }),
       ]);

@@ -62,6 +62,11 @@ export interface PaginatedTripResponse {
 
 // Performance optimization: Reduced to 1 retry (2 total attempts)
 // Server already retries 2x, so total attempts = 2 server × 2 frontend = 4
+/** An HTTP error answer with its status, so a refusal (403/404) can be told apart from an outage. */
+export function httpError(message: string, response: Response): Error & { status: number } {
+  return Object.assign(new Error(message), { status: response.status });
+}
+
 export async function fetchWithRetry(url: string, options: RequestInit = {}, retries = 1, backoff = 500): Promise<Response> {
   try {
     const response = await fetch(url, options);
@@ -428,7 +433,7 @@ export const api = {
             apikey: publicAnonKey,
         }
     });
-    if (!response.ok) throw new Error("Failed to fetch driver metrics");
+    if (!response.ok) throw httpError("Failed to fetch driver metrics", response);
     const txt = await response.text();
     try { return JSON.parse(txt); } catch (e) { console.error(`getDriverMetrics JSON parse error, len=${txt.length}, snippet=${txt.slice(0, 200)}`); throw new Error(`Driver metrics response is not valid JSON (len=${txt.length})`); }
   },
@@ -666,7 +671,7 @@ export const api = {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/vehicles`, {
         headers: await getHeaders(null),
     });
-    if (!response.ok) throw new Error("Failed to fetch vehicles");
+    if (!response.ok) throw httpError("Failed to fetch vehicles", response);
     return response.json();
   },
 
@@ -875,7 +880,7 @@ export const api = {
           apikey: publicAnonKey,
         }
     });
-    if (!response.ok) throw new Error("Failed to fetch transactions");
+    if (!response.ok) throw httpError("Failed to fetch transactions", response);
     return response.json();
   },
 

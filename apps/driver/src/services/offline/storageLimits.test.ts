@@ -117,3 +117,24 @@ describe('a phone that is nearly full', () => {
     expect(isQuotaError(new Error('x'))).toBe(false);
   });
 });
+
+describe('review fixes', () => {
+  it('saves keep the 8 MB budget across many writes without re-reading old copies', async () => {
+    const third = 'q'.repeat(Math.floor(SNAPSHOT_BUDGET_BYTES / 3) - 16);
+    for (let i = 1; i <= 6; i++) await putSnapshot({ owner: A, org: null, key: `k${i}`, data: third, maxAgeMs: DAY, now: i });
+    // only the three newest fit
+    for (const k of ['k1', 'k2', 'k3']) expect(await getSnapshot(A, k)).toBeNull();
+    for (const k of ['k4', 'k5', 'k6']) expect(await getSnapshot(A, k)).not.toBeNull();
+    // after a clean-up the sizes are read again, and the budget still holds
+    await pruneOldSnapshots(A, 1e12);
+    for (let i = 7; i <= 9; i++) await putSnapshot({ owner: A, org: null, key: `k${i}`, data: third, maxAgeMs: DAY, now: 1e12 + i });
+    for (const k of ['k7', 'k8', 'k9']) expect(await getSnapshot(A, k)).not.toBeNull();
+  });
+
+  it('an item with no photo is never told "photo storage is full"', async () => {
+    const quota = Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    expect(isQuotaError(quota)).toBe(true);
+    await saveOutboxItem({ id: 'n1', owner: A, org: null, item: { amount: 1 }, capturedAt: 1 });
+    expect((await listOutbox(A)).map((r) => r.id)).toEqual(['n1']);
+  });
+});
