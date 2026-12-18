@@ -25,7 +25,7 @@ import {
 import { CardsLoading, CheckRow, SaveFooter, WalletNote } from './walletPieces';
 
 const BRANDS = ['Visa', 'Mastercard', 'Amex', 'Other'] as const;
-const selectCls = 'h-11 rounded-xl';
+const selectCls = '!h-12 rounded-xl';
 
 function freshForm(hasCards: boolean) {
   return {

@@ -59,10 +59,22 @@ export async function policyAction(page: Page, name: string, action: "Edit" | "S
   await page.waitForTimeout(900);
 }
 
+/**
+ * A new company has no earnings policy yet (the test copy starts that way). Press
+ * "Create default policy" on the empty page, as an owner would, so the policy checks have one.
+ */
+export async function ensureAPolicy(page: Page) {
+  await openMoney(page, "policy");
+  await page.waitForTimeout(800);
+  if (await page.getByTestId("policy-card").count()) return;
+  await page.getByRole("button", { name: "Create default policy" }).click();
+  await expect(page.getByTestId("policy-card").first()).toBeVisible({ timeout: 15_000 });
+}
+
 /** Make a test policy by cloning the first policy and renaming it. Returns its name. */
 export async function addTestPolicy(page: Page): Promise<string> {
   const name = `${TEST_TAG} policy ${Math.floor(1000 + Math.random() * 9000)}`;
-  await openMoney(page, "policy");
+  await ensureAPolicy(page);
   const first = page.getByTestId("policy-card").first();
   await expect(first).toBeVisible();
   const firstName = (await first.locator("h3").first().innerText()).trim();

@@ -309,7 +309,7 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
                 aria-current={active ? 'step' : undefined}
                 onClick={() => i < stepIndex && goTo(i)}
                 className={cn(
-                  'inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full px-4 text-[14px] font-semibold transition',
+                  'inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-4 text-[14px] font-semibold transition',
                   active
                     ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                     : done

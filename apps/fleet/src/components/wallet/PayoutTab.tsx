@@ -236,7 +236,7 @@ export function PayoutTab() {
           <div>
             <span className={labelCls} id="bank-type-label">Account type</span>
             <Select value={form.accountType} onValueChange={(v) => set({ accountType: v as 'checking' | 'savings' })}>
-              <SelectTrigger aria-labelledby="bank-type-label" className="h-11 rounded-xl">
+              <SelectTrigger aria-labelledby="bank-type-label" className="!h-12 rounded-xl">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

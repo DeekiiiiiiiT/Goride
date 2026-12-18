@@ -279,7 +279,7 @@ export function EarningsPolicySchedulePanel({
           data-testid="schedule-policy"
         >
           {p.name}
-          {p.isDefault ? ' · Default' : ''}
+          {p.isDefault && p.name.trim().toLowerCase() !== 'default' ? ' · Default' : ''}
         </button>
       ))}
     </div>

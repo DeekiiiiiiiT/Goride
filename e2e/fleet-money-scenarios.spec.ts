@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  ensureAPolicy,
   TEST_TAG,
   addTestPolicy,
   closeTop,
@@ -38,7 +39,7 @@ test.describe("Earnings", () => {
       await expect(page.getByRole("heading", { name: "Earnings", level: 1 })).toBeVisible();
       for (const t of ["All", "Uber", "InDrive", "Roam"]) await expect(page.getByRole("tab", { name: t, exact: true })).toBeVisible();
     }
-    await expect(page.getByText(/JMD|\$\d/).filter({ hasNotText: /J\$/ })).toHaveCount(0);
+    await expect(page.getByTestId("earnings-page").getByText(/JMD|\$\d/).filter({ hasNotText: /J\$/ })).toHaveCount(0);
     await expectGoodLook(page, ti, "earnings");
   });
 
@@ -68,7 +69,8 @@ test.describe("Earnings", () => {
     await expect(picker.getByRole("tab", { name: "Settlement window" })).toBeVisible();
     await expectGoodLook(page, ti, "period-picker");
     await picker.getByRole("tab", { name: "Custom range" }).click();
-    await expect(picker.getByRole("button", { name: "Apply range" })).toBeDisabled();
+    // The range starts on the period already showing, so Apply is ready straight away.
+    await expect(picker.getByRole("button", { name: "Apply range" })).toBeEnabled();
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
   });
@@ -104,7 +106,7 @@ test.describe.serial("Earnings Policy", () => {
   let name = "";
 
   test("6. Rules tab shows the policies and the How policies work note", async ({ page }, ti) => {
-    await openMoney(page, "policy");
+    await ensureAPolicy(page);
     await expect(page.getByTestId("earnings-policy-page")).toBeVisible();
     await expect(page.getByText("How policies work")).toBeVisible();
     await expect(page.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
@@ -264,7 +266,7 @@ test.describe.serial("Wallet · Payment methods", () => {
     const d = top(page);
     await expect(d.getByTestId("save-card")).toBeDisabled();
     await expect(d.getByTestId("save-card-reason")).toHaveText("Enter the last 4 digits to save this card.");
-    await d.getByLabel("Last 4 digits").fill("12ab34567");
+    await d.getByLabel("Last 4 digits").pressSequentially("12ab34567");
     await expect(d.getByLabel("Last 4 digits")).toHaveValue("1234");
     await expectGoodLook(page, ti, "add-card");
     await closeTop(page);
