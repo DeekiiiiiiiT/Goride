@@ -62,7 +62,7 @@ function InventoryModals() {
         </InventoryModalFrame>
       ) : null}
       {shell.modal === 'kit-editor' ? (
-        <InventoryModalFrame>
+        <InventoryModalFrame wide>
           <In7KitTemplateEditor />
         </InventoryModalFrame>
       ) : null}

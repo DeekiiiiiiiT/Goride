@@ -60,23 +60,23 @@ export function InKitAssignPanel() {
   const without = cars.filter((c) => !c.template_id).length;
 
   return (
-    <section className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md" data-testid="kit-assign-panel">
+    <section className="inv-card p-5 md:p-6 flex flex-col gap-5" data-testid="kit-assign-panel">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
         <div className="flex flex-col gap-1">
-          <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">Which kit each car carries</h2>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
+          <h2 className="font-headline-md text-headline-md text-on-surface">Which kit each car carries</h2>
+          <p className="text-[14px] text-on-surface-variant">
             New cars join your main kit by themselves. Pick a kit here to change it.
           </p>
         </div>
         {without > 0 ? (
-          <span className="self-start px-space-sm py-1 rounded-full bg-error-container text-on-error-container font-label-code text-caption font-bold">
+          <span className="self-start inline-flex items-center h-7 px-3 rounded-full bg-[#ffe4e6] text-[#e11d48] text-[13px] font-semibold">
             {without} car{without === 1 ? '' : 's'} without a kit
           </span>
         ) : null}
       </div>
 
       {error ? (
-        <div role="alert" className="px-space-md py-space-sm rounded-lg bg-error-container/50 text-on-error-container font-body-sm text-body-sm">
+        <div role="alert" className="px-4 py-3 rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] text-[14px]">
           {error}
         </div>
       ) : null}
@@ -84,24 +84,24 @@ export function InKitAssignPanel() {
       {loading ? (
         <ListSkeleton rows={3} itemClassName="h-12" />
       ) : error && cars.length === 0 ? null : cars.length === 0 ? (
-        <p className="font-body-sm text-body-sm text-on-surface-variant">No cars yet. Add a car under Fleet first.</p>
+        <p className="text-[14px] text-on-surface-variant">No cars yet. Add a car under Fleet first.</p>
       ) : kits.length === 0 ? (
-        <p className="font-body-sm text-body-sm text-on-surface-variant">No kits yet. Press Create kit above, then pick it for each car here.</p>
+        <p className="text-[14px] text-on-surface-variant">No kits yet. Press Create kit above, then pick it for each car here.</p>
       ) : (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+        <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {cars.map((car) => (
             <li
               key={car.vehicle_id}
-              className={`flex items-center justify-between gap-space-sm p-space-md rounded-lg ${car.template_id ? 'bg-surface-container-low' : 'bg-error-container/30'}`}
+              className={`flex items-center justify-between gap-3 p-2 pl-4 rounded-[18px] border ${car.template_id ? 'border-[#eef0f6] bg-white' : 'border-[#fecdd3] bg-[#fff1f2]'}`}
             >
               <div className="flex items-center gap-space-sm min-w-0">
-                <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-secondary">directions_car</span>
-                <span className="font-label-plate text-label-plate font-semibold text-on-surface truncate">{car.plate}</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#4f46e5]">directions_car</span>
+                <span className="inv-plate truncate">{car.plate}</span>
               </div>
               <label className="sr-only" htmlFor={`kit-${car.vehicle_id}`}>Kit for {car.plate}</label>
               <select
                 id={`kit-${car.vehicle_id}`}
-                className="min-h-[44px] max-w-[60%] px-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm shadow-sm disabled:opacity-60"
+                className="h-12 w-[58%] max-w-[220px] pl-3 pr-8 rounded-[14px] text-[15px] disabled:opacity-60"
                 value={car.template_id ?? ''}
                 disabled={shell.readOnly || savingId === car.vehicle_id}
                 onChange={(e) => void change(car.vehicle_id, e.target.value)}

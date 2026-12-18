@@ -112,7 +112,7 @@ export async function runDoneTest02(page: Page) {
   expect(before).toBe(2);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await page.getByRole('button', { name: /^Matrix$/i }).click();
+  await page.getByRole('tab', { name: /^Matrix$/i }).click();
   // Completion audit IV-09: a Missing cell opens the Issue dialog with that line ticked (it never posts by itself).
   await page.getByRole('button', { name: /^Missing: Tyre pump on / }).first().click();
   await expect(page.getByRole('heading', { name: /Issue to cars/i })).toBeVisible({ timeout: 30_000 });
@@ -307,7 +307,7 @@ export async function runDoneTest08(page: Page) {
   await expect.poll(() => vestComplianceMissingCount(INV_DONE_ORG, VEH2), { timeout: 60_000 }).toBe(1);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await page.getByRole('button', { name: /^Matrix$/i }).click();
+  await page.getByRole('tab', { name: /^Matrix$/i }).click();
   await expect(
     page.locator('[data-stitch-data-stitch-id="matrix-container"]').getByText(/Reflective vest|vest/i).first(),
   ).toBeVisible({ timeout: 60_000 });
@@ -327,7 +327,7 @@ export async function runDoneTest09(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
   // Cards view → car 1 → Issue missing ticks every missing item line the store covers (IV-07).
-  await page.getByRole('button', { name: /^Cards$/i }).click();
+  await page.getByRole('tab', { name: /^Cards$/i }).click();
   await page.locator('div').filter({ hasText: /^TEST-001/ }).getByRole('button', { name: 'Issue missing' }).first().click();
   await page.getByRole('button', { name: /^Issue \d+ lines?$/ }).click();
   await expect.poll(() => roadClearanceBlockCount(INV_DONE_ORG, VEH1), { timeout: 60_000 }).toBe(0);

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useInventoryShell } from './InventoryShellContext';
 
 /** Fixed overlay wrapper for IN3–IN16 modals (Stitch dialog chrome). */
-export function InventoryModalFrame({ children }: { children: ReactNode }) {
+export function InventoryModalFrame({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const shell = useInventoryShell();
   return createPortal(
     <div
@@ -15,7 +15,7 @@ export function InventoryModalFrame({ children }: { children: ReactNode }) {
       }}
     >
       <div
-        className="relative w-full max-w-[960px] my-space-lg"
+        className={`relative w-full ${wide ? 'max-w-[1360px]' : 'max-w-[960px]'} my-space-lg`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
