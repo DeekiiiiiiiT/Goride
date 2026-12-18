@@ -5,14 +5,26 @@
  *   driver to return   Take from settlement (a minus line on his open week) · Got it back in cash · Write off
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Clock, RotateCcw, Wallet, Banknote } from "lucide-react";
+import { Banknote, Clock, Landmark, MoreHorizontal, RotateCcw, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
-import { jmd, whenText } from "./serviceWorkOrders";
-import { KpiRowSkeleton, ListSkeleton } from "../../../ui/LoadingSkeletons";
-import { PlateBox, StatCard, StateError, headingFont } from "../maintLook";
+import { whenText } from "./serviceWorkOrders";
 import { useIsMobile } from "../../../ui/use-mobile";
+import { cn } from "../../../ui/utils";
+import { PhoneActionSheet } from "../../../drivers/look/PhoneActionSheet";
+import {
+  ConfirmPopup,
+  DriverAvatar,
+  MCard,
+  MoneyHeader,
+  MoneyPageStrip,
+  PlateBox,
+  StateError,
+  StatCard,
+  btn,
+  headingFont,
+  jd,
+} from "../../../money/moneyLook";
 
 type Item = {
   id: string;
@@ -40,15 +52,14 @@ type Data = {
   paidThisMonth: Item[];
 };
 
-const PRIMARY = "min-h-[48px] rounded-[14px] px-5 text-[15px] font-semibold disabled:opacity-50 max-md:min-h-[52px] max-md:w-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105";
-const SECONDARY = "min-h-[48px] rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] disabled:opacity-50 max-md:min-h-[52px] max-md:w-full dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100";
-const LABEL = "text-[18px] font-bold text-[#0b1026] dark:text-slate-50";
+type How = "settlement" | "bank" | "returned" | "write_off";
 
 const day = (ymd: string | null) => (ymd ? whenText(`${ymd.slice(0, 10)}T12:00:00Z`, false) : "");
+const GENERIC_FAIL = "Couldn't save that change. Check your connection and try again.";
 
 function dueChip(i: Item): { text: string; cls: string } {
   if (i.late) return { text: `Late — due ${day(i.dueDate)}`, cls: "bg-[#ffe4e6] text-[#be123c]" };
-  if (i.direction === "from_driver") return { text: "Not back yet", cls: "bg-[#fef3c7] text-[#b45309]" };
+  if (i.direction === "from_driver") return { text: "Not back yet", cls: "bg-[#e0e7ff] text-[#4338ca]" };
   if (i.dueKind === "date" && i.dueDate) return { text: `By ${day(i.dueDate)}`, cls: "bg-[#e0e7ff] text-[#4338ca]" };
   return { text: "On the next settlement", cls: "bg-[#e0e7ff] text-[#4338ca]" };
 }
@@ -66,12 +77,55 @@ const RETURNED_WORDS: Record<string, string> = {
   written_off: "Written off",
 };
 
-export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
+function detailLine(i: Item): string {
+  if (i.direction === "from_driver" && i.sent != null && i.cancelled) return `Sent ${jd(i.sent)} · work order cancelled`;
+  if (i.direction === "from_driver" && i.sent != null) return `Sent ${jd(i.sent)}, bill ${jd(i.sent - i.amount)}`;
+  return `Work order ${whenText(i.workOrderDate, false)}`;
+}
+
+/** Action-specific confirm words (never "Are you sure?" / "Yes"). */
+function confirmCopy(item: Item, how: How): { title: string; verb: string; body: string; danger?: boolean } {
+  const who = item.driverName ?? "the driver";
+  const amt = jd(item.amount);
+  switch (how) {
+    case "settlement":
+      return item.direction === "from_driver"
+        ? { title: "Take from settlement?", verb: "Take from settlement", body: `Take ${amt} off ${who}'s open settlement week. It shows on their week as service money given back.` }
+        : { title: "Pay on settlement?", verb: "Pay on settlement", body: `Add ${amt} as a pay-back on ${who}'s open settlement week.` };
+    case "bank":
+      return { title: "Mark paid by bank?", verb: "Mark paid by bank", body: `Record that you paid ${who} ${amt} by bank. This doesn't send money — it only marks it paid.` };
+    case "returned":
+      return { title: "Mark as got back in cash?", verb: "Mark as got back", body: `Record that ${who} gave back ${amt} in cash.` };
+    case "write_off":
+    default:
+      return { title: "Write off this money?", verb: "Write off", body: `Write off ${amt}. ${item.driverName ?? "The driver"} won't be asked to return it.`, danger: true };
+  }
+}
+
+function distinctDrivers(rows: Item[]): number {
+  return new Set(rows.map((r) => r.driverName ?? r.id)).size;
+}
+
+function actionsFor(i: Item): { primary: { how: How; label: string }; others: { how: How; label: string; danger: boolean }[] } {
+  return i.direction === "to_driver"
+    ? { primary: { how: "settlement", label: "Paid on settlement" }, others: [{ how: "bank", label: "Paid by bank", danger: false }] }
+    : {
+        primary: { how: "settlement", label: "Take from settlement" },
+        others: [
+          { how: "returned", label: "Got it back in cash", danger: false },
+          { how: "write_off", label: "Write off", danger: true },
+        ],
+      };
+}
+
+export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void; onNavigate?: (page: string) => void }) {
   const phone = useIsMobile();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<{ item: Item; how: "settlement" | "bank" | "returned" | "write_off" } | null>(null);
+  const [confirm, setConfirm] = useState<{ item: Item; how: How } | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<Item | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -86,182 +140,244 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
     void load();
   }, [load]);
 
+  const ask = (item: Item, how: How) => {
+    setConfirmError(null);
+    setConfirm({ item, how });
+  };
+
   const settle = async () => {
-    if (!confirm) return;
+    if (!confirm || busy) return;
     setBusy(confirm.item.id);
+    setConfirmError(null);
     try {
       await api.markDriverMoneyOwed(confirm.item.id, confirm.how);
       toast.success("Saved");
       setConfirm(null);
       await load();
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "That didn't save. Try again.");
+      const msg = e instanceof Error ? e.message : "";
+      // The server explains a blocked settlement (e.g. no open settlement week); anything else is a plain failure.
+      const specific = msg && !/didn't save|failed to fetch|network|load failed/i.test(msg) ? msg : "";
+      if (specific && confirm.how === "settlement" && /open|week/i.test(specific)) {
+        const hint = /Paid by bank|Got it back/i.test(specific)
+          ? ""
+          : confirm.item.direction === "to_driver"
+            ? " Use Paid by bank instead."
+            : " Use Got it back in cash instead.";
+        setConfirmError(`${specific}${hint}`);
+      } else {
+        setConfirmError(specific || GENERIC_FAIL);
+      }
     } finally {
       setBusy(null);
     }
   };
 
-  const confirmText = confirm
-    ? {
-      settlement:
-        confirm.item.direction === "from_driver"
-          ? `Take ${jmd(confirm.item.amount)} off ${confirm.item.driverName ?? "the driver"}'s open settlement week? It shows on their week as service money given back.`
-          : `Add ${jmd(confirm.item.amount)} as a pay-back on ${confirm.item.driverName ?? "the driver"}'s open settlement week?`,
-      bank: `Record that you paid ${confirm.item.driverName ?? "the driver"} ${jmd(confirm.item.amount)} by bank? This doesn't send money — it marks it paid.`,
-      returned: `Record that ${confirm.item.driverName ?? "the driver"} gave back ${jmd(confirm.item.amount)}?`,
-      write_off: `Write off ${jmd(confirm.item.amount)}? ${confirm.item.driverName ?? "The driver"} won't be asked to return it.`,
-    }[confirm.how]
-    : "";
+  const copy = confirm ? confirmCopy(confirm.item, confirm.how) : null;
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-6 py-2 md:py-6" data-testid="owed-to-drivers">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
-            <Wallet className="h-6 w-6" />
-          </span>
-          <div>
-            <h1 className="text-[28px] font-extrabold text-[#0b1026] dark:text-slate-50" style={headingFont}>Owed to drivers</h1>
-            <p className="text-[15px] text-[#475569] dark:text-slate-400">Repairs drivers paid for, and money a driver needs to return.</p>
+  const row = (i: Item) => {
+    const chip = dueChip(i);
+    const acts = actionsFor(i);
+    const name = i.driverName ?? "Driver";
+    if (phone) {
+      return (
+        <li key={i.id} data-testid="owed-row">
+          <MCard className="!p-4">
+            <div className="flex items-start gap-3">
+              <DriverAvatar id={i.id} name={name} size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{name}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-[#475569] dark:text-slate-400">
+                  {i.plate ? <PlateBox plate={i.plate} /> : null}
+                  {i.carName ? <span>{i.carName}</span> : null}
+                </div>
+              </div>
+              <span className="shrink-0 text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(i.amount)}</span>
+            </div>
+            <p className="mt-3 text-[13px] text-[#475569] dark:text-slate-400">{detailLine(i)}</p>
+            <span className={cn("mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold", chip.cls)}>
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+              {chip.text}
+            </span>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className={cn(btn.primary, "flex-1")} disabled={busy === i.id} onClick={() => ask(i, acts.primary.how)}>
+                {acts.primary.label}
+              </button>
+              <button
+                type="button"
+                className={cn(btn.secondary, "!w-[52px] !px-0")}
+                aria-label={`More for ${name}`}
+                disabled={busy === i.id}
+                onClick={() => setMenuFor(i)}
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </button>
+            </div>
+          </MCard>
+        </li>
+      );
+    }
+    return (
+      <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 py-4" data-testid="owed-row">
+        <div className="min-w-0">
+          <div className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{name}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#475569] dark:text-slate-400">
+            {i.plate ? <PlateBox plate={i.plate} /> : null}
+            {i.carName ? <span>{i.carName}</span> : null}
+            <span aria-hidden>·</span>
+            <span>{detailLine(i)}</span>
           </div>
         </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span className="text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(i.amount)}</span>
+          <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold", chip.cls)}>
+            {chip.text}
+          </span>
+          {[...acts.others].reverse().map((a) => (
+            <button
+              key={a.how}
+              type="button"
+              className={cn(a.danger ? btn.danger : btn.secondary, "!h-11 !px-4 !text-[14px]")}
+              disabled={busy === i.id}
+              onClick={() => ask(i, a.how)}
+            >
+              {a.label}
+            </button>
+          ))}
+          <button type="button" className={cn(btn.primary, "!h-11 !px-4 !text-[14px]")} disabled={busy === i.id} onClick={() => ask(i, acts.primary.how)}>
+            {acts.primary.label}
+          </button>
+        </div>
+      </li>
+    );
+  };
+
+  const section = (key: string, title: string, rows: Item[], empty: string) => {
+    const n = distinctDrivers(rows);
+    const head = (
+      <div className="flex items-center justify-between gap-3 md:justify-start">
+        <h2 className="text-[20px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[24px]" style={headingFont}>
+          {title}
+        </h2>
+        {rows.length ? (
+          <span className="rounded-full bg-[#f1f5f9] px-3 py-1 text-[13px] font-semibold text-[#334155] dark:bg-slate-800 dark:text-slate-200">
+            {n} driver{n === 1 ? "" : "s"}
+          </span>
+        ) : null}
+      </div>
+    );
+    if (phone) {
+      return (
+        <section key={key} className="space-y-3" data-testid={`owed-section-${key}`}>
+          {head}
+          {rows.length === 0 ? (
+            <MCard className="!p-4">
+              <p className="text-[15px] text-[#64748b]">{empty}</p>
+            </MCard>
+          ) : (
+            <ul className="space-y-3">{rows.map(row)}</ul>
+          )}
+        </section>
+      );
+    }
+    return (
+      <MCard key={key} data-testid={`owed-section-${key}`}>
+        {head}
+        {rows.length === 0 ? <p className="pt-4 text-[15px] text-[#64748b]">{empty}</p> : <ul className="mt-2 divide-y divide-[#f0f2f8] dark:divide-slate-800">{rows.map(row)}</ul>}
+      </MCard>
+    );
+  };
+
+  const monthStart = (() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  })();
+
+  return (
+    <div className="mx-auto w-full max-w-[1200px] space-y-6" data-testid="owed-to-drivers">
+      {!onBack ? <MoneyPageStrip current="owed-to-drivers" onNavigate={onNavigate} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span aria-hidden className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1] md:inline-flex">
+            <Wallet className="h-6 w-6" />
+          </span>
+          <MoneyHeader title="Owed to drivers" subtitle="Repairs drivers paid for, and money a driver needs to return." />
+        </div>
         {onBack ? (
-          <button type="button" className={SECONDARY} onClick={onBack}>
+          <button type="button" className={btn.secondary} onClick={onBack}>
             Back to work orders
           </button>
         ) : null}
-      </header>
+      </div>
 
       {error && !data ? (
-        <StateError title="Couldn't load the list" message={error} onRetry={() => void load()} />
+        <StateError title="Couldn't load the list" message="Check your connection and try again." onRetry={() => void load()} />
       ) : !data ? (
-        <div className="space-y-6" aria-busy="true">
-          <KpiRowSkeleton count={3} className="gap-6" />
-          {["Owed to drivers", "Drivers to return"].map((title) => (
-            <section key={title} className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
-              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
-                <h2 className={LABEL} style={headingFont}>{title}</h2>
-              </div>
-              <ListSkeleton rows={3} itemClassName="h-12" className="px-6 py-4" />
-            </section>
+        <div className="space-y-6" role="status" aria-label="Loading owed money">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
+            {[0, 1, 2].map((k) => (
+              <div key={k} className={cn("h-[140px] animate-pulse rounded-[24px] bg-[#eef0f6] dark:bg-slate-800", k === 2 && "col-span-2 md:col-span-1")} />
+            ))}
+          </div>
+          {[0, 1].map((k) => (
+            <div key={k} className="h-[200px] animate-pulse rounded-[24px] bg-[#eef0f6] dark:bg-slate-800" />
           ))}
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
             <StatCard
               tone="indigo"
               compact={phone}
               icon={<Banknote className="h-5 w-5" />}
-              value={jmd(data.tiles.owed)}
-              label={phone ? `Owed to drivers · ${data.tiles.owedDrivers}` : "Owed to drivers"}
-              helper={`${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`}
+              value={jd(data.tiles.owed)}
+              label="Owed to drivers"
+              helper={`Money out · ${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`}
+              testId="owed-tile-owed"
             />
-            <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
+            <StatCard
+              tone={data.tiles.late ? "rose" : "slate"}
+              compact={phone}
+              icon={<Clock className="h-5 w-5" />}
+              value={data.tiles.late}
+              label="Late"
+              helper={`${jd(data.tiles.lateAmount)} owed`}
+              testId="owed-tile-late"
+            />
+            <div className="col-span-2 md:col-span-1">
               <StatCard
-                tone={data.tiles.late ? "rose" : "slate"}
+                tone="sky"
                 compact={phone}
-                icon={<Clock className="h-5 w-5" />}
-                value={data.tiles.late}
-                label={phone ? `Late · ${jmd(data.tiles.lateAmount)}` : "Late"}
-                helper={jmd(data.tiles.lateAmount)}
+                icon={<RotateCcw className="h-5 w-5" />}
+                value={jd(data.tiles.toReturn)}
+                label="Drivers to return"
+                helper={`Money in · ${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"}`}
+                testId="owed-tile-return"
               />
             </div>
-            <StatCard
-              tone="amber"
-              compact={phone}
-              icon={<RotateCcw className="h-5 w-5" />}
-              value={jmd(data.tiles.toReturn)}
-              label={phone ? `Drivers to return · ${data.tiles.toReturnDrivers}` : "Drivers to return"}
-              helper={`${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"}`}
-            />
           </section>
 
-          {[
-            { key: "owed", title: "Owed to drivers", rows: data.owedToDrivers, empty: "Nobody is owed money for a repair." },
-            { key: "return", title: "Drivers to return", rows: data.driversToReturn, empty: "No driver has money to return." },
-          ].map((s) => (
-            <section key={s.key} className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
-              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
-                <h2 className={LABEL} style={headingFont}>{s.title}</h2>
-              </div>
-              {s.rows.length === 0 ? (
-                <p className="px-5 py-6 text-[15px] text-[#64748b] md:px-6">{s.empty}</p>
-              ) : (
-                <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
-                  {s.rows.map((i) => {
-                    const chip = dueChip(i);
-                    return (
-                      <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-6" data-testid="owed-row">
-                        <div className="min-w-0">
-                          <div className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{i.driverName ?? "Driver"}</div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#475569]">
-                            <PlateBox plate={i.plate} />
-                            <span>{i.carName}</span>
-                            <span>·</span>
-                            <span>
-                              {i.direction === "from_driver" && i.sent != null && i.cancelled
-                                ? `Sent ${jmd(i.sent)} · work order cancelled`
-                                : i.direction === "from_driver" && i.sent != null
-                                ? `Sent ${jmd(i.sent)}, bill ${jmd(i.sent - i.amount)}`
-                                : `Work order ${whenText(i.workOrderDate, false)}`}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
-                          <span className="text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(i.amount)}</span>
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${chip.cls}`}>
-                            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
-                            {chip.text}
-                          </span>
-                          {i.direction === "to_driver" ? (
-                            <>
-                              <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "bank" })}>
-                                Paid by bank
-                              </button>
-                              <button type="button" className={PRIMARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "settlement" })}>
-                                Paid on settlement
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "write_off" })}>
-                                Write off
-                              </button>
-                              <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "returned" })}>
-                                Got it back in cash
-                              </button>
-                              <button type="button" className={PRIMARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "settlement" })}>
-                                Take from settlement
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          ))}
+          {section("owed", "Owed to drivers", data.owedToDrivers, "Nobody is owed money for a repair.")}
+          {section("return", "Drivers to return", data.driversToReturn, "No driver has money to return.")}
 
           {data.paidThisMonth.length ? (
-            <section className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
-              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
-                <h2 className={LABEL} style={headingFont}>Paid this month</h2>
-              </div>
-              <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
+            <MCard data-testid="owed-section-paid">
+              <h2 className="text-[20px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[24px]" style={headingFont}>
+                Paid this month
+              </h2>
+              <p className="text-[14px] text-[#64748b]">Settled since {monthStart}</p>
+              <ul className="mt-2 divide-y divide-[#f0f2f8] dark:divide-slate-800">
                 {data.paidThisMonth.map((i) => (
-                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-6">
-                    <div>
-                      <div className="font-medium text-[#475569]">{i.driverName ?? "Driver"}</div>
-                      <div className="mt-1 flex items-center gap-2 text-sm text-[#475569]">
-                        <PlateBox plate={i.plate} />
+                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#0b1026] dark:text-slate-100">{i.driverName ?? "Driver"}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#475569] dark:text-slate-400">
+                        {i.plate ? <PlateBox plate={i.plate} /> : null}
                         <span>{i.carName}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(i.amount)}</span>
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                      <span className="font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(i.amount)}</span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d1fae5] px-2.5 py-0.5 text-[13px] font-semibold text-[#047857]">
                         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
                         {(i.direction === "from_driver" ? RETURNED_WORDS : PAID_WORDS)[i.state] ?? "Settled"}
@@ -271,27 +387,42 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </MCard>
           ) : null}
         </>
       )}
 
-      <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <DialogContent className="max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
-          <DialogHeader>
-            <DialogTitle>Are you sure?</DialogTitle>
-          </DialogHeader>
-          <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{confirmText}</p>
-          <DialogFooter className="gap-3">
-            <button type="button" className={SECONDARY} onClick={() => setConfirm(null)}>
-              Back
-            </button>
-            <button type="button" className={PRIMARY} disabled={!!busy} onClick={() => void settle()}>
-              Yes
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmPopup
+        open={!!confirm}
+        onOpenChange={(o) => !o && !busy && setConfirm(null)}
+        title={copy?.title ?? ""}
+        confirmLabel={copy?.verb}
+        danger={copy?.danger}
+        busy={!!busy}
+        error={confirmError}
+        onConfirm={() => void settle()}
+        testId="owed-confirm"
+      >
+        {copy?.body}
+      </ConfirmPopup>
+
+      {menuFor ? (
+        <PhoneActionSheet
+          open
+          onOpenChange={(o) => !o && setMenuFor(null)}
+          title={menuFor.driverName ?? "Driver"}
+          description={`${jd(menuFor.amount)} · ${detailLine(menuFor)}`}
+          actions={actionsFor(menuFor).others.map((a, idx) => ({
+            key: a.how,
+            label: a.label,
+            icon: a.how === "bank" ? <Landmark className="h-5 w-5" /> : a.how === "returned" ? <Banknote className="h-5 w-5" /> : <XCircle className="h-5 w-5" />,
+            tint: a.danger ? undefined : "bg-indigo-100 text-indigo-600",
+            danger: a.danger,
+            groupStart: a.danger && idx > 0 ? true : undefined,
+            onSelect: () => ask(menuFor, a.how),
+          }))}
+        />
+      ) : null}
     </div>
   );
 }

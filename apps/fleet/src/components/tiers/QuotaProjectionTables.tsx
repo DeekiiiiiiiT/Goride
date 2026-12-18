@@ -1,9 +1,6 @@
 import React, { useMemo } from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
-import { Table, TableHeader, TableBody, TableRow, TableCell, TableHead } from "../ui/table";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { formatCurrency, generateDailyProjection, generateWeeklyProjection, generateMonthlyProjection } from './quota-utils';
-import { ScrollArea } from "../ui/scroll-area";
+import { MCard, PillTabs, headingFont } from '../money/moneyLook';
 
 interface QuotaProjectionTablesProps {
   weeklyAmount: number;
@@ -12,119 +9,96 @@ interface QuotaProjectionTablesProps {
   onTabChange: (value: string) => void;
 }
 
-export function QuotaProjectionTables({
-  weeklyAmount,
-  workingDaysCount,
-  activeTab,
-  onTabChange
-}: QuotaProjectionTablesProps) {
+type Col = { label: string; right?: boolean };
 
+function ProjectionTable({ cols, rows, totalLabel, total, note }: { cols: Col[]; rows: React.ReactNode[][]; totalLabel: string; total: number; note: string }) {
+  return (
+    <div>
+      <div className="max-h-[320px] overflow-auto rounded-2xl border border-[#e2e8f0] dark:border-slate-700">
+        <table className="w-full text-[14px]">
+          <thead className="sticky top-0 bg-[#f5f6fe] dark:bg-slate-800">
+            <tr>
+              {cols.map((c) => (
+                <th key={c.label} scope="col" className={`px-4 py-3 text-[13px] font-semibold text-[#475569] dark:text-slate-400 ${c.right ? 'text-right' : 'text-left'}`}>
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="border-t border-[#eef0f6] dark:border-slate-800">
+                {r.map((cell, j) => (
+                  <td key={j} className={`px-4 py-3 tabular-nums text-[#0b1026] dark:text-slate-100 ${cols[j]?.right ? 'text-right' : ''} ${j === 0 ? 'font-semibold' : ''}`}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[13px] text-[#64748b] dark:text-slate-400">{note}</p>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#eef0f6] pt-3 dark:border-slate-800">
+        <span className="text-[15px] text-[#334155] dark:text-slate-300">{totalLabel}</span>
+        <span className="text-[17px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+          {formatCurrency(total)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function QuotaProjectionTables({ weeklyAmount, workingDaysCount, activeTab, onTabChange }: QuotaProjectionTablesProps) {
   const dailyData = useMemo(() => generateDailyProjection(weeklyAmount, workingDaysCount), [weeklyAmount, workingDaysCount]);
   const weeklyData = useMemo(() => generateWeeklyProjection(weeklyAmount), [weeklyAmount]);
   const monthlyData = useMemo(() => generateMonthlyProjection(weeklyAmount, workingDaysCount), [weeklyAmount, workingDaysCount]);
 
   return (
-    <Card className="mt-8 border-t bg-slate-50/50">
-      <CardHeader>
-        <CardTitle>Earnings Projection</CardTitle>
-        <CardDescription>
-          Visualize how these quotas translate into actual earnings over time.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-[400px]">
-            <TabsTrigger value="daily">Daily Projection</TabsTrigger>
-            <TabsTrigger value="weekly">Weekly Projection</TabsTrigger>
-            <TabsTrigger value="monthly">Monthly Projection</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="daily" className="mt-6 border rounded-md bg-white overflow-hidden">
-            <ScrollArea className="h-[400px]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Day</TableHead>
-                    <TableHead className="text-right">Daily Target</TableHead>
-                    <TableHead className="text-right">Month-to-Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dailyData.map((row) => (
-                    <TableRow key={row.date}>
-                      <TableCell className="font-medium">{row.date}</TableCell>
-                      <TableCell>{row.dayOfWeek}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(row.target)}</TableCell>
-                      <TableCell className="text-right text-slate-500">{formatCurrency(row.cumulative)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
-             <div className="bg-slate-50 border-t p-4 flex justify-between items-center text-sm font-semibold">
-                <span>Total for Month</span>
-                <span>{formatCurrency(dailyData[dailyData.length - 1]?.cumulative || 0)}</span>
-             </div>
-          </TabsContent>
-
-          <TabsContent value="weekly" className="mt-6 border rounded-md bg-white overflow-hidden">
-             <ScrollArea className="h-[400px]">
-               <Table>
-                 <TableHeader>
-                   <TableRow>
-                     <TableHead className="w-[100px]">Week</TableHead>
-                     <TableHead>Date Range</TableHead>
-                     <TableHead className="text-right">Weekly Target</TableHead>
-                     <TableHead className="text-right">Year-to-Date</TableHead>
-                   </TableRow>
-                 </TableHeader>
-                 <TableBody>
-                   {weeklyData.map((row) => (
-                     <TableRow key={row.weekNumber}>
-                       <TableCell className="font-medium">Week {row.weekNumber}</TableCell>
-                       <TableCell>{row.dateRange}</TableCell>
-                       <TableCell className="text-right">{formatCurrency(row.target)}</TableCell>
-                       <TableCell className="text-right text-slate-500">{formatCurrency(row.cumulative)}</TableCell>
-                     </TableRow>
-                   ))}
-                 </TableBody>
-               </Table>
-             </ScrollArea>
-             <div className="bg-slate-50 border-t p-4 flex justify-between items-center text-sm font-semibold">
-                <span>Total for Year</span>
-                <span>{formatCurrency(weeklyData[weeklyData.length - 1]?.cumulative || 0)}</span>
-             </div>
-          </TabsContent>
-
-          <TabsContent value="monthly" className="mt-6 border rounded-md bg-white overflow-hidden">
-            <ScrollArea className="h-[400px]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Month</TableHead>
-                    <TableHead className="text-right">Monthly Target</TableHead>
-                    <TableHead className="text-right">Year-to-Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {monthlyData.map((row) => (
-                    <TableRow key={row.monthName}>
-                      <TableCell className="font-medium">{row.monthName}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(row.target)}</TableCell>
-                      <TableCell className="text-right text-slate-500">{formatCurrency(row.cumulative)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-             </ScrollArea>
-             <div className="bg-slate-50 border-t p-4 flex justify-between items-center text-sm font-semibold">
-                <span>Total for Year</span>
-                <span>{formatCurrency(monthlyData[monthlyData.length - 1]?.cumulative || 0)}</span>
-             </div>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+    <MCard className="!shadow-none">
+      <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+        Earnings projection
+      </h3>
+      <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">See how these quotas translate into earnings over time.</p>
+      <div className="mt-4">
+        <PillTabs
+          label="Projection"
+          value={activeTab}
+          onChange={onTabChange}
+          items={[
+            { id: 'daily', label: 'Daily Projection' },
+            { id: 'weekly', label: 'Weekly Projection' },
+            { id: 'monthly', label: 'Monthly Projection' },
+          ]}
+        />
+      </div>
+      <div className="mt-4" role="tabpanel">
+        {activeTab === 'daily' ? (
+          <ProjectionTable
+            cols={[{ label: 'Date' }, { label: 'Day' }, { label: 'Daily target', right: true }, { label: 'Month-to-date', right: true }]}
+            rows={dailyData.map((r) => [r.date, r.dayOfWeek, formatCurrency(r.target), formatCurrency(r.cumulative)])}
+            note={`${dailyData.length} working day${dailyData.length === 1 ? '' : 's'} this month.`}
+            totalLabel="Total for month"
+            total={dailyData[dailyData.length - 1]?.cumulative || 0}
+          />
+        ) : activeTab === 'monthly' ? (
+          <ProjectionTable
+            cols={[{ label: 'Month' }, { label: 'Monthly target', right: true }, { label: 'Year-to-date', right: true }]}
+            rows={monthlyData.map((r) => [r.monthName, formatCurrency(r.target), formatCurrency(r.cumulative)])}
+            note={`${monthlyData.length} months this year.`}
+            totalLabel="Total for year"
+            total={monthlyData[monthlyData.length - 1]?.cumulative || 0}
+          />
+        ) : (
+          <ProjectionTable
+            cols={[{ label: 'Week' }, { label: 'Date range' }, { label: 'Weekly target', right: true }, { label: 'Year-to-date', right: true }]}
+            rows={weeklyData.map((r) => [`Week ${r.weekNumber}`, r.dateRange, formatCurrency(r.target), formatCurrency(r.cumulative)])}
+            note={`${weeklyData.length} weeks this year.`}
+            totalLabel="Total for year"
+            total={weeklyData[weeklyData.length - 1]?.cumulative || 0}
+          />
+        )}
+      </div>
+    </MCard>
   );
 }

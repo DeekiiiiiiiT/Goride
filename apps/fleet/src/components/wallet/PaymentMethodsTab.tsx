@@ -1,86 +1,99 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, Plus, Trash2 } from 'lucide-react';
+import { CreditCard, Plus, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import type { OrgPaymentMethod } from '../../types/orgBilling';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '../ui/utils';
-import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { useIsMobile } from '../ui/use-mobile';
+import {
+  BusyLabel,
+  ConfirmPopup,
+  DiscardChangesPopup,
+  FailStrip,
+  MCard,
+  MoneyDialog,
+  StateEmpty,
+  StateError,
+  btn,
+  headingFont,
+  helpCls,
+  inputCls,
+  labelCls,
+} from '../money/moneyLook';
+import { CardsLoading, CheckRow, SaveFooter, WalletNote } from './walletPieces';
 
 const BRANDS = ['Visa', 'Mastercard', 'Amex', 'Other'] as const;
+const selectCls = 'h-11 rounded-xl';
+
+function freshForm(hasCards: boolean) {
+  return {
+    brand: 'Visa',
+    last4: '',
+    expMonth: '12',
+    expYear: String(new Date().getFullYear() + 2),
+    nickname: '',
+    isDefault: !hasCards,
+  };
+}
 
 export function PaymentMethodsTab() {
   const qc = useQueryClient();
+  const phone = useIsMobile();
   const [open, setOpen] = useState(false);
-  const [brand, setBrand] = useState<string>('Visa');
-  const [last4, setLast4] = useState('');
-  const [expMonth, setExpMonth] = useState('12');
-  const [expYear, setExpYear] = useState(String(new Date().getFullYear() + 2));
-  const [nickname, setNickname] = useState('');
-  const [isDefault, setIsDefault] = useState(true);
+  const [form, setForm] = useState(() => freshForm(false));
+  const [initialForm, setInitialForm] = useState(form);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  const [toRemove, setToRemove] = useState<OrgPaymentMethod | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [defaultError, setDefaultError] = useState(false);
 
   const listQuery = useQuery({
     queryKey: ['org-payment-methods'],
     queryFn: () => api.getOrgPaymentMethods(),
     staleTime: 15_000,
   });
-
   const methods = listQuery.data?.data ?? [];
 
   const createMut = useMutation({
     mutationFn: () =>
       api.createOrgPaymentMethod({
-        brand,
-        last4: last4.replace(/\D/g, '').slice(-4),
-        expMonth: Number(expMonth),
-        expYear: Number(expYear),
-        nickname: nickname.trim() || undefined,
-        isDefault,
+        brand: form.brand,
+        last4: form.last4.replace(/\D/g, '').slice(-4),
+        expMonth: Number(form.expMonth),
+        expYear: Number(form.expYear),
+        nickname: form.nickname.trim() || undefined,
+        isDefault: form.isDefault,
       }),
     onSuccess: async () => {
       toast.success('Card saved');
       setOpen(false);
-      setLast4('');
-      setNickname('');
       await qc.invalidateQueries({ queryKey: ['org-payment-methods'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Could not save card'),
+    onError: () => setSaveFailed(true),
   });
 
   const patchMut = useMutation({
     mutationFn: (id: string) => api.patchOrgPaymentMethod(id, { isDefault: true }),
+    onMutate: () => setDefaultError(false),
     onSuccess: async () => {
       toast.success('Default card updated');
       await qc.invalidateQueries({ queryKey: ['org-payment-methods'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Update failed'),
+    onError: () => setDefaultError(true),
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.deleteOrgPaymentMethod(id),
+    onMutate: () => setRemoveError(null),
     onSuccess: async () => {
       toast.success('Card removed');
+      setToRemove(null);
       await qc.invalidateQueries({ queryKey: ['org-payment-methods'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Remove failed'),
+    onError: () => setRemoveError("Couldn't remove this card. Check your connection and try again."),
   });
 
   const years = useMemo(() => {
@@ -88,213 +101,224 @@ export function PaymentMethodsTab() {
     return Array.from({ length: 16 }, (_, i) => String(y + i));
   }, []);
 
+  const openAdd = () => {
+    const f = freshForm(methods.length > 0);
+    setForm(f);
+    setInitialForm(f);
+    setSaveFailed(false);
+    setOpen(true);
+  };
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const requestClose = () => {
+    if (createMut.isPending) return;
+    if (dirty) setAskDiscard(true);
+    else setOpen(false);
+  };
+  const reason = form.last4.length !== 4 ? 'Enter the last 4 digits to save this card.' : null;
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-        Roam will use this card to collect unsettled debt and load Roam Cash once billing goes live
-        (WiPay). Charging is not enabled yet.
-      </div>
+    <div className="flex flex-col gap-5" data-testid="wallet-payment-methods">
+      <WalletNote>
+        Roam will use this card to collect unsettled debt and load Roam Cash once card billing goes live (WiPay). Charging is not enabled yet.
+      </WalletNote>
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Debit or credit cards on file for this fleet.
-        </p>
-        <Button type="button" className="min-h-11" onClick={() => setOpen(true)}>
-          <Plus className="mr-1.5 h-4 w-4" />
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-[15px] text-[#475569] dark:text-slate-400">Debit or credit cards on file for this fleet.</p>
+        <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={openAdd} data-testid="add-card">
+          <Plus className="h-4 w-4" aria-hidden />
           Add card
-        </Button>
+        </button>
       </div>
 
-      {listQuery.isError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          Could not load payment methods.
-        </div>
-      ) : null}
+      {defaultError ? <FailStrip>Couldn&apos;t change the default card. Check your connection and try again.</FailStrip> : null}
 
       {listQuery.isLoading ? (
-        <ListSkeleton rows={2} itemClassName="h-28 rounded-xl" className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2" />
+        <CardsLoading label="Loading cards…" />
+      ) : listQuery.isError ? (
+        <StateError title="Couldn't load cards" message="Check your connection and try again." onRetry={() => listQuery.refetch()} />
       ) : methods.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-500 dark:border-slate-600">
-          No cards yet. Add a card to prepare for Roam billing.
-        </div>
+        <StateEmpty icon="credit_card" title="No cards yet" message="Add a card to get ready for Roam billing." />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {methods.map((m) => (
-            <MethodCard
-              key={m.id}
-              method={m}
-              onMakeDefault={() => patchMut.mutate(m.id)}
-              onRemove={() => {
-                if (confirm('Remove this card?')) deleteMut.mutate(m.id);
-              }}
-            />
+            <MCard key={m.id} data-testid="card-tile">
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+                  <CreditCard className="h-5 w-5" />
+                </span>
+                <h3 className="min-w-0 flex-1 truncate text-[18px] font-bold text-[#0F172A] dark:text-slate-50" style={headingFont}>
+                  {m.nickname || m.brand}
+                </h3>
+                {m.isDefault ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e0e7ff] px-3 py-1 text-[13px] font-semibold text-[#4338ca]">
+                    <Star className="h-3.5 w-3.5" aria-hidden />
+                    Default
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-4 text-[15px] text-[#475569] dark:text-slate-400">{m.brand}</p>
+              <p className="mt-1 text-[24px] font-bold tracking-wide text-[#0F172A] dark:text-slate-50" aria-label={`Card ending ${m.last4}`}>
+                •••• {m.last4}
+              </p>
+              <p className="text-[14px] text-[#475569] dark:text-slate-400">
+                Exp {String(m.expMonth).padStart(2, '0')}/{m.expYear}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                {!m.isDefault ? (
+                  <button
+                    type="button"
+                    className={btn.secondary}
+                    disabled={patchMut.isPending}
+                    onClick={() => patchMut.mutate(m.id)}
+                    aria-label={`Make card ending ${m.last4} the default`}
+                  >
+                    <BusyLabel busy={patchMut.isPending && patchMut.variables === m.id}>Make default</BusyLabel>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={btn.danger}
+                  onClick={() => {
+                    setRemoveError(null);
+                    setToRemove(m);
+                  }}
+                  aria-label={`Remove card ending ${m.last4}`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Remove
+                </button>
+              </div>
+            </MCard>
           ))}
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add card</DialogTitle>
-            <DialogDescription>
-              Enter last four digits only — never a full card number. WiPay vault comes later.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <div className="grid gap-1.5">
-              <Label>Brand</Label>
-              <Select value={brand} onValueChange={setBrand}>
-                <SelectTrigger className="min-h-11">
+      <MoneyDialog
+        open={open}
+        onOpenChange={(o) => (!o ? requestClose() : undefined)}
+        title="Add card"
+        description="Enter only the last four digits. Never type the full card number."
+        size="sm"
+        locked={createMut.isPending}
+        testId="add-card-dialog"
+        footer={
+          <SaveFooter
+            reason={reason}
+            busy={createMut.isPending}
+            saveLabel="Save card"
+            onSave={() => {
+              setSaveFailed(false);
+              createMut.mutate();
+            }}
+            onCancel={requestClose}
+            testId="save-card"
+          />
+        }
+      >
+        <div className="space-y-5">
+          {saveFailed ? <FailStrip>Couldn&apos;t save this card. Check your connection and try again.</FailStrip> : null}
+          <div>
+            <span className={labelCls} id="card-brand-label">Brand</span>
+            <Select value={form.brand} onValueChange={(v) => set({ brand: v })}>
+              <SelectTrigger aria-labelledby="card-brand-label" className={selectCls}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BRANDS.map((b) => (
+                  <SelectItem key={b} value={b}>
+                    {b}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="card-last4">
+              Last 4 digits
+            </label>
+            <input
+              id="card-last4"
+              className={inputCls}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={form.last4}
+              onChange={(e) => set({ last4: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+              placeholder="1234"
+            />
+            <p className={helpCls}>Enter only the last 4 digits.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <span className={labelCls} id="card-month-label">Exp month</span>
+              <Select value={form.expMonth} onValueChange={(v) => set({ expMonth: v })}>
+                <SelectTrigger aria-labelledby="card-month-label" className={selectCls}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {BRANDS.map((b) => (
-                    <SelectItem key={b} value={b}>
-                      {b}
+                  {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((mo) => (
+                    <SelectItem key={mo} value={mo}>
+                      {mo.padStart(2, '0')}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Last 4 digits</Label>
-              <Input
-                className="min-h-11"
-                inputMode="numeric"
-                maxLength={4}
-                value={last4}
-                onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                placeholder="1234"
-              />
+            <div>
+              <span className={labelCls} id="card-year-label">Exp year</span>
+              <Select value={form.expYear} onValueChange={(v) => set({ expYear: v })}>
+                <SelectTrigger aria-labelledby="card-year-label" className={selectCls}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {years.map((y) => (
+                    <SelectItem key={y} value={y}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Exp month</Label>
-                <Select value={expMonth} onValueChange={setExpMonth}>
-                  <SelectTrigger className="min-h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((m) => (
-                      <SelectItem key={m} value={m}>
-                        {m.padStart(2, '0')}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <Label>Exp year</Label>
-                <Select value={expYear} onValueChange={setExpYear}>
-                  <SelectTrigger className="min-h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((y) => (
-                      <SelectItem key={y} value={y}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Nickname (optional)</Label>
-              <Input
-                className="min-h-11"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Fleet ops card"
-              />
-            </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={isDefault}
-                onChange={(e) => setIsDefault(e.target.checked)}
-              />
-              Set as default
-            </label>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={last4.length !== 4 || createMut.isPending}
-              onClick={() => createMut.mutate()}
-            >
-              Save card
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function MethodCard({
-  method,
-  onMakeDefault,
-  onRemove,
-}: {
-  method: OrgPaymentMethod;
-  onMakeDefault: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-xl px-5 py-4 text-white shadow-sm',
-        method.brand.toLowerCase().includes('visa')
-          ? 'bg-slate-800'
-          : method.brand.toLowerCase().includes('master')
-            ? 'bg-indigo-950'
-            : 'bg-slate-700',
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium opacity-90">
-            {method.nickname || method.brand}
-            {method.isDefault ? (
-              <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[10px] uppercase">
-                Default
-              </span>
-            ) : null}
-          </p>
-          <p className="mt-3 font-mono text-lg tracking-widest">•••• {method.last4}</p>
-          <p className="mt-1 text-xs opacity-80">
-            Exp {String(method.expMonth).padStart(2, '0')}/{method.expYear}
-          </p>
+          <div>
+            <label className={labelCls} htmlFor="card-nickname">
+              Nickname (optional)
+            </label>
+            <input id="card-nickname" className={inputCls} value={form.nickname} onChange={(e) => set({ nickname: e.target.value })} placeholder="Fleet ops card" />
+          </div>
+          <CheckRow checked={form.isDefault} onChange={(v) => set({ isDefault: v })}>
+            Set as default
+          </CheckRow>
         </div>
-        <CreditCard className="h-6 w-6 opacity-80" />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {!method.isDefault ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="min-h-11 bg-white/15 text-white hover:bg-white/25"
-            onClick={onMakeDefault}
-          >
-            Make default
-          </Button>
+      </MoneyDialog>
+
+      <DiscardChangesPopup
+        open={askDiscard}
+        onKeep={() => setAskDiscard(false)}
+        onDiscard={() => {
+          setAskDiscard(false);
+          setOpen(false);
+        }}
+      />
+
+      <ConfirmPopup
+        open={!!toRemove}
+        onOpenChange={(o) => !o && !deleteMut.isPending && setToRemove(null)}
+        title="Remove this card?"
+        confirmLabel="Remove card"
+        danger
+        busy={deleteMut.isPending}
+        error={removeError}
+        onConfirm={() => toRemove && deleteMut.mutate(toRemove.id)}
+        testId="remove-card"
+      >
+        {toRemove ? (
+          <>
+            Roam won&apos;t be able to use {toRemove.nickname || toRemove.brand} •••• {toRemove.last4} for billing. You can add it again later.
+          </>
         ) : null}
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="min-h-11 bg-white/15 text-white hover:bg-white/25"
-          onClick={onRemove}
-        >
-          <Trash2 className="mr-1 h-3.5 w-3.5" />
-          Remove
-        </Button>
-      </div>
+      </ConfirmPopup>
     </div>
   );
 }

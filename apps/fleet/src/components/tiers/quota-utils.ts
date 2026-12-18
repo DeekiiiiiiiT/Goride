@@ -20,13 +20,11 @@ export interface MonthlyRow {
   cumulative: number;
 }
 
+/** Money pages: always J$ with two decimals (never US $). */
 export const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const v = Math.round((Number(amount) || 0) * 100) / 100;
+  const abs = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${v < 0 ? '−' : ''}J$${abs}`;
 };
 
 export const generateStandardSchedule = (daysCount: number): number[] => {

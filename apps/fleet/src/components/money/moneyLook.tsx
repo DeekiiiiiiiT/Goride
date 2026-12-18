@@ -226,6 +226,109 @@ export function BusyLabel({ busy, children, busyText = 'Saving…' }: { busy: bo
 }
 
 /**
+ * Confirm pop-up (desktop 480px card, phone bottom sheet). Specific title and verb, never "Are you sure?" / "Yes".
+ * While busy it can't be closed; a failure shows a rose strip and keeps it open.
+ */
+export function ConfirmPopup({
+  open,
+  onOpenChange,
+  title,
+  children,
+  confirmLabel,
+  onConfirm,
+  busy = false,
+  danger = false,
+  error,
+  cancelLabel = 'Cancel',
+  confirmDisabled = false,
+  testId,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  children?: React.ReactNode;
+  /** Leave out for an information-only pop-up (just a Close button). */
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  busy?: boolean;
+  danger?: boolean;
+  error?: string | null;
+  cancelLabel?: string;
+  confirmDisabled?: boolean;
+  testId?: string;
+}) {
+  const phone = useIsMobile();
+  const close = () => {
+    if (!busy) onOpenChange(false);
+  };
+  const footer = (
+    <>
+      <button type="button" onClick={close} disabled={busy} className={cn(btn.secondary, phone && 'w-full')}>
+        {confirmLabel ? cancelLabel : 'Close'}
+      </button>
+      {confirmLabel && onConfirm ? (
+        <button
+          type="button"
+          onClick={() => !busy && onConfirm()}
+          disabled={busy || confirmDisabled}
+          className={cn(danger ? btn.danger : btn.primary, phone && 'w-full', danger && '!border-transparent !bg-[#e11d48] !text-white hover:!bg-[#be123c]')}
+          data-testid={testId ? `${testId}-confirm` : undefined}
+        >
+          <BusyLabel busy={busy}>{confirmLabel}</BusyLabel>
+        </button>
+      ) : null}
+    </>
+  );
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
+      <DialogContent
+        hideCloseButton
+        data-testid={testId}
+        onEscapeKeyDown={(e) => busy && e.preventDefault()}
+        onInteractOutside={(e) => busy && e.preventDefault()}
+        className={cn(
+          'gap-0 rounded-[28px] border-0 bg-white p-6 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[480px] md:p-7 dark:bg-slate-900',
+          phone &&
+            '!bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 overflow-y-auto !rounded-b-none !rounded-t-[28px] !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3',
+        )}
+      >
+        {phone ? <span aria-hidden className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-[#d7dbe8]" /> : null}
+        <DialogTitle className="text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+          {title}
+        </DialogTitle>
+        <DialogDescription asChild>
+          <div className="mt-2 space-y-3 text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">{children}</div>
+        </DialogDescription>
+        {error ? (
+          <div className="mt-4">
+            <FailStrip onRetry={onConfirm}>{error}</FailStrip>
+          </div>
+        ) : null}
+        <div className={cn('mt-6 flex gap-3', phone ? 'flex-col-reverse' : 'justify-end')}>{footer}</div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** "Discard changes?" asked when closing an editor with edits. */
+export function DiscardChangesPopup({ open, onKeep, onDiscard }: { open: boolean; onKeep: () => void; onDiscard: () => void }) {
+  return (
+    <ConfirmPopup
+      open={open}
+      onOpenChange={(o) => (!o ? onKeep() : undefined)}
+      title="Discard changes?"
+      confirmLabel="Discard"
+      cancelLabel="Keep editing"
+      onConfirm={onDiscard}
+      danger
+      testId="discard-changes"
+    >
+      <p>What you typed here will be lost.</p>
+    </ConfirmPopup>
+  );
+}
+
+/**
  * Long form pop-up: a centred desktop card (width by `size`), and on a phone a full-screen white step
  * with a Back/Cancel button, title, and a sticky bottom bar above the safe area.
  */

@@ -1062,15 +1062,15 @@ function AppContent() {
           </PermissionGate>
         )}
         {currentPage === 'owed-to-drivers' && (
-          <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
+          <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
             <Suspense fallback={<PageSkeleton />}>
-              <OwedToDriversPage />
+              <OwedToDriversPage onNavigate={handleNavigate} />
             </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'earnings-policy' && (
           <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
-            <EarningsPolicyConfiguration />
+            <EarningsPolicyConfiguration onNavigate={handleNavigate} />
           </PermissionGate>
         )}
         {currentPage === 'fleet-statements' && (

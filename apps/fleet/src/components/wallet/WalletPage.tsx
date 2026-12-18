@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { initialEarningsPeriod } from '../earnings/EarningsPeriodFilter';
-import { cn } from '../ui/utils';
+import { useEffect, useState } from 'react';
+import { initialEarningsPeriod, periodFromUrl, type EarningsPeriodValue } from '../earnings/EarningsPeriodFilter';
+import { MoneyHeader, MoneyPageStrip, PillTabs, readParam, writeParams } from '../money/moneyLook';
 import { BalancesTab } from './BalancesTab';
 import { PaymentMethodsTab } from './PaymentMethodsTab';
 import { PayoutTab } from './PayoutTab';
@@ -13,14 +13,30 @@ const TABS: { id: DeskTab; label: string }[] = [
   { id: 'payout', label: 'Payout' },
 ];
 
+function tabFromUrl(): DeskTab {
+  const t = readParam('tab');
+  return t === 'payment-methods' || t === 'payout' ? t : 'balances';
+}
+
 type Props = {
   onNavigate?: (page: string) => void;
   onOpenDriver?: (driverId: string) => void;
 };
 
 export function WalletPage({ onNavigate, onOpenDriver }: Props) {
-  const [tab, setTab] = useState<DeskTab>('balances');
-  const [period, setPeriod] = useState(initialEarningsPeriod);
+  const [tab, setTab] = useState<DeskTab>(tabFromUrl);
+  const [period, setPeriod] = useState<EarningsPeriodValue>(periodFromUrl);
+
+  // Reload, Back and copied links keep the same tab and period.
+  useEffect(() => {
+    const def = initialEarningsPeriod();
+    const isDefault = period.startDate === def.startDate && period.endDate === def.endDate;
+    writeParams({
+      tab: tab === 'balances' ? null : tab,
+      from: tab !== 'balances' || isDefault ? null : period.startDate,
+      to: tab !== 'balances' || isDefault ? null : period.endDate,
+    });
+  }, [tab, period]);
 
   const subtitle =
     tab === 'balances'
@@ -29,43 +45,21 @@ export function WalletPage({ onNavigate, onOpenDriver }: Props) {
         ? 'Cards Roam can use later for debt collection and Roam Cash loads (WiPay).'
         : 'Bank account for future Roam period deposits.';
 
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
-      <div className="hidden md:block">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-          Wallet
-        </h1>
-        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
-      </div>
+  const tabs = <PillTabs<DeskTab> label="Wallet sections" value={tab} onChange={setTab} items={TABS} className="w-full md:w-auto" />;
 
-      <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900/50">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={cn(
-              'min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              tab === t.id
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+  return (
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6" data-testid="wallet-page">
+      <MoneyPageStrip current="wallet" onNavigate={onNavigate} />
+      <MoneyHeader title="Wallet" subtitle={subtitle} />
 
       {tab === 'balances' ? (
-        <BalancesTab
-          period={period}
-          onPeriodChange={setPeriod}
-          onNavigate={onNavigate}
-          onOpenDriver={onOpenDriver}
-        />
-      ) : null}
-      {tab === 'payment-methods' ? <PaymentMethodsTab /> : null}
-      {tab === 'payout' ? <PayoutTab /> : null}
+        <BalancesTab period={period} onPeriodChange={setPeriod} onNavigate={onNavigate} onOpenDriver={onOpenDriver} tabs={tabs} />
+      ) : (
+        <>
+          {tabs}
+          {tab === 'payment-methods' ? <PaymentMethodsTab /> : <PayoutTab />}
+        </>
+      )}
     </div>
   );
 }
