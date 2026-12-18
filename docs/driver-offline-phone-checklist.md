@@ -4,13 +4,17 @@ The test-copy half is done by the automatic checks (`pnpm test:e2e:driver-offlin
 
 **Use the test copy, never live.** The phone runs a separate test build of Roam Driver ("Roam Driver TEST") that talks to the test copy on the PC. It sits beside the real Roam Driver and never touches it. Sign in with the `testfleet-driver` login (password in `%USERPROFILE%\.roam-testcopy\logins.json`).
 
-## Before you start (Claude sets this up)
+## Before you start
 
-1. The test copy is running on the PC (`pnpm testcopy --built --only=fleet,driver`).
-2. The phone is plugged in by USB with USB debugging on.
-3. Claude installs the test build and links the phone to the PC.
-4. "Signal on" = airplane mode **off** and the USB link on. "No signal" = airplane mode **on** and the USB link off. Claude switches the USB link when you say "signal off" / "signal on".
-5. Fleet is open on the PC at http://127.0.0.1:5181 as the test fleet owner, to see what arrives.
+**You do:** plug the phone into the PC by USB. On the phone: Settings → About phone → tap "Build number" 7 times; then Settings → Developer options → turn on **USB debugging**; tap **Allow** when the phone asks about this computer.
+
+**Claude does:**
+1. Test copy running on the PC (`pnpm testcopy --built --only=fleet,driver`).
+2. Phone relay running: `node scripts/driver-phone-relay.mjs` (port 54398).
+3. Build + install: `node scripts/driver-phone-build.mjs` (already built: `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk`; install only: `node scripts/driver-phone-build.mjs --install`). This installs **Roam Driver TEST** and links the phone to the relay through USB (`adb reverse`). After a phone restart the link must be made again (`--install`).
+4. Fleet open on the PC at http://127.0.0.1:5181 as the test fleet owner, to see what arrives.
+
+**Signal on and off:** the app reaches the PC through the USB cable, so airplane mode alone doesn't cut it. When a step says "signal off", turn airplane mode **on** and tell Claude, who switches the relay off (`curl "http://127.0.0.1:54398/__ctl?signal=off"`). "Signal on" is the reverse. Photos are accepted by the relay (the test copy has no photo storage), so they show as broken pictures in Fleet. That's expected.
 
 ## The checks
 

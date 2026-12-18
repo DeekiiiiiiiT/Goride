@@ -9,6 +9,12 @@ const bundlePath = join(androidDir, 'app', 'build', 'outputs', 'bundle', 'releas
 const releaseDir = join(androidDir, 'app', 'release');
 const releasePath = join(releaseDir, 'app-release.aab');
 
+// The "Roam Driver TEST" phone build (scripts/driver-phone-build.mjs) leaves test-copy web files behind.
+if (existsSync(join(androidDir, 'app', 'src', 'main', 'assets', 'public', 'roam-testcopy-build.txt'))) {
+  console.error('The Android project holds the TEST COPY web app. Run "pnpm run cap:sync" first, then build again.');
+  process.exit(1);
+}
+
 function findJavaHome() {
   const candidates = [
     process.env.JAVA_HOME,
