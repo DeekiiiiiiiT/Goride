@@ -486,10 +486,10 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
       try {
         await api.servicePaperAction(paperId, "open").catch(() => null);
         const paper = asPaperCheck(await api.getServicePaper(paperId));
-        // No car, the wrong car, or two cars on one paper: pick first (unless a split is already under way).
+        // No car, the wrong car, a car the driver didn't have when he scanned it (P1.5), or two cars on one paper: pick first (unless a split is already under way).
         const needsPick =
           !paper.vehicleId ||
-          (!paper.split && (paper.flagged.includes("two_cars") || paper.flagged.includes("not_drivers_car")));
+          (!paper.split && (paper.flagged.includes("two_cars") || paper.flagged.includes("not_drivers_car") || paper.flagged.includes("car_not_his_at_capture")));
         if (needsPick) {
           setPickerPaper(paper);
           return;

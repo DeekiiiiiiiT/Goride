@@ -8,6 +8,7 @@ export type OfflineActionType =
   | 'SUBMIT_CASH_TOLL'
   | 'SUBMIT_DRIVER_REPORT_UPDATE'
   | 'SUBMIT_SERVICE_PAPER'
+  | 'SUBMIT_SERVICE_PAPER_PAGE'
   | 'SUBMIT_HANDOVER'
   | 'SUBMIT_KIT_CHECK'
   | 'SUBMIT_MANUAL_TRIP'
@@ -98,6 +99,21 @@ export interface SubmitServicePaperPayload {
   workOrderId?: string | null;
   paperRole?: 'quote' | 'final' | null;
   pages: Array<{ blobKey: string; fileName: string; mimeType: string; kind: 'page' | 'mileage'; pageNo: number }>;
+  label?: string;
+  /** P1.5: when the paper was scanned and the car on the phone then (checked at that time, never "his car now"). */
+  capturedAt?: string;
+  vehiclePlate?: string | null;
+}
+
+/** P1.5: "Add another page" to a paper already sent. Item id = the page's client key. */
+export interface SubmitServicePaperPagePayload {
+  paperId: string;
+  /** The paper's capture id: the page's file is kept under it. */
+  captureId: string;
+  pageNo: number;
+  blobKey: string;
+  mimeType: string;
+  capturedAt: string;
   label?: string;
 }
 
@@ -260,6 +276,14 @@ export type OfflineAction = OfflineSendTiming & (
       id: string;
       type: 'SUBMIT_SERVICE_PAPER';
       payload: SubmitServicePaperPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_SERVICE_PAPER_PAGE';
+      payload: SubmitServicePaperPagePayload;
       timestamp: number;
       retryCount: number;
       lastError?: string;

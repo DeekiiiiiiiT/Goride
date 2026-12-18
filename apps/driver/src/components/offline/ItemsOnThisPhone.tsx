@@ -67,6 +67,7 @@ export function describeItem(item: OfflineAction): Described {
     const n = item.payload.pages.filter((p) => p.kind === 'page').length;
     return { Icon: Wrench, title: 'Service paper', right: n === 1 ? '1 page' : `${n} pages` };
   }
+  if (item.type === 'SUBMIT_SERVICE_PAPER_PAGE') return { Icon: Wrench, title: 'Service paper', right: `Page ${item.payload.pageNo}`, detail: 'Another page' };
   if (item.type === 'SUBMIT_DRIVER_REPORT_UPDATE') return { Icon: Package, title: item.payload.label || 'Car kit update' };
   if (item.type === 'SUBMIT_KIT_REPORT') return { Icon: Package, title: 'Kit report', detail: `${item.payload.itemLabel} · ${item.payload.issueType}` };
   if (item.type === 'SUBMIT_SERVICE_REPORT') {

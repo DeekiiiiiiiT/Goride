@@ -37,6 +37,8 @@ export interface CreateBody {
   paidAmount: number | null;
   paidMethod: PaidMethod | null;
   pages: PageIn[];
+  /** P1.5: when the phone scanned it (ISO). Present = the car is checked at this time, never "his car now". */
+  capturedAt: string | null;
 }
 
 function str(v: unknown, max = 300): string | null {
@@ -138,7 +140,27 @@ export function readCreateBody(body: Rec): CreateBody | { error: string } {
     paidAmount: paid.amount,
     paidMethod: paid.method,
     pages,
+    capturedAt: readCapturedAt(body.capturedAt),
   };
+}
+
+/** A phone's scan time: a real date, not in the future (5 min of clock slack). */
+export function readCapturedAt(v: unknown, now = Date.now()): string | null {
+  const s = str(v, 40);
+  if (!s) return null;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t) || t > now + 5 * 60_000) return null;
+  return new Date(t).toISOString();
+}
+
+/** The page's file key (the `k` of its link): the same key on a re-send is the same page. */
+export function pageFileKey(fileUrl: unknown): string | null {
+  if (typeof fileUrl !== "string") return null;
+  try {
+    return new URL(fileUrl).searchParams.get("k");
+  } catch {
+    return null;
+  }
 }
 
 /** The driver can change what he paid until Fleet opens the paper. */
@@ -219,11 +241,13 @@ export function paperFlags(read: PaperRead, row: Rec, carPlate: string | null, t
     driverPaid: row.driver_paid_amount == null ? null : Number(row.driver_paid_amount),
   });
   if (twinId) flags.push("possible_duplicate");
+  // Set when it was sent (P1.5), not by the reader: a new read keeps it until Fleet picks the car.
+  if (Array.isArray(row.flagged) && row.flagged.includes("car_not_his_at_capture")) flags.push("car_not_his_at_capture");
   return flags;
 }
 
 /** F2 reason chip words for a flag (only the ones a manager must act on). */
-export const FLAG_WORDS: Record<PaperFlag | "possible_duplicate", string> = {
+export const FLAG_WORDS: Record<PaperFlag | "possible_duplicate" | "car_not_his_at_capture", string> = {
   total_mismatch: "Total doesn't add up",
   quote: "This is a quote, not a bill",
   not_jmd: "In US$ — check the rate",
@@ -234,6 +258,7 @@ export const FLAG_WORDS: Record<PaperFlag | "possible_duplicate", string> = {
   not_drivers_car: "Not this driver's car",
   paid_more_than_bill: "The driver says they paid more than the bill",
   possible_duplicate: "Looks like the same bill",
+  car_not_his_at_capture: "Scanned for a car the driver didn't have then",
 };
 
 /**

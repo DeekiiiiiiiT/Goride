@@ -6,8 +6,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { checkPhotoSharpness } from './photoSharpness';
-import { offlineBlobStore } from '../../../services/offlineBlobStore';
-import { servicePapersApi, type PaperPageFile } from '../../../services/servicePapersApi';
+import {
+  cancelPaperDraft,
+  dropPaperPhoto,
+  flushPaperDraft,
+  getPaperPhoto,
+  loadPaperDraft,
+  paperDraftRef,
+  paperPhotoKey,
+  putPaperPhoto,
+  savePaperDraft,
+} from './servicePaperDraftStore';
 import { useOffline } from '../../providers/OfflineProvider';
 import {
   ANSWER_WORDS,
@@ -54,8 +63,17 @@ export function ScanServicePapers({
   const woPays = workOrder?.role === 'final' && workOrder.youPay != null && workOrder.youPay > 0;
   const pageTitle = workOrder?.role === 'quote' ? 'Send the prices' : workOrder ? 'Send the final bill' : 'Scan service papers';
   const { isOnline, addToQueue } = useOffline();
-  // One id per paper, made when the screen opens: a re-send (outbox or a second tap) is the same paper.
-  const captureId = useMemo(() => crypto.randomUUID(), []);
+  // One id per paper, made when the screen opens (or kept from the draft): a re-send is the same paper.
+  const woId = workOrder?.id ?? null;
+  const woRole = workOrder?.role ?? null;
+  const draftRef = useMemo(() => paperDraftRef(woId && woRole ? { id: woId, role: woRole } : null), [woId, woRole]);
+  const [captureId, setCaptureId] = useState<string>(() => crypto.randomUUID());
+  const captureIdRef = useRef(captureId);
+  captureIdRef.current = captureId;
+  const [openedAt, setOpenedAt] = useState(() => new Date().toISOString());
+  // P1.5: the paper is kept on the phone from the first photo; an app kill brings it back here.
+  const [restoring, setRestoring] = useState(true);
+  const [restored, setRestored] = useState(false);
   const [pages, setPages] = useState<Shot[]>([]);
   const [mileage, setMileage] = useState<Shot | null>(null);
   const [note, setNote] = useState('');
@@ -68,6 +86,7 @@ export function ScanServicePapers({
   const [askedWhoPaid, setAskedWhoPaid] = useState(false);
   const [view, setView] = useState<'scan' | 'who' | 'sent'>('scan');
   const [sentOffline, setSentOffline] = useState(false);
+  const sentRef = useRef(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const pageInput = useRef<HTMLInputElement>(null);
@@ -82,6 +101,7 @@ export function ScanServicePapers({
       const file = await compressImage(raw, OCR_COMPRESS_OPTS);
       const url = URL.createObjectURL(file);
       urls.current.add(url);
+      await putPaperPhoto(captureIdRef.current, shot.key, file);
       const blurry = (await checkPhotoSharpness(file)) === 'blurry';
       return { ...shot, file, url, preparing: false, failed: false, blurry };
     } catch {
@@ -109,9 +129,57 @@ export function ScanServicePapers({
     if (mileageInput.current) mileageInput.current.value = '';
     if (!raw) return;
     const shot = newShot();
+    const old = mileage?.key;
     setMileage(shot);
     setMileage(await prepare(raw, shot));
+    if (old) void dropPaperPhoto(captureIdRef.current, old);
   };
+
+  // Bring back a paper left half-done (app closed, phone died). Nothing is shown until this has looked.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const d = await loadPaperDraft(draftRef);
+      if (d && alive) {
+        const toShot = async (key: string): Promise<Shot | null> => {
+          const blob = await getPaperPhoto(d.captureId, key);
+          if (!blob) return null;
+          const file = new File([blob], `${key}.jpg`, { type: blob.type || 'image/jpeg' });
+          const url = URL.createObjectURL(file);
+          urls.current.add(url);
+          return { key, file, url, preparing: false, failed: false };
+        };
+        const kept = (await Promise.all(d.pageKeys.map(toShot))).filter((x): x is Shot => x !== null);
+        const keptMileage = d.mileageKey ? await toShot(d.mileageKey) : null;
+        if (!alive) return;
+        setCaptureId(d.captureId);
+        setOpenedAt(d.openedAt);
+        setPages(kept);
+        setMileage(keptMileage);
+        setNote(d.note);
+        setAnswer(d.answer);
+        setAmountText(d.amountText);
+        setMethod(d.method);
+        setWoPaid(d.woPaid);
+        setWoMethod(d.woMethod);
+        setAskedWhoPaid(d.askedWhoPaid);
+        setRestored(kept.length > 0);
+      }
+      if (alive) setRestoring(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [draftRef]);
+
+  // Keep the paper on the phone after every change (photos are already stored as they are taken).
+  useEffect(() => {
+    if (restoring || sentRef.current) return;
+    const pageKeys = pages.filter((p) => p.file && !p.preparing).map((p) => p.key);
+    const mileageKey = mileage?.file && !mileage.preparing ? mileage.key : null;
+    if (!pageKeys.length && !mileageKey) return;
+    savePaperDraft(draftRef, { captureId, openedAt, pageKeys, mileageKey, note, answer, amountText, method, woPaid, woMethod, askedWhoPaid });
+  }, [restoring, draftRef, captureId, openedAt, pages, mileage, note, answer, amountText, method, woPaid, woMethod, askedWhoPaid]);
 
   const readyPages = pages.filter((p) => p.file);
   const canSend =
@@ -128,46 +196,56 @@ export function ScanServicePapers({
     if (!canSend) return;
     setSending(true);
     setSendError(null);
-    const files: PaperPageFile[] = readyPages.map((p, i) => ({ file: p.file as File, kind: 'page', pageNo: i + 1 }));
-    if (mileage?.file) files.push({ file: mileage.file, kind: 'mileage', pageNo: files.length + 1 });
-    const draft = {
-      captureId,
-      vehicleId,
-      note: note.trim() || null,
-      answer,
-      paidAmount,
-      paidMethod: paidAmount != null ? (woPays ? woMethod : method) : null,
-      workOrderId: workOrder?.id ?? null,
-      paperRole: workOrder?.role ?? null,
-    };
-    const queue = async () => {
-      const stored: Array<{ blobKey: string; fileName: string; mimeType: string; kind: 'page' | 'mileage'; pageNo: number }> = [];
-      for (const f of files) {
-        const blobKey = `service-paper-${captureId}-${f.kind === 'mileage' ? 'mileage' : `page${f.pageNo}`}`;
-        await offlineBlobStore.put(blobKey, f.file);
-        stored.push({ blobKey, fileName: f.file.name, mimeType: f.file.type, kind: f.kind, pageNo: f.pageNo });
-      }
-      await addToQueue({ type: 'SUBMIT_SERVICE_PAPER', payload: { ...draft, pages: stored, label: 'Service papers' } });
-      setSentOffline(true);
-    };
+    // Pages in order, then the mileage photo; each keeps the photo already stored on the phone.
+    const stored: Array<{ blobKey: string; fileName: string; mimeType: string; kind: 'page' | 'mileage'; pageNo: number }> = readyPages.map((p, i) => ({
+      blobKey: paperPhotoKey(captureId, p.key),
+      fileName: `page${i + 1}.jpg`,
+      mimeType: (p.file as File).type || 'image/jpeg',
+      kind: 'page',
+      pageNo: i + 1,
+    }));
+    if (mileage?.file) {
+      stored.push({ blobKey: paperPhotoKey(captureId, mileage.key), fileName: 'mileage.jpg', mimeType: mileage.file.type || 'image/jpeg', kind: 'mileage', pageNo: stored.length + 1 });
+    }
     try {
-      if (!isOnline) await queue();
-      else {
-        try {
-          await servicePapersApi.send(draft, files);
-        } catch (e) {
-          // No signal mid-send: keep it on the phone; the outbox sends the same paper later.
-          if (!navigator.onLine || (e instanceof TypeError)) await queue();
-          else throw e;
-        }
-      }
+      await flushPaperDraft();
+      // P1.5: always through the phone's waiting list (it sends at once with signal). Same capture id = same paper.
+      await addToQueue(
+        {
+          type: 'SUBMIT_SERVICE_PAPER',
+          payload: {
+            captureId,
+            vehicleId,
+            vehiclePlate: plate,
+            capturedAt: openedAt,
+            note: note.trim() || null,
+            answer,
+            paidAmount,
+            paidMethod: paidAmount != null ? (woPays ? woMethod : method) : null,
+            workOrderId: workOrder?.id ?? null,
+            paperRole: workOrder?.role ?? null,
+            pages: stored,
+            label: 'Service papers',
+          },
+        },
+        { id: captureId, capturedAt: Date.parse(openedAt), releaseDraft: draftRef },
+      );
+      sentRef.current = true;
+      setSentOffline(!isOnline);
       setView('sent');
       onSent();
     } catch (e) {
-      setSendError(e instanceof Error ? e.message : "The paper didn't send. Try again.");
+      setSendError(e instanceof Error ? e.message : "The paper didn't save on your phone. Try again.");
     } finally {
       setSending(false);
     }
+  };
+
+  /** Cancel before Send: nothing was sent, so the pages on this phone go. */
+  const cancel = async () => {
+    const keys = [...pages.map((p) => p.key), ...(mileage ? [mileage.key] : [])];
+    await cancelPaperDraft(draftRef, captureId, keys).catch(() => undefined);
+    onBack();
   };
 
   const header = (title: string, back: () => void) => (
@@ -192,7 +270,7 @@ export function ScanServicePapers({
           >
             <span className="material-symbols-outlined text-[40px]">{sentOffline ? 'cloud_off' : 'check'}</span>
           </span>
-          <h1 className="mt-6 text-[26px] font-bold">Sent to the fleet</h1>
+          <h1 className="mt-6 text-[26px] font-bold">{sentOffline ? 'Saved on this phone' : 'Sent to the fleet'}</h1>
           <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">{workOrder ? `${readyPages.length === 1 ? '1 page' : `${readyPages.length} pages`}${workOrder.role === 'quote' ? ' · the shop\'s prices' : ' · the final bill'}` : sentSummary(readyPages.length, answer)}</p>
         </div>
         <div className={`mt-8 flex gap-3 rounded-2xl p-4 text-[15px] ${sentOffline ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100' : 'bg-[#eaedff] dark:bg-slate-800 text-slate-800 dark:text-slate-100'}`}>
@@ -292,9 +370,18 @@ export function ScanServicePapers({
     </div>
   );
 
+  if (restoring) {
+    return <div className="mx-auto h-[60vh] w-full max-w-lg" aria-busy="true" data-testid="scan-service-papers" />;
+  }
+
   return (
     <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900 dark:text-white" data-testid="scan-service-papers">
       {header(pageTitle, onBack)}
+      {restored ? (
+        <p role="status" className="mt-3 rounded-xl bg-[#eaedff] dark:bg-slate-800 px-4 py-3 text-[15px]" data-testid="paper-restored">
+          We kept the pages you took before. Carry on, or tap Cancel to start again.
+        </p>
+      ) : null}
       <div className="mt-4 flex flex-col gap-4">
         {pages.map((s, i) =>
           tile(
@@ -304,7 +391,10 @@ export function ScanServicePapers({
               retakeKey.current = s.key;
               pageInput.current?.click();
             },
-            () => setPages((list) => list.filter((p) => p.key !== s.key)),
+            () => {
+              setPages((list) => list.filter((p) => p.key !== s.key));
+              void dropPaperPhoto(captureId, s.key);
+            },
           ),
         )}
         <button
@@ -320,7 +410,16 @@ export function ScanServicePapers({
         </button>
 
         {mileage ? (
-          tile(mileage, 'Mileage', () => mileageInput.current?.click(), () => setMileage(null), true)
+          tile(
+            mileage,
+            'Mileage',
+            () => mileageInput.current?.click(),
+            () => {
+              setMileage(null);
+              void dropPaperPhoto(captureId, mileage.key);
+            },
+            true,
+          )
         ) : (
           <button
             type="button"
@@ -397,7 +496,7 @@ export function ScanServicePapers({
           {sending ? <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> : null}
           Send to the fleet
         </button>
-        <button type="button" onClick={onBack} className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold">
+        <button type="button" onClick={() => void cancel()} className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold">
           Cancel
         </button>
       </div>

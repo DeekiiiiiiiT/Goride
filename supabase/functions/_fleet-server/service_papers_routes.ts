@@ -29,6 +29,10 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { effectiveRole, hasPermission, requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
+import * as kv from "./kv_store.tsx";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
+import { expandDriverIdVariants, resolveDriverVehicleAssignment } from "./driver_vehicle_assignment.ts";
+import { driverHadVehicleAt } from "./driver_work_review.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
 import { bytesToDataUrl } from "./fuel_photo_reader.ts";
 import { readPaperPages } from "./service_paper_read.ts";
@@ -49,6 +53,7 @@ import {
   readSplitBody,
   rejectedPageKeys,
   REJECTED_KEEP_DAYS,
+  pageFileKey,
   pageUrlBelongs,
   paybackAmountFor,
   readAmount,
@@ -118,6 +123,19 @@ async function callerDriverIds(user: RbacUser, orgId: string): Promise<string[]>
   const { data } = await db().from("fleet_drivers").select("id").eq("user_id", user.userId).eq("organization_id", orgId).limit(5);
   for (const d of (data || []) as Rec[]) if (d.id) ids.add(String(d.id));
   return [...ids];
+}
+
+/** One step for the paper and its pages (public.service_paper_put): a re-send is the same paper; no pages → repaired. */
+async function putPaper(paper: Rec, pages: Rec[]): Promise<{ id: string; created: boolean; repaired: boolean; otherCompany: boolean }> {
+  const { data, error } = await db().rpc("service_paper_put", { p_paper: paper, p_pages: pages });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) as Rec | null;
+  return {
+    id: String(row?.paper_id ?? ""),
+    created: row?.created === true,
+    repaired: row?.repaired === true,
+    otherCompany: row?.other_company === true,
+  };
 }
 
 async function loadPaper(orgId: string, id: string): Promise<Rec | null> {
@@ -342,11 +360,24 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
       const woRole: "quote" | "final" | null = rawBody.paperRole === "final" ? "final" : rawBody.paperRole === "quote" ? "quote" : null;
       if (woId && !woRole) return c.json({ error: "Update the app and try again." }, 400);
 
+      for (const p of parsed.pages) {
+        if (!pageUrlBelongs(p.fileUrl, orgId, parsed.captureId, p)) {
+          return c.json({ error: "A photo didn't upload. Try again." }, 400);
+        }
+      }
+      const pagesJson = parsed.pages.map((p) => ({ page_no: p.pageNo, kind: p.kind, file_url: p.fileUrl, mime: p.mime, bytes: p.bytes }));
+
       // The same phone capture is the same paper, however many times it is sent.
-      const { data: same } = await db().from(PAPERS).select("id, organization_id, work_order_id, paper_role, note, driver_paid_amount").eq("capture_id", parsed.captureId).maybeSingle();
+      const { data: same } = await db().from(PAPERS).select("id, organization_id, work_order_id, paper_role, note, driver_paid_amount, flagged").eq("capture_id", parsed.captureId).maybeSingle();
       if (same) {
         if (String((same as Rec).organization_id) !== orgId) return c.json({ error: "Missing paper id. Try again." }, 409);
         const s = same as Rec;
+        // An older send that saved the paper but not its pages: the pages go on now (P1.5).
+        const put = await putPaper({ organization_id: orgId, capture_id: parsed.captureId }, pagesJson);
+        if (put.repaired) {
+          await enqueueRead(String(s.id), orgId);
+          readSoon();
+        }
         // A re-send finishes a link a dropped connection left half-done.
         // Only when the work order has no paper for that role yet: a late re-send of an old quote must not undo
         // "Ask for a new quote".
@@ -357,29 +388,36 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         if (s.work_order_id && roleFree && (s.paper_role === "quote" || s.paper_role === "final")) {
           await linkWorkOrderPaper(orgId, String(s.work_order_id), s.paper_role, String(s.id), (s.note as string | null) ?? null, s.driver_paid_amount == null ? null : Number(s.driver_paid_amount));
         }
-        return c.json({ id: (same as Rec).id, resent: true });
-      }
-
-      for (const p of parsed.pages) {
-        if (!pageUrlBelongs(p.fileUrl, orgId, parsed.captureId, p)) {
-          return c.json({ error: "A photo didn't upload. Try again." }, 400);
-        }
+        const held = Array.isArray(s.flagged) && (s.flagged as string[]).includes("car_not_his_at_capture");
+        return c.json({ id: s.id, resent: true, ...(held ? { acceptedForReview: true } : {}) });
       }
 
       let vehicleId: string | null = null;
       let driverId: string | null = null;
+      const flagged: string[] = [];
       if (driver) {
-        const { resolveDriverVehicleAssignment } = await import("./driver_vehicle_assignment.ts");
-        const resolved = await resolveDriverVehicleAssignment(user.userId, {
-          organizationId: orgId,
-          hintVehicleId: parsed.vehicleId ?? undefined,
-        });
-        vehicleId = resolved.vehicleId;
-        if (parsed.vehicleId && vehicleId !== parsed.vehicleId) {
-          return c.json({ error: "That car isn't assigned to you." }, 400);
-        }
         const ids = await callerDriverIds(user, orgId);
         driverId = ids.find((i) => i !== user.userId) ?? user.userId;
+        if (parsed.capturedAt && parsed.vehicleId) {
+          // P1.5: the car on the phone when the paper was scanned, checked at that time — never "his car now".
+          // Not his then: the paper still arrives (it is a bill), flagged for Fleet to pick the car.
+          const car = await vehicleInOrg(orgId, parsed.vehicleId);
+          if (!car) return c.json({ error: "That car wasn't found." }, 400);
+          vehicleId = parsed.vehicleId;
+          const kvCar = await kv.get(`vehicle:${vehicleId}`);
+          const carRec = kvCar && typeof kvCar === "object" && recordBelongsToOrg(kvCar as Rec, orgId) ? (kvCar as Rec) : null;
+          const variants = await expandDriverIdVariants(driverId);
+          if (!driverHadVehicleAt(carRec, [...variants, ...ids], parsed.capturedAt)) flagged.push("car_not_his_at_capture");
+        } else {
+          const resolved = await resolveDriverVehicleAssignment(user.userId, {
+            organizationId: orgId,
+            hintVehicleId: parsed.vehicleId ?? undefined,
+          });
+          vehicleId = resolved.vehicleId;
+          if (parsed.vehicleId && vehicleId !== parsed.vehicleId) {
+            return c.json({ error: "That car isn't assigned to you." }, 400);
+          }
+        }
       } else {
         // A Fleet scan: the car may be picked later (F5); the paper's driver is the car's driver.
         vehicleId = parsed.vehicleId;
@@ -389,14 +427,14 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         if (!car) return c.json({ error: "That car wasn't found." }, 400);
         if (!driverId && car.current_driver_id) driverId = String(car.current_driver_id);
       }
-      if (woId && woRole) {
+      if (woId && woRole && !flagged.length) {
         const problem = await checkWorkOrderPaper(orgId, vehicleId, woId, woRole);
         if (problem) return c.json({ error: problem }, 409);
       }
 
-      const { data: row, error } = await db()
-        .from(PAPERS)
-        .insert({
+      // The paper and all its pages in one step (P1.5).
+      const put = await putPaper(
+        {
           organization_id: orgId,
           vehicle_id: vehicleId,
           sent_by_driver_id: driverId,
@@ -407,31 +445,26 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
           driver_answer: driver && woRole !== "quote" ? parsed.answer : "fleet",
           driver_paid_amount: driver && woRole !== "quote" ? parsed.paidAmount : null,
           driver_paid_method: driver && woRole !== "quote" ? parsed.paidMethod : null,
-          work_order_id: woId,
-          paper_role: woId ? woRole : null,
-        })
-        .select("id")
-        .single();
-      if (error) {
+          // A paper held for "which car" is not attached to the work order until Fleet decides.
+          work_order_id: flagged.length ? null : woId,
+          paper_role: woId && !flagged.length ? woRole : null,
+          flagged,
+          captured_at: parsed.capturedAt,
+        },
+        pagesJson,
+      );
+      if (put.otherCompany) return c.json({ error: "Missing paper id. Try again." }, 409);
+      const id = put.id;
+      if (!put.created) {
         // Two sends of the same capture at once: the second one is the same paper.
-        if (/duplicate|unique/i.test(errText(error))) {
-          const { data: again } = await db().from(PAPERS).select("id").eq("organization_id", orgId).eq("capture_id", parsed.captureId).maybeSingle();
-          if (again) return c.json({ id: (again as Rec).id, resent: true });
-        }
-        throw error;
+        return c.json({ id, resent: true, ...(flagged.length ? { acceptedForReview: true } : {}) });
       }
-      const id = String((row as Rec).id);
-      const pagesIns = await db().from(PAGES).insert(pageRows(id, parsed.pages, false));
-      if (pagesIns.error) {
-        await db().from(PAPERS).delete().eq("id", id);
-        throw pagesIns.error;
-      }
-      if (woId && woRole) {
+      if (woId && woRole && !flagged.length) {
         await linkWorkOrderPaper(orgId, woId, woRole, id, parsed.note, driver && woRole === "final" ? parsed.paidAmount : null);
       }
       await enqueueRead(id, orgId);
       readSoon();
-      return c.json({ id, resent: false }, 201);
+      return c.json({ id, resent: false, ...(flagged.length ? { acceptedForReview: true } : {}) }, 201);
     } catch (e) {
       console.error("[service-papers] send:", errText(e));
       return c.json({ error: "The paper didn't send. Try again." }, 500);
@@ -542,17 +575,25 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         const mine = (await callerDriverIds(user, orgId)).includes(String(paper.sent_by_driver_id ?? ""));
         if (!mine) return c.json({ error: "That paper wasn't found." }, 404);
         if (!(paper.status === "needs_page" || canDriverFixPaid(paper))) {
+
           return c.json({ error: "The fleet has already checked this paper." }, 409);
         }
       } else if (["logged", "rejected", "joined"].includes(String(paper.status))) {
         return c.json({ error: "This paper is closed." }, 409);
       }
-      const { data: have } = await db().from(PAGES).select("page_no, kind").eq("paper_id", String(paper.id));
+      const { data: have } = await db().from(PAGES).select("page_no, kind, file_url").eq("paper_id", String(paper.id));
       const existing = (have || []) as Rec[];
       const next = existing.reduce((m, p) => Math.max(m, Number(p.page_no) || 0), 0) + 1;
-      const pages = readPages((await bodyOf(c)).pages, next);
-      if ("error" in pages) return c.json({ error: pages.error }, 400);
-      if (!pages.length) return c.json({ error: "Add a photo of the paper." }, 400);
+      const read = readPages((await bodyOf(c)).pages, next);
+      if ("error" in read) return c.json({ error: read.error }, 400);
+      if (!read.length) return c.json({ error: "Add a photo of the paper." }, 400);
+      // P1.5: a re-send of a page already there (same page number, same file) is that page, not an error.
+      const fileAt = new Map(existing.map((p) => [Number(p.page_no), pageFileKey(p.file_url)]));
+      const pages = read.filter((p) => {
+        const key = fileAt.get(p.pageNo);
+        return !(key && key === pageFileKey(p.fileUrl));
+      });
+      if (!pages.length) return c.json({ ok: true, added: 0, resent: true });
       if (existing.length + pages.length > 40) return c.json({ error: "At most 40 photos on one paper." }, 400);
       if (pages.some((p) => p.kind === "mileage") && existing.some((p) => p.kind === "mileage")) {
         return c.json({ error: "Only one mileage photo." }, 400);
@@ -887,7 +928,7 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
     const car = UUID_RE.test(vehicleId) ? await vehicleInOrg(orgId, vehicleId) : null;
     if (!car) return c.json({ error: "We don't have a car with that plate. Pick the car, or reject the papers." }, 400);
     // Fleet has answered "which car": the plate questions are settled.
-    const flagged = ((paper.flagged as string[] | null) ?? []).filter((f) => f !== "two_cars" && f !== "not_drivers_car");
+    const flagged = ((paper.flagged as string[] | null) ?? []).filter((f) => f !== "two_cars" && f !== "not_drivers_car" && f !== "car_not_his_at_capture");
     const patch: Rec = { vehicle_id: vehicleId, flagged };
     if (!paper.sent_by_driver_id && car.current_driver_id) patch.sent_by_driver_id = String(car.current_driver_id);
     const { error } = await db().from(PAPERS).update(patch).eq("id", String(paper.id));

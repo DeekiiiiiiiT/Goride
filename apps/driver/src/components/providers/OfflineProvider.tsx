@@ -12,7 +12,8 @@ import { supabase } from '../../utils/supabase/client';
 import { driverInventoryApi } from '../../services/driverInventoryApi';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { sendHandover, sendKitCheck } from '../../services/syncHandover';
-import { servicePapersApi, type PaperPageFile } from '../../services/servicePapersApi';
+import { photoKindOf } from '../../services/servicePapersApi';
+import { sendServicePaper, sendServicePaperPage, type PaperSendDeps } from '../../services/syncServicePapers';
 import { createManualTrip } from '../../utils/tripFactory';
 import { mapMatchService } from '../../services/mapMatchService';
 import { toast } from 'sonner';
@@ -169,37 +170,6 @@ async function requirePhotos(captureId: string, keys: Array<string | undefined>)
   for (const key of keys) {
     if (key && !(await offlineBlobStore.get(key))) throw new PhotoMissingError();
   }
-}
-
-/** Scan service papers: upload the pages from IndexedDB and send the paper (same capture id = same paper). */
-async function syncServicePaper(action: Extract<OfflineAction, { type: 'SUBMIT_SERVICE_PAPER' }>) {
-  const { payload } = action;
-  const pages: PaperPageFile[] = [];
-  for (const p of payload.pages) {
-    const blob = await offlineBlobStore.get(p.blobKey);
-    // A page whose photo is gone can't be sent; the rest still go (the fleet can ask for another page).
-    if (!blob) continue;
-    pages.push({ file: new File([blob], p.fileName || `${p.kind}.jpg`, { type: p.mimeType || blob.type || 'image/jpeg' }), kind: p.kind, pageNo: p.pageNo });
-  }
-  if (!pages.some((p) => p.kind === 'page')) {
-    // Never drop a paper quietly: the outbox shows this and the driver scans again.
-    throw new Error('The photos were lost on this phone. Scan the bill again.');
-  }
-  await servicePapersApi.send(
-    {
-      captureId: payload.captureId,
-      // The car may have changed while offline: the server uses the driver's car now.
-      vehicleId: null,
-      note: payload.note,
-      answer: payload.answer,
-      paidAmount: payload.paidAmount,
-      paidMethod: payload.paidMethod,
-      workOrderId: payload.workOrderId ?? null,
-      paperRole: payload.paperRole ?? null,
-    },
-    pages,
-  );
-  await offlineBlobStore.removeMany(payload.pages.map((p) => p.blobKey));
 }
 
 async function syncCashTollAction(
@@ -440,6 +410,26 @@ async function sendOne(
     const reply = await api.sendManualTrip(trip, itemKey);
     return { kind: 'trip', outcome: reply.acceptedForReview === true ? 'review' : 'sent' };
   }
+  if (action.type === 'SUBMIT_SERVICE_PAPER' || action.type === 'SUBMIT_SERVICE_PAPER_PAGE') {
+    // P1.5: pages under fixed keys, then the paper (capture id) or the added page (its own key).
+    const deps: PaperSendDeps = {
+      getBlob: (key) => offlineBlobStore.get(key),
+      upload: async (file, captureId, page) =>
+        (await uploadEvidenceFile(file, {
+          evidenceType: 'maintenance_invoice',
+          sourceType: 'maintenance_log',
+          sourceId: captureId,
+          // A bill is a financial record: never on the 14-day evidence clock.
+          retentionClass: 'permanent',
+          captureId,
+          photoKind: photoKindOf(page),
+        })).url,
+      postPaper: (body) => api.sendServicePaper(body, itemKey),
+      postPages: (paperId, body) => api.sendServicePaperPage(paperId, body, itemKey),
+    };
+    const outcome = action.type === 'SUBMIT_SERVICE_PAPER' ? await sendServicePaper(action, deps) : await sendServicePaperPage(action, deps);
+    return { kind: 'other', outcome };
+  }
   if (action.type === 'SUBMIT_KIT_CHECK') {
     return { kind: 'other', outcome: await sendKitCheck(action, itemKey, { postKitCheck: (body, key) => api.sendKitCheck(body, key) }) };
   }
@@ -475,10 +465,6 @@ async function sendOther(action: OfflineAction, user: NonNullable<ReturnType<typ
     const driverName = user.user_metadata?.name || user.email || 'Unknown Driver';
     await api.saveTrips([createManualTrip(formData, user.id, driverName)]);
     return 'trip';
-  }
-  if (action.type === 'SUBMIT_SERVICE_PAPER') {
-    await syncServicePaper(action);
-    return 'other';
   }
   return 'other';
 }

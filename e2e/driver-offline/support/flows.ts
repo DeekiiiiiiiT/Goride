@@ -99,3 +99,44 @@ export async function doHandover(page: Page, kit: 'all' | 'missing' = 'all') {
   await sheet.getByRole('button', { name: 'Finish hand-over' }).click();
   await expect(page.getByText('Saved on this phone').first()).toBeVisible();
 }
+
+/**
+ * My car kit → Scan service papers. Pass `offline` to lose signal after My car kit has loaded (a driver who
+ * has used the app before; the saved copy of My Vehicle itself is a later step, L1–L6).
+ */
+export async function openScanPapers(page: Page, offline?: { off(page?: Page): Promise<void> }) {
+  const { openCarKit } = await import('./phone');
+  await openCarKit(page);
+  if (offline) await offline.off(page);
+  await page.getByTestId('scan-papers').click();
+  await expect(page.getByTestId('scan-service-papers')).toBeVisible();
+}
+
+/** Photograph `pages` pages (+ mileage), answer "Who paid the shop?". Stops before Send. */
+export async function scanPaperPages(
+  page: Page,
+  opts: { pages?: number; mileage?: boolean; paid?: 'fleet' | 'part'; amount?: string; answerWhoPaid?: boolean } = {},
+) {
+  const { pages = 3, mileage = true, paid = 'part', amount = '2000', answerWhoPaid = true } = opts;
+  const tiles = page.getByTestId('paper-page-tile');
+  const start = await tiles.count();
+  for (let i = 0; i < pages; i++) {
+    await page.getByTestId('paper-add-page').click();
+    if (start === 0 && i === 0 && answerWhoPaid) {
+      const who = page.getByTestId('paper-who-paid');
+      await expect(who).toBeVisible();
+      await who.getByText(paid === 'part' ? 'I paid part of it' : 'The fleet paid the shop').click();
+      if (paid === 'part') {
+        await who.getByPlaceholder('0.00').fill(amount);
+        await who.getByRole('button', { name: 'Cash' }).click();
+      }
+      await who.getByRole('button', { name: 'Done' }).click();
+    }
+    await expect(tiles).toHaveCount(start + i + 1);
+  }
+  if (mileage) {
+    await page.getByText('Photo of the mileage').click();
+    await expect(page.getByTestId('paper-mileage-tile')).toBeVisible();
+  }
+  await expect(page.getByText('Preparing…')).toHaveCount(0);
+}

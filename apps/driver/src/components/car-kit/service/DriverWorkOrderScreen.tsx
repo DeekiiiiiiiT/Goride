@@ -11,7 +11,8 @@
  */
 import { useRef, useState } from 'react';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
-import { servicePapersApi } from '../../../services/servicePapersApi';
+import { useOffline } from '../../providers/OfflineProvider';
+import { queuePaperPage } from './queuePaperPage';
 import { jmd, serviceWorkOrdersApi, shortDay, shortWhen, type DriverWorkOrder } from '../../../services/serviceWorkOrdersApi';
 
 const GREEN_BTN = 'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white disabled:opacity-50';
@@ -68,6 +69,7 @@ export function DriverWorkOrderScreen({
   onSendPaper: (role: 'quote' | 'final') => void;
 }) {
   const w = workOrder;
+  const { addToQueue, queue, isOnline } = useOffline();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [notYet, setNotYet] = useState(false);
@@ -91,8 +93,9 @@ export function DriverWorkOrderScreen({
     const fs = w.finalSent;
     await act(async () => {
       const file = await compressImage(raw, OCR_COMPRESS_OPTS);
-      await servicePapersApi.addPages(fs.paperId, fs.captureId, [{ file, kind: 'page', pageNo: fs.pageCount + 1 }]);
-      return serviceWorkOrdersApi.mine();
+      await queuePaperPage(addToQueue, queue, { paperId: fs.paperId, captureId: fs.captureId ?? null, serverPages: fs.pageCount }, file);
+      // With no signal the page waits on the phone; the work order shows what the server has.
+      return isOnline ? await serviceWorkOrdersApi.mine().catch(() => w) : w;
     });
   };
 

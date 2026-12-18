@@ -1,3 +1,4 @@
+import { TC } from './accounts';
 /**
  * The "network" for the offline checks. Every call to the local test server goes through here, so a
  * check can take the signal away, slow it, lose a reply after the server has done the work, or fake
@@ -11,6 +12,29 @@ const SERVER_PATH = /\/(functions|rest|auth|storage)\/v1\//;
 type DropRule = { method: string; path: RegExp; left: number };
 
 export type NetLogLine = { at: number; method: string; path: string; status?: number; note?: string };
+
+/** Form field from a multipart upload body (text fields only). */
+function formField(body: Buffer | null, name: string): string | null {
+  if (!body) return null;
+  const text = body.toString('latin1');
+  const m = text.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`));
+  return m ? m[1] : null;
+}
+
+/**
+ * A link shaped like the real upload's: a photo with a capture id + kind gets the fixed key the server
+ * checks (evidence/<org>/<type>/<captureId>-<kind>.jpg); anything else gets a one-off name.
+ */
+function fakeUploadUrl(body: Buffer | null): string {
+  const captureId = formField(body, 'captureId');
+  const kind = formField(body, 'photoKind');
+  const type = formField(body, 'evidenceType') ?? 'photo';
+  const key =
+    captureId && kind
+      ? `evidence/${TC.org}/${type}/${captureId.toLowerCase()}-${kind}.jpg`
+      : `evidence/${TC.org}/${type}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  return `https://fake.local/file?k=${encodeURIComponent(key)}`;
+}
 
 export class Net {
   private down = false;
@@ -52,7 +76,7 @@ export class Net {
       return route.fulfill({
         status: 200,
         headers: cors,
-        body: JSON.stringify({ url: `https://fake.local/photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg` }),
+        body: JSON.stringify({ url: fakeUploadUrl(req.postDataBuffer()) }),
       });
     }
     if (this.refuseRefresh && url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {

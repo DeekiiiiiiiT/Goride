@@ -7,6 +7,7 @@ import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { servicePapersApi } from '../../../services/servicePapersApi';
 import { useOffline } from '../../providers/OfflineProvider';
 import { WhoPaidScreen } from './ScanServicePapers';
+import { queuePaperPage } from './queuePaperPage';
 import {
   CHIP_CLASS,
   CHIP_WORDS,
@@ -80,7 +81,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
             id: `local-${p.captureId}`,
             captureId: p.captureId,
             sentAt: new Date(q.timestamp).toISOString(),
-            plate: null,
+            plate: p.vehiclePlate ?? null,
             shop: null,
             serviceDate: null,
             pages: p.pages.filter((x) => x.kind === 'page').length,
@@ -105,6 +106,42 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
     return [...waiting.filter((w) => !sentIds.has(w.captureId)), ...(papers ?? [])];
   }, [papers, waiting]);
 
+  const list = (rows: MyPaper[]) => (
+    <ul className="mt-5 flex flex-col gap-4">
+      {rows.map((p) => (
+        <li key={p.id}>
+          <button
+            type="button"
+            disabled={p.local}
+            onClick={() => setOpenId(p.id)}
+            className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left shadow-sm"
+            data-testid="my-paper-row"
+          >
+            <Thumb url={p.firstPageUrl} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="text-[14px] text-slate-700 dark:text-slate-200">{longDay(p.serviceDate ?? p.sentAt)}</span>
+                {money(p.total) ? <span className="text-[16px] font-semibold">{money(p.total)}</span> : null}
+              </span>
+              {p.shop ? <span className="mt-0.5 block truncate text-[18px] font-semibold">{p.shop}</span> : null}
+              <span className="mt-1 flex items-center gap-2 text-[14px] text-slate-600 dark:text-slate-300">
+                {pagesWord(p.pages)}
+                {p.plate ? <span className="rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-0.5 font-mono text-[13px] text-slate-900 dark:text-white">{p.plate}</span> : null}
+              </span>
+              <span className="mt-2 block">
+                <Chip chip={p.chip} />
+              </span>
+              {p.reason ? (
+                <span className={`mt-2 block text-[14px] ${p.chip === 'rejected' || p.chip === 'needs_page' ? 'text-red-800 dark:text-red-300' : 'text-slate-600 dark:text-slate-300'}`}>{p.reason}</span>
+              ) : null}
+            </span>
+            {p.local ? null : <span className="material-symbols-outlined text-[22px] text-slate-500 dark:text-slate-400">chevron_right</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   const open = all.find((p) => p.id === openId) ?? null;
   if (open) return <PaperOpen paper={open} onBack={() => setOpenId(null)} onChanged={load} onOpenSettlement={onOpenSettlement} />;
 
@@ -117,19 +154,26 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
       <p className="mt-1 text-[16px] text-slate-600 dark:text-slate-300">What you sent and where it got to.</p>
 
       {error && !papers ? (
+        <>
+        {/* Papers still on this phone show even when the list can't load (P1.5). */}
+        {waiting.length ? list(waiting) : null}
         <div className="mt-10 flex flex-col items-center gap-4 text-center">
           <span className="material-symbols-outlined text-[40px] text-red-700 dark:text-red-300">cloud_off</span>
-          <p className="text-[16px] font-semibold">Couldn't load your papers.</p>
+          <p className="text-[16px] font-semibold">{waiting.length ? "Couldn't load the papers you sent." : "Couldn't load your papers."}</p>
           <button type="button" onClick={() => void load()} className="min-h-[48px] rounded-xl bg-[#006948] px-6 text-[16px] font-semibold text-white">
             Try again
           </button>
         </div>
+        </>
       ) : papers === null ? (
+        <>
+        {waiting.length ? list(waiting) : null}
         <div className="mt-5 flex flex-col gap-4" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-white dark:bg-slate-900 shadow-sm" />
           ))}
         </div>
+        </>
       ) : all.length === 0 ? (
         <div className="mt-12 flex flex-col items-center gap-4 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaedff] dark:bg-slate-800">
@@ -141,39 +185,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
           </button>
         </div>
       ) : (
-        <ul className="mt-5 flex flex-col gap-4">
-          {all.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                disabled={p.local}
-                onClick={() => setOpenId(p.id)}
-                className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left shadow-sm"
-                data-testid="my-paper-row"
-              >
-                <Thumb url={p.firstPageUrl} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-slate-700 dark:text-slate-200">{longDay(p.serviceDate ?? p.sentAt)}</span>
-                    {money(p.total) ? <span className="text-[16px] font-semibold">{money(p.total)}</span> : null}
-                  </span>
-                  {p.shop ? <span className="mt-0.5 block truncate text-[18px] font-semibold">{p.shop}</span> : null}
-                  <span className="mt-1 flex items-center gap-2 text-[14px] text-slate-600 dark:text-slate-300">
-                    {pagesWord(p.pages)}
-                    {p.plate ? <span className="rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-0.5 font-mono text-[13px] text-slate-900 dark:text-white">{p.plate}</span> : null}
-                  </span>
-                  <span className="mt-2 block">
-                    <Chip chip={p.chip} />
-                  </span>
-                  {p.reason ? (
-                    <span className={`mt-2 block text-[14px] ${p.chip === 'rejected' || p.chip === 'needs_page' ? 'text-red-800 dark:text-red-300' : 'text-slate-600 dark:text-slate-300'}`}>{p.reason}</span>
-                  ) : null}
-                </span>
-                {p.local ? null : <span className="material-symbols-outlined text-[22px] text-slate-500 dark:text-slate-400">chevron_right</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        list(all)
       )}
     </div>
   );
@@ -190,6 +202,7 @@ function PaperOpen({
   onChanged: () => Promise<void>;
   onOpenSettlement?: () => void;
 }) {
+  const { isOnline, addToQueue, queue } = useOffline();
   const [fixing, setFixing] = useState(false);
   const [answer, setAnswer] = useState<PaidAnswer>(paper.answer);
   const [amountText, setAmountText] = useState(paper.paidAmount != null ? String(paper.paidAmount) : '');
@@ -206,9 +219,9 @@ function PaperOpen({
     setErr(null);
     try {
       const file = await compressImage(raw, OCR_COMPRESS_OPTS);
-      await servicePapersApi.addPages(paper.id, paper.captureId, [{ file, kind: 'page', pageNo: paper.pages + 1 }]);
+      await queuePaperPage(addToQueue, queue, { paperId: paper.id, captureId: paper.captureId ?? null, serverPages: paper.pages }, file);
       setAdded(true);
-      await onChanged();
+      if (isOnline) void onChanged();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "The page didn't send. Try again.");
     } finally {
@@ -332,7 +345,11 @@ function PaperOpen({
         </div>
       ) : null}
 
-      {added ? <p className="mt-4 text-[14px] text-emerald-800 dark:text-emerald-200">Page sent. The fleet will look again.</p> : null}
+      {added ? (
+        <p className="mt-4 text-[14px] text-emerald-800 dark:text-emerald-200" role="status">
+          {isOnline ? 'Page sending. The fleet will look again.' : 'Page saved on this phone. It sends when you have signal.'}
+        </p>
+      ) : null}
       {err ? <p className="mt-4 text-[14px] text-red-700 dark:text-red-300">{err}</p> : null}
       <div className="mt-5 flex flex-col gap-3">
         {paper.canAddPage ? (
@@ -347,13 +364,15 @@ function PaperOpen({
           </button>
         ) : null}
         {paper.canFixPaid ? (
+          // Changing who paid moves money between the driver and the fleet: only with signal.
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !isOnline}
             onClick={() => setFixing(true)}
-            className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold"
+            className="flex min-h-[52px] flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold disabled:opacity-60"
           >
             Fix what I paid
+            {!isOnline ? <span className="text-[13px] font-normal text-slate-600 dark:text-slate-300">Needs signal</span> : null}
           </button>
         ) : null}
       </div>

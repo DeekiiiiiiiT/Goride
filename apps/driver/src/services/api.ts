@@ -930,6 +930,16 @@ export const api = {
     return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/check-ins`, body, itemKey);
   },
 
+  /** P1.5: a service paper saved on the phone; item key = the paper's capture id. */
+  async sendServicePaper(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply & { id?: string; resent?: boolean }> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetOps}/service-papers`, body, itemKey);
+  },
+
+  /** P1.5: "Add another page" saved on the phone; item key = the page's client key. */
+  async sendServicePaperPage(paperId: string, body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetOps}/service-papers/${encodeURIComponent(paperId)}/pages`, body, itemKey);
+  },
+
   /** P1.2: a kit check saved on the phone; item key = kit check key. */
   async sendKitCheck(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
     return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/inventory/driver/kit-check`, body, itemKey);
