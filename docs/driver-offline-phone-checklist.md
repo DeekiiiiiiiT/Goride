@@ -1,0 +1,43 @@
+# Roam Driver offline — real phone checklist (P0.6 + P1.7 phone half)
+
+The test-copy half is done by the automatic checks (`pnpm test:e2e:driver-offline`, including the P1.7 "week of journeys"). This page is the part only a real phone can prove: the camera, Android closing the app, the phone restarting, and real airplane mode.
+
+**Use the test copy, never live.** The phone runs a separate test build of Roam Driver ("Roam Driver TEST") that talks to the test copy on the PC. It sits beside the real Roam Driver and never touches it. Sign in with the `testfleet-driver` login (password in `%USERPROFILE%\.roam-testcopy\logins.json`).
+
+## Before you start (Claude sets this up)
+
+1. The test copy is running on the PC (`pnpm testcopy --built --only=fleet,driver`).
+2. The phone is plugged in by USB with USB debugging on.
+3. Claude installs the test build and links the phone to the PC.
+4. "Signal on" = airplane mode **off** and the USB link on. "No signal" = airplane mode **on** and the USB link off. Claude switches the USB link when you say "signal off" / "signal on".
+5. Fleet is open on the PC at http://127.0.0.1:5181 as the test fleet owner, to see what arrives.
+
+## The checks
+
+Tick each one. If anything looks wrong, take a screenshot on the phone and say which number.
+
+| # | Do this | It passes when |
+|---|---|---|
+| 1 | Open the app once with signal. Close it. Signal off. Open it again. | Home shows in about 2 seconds with **Offline** and **Last updated Today, …**. No spinner, no setup screen. |
+| 2 | Still no signal: Log expenses → Fuel → take the odometer photo with the real camera. | The photo shows. The number box says it will be read later. |
+| 3 | Swipe the app away from recent apps. Open it again → Fuel. | The fill comes back with the photo and **Continue** / **Cancel this fill**. |
+| 4 | Finish it as **Cash**, take the pump photo, Save. | **Saved on this phone**. Items on this phone shows it as **Waiting to send** and **Safe to close the app**. |
+| 5 | Log a cash toll with a photo of any receipt. Type the amount. Save. | **Toll saved on this phone**. |
+| 6 | Start Trip. Wait a minute. Swipe the app away. Open it again. | **Trip in progress**, same start time, timer kept counting. |
+| 7 | Complete, type the fare, Save trip. | **Saved on this phone**. |
+| 8 | Turn the phone **off and on**. Open the app (still no signal). | Home opens without signing in. Items on this phone still lists the fuel, toll and trip. |
+| 9 | Signal on. Wait up to a minute with the app open. | Each item turns **Sent**. In Fleet on the PC: one fuel fill, one toll, one trip — never two. |
+| 10 | Claude makes the car "handed over" in the test copy. Signal off. Open the app. | The hand-over sheet still opens. |
+| 11 | Take the odometer photo, then swipe the app away on the kit step. Open again. | Back at the kit step with your ticks kept. Finish it → **Saved on this phone**. |
+| 12 | Signal on. | Hand-over **Sent**. Fleet → Drivers shows it once (type the km if asked). |
+| 13 | Signal off. My car kit → Scan service papers → photograph 2 pages. Swipe the app away. Open again. | "We kept the pages you took before", both pages there. Send → **Saved on this phone**. Signal on → one paper with 2 pages in Fleet. |
+| 14 | Signal off. Profile → Delete my account (do not finish it). | Greyed with **Needs signal**. Nothing spins. |
+| 15 | Signal on, fill a bank detail box, then signal off and tap Save. | **Needs signal — nothing was changed…** within 8 seconds; what you typed is still there. |
+| 16 | Signal off. Save a toll. Side menu → Sign Out. | The sheet says the item stays on this phone. Sign out. Sign in as `testfleet-independent`: none of the first driver's work shows. Sign out, sign back in as `testfleet-driver`, signal on → the toll sends once. |
+| 17 | Phone settings → Google backup (or "Back up now"). Then Claude checks the backup. | No Roam Driver TEST data in the backup. |
+
+**Result to report:** "N of 17 pass", plus the numbers that failed and what you saw.
+
+## After
+
+Claude removes the test build from the phone (only after you say so) and writes the result into `docs/driver-offline-plan.md` section 0.

@@ -166,6 +166,13 @@ export class Net {
     this.hangs.push({ method, path, ms });
   }
 
+  /** Good signal again: no hanging or failing requests, no slow reads. */
+  clearTrouble() {
+    this.hangs.length = 0;
+    this.failing.length = 0;
+    this.readDelayMs = 0;
+  }
+
   loseReplies(method: string, path: RegExp, count = 1) {
     this.drops.push({ method, path, left: count });
   }

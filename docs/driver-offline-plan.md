@@ -14,7 +14,7 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 
 ### Where we stopped (18 Dec) — read this first in a new chat
 
-**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy. Next is **P1.7 (P1 field proof)**, then the saved copies L1–L6. Nothing is pushed or live.
+**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy, and the P1.7 week of journeys passes there (5 of 5). Left for P1.7: the real-phone checklist. Then the saved copies L1–L6. Nothing is pushed or live.
 
 **Where the work is**
 - Folder `C:/Roam/goride-driver-offline`, branch `driver-offline`. Work only here (never in `C:/Roam/Goride`).
@@ -32,12 +32,14 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 | P1.5 | Service papers saved on the phone; pages back after an app kill; Fleet flag for a car he didn't have | 6/6 automatic |
 | P1.6 | "Needs signal" for every online-only button; 8-second limit; delete account sends saved work first | 8/8 automatic |
 
-- **Automatic checks (Playwright): 41 of 41 pass** in about 8 minutes (details further down). Driver unit tests: 202 pass.
+- **Automatic checks (Playwright): 46 of 46 pass** in about 10 minutes (41 for P0.2–P1.6 + 5 P1.7 week days, 17 Dec). Driver unit tests: 202 pass.
 - How to run them: start the test copy from this folder (`pnpm testcopy --built --only=fleet,driver`, wait until it says ready), then `pnpm test:e2e:driver-offline`. Pictures of every step: `playwright-report-driver-offline/` (or `playwright-report/`).
 - After changing Driver code, rebuild the test-copy app: in `apps/driver` run `pnpm exec vite build --mode testcopy --outDir build-testcopy --emptyOutDir`. Server code in `supabase/functions/_fleet-server`: rebuild with `node scripts/build-edge-bundle.mjs fleet-ops` (or `fleet-core`).
 
+**P1.7 test-copy half done (17 Dec):** `e2e/driver-offline/p1-7-week.spec.ts` — a working week, 5 whole days, **5 of 5 pass**: Monday (opened with no signal; hand-over, Start Trip with the app closed mid-trip, toll, fuel; every first reply lost → each booked once, trip before its toll); Tuesday (weak signal all day: Slow label, saves don't wait on the signal, hung sends stay waiting, then each once); Wednesday (signal back at another place: fuel place and trip end stay where captured — done test 23); Thursday (shop day: car problem + 2-page paper with the app closed mid-scan, lost replies → one of each); Friday (5 items over 4 app closes, sent in one go, each sent once). No app bug found. `Net.clearTrouble()` added to the test helpers. Seen on the screenshots, left for L1: Home "Today's earnings $0.00" after a J$1,800 Start Trip trip was booked.
+
 **What's next, in order**
-1. **P1.7 — P1 field proof** (section 11): a week of everyday journeys on the test copy, then a **real cheap Android phone** (airplane mode, camera, app killed during hand-over and trip). The phone part needs the owner's phone; the P0.6 phone half is also still open and can be done in the same sitting.
+1. **P1.7 phone half** — `docs/driver-offline-phone-checklist.md` (17 checks, also covers the open P0.6 phone half). Needs the owner's phone by USB. Setup not built yet: a separate "Roam Driver TEST" Android build (own app id, so the real app is untouched) pointing at the test copy through `adb reverse`; the app uses an https scheme, so the test build needs http allowed for 127.0.0.1.
 2. **L1–L6 — saved copies** (Group 2, section 11 "Later"): Home/Earnings/Settlement first, then the rest, one block at a time.
 3. **Before anything goes live:** code review of the whole branch, then the owner's go-ahead.
 
@@ -118,7 +120,7 @@ Server code (fleet-core, fleet-ops) also changed and goes live with them, after 
 - Pass: open with no signal (Home clean, items kept); all 3 payment choices offline; Cash, Gas Card, Gas Card + Cash saved offline; Send now; auto-send 11–17 s after signal returns with no tries counted; lost reply → re-sent, server kept one; offline list ("—" totals, "Couldn't load…", fill "On this phone"); reader 3 fails → Needs a look; Fleet split card (Gas Card + Cash, car, odometer box, no Approve); Fleet "Save numbers and make the fill" made both parts with the typed odometer (cash J$0 waits for the statement, card part linked); 401 while sending (lock, "Sign in again to send", item kept, sent after sign-in); sign out with a waiting fill (dialog, item + photo kept, signed-out screen shows nothing, saved copies cleared); same driver back → sent; Slow signal label; phone + desktop sizes; light + dark.
 - Fixed during P0.6: no-signal sends no longer count as tries; Log expenses reopens after a save; Home no "Waiting for a vehicle" / raw "Failed to fetch" offline; list reloads when the outbox empties or signal returns; Gas Card shows "amount from statement"; **the driver's car + name are saved on the phone**, so a fill logged after opening with no signal carries them (it had the email and no car); Fleet split card: "Gas Card + Cash" top line, no "approve or reject" line, Fleet can type the odometer (sent with Save numbers, put on both parts only when the photo gave none); waiting card says "Sign in again to send it" while locked.
 - Test-copy gaps (not app bugs): no R2, so uploads are faked by the relay and photos show broken; `pnpm testcopy` now writes a local cron secret so the reader route runs. Old test fills from before the car fix (d7cea82d) still have no car.
-- **Still to do:** the cheap Android phone (airplane mode at a pump, app killed, phone restarted); then commit + review before anything goes live. Both migrations are on the test copy only.
+- **Still to do:** the cheap Android phone (airplane mode at a pump, app killed, phone restarted) — now in docs/driver-offline-phone-checklist.md; then commit + review before anything goes live. Both migrations are on the test copy only.
 
 **P1.1 Cash toll built + checked on the test copy (17 Dec) — 13 of 13 pass. Committed locally, nothing pushed.**
 - Server: new migration `20261217230859_driver_work_review.sql` (**test copy only**): `fleet.driver_work_review` + actions table (plan 8.4), views, `driver_work_review_hold` / `driver_work_review_resolve`, and `toll_sys_driver_cash_tolls` (driver's own cash tolls, company + driver + Jamaica dates, 200 max). `POST /toll/v2/driver-cash` takes the item key (operation `cash_toll`) plus the captured car and time. Tolls off / car not his at that time / closed week → held for Fleet (`MODULE_DISABLED`, `VEHICLE_NOT_YOURS_AT_CAPTURE`, `CLOSED_WEEK`), never refused; an old app with no car still gets the old answers. New `GET /toll/v2/driver-cash-review` + `POST …/:id/actions` (toll.manage, needs a key) and `GET /toll/v2/driver-cash/mine`.
