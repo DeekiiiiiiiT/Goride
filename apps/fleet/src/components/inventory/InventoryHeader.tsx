@@ -64,7 +64,7 @@ export function InventoryActionSheet({
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="fleet-inventory-stitch fixed inset-0 z-[120] flex items-end" role="presentation" onClick={onClose}>
+    <div className="fleet-inventory-stitch fixed inset-0 z-[120] flex items-end md:items-center md:justify-center md:p-6" role="presentation" onClick={onClose}>
       <div className="absolute inset-0 bg-[rgba(15,23,42,0.45)] backdrop-blur-[2px]" aria-hidden="true" />
       <div
         role="dialog"
@@ -73,7 +73,7 @@ export function InventoryActionSheet({
         className="relative w-full bg-white rounded-t-[28px] px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 rounded-full bg-[#d7dbe8] mx-auto mb-4" aria-hidden="true" />
+        <div className="w-10 h-1 rounded-full bg-[#d7dbe8] mx-auto mb-4 md:hidden" aria-hidden="true" />
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#eef0f6]">
           <div className="min-w-0">
             <h2 className="font-headline-md text-headline-md text-on-surface truncate">{title}</h2>
@@ -142,7 +142,7 @@ export function InventorySheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full max-h-[90vh] flex flex-col bg-white rounded-t-[28px] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
+        className="relative w-full md:max-w-lg max-h-[90vh] flex flex-col bg-white rounded-t-[28px] md:rounded-[28px] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 pt-3">

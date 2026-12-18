@@ -42,7 +42,7 @@ function InventoryModals() {
         </InventoryModalFrame>
       ) : null}
       {shell.modal === 'asset-page' ? (
-        <InventoryModalFrame>
+        <InventoryModalFrame wide>
           <In9AssetPage />
         </InventoryModalFrame>
       ) : null}
