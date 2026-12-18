@@ -32,6 +32,7 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     permission: 'nav.tier_config',
   },
   wallet: { id: 'wallet', path: '/wallet', permission: 'nav.tier_config' },
+  'owed-to-drivers': { id: 'owed-to-drivers', path: '/owed-to-drivers', permission: 'nav.tier_config' },
   settings: { id: 'settings', path: '/settings', permission: 'nav.settings' },
   'user-management': { id: 'user-management', path: '/team', permission: 'nav.user_management' },
   couriers: { id: 'couriers', path: '/couriers', permission: 'nav.couriers' },

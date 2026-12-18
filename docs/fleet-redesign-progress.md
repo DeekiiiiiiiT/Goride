@@ -1,23 +1,38 @@
 # Roam Fleet redesign — progress
 
-Last updated: 17 Dec 2026 (Maintenance built on the branch, not live; Settings LIVE via PR #143; before that Dashboard + Vehicles + Fuel via PR #141).
+Last updated: 18 Dec 2026, late (Money built, reviewed and checked on the branch; waiting for the owner to say "put it live").
 
-**Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
+**Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (393).
 
-**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec). **Settings is LIVE** (PR #143, merge 6f529b9b3, 17 Dec 01:55 UTC; Vercel + edge deploys green, fleet-core included). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
+**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections; it holds everything live so far). Owner's link: port 3002 (`npx vite build` then `vite preview --port 3002`). Test-copy build: port 3004 (`npx vite build --mode testcopy --outDir build-testcopy`, then `vite preview --mode testcopy --outDir build-testcopy --port 3004`). Both servers were stopped on 18 Dec; start them again at the start of the next session.
 
 ## Where we are
 
-| Section | Stitch screens | Built in code |
-|---|---|---|
-| 1. App frame + Dashboard | Done | **LIVE** (PR #141) |
-| 2. Vehicles | Done | **LIVE** (PR #141) |
-| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
-| 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
-| 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | **Built, not live** (17 Dec, commits 7dc443611 → 4f6d584e2): all 8 tabs + pop-ups; screen check 51 of 51 runnable; 12 can't run on the test copy (see below) |
-| 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
+| Section | Stitch screens | Built in code | Free checks |
+|---|---|---|---|
+| 1. App frame + Dashboard | Done | **LIVE** (PR #141) | Scenarios only (owner changed it; no Stitch check) |
+| 2. Vehicles | Done | **LIVE** (PR #141, fixes #145) | `pnpm check:vehicles` (+ `:side-by-side`) |
+| 3. Fuel | Done | **LIVE** (PR #141, checks + fixes #147) | `pnpm check:fuel` (+ `:side-by-side`) |
+| 4. Settings | Done | **LIVE** (PR #143, checks + fixes #148) | `pnpm check:settings` (+ `:side-by-side`) |
+| 5. Maintenance | Done | **LIVE** (PR #144) | `pnpm check:maintenance` (+ `:side-by-side`) |
+| 6. Inventory | Done | **LIVE** (PR #146) | `pnpm check:inventory` (+ `:side-by-side`) |
+| 7. Tolls (Tag Inventory + Toll health) | Done (phone 13/13, web 10/10) | **LIVE** (PR #149, 18 Dec): moved under Fleet Operations → Toll Management (#147); Tag Inventory has its own address `/toll-management/tag-inventory` | `pnpm check:tolls` 38 pass + 2 skipped by size; `:side-by-side` 11 screens |
+| 8. Money | **Done (phone 29/29, web 29/29, 18 Dec)** | **Built on the branch (18 Dec, not live)**: Earnings, Earnings Policy, Wallet, Owed to drivers (now its own address `/owed-to-drivers`); code review: 8 found, 8 fixed | `pnpm check:money` 41 pass + 3 skipped (21 of 22 scenarios; #21 needs something owed on the test copy, #22 is phone-only) · `:side-by-side` 60 pictures (30 screens × 2). Checks press "Create default policy" when the test copy has no policy (it started with none) |
+| 9–15 (Business Finance → Data Center) | Not made yet (prompts in `C:/Roam/fleet-screens-to-make` 13–26) | Not started | — |
 
-**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance, is built on the branch and waiting for the owner to check it on 3002, then /code-review and go live. Also restyled (17 Dec, later): the Log service wizard (shared colours in `log-service/logServiceStitch.ts`: gradient Continue, rose Cancel, gradient car card, no capitals or monospace), the earlier work-orders board (`WorkOrdersTab`, only shows when old-style work orders exist, none on the test copy) and Owed to drivers. Phone pop-ups: the sheet frame no longer stays scrolled after a box is focused (step 2 of Log service showed cut off at the top).
+**Next chat starts here:** Money is ready on the branch; when the owner says "put it live" → PR, wait for checks, merge, pull main. Then Section 9 (Business Finance) once its Stitch screens exist. Money Stitch exports (for the side-by-side):
+- Phone: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_mobile MONEY PART 1\stitch_roam_fleet_money_mobile` (29 screen folders + `roam_fleet_mobile` design system)
+- Web: `C:\Users\deeki\Downloads\stitch_roam_fleet_money_redesign MONEY PART 2\stitch_roam_fleet_money_redesign` (29 screen folders + `roam_fleet` design system)
+- Prompts (with FOR CLAUDE fixes): `C:/Roam/fleet-screens-to-make/11-money-phone.txt`, `12-money-web.txt`; full prompts `docs/stitch/fleet-money-*-prompt.txt`. Read "Notes per section → 8 Money" below for the known bugs to fix while building.
+- Money pages: Earnings (All platforms / Roam / Uber / InDrive, period picker, all-amounts sheet, driver earnings), Earnings Policy (Rules + Schedule tabs; Create/Edit policy 5 steps; Add/Rename version; Assign driver; Edit driver period), Wallet (Balances / Payment methods / Payout tabs, choose period, bank breakdown, Add card, Add bank account), Owed to drivers.
+
+## How each section is done (since Inventory)
+
+1. Read the code, then build each Stitch screen (phone parts on phone; desktop keeps its own layout). Shared look pieces: `components/settings/settingsLook.tsx` (btn, SCard, Chip, IconCircle, Panel), `components/drivers/look/PhoneActionSheet.tsx` (phone ⋯ sheet), `components/toll-tags/tollLook.tsx` (TollPopup = phone sheet / desktop pop-up, StatCard, PlateBox, MaskedTag).
+2. Every page needs a real address in `navigation/pageRegistry.ts` (reload must stay on the page).
+3. Write free Playwright checks: `playwright.fleet-<x>-check.config.ts`, `e2e/fleet-<x>-scenarios.spec.ts` (phone 393 + desktop 1440, `expectGoodLook` from `e2e/fleetMaintenanceCheckHelpers.ts`), `e2e/fleet-<x>-side-by-side.spec.ts` (`registerSideBySide` from `e2e/fleetSideBySidePage.ts`; page at `playwright-report/<x>-side-by-side/index.html`), and `check:<x>` / `check:<x>:side-by-side` scripts in `package.json`. Run with `FLEET_URL=http://localhost:3004`. Ask first whether another session is using Playwright.
+4. If the test copy lacks data, the checks make their own through the app and clean up after (never change the shared seed without saying so).
+5. Commit, rebuild 3002, `/code-review` high, fix, then the owner says "put it live" → PR, wait for checks, merge, `git -C C:/Roam/Goride pull --ff-only`.
 
 ### Maintenance build (17 Dec)
 

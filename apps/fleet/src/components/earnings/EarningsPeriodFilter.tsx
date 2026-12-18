@@ -1,21 +1,21 @@
 import { useMemo, useState } from 'react';
 import { format, addDays } from 'date-fns';
-import { Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
+import { Calendar as CalendarIcon, Check, ChevronDown } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
-import { Button } from '../ui/button';
 import { cn } from '../ui/utils';
+import { useIsMobile } from '../ui/use-mobile';
 import {
   generatePeriodWeekOptions,
   findPeriodWeekOptionByRange,
   type PeriodWeekOption,
 } from '../../utils/periodWeekOptions';
+import { MoneyPopup, btn, headingFont, periodLabel } from '../money/moneyLook';
 
 const SETTLEMENT_WINDOW_COUNT = 8;
-/** Uber-style display: settlement windows open/close in the early morning. */
+/** Settlement windows open/close Monday 4:00 AM (statement dates stay Mon–Sun). */
 const SETTLEMENT_DISPLAY_HOUR = 4;
-const SETTLEMENT_DISPLAY_MINUTE = 0;
 
 export type EarningsPeriodValue = {
   startDate: string;
@@ -33,215 +33,198 @@ function ymdToLocalDate(ymd: string): Date {
   return new Date(y!, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0);
 }
 
-/** Monday 4:00 AM → next Monday 4:00 AM display labels (API still uses Mon–Sun dates). */
-function formatSettlementWindowLabel(startDate: string, endDate: string): string {
+/** Full Monday 4:00 AM → next Monday 4:00 AM label (tooltip). */
+function settlementWindowFullLabel(startDate: string, endDate: string): string {
   const start = ymdToLocalDate(startDate);
-  start.setHours(SETTLEMENT_DISPLAY_HOUR, SETTLEMENT_DISPLAY_MINUTE, 0, 0);
-  // Statement weeks end Sunday; settlement window closes Monday morning after.
+  start.setHours(SETTLEMENT_DISPLAY_HOUR, 0, 0, 0);
   const end = addDays(ymdToLocalDate(endDate), 1);
-  end.setHours(SETTLEMENT_DISPLAY_HOUR, SETTLEMENT_DISPLAY_MINUTE, 0, 0);
-  const stamp = (d: Date) => format(d, 'dd/MM/yyyy hh:mm a');
-  return `${stamp(start)} - ${stamp(end)}`;
+  end.setHours(SETTLEMENT_DISPLAY_HOUR, 0, 0, 0);
+  const stamp = (d: Date) => format(d, 'EEE MMM d, yyyy h:mm a');
+  return `${stamp(start)} to ${stamp(end)}`;
 }
 
-function formatCustomRangeLabel(startDate: string, endDate: string): string {
-  const start = ymdToLocalDate(startDate);
-  start.setHours(0, 0, 0, 0);
-  const end = ymdToLocalDate(endDate);
-  end.setHours(23, 59, 0, 0);
-  const stamp = (d: Date) => format(d, 'dd/MM/yyyy hh:mm a');
-  return `${stamp(start)} - ${stamp(end)}`;
-}
-
-export function generateEarningsSettlementWindows(
-  count = SETTLEMENT_WINDOW_COUNT,
-): PeriodWeekOption[] {
+export function generateEarningsSettlementWindows(count = SETTLEMENT_WINDOW_COUNT): PeriodWeekOption[] {
   return generatePeriodWeekOptions(count).map((w) => ({
     ...w,
-    label: formatSettlementWindowLabel(w.startDate, w.endDate),
+    label: periodLabel(w.startDate, w.endDate),
   }));
 }
 
-export function EarningsPeriodFilter({ value, onChange, className }: Props) {
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'settlement' | 'custom'>('settlement');
-  const [listOpen, setListOpen] = useState(false);
-  const [draftRange, setDraftRange] = useState<DateRange | undefined>();
+const WINDOW_NOTE = 'Each window opens Monday at 4:00 AM and closes the next Monday at 4:00 AM.';
+const CUSTOM_NOTE = 'Pick a start and end date for the custom period.';
 
+/**
+ * The picker itself (two tabs: settlement windows, custom range). Used in the desktop pop-over,
+ * the phone "Choose period" sheet and the Earnings phone filter sheet.
+ */
+export function PeriodPickerBody({
+  value,
+  onPick,
+  onClose,
+}: {
+  value: EarningsPeriodValue;
+  onPick: (next: EarningsPeriodValue) => void;
+  onClose?: () => void;
+}) {
   const windows = useMemo(() => generateEarningsSettlementWindows(), []);
-
   const matched = useMemo(
     () => findPeriodWeekOptionByRange(windows, value.startDate, value.endDate),
     [windows, value.startDate, value.endDate],
   );
-
-  const triggerLabel = matched
-    ? matched.label
-    : value.startDate && value.endDate
-      ? formatCustomRangeLabel(value.startDate, value.endDate)
-      : 'Select period';
+  const phone = useIsMobile();
+  const [tab, setTab] = useState<'settlement' | 'custom'>(matched ? 'settlement' : 'custom');
+  const [listOpen, setListOpen] = useState(true);
+  const [draft, setDraft] = useState<DateRange | undefined>(() => ({
+    from: value.startDate ? ymdToLocalDate(value.startDate) : undefined,
+    to: value.endDate ? ymdToLocalDate(value.endDate) : undefined,
+  }));
 
   const applyCustom = () => {
-    if (!draftRange?.from) return;
-    const from = draftRange.from;
-    const to = draftRange.to ?? draftRange.from;
-    onChange({
-      startDate: format(from, 'yyyy-MM-dd'),
-      endDate: format(to, 'yyyy-MM-dd'),
-    });
-    setOpen(false);
+    if (!draft?.from) return;
+    const to = draft.to ?? draft.from;
+    onPick({ startDate: format(draft.from, 'yyyy-MM-dd'), endDate: format(to, 'yyyy-MM-dd') });
   };
 
+  const tabCls = (on: boolean) =>
+    cn(
+      'min-h-[44px] border-b-[3px] px-1 text-[15px] font-semibold transition-colors',
+      on ? 'border-[#4f46e5] text-[#0b1026] dark:text-slate-50' : 'border-transparent text-[#475569] hover:text-[#0b1026] dark:text-slate-400',
+    );
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) {
-          setTab(matched ? 'settlement' : 'custom');
-          setListOpen(false);
-          setDraftRange({
-            from: value.startDate ? ymdToLocalDate(value.startDate) : undefined,
-            to: value.endDate ? ymdToLocalDate(value.endDate) : undefined,
-          });
-        } else {
-          setListOpen(false);
-        }
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'inline-flex min-h-10 max-w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 shadow-sm transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600',
-            className,
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate font-medium tabular-nums">
-            {triggerLabel}
-          </span>
-          <CalendarIcon className="h-4 w-4 shrink-0 text-slate-500" />
+    <div data-testid="period-picker">
+      <div role="tablist" aria-label="Period type" className="flex gap-6 border-b border-[#eef0f6] dark:border-slate-800">
+        <button type="button" role="tab" aria-selected={tab === 'settlement'} className={tabCls(tab === 'settlement')} onClick={() => setTab('settlement')}>
+          Settlement window
         </button>
-      </PopoverTrigger>
+        <button type="button" role="tab" aria-selected={tab === 'custom'} className={tabCls(tab === 'custom')} onClick={() => setTab('custom')}>
+          Custom range
+        </button>
+      </div>
 
-      <PopoverContent
-        align="end"
-        className="w-[min(100vw-2rem,420px)] border-slate-200 p-0 shadow-lg dark:border-slate-700"
-      >
-        <div className="flex border-b border-slate-200 dark:border-slate-700">
-          <button
-            type="button"
-            onClick={() => {
-              setTab('settlement');
-              setListOpen(false);
-            }}
-            className={cn(
-              'flex-1 px-4 py-3 text-sm font-medium transition-colors',
-              tab === 'settlement'
-                ? 'border-b-2 border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-50'
-                : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
-            )}
-          >
-            Settlement window
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('custom');
-              setListOpen(false);
-            }}
-            className={cn(
-              'flex-1 px-4 py-3 text-sm font-medium transition-colors',
-              tab === 'custom'
-                ? 'border-b-2 border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-50'
-                : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
-            )}
-          >
-            Custom range
-          </button>
-        </div>
-
-        {tab === 'settlement' ? (
-          <div className="p-3">
+      {tab === 'settlement' ? (
+        <div className="mt-4">
+          {!phone ? (
             <button
               type="button"
               aria-expanded={listOpen}
               onClick={() => setListOpen((v) => !v)}
-              className="flex w-full items-center justify-between gap-2 rounded-full border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
+              className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-left text-[15px] font-semibold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             >
-              <span className="min-w-0 flex-1 truncate tabular-nums text-slate-800 dark:text-slate-100">
-                {matched?.label ?? 'Select a settlement window'}
-              </span>
-              <ChevronDown
-                className={cn(
-                  'h-4 w-4 shrink-0 text-slate-400 transition-transform',
-                  listOpen && 'rotate-180',
-                )}
-              />
+              <span className="min-w-0 flex-1 truncate tabular-nums">{matched?.label ?? 'Pick a settlement window'}</span>
+              <ChevronDown className={cn('h-4 w-4 shrink-0 text-[#64748b] transition-transform', listOpen && 'rotate-180')} aria-hidden />
             </button>
-
-            {listOpen ? (
-              <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                {windows.map((period) => {
-                  const selected = matched?.id === period.id;
-                  return (
+          ) : null}
+          {listOpen || phone ? (
+            <ul className={cn('overflow-hidden rounded-[16px] border border-[#e2e8f0] dark:border-slate-700', !phone && 'mt-2')}>
+              {windows.map((w) => {
+                const on = matched?.id === w.id;
+                return (
+                  <li key={w.id} className="border-b border-[#eef0f6] last:border-b-0 dark:border-slate-800">
                     <button
-                      key={period.id}
                       type="button"
-                      onClick={() => {
-                        onChange({
-                          startDate: period.startDate,
-                          endDate: period.endDate,
-                        });
-                        setListOpen(false);
-                        setOpen(false);
-                      }}
+                      aria-pressed={on}
+                      title={settlementWindowFullLabel(w.startDate, w.endDate)}
+                      onClick={() => onPick({ startDate: w.startDate, endDate: w.endDate })}
                       className={cn(
-                        'flex w-full items-center border-b border-slate-100 px-3 py-2.5 text-left text-xs tabular-nums last:border-b-0 dark:border-slate-800',
-                        selected
-                          ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-50'
-                          : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50',
+                        'flex min-h-[48px] w-full items-center justify-between gap-2 px-4 text-left text-[15px] tabular-nums',
+                        on
+                          ? 'bg-[#e0e7ff] font-semibold text-[#0b1026] dark:bg-indigo-950/60 dark:text-slate-50'
+                          : 'text-[#0b1026] hover:bg-[#f8f9fe] dark:text-slate-200 dark:hover:bg-slate-800',
                       )}
                     >
-                      {period.label}
+                      {w.label}
+                      {on ? <Check className="h-4 w-4 text-[#4f46e5]" aria-hidden /> : null}
                     </button>
-                  );
-                })}
-              </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <p className="mt-3 text-[13px] leading-5 text-[#475569] dark:text-slate-400">{WINDOW_NOTE}</p>
+          {phone && onClose ? (
+            <button type="button" onClick={onClose} className={cn(btn.secondary, 'mt-5 w-full')}>
+              Close
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-3">
+          <Calendar
+            mode="range"
+            numberOfMonths={1}
+            weekStartsOn={1}
+            defaultMonth={draft?.from ?? (value.startDate ? ymdToLocalDate(value.startDate) : new Date())}
+            selected={draft}
+            onSelect={setDraft}
+            className="mx-auto"
+          />
+          <p id="custom-range-note" className="mt-2 text-[13px] leading-5 text-[#475569] dark:text-slate-400">
+            {CUSTOM_NOTE}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button type="button" disabled={!draft?.from} aria-describedby="custom-range-note" onClick={applyCustom} className={btn.primary}>
+              Apply range
+            </button>
+            {onClose ? (
+              <button type="button" onClick={onClose} className={btn.secondary}>
+                Close
+              </button>
             ) : null}
           </div>
-        ) : (
-          <div className="space-y-3 p-3">
-            <Calendar
-              mode="range"
-              numberOfMonths={1}
-              defaultMonth={draftRange?.from ?? (value.startDate ? ymdToLocalDate(value.startDate) : new Date())}
-              selected={draftRange}
-              onSelect={setDraftRange}
-              initialFocus
-            />
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                className="h-9 flex-1"
-                disabled={!draftRange?.from}
-                onClick={applyCustom}
-              >
-                Apply range
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-9"
-                onClick={() => setOpen(false)}
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Period button. Desktop: pop-over under the button. Phone: "Choose period" bottom sheet. */
+export function EarningsPeriodFilter({ value, onChange, className }: Props) {
+  const [open, setOpen] = useState(false);
+  const phone = useIsMobile();
+  const label = value.startDate && value.endDate ? periodLabel(value.startDate, value.endDate) : 'Pick a period';
+
+  const trigger = (
+    <button
+      type="button"
+      aria-label={`Period: ${label}. Change period`}
+      onClick={phone ? () => setOpen(true) : undefined}
+      data-testid="period-button"
+      className={cn(
+        'inline-flex min-h-[52px] max-w-full items-center gap-3 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-left text-[15px] font-semibold text-[#0b1026] shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] hover:bg-[#f8f9fe] md:min-h-[48px] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100',
+        className,
+      )}
+      style={headingFont}
+    >
+      <span className="min-w-0 flex-1 truncate tabular-nums">{label}</span>
+      <CalendarIcon className="h-4 w-4 shrink-0 text-[#64748b]" aria-hidden />
+    </button>
+  );
+
+  const pick = (next: EarningsPeriodValue) => {
+    onChange(next);
+    setOpen(false);
+  };
+
+  if (phone) {
+    return (
+      <>
+        {trigger}
+        <MoneyPopup open={open} onOpenChange={setOpen} title="Choose period">
+          {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} /> : null}
+        </MoneyPopup>
+      </>
+    );
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-[min(100vw-2rem,360px)] rounded-[24px] border-[#eef0f6] p-4 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] dark:border-slate-800"
+      >
+        {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} /> : null}
       </PopoverContent>
     </Popover>
   );
@@ -254,4 +237,15 @@ export function initialEarningsPeriod(): EarningsPeriodValue {
     startDate: week?.startDate ?? format(new Date(), 'yyyy-MM-dd'),
     endDate: week?.endDate ?? format(new Date(), 'yyyy-MM-dd'),
   };
+}
+
+/** Period from the web address (?from=&to=), else the default window. */
+export function periodFromUrl(): EarningsPeriodValue {
+  if (typeof window === 'undefined') return initialEarningsPeriod();
+  const sp = new URLSearchParams(window.location.search);
+  const from = sp.get('from');
+  const to = sp.get('to');
+  const ok = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (ok(from) && ok(to) && from! <= to!) return { startDate: from!, endDate: to! };
+  return initialEarningsPeriod();
 }

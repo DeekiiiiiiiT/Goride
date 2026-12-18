@@ -109,7 +109,13 @@ export function StatCard({
       <span
         className={cn(
           "mt-3 block font-extrabold tabular-nums leading-tight text-[#0b1026] dark:text-slate-50",
-          compact ? "text-[24px]" : "text-[26px] xl:text-[30px]",
+          // Long amounts (e.g. −J$270,660.00) shrink so a half-width phone card never cuts them off.
+          compact
+            ? typeof value === "string" && value.length > 11
+              ? "text-[19px]"
+              : "text-[24px]"
+            : "text-[26px] xl:text-[30px]",
+          "break-words",
         )}
         style={headingFont}
       >
