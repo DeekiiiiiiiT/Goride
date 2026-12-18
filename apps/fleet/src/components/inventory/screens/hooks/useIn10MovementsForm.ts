@@ -5,7 +5,7 @@ import { downloadInventoryExportCsv } from '../../inventoryDownload';
 import { newInventoryIdempotencyKey } from '../../inventoryIdempotency';
 import { useInScreenBase } from './useInShared';
 
-export function useIn10MovementsForm() {
+export function useIn10MovementsForm(pageSize = 25) {
   const base = useInScreenBase();
   const { shell, submit } = base;
   const [typeFilter, setTypeFilter] = useState('');
@@ -13,7 +13,6 @@ export function useIn10MovementsForm() {
   const [page, setPage] = useState(0);
   const [selectedMovementId, setSelectedMovementId] = useState<string | null>(null);
   const [reverseReason, setReverseReason] = useState('');
-  const pageSize = 25;
 
   const rows = shell.movements;
   const filtered = useMemo(() => {

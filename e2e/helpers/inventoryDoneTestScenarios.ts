@@ -275,7 +275,7 @@ export async function runDoneTest07(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'alerts');
   // Driver reports show in Alerts (IV-11); the detail panel opens the report.
-  await page.getByRole('button').filter({ hasText: /driver reports/i }).first().click();
+  await page.getByTestId('alert-card').filter({ hasText: /driver reports/i }).first().click();
   await page.getByRole('button', { name: 'Open record' }).last().click();
   await page.getByRole('radio', { name: /no stock used/i }).click();
   await page.locator('#driver-message-input').fill('Fixed during done-test 07');
