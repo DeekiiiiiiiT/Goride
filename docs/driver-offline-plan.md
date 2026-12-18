@@ -10,7 +10,55 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 
 ---
 
-## 0. Progress — start here (updated 17 Dec 2026)
+## 0. Progress — start here (updated 18 Dec 2026)
+
+### Where we stopped (18 Dec) — read this first in a new chat
+
+**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy. Next is **P1.7 (P1 field proof)**, then the saved copies L1–L6. Nothing is pushed or live.
+
+**Where the work is**
+- Folder `C:/Roam/goride-driver-offline`, branch `driver-offline`. Work only here (never in `C:/Roam/Goride`).
+- 9 local commits on top of main, newest first: `466be01f1` P1.6 · `8c03ffe94` P1.5 · `a2a23e92a` Playwright checks + trip car fix · `945e84fbb` P1.4 · `bb0565b94` P1.3 · `0304e30c2` P1.2 · `44214fbce` P1.1 · `9cf2da525` P0 · `705038d24` plan + designs. Not pushed, no PR.
+- Only `deno.lock` is changed and not committed. Leave it out of commits.
+
+**Done and checked**
+| Step | What | Checks |
+|---|---|---|
+| P0.1–P0.5 | Phone store, sign-out sheet, real signal state, opening with no signal, one waiting list, fuel at the pump (all 3 ways to pay) | test copy, 21/21 (P0.6 first half) |
+| P1.1 | Cash toll saved on the phone; car not his → held for Fleet | 13/13 |
+| P1.2 | Hand-over + kit check saved on the phone; Fleet "Driver work needing review" | 15/15 |
+| P1.3 | Start Trip trips saved on the phone, booked once | 14/14 |
+| P1.4 | Reports (car problem, kit report, updates) saved on the phone | 7/7 |
+| P1.5 | Service papers saved on the phone; pages back after an app kill; Fleet flag for a car he didn't have | 6/6 automatic |
+| P1.6 | "Needs signal" for every online-only button; 8-second limit; delete account sends saved work first | 8/8 automatic |
+
+- **Automatic checks (Playwright): 41 of 41 pass** in about 8 minutes (details further down). Driver unit tests: 202 pass.
+- How to run them: start the test copy from this folder (`pnpm testcopy --built --only=fleet,driver`, wait until it says ready), then `pnpm test:e2e:driver-offline`. Pictures of every step: `playwright-report-driver-offline/` (or `playwright-report/`).
+- After changing Driver code, rebuild the test-copy app: in `apps/driver` run `pnpm exec vite build --mode testcopy --outDir build-testcopy --emptyOutDir`. Server code in `supabase/functions/_fleet-server`: rebuild with `node scripts/build-edge-bundle.mjs fleet-ops` (or `fleet-core`).
+
+**What's next, in order**
+1. **P1.7 — P1 field proof** (section 11): a week of everyday journeys on the test copy, then a **real cheap Android phone** (airplane mode, camera, app killed during hand-over and trip). The phone part needs the owner's phone; the P0.6 phone half is also still open and can be done in the same sitting.
+2. **L1–L6 — saved copies** (Group 2, section 11 "Later"): Home/Earnings/Settlement first, then the rest, one block at a time.
+3. **Before anything goes live:** code review of the whole branch, then the owner's go-ahead.
+
+**Database changes still to paste on live (test copy only so far)** — 6 files, in this order. The SQL pasted on live gets the logbook line at the end; the files in the repo never do.
+1. `20261217210421_driver_offline_receipts.sql`
+2. `20261217212326_fuel_split_intakes.sql`
+3. `20261217230859_driver_work_review.sql`
+4. `20261217233242_driver_kit_checks.sql`
+5. `20261218002505_driver_report_update_keys.sql`
+6. `20261218022022_service_paper_offline.sql`
+Server code (fleet-core, fleet-ops) also changed and goes live with them, after the review.
+
+**Not checked yet (needs something the test copy doesn't have)**
+- Ride screens (test driver isn't on the rides pilot); toll dispute buttons and work-order money buttons (no such rows in the test data); Fleet "Open" → car picker tap for papers; real phone for everything (camera, GPS, Android killing the app).
+
+**Open notes to deal with later**
+- Only one test copy for all sessions — written up with 3 fixes in `CLAUDE.md` (this folder), "Known gap, to fix later (18 Dec)".
+- The test copy was started from this folder in the last chat; it may still be running or may need starting again. Don't restart it if another session is using it.
+
+---
+
 
 **Where we are:** planning and screen designs are finished. **P0.1 to P0.5 are built and committed locally (17 Dec)**; **P1.1 cash toll built + 13/13 on the test copy**; **P1.2 hand-over + kit check built + 15/15 on the test copy**; **P1.3 Start Trip trip built + 14/14 on the test copy**; **P1.4 reports built + 7/7 on the test copy**; **P1.5 service papers built + 6/6 automatic checks (18 Dec)**; **P1.6 Needs-signal gate built + 8/8 automatic checks (18 Dec)**; **P0.6 test-copy half done (17 Dec): 21 of 21 scenarios pass**; the cheap Android phone half is still to do.
 
@@ -128,7 +176,7 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 - Not scripted: P0.1 sign-out (Sign Out ends the driver's sign-in everywhere, which would sign out the other checks); "Check my kit" on its own; Fleet screens beyond the held-work card and badges; how screens look (the screenshots are in the report to look at); anything needing a real phone (camera, GPS, app killed by Android).
 - Found by the scripts and fixed: a trip started when the signal dropped in the first seconds after opening was saved with no car — the app now uses the car saved on the phone until the server answers, and never saves a car-less copy over it when the car couldn't be read (`useCurrentDriver`).
 
-**Next step:** P0.6 second half — one cheap Android phone.
+**Next step:** P1.7 — P1 field proof (see "Where we stopped" at the top of this section). The P0.6 phone half can be done in the same phone sitting.
 - First step of any screen work: make the Stitch checklist (list every exported folder → code file → status), per project rules.
 - Done = the P0 done tests in section 12 pass on the test copy (`pnpm testcopy --built --only=driver,fleet`, Driver port 5182), then on a real phone.
 
