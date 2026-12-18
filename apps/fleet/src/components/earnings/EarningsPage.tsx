@@ -1,77 +1,205 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { SlidersHorizontal } from 'lucide-react';
 import { api } from '../../services/api';
-import {
-  EarningsPeriodFilter,
-  initialEarningsPeriod,
-} from './EarningsPeriodFilter';
-import {
-  EarningsSummaryCard,
-  type EarningsPlatformTab,
-} from './EarningsSummaryCard';
-import { EarningsDriverTable } from './EarningsDriverTable';
+import { cn } from '../ui/utils';
+import { useIsMobile } from '../ui/use-mobile';
+import { EarningsPeriodFilter, PeriodPickerBody, initialEarningsPeriod, periodFromUrl, type EarningsPeriodValue } from './EarningsPeriodFilter';
+import { EarningsSummaryCard, EarningsSummaryPhone, PLATFORM_TABS, platformName, type EarningsPlatformTab } from './EarningsSummaryCard';
+import { EarningsDriverTable, useEarningsRoster } from './EarningsDriverTable';
 import { aggregateStatementSummaries } from '../../utils/aggregateStatementSummaries';
 import type { StatementSummary } from '../../types/statementSummary';
+import { MoneyHeader, MoneyPageStrip, MoneyPopup, PillTabs, StateError, btn, periodLabel, readParam, writeParams } from '../money/moneyLook';
 
-export function EarningsPage() {
-  const [period, setPeriod] = useState(initialEarningsPeriod);
-  const [platformTab, setPlatformTab] = useState<EarningsPlatformTab>('all');
+const PLATFORMS: EarningsPlatformTab[] = ['all', 'Roam', 'Uber', 'InDrive'];
 
-  const startDate = period.startDate;
-  const endDate = period.endDate;
+function platformFromUrl(): EarningsPlatformTab {
+  const p = readParam('platform');
+  return (PLATFORMS as string[]).includes(p ?? '') ? (p as EarningsPlatformTab) : 'all';
+}
 
+export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => void } = {}) {
+  const phone = useIsMobile();
+  const [period, setPeriod] = useState<EarningsPeriodValue>(periodFromUrl);
+  const [platformTab, setPlatformTab] = useState<EarningsPlatformTab>(platformFromUrl);
+  const [search, setSearch] = useState(() => readParam('q') ?? '');
+  const [page, setPage] = useState(() => Math.max(0, Number(readParam('page') ?? 1) - 1) || 0);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Reload, Back and copied links keep the same view.
+  useEffect(() => {
+    const def = initialEarningsPeriod();
+    const isDefault = period.startDate === def.startDate && period.endDate === def.endDate;
+    writeParams({
+      platform: platformTab === 'all' ? null : platformTab,
+      from: isDefault ? null : period.startDate,
+      to: isDefault ? null : period.endDate,
+      q: search.trim() || null,
+      page: page > 0 ? String(page + 1) : null,
+    });
+  }, [period, platformTab, search, page]);
+
+  const changePeriod = (p: EarningsPeriodValue) => {
+    setPeriod(p);
+    setPage(0);
+  };
+  const changePlatform = (p: EarningsPlatformTab) => {
+    setPlatformTab(p);
+    setPage(0);
+  };
+  const changeSearch = (q: string) => {
+    setSearch(q);
+    setPage(0);
+  };
+
+  const { startDate, endDate } = period;
   const statementQuery = useQuery({
     queryKey: ['statement-summary', 'earnings-fleet', startDate, endDate],
-    queryFn: () =>
-      api.getStatementSummary({
-        platform: 'all',
-        startDate,
-        endDate,
-      }),
+    queryFn: () => api.getStatementSummary({ platform: 'all', startDate, endDate }),
     enabled: Boolean(startDate && endDate),
     staleTime: 30_000,
   });
+  const roster = useEarningsRoster();
+  const driverCount = roster.data?.data?.length ?? 0;
 
   const summaries = (statementQuery.data?.summaries ?? []) as StatementSummary[];
   const driverSummaries = ((statementQuery.data as { drivers?: StatementSummary[] } | undefined)?.drivers ?? []) as StatementSummary[];
 
   const cardSummary = useMemo(() => {
-    if (platformTab === 'all') {
-      return aggregateStatementSummaries(summaries);
-    }
-    const row = summaries.find((s) => s.platform === platformTab);
-    return row ?? null;
+    if (platformTab === 'all') return aggregateStatementSummaries(summaries);
+    return summaries.find((s) => s.platform === platformTab) ?? null;
   }, [summaries, platformTab]);
 
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="hidden md:block">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-            Earnings
-          </h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Fleet earnings for the selected period across platforms.
-          </p>
-        </div>
-        <EarningsPeriodFilter value={period} onChange={setPeriod} className="w-full sm:w-auto sm:min-w-[320px]" />
-      </div>
+  const periodText = periodLabel(startDate, endDate);
+  const loading = statementQuery.isLoading;
+  const def = initialEarningsPeriod();
+  const filtered = platformTab !== 'all' || startDate !== def.startDate || endDate !== def.endDate;
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
-        <EarningsSummaryCard
-          summary={cardSummary}
-          loading={statementQuery.isLoading}
-          platformTab={platformTab}
-          onPlatformTabChange={setPlatformTab}
+  const filterButton = (
+    <button
+      type="button"
+      aria-label="Filter earnings"
+      onClick={() => setFilterOpen(true)}
+      className={cn(btn.secondary, 'relative !w-[52px] shrink-0 !px-0')}
+      data-testid="earnings-filter-button"
+    >
+      <SlidersHorizontal className="h-5 w-5" aria-hidden />
+      {filtered ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
+    </button>
+  );
+
+  const failed = statementQuery.isError;
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 max-md:gap-4" data-testid="earnings-page">
+      <MoneyPageStrip current="earnings" onNavigate={onNavigate} />
+      <MoneyHeader
+        title="Earnings"
+        subtitle="Fleet earnings for the selected period across platforms."
+        actions={phone ? undefined : <EarningsPeriodFilter value={period} onChange={changePeriod} className="min-w-[280px]" />}
+      />
+
+      {!phone ? (
+        <PillTabs label="Platform" value={platformTab} onChange={changePlatform} items={PLATFORM_TABS} className="self-start" />
+      ) : (
+        <p className="-mt-2 text-[13px] text-[#64748b] dark:text-slate-400" data-testid="earnings-period-line">
+          {periodText} · {platformName(platformTab)}
+        </p>
+      )}
+
+      {failed ? (
+        <StateError
+          title="Couldn't load earnings"
+          message="We couldn't load earnings for this period. Check your connection and try again."
+          onRetry={() => void statementQuery.refetch()}
         />
-        <EarningsDriverTable
-          startDate={startDate}
-          endDate={endDate}
-          platformTab={platformTab}
-          driverSummaries={driverSummaries}
-          loading={statementQuery.isLoading}
-        />
-      </div>
+      ) : (
+        <>
+          <div aria-busy={loading || undefined}>
+            {loading ? (
+              <p role="status" className="sr-only">
+                Loading earnings…
+              </p>
+            ) : null}
+            {phone ? (
+              <EarningsSummaryPhone summary={cardSummary} loading={loading} platformTab={platformTab} periodText={periodText} driverCount={driverCount} />
+            ) : (
+              <EarningsSummaryCard summary={cardSummary} loading={loading} platformTab={platformTab} periodText={periodText} driverCount={driverCount} />
+            )}
+          </div>
+          <EarningsDriverTable
+            startDate={startDate}
+            endDate={endDate}
+            platformTab={platformTab}
+            driverSummaries={driverSummaries}
+            loading={loading}
+            search={search}
+            onSearchChange={changeSearch}
+            page={page}
+            onPageChange={setPage}
+            filterButton={filterButton}
+          />
+        </>
+      )}
+
+      {phone ? (
+        <MoneyPopup
+          open={filterOpen}
+          onOpenChange={setFilterOpen}
+          title="Filter earnings"
+          description={`${periodText} · ${platformName(platformTab)}`}
+          footer={
+            <>
+              <button type="button" onClick={() => setFilterOpen(false)} className={cn(btn.primary, 'w-full')}>
+                Show earnings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  changePlatform('all');
+                  changePeriod(initialEarningsPeriod());
+                }}
+                className={cn(btn.secondary, 'w-full')}
+              >
+                Reset filters
+              </button>
+            </>
+          }
+        >
+          {filterOpen ? (
+            <div className="space-y-6">
+              <fieldset>
+                <legend className="mb-3 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Platform</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {PLATFORM_TABS.map((t) => {
+                    const on = t.id === platformTab;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => changePlatform(t.id)}
+                        className={cn(
+                          'min-h-[48px] rounded-[14px] text-[15px] font-semibold',
+                          on
+                            ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white'
+                            : 'border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100',
+                        )}
+                      >
+                        {t.id === 'all' ? 'All platforms' : t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <div>
+                <p className="mb-2 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Period</p>
+                <PeriodPickerBody key={`${startDate}-${endDate}`} value={period} onPick={changePeriod} />
+              </div>
+            </div>
+          ) : null}
+        </MoneyPopup>
+      ) : null}
     </div>
   );
 }

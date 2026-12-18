@@ -1050,7 +1050,7 @@ function AppContent() {
         )}
         {currentPage === 'earnings' && (
           <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
-            <EarningsPage />
+            <EarningsPage onNavigate={handleNavigate} />
           </PermissionGate>
         )}
         {currentPage === 'wallet' && (

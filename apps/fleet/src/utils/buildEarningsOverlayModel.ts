@@ -95,13 +95,13 @@ export function buildEarningsOverlayModel(
   const refundsLines: OverlayDetailLine[] = [];
   if (summary) {
     refundsLines.push({
-      label: summary.totalRefundsExpenses ? 'Statement toll / expenses' : 'Toll refund',
+      label: summary.totalRefundsExpenses ? 'Statement tolls and expenses' : 'Toll refund',
       value: summary.totalRefundsExpenses || summary.tollRefund || 0,
     });
     const credits = summary.platformTollCredits ?? summary.uberTollCredits ?? 0;
     if (material(credits)) {
       refundsLines.push({
-        label: 'Platform toll credits (memo)',
+        label: 'Platform toll credits (memo — already included in the statement)',
         value: credits,
         muted: true,
       });
@@ -135,7 +135,7 @@ export function buildEarningsOverlayModel(
   const payoutLines: OverlayDetailLine[] = [];
   if (summary) {
     payoutLines.push(
-      { label: 'Cash collected', value: summary.cashCollected },
+      { label: 'Cash collected (info only)', value: summary.cashCollected },
       { label: 'Bank transfer', value: summary.bankTransfer },
       { label: 'Total payout', value: -Math.abs(summary.totalPayout) },
     );

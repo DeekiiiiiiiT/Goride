@@ -32,7 +32,7 @@ describe('buildEarningsOverlayModel', () => {
     expect(model.earningsLines.some((l) => l.label === 'Uber total')).toBe(true);
     expect(model.platformStrip.map((p) => p.platform)).toEqual(['Roam', 'Uber']);
     expect(model.refundsLines.some((l) => l.muted && l.label.includes('credits'))).toBe(true);
-    expect(model.payoutLines.some((l) => l.label === 'Cash collected' && l.value === 40)).toBe(true);
+    expect(model.payoutLines.some((l) => l.label === 'Cash collected (info only)' && l.value === 40)).toBe(true);
   });
 
   it('filters to a single platform', () => {
