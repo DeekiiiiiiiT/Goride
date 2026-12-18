@@ -45,7 +45,7 @@ export function PartPictureTile({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`See the picture of ${partName} larger`}
-          className={`${TILE} relative flex aspect-square w-full items-center justify-center overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#030213] dark:bg-[#3a3a3d] dark:focus-visible:ring-[#fafafa]`}
+          className={`${TILE} relative flex aspect-square w-full items-center justify-center overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] dark:bg-[#3a3a3d] dark:focus-visible:ring-[#fafafa]`}
         >
           {!loaded ? <span className="absolute inset-0 flex items-center justify-center p-6">{fallback}</span> : null}
           <img
@@ -97,7 +97,7 @@ function PartPictureLargeView({
   const src = picture.urlDetail ?? picture.url;
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b1c30]/40 p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b1026]/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Picture of ${partName}`}

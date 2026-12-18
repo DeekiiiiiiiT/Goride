@@ -90,7 +90,7 @@ describe("Edit quote overlay", () => {
     expect(within(dialog).getByTestId("found-edit-quote-note")).toHaveValue("Sticking");
     fireEvent.change(within(dialog).getByTestId("found-job-price"), { target: { value: "9500" } });
     fireEvent.change(within(dialog).getByTestId("found-edit-quote-note"), { target: { value: "Very dirty" } });
-    expect(within(dialog).getByTestId("found-edit-quote-total")).toHaveTextContent("J$ 9,500");
+    expect(within(dialog).getByTestId("found-edit-quote-total")).toHaveTextContent("J$9,500.00");
     fireEvent.click(within(dialog).getByTestId("found-edit-quote-save"));
     await waitFor(() => expect(apiMock.setFoundQuote).toHaveBeenCalled());
     expect(apiMock.setFoundQuote).toHaveBeenCalledWith("line-egr", {
@@ -142,7 +142,7 @@ describe("Done overlay", () => {
     await waitFor(() => expect(screen.getByTestId("found-done-odo")).toBeTruthy());
     expect(screen.getByTestId("found-done-garage")).toHaveValue("Whol-Hearted Car Service Ltd");
     expect(screen.getByTestId("found-job-price")).toHaveValue("8000");
-    expect(screen.getByText("Quote was J$ 8,000")).toBeTruthy();
+    expect(screen.getByText("Quote was J$8,000.00")).toBeTruthy();
     // Starts on the last reading (like Log service), which doesn't fit today: the same Check reading box shows.
     expect(screen.getByTestId("found-done-odo")).toHaveValue("84200");
     await waitFor(() => expect(screen.getByTestId("found-done-odo-check")).toBeTruthy());

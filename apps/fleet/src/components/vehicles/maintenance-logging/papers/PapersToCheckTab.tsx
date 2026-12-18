@@ -22,12 +22,14 @@ import {
   type Tone,
 } from "./paperRows";
 import { PaperRejectBox } from "./PaperCheckParts";
+import { StatCard, StateEmpty, StateError, btn } from "../maintLook";
+import { useIsMobile } from "../../../ui/use-mobile";
 
 const CHIP: Record<Tone, string> = {
   red: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
   pink: "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200",
   blue: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200",
-  grey: "bg-surface-container text-on-surface-variant",
+  grey: "bg-[#eef0f6] text-[#475569]",
 };
 
 function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
@@ -47,16 +49,17 @@ function Tile({
   icon: React.ReactNode;
   alert?: boolean;
 }) {
+  const phone = useIsMobile();
   const red = alert && count > 0;
   return (
-    <div className={`flex items-start justify-between rounded-xl p-5 ${red ? "bg-red-50 dark:bg-red-950/30" : "bg-indigo-50/60 dark:bg-indigo-950/20"}`}>
-      <div>
-        <div className={`text-xs font-semibold uppercase tracking-wider ${red ? "text-red-800 dark:text-red-200" : "text-on-surface-variant"}`}>{label}</div>
-        <div className={`mt-2 text-3xl font-semibold tabular-nums ${red ? "text-red-700 dark:text-red-300" : "text-on-surface"}`}>{count}</div>
-        <div className={`mt-1 text-sm ${red ? "text-red-800 dark:text-red-200" : "text-on-surface-variant"}`}>{line}</div>
-      </div>
-      <span className={red ? "text-red-700 dark:text-red-300" : "text-on-surface-variant"}>{icon}</span>
-    </div>
+    <StatCard
+      tone={red ? "rose" : alert ? "amber" : label.startsWith("Ready") ? "sky" : "indigo"}
+      icon={icon}
+      value={count}
+      label={label}
+      helper={phone ? undefined : line}
+      compact={phone}
+    />
   );
 }
 
@@ -129,12 +132,8 @@ export function PapersToCheckTab({
 
   if (failed) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30" data-testid="papers-error">
-        <AlertCircle className="mx-auto h-6 w-6 text-red-700 dark:text-red-300" aria-hidden />
-        <p className="mt-2 font-medium text-red-900 dark:text-red-100">Couldn't load the papers.</p>
-        <button type="button" onClick={() => void load()} className="mt-4 min-h-[44px] rounded-lg bg-[#1a1b22] px-5 text-sm font-medium text-white dark:bg-white dark:text-[#1a1b22]">
-          Try again
-        </button>
+      <div data-testid="papers-error">
+        <StateError title="Couldn't load the papers." message="Check your connection and try again." onRetry={() => void load()} />
       </div>
     );
   }
@@ -142,13 +141,13 @@ export function PapersToCheckTab({
   if (!rows) {
     return (
       <div className="space-y-4" aria-busy="true" data-testid="papers-loading">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-3 md:gap-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-surface-container" />
+            <div key={i} className="h-28 animate-pulse rounded-[20px] bg-[#eef0f6]" />
           ))}
         </div>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl bg-surface-container-low" />
+          <div key={i} className="h-28 animate-pulse rounded-[20px] bg-[#f5f6fe]" />
         ))}
       </div>
     );
@@ -158,24 +157,28 @@ export function PapersToCheckTab({
 
   return (
     <div className="space-y-4" data-testid="papers-to-check">
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid grid-cols-3 gap-3 md:gap-4">
         <Tile label="Waiting to be read" count={tiles.waiting} line="The app is reading the papers" icon={<CloudUpload className="h-6 w-6" aria-hidden />} />
         <Tile label="Needs a look" count={tiles.needsLook} line="Photos it couldn't read" icon={<AlertTriangle className="h-6 w-6" aria-hidden />} alert />
         <Tile label="Ready to check" count={tiles.ready} line="Open one, fix it, save" icon={<BadgeCheck className="h-6 w-6" aria-hidden />} />
       </section>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-8 text-center" data-testid="papers-empty">
-          <FileText className="mx-auto h-8 w-8 text-on-surface-variant" aria-hidden />
-          <p className="mt-3 font-medium text-on-surface">No papers to check.</p>
-          <p className="mt-1 text-sm text-on-surface-variant">When a driver sends a bill it shows up here.</p>
-          <button type="button" onClick={onLogInstead} className="mt-4 min-h-[44px] rounded-lg border border-outline-variant bg-surface-container-lowest px-5 text-sm font-medium">
-            Log a service instead
-          </button>
+        <div data-testid="papers-empty">
+          <StateEmpty
+            icon="description"
+            title="No papers to check."
+            message="When a driver sends a bill it shows up here."
+            action={
+              <button type="button" onClick={onLogInstead} className={btn.secondary}>
+                Log a service instead
+              </button>
+            }
+          />
         </div>
       ) : (
         <>
-          <p className="text-sm text-on-surface-variant">Showing the newest papers only. Older ones are not in this list.</p>
+          <p className="text-sm text-[#475569]">Showing the newest papers only. Older ones are not in this list.</p>
           <ul className="space-y-4">
             {rows.map((r) => {
               const total = paperMoney(r.total, r.currency);
@@ -185,7 +188,7 @@ export function PapersToCheckTab({
               const owed = paybackPending(r);
               if (owed) {
                 return (
-                  <li key={r.id} className="rounded-xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/30" data-testid="paper-payback-row">
+                  <li key={r.id} className="rounded-[20px] border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/30" data-testid="paper-payback-row">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 space-y-1">
                         <p className="font-medium text-amber-950 dark:text-amber-100">{paybackWords(r)}</p>
@@ -197,7 +200,7 @@ export function PapersToCheckTab({
                         type="button"
                         disabled={busy}
                         onClick={() => void payback(r.id, owed === "retry" ? "payback-retry" : "payback-paid")}
-                        className="min-h-[44px] shrink-0 rounded-xl bg-[#1a1b22] px-5 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]"
+                        className="min-h-[44px] shrink-0 rounded-[14px] px-5 text-[15px] font-semibold disabled:opacity-50 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105"
                       >
                         {owed === "retry" ? "Retry pay-back" : "I paid them directly"}
                       </button>
@@ -206,41 +209,41 @@ export function PapersToCheckTab({
                 );
               }
               return (
-                <li key={r.id} className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5" data-testid="paper-row">
+                <li key={r.id} className="rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5" data-testid="paper-row">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-5">
                       {r.firstPageUrl ? (
-                        <img src={r.firstPageUrl} alt="" loading="lazy" className="h-20 w-16 shrink-0 rounded-lg border border-outline-variant bg-surface-container object-cover" />
+                        <img src={r.firstPageUrl} alt="" loading="lazy" className="h-20 w-16 shrink-0 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-[#eef0f6] object-cover" />
                       ) : (
-                        <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container">
-                          <FileText className="h-5 w-5 text-on-surface-variant" aria-hidden />
+                        <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-[#eef0f6]">
+                          <FileText className="h-5 w-5 text-[#475569]" aria-hidden />
                         </div>
                       )}
                       <div className="min-w-0 space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="font-medium text-on-surface">{dayLabel(r.created_at)}</span>
+                          <span className="font-medium text-[#0b1026]">{dayLabel(r.created_at)}</span>
                           {r.driverName ? (
                             <>
                               <span className="text-outline-variant">·</span>
-                              <span className="font-medium text-on-surface">{r.driverName}</span>
+                              <span className="font-medium text-[#0b1026]">{r.driverName}</span>
                             </>
                           ) : null}
                           {r.plate ? (
-                            <span className="rounded border border-outline-variant bg-surface-container px-2 py-0.5 font-mono text-sm text-on-surface">{r.plate}</span>
+                            <span className="rounded border border-[#d7dbe8] bg-[#eef0f6] px-2 py-0.5 font-bold text-sm text-[#0b1026]">{r.plate}</span>
                           ) : null}
-                          {r.carName ? <span className="text-sm text-on-surface-variant">{r.carName}</span> : null}
+                          {r.carName ? <span className="text-sm text-[#475569]">{r.carName}</span> : null}
                         </div>
                         <div className="flex flex-wrap items-baseline gap-4">
-                          <span className="text-sm text-on-surface-variant">{pagesLabel(r.pageCount)}</span>
+                          <span className="text-sm text-[#475569]">{pagesLabel(r.pageCount)}</span>
                           {total ? (
-                            <span className="font-mono text-lg font-semibold tabular-nums text-on-surface">{total}</span>
+                            <span className="text-lg font-bold tabular-nums text-[#0b1026]">{total}</span>
                           ) : (
-                            <span className="italic text-on-surface-variant">Total not read</span>
+                            <span className="italic text-[#475569]">Total not read</span>
                           )}
                           {r.shop_name ? (
-                            <span className="font-medium text-on-surface">{r.shop_name}</span>
+                            <span className="font-medium text-[#0b1026]">{r.shop_name}</span>
                           ) : (
-                            <span className="italic text-on-surface-variant">Shop not read</span>
+                            <span className="italic text-[#475569]">Shop not read</span>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -260,7 +263,7 @@ export function PapersToCheckTab({
                       <button
                         type="button"
                         onClick={() => setRejecting(rejecting === r.id ? null : r.id)}
-                        className="min-h-[44px] rounded-xl border border-red-600 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950/40"
+                        className="min-h-[48px] rounded-[14px] border border-red-600 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950/40"
                       >
                         Reject
                       </button>
@@ -268,7 +271,7 @@ export function PapersToCheckTab({
                         type="button"
                         onClick={() => onOpen(r.id)}
                         disabled={waitingPage}
-                        className="min-h-[44px] rounded-xl bg-[#1a1b22] px-5 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]"
+                        className="min-h-[44px] rounded-[14px] px-5 text-[15px] font-semibold disabled:opacity-50 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105"
                       >
                         Open
                       </button>

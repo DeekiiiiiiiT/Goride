@@ -11,18 +11,42 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Landmark, Loader2, Plus, RotateCw
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import { bankCardsService, type MoneyAccount } from "../../../../services/bankCardsService";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
+import { headingFont, PlateBox, StateError } from "../maintLook";
 import { StageChip } from "./ServiceWorkOrdersTab";
 import { Skeleton } from "../../../ui/skeleton";
 import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { jmd, whenText } from "./serviceWorkOrders";
 import { amountOf, billBanner, billMoneySentence, fleetPaySentence, priceLine, startLines, sums, tickLine, type PayMethod, type PriceLine, type WoDetail } from "./workOrderScreen";
 
-const PRIMARY = "min-h-[44px] rounded-xl bg-[#1a1b22] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]";
-const SECONDARY = "min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-lowest px-5 text-sm font-semibold text-on-surface disabled:opacity-50";
-const DANGER = "min-h-[44px] rounded-xl border border-red-300 bg-surface-container-lowest px-5 text-sm font-semibold text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300";
-const CARD = "rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm";
-const LABEL = "text-xs font-semibold uppercase tracking-wider text-on-surface-variant";
+const PRIMARY =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] disabled:opacity-50 disabled:shadow-none max-md:min-h-[52px]";
+const SECONDARY =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 max-md:min-h-[52px]";
+const DANGER =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#fda4af] bg-white px-5 text-[15px] font-semibold text-[#be123c] hover:bg-[#fff1f2] disabled:opacity-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 max-md:min-h-[52px]";
+const CARD =
+  "rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900 md:p-6";
+const LABEL = "text-[18px] font-bold text-[#0b1026] dark:text-slate-50";
+const INPUT =
+  "h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[15px] text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100";
+const PILL: Record<string, string> = {
+  emerald: "bg-[#d1fae5] text-[#047857]",
+  rose: "bg-[#ffe4e6] text-[#be123c]",
+  amber: "bg-[#fef3c7] text-[#b45309]",
+  indigo: "bg-[#e0e7ff] text-[#4338ca]",
+  neutral: "bg-[#f1f5f9] text-[#334155]",
+};
+function Pill({ tone, children }: { tone: keyof typeof PILL; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${PILL[tone]}`}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {children}
+    </span>
+  );
+}
+const SHEET =
+  "max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]";
 
 type Ask = { kind: "cancel" | "new-quote" | "needs-page"; title: string; hint: string; button: string } | null;
 
@@ -40,21 +64,21 @@ function Pages({ title, pages }: { title: string; pages: Array<{ pageNo: number;
         </span>
         {page ? (
           <div className="flex gap-2">
-            <button type="button" aria-label="Zoom in" onClick={() => setZoom(true)} className="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant">
+            <button type="button" aria-label="Zoom in" onClick={() => setZoom(true)} className="flex h-11 w-11 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
               <Zoom className="h-4 w-4" />
             </button>
-            <button type="button" aria-label="Turn the photo" onClick={() => setTurn((t) => (t + 90) % 360)} className="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant">
+            <button type="button" aria-label="Turn the photo" onClick={() => setTurn((t) => (t + 90) % 360)} className="flex h-11 w-11 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
               <RotateCw className="h-4 w-4" />
             </button>
           </div>
         ) : null}
       </div>
       {page ? (
-        <button type="button" onClick={() => setZoom(true)} className="flex w-full items-center justify-center overflow-hidden rounded-xl bg-surface-container-low">
+        <button type="button" onClick={() => setZoom(true)} className="flex w-full items-center justify-center overflow-hidden rounded-2xl bg-[#f1f5f9] dark:bg-slate-800">
           <img src={page.url} alt={`Page ${page.pageNo}`} className="max-h-[560px] w-full object-contain" style={{ transform: `rotate(${turn}deg)` }} />
         </button>
       ) : (
-        <p className="rounded-xl bg-surface-container-low p-8 text-center text-sm text-on-surface-variant">No photo yet.</p>
+        <p className="rounded-2xl bg-[#f1f5f9] p-8 text-center text-[14px] text-[#64748b] dark:bg-slate-800">No photo yet.</p>
       )}
       {pages.length > 1 ? (
         <div className="mt-4 flex gap-3">
@@ -63,7 +87,7 @@ function Pages({ title, pages }: { title: string; pages: Array<{ pageNo: number;
               key={p.pageNo}
               type="button"
               onClick={() => setI(n)}
-              className={`h-20 w-16 overflow-hidden rounded-lg border-2 ${n === i ? "border-[#1a1b22] dark:border-white" : "border-outline-variant/50"}`}
+              className={`h-20 w-16 overflow-hidden rounded-lg border-2 ${n === i ? "border-[#4f46e5]" : "border-[#e2e8f0] dark:border-slate-700"}`}
               aria-label={p.kind === "mileage" ? "Mileage photo" : `Page ${p.pageNo}`}
             >
               <img src={p.url} alt="" className="h-full w-full object-cover" />
@@ -72,7 +96,7 @@ function Pages({ title, pages }: { title: string; pages: Array<{ pageNo: number;
         </div>
       ) : null}
       <Dialog open={zoom} onOpenChange={setZoom}>
-        <DialogContent className="max-h-[92vh] max-w-5xl overflow-auto p-2">
+        <DialogContent className="max-h-[92vh] max-w-5xl overflow-auto p-2 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
           <DialogTitle className="sr-only">Page {page?.pageNo}</DialogTitle>
           {page ? <img src={page.url} alt="" className="w-full" style={{ transform: `rotate(${turn}deg)` }} /> : null}
         </DialogContent>
@@ -98,12 +122,12 @@ function PayChoice({
 }) {
   const on = current === value;
   return (
-    <div className={`rounded-xl border p-4 ${on ? "border-2 border-[#1a1b22] dark:border-white" : "border-outline-variant"}`}>
-      <label className="flex cursor-pointer items-start gap-3">
-        <input type="radio" name="pay" checked={on} onChange={() => onPick(value)} className="mt-1 h-5 w-5 accent-[#1a1b22]" />
+    <div className={`rounded-[20px] p-4 ${on ? "border-2 border-[#4f46e5] bg-[#f5f6fe] dark:bg-indigo-950/30" : "border-[1.5px] border-[#e2e8f0] dark:border-slate-700"}`}>
+      <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
+        <input type="radio" name="pay" checked={on} onChange={() => onPick(value)} className="mt-1 h-5 w-5 accent-[#4f46e5]" />
         <span>
-          <span className="block font-semibold text-on-surface">{title}</span>
-          <span className="block text-sm text-on-surface-variant">{line}</span>
+          <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{title}</span>
+          <span className="block text-[13px] text-[#64748b]">{line}</span>
         </span>
       </label>
       {on && children ? <div className="mt-3 pl-8">{children}</div> : null}
@@ -170,13 +194,7 @@ export function ServiceWorkOrderScreen({
         <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={onBack}>
           <ArrowLeft className="h-4 w-4" /> Work orders
         </button>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30">
-          <AlertCircle className="mx-auto h-6 w-6 text-red-700" />
-          <p className="mt-2 font-medium text-red-900 dark:text-red-100">{error}</p>
-          <button type="button" className={`${PRIMARY} mt-4`} onClick={() => void load()}>
-            Try again
-          </button>
-        </div>
+        <StateError title="Couldn't load this work order" message={error} onRetry={() => void load()} />
       </div>
     );
   }
@@ -221,16 +239,20 @@ export function ServiceWorkOrderScreen({
   return (
     <div className="space-y-6" data-testid="swo-screen">
       <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-4">
-          <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={onBack}>
+        <div className="flex flex-wrap items-center gap-3 md:gap-4">
+          <button type="button" className={`${SECONDARY} min-h-[44px] md:min-h-[44px]`} onClick={onBack}>
             <ArrowLeft className="h-4 w-4" /> Work orders
           </button>
-          <h1 className="text-2xl font-semibold text-on-surface">{title}</h1>
-          <span className="rounded-md border border-outline-variant/60 bg-[#e6eeff] px-2.5 py-1 font-mono text-sm font-semibold text-[#0b1c30]">{w.plate ?? "—"}</span>
-          <span className="text-on-surface-variant">{[w.carName, w.driverName].filter(Boolean).join(" · ")}</span>
-          <StageChip status={w.status} label={w.stageLabel} />
+          <h1 className="w-full text-[24px] font-extrabold text-[#0b1026] dark:text-slate-50 md:w-auto md:text-[28px]" style={headingFont}>
+            {title}
+          </h1>
+          <span className="flex flex-wrap items-center gap-3">
+            <PlateBox plate={w.plate} />
+            <span className="text-[15px] text-[#475569] dark:text-slate-300">{[w.carName, w.driverName].filter(Boolean).join(" · ")}</span>
+            <StageChip status={w.status} label={w.stageLabel} />
+          </span>
         </div>
-        <p className="text-sm text-on-surface-variant">
+        <p className="text-[14px] text-[#64748b]">
           {w.status === "quote_in"
             ? [w.shopName, w.quoteInAt ? `Prices sent ${whenText(w.quoteInAt)}` : null, d.quote ? `${d.quote.pages.length} page${d.quote.pages.length === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")
             : w.status === "final_in"
@@ -260,8 +282,8 @@ export function ServiceWorkOrderScreen({
       )}
 
       {canEdit ? (
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/40 pt-6">
-          <div className="flex gap-3">
+        <footer className="flex flex-col gap-3 border-t border-[#f0f2f8] pt-6 dark:border-slate-800 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row">
             {open && w.status !== "final_in" ? (
               <button type="button" className={DANGER} onClick={() => { setReason(""); setAsk({ kind: "cancel", title: "Cancel this work order?", hint: "Tell the driver why. They see it on their phone.", button: "Cancel work order" }); }}>
                 Cancel work order
@@ -273,7 +295,7 @@ export function ServiceWorkOrderScreen({
               </button>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
             {w.status === "quote_in" ? (
               <>
                 <button type="button" className={SECONDARY} onClick={() => { setReason(""); setAsk({ kind: "new-quote", title: "Ask for a new quote", hint: "What's wrong with these prices? The driver sees this.", button: "Ask the driver" }); }}>
@@ -284,7 +306,7 @@ export function ServiceWorkOrderScreen({
             ) : null}
             {w.status === "final_in" && d.bill ? (
               <>
-                {d.final?.paper?.status === "needs_page" ? <span className="text-sm text-on-surface-variant">Wait for the page you asked for</span> : d.bill.reading || !d.bill.hasLines ? <span className="text-sm text-on-surface-variant">The bill is still being read — refresh in a minute</span> : !d.bill.allAnswered ? <span className="text-sm text-on-surface-variant">Answer the red lines first</span> : null}
+                {d.final?.paper?.status === "needs_page" ? <span className="text-[13px] text-[#64748b]">Wait for the page you asked for</span> : d.bill.reading || !d.bill.hasLines ? <span className="text-[13px] text-[#64748b]">The bill is still being read — refresh in a minute</span> : !d.bill.allAnswered ? <span className="text-[13px] text-[#64748b]">Answer the red lines first</span> : null}
                 <button type="button" className={PRIMARY} disabled={!d.bill.allAnswered || d.bill.reading || !d.bill.hasLines || !w.finalPaperId || d.final?.paper?.status === "needs_page"} onClick={() => w.finalPaperId && onLogService(w.finalPaperId)} data-testid="swo-log">
                   Log the service
                 </button>
@@ -300,17 +322,20 @@ export function ServiceWorkOrderScreen({
       ) : null}
 
       <Dialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className={SHEET}>
           <DialogHeader>
-            <DialogTitle>{ask?.title}</DialogTitle>
+            <span aria-hidden className={`mb-1 inline-flex h-12 w-12 items-center justify-center rounded-full ${ask?.kind === "cancel" ? "bg-[#ffe4e6] text-[#e11d48]" : "bg-[#e0e7ff] text-[#4f46e5]"}`}>
+              <span className="material-symbols-outlined text-[24px]">{ask?.kind === "cancel" ? "block" : ask?.kind === "needs-page" ? "note_add" : "request_quote"}</span>
+            </span>
+            <DialogTitle className="!text-[22px] !font-bold">{ask?.title}</DialogTitle>
+            <DialogDescription className="text-[14px] text-[#475569]">{ask?.hint}</DialogDescription>
           </DialogHeader>
-          <p className="text-sm text-on-surface-variant">{ask?.hint}</p>
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={3} className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm" autoFocus />
-          <DialogFooter className="gap-2">
-            <button type="button" className={SECONDARY} onClick={() => setAsk(null)}>
+          <textarea aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={3} className="min-h-[96px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white p-3 text-[15px] dark:border-slate-600 dark:bg-slate-900" autoFocus />
+          <DialogFooter className="gap-3 max-md:flex-col-reverse">
+            <button type="button" className={`${SECONDARY} max-md:w-full`} onClick={() => setAsk(null)}>
               Back
             </button>
-            <button type="button" className={ask?.kind === "cancel" ? "min-h-[44px] rounded-xl bg-red-700 px-5 text-sm font-semibold text-white disabled:opacity-50" : PRIMARY} disabled={reason.trim().length < 2 || busy === "ask"} onClick={submitAsk}>
+            <button type="button" className={ask?.kind === "cancel" ? "inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#e11d48] px-5 text-[15px] font-semibold text-white disabled:opacity-50 max-md:min-h-[52px] max-md:w-full" : `${PRIMARY} max-md:w-full`} disabled={reason.trim().length < 2 || busy === "ask"} onClick={submitAsk}>
               {ask?.button}
             </button>
           </DialogFooter>
@@ -351,15 +376,15 @@ function ApproveBody(p: {
   const minDate = w.createdAt.slice(0, 10);
   const backChoice = (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-on-surface-variant">Pay {first} back:</span>
+      <span className="w-full text-[13px] font-semibold text-[#475569] md:w-auto">Pay {first} back:</span>
       {(["settlement", "date"] as const).map((k) => (
-        <label key={k} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-4 text-sm ${p.backBy === k ? "border-[#1a1b22] font-semibold dark:border-white" : "border-outline-variant"}`}>
-          <input type="radio" name="backby" checked={p.backBy === k} onChange={() => p.setBackBy(k)} className="accent-[#1a1b22]" />
+        <label key={k} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-[14px] ${p.backBy === k ? "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] font-semibold text-white" : "border-[1.5px] border-[#d7dbe8] bg-white text-[#334155] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>
+          <input type="radio" name="backby" checked={p.backBy === k} onChange={() => p.setBackBy(k)} className="sr-only" />
           {k === "settlement" ? "On the next settlement" : "By a date"}
         </label>
       ))}
       {p.backBy === "date" ? (
-        <input type="date" min={minDate} value={p.backDate} onChange={(e) => p.setBackDate(e.target.value)} className="min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-sm" />
+        <input type="date" aria-label="Pay-back date" min={minDate} value={p.backDate} onChange={(e) => p.setBackDate(e.target.value)} className={INPUT} />
       ) : null}
     </div>
   );
@@ -369,18 +394,18 @@ function ApproveBody(p: {
       <div className="space-y-6">
         <Pages title="Quote document" pages={d.quote?.pages ?? []} />
         {w.driverNote ? (
-          <div className="rounded-2xl bg-indigo-50/70 p-5 dark:bg-indigo-950/30">
-            <div className={LABEL}>Driver's note</div>
-            <p className="mt-1 text-on-surface">{w.driverNote}</p>
+          <div className="rounded-[24px] bg-[#eef2ff] p-5 dark:bg-indigo-950/30">
+            <div className="text-[15px] font-semibold text-[#4338ca] dark:text-indigo-200">Driver's note</div>
+            <p className="mt-1 text-[15px] text-[#0b1026] dark:text-slate-100">{w.driverNote}</p>
           </div>
         ) : null}
       </div>
       <div className="space-y-6">
         <div className={CARD}>
           <div className={LABEL}>The shop's prices</div>
-          <p className="mt-1 mb-3 text-sm text-on-surface-variant">Tick what the mechanic should do now. Anything you untick is saved for a later visit.</p>
+          <p className="mt-1 mb-3 text-[13px] text-[#64748b]">Tick what the mechanic should do now. Anything you untick is saved for a later visit.</p>
           {lines.length ? (
-            <div className="flex items-center gap-3 border-b border-outline-variant/40 pb-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
+            <div className="flex items-center gap-3 border-b border-[#f0f2f8] pb-2 text-[13px] font-semibold text-[#64748b] dark:border-slate-800 max-md:hidden">
               <span className="w-5 shrink-0" aria-hidden="true" />
               <span className="flex-1">Item</span>
               <span className="w-12 text-right">Qty</span>
@@ -388,11 +413,11 @@ function ApproveBody(p: {
             </div>
           ) : null}
           {d.quote?.reading ? (
-            <p className="rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">
+            <p className="rounded-2xl bg-[#f1f5f9] p-4 text-[14px] text-[#475569] dark:bg-slate-800">
               Reading the quote… this takes a minute. You can also type the lines in below.
             </p>
           ) : null}
-          <ul className="divide-y divide-outline-variant/40">
+          <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
             {lines.map((l) => (
               <li key={l.key} className="flex flex-wrap items-center gap-3 py-3">
                 <input
@@ -400,63 +425,60 @@ function ApproveBody(p: {
                   aria-label={`Approve ${l.name}`}
                   checked={l.approved}
                   onChange={(e) => setLines((cur) => tickLine(cur, l.key, e.target.checked))}
-                  className="h-5 w-5 shrink-0 accent-[#1a1b22]"
+                  className="h-5 w-5 shrink-0 accent-[#4f46e5]"
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-md:basis-[calc(100%-2.25rem)]">
                   <input
                     value={l.name}
                     onChange={(e) => setLines((cur) => cur.map((x) => (x.key === l.key ? { ...x, name: e.target.value } : x)))}
-                    className="w-full bg-transparent font-medium text-on-surface outline-none focus:underline"
+                    className="rmt-bare min-h-[44px] w-full rounded-lg bg-transparent px-1 text-[15px] font-semibold text-[#0b1026] outline-none focus:bg-[#f5f6fe] dark:text-slate-100 dark:focus:bg-slate-800"
                     aria-label="Line name"
                   />
-                  <span
-                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      l.foundByMechanic ? "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" : l.jobLineId ? "bg-surface-container text-on-surface-variant" : "bg-surface-container-low text-on-surface-variant"
-                    }`}
-                  >
+                  <Pill tone={l.foundByMechanic ? "amber" : l.jobLineId ? "indigo" : "neutral"}>
                     {l.foundByMechanic ? "Found by the mechanic" : l.jobLineId ? "On the work order" : l.follows ? `Goes with ${l.followsName ?? "that part"}` : l.tax ? (l.tax.edited ? "Tax — as you typed it" : "Tax on the ticked work") : "With the work"}
-                  </span>
-                  {!l.approved ? <span className="ml-1.5 mt-1 inline-flex rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant">Saved for a later visit</span> : null}
+                  </Pill>
+                  {!l.approved ? <span className="ml-1.5 mt-1 inline-flex"><Pill tone="neutral">Saved for a later visit</Pill></span> : null}
                 </div>
-                <span className="w-12 text-right text-sm text-on-surface-variant">{l.qty ?? ""}</span>
-                <label className="flex items-center gap-1 font-mono text-sm">
+                <span className="w-12 text-right text-[14px] text-[#64748b] max-md:w-auto max-md:pl-8 max-md:text-left">{l.qty != null ? <><span className="md:hidden">Qty </span>{l.qty}</> : ""}</span>
+                <label className="ml-auto flex items-center gap-1 tabular-nums text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
                   J$
                   <input
                     inputMode="decimal"
                     value={l.amount}
                     onChange={(e) => setLines((cur) => priceLine(cur, l.key, e.target.value))}
-                    className={`w-28 rounded-lg border px-2 py-1.5 text-right ${amountOf(l.amount) == null ? "border-red-400" : "border-outline-variant/60"} bg-surface-container-lowest`}
+                    aria-invalid={amountOf(l.amount) == null}
+                    className={`h-11 w-32 rounded-[12px] border-[1.5px] px-2 text-right ${amountOf(l.amount) == null ? "border-[#f43f5e]" : "border-[#d7dbe8] dark:border-slate-600"} bg-white dark:bg-slate-900`}
                     aria-label={`Price for ${l.name}`}
                   />
                 </label>
               </li>
             ))}
             {(d.quote?.notOnQuote ?? []).map((j) => (
-              <li key={j.id} className="flex items-center justify-between gap-3 py-3 text-on-surface-variant">
-                <span>{j.name}</span>
-                <span className="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] font-semibold">Not on the quote — ask the driver</span>
+              <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[#64748b]">
+                <span className="text-[15px]">{j.name}</span>
+                <Pill tone="neutral">Not on the quote — ask the driver</Pill>
               </li>
             ))}
           </ul>
           <button
             type="button"
-            className={`${SECONDARY} mt-3 flex items-center gap-2`}
+            className={`${SECONDARY} mt-3 w-full border-dashed md:w-auto`}
             onClick={() => setLines((cur) => [...cur, { key: `new-${cur.length}`, ref: null, name: "", amount: "", qty: null, jobLineId: null, foundByMechanic: false, approved: true }])}
           >
             <Plus className="h-4 w-4" /> Add a line
           </button>
-          <div className="mt-4 flex justify-between border-t border-outline-variant/40 pt-4 text-sm">
-            <span className="text-on-surface-variant">Quote total</span>
-            <span className="font-mono">{jmd(s.quote)}</span>
+          <div className="mt-4 flex justify-between border-t border-[#f0f2f8] pt-4 text-[15px] dark:border-slate-800">
+            <span className="text-[#475569]">Quote total</span>
+            <span className="tabular-nums font-semibold text-[#0b1026] dark:text-slate-100">{jmd(s.quote)}</span>
           </div>
         </div>
 
-        <div className={`${CARD} flex flex-wrap items-end justify-between gap-3`}>
+        <div className="flex flex-wrap items-end justify-between gap-3 rounded-[24px] bg-[#eef2ff] p-5 dark:bg-indigo-950/30 md:p-6">
           <div>
-            <div className={LABEL}>Approved</div>
-            <div className="mt-1 font-mono text-3xl font-semibold text-on-surface" data-testid="swo-approved-total">{jmd(s.approved)}</div>
+            <div className="text-[15px] font-semibold text-[#4338ca] dark:text-indigo-200">Approved</div>
+            <div className="mt-1 text-[32px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont} data-testid="swo-approved-total">{jmd(s.approved)}</div>
           </div>
-          <div className="text-sm text-on-surface-variant">
+          <div className="text-[14px] text-[#475569] dark:text-slate-300">
             of {jmd(s.quote)}
             {s.laterCount ? ` · ${s.laterCount} line${s.laterCount === 1 ? "" : "s"} planned for later` : ""}
           </div>
@@ -471,10 +493,10 @@ function ApproveBody(p: {
           </PayChoice>
           <PayChoice value="split" current={p.pay} onPick={p.setPay} title="Split" line={`You pay part, ${first} pays the rest and is paid back.`}>
             <div className="space-y-3">
-              <label className="flex flex-wrap items-center gap-2 text-sm">
+              <label className="flex flex-wrap items-center gap-2 text-[15px]">
                 We pay J$
-                <input inputMode="decimal" value={p.fleetPart} onChange={(e) => p.setFleetPart(e.target.value)} className="w-32 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 py-1.5 text-right font-mono" />
-                {amountOf(p.fleetPart) != null ? <span className="text-on-surface-variant">· {first} pays {jmd(Math.max(0, s.approved - (amountOf(p.fleetPart) ?? 0)))}</span> : null}
+                <input inputMode="decimal" aria-label="The fleet's part" value={p.fleetPart} onChange={(e) => p.setFleetPart(e.target.value)} className={`${INPUT} w-36 text-right tabular-nums`} />
+                {amountOf(p.fleetPart) != null ? <span className="text-[#64748b]">· {first} pays {jmd(Math.max(0, s.approved - (amountOf(p.fleetPart) ?? 0)))}</span> : null}
               </label>
               {backChoice}
             </div>
@@ -518,11 +540,11 @@ function ApproveButton({
     return null;
   }, [lines, s, pay, fleetPart, backBy, backDate]);
   return (
-    <div className="flex items-center gap-3">
-      {problem ? <span className="text-sm text-on-surface-variant">{problem}</span> : null}
+    <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+      {problem ? <span className="text-[13px] text-[#64748b]" role="status">{problem}</span> : null}
       <button
         type="button"
-        className={PRIMARY}
+        className={`${PRIMARY} max-md:w-full`}
         disabled={!!problem || busy}
         data-testid="swo-approve"
         onClick={() =>
@@ -557,36 +579,56 @@ function BillBody({ d, busy, onAnswer, canEdit }: { d: WoDetail; busy: string | 
   const banner = b ? billBanner(b) : null;
   const money = billMoneySentence(w, b ? b.paidTotal : w.approvedTotal ?? 0, b ? b.allAnswered : true);
   const first = (w.driverName ?? "The driver").split(/\s+/)[0];
-  const RESULT: Record<string, { text: string; cls: string }> = {
-    same: { text: "Same", cls: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
-    lower: { text: "Lower", cls: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
-    higher: { text: "Higher", cls: "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200" },
-    not_approved: { text: "Not approved", cls: "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200" },
-    not_done: { text: "Not done", cls: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" },
+  const RESULT: Record<string, { text: string; tone: keyof typeof PILL }> = {
+    same: { text: "Same", tone: "emerald" },
+    lower: { text: "Lower", tone: "emerald" },
+    higher: { text: "Higher", tone: "rose" },
+    not_approved: { text: "Not approved", tone: "rose" },
+    not_done: { text: "Not done", tone: "indigo" },
   };
+  const ANS_BTN = "inline-flex min-h-[44px] items-center justify-center rounded-[12px] border-[1.5px] px-3 text-[14px] font-semibold disabled:opacity-50";
+  const answerButtons = (r: NonNullable<WoDetail["bill"]>["rows"][number]) =>
+    r.answer && r.answer !== "questioned" ? (
+      <span className="text-[13px] font-semibold text-[#0b1026] dark:text-slate-100">{ANSWER[r.answer]}</span>
+    ) : (
+      <>
+        {r.answer === "questioned" ? <span className="w-full text-[13px] text-[#64748b] md:text-right">Asked the driver — answer when you know</span> : null}
+        <button type="button" disabled={busy === `a-${r.key}`} className={`${ANS_BTN} border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100`} onClick={() => onAnswer(r.key, "accepted")}>
+          Accept
+        </button>
+        {r.answer !== "questioned" ? (
+          <button type="button" disabled={busy === `a-${r.key}`} className={`${ANS_BTN} border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100`} onClick={() => onAnswer(r.key, "questioned")}>
+            Ask the driver
+          </button>
+        ) : null}
+        <button type="button" disabled={busy === `a-${r.key}`} className={`${ANS_BTN} border-[#fda4af] bg-white text-[#be123c] dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300`} onClick={() => onAnswer(r.key, "not_paying")}>
+          Not paying
+        </button>
+      </>
+    );
   const ANSWER: Record<string, string> = { accepted: "Accepted", questioned: "Asked the driver", not_paying: "Not paying" };
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <Pages title={`${w.shopName ?? "Shop"} — invoice`} pages={d.final?.pages ?? []} />
       <div className="space-y-6">
         {b?.reading ? (
-          <div className="rounded-2xl bg-surface-container-low p-5 text-sm text-on-surface-variant">Reading the bill… this takes a minute. Refresh to see the lines.</div>
+          <div className="rounded-[24px] bg-[#f1f5f9] p-5 text-[14px] text-[#475569] dark:bg-slate-800">Reading the bill… this takes a minute. Refresh to see the lines.</div>
         ) : null}
         {d.final?.paper?.status === "needs_page" ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100" data-testid="swo-needs-page">
-            <p className="font-semibold">Waiting for another page from {first}</p>
-            <p className="mt-1 text-sm">You asked: “{String(d.final.paper.needs_page_reason ?? "another page")}”. Wait for it before you log the service.</p>
+          <div className="rounded-[24px] border-[1.5px] border-[#f59e0b] bg-[#fffbeb] p-5 text-[#78350f] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100" data-testid="swo-needs-page">
+            <p className="text-[15px] font-semibold">Waiting for another page from {first}</p>
+            <p className="mt-1 text-[14px]">You asked: “{String(d.final.paper.needs_page_reason ?? "another page")}”. Wait for it before you log the service.</p>
           </div>
         ) : null}
         {banner ? (
           <div
             data-testid="swo-bill-banner"
-            className={`flex items-center gap-3 rounded-2xl border p-5 font-medium ${
+            className={`flex items-center gap-3 rounded-[24px] p-5 text-[15px] font-semibold ${
               banner.tone === "green"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100"
+                ? "bg-[#ecfdf5] text-[#047857] dark:bg-emerald-950/30 dark:text-emerald-100"
                 : banner.tone === "red"
-                  ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/30 dark:text-red-100"
-                  : "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+                  ? "bg-[#fff1f2] text-[#be123c] dark:bg-rose-950/30 dark:text-rose-100"
+                  : "bg-[#fffbeb] text-[#b45309] dark:bg-amber-950/30 dark:text-amber-100"
             }`}
           >
             {banner.tone === "green" ? <CheckCircle2 className="h-5 w-5 shrink-0" /> : <AlertCircle className="h-5 w-5 shrink-0" />}
@@ -596,62 +638,67 @@ function BillBody({ d, busy, onAnswer, canEdit }: { d: WoDetail; busy: string | 
         {b ? (
           <div className={CARD}>
             <div className={`${LABEL} mb-3`}>Approved vs bill</div>
-            <table className="w-full text-sm">
+            <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800 md:hidden">
+              {b.rows.map((r) => {
+                const red = !r.tax && (r.result === "higher" || r.result === "not_approved");
+                return (
+                  <li key={r.key} className="py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{r.name}</span>
+                      {r.tax ? null : <Pill tone={RESULT[r.result].tone}>{RESULT[r.result].text}</Pill>}
+                    </div>
+                    {r.result === "not_done" ? <div className="text-[13px] text-[#64748b]">Goes back to Not done yet</div> : null}
+                    {r.tax ? <div className="text-[13px] text-[#64748b]">Follows what you accept — no answer needed</div> : null}
+                    <div className="mt-1 flex gap-4 text-[14px] text-[#475569] dark:text-slate-300">
+                      <span>Approved <b className="tabular-nums text-[#0b1026] dark:text-slate-100">{r.approved != null ? jmd(r.approved) : "—"}</b></span>
+                      <span>Bill <b className="tabular-nums text-[#0b1026] dark:text-slate-100">{r.bill != null ? jmd(r.bill) : "—"}</b></span>
+                    </div>
+                    {red && canEdit ? <div className="mt-2 flex flex-wrap gap-2">{answerButtons(r)}</div> : null}
+                  </li>
+                );
+              })}
+              <li className="flex flex-wrap justify-between gap-2 pt-3 text-[15px] font-semibold">
+                <span>Total {jmd(b.approvedTotal)} → {jmd(b.billTotal)}</span>
+                <span className={b.difference > 0 ? "text-[#be123c]" : "text-[#047857]"}>
+                  {b.difference === 0 ? "Same" : b.difference > 0 ? `${jmd(b.difference)} more` : `${jmd(-b.difference)} less`}
+                </span>
+              </li>
+            </ul>
+            <table className="w-full text-[14px] max-md:hidden">
               <thead>
-                <tr className="border-b border-outline-variant/50 text-left text-on-surface-variant">
+                <tr className="border-b border-[#f0f2f8] text-left text-[13px] text-[#64748b] dark:border-slate-800">
                   <th className="py-2 font-medium">Job</th>
                   <th className="whitespace-nowrap py-2 pl-4 text-right font-medium">Approved</th>
                   <th className="whitespace-nowrap py-2 pl-4 text-right font-medium">Bill</th>
                   <th className="py-2 text-right font-medium">Result</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                 {b.rows.map((r) => {
                   const red = !r.tax && (r.result === "higher" || r.result === "not_approved");
                   return (
                     <tr key={r.key}>
                       <td className="py-3 pr-2 align-top">
-                        <div className="text-on-surface">{r.name}</div>
-                        {r.result === "not_done" ? <div className="text-xs text-on-surface-variant">Goes back to Not done yet</div> : null}
-                        {r.tax ? <div className="text-xs text-on-surface-variant">Follows what you accept — no answer needed</div> : null}
+                        <div className="text-[#0b1026] dark:text-slate-100">{r.name}</div>
+                        {r.result === "not_done" ? <div className="text-[13px] text-[#64748b]">Goes back to Not done yet</div> : null}
+                        {r.tax ? <div className="text-[13px] text-[#64748b]">Follows what you accept — no answer needed</div> : null}
                       </td>
-                      <td className="whitespace-nowrap py-3 pl-4 text-right align-top font-mono">{r.approved != null ? jmd(r.approved) : "—"}</td>
-                      <td className="whitespace-nowrap py-3 pl-4 text-right align-top font-mono">{r.bill != null ? jmd(r.bill) : "—"}</td>
+                      <td className="whitespace-nowrap py-3 pl-4 text-right align-top tabular-nums">{r.approved != null ? jmd(r.approved) : "—"}</td>
+                      <td className="whitespace-nowrap py-3 pl-4 text-right align-top tabular-nums">{r.bill != null ? jmd(r.bill) : "—"}</td>
                       <td className="py-3 text-right align-top">
-                        {r.tax ? null : <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${RESULT[r.result].cls}`}>{RESULT[r.result].text}</span>}
-                        {red && canEdit ? (
-                          <div className="mt-2 flex flex-wrap justify-end gap-2">
-                            {r.answer && r.answer !== "questioned" ? (
-                              <span className="text-xs font-semibold text-on-surface">{ANSWER[r.answer]}</span>
-                            ) : (
-                              <>
-                                {r.answer === "questioned" ? <span className="w-full text-right text-xs text-on-surface-variant">Asked the driver — answer when you know</span> : null}
-                                <button type="button" disabled={busy === `a-${r.key}`} className="min-h-[44px] rounded-lg border border-outline-variant px-3 text-xs font-semibold" onClick={() => onAnswer(r.key, "accepted")}>
-                                  Accept
-                                </button>
-                                {r.answer !== "questioned" ? (
-                                  <button type="button" disabled={busy === `a-${r.key}`} className="min-h-[44px] rounded-lg border border-outline-variant px-3 text-xs font-semibold" onClick={() => onAnswer(r.key, "questioned")}>
-                                    Ask the driver
-                                  </button>
-                                ) : null}
-                                <button type="button" disabled={busy === `a-${r.key}`} className="min-h-[44px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 dark:border-red-800 dark:text-red-300" onClick={() => onAnswer(r.key, "not_paying")}>
-                                  Not paying
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        ) : null}
+                        {r.tax ? null : <Pill tone={RESULT[r.result].tone}>{RESULT[r.result].text}</Pill>}
+                        {red && canEdit ? <div className="mt-2 flex flex-wrap justify-end gap-2">{answerButtons(r)}</div> : null}
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-outline-variant/60 font-semibold">
+                <tr className="border-t-2 border-[#e2e8f0] font-semibold dark:border-slate-700">
                   <td className="py-3">Total</td>
-                  <td className="whitespace-nowrap py-3 pl-4 text-right font-mono">{jmd(b.approvedTotal)}</td>
-                  <td className="whitespace-nowrap py-3 pl-4 text-right font-mono">{jmd(b.billTotal)}</td>
-                  <td className={`py-3 text-right font-mono ${b.difference > 0 ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>
+                  <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{jmd(b.approvedTotal)}</td>
+                  <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{jmd(b.billTotal)}</td>
+                  <td className={`py-3 text-right tabular-nums ${b.difference > 0 ? "text-[#be123c] dark:text-rose-300" : "text-[#047857] dark:text-emerald-300"}`}>
                     {b.difference === 0 ? "Same" : b.difference > 0 ? `${jmd(b.difference)} more` : `${jmd(-b.difference)} less`}
                   </td>
                 </tr>
@@ -660,11 +707,13 @@ function BillBody({ d, busy, onAnswer, canEdit }: { d: WoDetail; busy: string | 
           </div>
         ) : null}
         <div className={`${CARD} flex gap-4`}>
-          <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-on-surface-variant" />
+          <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+            <Wallet className="h-5 w-5" />
+          </span>
           <div>
             <div className={LABEL}>Payment</div>
-            <p className="mt-1 font-medium text-on-surface">{money.main}</p>
-            <p className="text-sm text-on-surface-variant">{money.sub}
+            <p className="mt-1 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{money.main}</p>
+            <p className="text-[14px] text-[#64748b]">{money.sub}
             </p>
           </div>
         </div>
@@ -692,19 +741,19 @@ function DetailsBody({ d, onMoneySent, canEdit }: { d: WoDetail; onMoneySent: ()
           <ul className="space-y-2">
             {d.jobs.map((j) => (
               <li key={j.id}>
-                <div className="font-medium text-on-surface">{j.name}</div>
-                {j.reasonLine ? <div className="text-sm text-on-surface-variant">{j.reasonLine}</div> : null}
+                <div className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{j.name}</div>
+                {j.reasonLine ? <div className="text-[13px] text-[#64748b]">{j.reasonLine}</div> : null}
               </li>
             ))}
-            {w.inspection ? <li className="rounded-lg bg-indigo-50/70 p-3 text-sm text-on-surface dark:bg-indigo-950/30">+ Full inspection — the mechanic prices anything he finds.</li> : null}
+            {w.inspection ? <li className="rounded-2xl bg-[#eef2ff] p-3 text-[14px] text-[#3730a3] dark:bg-indigo-950/30 dark:text-indigo-100">+ Full inspection — the mechanic prices anything they find.</li> : null}
           </ul>
-          {w.note ? <p className="mt-4 rounded-lg bg-surface-container-low p-3 text-sm text-on-surface">“{w.note}”</p> : null}
+          {w.note ? <p className="mt-4 rounded-2xl bg-[#f8f9fe] p-3 text-[14px] text-[#0b1026] dark:bg-slate-800 dark:text-slate-100">“{w.note}”</p> : null}
         </div>
         {w.cancelReason ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/30 dark:text-red-100">Cancelled: {w.cancelReason}</div>
+          <div className="rounded-[24px] bg-[#fff1f2] p-5 text-[15px] text-[#be123c] dark:bg-rose-950/30 dark:text-rose-100">Cancelled: {w.cancelReason}</div>
         ) : null}
         {w.newQuoteReason && w.status === "at_shop" ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Asked for a new quote: {w.newQuoteReason}</div>
+          <div className="rounded-[24px] bg-[#fffbeb] p-5 text-[15px] text-[#b45309] dark:bg-amber-950/30 dark:text-amber-100">Asked for a new quote: {w.newQuoteReason}</div>
         ) : null}
       </div>
       <div className="space-y-6">
@@ -712,9 +761,12 @@ function DetailsBody({ d, onMoneySent, canEdit }: { d: WoDetail; onMoneySent: ()
           <div className={`${LABEL} mb-3`}>Where it is</div>
           <ol className="space-y-2">
             {steps.map(([label, at]) => (
-              <li key={label} className="flex justify-between gap-3 text-sm">
-                <span className={at ? "text-on-surface" : "text-on-surface-variant"}>{label}</span>
-                <span className="text-on-surface-variant">{at ? whenText(at) : "—"}</span>
+              <li key={label} className="flex min-h-[32px] items-center justify-between gap-3 text-[14px]">
+                <span className={`flex items-center gap-2 ${at ? "font-semibold text-[#0b1026] dark:text-slate-100" : "text-[#64748b]"}`}>
+                  <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${at ? "bg-[#10b981]" : "border-[1.5px] border-[#cbd5e1]"}`} />
+                  {label}
+                </span>
+                <span className="text-[#64748b]">{at ? whenText(at) : "—"}</span>
               </li>
             ))}
           </ol>
@@ -722,34 +774,34 @@ function DetailsBody({ d, onMoneySent, canEdit }: { d: WoDetail; onMoneySent: ()
         {d.answered.length ? (
           <div className={CARD}>
             <div className={`${LABEL} mb-3`}>Approved</div>
-            <ul className="divide-y divide-outline-variant/40 text-sm">
+            <ul className="divide-y divide-[#f0f2f8] text-[14px] dark:divide-slate-800">
               {d.answered.map((l) => (
                 <li key={l.id} className="flex justify-between gap-3 py-2">
-                  <span className={l.approved ? "text-on-surface" : "text-on-surface-variant line-through"}>{l.name}</span>
-                  <span className="font-mono">{l.amount != null ? jmd(l.amount) : "—"}</span>
+                  <span className={l.approved ? "text-[#0b1026] dark:text-slate-100" : "text-[#64748b] line-through"}>{l.name}</span>
+                  <span className="tabular-nums">{l.amount != null ? jmd(l.amount) : "—"}</span>
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex justify-between border-t border-outline-variant/40 pt-3 font-semibold">
+            <div className="mt-3 flex justify-between border-t border-[#f0f2f8] pt-3 text-[15px] font-semibold dark:border-slate-800">
               <span>Approved total</span>
-              <span className="font-mono">{jmd(w.approvedTotal)}</span>
+              <span className="tabular-nums">{jmd(w.approvedTotal)}</span>
             </div>
-            <p className="mt-3 text-sm text-on-surface-variant">{fleetPaySentence(w)}</p>
+            <p className="mt-3 text-[14px] text-[#64748b]">{fleetPaySentence(w)}</p>
           </div>
         ) : null}
         {w.payMethod === "money_to_driver" && w.status === "approved" ? (
           <div className={`${CARD} space-y-3`}>
             <div className={LABEL}>Money to the driver</div>
             {w.moneySentAt ? (
-              <p className="text-sm text-on-surface">
+              <p className="text-[14px] text-[#0b1026] dark:text-slate-100">
                 Sent {jmd(w.moneySentAmount)} from {w.moneySentFrom} · {whenText(w.moneySentAt, false)}.{" "}
                 {w.moneyReceivedAt ? `Driver confirmed received · ${whenText(w.moneyReceivedAt, false)}.` : w.moneyNotReceivedAt ? "The driver says it hasn't arrived yet." : "Waiting for the driver to confirm."}
               </p>
             ) : (
-              <p className="text-sm text-on-surface-variant">Not sent yet. The driver is waiting for {jmd(w.approvedTotal)}.</p>
+              <p className="text-[14px] text-[#64748b]">Not sent yet. The driver is waiting for {jmd(w.approvedTotal)}.</p>
             )}
             {canEdit && !w.moneySentAt ? (
-              <button type="button" className={`${PRIMARY} flex items-center gap-2`} onClick={onMoneySent} data-testid="swo-money">
+              <button type="button" className={`${PRIMARY} max-md:w-full`} onClick={onMoneySent} data-testid="swo-money">
                 <Landmark className="h-4 w-4" /> Mark money sent
               </button>
             ) : null}
@@ -773,28 +825,34 @@ function MoneySentDialog({ d, busy, onClose, onSave }: { d: WoDetail; busy: bool
       .then((r) => {
         const live = (r.items ?? []).filter((a) => a.isActive && a.kind === "bank");
         setAccounts(live);
-        if (live[0]) setFrom(`${live[0].nickname || live[0].bankName}${live[0].last4 ? ` ••${live[0].last4}` : ""}`);
+        setFrom(live[0] ? `${live[0].nickname || live[0].bankName}${live[0].last4 ? ` ••${live[0].last4}` : ""}` : "Cash");
       })
-      .catch(() => setAccounts([]));
+      .catch(() => {
+        setAccounts([]);
+        setFrom("Cash");
+      });
   }, []);
   const name = (a: MoneyAccount) => `${a.nickname || a.bankName}${a.last4 ? ` ••${a.last4}` : ""}`;
   const ok = (amountOf(amount) ?? 0) > 0 && from.trim().length > 0;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+        <DialogContent className={`${SHEET} md:max-w-lg`}>
         <DialogHeader>
-          <DialogTitle>Money sent to {first}</DialogTitle>
+          <span aria-hidden className="mb-1 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+            <Landmark className="h-6 w-6" />
+          </span>
+          <DialogTitle className="!text-[22px] !font-bold">Money sent to {first}</DialogTitle>
+          <DialogDescription className="text-[14px] text-[#475569]">
+            Work order for {w.carName} · {w.plate} · approved {jmd(w.approvedTotal)}
+          </DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-on-surface-variant">
-          Work order for {w.carName} · {w.plate} · approved {jmd(w.approvedTotal)}
-        </p>
-        <label className="block space-y-1 text-sm font-medium">
+        <label className="block space-y-1.5 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
           Amount
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 font-mono" />
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${INPUT} w-full tabular-nums font-normal`} />
         </label>
-        <label className="block space-y-1 text-sm font-medium">
+        <label className="block space-y-1.5 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
           From
-          <select value={from} onChange={(e) => setFrom(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3">
+          <select value={from} onChange={(e) => setFrom(e.target.value)} className={`${INPUT} w-full font-normal`}>
             {accounts.map((a) => (
               <option key={a.id} value={name(a)}>
                 {name(a)}
@@ -803,16 +861,16 @@ function MoneySentDialog({ d, busy, onClose, onSave }: { d: WoDetail; busy: bool
             <option value="Cash">Cash</option>
           </select>
         </label>
-        <label className="block space-y-1 text-sm font-medium">
+        <label className="block space-y-1.5 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
           Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3" />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${INPUT} w-full font-normal`} />
         </label>
-        <p className="rounded-xl bg-indigo-50/70 p-3 text-sm text-on-surface dark:bg-indigo-950/30">{first} will see the money is coming and tap Money received when it's in his account.</p>
-        <DialogFooter className="gap-2">
-          <button type="button" className={SECONDARY} onClick={onClose}>
+        <p className="rounded-2xl bg-[#eef2ff] p-3 text-[14px] text-[#3730a3] dark:bg-indigo-950/30 dark:text-indigo-100">{first} will see the money is coming and tap Money received when it's in their account.</p>
+        <DialogFooter className="gap-3 max-md:flex-col-reverse">
+          <button type="button" className={`${SECONDARY} max-md:w-full`} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className={PRIMARY} disabled={!ok || busy} onClick={() => onSave({ amount: amountOf(amount), from, date })}>
+          <button type="button" className={`${PRIMARY} max-md:w-full`} disabled={!ok || busy} onClick={() => onSave({ amount: amountOf(amount), from, date })}>
             Mark money sent
           </button>
         </DialogFooter>

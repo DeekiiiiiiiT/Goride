@@ -1,10 +1,10 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
+Last updated: 17 Dec 2026 (Maintenance built on the branch, not live; Settings LIVE via PR #143; before that Dashboard + Vehicles + Fuel via PR #141).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
-**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec; Vercel + edge deploys green). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
+**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec). **Settings is LIVE** (PR #143, merge 6f529b9b3, 17 Dec 01:55 UTC; Vercel + edge deploys green, fleet-core included). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
 
 ## Where we are
 
@@ -13,10 +13,45 @@ Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 | 1. App frame + Dashboard | Done | **LIVE** (PR #141) |
 | 2. Vehicles | Done | **LIVE** (PR #141) |
 | 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
-| 4. Settings | Done (phone 16, web 13) | **Built on branch `fleet-stitch-dashboard`, not live**: 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
-| 5–15 (Maintenance → Data Center) | **Not made yet** | Not started |
+| 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
+| 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | **Built, not live** (17 Dec, commits 7dc443611 → 4f6d584e2): all 8 tabs + pop-ups; screen check 51 of 51 runnable; 12 can't run on the test copy (see below) |
+| 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–3 are live. Section 4, Settings, is built and checked on the branch (not committed to main, not live). To go live it needs a PR **and a fleet-core edge deploy** (the locked-records list is now Roam-staff only on the server). Next is section 5, Maintenance: make its Stitch screens from `C:/Roam/fleet-screens-to-make`, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance, is built on the branch and waiting for the owner to check it on 3002, then /code-review and go live. Also restyled (17 Dec, later): the Log service wizard (shared colours in `log-service/logServiceStitch.ts`: gradient Continue, rose Cancel, gradient car card, no capitals or monospace), the earlier work-orders board (`WorkOrdersTab`, only shows when old-style work orders exist, none on the test copy) and Owed to drivers. Phone pop-ups: the sheet frame no longer stays scrolled after a box is focused (step 2 of Log service showed cut off at the top).
+
+### Maintenance build (17 Dec)
+
+- Done: hub + By vehicle + Due items, Service ledger + Service details, Work orders (list, new, one work order, approve prices, final bill, money sent), Find parts, Warranty / Warranty claim / Pick a part / Plan job pop-ups, Not done yet, Requests, Papers, Schedule. Money reads J$x.00 everywhere.
+- Fixed on the way: Money sent stayed greyed out with no bank account (now defaults to Cash); Find parts car cards showed only "C" (server sends one label, now split into make/model/year); Not done yet was a blank page when its counts can't load (now a message + Try again); Schedule said "No cars yet" while cars were still loading; Schedule work orders now send the job code; Requests "View photo" opens inside the app, not a browser tab.
+- Screen check (test copy, 393 / 820 / 1440): 8 tabs × 3 sizes = 24 pass (no sideways scroll, no buttons under 44px, no black buttons, no capitals, no monospace); 27 click-through scenarios pass (new work order sent, approve prices, final bill, money sent, cancel sheet, Find parts car pages, warranty saved, claim saved, Log service cancel, reopen on the same tab).
+- Can't run on the test copy (seed gaps): Find parts answer, search, Brakes, Every car sheet, Ask Roam (no parts on file); Pick a part + Plan job (no part jobs, only Shop fees); Requests with rows + Decline (no driver requests); Papers rows + Check one paper (no driver papers); Not done yet list + Done / Edit quote (counts call returns 404 on the test copy); Schedule tick an overdue job (nothing overdue); sign out and back in.
+
+Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+
+### Maintenance phone Stitch screens (17 Dec)
+
+- Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_mobile_maintenance\stitch_roam_fleet_mobile_maintenance` (71 screen folders + `roam_fleet_mobile` = design system). Prompt `C:/Roam/fleet-screens-to-make/05-maintenance-phone.txt`: Screens 1–2 in PASTE 1, then 69 numbered 11–126 with gaps.
+- **All 71 there. Check (17 Dec, every screen looked at): no people, no car photos, no logos, no images at all. Nothing needs redrawing; fix these in code when building:**
+  - Plain `$` → J$: Service changed, Warranty, Warranty claim, Ask for a new quote, Ask for another page.
+  - Chip colours: Due soon / waiting / We're looking = amber; OK / Verified / Done / Same / Added = emerald; Not done yet "Done" buttons emerald. Week-checks icon = clipboard (bell drawn on most screens); badge colours one style.
+  - Cut-off text, build without clipping: car name (Log odometer), part name (Plan for later), search placeholder (Service ledger), invoice title (Check final bill), driver names (Requests, Which car is this for ×3), "Final bill in" chip + "Ask for another page" button wrapping (Still reading).
+  - Service details sheet: footer hides Total, notes, Open invoice, "Add a job to this inspection" → body scrolls, footer stays.
+  - Counts must agree: Home "6 open" vs 8 work orders drawn; Car home Brakes "6 parts" vs 8 listed; Fill in history "1 of 6 unknown" while all dated. The app shows real counts.
+  - States must match: Filter sheet ticks "All" while page shows a filter on; car ⋯ sheet offers "Clear do not drive" on 5179KZ (only 6218FY has the hold) → show only on held cars; Why this schedule title vs Source line → one source; Total doesn't add up still shows "Ready to log" → hide when there is an error; Handbrake cables "Unverified" → "Not on file yet — ask Roam".
+  - Pages behind sheets drawn wrong (UK plates, Ford Transit, "Fleet health 92%", desktop tab strip, `#WO-409` codes, other shop names, 2025 dates): ignore, the real page is behind.
+  - Words: work-order step "Sent to the driver" everywhere (Done/Cancelled say "Sent"); FRONT/REAR labels in normal case; no order codes shown.
+
+### Maintenance web Stitch screens (17 Dec)
+
+- Export in two parts: `C:\Users\deeki\Downloads\stitch_roam_fleet_maintenance_hub PART 1\stitch_roam_fleet_maintenance_hub` (45) and `...\stitch_roam_fleet_maintenance_hub part 2\stitch_roam_fleet_maintenance_hub` (21); `roam_fleet` in each = design system. Prompt `06-maintenance-web.txt`, Screens 1–172 with gaps.
+- **All 66 there. Check (17 Dec, every screen looked at): no people, car photos, logos or images. Nothing needs redrawing; fix in code:**
+  - Top bar: keep the app's real desktop top bar (drawings cut the menu at Analytics, vary bells/logo; 135–172 add a fake page footer → drop it). Tabs keep one fixed order (drawings move the selected tab first/last). Hub number cards keep icon, coloured top edge and helper line everywhere (as Screen 1).
+  - Chip colours as phone: amber = Due soon / Prices in / Found by the mechanic / Final bill in / At the shop / We're looking / High / Check before buying; emerald = OK / Done / Verified / Added / Read / Matched.
+  - Full width: no empty right strip (65, 68, 69, 71, 72, 88). Dimmed layer covers the whole page, dialogs centred (26, 72, 156–158).
+  - Long content scrolls, footer stays visible: By vehicle table Actions column (View due items, Log service, ⋮, Log odometer) + "Next due" no 5-line wrap (1); Due items drawer incl. OK section, source lines on every card (13); Set custom schedule button inside the dialog (25); Service details dialog with margin (31); New work order panel note + Shop field (56/57); Every car this part fits last row (112); Check one paper steps keep Cancel/Back/Continue footer, same-bill question, helper note, disabled Save + its reason (159–162); Reject papers box shows (163, use phone 120 / web 153).
+  - Same fixes as phone: Why this schedule one source (24); Fill in history count (28); Brakes "6 parts" vs 8 (88); Total doesn't add up hides "Ready to log" (161). Real counts and invoice lines from the data (70 drew different lines than 68/69/71).
+  - Words/buttons: "Work orders" back and "Not right? Type it in instead" are buttons, not links (65, 159); normal-case labels ("Part number"); no part codes in subtitles (112); no wrapping on "Since Mon 9 Nov · 8:15 AM" (45) or "km" (24).
+  - Pages behind dialogs are made up (wrong cars/drivers, plain `$`, "JMD"): ignore, the real page is behind.
 
 ### Fuel phone Stitch screens (16 Dec)
 
@@ -88,11 +123,11 @@ Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 
 - **3 Fuel:** 5 pages (Review Queue, Fuel Cards, Transaction Logs, Fuel Integrity, Configuration); pill strip on phone. Dispute/km-fix pop-ups belong to Week Reconciliation. Open: the Fuel Cards page crashed on the test copy on a fake card with a missing field — check data vs page first.
 - **4 Settings:** keep only General, Integrations, Help & Training. System Hardening (incl. "Remove all test data") is deleted; the locked-records list moves to Fleet Admin → Health (Roam staff only).
-  - Built 16 Dec. Open tab is in the address (`/settings?tab=general|integrations|help|preferences`); old `?tab=hardening/maintenance` links open General. Phone: list of 3 → full-screen tab with back arrow; Preferences is its own step with a sticky Save bar.
-  - Server: `GET /sync/audit-trail` now needs Roam staff (it listed every company's locks with emails to any signed-in user). Needs a fleet-core deploy.
+  - LIVE 17 Dec (PR #143). Open tab is in the address (`/settings?tab=general|integrations|help|preferences`); old `?tab=hardening/maintenance` links open General. Phone: list of 3 → full-screen tab with back arrow; Preferences is its own step with a sticky Save bar.
+  - Server: `GET /sync/audit-trail` now needs Roam staff (it listed every company's locks with emails to any signed-in user). Deployed with PR #143.
   - Help: "Getting started guide" and "Knowledge base" were dead links; now they show "Coming soon". Contact support emails support.
   - Shared Delete-account pop-up has a Fleet look (`look="roam-fleet"`); Driver and Plug are unchanged.
-  - Not checked on the test copy: Uber "connected" state (no Uber link there), Health locked records (needs staff login + deploy; no app writes locks today), update banner (needs a new version), the final Delete press.
+  - Not checked on the test copy: Uber "connected" state (no Uber link there), Health locked records (needs a staff login; no app writes locks today). Live check: the route answers 401 without a sign-in, update banner (needs a new version), the final Delete press.
   - Left as is: on phone, turning Dark mode on and going back without Save undoes it (same as before on desktop).
 - **5 Maintenance:** reuses the Vehicles Log service screens. Service ledger = History only. Keep the old "Earlier work orders" board as it is.
 - **6 Inventory:** needs the `fleet_inventory_phase2_stock` switch (lower priority). Bugs: Retire with no confirm, Snooze gets no alert, Receive preview always "Phone Holder Mount", phone Lifecycle opens the wrong page, "Load starter list" opens empty, typewriter font.
@@ -123,6 +158,8 @@ Rideshare only. Delivery views stay as they are and show only to companies with 
 - Unused old components to delete in a clean-up pass: `ExecutiveDashboard`, `FleetMetricCards`, `FinancialsView`, `DriverPerformanceView`, `VehiclePerformanceView`, `RealTimeView`, `PredictiveAnalyticsPanel`, `FleetMap`, `CheckInReviewModal`, `FixedExpensesManager`, old Business Finance tabs (`OverviewTab`, `PnLTab`, root `ExpensesTab`, `OwedToOwnerCard`), `SettlementPeriodNotes`, `EditAnomalyDialog`.
 - Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers, Business Finance pages, InDrive Wallet, Ledgers — fix in their sections.
 - The "best on desktop" banner must stay hidden under 1024px.
+- Phone store builds: Play build 1.0.6 (7) has sections 1–3 only. Settings reaches phones in the next Play / iPhone build.
+- `C:/Roam/goride-ios-store` (branch `ios-store`) has a fleet-core sign-in fix that is **not deployed and not on main**; any later merge to main does not include it until that branch goes live.
 
 ## Fuel screen check (16 Dec, test copy, testfleet-owner)
 

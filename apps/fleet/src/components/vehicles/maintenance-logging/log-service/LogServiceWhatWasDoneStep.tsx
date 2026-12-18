@@ -170,9 +170,9 @@ function packageCardClass(status?: LogServicePackageChoice["status"]): string {
     return "bg-error-container/40 border-error/30 hover:bg-error-container/60 relative overflow-hidden";
   }
   if (status === "mandatory") {
-    return "border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low";
+    return "border-outline-variant/40 bg-white hover:bg-[#f5f6fe]";
   }
-  return "border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary/30";
+  return "border-outline-variant/40 bg-white hover:bg-[#f5f6fe] hover:border-primary/30";
 }
 
 export function LogServiceWhatWasDoneStep({
@@ -407,7 +407,7 @@ export function JobSearchBox({
       </div>
       {open && (hits.length > 0 || hasQuery) ? (
         <div className={`absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-lg shadow-xl p-1 flex flex-col gap-0.5 ring-1 ring-[#c9c5cd]/40 ${LS.lowest}`}>
-          <div className={`px-3 py-1 uppercase ${LT.labelSm} ${LS.muted}`}>
+          <div className={`px-3 py-1 ${LT.labelSm} ${LS.muted}`}>
             {hasQuery ? LOG_SERVICE_COPY.searchResultsHeading : LOG_SERVICE_COPY.suggestedOperations}
           </div>
           {hasQuery && hits.length === 0 ? (

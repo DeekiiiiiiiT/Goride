@@ -219,13 +219,12 @@ describe("Fleet page card and chip (Stitch screen 6)", () => {
     const card = screen.getByTestId("found-kpi-card");
     expect(card.tagName).toBe("BUTTON");
     expect(card).toHaveTextContent("Found by inspection");
-    expect(card).toHaveTextContent("3 jobs waiting");
-    expect(card).toHaveTextContent("on 2 cars · oldest 5 days");
+    expect(card).toHaveTextContent("3");
+    expect(card).toHaveTextContent("Jobs on 2 cars · oldest 5 days");
     fireEvent.click(card);
     expect(onOpen).toHaveBeenCalled();
     rerender(<FoundByInspectionKpiCard total={1} cars={1} oldestDays={1} onOpen={onOpen} />);
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("1 job waiting");
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("on 1 car · oldest 1 day");
+    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("Job on 1 car · oldest 1 day");
     rerender(<FoundByInspectionKpiCard total={0} cars={0} oldestDays={null} onOpen={onOpen} />);
     expect(screen.getByTestId("found-kpi-card").tagName).toBe("DIV");
     expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("0 jobs waiting");
@@ -497,9 +496,9 @@ describe("LC-15 quote + Done", () => {
     const onLogItNow = vi.fn();
     render(<FoundByInspectionSection startOpen canEdit onLogItNow={onLogItNow} />);
     await waitFor(() => expect(screen.getAllByTestId("found-card-quote")).toHaveLength(2));
-    expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("Garage quote J$ 12,000");
+    expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("Garage quote J$12,000.00");
     expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("not paid");
-    expect(screen.getByTestId("found-quoted-total").textContent).toBe("J$ 38,500.5 quoted, waiting");
+    expect(screen.getByTestId("found-quoted-total").textContent).toBe("J$38,500.50 quoted, waiting");
     expect(screen.queryByTestId("found-status-pending")).toBeNull();
     fireEvent.click(screen.getAllByTestId("found-log-it-now")[0]);
     expect(await screen.findByTestId("found-done-dialog")).toBeInTheDocument();
@@ -551,7 +550,7 @@ describe("LC-18 one block per inspection, folded until tapped", () => {
     await waitFor(() => expect(screen.getAllByTestId("found-group")).toHaveLength(3));
     const groups = screen.getAllByTestId("found-group");
     expect(groups.map((g) => g.getAttribute("data-group-kind"))).toEqual(["inspection", "inspection", "planned"]);
-    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5179KZ · 2 jobs waiting · J$ 12,000 quoted · 3 days");
+    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5179KZ · 2 jobs waiting · J$12,000.00 quoted · 3 days");
     expect(within(groups[2]).getByTestId("found-group-title")).toHaveTextContent("Planned by you");
     expect(screen.getAllByTestId("found-add-to-inspection")).toHaveLength(2); // once per inspection, none on Planned
     expect(screen.getAllByTestId("found-view-inspection")).toHaveLength(2);

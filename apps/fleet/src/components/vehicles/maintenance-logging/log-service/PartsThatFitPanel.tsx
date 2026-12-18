@@ -161,7 +161,7 @@ function PartCard({
             <div className={`flex items-center gap-2 mt-1.5 flex-wrap rounded-lg sm:rounded-none p-2 sm:p-0 ${LS.low} sm:bg-transparent sm:dark:bg-transparent`}>
               <span className={`${LT.labelMd} ${LS.muted}`}>{C.forTheStore}</span>
               <span
-                className={`font-mono text-[13px] font-semibold tracking-wide px-2 py-0.5 rounded ${LS.text} ${LS.mid}`}
+                className={`text-[13px] font-semibold tabular-nums px-2 py-0.5 rounded ${LS.text} ${LS.mid}`}
                 data-testid="parts-fit-number"
               >
                 {part.number}
@@ -504,7 +504,7 @@ export function PartsThatFitPanel(props: PartsThatFitPanelProps) {
               {orphan.number ? (
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span className={`${LT.labelMd} ${LS.muted}`}>{C.forTheStore}</span>
-                  <span className={`font-mono text-[13px] font-semibold tracking-wide px-2 py-0.5 rounded ${LS.text} ${LS.mid}`}>{orphan.number}</span>
+                  <span className={`text-[13px] font-semibold tabular-nums px-2 py-0.5 rounded ${LS.text} ${LS.mid}`}>{orphan.number}</span>
                   <CopyNumberButton number={orphan.number} text={() => partCopyText(data.copyCar, orphan, undefined, props.placeLabels)} />
                 </div>
               ) : null}

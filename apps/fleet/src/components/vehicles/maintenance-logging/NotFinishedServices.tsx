@@ -75,7 +75,7 @@ export function NotFinishedServices({
   if (!cards.length) return null;
 
   return (
-    <div className="flex flex-col gap-3 p-4 pt-0" data-testid="not-finished-services">
+    <div className="flex flex-col gap-3" data-testid="not-finished-services">
       {cards.map(({ wo, state }) => {
         const lines = activeLines(wo);
         const lineTotal = (l: MaintenanceLogLine) => (typeof l.lineTotal === "number" ? l.lineTotal : sumMaintenanceLogLines([l]));
@@ -89,29 +89,29 @@ export function NotFinishedServices({
           <div
             key={wo.id}
             data-testid="not-finished-card"
-            className={`relative rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden ${
-              done ? "" : "border-l-4"
+            className={`relative overflow-hidden rounded-[24px] border ${
+              done
+                ? "border-[#eef0f6] bg-white dark:border-slate-800 dark:bg-slate-900"
+                : "border-[#fde68a] bg-[#fffbeb] dark:border-amber-900 dark:bg-amber-950/20"
             }`}
-            style={done ? undefined : { borderLeftColor: "#fd651e", backgroundImage: "linear-gradient(90deg,#fff4ef 0%,transparent 60%)" }}
           >
-            <div className="p-4 flex flex-col gap-3">
+            <div className="flex flex-col gap-4 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={done ? { backgroundColor: "#85f8c44d", color: "#069669" } : { backgroundColor: "#ffdbce", color: "#a73a00" }}
+                    aria-hidden
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+                    style={done ? { backgroundColor: "#d1fae5", color: "#047857" } : { backgroundColor: "#fef3c7", color: "#b45309" }}
                   >
-                    <span className="material-symbols-outlined text-[20px]">{done ? "check_circle" : "pending_actions"}</span>
+                    <span className="material-symbols-outlined text-[24px]">{done ? "check_circle" : "pending_actions"}</span>
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-lg font-semibold text-on-surface">{wo.provider?.trim() || "Service"}</span>
-                      {done ? <CompletedPill /> : <NotFinishedPill />}
-                    </div>
-                    <p className="text-sm text-on-surface-variant">
+                    {done ? <CompletedPill /> : <NotFinishedPill />}
+                    <p className="mt-1 text-[17px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[18px]">{wo.provider?.trim() || "Service"}</p>
+                    <p className="text-[13px] text-[#475569] dark:text-slate-400">
                       {[
                         formatMaintenanceServiceDateLabel(String(wo.performedAtDate ?? "").slice(0, 10) || null, false),
-                        wo.odometer != null ? `${Number(wo.odometer).toLocaleString()} km` : null,
+                        wo.odometer != null ? `${Number(wo.odometer).toLocaleString("en-US")} km` : null,
                         vehicleName(wo.vehicleId),
                       ]
                         .filter(Boolean)
@@ -119,24 +119,19 @@ export function NotFinishedServices({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: done ? undefined : "#a73a00" }}>
-                      {done ? "Service total" : "Subtotal logged"}
-                    </p>
-                    <p className="text-2xl font-bold text-on-surface tabular-nums">{money(wo.currency, total)}</p>
-                  </div>
-                  <FinishSavingButton state={state} onFinish={() => void finish(wo)} onView={() => onView(wo.id, label)} />
+                <div className="md:text-right">
+                  <p className="text-[13px] font-semibold text-[#475569] dark:text-slate-400">{done ? "Service total" : "Subtotal logged"}</p>
+                  <p className="text-[22px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50 md:text-[24px]">{money(wo.currency, total)}</p>
                 </div>
               </div>
-              <div className="rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+              <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 dark:bg-slate-900">
                 {lines.map((l, i) => {
                   const used = itemsUsedText(l.items, wo.currency);
                   return (
                     <div key={l.id ?? i} className="flex flex-col gap-1">
-                      <div className="flex justify-between gap-3 text-sm">
-                        <span className="flex items-center gap-2 font-medium text-on-surface">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: done ? "#069669" : "#fd651e" }} />
+                      <div className="flex justify-between gap-3 text-[14px]">
+                        <span className="flex items-center gap-2 font-semibold text-[#0b1026] dark:text-slate-100">
+                          <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: done ? "#059669" : "#f59e0b" }} />
                           {l.categoryName}
                         </span>
                         <span className="font-semibold tabular-nums">
@@ -144,8 +139,8 @@ export function NotFinishedServices({
                         </span>
                       </div>
                       {used ? (
-                        <p className="ml-4 text-xs text-on-surface-variant">
-                          <span className="font-semibold text-on-surface">Items used:</span> {used}
+                        <p className="ml-4 text-[13px] text-[#475569] dark:text-slate-400">
+                          <span className="font-semibold text-[#0b1026] dark:text-slate-100">Items used:</span> {used}
                         </p>
                       ) : null}
                     </div>
@@ -153,6 +148,7 @@ export function NotFinishedServices({
                 })}
                 {done ? null : <NotFinishedNote />}
               </div>
+              <FinishSavingButton state={state} onFinish={() => void finish(wo)} onView={() => onView(wo.id, label)} />
             </div>
           </div>
         );

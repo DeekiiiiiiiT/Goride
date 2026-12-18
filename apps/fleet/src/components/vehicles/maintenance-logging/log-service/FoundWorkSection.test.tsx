@@ -43,7 +43,7 @@ describe("What the inspection found (Stitch screens 1 and 3)", () => {
     expect(p.onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it("three jobs: Done today has the helper, Not done yet has the note and J$ 0", () => {
+  it("three jobs: Done today has the helper, Not done yet has the note and J$0.00", () => {
     section();
     const rows = screen.getAllByTestId("found-work-row");
     expect(rows).toHaveLength(3);
@@ -51,7 +51,7 @@ describe("What the inspection found (Stitch screens 1 and 3)", () => {
     expect(within(rows[0]).queryByTestId("found-note")).toBeNull();
     expect(within(rows[0]).queryByText(/not charged/)).toBeNull();
     expect(within(rows[1]).getByTestId("found-note")).toHaveValue("Front rotors worn, replace within 2 weeks");
-    expect(within(rows[1]).getByText("J$ 0 · not charged")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("J$0.00 · not charged")).toBeInTheDocument();
     expect(within(rows[0]).getByTestId("found-mode-today")).toHaveAttribute("aria-checked", "true");
     expect(within(rows[1]).getByTestId("found-mode-later")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("found-work-summary")).toHaveTextContent(
@@ -108,14 +108,14 @@ describe("Add a job the inspection found (Stitch screen 2)", () => {
 describe("Collapsed inspection row and Log it now banner (Stitch screens 4 and 10)", () => {
   it("collapsed row: name, amount, amber found chip, Edit", () => {
     const onEdit = vi.fn();
-    render(<FoundCollapsedInspectionRow name="Inspection / diagnostic fee" amountLabel="J$ 8,000" foundCount={2} onEdit={onEdit} />);
-    expect(screen.getByTestId("found-collapsed-row")).toHaveTextContent("Inspection / diagnostic fee· J$ 8,0002 found, not done yet");
+    render(<FoundCollapsedInspectionRow name="Inspection / diagnostic fee" amountLabel="J$8,000.00" foundCount={2} onEdit={onEdit} />);
+    expect(screen.getByTestId("found-collapsed-row")).toHaveTextContent("Inspection / diagnostic fee· J$8,000.002 found, not done yet");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(onEdit).toHaveBeenCalled();
   });
 
   it("no chip when nothing was found", () => {
-    render(<FoundCollapsedInspectionRow name="Inspection / diagnostic fee" amountLabel="J$ 8,000" foundCount={0} onEdit={vi.fn()} />);
+    render(<FoundCollapsedInspectionRow name="Inspection / diagnostic fee" amountLabel="J$8,000.00" foundCount={0} onEdit={vi.fn()} />);
     expect(screen.queryByTestId("found-collapsed-chip")).toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe("Review: Found, not done yet (Stitch screen 5)", () => {
     { categoryId: "shock", categoryCode: "shock", categoryName: "Shock absorber", recommended: true, notes: "Rear left leaking" },
   ];
 
-  it("found jobs leave the job list for the amber group, J$ 0, removable; Wiper Blades has the chip", () => {
+  it("found jobs leave the job list for the amber group, J$0,.00 removable; Wiper Blades has the chip", () => {
     const onRemove = vi.fn();
     render(
       <LogServiceReviewStep
@@ -170,14 +170,14 @@ describe("Review: Found, not done yet (Stitch screen 5)", () => {
     );
     expect(screen.getAllByTestId("log-service-review-job")).toHaveLength(2);
     expect(screen.getByTestId("log-service-review-summary")).toHaveTextContent("2 jobs");
-    expect(screen.getByTestId("log-service-review-summary")).toHaveTextContent("J$ 11,300");
-    expect(screen.getByTestId("review-found-not-charged")).toHaveTextContent("2 found jobs not charged (J$ 0)");
+    expect(screen.getByTestId("log-service-review-summary")).toHaveTextContent("J$11,300.00");
+    expect(screen.getByTestId("review-found-not-charged")).toHaveTextContent("2 found jobs not charged (J$0.00)");
     const group = screen.getByTestId("review-found-group");
     expect(within(group).getByText("Found, not done yet")).toBeInTheDocument();
     const rows = within(group).getAllByTestId("review-found-row");
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText("Front rotors worn")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("J$ 0 · not charged")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("J$0.00 · not charged")).toBeInTheDocument();
     fireEvent.click(within(rows[1]).getByTestId("review-found-remove"));
     expect(onRemove).toHaveBeenCalledWith(reviewLines[3]);
     expect(screen.getAllByTestId("from-inspection-chip")).toHaveLength(1);

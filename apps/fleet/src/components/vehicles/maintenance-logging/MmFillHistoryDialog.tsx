@@ -86,6 +86,14 @@ export function MmFillHistoryDialog({
     return out;
   }, [parts, edits, odometer, today]);
   const hasProblem = Object.keys(problems).length > 0;
+  // The count follows what is typed, so it never says a part is unknown once it has a date.
+  const unknownNow = parts.filter(
+    (p) => !isLoggedService(p) && rowState(p, edits[p.schedule_id] ?? initialEdit(p)) !== "dated",
+  ).length;
+  const unknownLine =
+    unknownNow === 0
+      ? "Every part has a date now."
+      : `${unknownNow} of ${parts.length} part${parts.length === 1 ? "" : "s"} ${unknownNow === 1 ? "has" : "have"} no known history.`;
 
   const setEdit = (id: string, patch: Partial<HistoryEdit>) =>
     setEdits((prev) => ({ ...prev, [id]: { ...(prev[id] ?? { km: "", date: "", check: false }), ...patch } }));
@@ -115,19 +123,19 @@ export function MmFillHistoryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`rvd ${LAYER} max-w-[calc(100%-2rem)] sm:max-w-[960px] p-0 gap-0 overflow-hidden rounded-2xl`}
+        className={`rvd ${LAYER} max-w-[calc(100%-2rem)] sm:max-w-[960px] p-0 gap-0 overflow-hidden rounded-2xl rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-hidden max-md:rounded-none max-md:border-0 max-md:flex max-md:flex-col`}
         overlayClassName={LAYER}
         hideCloseButton
         data-testid="mm-fill-history-dialog"
       >
-        <div className="flex items-start justify-between gap-4 px-8 pt-7 pb-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-6 pb-4 md:px-8 md:pt-7">
           <div className="min-w-0">
-            <DialogTitle className="text-[24px] font-semibold leading-8 text-[#0b1c30]">Fill in service history</DialogTitle>
+            <DialogTitle>Fill in service history</DialogTitle>
             {v ? (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-[15px] text-[#47464c]">
                 <span>{carName || "This car"}</span>
                 {v.licensePlate ? (
-                  <span className="rounded-md bg-[#dde9ff] px-2 py-0.5 font-mono text-[13px] font-semibold text-[#0b1c30]">
+                  <span className="rounded-lg border border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#0b1026]">
                     {v.licensePlate}
                   </span>
                 ) : null}
@@ -140,7 +148,7 @@ export function MmFillHistoryDialog({
           </div>
           <button
             type="button"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e6eeff] text-[#0b1c30] hover:bg-[#dde9ff]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f1f5f9]"
             onClick={() => onOpenChange(false)}
             aria-label="Close"
           >
@@ -148,7 +156,7 @@ export function MmFillHistoryDialog({
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto px-8 pb-4">
+        <div className="max-h-[60vh] overflow-y-auto px-5 pb-4 md:px-8 max-md:max-h-none max-md:min-h-0 max-md:flex-1">
           {loading ? (
             <ListSkeleton rows={5} itemClassName="h-14 rounded-xl" className="py-4" />
           ) : loadError ? (
@@ -166,50 +174,50 @@ export function MmFillHistoryDialog({
                 const problem = problems[p.schedule_id];
                 return (
                   <li key={p.schedule_id} className="py-4" data-testid="mm-history-row">
-                    <div className="grid grid-cols-[48px_minmax(140px,1fr)_160px_160px_auto_auto] items-center gap-3">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#e6eeff] text-[#0b1c30]">
+                    <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[48px_minmax(140px,1fr)_160px_160px_auto_auto]">
+                      <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5] md:h-12 md:w-12">
                         <Wrench className="h-5 w-5" />
                       </span>
-                      <span className="text-[17px] font-medium text-[#0b1c30]">{partLabel(p)}</span>
-                      <label className="flex h-11 items-center gap-2 rounded-lg bg-[#eff4ff] px-3">
+                      <span className="min-w-0 text-[16px] font-semibold text-[#0b1026] md:text-[17px]">{partLabel(p)}</span>
+                      <label className="col-span-3 flex h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 max-md:order-4 md:col-span-1 md:h-11">
                         <input
                           type="text"
                           inputMode="numeric"
-                          className="w-full min-w-0 bg-transparent text-[15px] tabular-nums text-[#0b1c30] outline-none placeholder:text-[#78767d] disabled:text-[#47464c]"
+                          className="rmt-bare w-full min-w-0 bg-transparent text-[15px] tabular-nums text-[#0b1c30] outline-none placeholder:text-[#78767d] disabled:text-[#47464c]"
                           placeholder="Last done km"
                           aria-label={`${partLabel(p)} last done km`}
                           value={e.km}
                           disabled={logged || saving}
                           onChange={(ev) => setEdit(p.schedule_id, { km: ev.target.value })}
                         />
-                        <span className="text-[11px] font-semibold text-[#47464c]">KM</span>
+                        <span className="text-[13px] font-semibold text-[#64748b]">km</span>
                       </label>
                       <input
                         type="date"
-                        className="h-11 rounded-lg bg-[#eff4ff] px-3 text-[15px] text-[#0b1c30] outline-none disabled:text-[#47464c]"
+                        className="col-span-3 h-12 rounded-[14px] bg-white px-3 text-[15px] text-[#0b1026] outline-none disabled:text-[#64748b] max-md:order-5 md:col-span-1 md:h-11"
                         aria-label={`${partLabel(p)} last done date`}
                         max={today}
                         value={e.date}
                         disabled={logged || saving}
                         onChange={(ev) => setEdit(p.schedule_id, { date: ev.target.value })}
                       />
-                      <label className={`flex min-h-[44px] items-center gap-2 text-[15px] text-[#0b1c30] ${logged ? "opacity-40" : ""}`}>
+                      <label className={`col-span-3 flex min-h-[44px] items-center gap-2 text-[15px] text-[#0b1026] max-md:order-6 md:col-span-1 ${logged ? "opacity-40" : ""}`}>
                         <input
                           type="checkbox"
-                          className="h-5 w-5 accent-black"
+                          className="h-5 w-5 accent-[#4f46e5]"
                           checked={!logged && e.check && state !== "dated"}
                           disabled={logged || saving || state === "dated"}
                           onChange={(ev) => setEdit(p.schedule_id, { check: ev.target.checked })}
                         />
                         Check at next service
                       </label>
-                      <span className="flex w-[140px] justify-end">
+                      <span className="flex justify-end max-md:order-3 md:w-[150px]">
                         {state === "dated" ? (
                           <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-label="Dated" />
                         ) : (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-medium text-violet-800">
-                            <CircleHelp className="h-4 w-4" />
-                            History unknown
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ede9fe] px-2.5 py-0.5 text-[13px] font-semibold text-[#6d28d9]">
+                            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                            Last done unknown
                           </span>
                         )}
                       </span>
@@ -234,17 +242,17 @@ export function MmFillHistoryDialog({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-[#f8f9ff] px-8 py-4">
-          <p className="text-[13px] text-[#47464c]">
-            {data ? `${data.unknownCount} of ${parts.length} parts have no known history.` : ""}
+        <div className="flex shrink-0 flex-col gap-3 border-t border-[#f0f2f8] bg-white px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] md:flex-row md:items-center md:justify-between md:px-8">
+          <p className="text-[13px] text-[#64748b]" aria-live="polite">
+            {data ? unknownLine : ""}
           </p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="h-11 min-w-[96px]" onClick={() => onOpenChange(false)} disabled={saving}>
+          <div className="grid grid-cols-2 gap-3 md:flex">
+            <Button type="button" variant="outline" className="h-12 min-w-[96px] bg-white" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
             <Button
               type="button"
-              className="h-11 min-w-[120px] bg-black text-white hover:bg-black/90"
+              className="h-12 min-w-[120px]"
               disabled={saving || !toSave.length || hasProblem}
               onClick={save}
               data-testid="mm-history-save"

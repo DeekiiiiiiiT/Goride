@@ -16,7 +16,6 @@ import {
 import type { CompatiblePartsResponse } from "../../../../types/partSourcing";
 import type { LineItemDraft } from "../../../../types/maintenance";
 import { ListSkeleton } from "../../../ui/LoadingSkeletons";
-import { ACCENT } from "./ItemsUsedSection";
 import { RoamLooksItUpLine } from "./unknownParts";
 
 export type PickedPart = Pick<LineItemDraft, "partId" | "brand" | "partNumber" | "partLabel" | "partFit">;
@@ -159,29 +158,26 @@ export function PickPartDialog({
           setTyping(false);
           setSelected(c.key);
         }}
-        className={`w-full text-left rounded-xl p-4 flex items-start justify-between gap-3 transition-colors ${
-          on ? "bg-surface-container-high" : "bg-surface-container-lowest hover:bg-surface-container-low shadow-xs"
+        className={`w-full min-h-[56px] text-left rounded-[16px] p-4 flex items-center justify-between gap-3 transition-colors ${
+          on ? "border-2 border-[#4f46e5] bg-[#f5f6fe] dark:bg-indigo-950/30" : "border-[1.5px] border-[#e2e8f0] bg-white hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900"
         }`}
       >
         <span className="flex items-center gap-3 min-w-0">
           <span
-            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-              on ? "border-black" : "border-outline-variant"
+            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              on ? "border-[#4f46e5]" : "border-[#cbd5e1]"
             }`}
           >
-            {on ? <span className="w-2 h-2 rounded-full bg-black" /> : null}
+            {on ? <span className="w-2.5 h-2.5 rounded-full bg-[#4f46e5]" /> : null}
           </span>
-          <span className="text-sm font-medium text-on-surface">{c.title}</span>
+          <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{c.title}</span>
         </span>
         <span
-          className="text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0"
-          style={
-            c.verified
-              ? { backgroundColor: `${ACCENT.greenFixed}66`, color: ACCENT.green }
-              : { backgroundColor: ACCENT.peach, color: ACCENT.deepOrange }
-          }
+          className={`text-[13px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shrink-0 ${
+            c.verified ? "bg-[#d1fae5] text-[#047857]" : "bg-[#fef3c7] text-[#b45309]"
+          }`}
         >
-          <span className="material-symbols-outlined text-[14px]">{c.verified ? "check" : "error"}</span>
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
           {c.verified ? COPY.verified : COPY.checkBeforeBuying}
         </span>
       </button>
@@ -189,14 +185,17 @@ export function PickPartDialog({
   };
 
   const heading = (t: string) => (
-    <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mt-2">{t}</p>
+    <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100 mt-2">{t}</p>
   );
 
   return (
     <ResponsiveDialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <ResponsiveDialogContent className="sm:max-w-[540px] rounded-2xl gap-3" data-testid="pick-part-dialog">
+      <ResponsiveDialogContent className="sm:max-w-[560px] p-7 max-md:p-5 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="pick-part-dialog">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle className="text-xl font-semibold">{COPY.title}</ResponsiveDialogTitle>
+          <span aria-hidden className="mb-1 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+            <span className="material-symbols-outlined text-[24px]">build</span>
+          </span>
+          <ResponsiveDialogTitle className="!text-[22px] !font-bold">{COPY.title}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{COPY.subtitle(partTypeName, vehicleLabel)}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
@@ -204,12 +203,12 @@ export function PickPartDialog({
           {loading ? (
             <ListSkeleton rows={3} itemClassName="h-16 rounded-xl" />
           ) : failed ? (
-            <div className="rounded-xl bg-error-container/60 p-3 flex items-center justify-between gap-2">
-              <span className="text-sm text-on-surface">{COPY.loadFail}</span>
+            <div className="rounded-[16px] bg-[#fff1f2] p-3 flex items-center justify-between gap-2">
+              <span className="text-sm text-[#0b1026]">{COPY.loadFail}</span>
               <button
                 type="button"
                 onClick={() => setAttempt((a) => a + 1)}
-                className="bg-surface-container-lowest px-3 py-1.5 rounded-lg text-sm font-semibold"
+                className="min-h-[44px] rounded-[12px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-sm font-semibold"
               >
                 {COPY.tryAgain}
               </button>
@@ -228,7 +227,7 @@ export function PickPartDialog({
                   {size.map(row)}
                 </>
               ) : null}
-              {!all.length ? <p className="text-sm text-on-surface-variant py-2">{COPY.none}</p> : null}
+              {!all.length ? <p className="text-sm text-[#475569] py-2">{COPY.none}</p> : null}
             </>
           )}
 
@@ -239,8 +238,8 @@ export function PickPartDialog({
               setTyping((t) => !t);
               setSelected(null);
             }}
-            className={`mt-1 w-full rounded-xl py-3 text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
-              typing ? "bg-surface-container-high text-on-surface" : "bg-surface-container-low hover:bg-surface-container text-on-surface"
+            className={`mt-1 w-full min-h-[48px] rounded-[14px] text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors max-md:min-h-[52px] ${
+              typing ? "border-2 border-[#4f46e5] bg-[#f5f6fe] text-[#0b1026]" : "border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">edit_note</span>
@@ -249,10 +248,10 @@ export function PickPartDialog({
           {typing ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="pick-part-type-in">
               <label className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-on-surface-variant">{COPY.brand}</span>
+                <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{COPY.brand}</span>
                 <input
                   autoFocus
-                  className="h-10 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface focus:outline-none"
+                  className="h-12 px-3 rounded-[14px] bg-white text-[15px] text-[#0b1026] dark:bg-slate-900 dark:text-slate-100"
                   value={brand}
                   maxLength={80}
                   onChange={(e) => setBrand(e.target.value)}
@@ -261,9 +260,9 @@ export function PickPartDialog({
               {/* Slice C (LC-04): with the parts gaps switch on, no part number is asked; an old saved one is kept. */}
               {!gapsEnabled ? (
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs font-medium text-on-surface-variant">{COPY.partNumber}</span>
+                  <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{COPY.partNumber}</span>
                   <input
-                    className="h-10 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface focus:outline-none"
+                    className="h-12 px-3 rounded-[14px] bg-white text-[15px] text-[#0b1026] dark:bg-slate-900 dark:text-slate-100"
                     value={partNumber}
                     maxLength={60}
                     onChange={(e) => setPartNumber(e.target.value)}
@@ -275,8 +274,8 @@ export function PickPartDialog({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-error rounded-lg hover:bg-error-container/40">
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className="h-12 px-5 rounded-[14px] text-[15px] font-semibold max-md:h-[52px] max-md:flex-1 border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
             {COPY.cancel}
           </button>
           <button
@@ -295,7 +294,7 @@ export function PickPartDialog({
                 onUse(chosen.picked);
               }
             }}
-            className="bg-black text-white px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40"
+            className="h-12 px-5 rounded-[14px] text-[15px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 max-md:h-[52px] max-md:flex-1 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)]"
           >
             {COPY.use}
             <span className="material-symbols-outlined text-[18px]">arrow_forward</span>

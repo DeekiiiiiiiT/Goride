@@ -7,7 +7,7 @@ import { MaintenanceSaveError } from "../../../../services/maintenanceSaveError"
 import { ADD_TO_INSPECTION_COPY, AddToInspectionReview, addFoundErrorText } from "./addToInspection";
 
 describe("LC-14 add-to-inspection pieces", () => {
-  it("Review lists each job with its place and note at J$ 0; Edit / Remove call back", () => {
+  it("Review lists each job with its place and note at J$0.00; Edit / Remove call back", () => {
     const onEdit = vi.fn();
     const onRemove = vi.fn();
     const lines = [
@@ -26,8 +26,8 @@ describe("LC-14 add-to-inspection pieces", () => {
     const names = screen.getAllByTestId("add-to-inspection-name").map((n) => n.textContent);
     expect(names).toEqual(["Wheel bearing · Rear left, Rear right", "Throttle Body Cleaning"]);
     expect(screen.getByText("“Humming”")).toBeTruthy();
-    expect(screen.getAllByText("J$ 0 · not done yet")).toHaveLength(2);
-    expect(screen.getAllByTestId("add-to-inspection-quote").map((q) => q.textContent)).toEqual(["Quote J$ 18,000"]);
+    expect(screen.getAllByText("J$0.00 · not done yet")).toHaveLength(2);
+    expect(screen.getAllByTestId("add-to-inspection-quote").map((q) => q.textContent)).toEqual(["Quote J$18,000.00"]);
     fireEvent.click(screen.getAllByText("Edit")[1]);
     expect(onEdit).toHaveBeenCalledWith(lines[1]);
     fireEvent.click(screen.getAllByTestId("add-to-inspection-remove")[0]);

@@ -63,6 +63,6 @@ describe("itemsUsedText (switch off = as today)", () => {
         [{ source: "other", itemKind: "other", itemName: "Front oxygen sensor", partNumber: "89467-TEST1", qty: 1, unitCost: 9500, amount: 9500, unitLabel: "piece" }],
         "JMD",
       ),
-    ).toBe("Front oxygen sensor (1 piece, J$ 9,500)");
+    ).toBe("Front oxygen sensor (1 piece, J$9,500.00)");
   });
 });

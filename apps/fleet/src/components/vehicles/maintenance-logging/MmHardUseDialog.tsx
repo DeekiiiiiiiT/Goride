@@ -8,7 +8,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../../services/api";
 import type { HardUseMode, VehicleHardUse } from "../../../types/hardUse";
-import { Button } from "../../ui/button";
+import { btn, headingFont, PlateBox } from "./maintLook";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../ui/dialog";
 import { HARD_USE_REASON_MIN, hardUseChoices, hardUseLine, hardUseSaveProblem, hardUseTitle } from "./hardUseModel";
 
@@ -75,18 +75,19 @@ export function MmHardUseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${MM_DIALOG_LAYER} sm:max-w-[520px]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-hard-use-dialog">
+      <DialogContent className={`${MM_DIALOG_LAYER} sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-hard-use-dialog">
         <DialogHeader>
-          <DialogTitle>Change for this car</DialogTitle>
+          <DialogTitle className="!text-[22px] font-bold text-[#0b1026]" style={headingFont}>Change for this car</DialogTitle>
         </DialogHeader>
-        <p className="flex flex-wrap items-center gap-2 text-[15px] text-slate-700">
-          <span className="rounded-md bg-[#e6eeff] px-2 py-0.5 font-mono text-[13px] font-semibold text-[#0b1c30]">{plate}</span>
+        <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-[#0b1026]">
+          <PlateBox plate={plate} />
           {carName ? <span>{carName}</span> : null}
         </p>
-        <div className="rounded-xl bg-slate-50 p-3 text-[14px] text-slate-700" data-testid="mm-hard-use-now">
-          <p className="font-semibold text-slate-900">{hardUseTitle(current)}</p>
+        <div className="rounded-[16px] bg-[#eef2ff] p-4 text-[14px] text-[#475569]" data-testid="mm-hard-use-now">
+          <p className="font-semibold text-[#0b1026]">{hardUseTitle(current)}</p>
           {hardUseLine(current) ? <p className="mt-0.5">{hardUseLine(current)}</p> : null}
         </div>
+        <p className="text-[13px] font-semibold text-[#0b1026]">Schedules for this car</p>
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Schedules for this car">
           {choices.map((m) => {
             const t = choiceText(m, current);
@@ -100,45 +101,50 @@ export function MmHardUseDialog({
                 onClick={() => setMode(m)}
                 data-testid={`mm-hard-use-choice-${m}`}
                 className={
-                  "flex min-h-[56px] w-full flex-col items-start rounded-xl border px-4 py-3 text-left " +
-                  (selected ? "border-slate-900 bg-[#eff4ff]" : "border-slate-200 bg-white hover:bg-slate-50")
+                  "flex min-h-[56px] w-full items-center gap-3 rounded-[16px] border-[1.5px] px-4 py-3 text-left " +
+                  (selected ? "border-[#4f46e5] bg-[#eef2ff]" : "border-[#d7dbe8] bg-white hover:bg-[#f5f6fe]")
                 }
               >
-                <span className="text-[15px] font-semibold text-slate-900">{t.title}</span>
-                <span className="text-[13px] text-slate-600">{t.line}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[15px] font-semibold text-[#0b1026]">{t.title}</span>
+                  <span className="text-[13px] text-[#475569]">{t.line}</span>
+                </span>
+                <span aria-hidden className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 " + (selected ? "border-[#4f46e5]" : "border-[#94a3b8]")}>
+                  {selected ? <span className="h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
+                </span>
               </button>
             );
           })}
         </div>
         {needsReason ? (
           <label className="block">
-            <span className="text-[14px] font-medium">Why?</span>
+            <span className="text-[13px] font-semibold text-[#0b1026]">Why?</span>
             <textarea
-              className="mt-1 min-h-[88px] w-full rounded-lg border border-slate-300 p-3 text-[15px]"
+              className="mt-1.5 min-h-[96px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white p-3 text-[15px] focus:border-[#4f46e5] focus:outline-none"
               placeholder={mode === "keep_normal" ? "For example: car moved to private use" : "For example: tows a trailer every day"}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               data-testid="mm-hard-use-reason"
             />
-            <span className={`text-[13px] ${reason && problem ? "text-red-700" : "text-slate-500"}`}>
+            <span className={`text-[13px] ${reason && problem ? "text-[#be123c]" : "text-[#64748b]"}`}>
               At least {HARD_USE_REASON_MIN} characters
             </span>
           </label>
         ) : null}
-        <p className="text-[13px] text-slate-500">Saved with your name and today's date.</p>
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
+        <p className="text-[13px] text-[#64748b]">Saved with your name and today's date.</p>
+        <DialogFooter className="grid grid-cols-2 gap-3 sm:flex">
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            className="h-11 bg-black text-white hover:bg-black/90"
+            className={btn.primary}
             disabled={busy || !!problem}
             onClick={() => void save()}
             data-testid="mm-hard-use-save"
           >
             Save
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

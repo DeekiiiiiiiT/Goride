@@ -151,7 +151,7 @@ export function LogServiceSystemPicker({
           <div className="flex flex-col gap-4">
             {sections.groups.map((g) => (
               <section key={g.code} className="flex flex-col gap-2">
-                <h4 className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>{g.name}</h4>
+                <h4 className={` ${LT.labelSm} ${LS.muted}`}>{g.name}</h4>
                 {g.sections.map((sec) => {
                   const shown = sec.jobs.filter((j) => !hide(j));
                   return (
@@ -169,7 +169,7 @@ export function LogServiceSystemPicker({
             ))}
             {sections.otherJobs.filter((j) => !hide(j)).length ? (
               <section className="flex flex-col gap-1">
-                <h4 className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>{LOG_SERVICE_COPY.otherJobsHeading(system.name)}</h4>
+                <h4 className={` ${LT.labelSm} ${LS.muted}`}>{LOG_SERVICE_COPY.otherJobsHeading(system.name)}</h4>
                 {rows(sections.otherJobs.filter((j) => !hide(j)))}
               </section>
             ) : null}
@@ -313,7 +313,7 @@ function JobRow({
       </div>
       {related.length ? (
         <div className="flex flex-wrap items-center gap-1" data-testid={`also-do-${cat.code}`}>
-          <span className="text-[11px] font-semibold text-stitch-secondary">{LOG_SERVICE_COPY.alsoDoLabel}</span>
+          <span className="text-[11px] font-semibold text-[#64748b]">{LOG_SERVICE_COPY.alsoDoLabel}</span>
           {related.map((rel) => {
             const on = selectedIds.includes(rel.categoryId);
             const elsewhere = rel.homeSystemId && rel.homeSystemId !== openGroupId;
@@ -327,7 +327,7 @@ function JobRow({
                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                     on
                       ? "border-primary bg-primary text-on-primary"
-                      : "border-outline-variant/60 bg-surface-container-lowest text-on-surface hover:border-primary/50"
+                      : "border-outline-variant/60 bg-white text-[#0b1026] hover:border-primary/50"
                   }`}
                 >
                   {on ? <CheckCircle2 className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
@@ -365,14 +365,14 @@ export function InfoButton({ label, text }: { label: string; text: string }) {
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-outline-variant/60 bg-surface-container-lowest text-stitch-secondary hover:text-primary hover:border-primary/50"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-outline-variant/60 bg-white text-[#64748b] hover:text-primary hover:border-primary/50"
       >
         <Info className="w-3.5 h-3.5" />
       </button>
       {open ? (
         <span
           role="tooltip"
-          className="absolute left-0 top-7 z-30 w-60 whitespace-pre-line rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-3 text-left text-xs leading-snug text-on-surface shadow-xl"
+          className="absolute left-0 top-7 z-30 w-60 whitespace-pre-line rounded-lg border border-outline-variant/40 bg-white p-3 text-left text-xs leading-snug text-[#0b1026] shadow-xl"
         >
           {text}
         </span>
