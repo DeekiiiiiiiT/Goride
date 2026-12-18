@@ -10,6 +10,8 @@ import { ClipboardCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, type HeldDriverWork, type WeeklyCheckInRow } from '../../services/api';
 import { useAdminCheckIn } from '../../hooks/useAdminCheckIn';
+import { EvidenceFromRecord } from '../evidence/EvidenceFromRecord';
+import type { FinancialTransaction } from '../../types/data';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -130,6 +132,89 @@ function TypeKmRow({ row, driverName, onDone }: { row: WeeklyCheckInRow; driverN
   );
 }
 
+/** Driver Maintenance / Other expenses whose receipt amount wasn't read: drivers never type it (18 Dec). */
+export function needsTypedAmount(t: FinancialTransaction): boolean {
+  const meta = ((t as any).metadata || {}) as Record<string, unknown>;
+  return (
+    t.type === 'Expense' &&
+    (t.category === 'Maintenance' || t.category === 'Other Expenses') &&
+    !(Math.abs(Number(t.amount) || 0) > 0) &&
+    meta.amountFrom === 'fleet_to_read' &&
+    t.status !== 'Failed'
+  );
+}
+
+async function loadExpensesNeedingAmount(): Promise<FinancialTransaction[]> {
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const res = await api.getTransactions(undefined, { limit: 500, offset: 0, startDate: since });
+  const list: FinancialTransaction[] = Array.isArray(res)
+    ? res
+    : Array.isArray((res as any)?.data)
+      ? (res as any).data
+      : Array.isArray((res as any)?.transactions)
+        ? (res as any).transactions
+        : [];
+  return list.filter(needsTypedAmount);
+}
+
+/** Fleet types the total from the receipt photo; the driver never does. */
+function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; driverName: string; onDone: () => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const n = Number(text.replace(/,/g, ''));
+  const ok = Number.isFinite(n) && n > 0 && n <= 10_000_000;
+  const save = async () => {
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const meta = ((tx as any).metadata || {}) as Record<string, unknown>;
+      await api.saveTransaction({
+        ...tx,
+        amount: -Math.round(n * 100) / 100,
+        metadata: { ...meta, amountFrom: 'fleet_read_receipt' },
+      } as FinancialTransaction);
+      toast.success('Amount saved');
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't save the amount");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li data-testid="expense-needs-amount" className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold text-[#0b1c30] dark:text-zinc-50">{tx.category} · {driverName}</p>
+        <p className="text-sm text-[#47464c] dark:text-zinc-400">
+          {String(tx.date || '').slice(0, 10)}{tx.vendor ? ` · ${tx.vendor}` : ''} · Type the amount from the receipt
+        </p>
+        <div className="mt-2 max-w-xs">
+          <EvidenceFromRecord record={tx as any} label={tx.category === 'Maintenance' ? 'Maintenance invoice' : 'Evidence photo'} compact />
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor={`amt-${tx.id}`}>Amount on the receipt (J$)</label>
+        <input
+          id={`amt-${tx.id}`}
+          inputMode="decimal"
+          value={text}
+          onChange={(e) => setText(e.target.value.replace(/[^0-9.,]/g, ''))}
+          placeholder="J$ e.g. 4500"
+          className="h-11 w-36 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+        />
+        <button
+          type="button"
+          disabled={busy || !ok}
+          onClick={() => void save()}
+          className="h-11 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
+        >
+          {busy ? 'Saving…' : 'Save amount'}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) => string | null | undefined } = {}) {
   const qc = useQueryClient();
   const kmQuery = useQuery({
@@ -139,6 +224,13 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
     retry: false,
   });
   const kmRows = kmQuery.data ?? [];
+  const amountQuery = useQuery({
+    queryKey: ['expenses-needing-amount'],
+    queryFn: loadExpensesNeedingAmount,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const amountRows = amountQuery.data ?? [];
   const query = useQuery({
     queryKey: ['held-driver-work'],
     queryFn: () => api.listHeldDriverWork(),
@@ -184,7 +276,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
     );
   }
   const items = query.data ?? [];
-  if (query.isLoading || items.length + kmRows.length === 0) return null;
+  if (query.isLoading || items.length + kmRows.length + amountRows.length === 0) return null;
 
   const actionButtons = (w: HeldDriverWork) => (
     <div className="flex flex-wrap gap-2">
@@ -230,7 +322,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
           <ClipboardCheck className="h-5 w-5" aria-hidden />
         </span>
         <div>
-          <h2 className="text-[17px] font-semibold text-[#0b1c30] dark:text-zinc-50">Driver work needing review ({items.length + kmRows.length})</h2>
+          <h2 className="text-[17px] font-semibold text-[#0b1c30] dark:text-zinc-50">Driver work needing review ({items.length + kmRows.length + amountRows.length})</h2>
           <p className="text-sm text-[#47464c] dark:text-zinc-400">Saved on drivers&apos; phones. Pick what to do with each one.</p>
         </div>
       </div>
@@ -241,6 +333,14 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
             row={r}
             driverName={nameFor?.(r.driverId) || 'Driver'}
             onDone={() => void qc.invalidateQueries({ queryKey: ['handovers-needing-km'] })}
+          />
+        ))}
+        {amountRows.map((t) => (
+          <TypeAmountRow
+            key={`amt-${t.id}`}
+            tx={t}
+            driverName={nameFor?.(String(t.driverId || '')) || t.driverName || 'Driver'}
+            onDone={() => void qc.invalidateQueries({ queryKey: ['expenses-needing-amount'] })}
           />
         ))}
         {items.map((w) => (

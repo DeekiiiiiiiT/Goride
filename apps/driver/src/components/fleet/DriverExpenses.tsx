@@ -888,7 +888,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         }
       } catch (error) {
           console.error("Scan error:", error);
-          toast.error("Could not auto-scan receipt. Please enter details manually.");
+          toast.error("Couldn't read the receipt. Your fleet reads the amount from the photo.");
       } finally {
           setIsScanning(false);
       }
@@ -1000,7 +1000,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         ? opts.cashAmountOverride
         : parseFloat(amount || '0');
     let finalAmount = -Math.abs(cashAmt);
-    if (!isFuel && !amount) finalAmount = 0;
+    // Maintenance / Other: the driver never types the amount (owner, 18 Dec). Unread → 0, and
+    // Fleet types it from the receipt photo when approving.
+    if (!isFuel && !(parseFloat(amount || '0') > 0)) finalAmount = 0;
 
     let methodStr = 'Cash'; 
     if (isFuel) {
@@ -1058,6 +1060,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 ? 'Manual odometer override — pending admin verification'
                 : undefined,
         ...(opts?.splitMeta || {}),
+        ...(!isFuel ? { amountFrom: parseFloat(amount || '0') > 0 ? 'receipt_photo' : 'fleet_to_read' } : {}),
     };
 
     return {
@@ -1550,8 +1553,16 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       return;
     }
     
-    if (!amount) {
-        const msg = "Please enter the pump total (This Sale)";
+    // Maintenance / Other (fleet drivers): a receipt photo instead of a typed amount.
+    if (category !== 'Fuel' && isFleetDriver && !receiptFile) {
+        const msg = 'Take a photo of the receipt first';
+        setSubmitError(msg);
+        toast.error(msg);
+        return;
+    }
+
+    if ((category === 'Fuel' || !isFleetDriver) && !amount) {
+        const msg = category === 'Fuel' ? 'Please enter the pump total (This Sale)' : 'Enter the amount on the receipt';
         console.log('[DriverExpenses] Validation fail:', msg);
         setSubmitError(msg);
         toast.error(msg);
@@ -3046,9 +3057,25 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 )}
 
                 {category !== 'Fuel' && (
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-testid="expense-amount">
                     <Label>Amount ($)</Label>
-                    <Input type="number" inputMode="decimal" step="0.01" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required />
+                    {!isFleetDriver ? (
+                      // Independent drivers have no fleet to read the photo: they keep the box.
+                      <Input type="number" inputMode="decimal" step="0.01" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required />
+                    ) : parseFloat(amount || '0') > 0 ? (
+                      <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                        ${parseFloat(amount).toFixed(2)}
+                        <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">read from the receipt</span>
+                      </p>
+                    ) : isScanning ? (
+                      <p className="text-sm text-slate-600 dark:text-slate-300">Reading it from the receipt…</p>
+                    ) : (
+                      <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        {receiptFile
+                          ? "Your fleet reads it from the receipt photo. You don't need to type it."
+                          : 'Read from the receipt photo below. You don\u2019t need to type it.'}
+                      </p>
+                    )}
                   </div>
                 )}
 

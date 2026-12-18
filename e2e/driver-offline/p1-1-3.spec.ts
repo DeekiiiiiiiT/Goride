@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 import { FLEET_URL, TC } from './support/accounts';
 import { count, one, q } from './support/db';
 import { expect, test } from './support/fixtures';
-import { carBackInCustody, doHandover, finishTrip, handOverCar, logToll, startTrip } from './support/flows';
+import { carBackInCustody, doHandover, finishTrip, handOverCar, logToll, openLogExpenses, startTrip } from './support/flows';
 import { patchOutboxPayload, patchOutboxTrip } from './support/outboxEdit';
-import { expectOffline, newest, outbox, shot, waitForState } from './support/phone';
+import { button, expectOffline, newest, outbox, shot, waitForState } from './support/phone';
 
 const TOLL_SAVE = /toll\/v2\/driver-cash$/;
 const HANDOVER_SAVE = /check-ins$/;
@@ -87,6 +87,40 @@ test.describe('Phone checklist 18 Dec: the driver never types a toll amount', ()
     const chargeId = one(`select result_record_id from fleet.driver_work_review where client_item_id = ${q(toll.id)}`);
     expect(one(`select amount_minor::text from toll.charges where id::text = ${q(String(chargeId))}`)).toBe('37000');
   });
+});
+
+test.describe('Phone checklist 18 Dec: no typed amount on Maintenance / Other', () => {
+  for (const category of ['Maintenance', 'Other Expenses'] as const) {
+    test(`${category}: receipt photo only → Fleet types the amount from the photo`, async ({ driver, fleet }, info) => {
+      await openLogExpenses(driver);
+      await driver.getByText(category === 'Other Expenses' ? 'Other' : category, { exact: true }).click();
+      await expect(driver.getByPlaceholder('0.00')).toHaveCount(0);
+      await expect(driver.getByTestId('expense-amount')).toContainText(/You don.t need to type it/);
+      const vendor = `E2E shop ${Date.now()}`;
+      const vendorBox = driver.getByPlaceholder(/vendor|merchant|shop/i).filter({ visible: true });
+      if (await vendorBox.count()) await vendorBox.first().fill(vendor);
+      await driver.getByRole('button', { name: /Take a photo of receipt/ }).click();
+      await expect(driver.getByTestId('expense-amount')).toContainText(/fleet reads it|read from the receipt/i, { timeout: 30_000 });
+      await shot(driver, `${category} no amount box`, info);
+      const started = new Date(Date.now() - 60_000).toISOString();
+      await button(driver, /Save Expense/).click();
+      await expect(driver.getByText(/Expense submitted for approval|Expense saved/).first()).toBeVisible({ timeout: 30_000 });
+      const sql = `select id from fleet.transactions where category = ${q(category)} and created_at >= ${q(started)} order by created_at desc limit 1`;
+      await expect.poll(() => one(sql), { timeout: 30_000 }).not.toBeNull();
+      const id = String(one(sql));
+      expect(Number(one(`select coalesce(amount,0)::text from fleet.transactions where id = ${q(id)}`))).toBe(0);
+
+      await fleet.goto(`${FLEET_URL}/drivers`);
+      const row = fleet.getByTestId('expense-needs-amount').filter({ hasText: category }).first();
+      await expect(row).toBeVisible({ timeout: 30_000 });
+      const saveAmount = row.getByRole('button', { name: 'Save amount' });
+      await expect(saveAmount).toBeDisabled();
+      await row.getByPlaceholder(/e\.g\. 4500/).fill('4500');
+      await shot(fleet, `fleet types the ${category} amount`, info);
+      await saveAmount.click();
+      await expect.poll(() => one(`select amount::text from fleet.transactions where id = ${q(id)}`), { timeout: 30_000 }).toMatch(/^-4500(\.0+)?$/);
+    });
+  }
 });
 
 test.describe('P1.2 hand-over', () => {
