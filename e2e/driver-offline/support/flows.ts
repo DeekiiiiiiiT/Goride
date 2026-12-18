@@ -2,7 +2,8 @@
 import { expect, type Page } from '@playwright/test';
 import { exec } from './db';
 import { TC } from './accounts';
-import { button, itemsOfType, menu } from './phone';
+import { button, itemsOfType, menu, newest } from './phone';
+import { patchOutboxPayload } from './outboxEdit';
 
 export async function openLogExpenses(page: Page) {
   await menu(page, 'Manage expenses');
@@ -42,18 +43,28 @@ export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: bool
   await expect(page.getByText('Saved on this phone').first()).toBeVisible();
 }
 
-/** Cash toll: receipt photo → review (amount typed only when it can't be read) → Accept & Save. */
-export async function logToll(page: Page, amount = '130') {
+/**
+ * Cash toll: receipt photo → review → Accept & Save. The driver never types the amount (phone
+ * checklist, 18 Dec): the review shows it read from the photo, or says it is read after sending.
+ * `readAmount` stands in for the receipt reader (the test copy has none): with it, the saved toll
+ * carries that amount, as when the phone read the photo at the booth; without it, the toll goes
+ * without one and Fleet reads it (AMOUNT_NOT_READ).
+ */
+export async function logToll(page: Page, readAmount?: string) {
   const before = (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length;
   await openLogExpenses(page);
   await page.getByText('Tolls', { exact: true }).click();
   await page.getByText('Take a Photo of Toll Receipt').click();
   await expect(page.getByText('Review Toll Details')).toBeVisible();
-  const amountBox = page.getByPlaceholder(/e\.g\. 370/).first();
-  if (!(await amountBox.inputValue())) await amountBox.fill(amount);
+  await expect(page.getByPlaceholder(/e\.g\. 370/)).toHaveCount(0);
+  await expect(page.getByTestId('toll-amount')).toContainText(/read from the receipt/i);
   await button(page, 'Accept & Save').click();
-  await expect(page.getByText(/Toll saved on this phone/i).first()).toBeVisible();
+  await expect(page.getByText(/Toll saved/i).first()).toBeVisible();
   await expect.poll(async () => (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length).toBe(before + 1);
+  if (readAmount) {
+    const toll = await newest(page, 'SUBMIT_CASH_TOLL');
+    if (toll.state === 'waiting') await patchOutboxPayload(page, toll.id, { amountMinor: Math.round(Number(readAmount) * 100) });
+  }
 }
 
 /** Start Trip on Home. */

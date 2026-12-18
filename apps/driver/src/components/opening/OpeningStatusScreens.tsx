@@ -8,18 +8,17 @@ export function DriverLoadingScreen() {
 }
 
 /** Shown on the opening screens when the phone or browser is offline. */
-export function NoConnectionScreen({ onRetry }: { onRetry: () => void }) {
+export function NoConnectionScreen({ onRetry }: { onRetry: () => Promise<boolean> }) {
   const [checking, setChecking] = useState(false);
   const [stillOffline, setStillOffline] = useState(false);
 
-  const retry = () => {
+  // Phone checklist (18 Dec): one real check of the server; a good answer moves on at once.
+  const retry = async () => {
     setChecking(true);
     setStillOffline(false);
-    window.setTimeout(() => {
-      setChecking(false);
-      if (navigator.onLine) onRetry();
-      else setStillOffline(true);
-    }, 600);
+    const ok = await onRetry().catch(() => false);
+    setChecking(false);
+    if (!ok) setStillOffline(true);
   };
 
   return (
@@ -52,12 +51,12 @@ export function NoConnectionScreen({ onRetry }: { onRetry: () => void }) {
  * account on this phone and no working signal. Never setup, never a spinner, never a sign-in
  * attempt that cannot work. Try again checks the signal; the app moves on by itself once it can.
  */
-export function OpenOnceWithSignalScreen({ onRetry }: { onRetry: () => void }) {
+export function OpenOnceWithSignalScreen({ onRetry }: { onRetry: () => Promise<boolean> }) {
   const [checking, setChecking] = useState(false);
-  const retry = () => {
+  const retry = async () => {
     setChecking(true);
-    onRetry();
-    window.setTimeout(() => setChecking(false), 2000);
+    await onRetry().catch(() => false);
+    setChecking(false);
   };
   return (
     <StatusPage

@@ -49,11 +49,9 @@ test.describe('L6 nearly full phone', () => {
     await driver.getByText('Tolls', { exact: true }).click();
     await driver.getByText('Take a Photo of Toll Receipt').click();
     await expect(driver.getByText('Review Toll Details')).toBeVisible();
-    const amountBox = driver.getByPlaceholder(/e\.g\. 370/).first();
-    if (!(await amountBox.inputValue())) await amountBox.fill('90');
     await driver.getByRole('button', { name: 'Accept & Save' }).filter({ visible: true }).first().click();
     await expect(driver.getByText(FULL).first()).toBeVisible();
-    // The driver stays on the form with what he typed; nothing is lost.
+    // The driver stays on the form; nothing is lost.
     await expect(driver.getByText('Review Toll Details')).toBeVisible();
     await shot(driver, 'toll refused on a full phone', info);
     const after = await itemsOfType(driver, 'SUBMIT_CASH_TOLL');

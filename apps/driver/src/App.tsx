@@ -45,7 +45,7 @@ function AuthenticatedDriverRouteInner() {
     return <DriverLoginPage />;
   }
   if (!profile && needsSignal) {
-    return <OpenOnceWithSignalScreen onRetry={() => signalMonitor.probeNow()} />;
+    return <OpenOnceWithSignalScreen onRetry={askSignal} />;
   }
 
   if (loading || !recoveryLoaded) {
@@ -60,6 +60,9 @@ function AuthenticatedDriverRouteInner() {
 
   return <DriverShell />;
 }
+
+/** Try again: one real check of the server; true = signal is back. */
+const askSignal = () => signalMonitor.checkNow().then((s) => s !== 'offline');
 
 function AuthenticatedDriverRoute() {
   return (
@@ -79,7 +82,7 @@ function AppContent() {
 
   // Signed-out opening screens can't do anything offline: say so instead of spinning.
   if (signal === 'offline' && !user && !loading && !loginShown.current) {
-    return <NoConnectionScreen onRetry={() => signalMonitor.probeNow()} />;
+    return <NoConnectionScreen onRetry={askSignal} />;
   }
 
   // P0.3: no 2-second splash and no server wait: `loading` is only the phone reading its own copy.

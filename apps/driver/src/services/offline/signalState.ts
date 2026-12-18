@@ -5,7 +5,8 @@
  *             after "slow" fails
  *  slow     ← an online read takes 2.5–4 s (a probe starts at once)
  *  online   ← two probe successes at least 5 s apart after being offline · a quick read / probe
- *             while online or slow
+ *             while online or slow · one probe success the driver asked for (Try again, the
+ *             sign-in screen's re-check)
  * A phone "online" event only starts a probe; it never turns the app online by itself.
  */
 
@@ -43,7 +44,8 @@ export interface SignalState {
 export type SignalEvent =
   | { type: 'phone_offline' }
   | { type: 'phone_online' }
-  | { type: 'probe_ok'; ms: number }
+  /** `asked`: the driver asked (Try again / sign-in re-check): one success is enough. */
+  | { type: 'probe_ok'; ms: number; asked?: boolean }
   | { type: 'probe_fail' }
   /** A real read finished (ok) after `ms`. */
   | { type: 'read_ok'; ms: number }
@@ -95,6 +97,8 @@ export function nextSignal(s: SignalState, e: SignalEvent, now = Date.now()): Si
 
     case 'probe_ok': {
       if (s.status === 'offline') {
+        // Phone checklist (18 Dec): Try again must not look dead for ~35 s once signal is back.
+        if (e.asked) return to(s, 'online', now, { okCount: 0, lastOkAt: null, failCount: 0 });
         if (s.lastOkAt !== null && now - s.lastOkAt < SIGNAL_LIMITS.recoverGapMs) return s; // too soon to count
         const okCount = s.okCount + 1;
         if (okCount >= 2) return to(s, 'online', now, { okCount: 0, lastOkAt: null, failCount: 0 });

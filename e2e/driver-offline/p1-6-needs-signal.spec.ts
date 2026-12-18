@@ -147,9 +147,65 @@ test.describe('P1.6 Needs signal', () => {
     await expect(page.getByText('No connection')).toHaveCount(0);
     await shot(page, 'sign-in offline', info);
     await net.on(page);
-    await expect(page.locator('button[form="driver-signin"]')).toBeEnabled({ timeout: 30_000 });
+    // Phone checklist 18 Dec: the sign-in screen re-checks every few seconds and trusts one good answer.
+    await expect(page.locator('button[form="driver-signin"]')).toBeEnabled({ timeout: 10_000 });
     await expect(page.getByPlaceholder('you@example.com')).toHaveValue('nobody@local.test');
     await ctx.close();
   });
 });
 
+test.describe('Phone checklist 18 Dec', () => {
+  test('No connection: Try again moves on at once when signal is back', async ({ browser }, info) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+    const net = new Net(ctx);
+    await net.install();
+    const page = await ctx.newPage();
+    // The phone says offline at opening (airplane mode): the signed-out screens say No connection.
+    // (On the phone the app's files are on the phone; here only the phone's hint is faked.)
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => false }));
+    await net.off(page);
+    await page.goto(DRIVER_URL);
+    await expect(page.getByText('No connection')).toBeVisible({ timeout: 20_000 });
+    await shot(page, 'no connection', info);
+    await net.on(page);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('No connection')).toHaveCount(0, { timeout: 5_000 });
+    await ctx.close();
+  });
+
+  test('icons come from the app itself: no Google icon font, icons drawn with no signal', async ({ driver, net }, info) => {
+    const googleIcons: string[] = [];
+    driver.on('request', (r) => {
+      if (/fonts\.(googleapis|gstatic)\.com.*(Material|materialsymbols)/i.test(r.url())) googleIcons.push(r.url());
+    });
+    await net.off(driver);
+    await driver.reload();
+    await expectOffline(driver);
+    // Home draws no font icons: ask for the icon font the way a screen with icons does.
+    await expect
+      .poll(() => driver.evaluate(async () => (await document.fonts.load('24px "Material Symbols Outlined"', 'cloud_off')).length > 0))
+      .toBe(true);
+    await expect
+      .poll(() =>
+        driver.evaluate(async () => {
+          await document.fonts.ready;
+          return [...document.fonts].some((f) => f.family.includes('Material Symbols Outlined') && f.status === 'loaded');
+        }),
+      )
+      .toBe(true);
+    expect(googleIcons).toEqual([]);
+    await shot(driver, 'icons offline', info);
+  });
+
+  test('Send now with no signal: no "still on this phone" pop-up', async ({ driver, net }) => {
+    await net.off(driver);
+    const { logToll } = await import('./support/flows');
+    await logToll(driver);
+    const { openItemsOnThisPhone } = await import('./support/phone');
+    const sheet = await openItemsOnThisPhone(driver);
+    const send = sheet.getByRole('button', { name: 'Send now' }).first();
+    if (await send.isEnabled()) await send.click();
+    await driver.waitForTimeout(2_500);
+    await expect(driver.getByText(/still on this phone\. It sends by itself/)).toHaveCount(0);
+  });
+});

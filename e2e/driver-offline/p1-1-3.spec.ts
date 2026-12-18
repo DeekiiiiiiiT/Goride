@@ -1,6 +1,6 @@
 /** P1.1 cash toll, P1.2 hand-over + kit check, P1.3 Start Trip trip — saved on the phone, sent once. */
 import type { Page } from '@playwright/test';
-import { TC } from './support/accounts';
+import { FLEET_URL, TC } from './support/accounts';
 import { count, one, q } from './support/db';
 import { expect, test } from './support/fixtures';
 import { carBackInCustody, doHandover, finishTrip, handOverCar, logToll, startTrip } from './support/flows';
@@ -60,6 +60,32 @@ test.describe('P1.1 cash toll', () => {
     await waitForState(driver, toll.id, ['sent', 'review']);
     expect(count(`select 1 from toll.charges where source_ref = ${q('submission:' + toll.id)}`)).toBe(0);
     expect(one(`select reason_code from fleet.driver_work_review where client_item_id = ${q(toll.id)}`)).toBe('VEHICLE_NOT_YOURS_AT_CAPTURE');
+  });
+});
+
+test.describe('Phone checklist 18 Dec: the driver never types a toll amount', () => {
+  test('no amount box; sent without an amount → Fleet types it from the photo → booked once with that amount', async ({ driver, fleet, net }, info) => {
+    await net.off(driver);
+    await logToll(driver);
+    const toll = await newest(driver, 'SUBMIT_CASH_TOLL');
+    expect(Number(toll.item.payload.amountMinor) || 0).toBe(0);
+    await net.on(driver);
+    await waitForState(driver, toll.id, ['sent', 'review']);
+    // The test copy has no receipt reader: the photo can't be read, so Fleet reads it.
+    expect(one(`select reason_code from fleet.driver_work_review where client_item_id = ${q(toll.id)}`)).toBe('AMOUNT_NOT_READ');
+    expect(count(`select 1 from toll.charges where source_ref = ${q('submission:' + toll.id)}`)).toBe(0);
+
+    await fleet.goto(`${FLEET_URL}/week-reconciliation`);
+    const card = fleet.getByTestId('held-driver-tolls').locator('li').filter({ hasText: 'Amount not read from the photo' }).first();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const add = card.getByRole('button', { name: 'Add', exact: true });
+    await expect(add).toBeDisabled();
+    await card.getByPlaceholder('e.g. 370').fill('370');
+    await shot(fleet, 'fleet types the toll amount', info);
+    await add.click();
+    await expect.poll(() => count(`select 1 from fleet.driver_work_review where client_item_id = ${q(toll.id)} and status = 'resolved'`)).toBe(1);
+    const chargeId = one(`select result_record_id from fleet.driver_work_review where client_item_id = ${q(toll.id)}`);
+    expect(one(`select amount_minor::text from toll.charges where id::text = ${q(String(chargeId))}`)).toBe('37000');
   });
 });
 

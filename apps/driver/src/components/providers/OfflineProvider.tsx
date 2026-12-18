@@ -664,10 +664,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       const total = sent.trip + sent.toll + sent.fuel + sent.other;
       if (total > 0) toast.success(`Sent — ${parts.join(' and ') || `${total} item${total === 1 ? '' : 's'}`}`);
       if (reviewed > 0) toast.success('Sent — your fleet will check it');
-      // Quiet on the timer; only a tap on "Send now" gets told that something is still waiting.
-      if (errorCount > 0 && forceRetry) {
-        toast.message(`${errorCount} item${errorCount === 1 ? '' : 's'} still on this phone. ${errorCount === 1 ? 'It sends by itself' : 'They send by themselves'} when you have signal.`);
-      }
+      // Phone checklist (18 Dec): no "still on this phone" pop-up at all; the Offline label and the
+      // waiting cards already say it, and the owner found the pop-up noisy.
     } finally {
       runningRef.current = false;
       setSyncStatus(errorCount > 0 ? 'ERROR' : 'IDLE');

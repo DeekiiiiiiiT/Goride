@@ -1,6 +1,6 @@
 -- Driver offline P1 (docs/driver-offline-plan.md 8.4): driver work held for Fleet review.
 -- A phone item the server cannot apply as-is (closed week, car not his at capture, report closed,
--- module off) is stored here instead of being lost or refused to the driver. Fleet decides; nothing
+-- module off, a cash toll whose amount could not be read from its photo) is stored here instead of being lost or refused to the driver. Fleet decides; nothing
 -- is deleted by a "Don't add" / "Keep closed" action.
 -- Same pattern as fleet.driver_offline_receipts: fleet tables, thin public views, service_role only.
 
@@ -14,7 +14,8 @@ CREATE TABLE fleet.driver_work_review (
   vehicle_id text,
   captured_at timestamptz NOT NULL,
   reason_code text NOT NULL CHECK (reason_code IN (
-    'CLOSED_WEEK', 'VEHICLE_NOT_YOURS_AT_CAPTURE', 'REPORT_CLOSED', 'MODULE_DISABLED'
+    'CLOSED_WEEK', 'VEHICLE_NOT_YOURS_AT_CAPTURE', 'REPORT_CLOSED', 'MODULE_DISABLED',
+    'AMOUNT_NOT_READ'
   )),
   destination text NOT NULL CHECK (destination IN ('toll_reconciliation', 'driver_work_review', 'report_detail')),
   existing_record_type text,

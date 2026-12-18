@@ -4300,13 +4300,14 @@ export const api = {
   },
 
   /** One Fleet decision on a held toll; the key makes a double tap or lost reply count once. */
-  async decideHeldDriverToll(id: string, action: string, reason: string | null, key: string): Promise<void> {
+  /** amountMinor: J$ minor units Fleet read off the receipt (needed when the toll came without an amount). */
+  async decideHeldDriverToll(id: string, action: string, reason: string | null, key: string, amountMinor?: number): Promise<void> {
     const response = await fetch(
       `${API_ENDPOINTS.toll}/toll/v2/driver-cash-review/${encodeURIComponent(id)}/actions`,
       {
         method: 'POST',
         headers: { ...(await requireAuthHeaders()), 'Idempotency-Key': key },
-        body: JSON.stringify({ action, reason }),
+        body: JSON.stringify({ action, reason, ...(amountMinor ? { amount_minor: amountMinor } : {}) }),
       },
     );
     if (!response.ok) {
@@ -8205,7 +8206,7 @@ export interface HeldDriverToll {
   vehiclePlate: string | null;
   allowed: string[];
   capturedAt: string;
-  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED';
+  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED' | 'AMOUNT_NOT_READ';
   status: 'needs_review' | 'resolved';
   decision: string | null;
   decisionReason: string | null;
@@ -8224,6 +8225,8 @@ function heldTollErrorText(code: string): string {
       return 'That car is not in your company, so the toll can\'t go on it.';
     case 'ACTION_NOT_ALLOWED':
       return 'That choice isn\'t available for this toll.';
+    case 'AMOUNT_REQUIRED':
+      return 'Type the amount from the receipt photo first.';
     default:
       return 'Could not save your decision. Try again.';
   }

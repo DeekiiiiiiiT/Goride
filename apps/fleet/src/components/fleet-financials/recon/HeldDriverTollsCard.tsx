@@ -1,7 +1,8 @@
 /**
  * Driver offline P1.1 (docs/driver-offline-plan.md 4.11, 5.2) — "Driver cash tolls needing review".
  * Phone cash tolls the server could not post as-is (closed week, car not his at capture, tolls
- * off) wait here. Fleet picks one choice per toll; "Don't add" needs a reason; nothing is deleted.
+ * off, amount not read from the photo) wait here. Drivers never type the amount: when a toll came
+ * without one, Fleet types it from the receipt photo before adding it. Fleet picks one choice per toll; "Don't add" needs a reason; nothing is deleted.
  * Hidden when nothing waits.
  */
 import React, { useState } from 'react';
@@ -25,6 +26,7 @@ export const HELD_TOLL_REASON_TEXT: Record<HeldDriverToll['reason'], string> = {
   VEHICLE_NOT_YOURS_AT_CAPTURE: "The car wasn't his at that time",
   MODULE_DISABLED: 'Cash tolls were turned off',
   REPORT_CLOSED: 'Closed',
+  AMOUNT_NOT_READ: 'Amount not read from the photo',
 };
 
 export const HELD_TOLL_ACTION_TEXT: Record<string, string> = {
@@ -34,8 +36,19 @@ export const HELD_TOLL_ACTION_TEXT: Record<string, string> = {
   dont_add: "Don't add",
 };
 
+/** The toll came without an amount: Fleet types it from the photo. */
+export function needsAmount(t: HeldDriverToll): boolean {
+  return !(Number(t.toll.amountMinor) > 0);
+}
+
+/** "370" / "1,250.50" → J$ minor units, or null. */
+export function amountToMinor(text: string): number | null {
+  const n = Number(text.replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) && n > 0 && n <= 100_000 ? Math.round(n * 100) : null;
+}
+
 function money(minor: number | null): string {
-  if (minor == null) return '—';
+  if (minor == null || minor <= 0) return 'Amount not read';
   return `J$${(minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -56,6 +69,7 @@ export function HeldDriverTollsCard() {
   });
   const [notAdding, setNotAdding] = useState<HeldDriverToll | null>(null);
   const [reason, setReason] = useState('');
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
   // One key per decision attempt: a double tap or a lost reply counts once.
   const [keys] = useState(() => new Map<string, string>());
   const keyFor = (id: string, action: string) => {
@@ -65,8 +79,11 @@ export function HeldDriverTollsCard() {
   };
 
   const decide = useMutation({
-    mutationFn: ({ item, action, why }: { item: HeldDriverToll; action: string; why: string | null }) =>
-      api.decideHeldDriverToll(item.id, action, why, keyFor(item.id, action)),
+    mutationFn: ({ item, action, why }: { item: HeldDriverToll; action: string; why: string | null }) => {
+      const typed = needsAmount(item) && action !== 'dont_add' ? amountToMinor(amounts[item.id] ?? '') : null;
+      // A new amount is a new decision: its own key.
+      return api.decideHeldDriverToll(item.id, action, why, keyFor(item.id, `${action}:${typed ?? ''}`), typed ?? undefined);
+    },
     onSuccess: (_d, v) => {
       toast.success(v.action === 'dont_add' ? 'Not added. The reason is kept.' : 'Toll added.');
       setNotAdding(null);
@@ -127,21 +144,34 @@ export function HeldDriverTollsCard() {
                 </span>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+              {needsAmount(t) ? (
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#47464c] dark:text-zinc-400">Amount on the receipt (J$)</span>
+                  <input
+                    inputMode="decimal"
+                    value={amounts[t.id] ?? ''}
+                    onChange={(e) => setAmounts((m) => ({ ...m, [t.id]: e.target.value.replace(/[^0-9.,]/g, '') }))}
+                    placeholder="e.g. 370"
+                    aria-label={`Amount on the receipt for ${t.driverName || 'this driver'}'s toll`}
+                    className="h-11 w-32 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  />
+                </label>
+              ) : null}
               {t.allowed
                 .filter((a) => a !== 'dont_add')
                 .map((a) => (
                   <button
                     key={a}
                     type="button"
-                    disabled={decide.isPending}
+                    disabled={decide.isPending || (needsAmount(t) && amountToMinor(amounts[t.id] ?? '') === null)}
                     onClick={() => decide.mutate({ item: t, action: a, why: null })}
                     className="flex h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
                   >
                     {decide.isPending && decide.variables?.item.id === t.id && decide.variables.action === a ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                     ) : null}
-                    {HELD_TOLL_ACTION_TEXT[a] || a}
+                    {t.reason === 'AMOUNT_NOT_READ' && a === 'add_anyway' ? 'Add' : HELD_TOLL_ACTION_TEXT[a] || a}
                   </button>
                 ))}
               <button

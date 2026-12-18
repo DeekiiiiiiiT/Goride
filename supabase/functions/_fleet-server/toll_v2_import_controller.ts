@@ -13,6 +13,7 @@ import * as kv from "./kv_store.tsx";
 import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 import { expandDriverIdVariants } from "./driver_vehicle_assignment.ts";
 import { decideHeldCashToll, driverCashTollList, type DriverChargeRow } from "./toll_driver_cash_review.ts";
+import { readTollAmountFromReceipt } from "./toll_receipt_reader.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import {
@@ -284,6 +285,11 @@ export interface DriverCashPhoneDeps {
     capturedAt: string;
     payload: Record<string, unknown>;
   }) => Promise<{ id: string }>;
+  /**
+   * Phone checklist (18 Dec): the driver never types the amount. A toll sent without one is read
+   * off its receipt photo here (J$ minor units, or null); unread → Fleet reads it (AMOUNT_NOT_READ).
+   */
+  readAmount?: (receiptUrl: string) => Promise<number | null>;
 }
 
 const CLOSED_WEEK_CODES = new Set(["WEEK_SEALED", "AFTER_SEAL"]);
@@ -292,12 +298,15 @@ const OCCURRED_AT_TZ = /[zZ]|[+-]\d{2}:\d{2}$/;
 
 export function validateDriverCashInput(
   body: DriverCashBody,
+  /** A phone toll may come without an amount (it is read from the photo). */
+  amountOptional = false,
 ): { ok: true } | { ok: false; field: "occurred_at" | "amount_minor" } {
   const occurredAt = String(body.occurred_at ?? "").trim();
   if (!occurredAt || !OCCURRED_AT_TZ.test(occurredAt) || Number.isNaN(Date.parse(occurredAt))) {
     return { ok: false, field: "occurred_at" };
   }
   const amt = body.amount_minor;
+  if (amountOptional && (amt === undefined || amt === null || amt === 0)) return { ok: true };
   if (amt === undefined || amt === null || typeof amt !== "number" || !Number.isInteger(amt) || amt <= 0) {
     return { ok: false, field: "amount_minor" };
   }
@@ -348,7 +357,7 @@ export async function handleDriverCash(
     return { status: 400, body: { code: "RECEIPT_REQUIRED", current_state: {} } };
   }
 
-  const cashFields = validateDriverCashInput(body);
+  const cashFields = validateDriverCashInput(body, Boolean(phone));
   if (!cashFields.ok) {
     return {
       status: 400,
@@ -388,6 +397,11 @@ export async function handleDriverCash(
       return await holdFor("VEHICLE_NOT_YOURS_AT_CAPTURE");
     }
     if (moduleOff) return await holdFor("MODULE_DISABLED");
+    if (!(Number(body.amount_minor) > 0)) {
+      const read = await phone.readAmount?.(receiptUrl).catch(() => null);
+      if (!(read && Number.isInteger(read) && read > 0)) return await holdFor("AMOUNT_NOT_READ");
+      body.amount_minor = read;
+    }
   }
 
   const plazaId = await deps.resolvePlaza(String(body.plaza_name ?? ""));
@@ -604,6 +618,7 @@ app.post("/toll/v2/driver-cash", cashTollReceipt, async (c) => {
             : null;
         },
         driverIdVariants: (driverId: string) => expandDriverIdVariants(driverId),
+        readAmount: (url: string) => readTollAmountFromReceipt(url),
         hold: async (input) => {
           const row = await reviews.hold({
             organizationId: orgId,
@@ -763,6 +778,7 @@ app.post("/toll/v2/driver-cash-review/:id/actions", requirePermission("toll.mana
       reviewId: String(c.req.param("id") || ""),
       action: body.action,
       reason: body.reason,
+      amountMinor: body.amount_minor,
       actorUserId: rbacUser.userId,
       idempotencyKey: key,
     },

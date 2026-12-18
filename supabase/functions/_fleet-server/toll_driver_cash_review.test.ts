@@ -147,3 +147,35 @@ Deno.test("driver list: posted, waiting, added once, not added with reason", () 
   assertEquals(list.find((i) => i.id === "r-wait")?.note, "Sent — your fleet will check it");
   assertEquals(list.find((i) => i.id === "r-no")?.note, "Not a company trip");
 });
+
+// ——— Phone checklist (18 Dec): a toll sent without an amount; Fleet types it from the photo ———
+Deno.test("amount not read → Add needs Fleet's amount, then posts it", async () => {
+  const row = heldRow({ reason_code: "AMOUNT_NOT_READ", payload_json: { ...heldRow().payload_json, amount_minor: 0 } });
+  const log = { imports: [] as unknown[], resolves: [] as ResolveInput[] };
+  const none = await decideHeldCashToll(deps(row, log), input("add_anyway"));
+  assertEquals(none.status, 400);
+  assertEquals(none.body.code, "AMOUNT_REQUIRED");
+  assertEquals(log.imports.length, 0);
+  const bad = await decideHeldCashToll(deps(row, log), { ...input("add_anyway"), amountMinor: -5 });
+  assertEquals(bad.body.code, "AMOUNT_REQUIRED");
+  const ok = await decideHeldCashToll(deps(row, log), { ...input("add_anyway"), amountMinor: 37000 });
+  assertEquals(ok.status, 200);
+  const imp = log.imports[0] as { rows: Record<string, any>[] };
+  assertEquals(imp.rows[0].amount_minor, 37000);
+  assertEquals(imp.rows[0].evidence.amountReadBy, "fleet");
+});
+
+Deno.test("a held toll that has its amount ignores a Fleet amount", async () => {
+  const log = { imports: [] as unknown[], resolves: [] as ResolveInput[] };
+  const r = await decideHeldCashToll(deps(heldRow(), log), { ...input("add_to_open_week"), amountMinor: 1 });
+  assertEquals(r.status, 200);
+  assertEquals((log.imports[0] as { rows: Record<string, any>[] }).rows[0].amount_minor, 37000);
+});
+
+Deno.test("amount not read: Don't add needs no amount", async () => {
+  const row = heldRow({ reason_code: "AMOUNT_NOT_READ", payload_json: { ...heldRow().payload_json, amount_minor: 0 } });
+  const log = { imports: [] as unknown[], resolves: [] as ResolveInput[] };
+  const r = await decideHeldCashToll(deps(row, log), input("dont_add", "Not a company trip"));
+  assertEquals(r.status, 200);
+  assertEquals(log.imports.length, 0);
+});

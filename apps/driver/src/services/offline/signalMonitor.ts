@@ -73,7 +73,7 @@ export class SignalMonitor {
   }
 
   /** One probe: 2 s limit, no user data. Any answer below 500 means the server is reachable. */
-  async probe(): Promise<void> {
+  async probe(asked = false): Promise<void> {
     if (this.probing) return;
     this.probing = true;
     const started = this.d.now();
@@ -87,7 +87,7 @@ export class SignalMonitor {
         signal: ctrl.signal,
       });
       if (res.status >= 500) this.dispatch({ type: 'probe_fail' });
-      else this.dispatch({ type: 'probe_ok', ms: this.d.now() - started });
+      else this.dispatch({ type: 'probe_ok', ms: this.d.now() - started, asked });
     } catch {
       this.dispatch({ type: 'probe_fail' });
     } finally {
@@ -113,6 +113,19 @@ export class SignalMonitor {
       this.probeTimer = null;
       void this.probe();
     }, delay);
+  }
+
+  /**
+   * The driver asked (Try again, the sign-in screen): probe now and trust one good answer.
+   * Resolves with the status after the check.
+   */
+  async checkNow(): Promise<SignalState['status']> {
+    if (this.probeTimer) this.d.clearTimeout(this.probeTimer);
+    this.probeTimer = null;
+    // A probe already running would not count as asked: wait for it, then ask.
+    for (let i = 0; this.probing && i < 30; i++) await new Promise((r) => this.d.setTimeout(r, 100));
+    await this.probe(true);
+    return this.state.status;
   }
 
   /** Probe now (phone online event, app back in front, "Send now"). */

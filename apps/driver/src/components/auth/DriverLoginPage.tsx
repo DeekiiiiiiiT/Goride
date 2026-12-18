@@ -28,7 +28,7 @@ import {
   ThemeIconButton,
   Wordmark,
 } from '../opening/OpeningKit';
-import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
+import { NeedsSignalNote, useNeedsSignal, useQuickSignalRecheck } from '../offline/NeedsSignal';
 import { SocialButtons } from '../opening/SocialButtons';
 import { OpenInboxButton } from '../opening/OpenInboxButton';
 
@@ -92,6 +92,7 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
   const [view, setView] = useState<View>(() => (signInAgain ? 'login' : initialView()));
   // G3-01/02: signing in and reset links need signal; what was typed stays on screen.
   const needsSignal = useNeedsSignal();
+  useQuickSignalRecheck(needsSignal);
   const [email, setEmail] = useState(() =>
     signInAgain?.email ?? (initialView() === 'forgot' ? lastResetEmail() : ''),
   );

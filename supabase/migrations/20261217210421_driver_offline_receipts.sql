@@ -16,7 +16,8 @@ CREATE TABLE fleet.driver_offline_receipts (
   request_hash text NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
   status text NOT NULL CHECK (status IN ('done', 'accepted_review')),
   review_reason text CHECK (review_reason IS NULL OR review_reason IN (
-    'CLOSED_WEEK', 'VEHICLE_NOT_YOURS_AT_CAPTURE', 'REPORT_CLOSED', 'MODULE_DISABLED'
+    'CLOSED_WEEK', 'VEHICLE_NOT_YOURS_AT_CAPTURE', 'REPORT_CLOSED', 'MODULE_DISABLED',
+    'AMOUNT_NOT_READ'
   )),
   result jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(result) = 'object' AND pg_column_size(result) <= 4096),
   created_at timestamptz NOT NULL DEFAULT now(),

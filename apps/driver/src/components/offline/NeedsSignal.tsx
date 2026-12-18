@@ -4,12 +4,26 @@
  * kept to send later. With weak signal the app's network watcher gives the action 8 s, then the
  * error below is shown.
  */
-import { useSignalStatus } from '../../services/offline/signal';
+import { useEffect } from 'react';
+import { signalMonitor, useSignalStatus } from '../../services/offline/signal';
 import { NEEDS_SIGNAL_MESSAGE } from '../../services/offline/signalState';
 
 /** True when online-only actions can't run (the app is Offline). */
 export function useNeedsSignal(): boolean {
   return useSignalStatus() === 'offline';
+}
+
+/**
+ * Phone checklist (18 Dec): on a screen that can do nothing offline (sign in, reset link), check
+ * every few seconds while it says "Needs signal", and trust one good answer, so the button wakes
+ * up within seconds of signal coming back instead of ~35 s.
+ */
+export function useQuickSignalRecheck(active: boolean, everyMs = 4_000): void {
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => void signalMonitor.checkNow(), everyMs);
+    return () => window.clearInterval(id);
+  }, [active, everyMs]);
 }
 
 /** The words to show for a failed online-only action. */

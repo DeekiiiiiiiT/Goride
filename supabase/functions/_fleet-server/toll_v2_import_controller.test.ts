@@ -450,3 +450,53 @@ Deno.test("P1.1 driverHadVehicleAt uses the car's history at that time", () => {
   assertEquals(driverHadVehicleAt({ currentDriverId: "drv-1" }, ["drv-1"], "2026-12-17T12:00:00Z"), true);
   assertEquals(driverHadVehicleAt(null, ["drv-1"], "2026-12-17T12:00:00Z"), false);
 });
+
+// ——— Phone checklist (18 Dec): the driver never types the amount ———
+Deno.test("no amount: read from the receipt photo, then posted with that amount", async () => {
+  let rows: Record<string, unknown>[] = [];
+  const r = await handleDriverCash({
+    ...baseDeps({ sysImport: async (_c, _k, rr) => { rows = rr as Record<string, unknown>[]; return { data: { report: [{ id: "ch-1", status: "new" }] }, error: null }; } }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody({ amount_minor: 0 }),
+    phone: phoneDeps({ readAmount: async () => 37000 }),
+  });
+  assertEquals(r.status, 200);
+  assertEquals(rows[0].amount_minor, 37000);
+});
+
+Deno.test("no amount and the photo can't be read → held for Fleet (AMOUNT_NOT_READ), nothing posted", async () => {
+  const held: unknown[] = [];
+  let posted = false;
+  for (const readAmount of [async () => null, async () => { throw new Error("reader down"); }, undefined]) {
+    const r = await handleDriverCash({
+      ...baseDeps({ sysImport: async () => { posted = true; return { data: null, error: null }; } }),
+      getUserId: () => "u1",
+      getVehicleId: async () => "car-1",
+      resolvePlaza: async () => "p1",
+      resolveDriverId: async () => "drv-1",
+      body: phoneBody({ amount_minor: undefined }),
+      phone: phoneDeps({ held, readAmount }),
+    });
+    assertEquals(r.status, 200);
+    assertEquals(r.body.reviewReason, "AMOUNT_NOT_READ");
+  }
+  assertEquals(posted, false);
+  assertEquals(held.length, 3);
+});
+
+Deno.test("no amount from an old app (no captured car) is still refused", async () => {
+  const r = await handleDriverCash({
+    ...baseDeps(),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody({ amount_minor: 0, vehicle_id: undefined }),
+    phone: phoneDeps(),
+  });
+  assertEquals(r.status, 400);
+  assertEquals((r.body.current_state as { field?: string }).field, "amount_minor");
+});

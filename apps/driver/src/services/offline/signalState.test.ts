@@ -67,6 +67,12 @@ describe('signal rules (plan 4.3)', () => {
     expect(s.status).toBe('online');
   });
 
+  it('one probe success the driver asked for (Try again) brings Offline back at once', () => {
+    expect(nextSignal(off(), { type: 'probe_ok', ms: 100, asked: true }, 1000).status).toBe('online');
+    // An asked probe that fails changes nothing.
+    expect(nextSignal(off(), { type: 'probe_fail' }, 1000).status).toBe('offline');
+  });
+
   it('a failure while recovering starts the count again', () => {
     let s = nextSignal(off(), { type: 'probe_ok', ms: 100 }, 1000);
     s = nextSignal(s, { type: 'probe_fail' }, 2000);

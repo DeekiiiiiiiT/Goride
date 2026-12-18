@@ -45,6 +45,8 @@ export const REVIEW_REASONS = [
   "VEHICLE_NOT_YOURS_AT_CAPTURE",
   "REPORT_CLOSED",
   "MODULE_DISABLED",
+  /** Phone checklist (18 Dec): the driver never types a toll amount; Fleet reads it off the photo. */
+  "AMOUNT_NOT_READ",
 ] as const;
 export type ReviewReason = typeof REVIEW_REASONS[number];
 

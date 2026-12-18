@@ -101,6 +101,9 @@ export function actionsAllowedFor(row: Pick<WorkReviewRow, "reason_code" | "work
       return ["add_to_captured_car", "dont_add"];
     case "MODULE_DISABLED":
       return ["add_anyway", "dont_add"];
+    case "AMOUNT_NOT_READ":
+      // "Add" with the amount Fleet reads off the receipt photo.
+      return ["add_anyway", "dont_add"];
     case "REPORT_CLOSED":
       return ["reopen_report", "keep_closed"];
   }

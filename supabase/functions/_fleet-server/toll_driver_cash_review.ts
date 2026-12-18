@@ -6,7 +6,10 @@
  *   toll's evidence with a note. The closed week is untouched.
  * - Add to the car he used (car not his)  → posts to the captured car, only if it is this company's.
  * - Add anyway            (tolls were off) → posts this one toll.
+ * - Add            (amount not read)        → Fleet types the amount from the receipt photo.
  * - Don't add (any)                         → a reason is required; nothing posted; nothing deleted.
+ *
+ * A toll that came without an amount (the driver never types one) needs Fleet's amount for any Add.
  *
  * The post uses command id `review:<id>`, so a lost reply or a double tap books one toll.
  */
@@ -44,6 +47,8 @@ export interface DecideTollInput {
   reason: unknown;
   actorUserId: string;
   idempotencyKey: string;
+  /** J$ minor units Fleet read off the receipt; needed when the toll came without an amount. */
+  amountMinor?: unknown;
 }
 
 export type DecideTollResult = { status: number; body: Rec };
@@ -87,7 +92,12 @@ export async function decideHeldCashToll(deps: DecideTollDeps, input: DecideToll
     return answer(await resolve(null));
   }
 
-  const posted = await postHeldToll(deps, row, action, input);
+  const sentAmount = Number(row.payload_json?.amount_minor) || 0;
+  const fleetAmount = Number(input.amountMinor);
+  const amountFromFleet = sentAmount > 0 ? null : Number.isInteger(fleetAmount) && fleetAmount > 0 ? fleetAmount : null;
+  if (sentAmount <= 0 && amountFromFleet === null) return { status: 400, body: { code: "AMOUNT_REQUIRED" } };
+
+  const posted = await postHeldToll(deps, row, action, input, amountFromFleet);
   if (!posted.ok) return { status: posted.status, body: { code: posted.code } };
   return answer(await resolve(posted.chargeId));
 }
@@ -97,6 +107,7 @@ async function postHeldToll(
   row: WorkReviewRow,
   action: ReviewAction,
   input: DecideTollInput,
+  amountFromFleet: number | null,
 ): Promise<{ ok: true; chargeId: string | null } | { ok: false; status: number; code: string }> {
   const p = row.payload_json || {};
   const vehicleId = s(row.vehicle_id || p.vehicle_id);
@@ -114,7 +125,7 @@ async function postHeldToll(
     receiptNumber: s(p.receipt_number) || undefined,
     receiptUrl: s(p.receipt_url),
     occurredAt,
-    amountMinor: Number(p.amount_minor) || 0,
+    amountMinor: amountFromFleet ?? (Number(p.amount_minor) || 0),
     plazaId: await deps.resolvePlaza(plazaName),
     vehicleId,
     driverId: row.driver_id,
@@ -126,6 +137,7 @@ async function postHeldToll(
       heldReviewId: row.id,
       fleetDecision: action,
       decidedBy: input.actorUserId,
+      ...(amountFromFleet !== null ? { amountReadBy: "fleet" } : {}),
       ...(openWeek ? { capturedOccurredAt, note: `Added to the open week; the toll was on ${capturedOccurredAt}.` } : {}),
     },
   });

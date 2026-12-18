@@ -18,7 +18,13 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 
 **Real-phone checklist (18 Dec, Redmi 23053RN02L, Roam Driver TEST over USB): 17 of 18 pass.** 1–14 (opening with no signal, fuel photo + app kill, cash toll, Start Trip trip + app kill, phone restart, everything sent once, hand-over + app kill, service papers 2 pages + app kill, papers sent once), 15 (Personal Information: Request Change greyed, bank line, no Save), 16 (sign-out warning; toll kept and sent once after signing back in — the "other driver sees nothing" half is covered by Playwright, not redone on the phone), 17 (Android backup answers "Backup is not allowed"). **18 (phone nearly full) not run on the real phone:** filling this phone's storage to under 25 MB over USB is impractical; the simulated full phone passes in Playwright (L6). Lesson: airplane mode does not cut the USB link — always cut the relay too ("signal off").
 
-**Fixes to do after the phone checklist (owner, 18 Dec):**
+**Fixes after the phone checklist (owner, 18 Dec) — all 4 done 18 Dec, Playwright 98 of 98 (4 new checks), server tests 48/48, driver unit 228/228:**
+- Toll: no amount box. The review shows the amount read from the photo, or "Read from the receipt photo after it sends". The server reads a toll sent without an amount (toll_receipt_reader.ts, OpenAI, 12 s); unread → held `AMOUNT_NOT_READ` in Fleet "Driver cash tolls needing review", where Fleet types the amount from the photo and taps Add (any Add of a toll without an amount needs Fleet's amount). The two unreleased migrations (driver_offline_receipts, driver_work_review) now allow `AMOUNT_NOT_READ`. Fuel already had no driver number box. Maintenance / Other expenses still have a typed Amount (online only) — not changed.
+- Icons: the icon font ships in the app (apps/driver/public/fonts, src/icons.css); Google icon links removed. Text fonts still come from Google (system font offline).
+- The "N items still on this phone…" pop-up is gone.
+- Try again (No connection / Open once with signal) trusts one good check at once; the sign-in screen re-checks every 4 s while it says "Needs signal".
+
+**Original list:**
 1. **No amount boxes for the driver** — cash toll amount and any fuel number box go; the photo is read later (server / Fleet). Trip fare stays typed (no receipt).
 2. **Icons with no signal** — the icon font loads from Google; on an offline start icons show as words ("phonelink_ring", "cloud_off"). Ship the font inside the app.
 3. **Remove the "1 item still on this phone. It sends by itself when you have signal." pop-up** — it keeps coming back; the owner doesn't want it at all (the Offline chip and the waiting cards already say it).

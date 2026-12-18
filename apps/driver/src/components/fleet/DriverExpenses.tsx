@@ -899,8 +899,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
   /**
    * P1.1 (plan 5.2): the photo opens the review at once. Date and time start at the moment the
-   * photo was taken; the driver types the amount. With signal, the reader fills only the empty
-   * fields in the background (never one the driver typed). No signal → nothing is lost.
+   * photo was taken. The driver never types the amount (phone checklist, 18 Dec): with signal the
+   * reader fills it here; otherwise the server reads the photo when it sends, and Fleet types it if
+   * the photo can't be read. No signal → nothing is lost.
    */
   const processTollPhotoFile = async (file: File) => {
     setReceiptFile(file);
@@ -929,7 +930,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         return;
       }
       const keep = (prev: string, next: unknown) => (prev.trim() ? prev : next == null ? '' : String(next));
-      if (data.amount) setAmount((prev) => keep(prev, data.amount));
+      if (Number(data.amount) > 0) setAmount(String(data.amount));
       setPlaza((prev) => keep(prev, data.plaza));
       setLane((prev) => keep(prev, data.lane));
       setVehicleClass((prev) => keep(prev, data.vehicleClass));
@@ -1103,13 +1104,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         toast.error(msg);
         return;
       }
+      // The amount comes from the photo only; none yet = read when it sends (or by Fleet).
       const tollAmt = parseFloat(amount || '0');
-      if (!amount || Number.isNaN(tollAmt) || tollAmt <= 0) {
-        const msg = 'Enter the toll amount from the receipt';
-        setSubmitError(msg);
-        toast.error(msg);
-        return;
-      }
       setIsSubmitting(true);
       try {
         // P1.1: the car at capture comes from this phone (no server wait at the toll booth).
@@ -1122,7 +1118,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         await offlineBlobStore.put(receiptBlobKey, receiptFile);
         const queuePayload = buildCashTollQueuePayload({
           occurredAt,
-          amountMinor: Math.round(Math.abs(tollAmt) * 100),
+          amountMinor: Number.isFinite(tollAmt) && tollAmt > 0 ? Math.round(tollAmt * 100) : 0,
           plaza,
           lane,
           collector,
@@ -2375,7 +2371,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
               <div className="grid w-full min-w-0 max-w-full gap-3">
                  {filteredExpenses.map(expense => {
                     const chip = photoFirstOn && expense.type === 'fuel' ? fillChipForServerFill(expense.photoReadStatus) : null;
-                    const amountComing = chip != null && chip !== 'read' && !(expense.amount > 0);
+                    // A cash toll sent without an amount is read from its photo (or by Fleet).
+                    const amountComing =
+                      (chip != null && chip !== 'read' && !(expense.amount > 0)) || (expense.type === 'toll' && !(expense.amount > 0));
                     return (
                     <Card
                       key={expense.id}
@@ -3181,12 +3179,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Reading the receipt…
                 </p>
-              ) : tollReadNote ? (
-                <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                  {tollReadNote === 'later'
-                    ? 'No signal, so we can’t read the receipt now. Type the amount from it. Your fleet sees the photo.'
-                    : 'We couldn’t read this receipt. Type the amount from it. Your fleet sees the photo.'}
-                </p>
               ) : null}
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1.5">
@@ -3206,19 +3198,21 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
                 </label>
               </div>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                  Amount (J$) <span className="text-rose-600">*</span>
-                </span>
-                <input
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-                  placeholder="e.g. 370"
-                  aria-required="true"
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 text-lg font-semibold"
-                />
-              </label>
+              <div className="flex flex-col gap-1.5" data-testid="toll-amount">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Amount (J$)</span>
+                {Number(amount) > 0 ? (
+                  <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                    J${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">read from the receipt</span>
+                  </p>
+                ) : tollReadNote === 'reading' ? (
+                  <p className="text-sm text-slate-600 dark:text-slate-300">Reading it from the receipt…</p>
+                ) : (
+                  <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    Read from the receipt photo after it sends. You don&apos;t need to type it.
+                  </p>
+                )}
+              </div>
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Plaza (optional)</span>
                 <input value={plaza} onChange={(e) => setPlaza(e.target.value)} placeholder="e.g. Spanish Town" className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
