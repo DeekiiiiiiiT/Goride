@@ -23,7 +23,7 @@ function Chevron() {
 function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className="relative">
-      <select {...props} className={selectCls} />
+      <select {...props} value={props.value} className={selectCls} />
       <Chevron />
     </div>
   );

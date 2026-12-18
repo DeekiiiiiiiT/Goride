@@ -34,7 +34,7 @@ export function GapLocationsBins(p: { onClose?: () => void }) {
   const isCar = (l: Record<string, unknown>) => strField(l, 'kind', '') === 'vehicle';
   /** Cars show their plate, not "Vehicle — 4101TC". */
   const carPlate = (l: Record<string, unknown>) => strField(l, 'name', '—').replace(/^Vehicle\s*[—-]\s*/i, '');
-  const money = (v: number) => (v ? formatJmd(v) : 'J$0.00');
+  const money = (v: number) => formatJmd(v || 0);
   const card = (loc: Record<string, unknown>) => {
     const id = String(loc.id);
     const active = !isPhone && id === form.selectedLocationId;

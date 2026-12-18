@@ -106,7 +106,10 @@ export function In6VehicleKits() {
     </>
   );
 
-  const carCard = (vehicle: KitVehicle) => (
+  const carCard = (vehicle: KitVehicle) => {
+    /** Report fills the row when there is no Issue button beside it. */
+    const reportGrows = readOnly || vehicle.missingLabels.length === 0;
+    return (
     <div key={vehicle.vehicleId} className="inv-card p-5 flex flex-col gap-4" data-testid="kit-car-card" data-plate={vehicle.plate}>
       <div className="flex items-center justify-between gap-3">
         <span className="inv-plate">{vehicle.plate}</span>
@@ -134,12 +137,13 @@ export function In6VehicleKits() {
             Issue missing
           </button>
         ) : null}
-        <button type="button" className={`h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold ${!readOnly && vehicle.missingLabels.length > 0 ? '' : 'flex-1'}`} onClick={() => form.openKitCard(vehicle.vehicleId)}>
+        <button type="button" onClick={() => form.openKitCard(vehicle.vehicleId)} className={`h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold ${reportGrows ? 'flex-1' : ''}`}>
           Report
         </button>
       </div>
     </div>
-  );
+    );
+  };
 
   if (isPhone) {
     const per = 4;
