@@ -164,7 +164,7 @@ export function VehicleDetailHeader({
                                  <div className="mt-4 flex flex-wrap items-center gap-3">
                                      <span className="inline-flex items-center gap-2 rounded-lg bg-[#dbe7ff] px-3 py-1.5 dark:bg-[#1e3a8a]/40">
                                        <span className="text-[9px] font-bold leading-none text-[#47464c] dark:text-slate-300">JM</span>
-                                       <span className="font-mono text-[20px] font-bold tracking-[0.2em] text-[#0b1c30] dark:text-slate-50">{vehicle.licensePlate}</span>
+                                       <span className="text-[20px] font-bold tabular-nums tracking-[0.06em] text-[#0b1c30] dark:text-slate-50">{vehicle.licensePlate}</span>
                                      </span>
                                      <VehicleColorRow vehicle={vehicle} onUpdated={onUpdate} />
                                  </div>
@@ -383,7 +383,7 @@ export function VehicleDetailHeader({
                 <DialogTitle>Mark vehicle handed over?</DialogTitle>
                 <DialogDescription>
                   Confirm that {vehicle.currentDriverName || 'the driver'} has physically received{' '}
-                  <span className="font-mono font-semibold">{vehicle.licensePlate}</span>. They will
+                  <span className="font-semibold">{vehicle.licensePlate}</span>. They will
                   complete Vehicle Handover (odometer photo) in the Roam Driver app to confirm custody.
                 </DialogDescription>
               </DialogHeader>

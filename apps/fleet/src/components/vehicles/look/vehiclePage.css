@@ -80,3 +80,18 @@
 .rvd [data-slot$="-footer"] button { min-height: 44px; font-weight: 600; }
 .dark .rvd [data-slot$="-title"] { color: #f8fafc; }
 .dark .rvd input:not([type="checkbox"]):not([type="radio"]), .dark .rvd textarea, .dark .rvd [data-slot="select-trigger"] { background-color: transparent; border-color: #334155; }
+
+/* ---- Fleet look rules on the car page (.rvp) and Vehicles pop-ups (.rvd), 18 Dec (Playwright check).
+   Not on the Log service wizard (.rvd-wizard): Maintenance opens it too and it has its own look. ---- */
+/* No typewriter font: numbers keep even widths instead. */
+.rvp .font-mono, .rvd:not(.rvd-wizard) .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: normal; }
+/* No CAPITALS labels. */
+.rvp .uppercase, .rvd:not(.rvd-wizard) .uppercase { text-transform: none; letter-spacing: normal; }
+/* Every button and box at least 44px tall to tap. */
+.rvp button:not([role="tab"]):not([role="checkbox"]):not([role="radio"]):not([role="switch"]), .rvp [data-slot="select-trigger"] { min-height: 44px; }
+.rvd:not(.rvd-wizard) button:not([role="checkbox"]):not([role="radio"]):not([role="switch"]):not([role="option"]):not([role="tab"]):not([data-slot="dialog-close"]) { min-height: 44px; }
+/* The pop-up's own close (X): a 44px round button. */
+.rvd:not(.rvd-wizard) > button.absolute { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; top: 10px; right: 10px; border-radius: 9999px; opacity: 1; color: #475569; }
+.rvd:not(.rvd-wizard) > button.absolute:hover { background: #f1f5f9; }
+/* Inventory's kit card (Profile → Equipment) still has Inventory's old typewriter labels; not on the car page. */
+.rvp .fleet-inventory-stitch :is(.font-label-plate, .font-label-code, .font-label-price) { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: normal; }

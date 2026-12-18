@@ -98,16 +98,18 @@ export function VehicleListCard({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                className="truncate text-left text-[18px] font-semibold text-[#0b1c30] hover:underline focus-visible:underline dark:text-[#fafafa]"
+                className="inline-flex min-h-[44px] max-w-full min-w-0 items-center text-left text-[18px] font-semibold text-[#0b1c30] hover:underline focus-visible:underline dark:text-[#fafafa]"
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpen(vehicle.id);
                 }}
               >
-                {vehicle.make} {vehicle.model}
+                <span className="truncate">
+                  {vehicle.make} {vehicle.model}
+                </span>
               </button>
               <span className="text-[#c9c5cd]" aria-hidden>·</span>
-              <span className="rounded bg-[#e5eeff] px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-wider text-[#0b1c30] dark:bg-[#2a2a2d] dark:text-[#fafafa]">
+              <span className="rounded bg-[#e5eeff] px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-[#0b1c30] dark:bg-[#2a2a2d] dark:text-[#fafafa]">
                 {vehicle.licensePlate}
               </span>
               {trackerChip}

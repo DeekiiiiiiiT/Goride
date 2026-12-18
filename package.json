@@ -189,7 +189,9 @@
     "deploy:fuel-brain": "npx supabase functions deploy fuel-brain --use-api --remote=csfllzzastacofsvcdsc --yes",
     "deploy:functions:all": "pnpm deploy:edge && pnpm deploy:fleet-fuel && pnpm deploy:fleet-toll && pnpm deploy:fleet-ops && pnpm deploy:fleet-claims && pnpm deploy:fleet-pay && pnpm deploy:fleet-core && pnpm deploy:delivery && pnpm deploy:merchant-push && pnpm deploy:notifications && pnpm deploy:payments && pnpm deploy:send-sms && pnpm deploy:rides && pnpm deploy:driver && pnpm deploy:haul && pnpm deploy:freight && pnpm deploy:logistics && pnpm deploy:toll-brain && pnpm deploy:fuel-brain && pnpm deploy:matching && pnpm deploy:identity && pnpm deploy:evidence-cleanup && pnpm deploy:petrojam-prices && pnpm deploy:platform-catalog && pnpm deploy:before-user-created && pnpm deploy:custom-access-token",
     "check:maintenance": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-maintenance-check.config.ts e2e/fleet-maintenance-scenarios.spec.ts",
-    "check:maintenance:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-maintenance-check.config.ts e2e/fleet-maintenance-side-by-side.spec.ts"
+    "check:maintenance:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-maintenance-check.config.ts e2e/fleet-maintenance-side-by-side.spec.ts",
+    "check:vehicles": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-scenarios.spec.ts",
+    "check:vehicles:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-side-by-side.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

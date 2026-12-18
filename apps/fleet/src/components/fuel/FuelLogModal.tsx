@@ -74,6 +74,8 @@ interface FuelLogModalProps {
     drivers: any[];
     cards: FuelCard[];
     isRoamManagedCard?: (card: FuelCard) => boolean;
+    /** A new fill opened from a car (Vehicles ⋯ → Log fuel) starts with that car picked. */
+    initialVehicleId?: string;
 }
 
 export function FuelLogModal({
@@ -85,6 +87,7 @@ export function FuelLogModal({
     drivers,
     cards,
     isRoamManagedCard,
+    initialVehicleId,
 }: FuelLogModalProps) {
     const { user } = useAuth();
     // Phase 5: Use React Query for parent companies caching
@@ -277,7 +280,7 @@ export function FuelLogModal({
                 odometer: 0,
                 location: '',
                 stationAddress: '',
-                vehicleId: '',
+                vehicleId: initialVehicleId ?? '',
                 driverId: '',
                 cardId: '',
             });
@@ -285,7 +288,7 @@ export function FuelLogModal({
             setSelectedBrand('');
             setSelectedStationId('');
         }
-    }, [initialData, isOpen, parentCompaniesData]);
+    }, [initialData, isOpen, parentCompaniesData, initialVehicleId]);
 
     // Resolve brand from matchedStationId once stations are loaded
     useEffect(() => {
