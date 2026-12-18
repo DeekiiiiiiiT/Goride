@@ -91,6 +91,13 @@ export interface SavedDriverRecord {
   vehicle?: string;
   /** Driver offline L3 (G2-09): the licence date for Documents — the date only, no document. */
   licenseExpiry?: string;
+  /** Driver offline L5 (G2-14 / G2-16): profile basics and insurance name + date. Never bank, DOB or licence number. */
+  status?: string;
+  email?: string;
+  phone?: string;
+  rating?: number;
+  insuranceExpiry?: string;
+  insuranceProvider?: string;
 }
 
 export function trimDriverRecord(rec: Record<string, any>): SavedDriverRecord | null {
@@ -107,6 +114,12 @@ export function trimDriverRecord(rec: Record<string, any>): SavedDriverRecord | 
     assignedVehicleName: pick('assignedVehicleName'),
     vehicle: pick('vehicle'),
     licenseExpiry: pick('licenseExpiry'),
+    status: pick('status'),
+    email: pick('email'),
+    phone: pick('phone'),
+    rating: Number.isFinite(Number(rec.rating)) && rec.rating !== null && rec.rating !== '' ? Number(rec.rating) : undefined,
+    insuranceExpiry: pick('insuranceExpiry') ?? pick('insurance_expiry'),
+    insuranceProvider: pick('insuranceProvider'),
   };
 }
 

@@ -12,6 +12,7 @@ import { PinEntryModal } from './PinEntryModal';
 import { RideChatUnreadDot } from '@roam/ride-chat';
 import { DriverRideChatWrap } from './DriverRideChatWrap';
 import { shouldCollectCashAtDropoff } from '../../lib/cashSettlementUi';
+import { RideActionsLock, RideOfflineNote } from './RideOfflineNote';
 
 interface WaitTimeInfo {
   wait_time_charge_enabled?: boolean;
@@ -167,7 +168,10 @@ export function ActiveRidePanel({
       className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 ${
         compact ? 'p-3' : 'p-4'
       }`}
+      data-testid="active-ride-panel"
     >
+      <RideOfflineNote className="mx-0 mt-0" />
+      <RideActionsLock>
       <div className="flex items-start justify-between gap-2">
         <h2
           className={`font-semibold uppercase tracking-wide text-slate-500 ${
@@ -344,6 +348,7 @@ export function ActiveRidePanel({
         onSubmit={handlePinSubmit}
         error={pinError}
       />
+      </RideActionsLock>
     </section>
       )}
     </DriverRideChatWrap>

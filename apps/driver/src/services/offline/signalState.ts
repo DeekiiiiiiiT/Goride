@@ -159,6 +159,15 @@ export async function withSignalBudget<T>(
   }
 }
 
+/**
+ * The server answered with a refusal (api.ts throws "Failed to fetch vehicles" etc. on an HTTP error),
+ * not a lost connection — the browser's own message is just "Failed to fetch".
+ */
+export function isServerRefusal(e: unknown): boolean {
+  const msg = String((e as { message?: string } | null)?.message || '');
+  return /^Failed to fetch \w/.test(msg);
+}
+
 /** fetch() threw because there is no connection (not an HTTP error answer). */
 export function isNetworkError(e: unknown): boolean {
   if (!e || typeof e !== 'object') return false;

@@ -28,12 +28,23 @@ test.describe('P1.6 Needs signal', () => {
     await shot(driver, 'expense categories offline', info);
   });
 
-  test('fleet invites offline: opened with no signal says "Needs signal to load your invites", not "No pending invites"; Leave fleet greyed', async ({ driver, net }, info) => {
-    await openProfile(driver);
+  test('fleet invites offline: opened with no signal and no saved list says "No saved copy …", not "No pending invites"; Leave fleet greyed', async ({ driver, net }, info) => {
+    // L5: the invites list is a saved copy now; this checks the phone that has none.
     await net.off(driver);
+    await driver.evaluate(async () => {
+      const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('roam_driver_offline_v1'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const tx = db.transaction('snapshots', 'readwrite');
+      const store = tx.objectStore('snapshots');
+      const keys: IDBValidKey[] = await new Promise((res) => { const g = store.getAllKeys(); g.onsuccess = () => res(g.result); });
+      for (const k of keys) if (String(k).split('|')[2] === 'fleet-invites') store.delete(k);
+      await new Promise((res) => (tx.oncomplete = () => res(null)));
+      db.close();
+    });
+    await driver.reload();
     await expectOffline(driver);
+    await openProfile(driver);
     await driver.getByText('Fleet invites').first().click();
-    await expect(driver.getByTestId('invites-not-loaded')).toContainText('Needs signal to load your invites');
+    await expect(driver.getByTestId('invites-not-loaded')).toContainText('No saved copy on this phone. Connect to see this.');
     await expect(driver.getByText('No pending invites')).toHaveCount(0);
     const leave = driver.getByRole('button', { name: 'Leave fleet' });
     if (await leave.count()) {
@@ -43,7 +54,7 @@ test.describe('P1.6 Needs signal', () => {
     await shot(driver, 'fleet invites offline', info);
   });
 
-  test('bank details offline: Save is greyed with Needs signal and nothing is kept to send later', async ({ driver, net }, info) => {
+  test('bank details offline: not shown, not saved on the phone, and nothing is kept to send later', async ({ driver, net }, info) => {
     await openProfile(driver);
     await driver.getByText('Personal Information').first().click();
     const save = driver.getByRole('button', { name: 'Save Bank Information' });
@@ -51,8 +62,9 @@ test.describe('P1.6 Needs signal', () => {
     const before = (await outbox(driver)).length;
     await net.off(driver);
     await expectOffline(driver);
-    await expect(save).toBeDisabled();
-    await expect(driver.getByTestId('needs-signal').last()).toBeVisible();
+    // L5 (G2-14): with no signal the bank fields and Save make way for one sentence.
+    await expect(save).toHaveCount(0);
+    await expect(driver.getByTestId('bank-not-saved')).toHaveText('Bank details are not saved on this phone. Connect to see or change them.');
     await shot(driver, 'bank details offline', info);
     expect((await outbox(driver)).length).toBe(before);
   });

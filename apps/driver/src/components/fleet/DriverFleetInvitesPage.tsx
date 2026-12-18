@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Building2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, cn } from '@roam/ui';
@@ -6,10 +6,11 @@ import type { WorkforceInviteMineDto } from '@roam/types';
 import {
   acceptFleetInviteById,
   declineFleetInviteById,
-  loadMyFleetInvitesOrNull,
   leaveDriverFleet,
   previewLeaveFleet,
 } from '../../lib/driverRoamTagService';
+import { useSavedInvites } from '../../hooks/useSavedProfileBits';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 
@@ -21,8 +22,10 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
   const { refreshProfile, isFleetDriver } = useDriver();
   // G3-04: accept / decline / leave need signal. null = the list couldn't be loaded (never a fake empty list).
   const needsSignal = useNeedsSignal();
-  const [invites, setInvites] = useState<WorkforceInviteMineDto[] | null>([]);
-  const [loading, setLoading] = useState(true);
+  // Driver offline L5 (G2-17): the list is a saved copy (14 days, max 20); actions stay greyed offline.
+  const block = useSavedInvites();
+  const invites: WorkforceInviteMineDto[] | null = block.data?.invites ?? null;
+  const loading = block.state === 'loading';
   const [actingId, setActingId] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveName, setLeaveName] = useState('');
@@ -32,17 +35,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     | null
   >(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    const rows = await loadMyFleetInvitesOrNull();
-    setInvites(rows);
-    setLoading(false);
-    return rows;
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = block.refresh;
 
   const startLeave = async () => {
     setLeaveOpen(true);
@@ -168,18 +161,13 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
         </div>
       ) : null}
 
+      {invites !== null ? <SavedCopyNote blocks={[block]} /> : null}
+
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>
       ) : invites === null ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center" data-testid="invites-not-loaded">
-          <p className="text-base font-medium text-slate-900 dark:text-white">
-            {needsSignal ? 'Needs signal to load your invites' : "Couldn't load your invites."}
-          </p>
-          {needsSignal ? null : (
-            <Button type="button" variant="outline" onClick={() => void refresh()}>
-              Try again
-            </Button>
-          )}
+        <div className="py-16" data-testid="invites-not-loaded">
+          <SavedCopyNote blocks={[block]} />
         </div>
       ) : invites.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">

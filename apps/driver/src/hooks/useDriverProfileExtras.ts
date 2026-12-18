@@ -1,4 +1,6 @@
 import { api } from '../services/api';
+import { useDriver } from '../contexts/DriverContext';
+import { isServerRefusal } from '../services/offline/signalState';
 import { DAYS, useSavedBlock, useSavedBlockOrg, type SavedBlock } from './useSavedBlock';
 
 /** `unknown`: not on this phone and no signal to ask (driver offline L3) — never shown as Missing or Valid. */
@@ -42,6 +44,17 @@ function withoutPhoto(v: Record<string, unknown> | null): Record<string, unknown
  */
 export function useDriverProfileExtras(driverRecord: DriverLike, user: UserLike) {
   const org = useSavedBlockOrg();
+  // The fleet server refuses these reads for an independent driver: that refusal is an answer
+  // ("nothing on file"), as before L3. A lost connection is not — the saved copy stays.
+  const { isFleetDriver } = useDriver();
+  const orNothing = async <T,>(read: () => Promise<T>, nothing: T): Promise<T> => {
+    try {
+      return await read();
+    } catch (e) {
+      if (isFleetDriver || !isServerRefusal(e)) throw e;
+      return nothing;
+    }
+  };
   const who = user?.id || driverRecord?.id || '';
   const block: SavedBlock<ProfileExtras> = useSavedBlock<ProfileExtras>({
     screen: 'driver-vehicle',
@@ -50,7 +63,7 @@ export function useDriverProfileExtras(driverRecord: DriverLike, user: UserLike)
     enabled: Boolean(who),
     readAgainOn: [user?.id, driverRecord?.id, driverRecord?.vehicle, driverRecord?.driverId].join('|'),
     fetcher: async () => {
-      const vehicles = await api.getVehicles();
+      const vehicles = (await orNothing(() => api.getVehicles(), [])) as Record<string, unknown>[];
       const myVehicle = vehicles.find(
         (v: Record<string, unknown>) =>
           v.assignedDriverId === driverRecord?.id ||
@@ -58,7 +71,7 @@ export function useDriverProfileExtras(driverRecord: DriverLike, user: UserLike)
           (driverRecord?.vehicle &&
             (v.id === driverRecord.vehicle || v.licensePlate === driverRecord.vehicle)),
       );
-      const allMetrics = (await api.getDriverMetrics()) as unknown as Record<string, unknown>[];
+      const allMetrics = (await orNothing(() => api.getDriverMetrics(), [] as never)) as unknown as Record<string, unknown>[];
       const myMetrics = allMetrics.find(
         (m: Record<string, unknown>) =>
           m.driverId === user?.id ||

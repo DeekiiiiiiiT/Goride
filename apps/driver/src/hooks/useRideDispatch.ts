@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { actionErrorText } from '../components/offline/NeedsSignal';
+import { signalMonitor } from '../services/offline/signal';
+import { NEEDS_SIGNAL_MESSAGE, NeedsSignalError } from '../services/offline/signalState';
+
+/** Driver offline L5 (G2-19): no ride is moved on, cancelled or settled from a saved copy. */
+function refuseWithoutSignal(): void {
+  if (signalMonitor.getState().status !== 'offline') return;
+  toast.error(NEEDS_SIGNAL_MESSAGE);
+  throw new NeedsSignalError();
+}
 import { toast } from 'sonner';
 import { supabase } from '../utils/supabase/client';
 import type { DriverOfferWithRide, DriverTransitionBody, RideRequestRow, CashSettlementResponse } from '@roam/types/rides';
@@ -785,6 +794,7 @@ export function useRideDispatch() {
     verificationPin?: string,
   ) => {
     if (!activeRide) return;
+    refuseWithoutSignal();
     try {
       const body: DriverTransitionBody = { status, reason };
       if (verificationPin) {
@@ -849,6 +859,7 @@ export function useRideDispatch() {
   const submitCashSettlement = useCallback(
     async (cashReceivedMinor: number, idempotencyKey: string) => {
       if (!activeRide) return undefined;
+      refuseWithoutSignal();
       try {
         const result = await ridesDriverCashSettlement(activeRide.id, {
           cash_received_minor: cashReceivedMinor,
@@ -880,6 +891,7 @@ export function useRideDispatch() {
     if (!activeRide || !isAwaitingCashSettlement(activeRide)) return;
     const pending = readCashSettlementPending();
     if (!pending || pending.rideId !== activeRide.id) return;
+    if (signalMonitor.getState().status === 'offline') return;
     void submitCashSettlement(pending.cashReceivedMinor, pending.idempotencyKey).catch(() => {
       // user can retry manually
     });

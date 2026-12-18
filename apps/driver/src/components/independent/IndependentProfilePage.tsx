@@ -34,12 +34,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { api } from '../../services/api';
-import {
-  claimDriverRoamTag,
-  loadDriverRoamTag,
-  loadMyFleetInvites,
-} from '../../lib/driverRoamTagService';
+import { claimDriverRoamTag } from '../../lib/driverRoamTagService';
 import { buildProfileDocuments, documentsSummary } from './profileDocuments';
+import { useSavedInvites, useSavedRoamTag } from '../../hooks/useSavedProfileBits';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
 
 type Props = {
   onNavigate: (page: string) => void;
@@ -51,41 +49,26 @@ const cardClass =
 export function IndependentProfilePage({ onNavigate }: Props) {
   const { user } = useAuth();
   const { driverRecord, loading: driverLoading } = useCurrentDriver();
-  const { vehicle, metrics, loading: extrasLoading } = useDriverProfileExtras(driverRecord, user);
+  const { vehicle, metrics, loading: extrasLoading, known: vehicleKnown, block: extrasBlock } = useDriverProfileExtras(driverRecord, user);
   const [personalOpen, setPersonalOpen] = useState(false);
   const [roamTagDraft, setRoamTagDraft] = useState('');
   const [roamTagLocked, setRoamTagLocked] = useState(false);
   const [roamTagSaving, setRoamTagSaving] = useState(false);
   const needsSignal = useNeedsSignal();
-  const [roamTagLoading, setRoamTagLoading] = useState(true);
-  const [pendingInviteCount, setPendingInviteCount] = useState(0);
-
-  // Load once auth user is available (avoids racing getSession on first paint).
+  // Driver offline L5 (G2-14 / G2-17): the Roam Tag and the invite count come from saved copies.
+  const tagBlock = useSavedRoamTag(Boolean(user?.id));
+  const invitesBlock = useSavedInvites(Boolean(user?.id));
+  const pendingInviteCount = invitesBlock.data?.invites.length ?? 0;
+  const roamTagLoading = Boolean(user?.id) && tagBlock.state === 'loading';
+  const savedTag = tagBlock.data;
   useEffect(() => {
-    if (!user?.id) {
-      setRoamTagLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setRoamTagLoading(true);
-    void (async () => {
-      const tag = await loadDriverRoamTag();
-      if (cancelled) return;
-      if (tag?.custom_tag_name) {
-        setRoamTagDraft(tag.custom_tag_name);
-        setRoamTagLocked(Boolean(tag.has_custom_tag));
-      } else if (tag) {
-        setRoamTagDraft('');
-        setRoamTagLocked(false);
-      }
-      setRoamTagLoading(false);
-      const rows = await loadMyFleetInvites();
-      if (!cancelled) setPendingInviteCount(rows.length);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
+    if (!savedTag || roamTagSaving) return;
+    setRoamTagDraft(savedTag.tag);
+    setRoamTagLocked(savedTag.locked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedTag?.tag, savedTag?.locked]);
+  // With no tag on this phone and no signal, the box is read-only (nothing can be saved anyway).
+  const tagUnknown = !savedTag && !roamTagLoading;
 
   const saveRoamTag = useCallback(async () => {
     if (roamTagLocked) return;
@@ -112,7 +95,8 @@ export function IndependentProfilePage({ onNavigate }: Props) {
     setRoamTagDraft(result.tag.custom_tag_name || roamTagDraft);
     setRoamTagLocked(true);
     toast.success('Roam Tag saved');
-  }, [roamTagDraft, roamTagLocked]);
+    void tagBlock.refresh();
+  }, [roamTagDraft, roamTagLocked, tagBlock]);
 
   const copyRoamTag = useCallback(async () => {
     const tag = formatDriverRoamTagDisplay(roamTagDraft);
@@ -145,23 +129,29 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   const statusLabel = (driverRecord?.status as string) || 'Active';
   const isActive = statusLabel.toLowerCase() === 'active';
 
+  // Same rules as Documents (L3): offline, nothing the phone can't know is shown as Valid or Missing.
   const documents = useMemo(
-    () => buildProfileDocuments(driverRecord, vehicle),
-    [driverRecord, vehicle],
+    () => buildProfileDocuments(driverRecord, vehicle, { vehicleKnown, offline: needsSignal }),
+    [driverRecord, vehicle, vehicleKnown, needsSignal],
   );
   const docSummary = documentsSummary(documents);
 
   const vehicleTitle = vehicle
     ? `${vehicle.year ?? ''} ${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() || 'Assigned vehicle'
-    : 'No vehicle assigned';
+    : vehicleKnown
+      ? 'No vehicle assigned'
+      : 'Vehicle';
   const vehicleSubtitle = vehicle
     ? `${vehicle.color ?? '—'} • ${vehicle.licensePlate ?? vehicle.plateNumber ?? '—'}`
-    : 'Add your vehicle details';
+    : vehicleKnown
+      ? 'Add your vehicle details'
+      : 'Connect to see your vehicle';
 
   const loading = driverLoading || extrasLoading;
 
   return (
     <div className="flex flex-col gap-5">
+      <SavedCopyNote blocks={[extrasBlock, tagBlock]} />
       <section className={cn(cardClass, 'px-4 py-5 text-center')}>
         {loading ? (
           <div className="flex items-center justify-center py-4">
@@ -218,7 +208,8 @@ export function IndependentProfilePage({ onNavigate }: Props) {
             <AtSign className="h-4 w-4 shrink-0 text-slate-400" />
             <Input
               value={roamTagDraft.replace(/^@+/, '')}
-              readOnly={roamTagLocked}
+              readOnly={roamTagLocked || tagUnknown}
+              aria-label="Roam Tag"
               onChange={(e) =>
                 setRoamTagDraft(
                   e.target.value
@@ -246,7 +237,12 @@ export function IndependentProfilePage({ onNavigate }: Props) {
               </Button>
             ) : null}
           </div>
-          {!roamTagLocked ? (
+          {tagUnknown ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400" data-testid="roam-tag-unknown">
+              Connect to see your Roam Tag.
+            </p>
+          ) : null}
+          {!roamTagLocked && !tagUnknown ? (
             <>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Choose a unique @tag so fleets can invite you. You can’t change it later.
@@ -447,12 +443,20 @@ function PersonalInfoSheet({
           <Button
             variant="outline"
             className="w-full"
+            disabled={needsSignal}
             onClick={() => toast.message('Change requests are reviewed by support')}
           >
             Request Change
           </Button>
+          {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
           <Separator />
           <h4 className="font-semibold text-slate-900 dark:text-white">Bank Account Information</h4>
+          {needsSignal ? (
+            <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="bank-not-saved">
+              Bank details are not saved on this phone. Connect to see or change them.
+            </p>
+          ) : (
+          <>
           <EditableField
             label="Name on Account"
             value={bankInfo.accountName}
@@ -498,6 +502,8 @@ function PersonalInfoSheet({
             </Button>
           )}
           {!hasSavedBankInfo && needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
+          </>
+          )}
         </div>
       </SheetContent>
     </Sheet>

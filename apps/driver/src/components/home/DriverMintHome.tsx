@@ -3,7 +3,7 @@ import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { DriverHomeDashboard } from './DriverHomeDashboard';
 import { FleetStartTripLauncher } from './FleetStartTripLauncher';
-import { loadMyFleetInvites } from '../../lib/driverRoamTagService';
+import { useSavedInvites } from '../../hooks/useSavedProfileBits';
 import type { VehicleCustodyStatus } from '../../hooks/useWeeklyCheckIn';
 import { TollDisputesHomeCard } from '../tolls/TollDisputesPage';
 
@@ -26,15 +26,12 @@ export function DriverMintHome({
 }: Props) {
   const { activeRide } = useRideDispatchContext();
   const { isFleetDriver, profile } = useDriver();
-  const [pendingInviteCount, setPendingInviteCount] = useState(0);
+  // Driver offline L5: the count comes from the saved invites list (the same copy Fleet invites shows).
+  const invitesBlock = useSavedInvites(isFleetDriver);
+  const pendingInviteCount = isFleetDriver ? invitesBlock.data?.invites.length ?? 0 : 0;
   const enRouteToPickup =
     activeRide?.status === 'driver_assigned' || activeRide?.status === 'driver_en_route_pickup';
   const tripFlowActive = Boolean(activeRide) || enRouteToPickup;
-
-  useEffect(() => {
-    if (!isFleetDriver) return;
-    void loadMyFleetInvites().then((rows) => setPendingInviteCount(rows.length));
-  }, [isFleetDriver]);
 
   // handed_over is handled by the forced Vehicle Handover modal — no empty tap confirm.
   const custodyBanner =

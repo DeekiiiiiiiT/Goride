@@ -7,8 +7,7 @@ import {
   probeDelay,
   signalLabel,
   withSignalBudget,
-  type SignalState,
-} from './signalState';
+  type SignalState, isServerRefusal } from './signalState';
 import { isObservedUrl, SignalMonitor } from './signalMonitor';
 
 const on = (): SignalState => initialSignal(true, 0);
@@ -182,5 +181,14 @@ describe('signal monitor', () => {
     vi.advanceTimersByTime(5000);
     await m.probe();
     expect(m.getState().status).toBe('online');
+  });
+});
+
+describe('isServerRefusal (L5)', () => {
+  it('tells an HTTP refusal from api.ts apart from a lost connection', () => {
+    expect(isServerRefusal(new Error('Failed to fetch transactions'))).toBe(true);
+    expect(isServerRefusal(new Error('Failed to fetch vehicles'))).toBe(true);
+    expect(isServerRefusal(new TypeError('Failed to fetch'))).toBe(false);
+    expect(isServerRefusal(new Error('Load failed'))).toBe(false);
   });
 });

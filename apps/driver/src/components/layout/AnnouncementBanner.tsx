@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Info, AlertTriangle, AlertCircle, X } from 'lucide-react';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { API_ENDPOINTS } from '../../services/apiConfig';
+import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock';
+import { useSignalStatus } from '../../services/offline/signal';
 
 interface Announcement {
   message: string;
@@ -15,8 +17,23 @@ const STYLE_MAP = {
   critical: { bg: 'bg-red-600', text: 'text-white', icon: AlertCircle },
 };
 
+async function readAnnouncement(): Promise<{ announcement: Announcement | null }> {
+  const res = await fetch(`${API_ENDPOINTS.admin}/platform-status`, { headers: supabaseAnonFunctionHeaders() });
+  if (!res.ok) throw new Error('platform-status ' + res.status);
+  const data = await res.json();
+  return { announcement: data?.announcement ?? null };
+}
+
 export function AnnouncementBanner({ preview }: { preview?: boolean }) {
-  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  // Driver offline L5 (G2-18): the last message received is kept 2 days; dismiss stays on this phone.
+  const block = useSavedBlock<{ announcement: Announcement | null }>({
+    screen: 'announcement',
+    org: useSavedBlockOrg(),
+    maxAgeMs: 2 * DAYS,
+    fetcher: readAnnouncement,
+  });
+  const announcement = block.state === 'live' || block.state === 'saved' ? block.data?.announcement ?? null : null;
+  const offline = useSignalStatus() === 'offline';
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -24,17 +41,6 @@ export function AnnouncementBanner({ preview }: { preview?: boolean }) {
     if (sessionStorage.getItem('announcement_dismissed') === 'true') {
       setDismissed(true);
     }
-
-    fetch(`${API_ENDPOINTS.admin}/platform-status`, {
-      headers: supabaseAnonFunctionHeaders(),
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.announcement) {
-          setAnnouncement(data.announcement);
-        }
-      })
-      .catch(() => {});
   }, []);
 
   if (!announcement || dismissed) return null;
@@ -48,7 +54,12 @@ export function AnnouncementBanner({ preview }: { preview?: boolean }) {
   };
 
   return (
-    <div className={`${style.bg} ${style.text} relative`}>
+    <div
+      className={`${style.bg} ${style.text} relative`}
+      role="status"
+      aria-label={offline ? `Offline — ${announcement.message}` : announcement.message}
+      data-testid="announcement-banner"
+    >
       {preview && (
         <div className="absolute top-0 right-0 bg-black/20 px-2 py-0.5 text-[10px] rounded-bl font-medium">
           PREVIEW — Visible to all users

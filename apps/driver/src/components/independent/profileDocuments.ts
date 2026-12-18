@@ -39,6 +39,8 @@ export function buildProfileDocuments(
 
 export function documentsSummary(docs: ProfileDocumentItem[]): string {
   const issues = docs.filter((d) => d.status === 'warning' || d.status === 'error').length;
+  // Driver offline L5: a document the phone can't check (no signal) is never counted as up to date.
+  if (issues === 0 && docs.some((d) => d.status === 'unknown')) return 'Needs signal to check every document';
   if (issues === 0) return 'All documents up to date';
   if (issues === 1) return '1 item needs attention';
   return `${issues} items need attention`;
