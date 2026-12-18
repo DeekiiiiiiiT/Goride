@@ -89,6 +89,8 @@ export interface SavedDriverRecord {
   assignedVehiclePlate?: string;
   assignedVehicleName?: string;
   vehicle?: string;
+  /** Driver offline L3 (G2-09): the licence date for Documents — the date only, no document. */
+  licenseExpiry?: string;
 }
 
 export function trimDriverRecord(rec: Record<string, any>): SavedDriverRecord | null {
@@ -104,6 +106,7 @@ export function trimDriverRecord(rec: Record<string, any>): SavedDriverRecord | 
     assignedVehiclePlate: pick('assignedVehiclePlate'),
     assignedVehicleName: pick('assignedVehicleName'),
     vehicle: pick('vehicle'),
+    licenseExpiry: pick('licenseExpiry'),
   };
 }
 

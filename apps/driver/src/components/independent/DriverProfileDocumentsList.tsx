@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, FileText, IdCard, Shield, Wrench } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, CloudOff, FileText, IdCard, Shield, Wrench } from 'lucide-react';
 import { cn } from '@roam/ui';
 import type { DocStatus } from '../../hooks/useDriverProfileExtras';
 import type { ProfileDocumentItem } from './profileDocuments';
@@ -68,7 +68,9 @@ function DocumentRow({
           </p>
         </div>
       </div>
-      {status === 'valid' ? (
+      {status === 'unknown' ? (
+        <CloudOff className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />
+      ) : status === 'valid' ? (
         <CheckCircle2 className="h-6 w-6 shrink-0 fill-emerald-500 text-emerald-500" />
       ) : status === 'warning' ? (
         <AlertTriangle className="h-6 w-6 shrink-0 text-amber-500" />

@@ -5,6 +5,8 @@ import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { buildProfileDocuments } from './profileDocuments';
 import { DriverProfileDocumentsList } from './DriverProfileDocumentsList';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
+import { useNeedsSignal } from '../offline/NeedsSignal';
 
 type Props = {
   onBack: () => void;
@@ -13,9 +15,11 @@ type Props = {
 export function IndependentProfileDocumentsPage({ onBack }: Props) {
   const { user } = useAuth();
   const { driverRecord, loading: driverLoading } = useCurrentDriver();
-  const { vehicle, loading: extrasLoading } = useDriverProfileExtras(driverRecord, user);
+  const { vehicle, loading: extrasLoading, known, block } = useDriverProfileExtras(driverRecord, user);
+  const offline = useNeedsSignal();
   const loading = driverLoading || extrasLoading;
-  const documents = buildProfileDocuments(driverRecord, vehicle);
+  // Driver offline L3 (G2-09): names, status and dates only, from the saved copies on this phone.
+  const documents = buildProfileDocuments(driverRecord, vehicle, { vehicleKnown: known, offline });
 
   return (
     <div className="flex flex-col gap-5">
@@ -36,7 +40,10 @@ export function IndependentProfileDocumentsPage({ onBack }: Props) {
           <Loader2 className="h-8 w-8 animate-spin text-[#004ac6]" />
         </div>
       ) : (
-        <DriverProfileDocumentsList documents={documents} />
+        <>
+          <SavedCopyNote blocks={[block]} />
+          <DriverProfileDocumentsList documents={documents} />
+        </>
       )}
     </div>
   );

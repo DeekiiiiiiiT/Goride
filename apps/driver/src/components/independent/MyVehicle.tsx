@@ -5,6 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { api } from '../../services/api';
+import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
 
 const cardClass =
   'rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:border-slate-700 dark:bg-slate-900';
@@ -71,29 +73,21 @@ export function MyVehicle({
   const carKitEnabled = useDriverInventoryPhase3Enabled();
   const { user } = useAuth();
   const { driverRecord } = useCurrentDriver();
-  const { vehicle, loading } = useDriverProfileExtras(driverRecord, user);
-  const [ledgerKm, setLedgerKm] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      const vid = vehicle?.id || vehicle?.licensePlate;
-      if (!vid) {
-        setLedgerKm(null);
-        return;
-      }
-      try {
-        const current = await api.getOdometerCurrent(String(vid));
-        if (!cancelled && current?.km > 0) setLedgerKm(current.km);
-      } catch {
-        if (!cancelled) setLedgerKm(null);
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [vehicle?.id, vehicle?.licensePlate]);
+  // Driver offline L3 (G2-08): the car and its mileage each have a saved copy on this phone.
+  const { vehicle, loading, known, block } = useDriverProfileExtras(driverRecord, user);
+  const vid = String(vehicle?.id || vehicle?.licensePlate || '');
+  const mileage = useSavedBlock<number | null>({
+    screen: 'vehicle-mileage',
+    params: { vehicle: vid },
+    org: useSavedBlockOrg(),
+    maxAgeMs: 30 * DAYS,
+    enabled: Boolean(vid),
+    fetcher: async () => {
+      const current = await api.getOdometerCurrent(vid);
+      return current?.km > 0 ? Number(current.km) : null;
+    },
+  });
+  const ledgerKm = mileage.data ?? null;
 
   const title = vehicle
     ? `${vehicle.year ?? ''} ${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() || 'Assigned vehicle'
@@ -130,10 +124,13 @@ export function MyVehicle({
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">My Vehicle</h1>
       <HandoverRow state={handoverState} onOpen={onOpenHandover} />
 
+      <SavedCopyNote blocks={[block]} />
       {loading ? (
         <div className={cn(cardClass, 'p-8 text-center text-sm text-slate-500 dark:text-slate-400')}>
           Loading vehicle…
         </div>
+      ) : !known ? (
+        carKitButton ? <div className={cn(cardClass, 'p-5')}>{carKitButton}</div> : null
       ) : !vehicle ? (
         <div className={cn(cardClass, 'p-8 text-center')}>
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">

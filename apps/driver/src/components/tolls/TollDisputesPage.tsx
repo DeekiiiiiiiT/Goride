@@ -4,8 +4,11 @@ import { toast } from 'sonner';
 import { ArrowLeft, Check, ChevronRight, Clock, Copy, ExternalLink, Info } from 'lucide-react';
 import { openExternalUrl } from '../../utils/openExternalUrl';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
+import { hasFigures, SavedCopyNote } from '../offline/SavedCopyNote';
 import {
   DRIVER_TOLL_DISPUTES_KEY,
+  DRIVER_TOLL_DISPUTES_REFRESH,
+  disputesAsOfNow,
   DriverDisputeError,
   consequence,
   dayJm,
@@ -30,6 +33,7 @@ function Plate({ plate }: { plate?: string | null }) {
 }
 
 function StateChip({ d }: { d: DriverTollDispute }) {
+  if (d.windowEndedLocal) return <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">Window ended — connect to confirm</span>;
   if (d.windowClosed) return <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">Time is up</span>;
   if (d.state === 'sent') return <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Sent · waiting on Uber</span>;
   if (d.red) return <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">{d.daysLeft === 1 ? '1 day left' : `${d.daysLeft} days left`}</span>;
@@ -40,7 +44,7 @@ function StateChip({ d }: { d: DriverTollDispute }) {
 export function TollDisputesPage({ onBack }: { onBack: () => void }) {
   const query = useDriverTollDisputes();
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = query.data?.disputes ?? [];
+  const list = disputesAsOfNow(query.data?.disputes ?? [], query.state === 'saved');
   const open = list.find((d) => d.id === openId) ?? null;
 
   if (open) return <OneToll d={open} onBack={() => setOpenId(null)} />;
@@ -53,9 +57,10 @@ export function TollDisputesPage({ onBack }: { onBack: () => void }) {
     <div className="flex min-h-full flex-col bg-slate-100 dark:bg-slate-900" data-testid="toll-disputes-page">
       <Header title="Tolls to dispute" onBack={onBack} />
       <div className="flex flex-col gap-3 px-4 py-4">
-        {query.isLoading ? (
+        <SavedCopyNote blocks={[query]} />
+        {query.state === 'loading' ? (
           <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
-        ) : toSend.length === 0 ? (
+        ) : !hasFigures(query) ? null : toSend.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center" data-testid="toll-disputes-empty">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
               <Check className="h-7 w-7 text-emerald-600" aria-hidden />
@@ -146,6 +151,10 @@ function ListCard({ d, onOpen }: { d: DriverTollDispute; onOpen: () => void }) {
 
 function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
   const queryClient = useQueryClient();
+  const readAgain = async () => {
+    await queryClient.invalidateQueries({ queryKey: DRIVER_TOLL_DISPUTES_KEY });
+    window.dispatchEvent(new Event(DRIVER_TOLL_DISPUTES_REFRESH));
+  };
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(false);
   // G3-12: copying, opening Uber and marking sent all need signal (the dispute is sent in Uber).
@@ -173,14 +182,14 @@ function OneToll({ d, onBack }: { d: DriverTollDispute; onBack: () => void }) {
     try {
       await markDriverTollDisputeSent(d);
       setSheet(false);
-      await queryClient.invalidateQueries({ queryKey: DRIVER_TOLL_DISPUTES_KEY });
+      await readAgain();
     } catch (err) {
       setSheet(false);
       if (err instanceof DriverDisputeError && err.code === 'window_closed') {
         setClosedNow(true);
       } else {
         toast.error(actionErrorText(err, 'That did not work. Please try again.'));
-        await queryClient.invalidateQueries({ queryKey: DRIVER_TOLL_DISPUTES_KEY });
+        await readAgain();
       }
     } finally {
       setSaving(false);
@@ -339,7 +348,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 /** Home: "N tolls to dispute with Uber". Hidden when there is nothing to send. */
 export function TollDisputesHomeCard({ onOpen }: { onOpen: () => void }) {
   const query = useDriverTollDisputes();
-  const sum = homeSummary(query.data?.disputes ?? []);
+  const sum = homeSummary(disputesAsOfNow(query.data?.disputes ?? [], query.state === 'saved'));
   if (!query.data?.enabled || sum.toSend === 0) return null;
   return (
     <div className={`${CARD} mx-6 mb-2 mt-2 border-l-4 border-l-amber-500 p-4`} data-testid="toll-disputes-home-card">
