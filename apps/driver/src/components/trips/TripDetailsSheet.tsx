@@ -14,6 +14,7 @@ import { vehicleTypeLabel } from '@roam/business-config/ridesVehicleTypes';
 import type { RideRequestRow } from '@roam/types/rides';
 import { cn, Drawer, DrawerOverlay, DrawerPortal } from '@roam/ui';
 import { LeafletMap } from '../maps/LeafletMap';
+import { NeedsSignalNote } from '../offline/NeedsSignal';
 import {
   buildFareLines,
   formatTripTimeLabel,
@@ -31,6 +32,8 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCollectCash?: (rideId: string) => void | Promise<void>;
+  /** No signal: the map and cash collection are off (plan G2-05); the rest reads from the saved trip. */
+  needsSignal?: boolean;
 };
 
 function LocationRow({
@@ -54,7 +57,7 @@ function LocationRow({
   );
 }
 
-export function TripDetailsSheet({ trip, open, onOpenChange, onCollectCash }: Props) {
+export function TripDetailsSheet({ trip, open, onOpenChange, onCollectCash, needsSignal = false }: Props) {
   if (!trip) return null;
 
   const awaitingCash = trip.status === 'awaiting_cash_settlement';
@@ -95,12 +98,18 @@ export function TripDetailsSheet({ trip, open, onOpenChange, onCollectCash }: Pr
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8">
             <div className="relative mb-6 h-48 overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
-              <LeafletMap
-                route={route}
-                startMarker={{ lat: trip.pickup_lat, lon: trip.pickup_lng }}
-                endMarker={{ lat: trip.dropoff_lat, lon: trip.dropoff_lng }}
-                height="100%"
-              />
+              {needsSignal ? (
+                <div className="flex h-full items-center justify-center bg-slate-100 dark:bg-slate-800">
+                  <NeedsSignalNote text="Map needs signal" />
+                </div>
+              ) : (
+                <LeafletMap
+                  route={route}
+                  startMarker={{ lat: trip.pickup_lat, lon: trip.pickup_lng }}
+                  endMarker={{ lat: trip.dropoff_lat, lon: trip.dropoff_lng }}
+                  height="100%"
+                />
+              )}
               <div
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 to-transparent"
                 aria-hidden
@@ -179,16 +188,20 @@ export function TripDetailsSheet({ trip, open, onOpenChange, onCollectCash }: Pr
             </div>
 
             {awaitingCash && onCollectCash ? (
+              <div className="mb-3 flex flex-col items-center gap-1">
               <button
                 type="button"
+                disabled={needsSignal}
                 onClick={() => {
                   onOpenChange(false);
                   void onCollectCash(trip.id);
                 }}
-                className="mb-3 flex w-full items-center justify-center rounded-2xl bg-emerald-600 py-4 text-base font-bold text-white transition-colors hover:bg-emerald-500 active:scale-[0.98]"
+                className="flex w-full items-center justify-center rounded-2xl bg-emerald-600 py-4 text-base font-bold text-white transition-colors hover:bg-emerald-500 active:scale-[0.98] disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
               >
                 Enter cash received
               </button>
+              {needsSignal ? <NeedsSignalNote /> : null}
+              </div>
             ) : null}
 
             <button

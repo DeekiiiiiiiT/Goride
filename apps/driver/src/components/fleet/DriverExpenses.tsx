@@ -55,6 +55,8 @@ import { findActiveFuelCardForSession } from '../../utils/fuelCardMatch';
 import type { FuelCard } from '../../types/fuel';
 import { useOffline } from '../providers/OfflineProvider';
 import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
+import { useSavedBlock, useSavedBlockOrg, DAYS } from '../../hooks/useSavedBlock';
+import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { tollDependsOn } from '../../services/offline/tripLink';
 import { offlineBlobStore } from '../../services/offlineBlobStore';
 import { offlineStorage } from '../../services/offlineStorage';
@@ -291,13 +293,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   ).length;
   const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
   const [fuelEntries, setFuelEntries] = useState<any[]>([]);
-  const [combinedExpenses, setCombinedExpenses] = useState<ExpenseItem[]>([]);
   /** View screen: no list until driver picks Fuel or Tolls. */
   const [listFilter, setListFilter] = useState<'fuel' | 'toll' | null>(null);
-  const [listFetched, setListFetched] = useState(false);
-  // Plan 10.3: a read that failed is never shown as "none" or "$0.00".
-  const [listLoadFailed, setListLoadFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   
@@ -307,6 +304,40 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   
   const [viewState, setViewState] = useState<ViewState>(
     resumeBoot?.viewState ?? (isLogMode ? 'category_select' : 'list'),
+  );
+
+  // Driver offline L2 (plan G2-06): this period's list is one saved block on this phone. With no
+  // signal the saved list shows at once (read-only); a failed read is never "none" or "$0.00".
+  const savedOrg = useSavedBlockOrg();
+  const expenseBlock = useSavedBlock<ExpenseItem[]>({
+    screen: 'expenses-list',
+    params: { period: format(periodStart, 'yyyy-MM-dd') },
+    org: savedOrg,
+    maxAgeMs: 7 * DAYS,
+    enabled: Boolean(user) && viewState === 'list',
+    readAgainOn: `${driverRecord?.id ?? ''}|${driverRecord?.driverId ?? ''}`,
+    fetcher: () => readExpenseList(),
+  });
+  const listFetched = hasFigures(expenseBlock);
+  const loading = expenseBlock.state === 'loading';
+  // Tolls still on this phone (no signal yet): shown at once, never lost from view.
+  const phoneTolls: ExpenseItem[] = [];
+  for (const q of queue) {
+    if (q.type !== 'SUBMIT_CASH_TOLL') continue;
+    const p = q.payload;
+    const d = new Date(p.occurredAt);
+    if (Number.isNaN(d.getTime()) || !isWithinInterval(d, { start: periodStart, end: periodEnd })) continue;
+    phoneTolls.push({
+      id: q.id,
+      type: 'toll',
+      date: d,
+      amount: (Number(p.amountMinor) || 0) / 100,
+      description: p.plazaName ? `Cash toll · ${p.plazaName}` : 'Cash toll',
+      status: 'On this phone',
+    });
+  }
+  const combinedExpenses: ExpenseItem[] = [...(expenseBlock.data ?? []), ...phoneTolls].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   );
   const [fuelEntry, setFuelEntry] = useState<FuelEntryState>({});
   const [tankStatus, setTankStatus] = useState<any>(null);
@@ -372,8 +403,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       });
       return;
     }
-    // View mode: load period totals for Fuel/Tolls cards (list rows still wait for a tap).
-    void fetchTransactions();
+    // View mode: the saved block (above) reads the period's list by itself.
   }, [user, isLogMode, driverRecord?.id, driverRecord?.driverId]);
 
   // P0.6: when waiting items finish sending, the open list reloads so they show without reopening.
@@ -385,12 +415,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
     if (waitingOnPhone < before && user) void fetchTransactions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingOnPhone]);
-
-  // A list that couldn't load reloads when the signal is back.
-  useEffect(() => {
-    if (isOnline && listLoadFailed && user && !loading) void fetchTransactions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline]);
 
   const selectViewCategory = (next: 'fuel' | 'toll') => {
     setListFilter(next);
@@ -428,9 +452,12 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
     setGasCardLookupDone(false);
   };
 
-  const fetchTransactions = async () => {
-    setLoading(true);
-    try {
+  /** Read the period's list again (the saved copy stays until a whole new list arrives). */
+  const fetchTransactions = () => expenseBlock.refresh();
+
+  /** One whole server read of this period's fuel and toll rows; throws if any part failed. */
+  const readExpenseList = async (): Promise<ExpenseItem[]> => {
+    {
       const aliasIds = collectDriverAliasIds({
         id: driverRecord?.id,
         driverId: driverRecord?.driverId,
@@ -740,33 +767,12 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           receiptUrl: t.receiptUrl || undefined,
         });
       }
-      // Tolls still on this phone (no signal yet): shown at once, never lost from view.
-      for (const q of queue) {
-        if (q.type !== 'SUBMIT_CASH_TOLL') continue;
-        const p = q.payload;
-        const d = new Date(p.occurredAt);
-        if (Number.isNaN(d.getTime()) || !isWithinInterval(d, { start: periodStart, end: periodEnd })) continue;
-        combined.push({
-          id: q.id,
-          type: 'toll',
-          date: d,
-          amount: (Number(p.amountMinor) || 0) / 100,
-          description: p.plazaName ? `Cash toll · ${p.plazaName}` : 'Cash toll',
-          status: 'On this phone',
-        });
-      }
+      // A part that failed would make a short list look whole: keep the saved copy instead.
+      if (readFailed) throw new Error('expense_list_read_failed');
 
-      // Sort by date descending
+      // Sort by date descending; plan 6: at most 200 rows are kept.
       combined.sort((a, b) => b.date.getTime() - a.date.getTime());
-
-      setCombinedExpenses(combined);
-      setListLoadFailed(readFailed);
-      setListFetched(!readFailed);
-      
-    } catch (e) {
-      console.error("Failed to fetch transactions", e);
-    } finally {
-      setLoading(false);
+      return combined.slice(0, 200);
     }
   };
 
@@ -2354,6 +2360,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           </CardContent>
         </Card>
 
+        <SavedCopyNote blocks={[expenseBlock]} />
+
         <div className="space-y-4">
            {photoFirstOn && listFilter === 'fuel' ? <FuelPhoneHeldRows queue={queue} /> : null}
            {listFilter == null ? null : loading ? (
@@ -2458,13 +2466,11 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                     );
                  })}
               </div>
-           ) : (
+           ) : listFetched ? (
               <p className="px-1 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                {listLoadFailed
-                  ? `Couldn't load this period's ${listFilter === 'fuel' ? 'fills' : 'tolls'}. They show when you have signal.`
-                  : `No ${listFilter === 'fuel' ? 'fuel' : 'toll'} transactions this period.`}
+                {listFilter === 'fuel' ? 'No fuel logs this period.' : 'No tolls this period.'}
               </p>
-           )}
+           ) : null}
         </div>
         <FuelNeedsLookSheet
           fill={needsLookFill}

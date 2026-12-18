@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import React, { useMemo, useState } from 'react';
 import {
   Calendar as CalendarIcon,
   Loader2,
@@ -16,7 +15,9 @@ import {
 import type { RideRequestRow } from '@roam/types/rides';
 import { DateRange } from 'react-day-picker';
 import { endOfDay, startOfDay, subDays } from 'date-fns';
-import { useIndependentTrips } from '../../hooks/useIndependentTrips';
+import { useSavedTrips } from '../../hooks/useIndependentTrips';
+import { hasFigures, SavedCopyNote } from '../offline/SavedCopyNote';
+import { useNeedsSignal } from '../offline/NeedsSignal';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { TripDetailsSheet } from '../trips/TripDetailsSheet';
 import { TripHistoryCard } from '../trips/TripHistoryCard';
@@ -24,20 +25,19 @@ import { tripWhen } from '../trips/tripDetailsUtils';
 
 export function IndependentTripsPage() {
   const { resumeCashSettlement } = useRideDispatchContext();
-  const { trips, loading, error, loadAll, total } = useIndependentTrips();
+  // Driver offline L2 (plan G2-05): the last 8 weeks (max 100) of trips are one saved block;
+  // search and the date filter work on that list on the phone, signal or not.
+  const block = useSavedTrips();
+  const needsSignal = useNeedsSignal();
+  const trips = useMemo(() => block.data?.trips ?? [], [block.data]);
+  const total = block.data?.total ?? 0;
+  const loading = block.state === 'loading';
+  const hasList = hasFigures(block);
   const [searchTerm, setSearchTerm] = useState('');
   const [date, setDate] = useState<DateRange | undefined>(undefined);
-  const [hasFetchedAll, setHasFetchedAll] = useState(false);
-  const [filteredTrips, setFilteredTrips] = useState<RideRequestRow[]>([]);
   const [selectedTrip, setSelectedTrip] = useState<RideRequestRow | null>(null);
 
-  useEffect(() => {
-    if ((searchTerm || date?.from) && !hasFetchedAll) {
-      void loadAll().then(() => setHasFetchedAll(true));
-    }
-  }, [searchTerm, date, hasFetchedAll, loadAll]);
-
-  useEffect(() => {
+  const filteredTrips = useMemo(() => {
     const thirtyDaysAgo = startOfDay(subDays(new Date(), 30));
     let filtered = trips.filter((t) => tripWhen(t) >= thirtyDaysAgo);
 
@@ -58,15 +58,8 @@ export function IndependentTripsPage() {
         return d >= from && d <= to;
       });
     }
-    setFilteredTrips(filtered);
+    return filtered;
   }, [searchTerm, date, trips]);
-
-  const handleViewAll = () => {
-    void loadAll().then(() => {
-      setHasFetchedAll(true);
-      toast.success('Loaded full trip history');
-    });
-  };
 
   return (
     <div className="space-y-4">
@@ -119,17 +112,13 @@ export function IndependentTripsPage() {
         <span className="text-sm text-slate-500 dark:text-slate-400">Showing last 30 days</span>
       </div>
 
-      {error && (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      <SavedCopyNote blocks={[block]} />
 
-      {loading && trips.length === 0 ? (
+      {loading ? (
         <div className="flex justify-center py-16">
           <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
         </div>
-      ) : filteredTrips.length === 0 ? (
+      ) : !hasList ? null : filteredTrips.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900">
           <p className="text-sm text-slate-500 dark:text-slate-400">No trips found for this period.</p>
         </div>
@@ -141,7 +130,8 @@ export function IndependentTripsPage() {
               trip={trip}
               faded={index >= 3}
               onClick={() => {
-                if (trip.status === 'awaiting_cash_settlement') {
+                // Collecting cash needs signal; offline the trip opens read-only instead.
+                if (trip.status === 'awaiting_cash_settlement' && !needsSignal) {
                   void resumeCashSettlement(trip.id);
                   return;
                 }
@@ -155,19 +145,10 @@ export function IndependentTripsPage() {
       {!loading && filteredTrips.length > 0 && (
         <div className="flex flex-col items-center py-8">
           <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-            {hasFetchedAll || total <= trips.length
+            {total <= trips.length
               ? "You've reached the end of your recent trips."
               : 'Showing your most recent trips.'}
           </p>
-          {!hasFetchedAll && total > trips.length && (
-            <button
-              type="button"
-              onClick={handleViewAll}
-              className="mt-4 text-sm font-bold text-[#004ac6] hover:underline dark:text-blue-400"
-            >
-              View all history
-            </button>
-          )}
         </div>
       )}
 
@@ -176,6 +157,7 @@ export function IndependentTripsPage() {
         open={!!selectedTrip}
         onOpenChange={(open) => !open && setSelectedTrip(null)}
         onCollectCash={resumeCashSettlement}
+        needsSignal={needsSignal}
       />
     </div>
   );

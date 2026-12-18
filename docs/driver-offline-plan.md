@@ -14,7 +14,7 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 
 ### Where we stopped (18 Dec) — read this first in a new chat
 
-**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy, the P1.7 week of journeys passes there (5 of 5), and L1 (saved Home / Earnings / Fleet Settlement) is done there (11 of 11). Left: the real-phone checklist (P1.7), then L2–L6. Nothing is pushed or live.
+**In one line:** all of P0 and P1.1–P1.6 are built and checked on the test copy, the P1.7 week of journeys passes there (5 of 5), L1 (saved Home / Earnings / Fleet Settlement) is done there (11 of 11), and L2 (saved Trip history / Expense list) is done there (10 of 10). Left: the real-phone checklist (P1.7), then L3–L6. Nothing is pushed or live.
 
 **Where the work is**
 - Folder `C:/Roam/goride-driver-offline`, branch `driver-offline`. Work only here (never in `C:/Roam/Goride`).
@@ -32,7 +32,7 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
 | P1.5 | Service papers saved on the phone; pages back after an app kill; Fleet flag for a car he didn't have | 6/6 automatic |
 | P1.6 | "Needs signal" for every online-only button; 8-second limit; delete account sends saved work first | 8/8 automatic |
 
-- **Automatic checks (Playwright): 57 of 57 pass** (41 for P0.2–P1.6 + 5 P1.7 week days + 11 L1, 18 Dec). The whole run took 27 min this time; one P0.3 check timed out while the browser was being set up (it never reached the app) and passed on a rerun. Driver unit tests: 202 + 3 new pass.
+- **Automatic checks (Playwright): 67 of 67 pass** (2 sign-ins + 39 for P0.2–P1.6 + 5 P1.7 week days + 11 L1 + 10 L2, 18 Dec; whole run 11 min). One L1 check (hung read then offline) failed once because a read started before the test removed the copy saved a new one just after; the test now stops reads and reloads first, and passed 4 runs in a row. Driver unit tests: 202 + 3 pass.
 - How to run them: start the test copy from this folder (`pnpm testcopy --built --only=fleet,driver`, wait until it says ready), then `pnpm test:e2e:driver-offline`. Pictures of every step: `playwright-report-driver-offline/` (or `playwright-report/`).
 - After changing Driver code, rebuild the test-copy app: in `apps/driver` run `pnpm exec vite build --mode testcopy --outDir build-testcopy --emptyOutDir`. Server code in `supabase/functions/_fleet-server`: rebuild with `node scripts/build-edge-bundle.mjs fleet-ops` (or `fleet-core`).
 
@@ -61,9 +61,16 @@ Read the plain-language paragraphs and tables first. Code names, file paths and 
   - "Refresh earnings" doesn't exist on the Earnings screen, so there is nothing to grey.
 - Product note: "Today's Earnings" counts Roam ride-dispatch trips only, so a Start Trip trip doesn't move it. That's how the server counts it, not an offline fault.
 
+**L2 done on the test copy (18 Dec):** Trip history and the Expense list keep their own saved copy (plan G2-05, G2-06), with the same `useSavedBlock` + `SavedCopyNote`.
+- Trip history (`useSavedTrips` in `hooks/useIndependentTrips.ts`): one read of up to 100 trips (the server's own page limit, which is what "View all history" used to fetch), trimmed to the last 8 weeks, kept 7 days. The saved trip has no route line, no live driver position and never the ride PIN. Search and the date filter work on the phone. "View all history" is gone: the screen already holds everything the server would give it.
+- Trip Details offline: everything comes from the saved trip; the map area says **Map needs signal**; **Enter cash received** is greyed with **Needs signal**, and tapping a trip waiting for cash opens it read-only instead of the cash screen.
+- Expense list (`DriverExpenses.tsx`): this period's whole list (fuel + tolls, max 200 rows) is one block, kept 7 days, keyed by the period's Monday. If any of its server reads fails, the saved copy stays (a part-list would look whole). Tolls still on the phone are added on top at once. Empty words are now **No fuel logs this period.** / **No tolls this period.**, shown only for a real empty list; the old "Couldn't load this period's …" line is replaced by the shared note.
+- Checks: `e2e/driver-offline/l2-saved-lists.spec.ts`, **10 of 10**: trips with a copy (+ what is kept, search, no-results) / Trip Details offline (map, cash trip) / no copy / too old / server fails then signal back; expenses with a copy (same totals + rows) / no copy / toll logged offline next to the saved rows.
+- Not in L2: the list keeps only the current period (the screen has no older periods to show yet).
+
 **What's next, in order**
 1. **P1.7 phone half** — `docs/driver-offline-phone-checklist.md` (17 checks, also covers the open P0.6 phone half). Needs the owner's phone by USB. **Phone build ready (17 Dec):** `node scripts/driver-phone-build.mjs` makes **Roam Driver TEST** (`co.roamenterprise.driver.testcopy`, debug, own sign-in link `co.roamenterprise.driver.testcopy://login`) at `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk` and installs it + `adb reverse tcp:54398` when one phone is plugged in (`--install` = install only). It talks only to `scripts/driver-phone-relay.mjs` (port 54398 → test copy 54321): answers photo uploads, `/__ctl?signal=off|on` is "no signal" (airplane mode doesn't cut USB), `/__ctl?loseReplies=N`. The switch is `-ProamTestcopy` in `app/build.gradle` + `CAP_TESTCOPY=1` in `capacitor.config.ts` (http scheme, cleartext on); a normal release manifest was checked unchanged. `build-android-aab.mjs` refuses to bundle while the test-copy web files are in the Android project. Checked: APK name/id/link/cleartext; its web files point only at the relay; the same web build in a phone-size browser signed in through the relay, signal off → Offline, on → back. **Not checked:** on a real phone (none plugged in). Seen, left for L1: Home earnings tiles keep spinning when signal drops right after sign-in; the Offline pill looks reddish (build note 1 says amber). Outside this work: `cap sync` adds the apple-sign-in plugin to `capacitor.build.gradle` / `capacitor.settings.gradle` (main is missing it; left uncommitted here).
-2. **L2–L6 — saved copies** (Group 2, section 11 "Later"): next is L2 (Trip history and Expense list), reusing `useSavedBlock` + `SavedCopyNote`; then the rest, one block at a time. L1 is done.
+2. **L3–L6 — saved copies** (Group 2, section 11 "Later"): next is L3 (Toll disputes, My Vehicle and Profile documents), reusing `useSavedBlock` + `SavedCopyNote`; then the rest, one block at a time. L1 and L2 are done.
 3. **Before anything goes live:** code review of the whole branch, then the owner's go-ahead.
 
 **Database changes still to paste on live (test copy only so far)** — 6 files, in this order. The SQL pasted on live gets the logbook line at the end; the files in the repo never do.

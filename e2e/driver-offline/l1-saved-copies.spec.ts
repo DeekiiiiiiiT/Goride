@@ -189,8 +189,12 @@ test.describe('L1 saved copies', () => {
   });
 
   test('Home: signal drops while the earnings read hangs → the tiles stop spinning at once', async ({ driver, net }, info) => {
-    await changeSnapshots(driver, ['home-earnings'], 'delete');
+    // Hang earnings reads, then reload so no older read is still running (it could save a new copy
+    // right after the delete); only then remove the copy and open Home again.
     net.hangRequests('GET', /\/v1\/drivers\/me\/earnings/, 60_000);
+    await driver.reload();
+    await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 30_000 });
+    await changeSnapshots(driver, ['home-earnings'], 'delete');
     await driver.reload();
     await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 30_000 });
     await expect(driver.locator('.driver-home-premium-card .animate-spin').first()).toBeVisible();
