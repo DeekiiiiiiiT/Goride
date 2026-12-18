@@ -1,12 +1,9 @@
 /** JMD display helpers for inventory screens. */
 export function formatJmd(amount: number | null | undefined): string {
   if (amount == null || !Number.isFinite(amount)) return "—";
-  return new Intl.NumberFormat("en-JM", {
-    style: "currency",
-    currency: "JMD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  // Always "J$1,234.50" (the browser's en-JM currency style prints a bare "$").
+  const n = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(amount));
+  return `${amount < 0 ? "-" : ""}J$${n}`;
 }
 
 export function formatRefNo(ref: string | null | undefined): string {

@@ -1,4 +1,7 @@
 import './inventory.css';
+import { useState } from 'react';
+import { useIsMobile } from '../ui/use-mobile';
+import { InventoryPhoneProvider } from './InventoryPhoneContext';
 import { InventoryTabs } from './InventoryTabs';
 import { In17OperationalBanners } from './In17OperationalBanners';
 import { In18Phone } from './screens/In18Phone';
@@ -79,9 +82,12 @@ function InventoryModals() {
 
 export function InventoryPageBody() {
   const shell = useInventoryShell();
+  const isPhone = useIsMobile();
+  /** Phone: home list first, unless the address already names a section (?tab=…). */
+  const [phoneHome, setPhoneHome] = useState(() => !new URLSearchParams(window.location.search).has('tab'));
 
   return (
-    <div className="fleet-inventory-stitch w-full min-h-0">
+    <div className="fleet-inventory-stitch inventory-page-canvas w-full min-h-0">
       <In17OperationalBanners
         showError={Boolean(shell.errorBanner)}
         showDiscrepancy={Boolean(shell.discrepancyBanner)}
@@ -89,12 +95,19 @@ export function InventoryPageBody() {
         errorMessage={shell.errorBanner ?? undefined}
         discrepancyMessage={shell.discrepancyBanner ?? undefined}
       />
-      <div className="md:hidden">
-        <In18Phone />
-      </div>
-      <div className="hidden md:block">
-        <InventoryTabs tab={shell.tab} onTabChange={shell.setTab} />
-      </div>
+      <InventoryPhoneProvider value={{ isPhone, backToHome: () => setPhoneHome(true) }}>
+        {isPhone && phoneHome ? (
+          <In18Phone
+            onOpenSection={(next) => {
+              shell.setTab(next);
+              setPhoneHome(false);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        ) : (
+          <InventoryTabs tab={shell.tab} onTabChange={shell.setTab} />
+        )}
+      </InventoryPhoneProvider>
       <InventoryModals />
     </div>
   );
