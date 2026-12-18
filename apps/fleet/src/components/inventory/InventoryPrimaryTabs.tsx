@@ -116,18 +116,16 @@ export function InventoryHistoryButton({ className = '' }: { className?: string 
 export function StockViewSwitch() {
   const shell = useInventoryShell();
   const serial = shell.tab === 'assets';
-  const btn = (on: boolean) =>
-    `min-h-[36px] px-space-md py-1.5 rounded-md font-body-sm text-body-sm whitespace-nowrap flex items-center gap-space-xs transition-colors ${
-      on ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'
-    }`;
+  // Look: inventory.css → .inv-tabs (white track, gradient pill for the open view).
+  const btn = (_on: boolean) => 'transition-colors';
   return (
-    <div className="flex items-center gap-space-xs bg-surface-container p-1 rounded-lg w-fit" role="tablist" aria-label="Stock view">
+    <div className="inv-tabs w-fit" role="tablist" aria-label="Stock view">
       <button type="button" role="tab" aria-selected={!serial} className={btn(!serial)} onClick={() => shell.setTab('stock')}>
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">inventory_2</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">inventory_2</span>
         Store items
       </button>
       <button type="button" role="tab" aria-selected={serial} className={btn(serial)} onClick={() => shell.setTab('assets')}>
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">qr_code_2</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">qr_code_2</span>
         Serial-numbered
       </button>
     </div>

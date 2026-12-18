@@ -24,11 +24,7 @@ function InventoryModals() {
   const shell = useInventoryShell();
   return (
     <>
-      {shell.modal === 'item-drawer' ? (
-        <InventoryModalFrame>
-          <In3ItemDrawer />
-        </InventoryModalFrame>
-      ) : null}
+      {shell.modal === 'item-drawer' ? <In3ItemDrawer /> : null}
       {shell.modal === 'receive' ? <In4ReceiveDialog /> : null}
       {shell.modal === 'issue' ? (
         <InventoryModalFrame>

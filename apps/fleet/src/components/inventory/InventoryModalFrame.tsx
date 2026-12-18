@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useInventoryShell } from './InventoryShellContext';
 
 /** Fixed overlay wrapper for IN3–IN16 modals (Stitch dialog chrome). */
 export function InventoryModalFrame({ children }: { children: ReactNode }) {
   const shell = useInventoryShell();
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-primary/25 backdrop-blur-[2px] p-space-md"
+      className="fleet-inventory-stitch fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-[rgba(15,23,42,0.45)] backdrop-blur-[2px] p-4 md:p-6"
       role="presentation"
       onClick={() => shell.closeModal()}
       onKeyDown={(e) => {
@@ -22,6 +23,7 @@ export function InventoryModalFrame({ children }: { children: ReactNode }) {
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

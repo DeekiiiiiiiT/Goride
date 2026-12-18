@@ -1,174 +1,204 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). Drawer only, real item data (IV-14, IV-16). */
+/** Item detail (Stitch "Item drawer" desktop side panel + phone full screen). Real item data (IV-14, IV-16). */
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useIn3ItemDrawerForm } from './hooks/useIn3ItemDrawerForm';
 import { formatMovementWhen, numField, strField } from '../inventoryData';
+
+const CHIP = 'inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[13px] font-medium';
+const FOOT_BTN = 'h-12 rounded-[14px] text-[15px] font-semibold flex items-center justify-center gap-2';
 
 export function In3ItemDrawer() {
   const form = useIn3ItemDrawerForm();
   const readOnly = form.shell.readOnly;
   const tracking = strField(form.item ?? {}, 'tracking', 'quantity');
-  return (
-    <div className="fleet-inventory-stitch inventory-stitch-root">
-      <div className="inventory-stitch-main"><div className="flex flex-col w-full relative">
+  const closeRef = useRef(form.close);
+  closeRef.current = form.close;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  const avg = form.totals.onHand ? form.totals.value / form.totals.onHand : null;
+  return createPortal(
+    <div className="fleet-inventory-stitch">
+      <div className="fixed inset-0 z-[105] bg-[rgba(15,23,42,0.45)] backdrop-blur-[2px] max-md:hidden" onClick={() => form.close()} aria-hidden="true" />
+      <aside
+        aria-labelledby="drawerTitle"
+        aria-modal="true"
+        role="dialog"
+        className="fixed top-0 right-0 bottom-0 z-[110] w-full md:max-w-[560px] bg-[#f8f9fd] md:bg-white md:rounded-l-[28px] shadow-2xl flex flex-col overflow-hidden text-on-surface"
+      >
+        <div className="px-4 md:px-6 pt-4 md:pt-6 pb-4 flex flex-col gap-3 shrink-0">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <button type="button" className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2" onClick={() => form.close()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
+              Close
+            </button>
+          </div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-on-surface-variant max-md:hidden">Item detail</p>
+              <div className="flex items-center gap-3 mt-1">
+                <h2 id="drawerTitle" className="font-headline-lg text-headline-lg text-on-surface truncate">
+                  {form.drawerRow?.name ?? 'Select an item'}
+                </h2>
+                {!readOnly && form.itemId ? (
+                  <button type="button" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center max-md:ml-auto" title="Edit item" aria-label="Edit item" onClick={() => form.openEditItem()}>
+                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">edit</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <button type="button" className="w-11 h-11 shrink-0 rounded-full bg-[#f2f3f7] flex items-center justify-center max-md:hidden" title="Close" aria-label="Close drawer" onClick={() => form.close()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`${CHIP} bg-[#eef0f6] text-on-surface-variant`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+              {tracking === 'serial' ? 'Serial-numbered' : 'Counted by quantity'}
+            </span>
+            <span className={`${CHIP} bg-[#eef0f6] text-on-surface`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4f46e5]" aria-hidden="true" />
+              {form.drawerRow?.sku ?? '—'}
+            </span>
+            {form.need && form.need.status !== 'ok' ? (
+              <span className={`${CHIP} bg-[#ffe4e6] text-[#e11d48]`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                {form.need.status === 'out' ? 'Out' : 'Low'} in store · {form.need.needed} needed
+              </span>
+            ) : null}
+          </div>
+        </div>
 
-      <div className="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[2px] transition-opacity duration-200" data-stitch-data-stitch-id="drawerScrim" onClick={() => form.close()}></div>
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-6 flex flex-col gap-6">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4">
+              <p className="text-[13px] font-medium text-on-surface">On hand (all places)</p>
+              <p className="font-stat-lg text-stat-lg tabular-nums my-1">{form.totals.onHand}</p>
+              <p className="text-[13px] text-on-surface-variant">{form.totals.inStore} in store · {form.totals.onCars} on cars</p>
+            </div>
+            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4">
+              <p className="text-[13px] font-medium text-on-surface">Total value</p>
+              <p className="font-stat-lg text-[22px] md:text-stat-lg tabular-nums my-1">{form.formatJmd(form.totals.value)}</p>
+              <p className="text-[13px] text-on-surface-variant">Average {form.formatJmd(avg)} each</p>
+            </div>
+          </div>
 
-      <aside aria-labelledby="drawerTitle" aria-modal="true" className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[570px] bg-surface-container-lowest shadow-2xl flex flex-col overflow-hidden text-on-surface" data-stitch-data-stitch-id="itemDrawer" role="dialog">
+          <section className="flex flex-col gap-3 max-md:bg-white max-md:rounded-[24px] max-md:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] max-md:p-4">
+            <h3 className="flex items-center gap-3 text-[17px] font-semibold">
+              <span className="w-9 h-9 rounded-full bg-[rgba(226,223,255,0.6)] text-[#4f46e5] flex items-center justify-center max-md:hidden">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">location_on</span>
+              </span>
+              Where it is
+            </h3>
+            <div className="md:rounded-[20px] md:border md:border-[#eef0f6] overflow-hidden">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 px-4 py-3 bg-[#f8f9fd] text-[13px] font-semibold max-md:hidden">
+                <span>Location</span>
+                <span className="text-right">On hand</span>
+                <span className="text-right w-16">Reserved</span>
+              </div>
+              {form.placeRows.length === 0 ? (
+                <p className="px-4 py-3 text-[15px] text-on-surface-variant">None anywhere yet.</p>
+              ) : (
+                form.placeRows.map((r) => {
+                  const car = strField(r, 'location_code', '').toLowerCase().startsWith('veh');
+                  return (
+                    <div key={strField(r, 'location_id', '')} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 px-0 md:px-4 py-3 border-t border-[#eef0f6] first:max-md:border-t-0">
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#4f46e5]">{car ? 'directions_car' : 'warehouse'}</span>
+                        <span className={car ? 'inv-plate' : 'text-[15px] font-semibold truncate'}>{strField(r, 'location_name', '—')}</span>
+                      </span>
+                      <span className="text-right text-[15px] font-bold tabular-nums">{numField(r, 'on_hand', 0)}</span>
+                      <span className="text-right md:w-16 text-[15px] text-on-surface-variant tabular-nums whitespace-nowrap"><span className="md:hidden">Reserved </span>{numField(r, 'reserved', 0)}</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
 
-      <div className="p-space-lg bg-surface-container-lowest flex flex-col gap-space-sm shrink-0">
-      <div className="flex items-center justify-between">
-      <span className="font-caption text-caption uppercase tracking-wider text-surface-tint font-bold">Item detail</span>
-      <button type="button" className="w-8 h-8 rounded flex items-center justify-center hover:bg-surface-container transition-colors text-on-surface-variant hover:text-on-surface" title="Close" aria-label="Close drawer" onClick={() => form.close()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
-      </button>
-      </div>
-      <div className="flex items-center gap-space-sm">
-      <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight" id="drawerTitle" data-stitch-data-stitch-id="drawerTitle">{form.drawerRow?.name ?? 'Select an item'}</h2>
-      {!readOnly && form.itemId ? (
-      <button type="button" className="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Edit item" aria-label="Edit item" onClick={() => form.openEditItem()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">edit</span>
-      </button>
-      ) : null}
-      </div>
-      <div className="flex flex-wrap items-center gap-space-xs pt-1">
-      <span className="font-label-code text-label-code font-bold bg-surface-container px-space-sm py-0.5 rounded text-on-surface">{form.drawerRow?.sku ?? '—'}</span>
-      <span className="font-caption text-caption bg-surface-container-low px-space-sm py-0.5 rounded text-on-surface-variant font-medium">{tracking === 'serial' ? 'Tracked by serial' : 'Counted by quantity'}</span>
-      {form.need && form.need.status !== 'ok' ? (
-      <span className="font-caption text-caption bg-error-container px-space-sm py-0.5 rounded-full text-error font-bold">{form.need.status === 'out' ? 'Out' : 'Low'} in store · {form.need.needed} needed</span>
-      ) : null}
-      </div>
-      </div>
+          {form.kitCells.length ? (
+            <section className="flex flex-col gap-3 max-md:bg-white max-md:rounded-[24px] max-md:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] max-md:p-4">
+              <h3 className="flex items-center gap-3 text-[17px] font-semibold">
+                <span className="w-9 h-9 rounded-full bg-[#e0f2fe] text-[#0369a1] flex items-center justify-center max-md:hidden">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">category</span>
+                </span>
+                In the car kit
+              </h3>
+              <div className="md:rounded-[20px] md:border md:border-[#eef0f6] overflow-hidden">
+                {form.kitCells.map((c) => (
+                  <div key={c.vehicleId} className="flex items-center justify-between gap-3 px-0 md:px-4 py-3 border-t border-[#eef0f6] first:border-t-0">
+                    <span className="flex flex-wrap items-center gap-2 md:gap-3">
+                      <span className="inv-plate">{c.plate}</span>
+                      <span className={`text-[13px] font-semibold ${c.status === 'ok' ? 'text-[#0369a1]' : 'text-[#e11d48]'}`}>
+                        {c.status === 'ok' ? 'in the car' : c.required ? 'missing' : 'optional — not fitted'}
+                      </span>
+                    </span>
+                    {!readOnly && c.status !== 'ok' && c.required ? (
+                      <button type="button" className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold shrink-0" onClick={() => form.shell.openIssue({ vehicleId: c.vehicleId, kitLineIds: [c.kitLineId] })}>
+                        Issue to {c.plate}
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-      <div className="flex-1 overflow-y-auto p-space-lg flex flex-col gap-space-xl bg-surface-container-lowest">
+          <section className="flex flex-col gap-3 max-md:bg-white max-md:rounded-[24px] max-md:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] max-md:p-4">
+            <h3 className="flex items-center gap-3 text-[17px] font-semibold">
+              <span className="w-9 h-9 rounded-full bg-[#fef3c7] text-[#b45309] flex items-center justify-center max-md:hidden">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">history</span>
+              </span>
+              Recent history
+            </h3>
+            {form.movementRows.length === 0 ? (
+              <p className="text-[15px] text-on-surface-variant">Nothing has moved for this item yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {form.movementRows.map((mov) => {
+                  const w = formatMovementWhen(mov.when);
+                  return (
+                    <li key={mov.id} className="flex items-start gap-3 text-[14px] leading-5">
+                      <span className="w-2 h-2 mt-1.5 rounded-full bg-[#4f46e5] shrink-0" aria-hidden="true" />
+                      <span className="flex-1 min-w-0 text-on-surface">
+                        <strong className="font-semibold">{mov.typeLabel}</strong> · {mov.route} · <span className="tabular-nums">{mov.qtyLabel}</span>
+                        <span className="text-on-surface-variant"> · {w.date}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {form.itemId ? (
+              <button type="button" className="h-12 w-full rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center justify-center gap-2" onClick={() => form.shell.openMovementsForItem(form.itemId)}>
+                View full history in Movements
+              </button>
+            ) : null}
+          </section>
+        </div>
 
-      <div className="grid grid-cols-2 gap-space-sm">
-      <div className="bg-surface-container-low p-space-md rounded-lg">
-      <span className="font-caption text-caption uppercase tracking-wider text-on-surface-variant font-semibold">On hand (all places)</span>
-      <div className="font-headline-lg text-headline-lg font-bold font-label-code text-on-surface my-space-xs">{form.totals.onHand}</div>
-      <span className="font-caption text-caption text-secondary font-medium">{form.totals.inStore} in store · {form.totals.onCars} on cars</span>
-      </div>
-      <div className="bg-surface-container-low p-space-md rounded-lg">
-      <span className="font-caption text-caption uppercase tracking-wider text-on-surface-variant font-semibold">Total value</span>
-      <div className="font-label-price text-headline-sm font-bold text-on-surface my-space-xs">{form.formatJmd(form.totals.value)}</div>
-      <span className="font-caption text-caption text-secondary font-medium">Avg {form.formatJmd(form.totals.onHand ? form.totals.value / form.totals.onHand : null)} each</span>
-      </div>
-      </div>
-
-      <div className="flex flex-col gap-space-sm">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">location_on</span>
-      <h3 className="font-headline-sm text-body-lg font-bold text-on-surface">Where it is</h3>
-      </div>
-      <div className="bg-surface-container-low rounded-lg overflow-hidden">
-      <table className="w-full text-left">
-      <thead className="bg-surface-container font-caption text-caption uppercase tracking-wider text-on-surface-variant">
-      <tr>
-      <th className="py-space-sm px-space-md">Location</th>
-      <th className="py-space-sm px-space-sm text-center">On hand</th>
-      <th className="py-space-sm px-space-sm text-center">Reserved</th>
-      </tr>
-      </thead>
-      <tbody className="font-body-sm text-body-sm">
-      {form.placeRows.length === 0 ? (
-      <tr><td colSpan={3} className="py-space-sm px-space-md text-on-surface-variant">None anywhere yet.</td></tr>
-      ) : (
-        form.placeRows.map((r) => (
-      <tr key={strField(r, 'location_id', '')} className="bg-surface-container-lowest">
-      <td className="py-space-sm px-space-md">
-      <div className="flex items-center gap-space-sm">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface">{strField(r, 'location_code', '').toLowerCase().startsWith('veh') ? 'directions_car' : 'warehouse'}</span>
-      <span className="font-bold text-on-surface">{strField(r, 'location_name', '—')}</span>
-      </div>
-      </td>
-      <td className="py-space-sm px-space-sm text-center font-label-code text-label-code font-bold text-on-surface">{numField(r, 'on_hand', 0)}</td>
-      <td className="py-space-sm px-space-sm text-center font-label-code text-label-code text-on-surface-variant">{numField(r, 'reserved', 0)}</td>
-      </tr>
-        ))
-      )}
-      </tbody>
-      </table>
-      </div>
-      </div>
-
-      {form.kitCells.length ? (
-      <div className="flex flex-col gap-space-sm">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">category</span>
-      <h3 className="font-headline-sm text-body-lg font-bold text-on-surface">In the car kit</h3>
-      </div>
-      <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-xs">
-      {form.kitCells.map((c) => (
-      <div key={c.vehicleId} className={`flex items-center justify-between p-space-sm rounded ${c.status === 'ok' ? 'bg-surface-container-lowest' : 'bg-error-container/20'}`}>
-      <div className="flex items-center gap-space-xs">
-      <span className={`material-symbols-outlined text-[16px] ${c.status === 'ok' ? 'text-primary' : 'text-error'}`}>{c.status === 'ok' ? 'check_circle' : 'warning'}</span>
-      <span className="font-label-plate text-label-plate text-on-surface">{c.plate}</span>
-      <span className="font-caption text-caption text-on-surface-variant">{c.status === 'ok' ? 'in the car' : c.required ? 'missing' : 'optional — not fitted'}</span>
-      </div>
-      {!readOnly && c.status !== 'ok' && c.required ? (
-      <button type="button" className="px-2 py-1 rounded bg-primary text-on-primary font-caption text-caption font-bold flex items-center gap-0.5" onClick={() => form.shell.openIssue({ vehicleId: c.vehicleId, kitLineIds: [c.kitLineId] })}>
-      <span>Issue to {c.plate}</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-[13px]">arrow_forward</span>
-      </button>
-      ) : null}
-      </div>
-      ))}
-      </div>
-      </div>
-      ) : null}
-
-      <div className="flex flex-col gap-space-sm">
-      <div className="flex items-center gap-space-xs">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">history_toggle_off</span>
-      <h3 className="font-headline-sm text-body-lg font-bold text-on-surface">Recent history</h3>
-      </div>
-      <div className="flex flex-col gap-space-xs">
-      {form.movementRows.length === 0 ? (
-      <p className="font-body-sm text-on-surface-variant px-space-sm py-2">No movements loaded for this item.</p>
-      ) : (
-      form.movementRows.map((mov) => {
-        const w = formatMovementWhen(mov.when);
-        return (
-      <div key={mov.id} className="p-space-sm bg-surface-container-low rounded-lg flex items-center justify-between gap-space-sm">
-      <div className="flex items-center gap-space-sm min-w-0">
-      <span className="font-label-code text-[11px] font-bold px-1.5 py-0.5 rounded bg-surface-container text-on-surface shrink-0">{mov.typeLabel}</span>
-      <span className="font-caption text-caption text-on-surface-variant truncate">{mov.route}</span>
-      </div>
-      <div className="flex flex-col items-end shrink-0">
-      <span className="font-label-code text-body-sm font-bold text-on-surface">{mov.qtyLabel}</span>
-      <span className="font-caption text-[10px] text-on-surface-variant">{w.date}</span>
-      </div>
-      </div>
-        );
-      })
-      )}
-      </div>
-      {form.itemId ? (
-      <button type="button" className="w-full py-space-sm rounded bg-surface-container-low hover:bg-surface-container text-center font-caption text-caption font-bold text-on-surface transition-colors flex items-center justify-center gap-1" onClick={() => form.shell.openMovementsForItem(form.itemId)}>
-      <span>View full history in Movements</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">arrow_forward</span>
-      </button>
-      ) : null}
-      </div>
-      </div>
-
-      {!readOnly ? (
-      <div className="p-space-lg bg-surface-container-lowest shadow-[0_-4px_16px_rgba(0,0,0,0.04)] grid grid-cols-3 gap-space-sm shrink-0">
-      <button type="button" className="px-space-md py-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high font-body-sm text-body-sm font-bold flex items-center justify-center gap-space-xs transition-colors" onClick={() => form.openReceive()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">move_to_inbox</span>
-      <span>Receive</span>
-      </button>
-      <button type="button" className="px-space-md py-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high font-body-sm text-body-sm font-bold flex items-center justify-center gap-space-xs transition-colors" onClick={() => form.openTransfer()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">sync_alt</span>
-      <span>Move</span>
-      </button>
-      <button type="button" className="px-space-md py-2.5 rounded bg-primary text-on-primary hover:bg-primary/90 font-body-sm text-body-sm font-bold flex items-center justify-center gap-space-xs transition-colors shadow-sm" onClick={() => form.openIssue()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">send</span>
-      <span>Issue</span>
-      </button>
-      </div>
-      ) : null}
+        {!readOnly ? (
+          <div className="px-4 md:px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-white border-t border-[#eef0f6] grid grid-cols-3 gap-3 shrink-0">
+            <button type="button" className={`${FOOT_BTN} bg-surface-container-lowest`} onClick={() => form.openReceive()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">inbox</span>
+              Receive
+            </button>
+            <button type="button" className={`${FOOT_BTN} bg-surface-container-lowest`} onClick={() => form.openTransfer()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">swap_horiz</span>
+              Move
+            </button>
+            <button type="button" className={`${FOOT_BTN} bg-primary text-on-primary`} onClick={() => form.openIssue()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:hidden">send</span>
+              Issue
+            </button>
+          </div>
+        ) : null}
       </aside>
-      </div>
-      </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { strField } from '../../inventoryData';
 import { useInScreenBase } from './useInShared';
 
-export function useIn2StockForm() {
+export function useIn2StockForm(pageSize = 10) {
   const base = useInScreenBase();
   const { shell, live } = base;
   const [locationFilter, setLocationFilter] = useState<string>('all');
@@ -10,7 +10,7 @@ export function useIn2StockForm() {
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [page, setPage] = useState(0);
-  const pageSize = 25;
+
 
   /**
    * IV-02: store rows carry the need status (out / low against what the cars need),

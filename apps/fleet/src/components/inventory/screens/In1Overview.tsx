@@ -1,7 +1,8 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). */
 import { useIn1OverviewForm } from './hooks/useIn1OverviewForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
-import { InventoryHistoryButton, InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { InventoryHistoryButton } from '../InventoryPrimaryTabs';
+import { InventoryDesktopHeader, InventoryTabsRow } from '../InventoryHeader';
 import { useInventoryLive } from '../inventoryLive';
 import { chainCheckLine, storeNeedLabel, strField } from '../inventoryData';
 import { buildAlertRow } from '../inventoryViewRows';
@@ -54,40 +55,33 @@ export function In1Overview() {
           />
         ) : null}
 
-        {/* Header: title, plain line, nightly check, then Settings · ⋯ · History · Receive · Issue */}
         {!isPhone ? (
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-          <div className="flex flex-col gap-2 min-w-0">
-            <h1 className="font-headline-xl text-headline-xl text-on-surface">Inventory &amp; Asset Management</h1>
-            <p className="text-[15px] leading-[22px] text-on-surface-variant">What you have, where it is, and what every car is missing.</p>
-            <p className="flex items-center gap-2 text-[13px] font-semibold" data-testid="nightly-check-line-wrap">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${nightlyBad ? 'bg-[#e11d48]' : 'bg-[#059669]'}`} aria-hidden="true" />
-              <span className={nightlyBad ? 'text-[#e11d48]' : 'text-[#059669]'} data-testid="nightly-check-line">{nightly.text}</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button type="button" onClick={() => shell.openModal('inventory-settings')} aria-label="Settings" title="Settings" className="w-12 h-12 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">settings</span>
-            </button>
-            <InventoryOverflowMenu items={form.headerMoreMenuItems} title="More options" />
-            <InventoryHistoryButton />
-            {!shell.readOnly ? (
+          <InventoryDesktopHeader
+            actions={
               <>
-                <button type="button" onClick={() => shell.openModal('receive')} className="h-12 px-4 flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inbox</span>
-                  <span>Receive</span>
+                <button type="button" onClick={() => shell.openModal('inventory-settings')} aria-label="Settings" title="Settings" className="w-12 h-12 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">settings</span>
                 </button>
-                <button type="button" onClick={() => shell.openIssue()} className="h-12 px-5 flex items-center gap-2 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">grid_view</span>
-                  <span>Issue</span>
-                </button>
-              </>
-            ) : null}
-          </div>
-        </div>
+                <InventoryOverflowMenu items={form.headerMoreMenuItems} title="More options" />
+                <InventoryHistoryButton />
+                {!shell.readOnly ? (
+                  <>
+                    <button type="button" onClick={() => shell.openModal('receive')} className="h-12 px-4 flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inbox</span>
+                      <span>Receive</span>
+                    </button>
+                    <button type="button" onClick={() => shell.openIssue()} className="h-12 px-5 flex items-center gap-2 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">grid_view</span>
+                      <span>Issue</span>
+                    </button>
+                  </>
+                ) : null}
+                  </>
+            }
+          />
         ) : null}
 
-        {!isPhone ? <InventoryPrimaryTabs variant="pill" /> : null}
+        {!isPhone ? <InventoryTabsRow /> : null}
 
         {/* Four number cards, each with a coloured top line and a round icon */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-6">

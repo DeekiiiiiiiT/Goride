@@ -39,6 +39,7 @@ export function InventoryOverflowMenu({
       <button
         type="button"
         title={title}
+        aria-label={title}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={menuId}

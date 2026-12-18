@@ -18,12 +18,12 @@ export function GapLoadState({
   }
   if (error) {
     return (
-      <div className="rounded-xl bg-error-container p-space-md text-on-error-container">
+      <div className="rounded-[16px] bg-[#fff1f2] border border-[#fecdd3] p-4 text-[#9f1239]">
         <p className="font-body-sm text-body-sm">{error}</p>
         {onRetry ? (
           <button
             type="button"
-            className="mt-space-sm font-body-sm text-body-sm font-semibold underline"
+            className="mt-3 h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold text-on-surface"
             onClick={onRetry}
           >
             Try again
@@ -40,7 +40,7 @@ export function GapSubmitError({ message }: { message: string | null }) {
   return (
     <div
       role="alert"
-      className="mb-space-md rounded-lg border border-error bg-error-container px-space-md py-space-sm text-on-error-container font-body-sm text-body-sm"
+      className="mb-4 rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-[#9f1239] text-[14px]"
     >
       {message}
     </div>
