@@ -301,7 +301,7 @@ export function FuelFlagsDesk({
           if (!open) setOverlayLegendId(null);
         }}
       >
-        <SheetContent side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]"}>
+        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
           {overlayLegend && (
             <>
               <SheetHeader>
@@ -620,7 +620,7 @@ export function FuelFlagsDesk({
           }
         }}
       >
-        <SheetContent side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]"}>
+        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
           {detailRow && (
             <>
               <SheetHeader>

@@ -364,7 +364,7 @@ export function FuelCardModal({
                                     setFormData((prev) => ({ ...prev, jaaCardType: val as JaaCardType }))
                                 }
                             >
-                                <SelectTrigger id="jaaCardType">
+                                <SelectTrigger id="jaaCardType" className="h-11">
                                     <SelectValue placeholder="Select card type" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -385,7 +385,7 @@ export function FuelCardModal({
                                             setFormData((prev) => ({ ...prev, jaaCompanyCode: val }))
                                         }
                                     >
-                                        <SelectTrigger id="jaaCompanyCode">
+                                        <SelectTrigger id="jaaCompanyCode" className="h-11">
                                             <SelectValue placeholder="Company code" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -411,7 +411,7 @@ export function FuelCardModal({
                                 value={formData.status}
                                 onValueChange={(val) => setFormData(prev => ({ ...prev, status: val as any }))}
                             >
-                                <SelectTrigger id="status">
+                                <SelectTrigger id="status" className="h-11">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
