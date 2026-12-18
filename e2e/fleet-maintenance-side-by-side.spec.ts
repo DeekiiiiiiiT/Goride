@@ -112,24 +112,57 @@ function allStitch(dirs: string[]): string[] {
   return out;
 }
 
-type Row = { key: string; title: string; device: string; app?: string; stitch?: string | null; problems: string[]; note?: string };
+type Row = { code: string; order: number; key: string; title: string; device: string; app?: string; stitch?: string | null; problems: string[]; note?: string };
 const rows: Row[] = [];
 
 test.describe.configure({ mode: "serial" });
 
-for (const s of SHOTS) {
+/** Short code the owner copies: M05-P = Maintenance screen 5, phone (D = desktop). */
+const codeFor = (i: number, device: string) => `M${String(i + 1).padStart(2, "0")}-${device === "phone" ? "P" : "D"}`;
+
+/**
+ * Picture of the WHOLE open pop-up, not only the part on screen: lets every scrolling box inside it grow to its
+ * full height, makes the window tall enough, takes the picture, then puts the window back.
+ */
+async function shootWholeDialog(page: Page, file: string) {
+  const dialog = openDialog(page);
+  const size = page.viewportSize()!;
+  const needed = await dialog.evaluate((root) => {
+    const loosen = (el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      if (/(auto|scroll|hidden)/.test(cs.overflowY) || cs.maxHeight !== "none") {
+        el.style.overflow = "visible";
+        el.style.maxHeight = "none";
+        if (el !== root) el.style.height = "auto";
+      }
+      if (cs.position === "sticky") el.style.position = "static";
+    };
+    loosen(root as HTMLElement);
+    root.querySelectorAll<HTMLElement>("*").forEach(loosen);
+    (root as HTMLElement).style.height = "auto";
+    const r = root.getBoundingClientRect();
+    return Math.ceil(Math.max(r.height, root.scrollHeight) + 40);
+  });
+  if (needed > size.height) await page.setViewportSize({ width: size.width, height: Math.min(needed, 12000) });
+  await page.waitForTimeout(500);
+  await dialog.screenshot({ path: file });
+  await page.setViewportSize(size);
+}
+
+for (const [i, s] of SHOTS.entries()) {
   test(`capture ${s.key}`, async ({ page }, ti) => {
     const device = ti.project.name;
     const stitchName = device === "phone" ? s.stitch.phone : s.stitch.desktop;
     const dir = join(OUT, device);
     mkdirSync(dir, { recursive: true });
-    const row: Row = { key: s.key, title: s.title, device, stitch: stitchFile(device === "phone" ? PHONE_DIRS : WEB_DIRS, stitchName), problems: [] };
+    const row: Row = { code: codeFor(i, device), order: i, key: s.key, title: s.title, device, stitch: stitchFile(device === "phone" ? PHONE_DIRS : WEB_DIRS, stitchName), problems: [] };
     try {
       await s.go(page);
       const file = join(dir, `${s.key}.png`);
-      await page.screenshot({ path: file, fullPage: !(await openDialog(page).count()) });
-      row.app = file;
       row.problems = await lookProblems(page);
+      if (await openDialog(page).count()) await shootWholeDialog(page, file);
+      else await page.screenshot({ path: file, fullPage: true });
+      row.app = file;
     } catch (e) {
       row.note = `Could not open on the test copy: ${String((e as Error).message).split("\n")[0].slice(0, 140)}`;
     }
@@ -157,9 +190,11 @@ function buildPage() {
     ...allStitch(PHONE_DIRS).filter((n) => !used.has(n)).map((n) => ({ n, dev: "phone", f: stitchFile(PHONE_DIRS, n) })),
     ...allStitch(WEB_DIRS).filter((n) => !used.has(n)).map((n) => ({ n, dev: "desktop", f: stitchFile(WEB_DIRS, n) })),
   ];
+  all.sort((a, b) => a.order - b.order || a.device.localeCompare(b.device) * -1);
+  const copyBtn = (code: string) => `<button class="copy" onclick="copyCode('${code}', this)">${code} <span>Copy</span></button>`;
   const card = (r: Row) => `
-    <section class="pair ${r.device}">
-      <h2>${r.title} <span class="dev">${r.device}</span></h2>
+    <section class="pair ${r.device}" id="${r.code}">
+      <h2>${copyBtn(r.code)} ${r.title} <span class="dev">${r.device}</span></h2>
       <div class="cols">
         <figure><figcaption>App (test copy)</figcaption>${r.app ? `<img loading="lazy" src="${url(r.app)}">` : `<p class="miss">${r.note ?? "Not shown"}</p>`}</figure>
         <figure><figcaption>Stitch</figcaption>${r.stitch ? `<img loading="lazy" src="${url(r.stitch)}">` : `<p class="miss">No Stitch picture for this one</p>`}</figure>
@@ -179,12 +214,22 @@ img{width:100%;border:1px solid #e2e8f0;border-radius:12px}
 .ok{color:#047857;font-size:14px} .bad{color:#be123c;font-size:14px;font-weight:600} .miss{color:#b45309}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .grid figure{background:#fff;border-radius:14px;padding:8px} .grid figcaption{font-size:12px}
+.copy{font:700 15px system-ui;color:#fff;background:linear-gradient(90deg,#4f46e5,#0ea5e9);border:0;border-radius:12px;padding:8px 12px;margin-right:8px;cursor:pointer}
+.copy span{font-weight:500;opacity:.85;margin-left:4px}
+.grid .copy{font-size:13px;padding:6px 10px;margin:0 0 6px}
 </style>
+<script>
+function copyCode(code, btn){
+  const done=()=>{const s=btn.querySelector('span'); s.textContent='Copied'; setTimeout(()=>s.textContent='Copy',1500);};
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(code).then(done); return; }
+  const t=document.createElement('textarea'); t.value=code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done();
+}
+</script>
 <h1>Maintenance: app vs Stitch</h1>
-<p class="sub">Test copy, ${new Date().toLocaleString()}. Left is the app, right is the Stitch drawing. Data differs on purpose; look at layout, colours, buttons and wording.</p>
+<p class="sub">Test copy, ${new Date().toLocaleString()}. Left is the app, right is the Stitch drawing. Data differs on purpose; look at layout, colours, buttons and wording.<br><b>To report one:</b> press its code button, paste it to Claude and say what's wrong, e.g. "M05-P: button should be full width".</p>
 ${all.map(card).join("")}
 <h2>Stitch screens with no app picture here (${notShown.length})</h2>
 <p class="sub">These need data the test copy doesn't have, or a deeper step. Check them by hand when it matters.</p>
-<div class="grid">${notShown.map((x) => `<figure><figcaption>${x.dev} · ${x.n.replace(/_/g, " ")}</figcaption><img loading="lazy" src="${url(x.f)}"></figure>`).join("")}</div>`;
+<div class="grid">${notShown.map((x, j) => `<figure id="S${String(j + 1).padStart(2, "0")}">${copyBtn(`S${String(j + 1).padStart(2, "0")}`)}<figcaption>${x.dev} · ${x.n.replace(/_/g, " ")}</figcaption><img loading="lazy" src="${url(x.f)}"></figure>`).join("")}</div>`;
   writeFileSync(join(OUT, "index.html"), html);
 }
