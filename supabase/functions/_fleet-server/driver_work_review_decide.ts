@@ -17,7 +17,7 @@ import {
 
 type Rec = Record<string, unknown>;
 
-export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "manual_trip"];
+export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "manual_trip", "report_update"];
 
 export type PostHeldWork = (
   row: WorkReviewRow,
@@ -104,6 +104,14 @@ export function heldWorkSummary(row: WorkReviewRow): Rec {
       dropoff: s(p.dropoffLocation) || null,
       distanceKm: Number.isFinite(Number(p.distance)) ? Number(p.distance) : null,
       startedAt: s(p.capturedAt) || s(p.date) || null,
+    };
+  }
+  if (row.work_type === "report_update") {
+    return {
+      reportNo: s(p.reportNo) || null,
+      updateKind: s(p.kind) || null,
+      note: s(p.note) || null,
+      photoUrl: Array.isArray(p.photoPaths) && p.photoPaths.length ? String(p.photoPaths[0]) : null,
     };
   }
   if (row.work_type === "kit_check") {

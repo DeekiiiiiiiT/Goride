@@ -190,8 +190,34 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
     return { ok: true, recordType: "trip", recordId: id };
   };
 
+  /** P1.4: a held kit-report update. Reopen first when Fleet chose to reopen the closed report. */
+  const postReportUpdate: PostHeldWork = async (row, action) => {
+    const p = (row.payload_json || {}) as Rec;
+    const reportId = String(p.reportId || "");
+    if (!reportId) return { ok: false, status: 409, code: "REPORT_GONE" };
+    if (action === "reopen_report") {
+      const { error } = await svc
+        .from("fleet_inv_driver_report")
+        .update({ status: "sent", fixed_at: null })
+        .eq("organization_id", orgId)
+        .eq("id", reportId);
+      if (error) return { ok: false, status: 500, code: "REOPEN_FAILED" };
+    }
+    const { data, error } = await svc.rpc("driver_report_update_put", {
+      p_organization_id: orgId,
+      p_report_id: reportId,
+      p_client_key: row.client_item_id,
+      p_kind: String(p.kind || "still_missing"),
+      p_note: p.note == null ? null : String(p.note),
+      p_photo_paths: Array.isArray(p.photoPaths) ? p.photoPaths.map(String) : [],
+    });
+    if (error) return { ok: false, status: /not found/i.test(error.message) ? 409 : 500, code: /not found/i.test(error.message) ? "REPORT_GONE" : "UPDATE_FAILED" };
+    const upd = ((data ?? {}) as { update?: { id?: unknown } }).update;
+    return { ok: true, recordType: "kit_report_update", recordId: upd?.id ? String(upd.id) : null };
+  };
+
   const result = await decideHeldWork(
-    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip } },
+    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate } },
     {
       organizationId: orgId,
       reviewId: String(c.req.param("id") || ""),

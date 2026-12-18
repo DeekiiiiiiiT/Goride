@@ -10,7 +10,33 @@ export type OfflineActionType =
   | 'SUBMIT_SERVICE_PAPER'
   | 'SUBMIT_HANDOVER'
   | 'SUBMIT_KIT_CHECK'
-  | 'SUBMIT_MANUAL_TRIP';
+  | 'SUBMIT_MANUAL_TRIP'
+  | 'SUBMIT_SERVICE_REPORT'
+  | 'SUBMIT_KIT_REPORT';
+
+/** P1.4: Report a car problem, saved on the phone. Item id = record id on the server. */
+export interface SubmitServiceReportPayload {
+  vehicleId: string | null;
+  vehiclePlate?: string;
+  category: string;
+  urgency: string;
+  priority: string;
+  description: string;
+  odometer?: number | null;
+  capturedAt: string;
+  photoBlobKey?: string;
+}
+
+/** P1.4: Report a kit item, saved on the phone. Item id = the report's client key. */
+export interface SubmitKitReportPayload {
+  vehicleId: string | null;
+  vehiclePlate?: string;
+  itemLabel: string;
+  issueType: string;
+  notes?: string;
+  capturedAt: string;
+  photoBlobKey?: string;
+}
 
 /** P1.3: a Start Trip trip saved on the phone. `trip.id` = item id = send key (made at Start). */
 export interface SubmitManualTripPayload {
@@ -84,6 +110,8 @@ export interface SubmitDriverReportUpdatePayload {
   photoMimeType?: string;
   vehicleId?: string | null;
   label?: string;
+  /** P1.4: when the driver saved it (older items use the item time). */
+  capturedAt?: string;
 }
 
 export interface SubmitTripPayload {
@@ -240,6 +268,22 @@ export type OfflineAction = OfflineSendTiming & (
       id: string;
       type: 'SUBMIT_HANDOVER';
       payload: SubmitHandoverPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_SERVICE_REPORT';
+      payload: SubmitServiceReportPayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_KIT_REPORT';
+      payload: SubmitKitReportPayload;
       timestamp: number;
       retryCount: number;
       lastError?: string;

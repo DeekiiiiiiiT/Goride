@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useOffline } from '../providers/OfflineProvider';
-import { driverInventoryApi, type DriverReportRow } from '../../services/driverInventoryApi';
-import { uploadEvidenceFile } from '../../services/uploadEvidence';
-import { offlineBlobStore } from '../../services/offlineBlobStore';
+import type { DriverReportRow } from '../../services/driverInventoryApi';
 
 export type ReportUpdateKind = 'found_it' | 'got_replacement' | 'still_missing';
-
-function newIdempotencyKey(prefix: string) {
-  return `${prefix}-${crypto.randomUUID()}`;
-}
 
 export function useDriverReportUpdate(report: DriverReportRow, onSent?: () => void) {
   const { isOnline, addToQueue } = useOffline();
@@ -21,6 +16,7 @@ export function useDriverReportUpdate(report: DriverReportRow, onSent?: () => vo
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [savedOffline, setSavedOffline] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -70,50 +66,38 @@ export function useDriverReportUpdate(report: DriverReportRow, onSent?: () => vo
         .join(' · ') || undefined;
 
     try {
-      if (!isOnline) {
-        let photoBlobKey: string | undefined;
-        if (photoFile) {
-          photoBlobKey = `report-update-photo-${crypto.randomUUID()}`;
-          await offlineBlobStore.put(photoBlobKey, photoFile);
-        }
-        await addToQueue({
+      // P1.4: always one item on the phone with its own key; the outbox sends it. An update to a
+      // report still on this phone waits for that report (and finds it by the report's key).
+      const id = crypto.randomUUID();
+      const photoBlobKey = photoFile ? `report-update:${id}:photo` : undefined;
+      const capturedAt = new Date().toISOString();
+      await addToQueue(
+        {
           type: 'SUBMIT_DRIVER_REPORT_UPDATE',
           payload: {
             reportId,
             kind,
             note: bodyNote,
             vehicleId: null,
-            label: report.itemLabel ?? report.displayName ?? 'Report update',
+            label: `Update · ${report.itemLabel ?? report.displayName ?? 'Kit item'}`,
             photoBlobKey,
             photoFileName: photoFile?.name,
             photoMimeType: photoFile?.type,
+            capturedAt,
           },
-        });
-        setSent(true);
-        onSent?.();
-        return;
-      }
-
-      let photoPaths: string[] | undefined;
-      if (photoFile) {
-        setPhotoUploading(true);
-        const uploadRes = await uploadEvidenceFile(photoFile, {
-          evidenceType: 'driver_report_update',
-          sourceType: 'driver_report',
-          sourceId: reportId,
-          retentionClass: 'ephemeral',
-          parentStatus: 'Pending',
-        });
-        photoPaths = [uploadRes.url];
-        setPhotoUploading(false);
-      }
-
-      await driverInventoryApi.submitReportUpdate(
-        reportId,
-        { kind, note: bodyNote, photoPaths },
-        newIdempotencyKey('driver-report-update'),
+        },
+        {
+          id,
+          capturedAt: Date.parse(capturedAt),
+          blobs: photoFile && photoBlobKey ? [{ key: photoBlobKey, blob: photoFile }] : undefined,
+          dependsOn: report.onPhone ? `local:report:${reportId}` : undefined,
+        },
       );
+      setSavedOffline(!isOnline);
       setSent(true);
+      toast.success(isOnline ? 'Update sending to your fleet' : 'Saved on this phone', {
+        description: isOnline ? undefined : 'It sends by itself when you have signal.',
+      });
       onSent?.();
     } catch (e) {
       setPhotoUploading(false);
@@ -142,6 +126,7 @@ export function useDriverReportUpdate(report: DriverReportRow, onSent?: () => vo
     sending,
     error,
     sent,
+    savedOffline,
     submit,
   };
 }

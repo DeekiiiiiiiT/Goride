@@ -72,6 +72,8 @@ export type DriverReportRow = {
   photoPaths?: string[];
   itemLabel?: string;
   displayName?: string;
+  /** P1.4: a report saved on this phone that hasn't gone yet (id = the outbox item id). */
+  onPhone?: boolean;
 };
 
 export type DriverReportsListResponse = {

@@ -1,5 +1,5 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const ISSUE_OPTIONS = ['Damaged', 'Missing', 'Not working'] as const;
 import type { DriverCarKitPayload } from '../../../services/driverInventoryApi';
@@ -12,19 +12,35 @@ export function Dk2ReportSheet({
   onSend,
   sending,
   sendError,
+  offline,
 }: {
   kit?: DriverCarKitPayload | null;
   itemLabel?: string | null;
   onClose?: () => void;
-  onSend?: (payload: { issueType: string; notes: string; hasPhoto: boolean }) => void;
+  onSend?: (payload: { issueType: string; notes: string; hasPhoto: boolean; photo?: File | null }) => void;
   sending?: boolean;
   sendError?: string | null;
+  /** P1.4: no signal → the button says "Save on this phone". */
+  offline?: boolean;
 }) {
   const vehicleLabel = carKitVehicleLabel(kit);
   const problemItem = itemLabel?.trim() || 'Kit item';
   const [reportNotes, setReportNotes] = useState('');
   const [issueType, setIssueType] = useState<(typeof ISSUE_OPTIONS)[number]>('Not working');
-  const [hasPhoto, setHasPhoto] = useState(false);
+  // P1.4: a real photo (kept on the phone until the report goes), not a tick box.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const hasPhoto = photo != null;
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
   return (
     <div className="driver-car-kit-stitch inventory-stitch-root">
       <div className="inventory-stitch-main"><div className="flex flex-col w-full relative">
@@ -95,17 +111,17 @@ export function Dk2ReportSheet({
       </label>
       <div aria-label="Issue type" className="grid grid-cols-3 gap-2" role="radiogroup">
 
-      <button type="button" aria-checked={issueType === 'Damaged'} className="issue-chip h-12 min-h-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all hover:bg-slate-100 active:scale-[0.98]" data-option="Damaged" role="radio" onClick={() => setIssueType('Damaged')}>
+      <button type="button" aria-checked={issueType === 'Damaged'} className={issueType === 'Damaged' ? 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm ring-1 ring-emerald-600/20 active:scale-[0.98]' : 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all hover:bg-slate-100 active:scale-[0.98]'} data-option="Damaged" role="radio" onClick={() => setIssueType('Damaged')}>
       <span className="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">broken_image</span>
       <span className="truncate">Damaged</span>
       </button>
 
-      <button type="button" aria-checked={issueType === 'Missing'} className="issue-chip h-12 min-h-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all hover:bg-slate-100 active:scale-[0.98]" data-option="Missing" role="radio" onClick={() => setIssueType('Missing')}>
+      <button type="button" aria-checked={issueType === 'Missing'} className={issueType === 'Missing' ? 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm ring-1 ring-emerald-600/20 active:scale-[0.98]' : 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all hover:bg-slate-100 active:scale-[0.98]'} data-option="Missing" role="radio" onClick={() => setIssueType('Missing')}>
       <span className="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">inventory_2</span>
       <span className="truncate">Missing</span>
       </button>
 
-      <button type="button" aria-checked={issueType === 'Not working'} className="issue-chip h-12 min-h-[48px] px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm ring-1 ring-emerald-600/20 active:scale-[0.98]" data-option="Not working" role="radio" onClick={() => setIssueType('Not working')}>
+      <button type="button" aria-checked={issueType === 'Not working'} className={issueType === 'Not working' ? 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm ring-1 ring-emerald-600/20 active:scale-[0.98]' : 'issue-chip h-12 min-h-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all hover:bg-slate-100 active:scale-[0.98]'} data-option="Not working" role="radio" onClick={() => setIssueType('Not working')}>
       <span className="material-symbols-outlined text-[18px] text-emerald-600 font-bold">check</span>
       <span className="truncate">Not working</span>
       </button>
@@ -119,18 +135,31 @@ export function Dk2ReportSheet({
       <div className="relative w-full rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/70 p-3 sm:p-4">
       {hasPhoto ? (
       <div className="flex items-center gap-3.5">
-      <div className="relative w-20 h-20 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs shrink-0">Photo</div>
+      {preview ? <img src={preview} alt="Your photo" className="w-20 h-20 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0" /> : null}
       <div className="flex flex-col gap-2">
-      <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Photo ready to send</span>
-      <button type="button" className="text-xs font-semibold text-slate-600 dark:text-slate-300 underline w-fit" onClick={() => setHasPhoto(false)}>Remove</button>
+      <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Photo ready</span>
+      <button type="button" className="min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-600 px-3 text-sm font-semibold text-slate-700 dark:text-slate-200 w-fit" onClick={() => fileRef.current?.click()}>Change photo</button>
       </div>
       </div>
       ) : (
-      <button type="button" className="w-full flex flex-col items-center gap-2 py-4 text-slate-600 dark:text-slate-300" onClick={() => setHasPhoto(true)}>
+      <button type="button" className="w-full flex flex-col items-center gap-2 py-4 text-slate-600 dark:text-slate-300" onClick={() => fileRef.current?.click()}>
       <span className="material-symbols-outlined text-[32px] text-slate-400">add_a_photo</span>
       <span className="text-sm font-semibold">Attach photo</span>
       </button>
       )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        data-testid="kit-report-photo"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) setPhoto(f);
+          e.target.value = '';
+        }}
+      />
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1 pl-0.5">
@@ -160,9 +189,9 @@ export function Dk2ReportSheet({
       <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{sendError}</p>
       ) : null}
 
-      <button type="button" className="w-full h-[52px] min-h-[50px] rounded-xl bg-emerald-600 text-white font-label-button text-base font-semibold shadow-md hover:bg-emerald-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none" id="submitReportBtn" data-car-kit-self disabled={sending} onClick={() => onSend?.({ issueType, notes: reportNotes, hasPhoto })}>
+      <button type="button" className="w-full h-[52px] min-h-[50px] rounded-xl bg-emerald-600 text-white font-label-button text-base font-semibold shadow-md hover:bg-emerald-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none" id="submitReportBtn" data-car-kit-self disabled={sending} onClick={() => onSend?.({ issueType, notes: reportNotes, hasPhoto, photo })}>
       <span className={`material-symbols-outlined text-[20px]${sending ? ' animate-spin' : ''}`}>{sending ? 'progress_activity' : 'send'}</span>
-      <span>{sending ? 'Sending report…' : 'Send report'}</span>
+      <span>{sending ? 'Saving…' : offline ? 'Save on this phone' : 'Send report'}</span>
       </button>
       </div>
       </div>

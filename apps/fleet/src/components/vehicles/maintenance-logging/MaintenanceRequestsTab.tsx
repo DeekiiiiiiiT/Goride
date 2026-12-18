@@ -103,6 +103,11 @@ export function MaintenanceRequestsTab({
                 <div className="flex-1 min-w-0">
                   <div className="font-medium">{vehicleLabel(row.vehicle_id)}</div>
                   <div className="text-xs text-stitch-secondary">{row.service_type} · Priority: {priority}</div>
+                  {row.payload_json?.heldReason === "VEHICLE_NOT_YOURS_AT_CAPTURE" ? (
+                    <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900" data-testid="request-needs-check">
+                      Check this: saved on the driver's phone for a car that wasn't theirs then
+                    </span>
+                  ) : null}
                   <p className="text-sm mt-1 truncate">{row.notes || "—"}</p>
                   {photo ? (
                     <a href={photo} target="_blank" rel="noreferrer" className="text-xs text-primary underline">

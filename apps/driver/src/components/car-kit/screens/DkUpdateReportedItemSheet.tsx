@@ -114,11 +114,10 @@ export function DkUpdateReportedItemSheet({
                 </span>
                 <div className="min-w-0">
                   <p className="font-label-status text-label-status font-bold uppercase tracking-wider">
-                    Saved — waiting to send
+                    No signal
                   </p>
                   <p className="mt-0.5 font-body-sm text-body-sm leading-snug">
-                    Weak connection detected along Highway 2000. Your update is stored locally and will sync
-                    automatically when signal returns.
+                    Your update is saved on this phone and sends by itself when you have signal.
                   </p>
                 </div>
               </div>
@@ -426,7 +425,9 @@ export function DkUpdateReportedItemSheet({
                     ? 'Uploading photo…'
                     : flow.sending
                       ? 'Sending…'
-                      : 'Send update to fleet'}
+                      : offline
+                        ? 'Save on this phone'
+                        : 'Send update to fleet'}
                 </button>
                 <p className="px-space-xs text-center font-body-sm text-[12px] leading-tight text-outline">
                   Updates alert dispatch immediately. Does not alter official fleet inventory records.

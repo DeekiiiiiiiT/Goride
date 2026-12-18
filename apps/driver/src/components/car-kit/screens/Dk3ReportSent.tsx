@@ -6,13 +6,19 @@ export function Dk3ReportSent({
   onBack,
   onRetry,
   onDismiss,
+  savedOnPhone,
+  photoUrl,
 }: {
   report?: DriverReportRow | null;
   onBack?: () => void;
   onRetry?: () => void;
   onDismiss?: () => void;
+  /** P1.4: the report is on this phone and sends by itself; `photoUrl` = the driver's own photo. */
+  savedOnPhone?: boolean;
+  photoUrl?: string | null;
 }) {
-  const refLabel = report?.reportNo ? `#${report.reportNo}` : 'REF: pending';
+  const refLabel = report?.reportNo ? `#${report.reportNo}` : savedOnPhone ? 'Not sent yet' : 'REF: pending';
+  const issueText = report?.issue ? String(report.issue).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Not working';
   const itemTitle = report?.displayName ?? report?.itemLabel ?? report?.note ?? 'Kit item';
   const sentAt = report?.createdAt
     ? new Date(report.createdAt).toLocaleString('en-JM', {
@@ -33,9 +39,9 @@ export function Dk3ReportSent({
       <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border-4 border-emerald-100 flex items-center justify-center shadow-sm text-emerald-600 mb-3 animate-[pulse_2.5s_infinite]">
       <span className="material-symbols-outlined text-[44px]" style={{ fontVariationSettings: "'FILL' 1, 'wght' 700" }}>check_circle</span>
       </div>
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Report sent</h2>
+      <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{savedOnPhone ? 'Saved on this phone' : 'Report sent'}</h2>
       <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-xs leading-relaxed">
-                The fleet team will look at it. You'll see updates here.
+                {savedOnPhone ? 'It sends by itself when you have signal. You can see it in Items on this phone.' : "The fleet team will look at it. You'll see updates here."}
               </p>
       </div>
 
@@ -43,8 +49,8 @@ export function Dk3ReportSent({
       <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
       <div className="flex items-center gap-2">
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold border border-emerald-200">
-      <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>done_all</span>
-                    Delivered
+      <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>{savedOnPhone ? 'smartphone' : 'done_all'}</span>
+                    {savedOnPhone ? 'On this phone' : 'Delivered'}
                   </span>
       </div>
       <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">{refLabel}</span>
@@ -52,14 +58,17 @@ export function Dk3ReportSent({
       <div className="flex items-start gap-3">
 
       <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 border border-slate-200 dark:border-slate-700">
-      <img alt="Dashcam defect photo" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCmLN44X87tuWazRTrbRJitrq0W6YomuY1fEycUPq1oKTX7Q2WEXFMr-aXK0qutznz46RBUjNOP95i_AdICv2LS7DvNXNZewvxIaMZHZYH1BFIPRd8swnGIhS6Aw58RsybTYpqLs-gWdqj2GCXVEhqhiBGtGB3_-x8v08qP0BuOv38f65v_SyaqiCgBVQXLoIxj_CXfTuWCTmnjVKNKM_uO08hMQ4ZkHDXe9YuotZs"/>
-      <div className="absolute bottom-0 inset-x-0 bg-slate-900/60 backdrop-blur-xs py-0.5 text-[9px] text-white text-center font-medium">Photo</div>
+      {photoUrl ? (
+      <img alt="Your photo" className="w-full h-full object-cover" src={photoUrl}/>
+      ) : (
+      <div className="w-full h-full flex items-center justify-center text-slate-400"><span className="material-symbols-outlined text-[28px]">inventory_2</span></div>
+      )}
       </div>
       <div className="flex flex-col flex-1 min-w-0 justify-center">
       <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">{itemTitle}</h3>
       <div className="flex items-center gap-1.5 mt-0.5">
       <span className="inline-block w-2 h-2 rounded-full bg-red-500"></span>
-      <span className="text-xs font-semibold text-red-600">Not working</span>
+      <span className="text-xs font-semibold text-red-600">{issueText}</span>
       </div>
       <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs mt-1.5">
       <span className="material-symbols-outlined text-[14px]">calendar_today</span>
@@ -79,8 +88,8 @@ export function Dk3ReportSent({
       <span className="material-symbols-outlined text-[15px]" style={{ fontVariationSettings: "'FILL' 1, 'wght' 700" }}>check</span>
       </div>
       <div>
-      <p className="text-xs font-bold text-slate-900 dark:text-white">Sent</p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">Delivered directly to dispatch queue</p>
+      <p className="text-xs font-bold text-slate-900 dark:text-white">{savedOnPhone ? 'Saved on this phone' : 'Sent'}</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">{savedOnPhone ? 'Goes to the fleet when you have signal' : 'Delivered directly to dispatch queue'}</p>
       </div>
       </div>
 
@@ -93,7 +102,7 @@ export function Dk3ReportSent({
       <p className="text-xs font-bold text-slate-900 dark:text-white">Seen by fleet</p>
       <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-amber-50 dark:bg-amber-950/40 text-amber-700 rounded border border-amber-200 dark:border-amber-800">Pending</span>
       </div>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">Fleet reviewer notified · typically under 2 hrs</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">{savedOnPhone ? 'After it sends' : 'Fleet reviewer notified · typically under 2 hrs'}</p>
       </div>
       </div>
 
@@ -108,12 +117,14 @@ export function Dk3ReportSent({
       </div>
       </div>
       </div>
+      {savedOnPhone ? null : (
       <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 flex items-start gap-2.5">
       <span className="material-symbols-outlined text-emerald-600 text-[18px] flex-shrink-0 mt-0.5">verified_user</span>
       <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
       <span className="font-semibold text-slate-800 dark:text-slate-100">Zero Driver Liability:</span> This issue is officially logged. You are cleared for shift inspection and won't be charged.
                 </p>
       </div>
+      )}
       </div>
 
       <div className="mt-auto pt-3 pb-safe">

@@ -212,6 +212,8 @@ export async function buildDriverReportAlerts(org: string): Promise<Record<strin
       entity_id: r.id,
       report_id: r.id,
       report_no: r.report_no ?? null,
+      // Saved on a phone for a car that wasn't the driver's then: the fleet checks it (offline plan 4.4).
+      review_reason: r.review_reason ?? null,
       vehicle_id: r.vehicle_id,
       vehicle_plate: plate,
       item_name: itemName,

@@ -176,6 +176,8 @@ export function CarKitPage({
         return (
           <Dk3ReportSent
             report={flow.lastReport}
+            savedOnPhone={flow.savedOnPhone}
+            photoUrl={flow.lastPhotoUrl}
             onBack={() => flow.setScreen('dk1')}
             onRetry={() => void flow.submitReport()}
             onDismiss={flow.dismissOfflineNotice}
@@ -324,6 +326,7 @@ export function CarKitPage({
               sending={flow.sending}
               sendError={flow.sendErrorRef}
               onSend={(payload) => void flow.submitReport(payload)}
+              offline={!isOnline}
             />
           </CarKitNavHost>
         </div>

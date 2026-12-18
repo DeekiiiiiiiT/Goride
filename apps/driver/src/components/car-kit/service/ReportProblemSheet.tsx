@@ -3,8 +3,8 @@
  * screens 4–5 (Round 2: no "Ref #", depot queue, response-time promise, and never "Vehicle cleared for light
  * transit"). The report becomes a driver request; the fleet sees it on Requests and Work orders.
  */
-import { useState } from "react";
-import { api } from "../../../services/api";
+import { useEffect, useState } from "react";
+import { useOffline } from "../../providers/OfflineProvider";
 import { REPORT_CATEGORIES, REPORT_URGENCY, reportPayload, reportProblem, reportSummary, type ReportDraft } from "./carServiceModel";
 
 export function ReportProblemSheet({
@@ -21,37 +21,62 @@ export function ReportProblemSheet({
   onSent?: () => void;
 }) {
   const [draft, setDraft] = useState<ReportDraft>({ category: "", urgency: "Soon", text: "", photoUrl: null });
-  const [uploading, setUploading] = useState(false);
+  const uploading = false;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  // P1.4: the photo stays on the phone until the report goes (no upload at pick time).
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [savedOffline, setSavedOffline] = useState(false);
+  const { addToQueue, isOnline } = useOffline();
   const problem = reportProblem(draft);
 
-  const addPhoto = async (file: File) => {
-    setUploading(true);
-    setError("");
-    try {
-      const res = await api.uploadFile(file);
-      const url = typeof res === "string" ? res : (res as { url?: string }).url;
-      if (!url) throw new Error("The photo didn't upload. Try again.");
-      setDraft((d) => ({ ...d, photoUrl: url }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The photo didn't upload. Try again.");
-    } finally {
-      setUploading(false);
+  useEffect(() => {
+    if (!photo) {
+      setDraft((d) => ({ ...d, photoUrl: null }));
+      return;
     }
+    const url = URL.createObjectURL(photo);
+    setDraft((d) => ({ ...d, photoUrl: url }));
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const addPhoto = async (file: File) => {
+    setError("");
+    setPhoto(file);
   };
 
   const send = async () => {
-    if (problem) return;
+    if (problem || sending) return;
     setSending(true);
     setError("");
     try {
-      await api.createMaintenanceRequest(reportPayload(draft, vehicleId, odometer));
+      // One item, one id made now: it is the report's id on the server, so a re-send is the same report.
+      const id = crypto.randomUUID();
+      const p = reportPayload(draft, vehicleId, odometer);
+      const photoBlobKey = photo ? `report:${id}:photo` : undefined;
+      await addToQueue(
+        {
+          type: "SUBMIT_SERVICE_REPORT",
+          payload: {
+            vehicleId: vehicleId ?? null,
+            vehiclePlate: plate || undefined,
+            category: p.category,
+            urgency: draft.urgency,
+            priority: p.priority,
+            description: p.description,
+            odometer: odometer ?? null,
+            capturedAt: new Date().toISOString(),
+            photoBlobKey,
+          },
+        },
+        { id, blobs: photo && photoBlobKey ? [{ key: photoBlobKey, blob: photo }] : undefined },
+      );
+      setSavedOffline(!isOnline);
       setSent(true);
       onSent?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't send. Try again.");
+      setError(e instanceof Error ? e.message : "Couldn't save the report on this phone. Try again.");
     } finally {
       setSending(false);
     }
@@ -70,10 +95,12 @@ export function ReportProblemSheet({
             <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
               <span className="material-symbols-outlined text-[36px]">check</span>
             </span>
-            <h2 className="text-[22px] font-semibold text-slate-900 dark:text-white">Sent to the fleet</h2>
+            <h2 className="text-[22px] font-semibold text-slate-900 dark:text-white">{savedOffline ? "Saved on this phone" : "Sending to the fleet"}</h2>
             <p className="text-[15px] text-slate-700 dark:text-slate-200">{reportSummary(draft)}</p>
             <div className="w-full rounded-xl bg-[#eff6ff] dark:bg-blue-950/50 px-4 py-3 text-[14px] text-[#1d4ed8] dark:text-blue-300">
-              The fleet will reply here. You'll get a notification.
+              {savedOffline
+                ? "It sends by itself when you have signal. You can see it in Items on this phone."
+                : "The fleet will reply here. You'll get a notification."}
             </div>
             <button type="button" onClick={onClose} className="mt-2 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-emerald-600 text-[16px] font-semibold text-white">
               Back to My car kit
@@ -134,7 +161,7 @@ export function ReportProblemSheet({
             <div className="mt-3 flex items-center gap-3">
               <label className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-4 text-[15px] font-medium">
                 <span className="material-symbols-outlined text-[20px]">photo_camera</span>
-                {uploading ? "Uploading…" : draft.photoUrl ? "Change photo" : "Add a photo"}
+                {draft.photoUrl ? "Change photo" : "Add a photo"}
                 <input
                   type="file"
                   accept="image/*"
@@ -159,7 +186,7 @@ export function ReportProblemSheet({
               className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-emerald-600 text-[16px] font-semibold text-white disabled:opacity-50"
               data-testid="report-send"
             >
-              {sending ? "Sending…" : "Send to the fleet"}
+              {sending ? "Saving…" : isOnline ? "Send to the fleet" : "Save on this phone"}
             </button>
             {problem && draft.category === "" ? <p className="mt-2 text-center text-[13px] text-slate-500 dark:text-slate-400">{problem}</p> : null}
           </>

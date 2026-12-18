@@ -77,7 +77,7 @@ export function Dk4ReportsList({
                     : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-label-status text-[12px] shrink-0 font-bold'
                 }
               >
-                {resolved ? 'Fixed' : r.status === 'seen' ? 'Seen by fleet' : 'Reported'}
+                {resolved ? 'Fixed' : r.onPhone ? 'On this phone' : r.status === 'seen' ? 'Seen by fleet' : 'Reported'}
               </span>
             </div>
             {r.fleetReply ? (

@@ -32,6 +32,7 @@ import {
   sendKeyFor,
 } from '../../services/offline/outboxRules';
 import { unsavedTripIds } from '../../services/offline/tripLink';
+import { sendKitReport, sendReportUpdate, sendServiceReport, type ReportSendDeps } from '../../services/syncReports';
 import { signalMonitor } from '../../services/offline/signal';
 import {
   buildOutboxReport,
@@ -168,42 +169,6 @@ async function requirePhotos(captureId: string, keys: Array<string | undefined>)
   for (const key of keys) {
     if (key && !(await offlineBlobStore.get(key))) throw new PhotoMissingError();
   }
-}
-
-async function syncDriverReportUpdate(
-  action: Extract<OfflineAction, { type: 'SUBMIT_DRIVER_REPORT_UPDATE' }>,
-) {
-  const { payload } = action;
-  let photoPaths: string[] | undefined;
-  if (payload.photoBlobKey) {
-    const blob = await offlineBlobStore.get(payload.photoBlobKey);
-    if (blob) {
-      const file = new File(
-        [blob],
-        payload.photoFileName || 'report-update.jpg',
-        { type: payload.photoMimeType || blob.type || 'image/jpeg' },
-      );
-      const uploadRes = await uploadEvidenceFile(file, {
-        evidenceType: 'driver_report_update',
-        sourceType: 'driver_report',
-        sourceId: payload.reportId,
-        retentionClass: 'ephemeral',
-        parentStatus: 'Pending',
-      });
-      photoPaths = [uploadRes.url];
-    }
-  }
-  await driverInventoryApi.submitReportUpdate(
-    payload.reportId,
-    {
-      kind: payload.kind,
-      note: payload.note,
-      photoPaths,
-      vehicleId: payload.vehicleId,
-    },
-    `offline-${action.id}`,
-  );
-  await offlineBlobStore.removeMany([payload.photoBlobKey]);
 }
 
 /** Scan service papers: upload the pages from IndexedDB and send the paper (same capture id = same paper). */
@@ -443,6 +408,32 @@ async function sendOne(
       }),
     };
   }
+  if (action.type === 'SUBMIT_SERVICE_REPORT' || action.type === 'SUBMIT_KIT_REPORT' || action.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
+    // P1.4: photo under the item key, then the report / update with that key.
+    const deps: ReportSendDeps = {
+      getBlob: (key) => offlineBlobStore.get(key),
+      upload: async (file, captureId) =>
+        (await uploadEvidenceFile(file, {
+          evidenceType: 'driver_report_update',
+          sourceType: 'driver_report',
+          sourceId: captureId,
+          retentionClass: 'permanent',
+          captureId,
+          // One fixed file per item (the server keeps one file per id + kind).
+          photoKind: 'receipt',
+        })).url,
+      postServiceReport: (body, key) => api.sendServiceReport(body, key),
+      postKitReport: (body, key) => api.sendKitReport(body, key),
+      postReportUpdate: (reportId, body, key) => api.sendKitReportUpdate(reportId, body, key),
+    };
+    const outcome =
+      action.type === 'SUBMIT_SERVICE_REPORT'
+        ? await sendServiceReport(action, itemKey, deps)
+        : action.type === 'SUBMIT_KIT_REPORT'
+          ? await sendKitReport(action, itemKey, deps)
+          : await sendReportUpdate(action, itemKey, deps);
+    return { kind: 'other', outcome };
+  }
   if (action.type === 'SUBMIT_MANUAL_TRIP') {
     // The same id on every try: the server books it once (plan 5.5).
     const trip = { ...action.payload.trip, id: itemKey };
@@ -484,10 +475,6 @@ async function sendOther(action: OfflineAction, user: NonNullable<ReturnType<typ
     const driverName = user.user_metadata?.name || user.email || 'Unknown Driver';
     await api.saveTrips([createManualTrip(formData, user.id, driverName)]);
     return 'trip';
-  }
-  if (action.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
-    await syncDriverReportUpdate(action);
-    return 'other';
   }
   if (action.type === 'SUBMIT_SERVICE_PAPER') {
     await syncServicePaper(action);

@@ -8189,6 +8189,8 @@ export interface HeldDriverWork {
     dropoff?: string | null;
     distanceKm?: number | null;
     startedAt?: string | null;
+    reportNo?: string | null;
+    updateKind?: string | null;
     allPresent?: boolean;
     missingItemIds?: string[];
     note?: string | null;

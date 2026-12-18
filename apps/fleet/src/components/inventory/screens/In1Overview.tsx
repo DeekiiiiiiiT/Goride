@@ -242,6 +242,11 @@ export function In1Overview() {
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="font-body-sm text-body-sm text-on-surface font-medium truncate">{strField(a, 'title', 'Driver report')}</span>
+                {strField(a, 'review_reason', '') === 'VEHICLE_NOT_YOURS_AT_CAPTURE' ? (
+                  <span className="mt-1 w-fit rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900" data-testid="report-needs-check">
+                    Check this: saved on the driver's phone for a car that wasn't theirs then
+                  </span>
+                ) : null}
                 {a.note ? <span className="font-label-code text-caption text-on-surface-variant truncate">{strField(a, 'note', '')}</span> : null}
               </div>
             </div>

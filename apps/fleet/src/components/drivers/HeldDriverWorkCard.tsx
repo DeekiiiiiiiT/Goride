@@ -37,7 +37,13 @@ const ACTION_TEXT: Record<string, string> = {
   dont_add: "Don't add",
 };
 
-const TITLE: Record<string, string> = { handover: 'Vehicle hand-over', kit_check: 'Kit check', manual_trip: 'Trip' };
+const TITLE: Record<string, string> = { handover: 'Vehicle hand-over', kit_check: 'Kit check', manual_trip: 'Trip', report_update: 'Kit report update' };
+
+const UPDATE_KIND: Record<string, string> = {
+  found_it: 'Found it',
+  got_replacement: 'Got a replacement',
+  still_missing: 'Still missing',
+};
 
 function when(iso: string | null): string {
   if (!iso) return '—';
@@ -61,6 +67,10 @@ function detailLine(w: HeldDriverWork): string {
     const km = s.distanceKm ? ` · ${Number(s.distanceKm).toFixed(1)} km` : '';
     const from = s.pickup && s.pickup !== 'Manual Entry' ? ` · from ${s.pickup}` : '';
     return fare + km + from;
+  }
+  if (w.workType === 'report_update') {
+    const kind = UPDATE_KIND[String(s.updateKind || '')] || 'Update';
+    return `${s.reportNo ? `${s.reportNo} · ` : ''}${kind}${s.note ? ` · “${s.note}”` : ''}`;
   }
   return '';
 }
@@ -149,7 +159,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
     mutationFn: ({ item, action, why }: { item: HeldDriverWork; action: string; why: string | null }) =>
       api.decideHeldDriverWork(item.id, action, why, keyFor(item.id, action)),
     onSuccess: (_d, v) => {
-      toast.success(NEGATIVE.has(v.action) ? 'Saved. The reason is kept.' : 'Added.');
+      toast.success(NEGATIVE.has(v.action) ? 'Saved. The reason is kept.' : v.action === 'reopen_report' ? 'Report reopened and the update added.' : 'Added.');
       setNotAdding(null);
       setOpen(null);
       setReason('');
