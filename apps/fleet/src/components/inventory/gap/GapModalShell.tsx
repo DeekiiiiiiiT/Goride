@@ -5,17 +5,20 @@ export function GapModalShell({
   children,
   onClose,
   ariaLabel,
+  wide,
 }: {
   children: ReactNode;
   onClose?: () => void;
   ariaLabel?: string;
+  /** Wider frame for two-column screens (Opening balances). */
+  wide?: boolean;
 }) {
   return createPortal(
     <div className="fleet-inventory-stitch fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-[rgba(15,23,42,0.45)] backdrop-blur-[2px] p-0 md:p-6">
       <div
         role="dialog"
         aria-label={ariaLabel ?? 'Inventory'}
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[28px] md:rounded-[28px] bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]"
+        className={`relative flex max-h-[92vh] w-full ${wide ? 'max-w-6xl' : 'max-w-4xl'} flex-col overflow-hidden rounded-t-[28px] md:rounded-[28px] bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]`}
       >
         {onClose ? (
           <button

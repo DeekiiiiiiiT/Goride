@@ -40,7 +40,7 @@ export function useGapLocationsBinsForm(onClose?: () => void) {
       return;
     }
     if (!selectedLocationId || !locations.some((l) => String(l.id) === selectedLocationId)) {
-      const def = locations.find((l) => l.is_default) ?? locations[0];
+      const def = locations.find((l) => l.is_default) ?? locations.find((l) => locKind(l) === 'warehouse') ?? locations[0];
       setSelectedLocationId(String(def.id));
     }
   }, [locations, selectedLocationId]);
@@ -96,7 +96,7 @@ export function useGapLocationsBinsForm(onClose?: () => void) {
   }, [locations, searchQuery]);
 
   const warehouses = useMemo(
-    () => filteredLocations.filter((l) => locKind(l) === 'warehouse' || locKind(l) === 'virtual'),
+    () => filteredLocations.filter((l) => locKind(l) === 'warehouse'),
     [filteredLocations],
   );
   const vehicles = useMemo(

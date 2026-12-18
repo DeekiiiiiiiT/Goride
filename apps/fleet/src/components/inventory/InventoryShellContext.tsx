@@ -52,6 +52,8 @@ export type InventoryGapContext = {
   vehicleId?: string | null;
   /** Kit editor opens on this kit. */
   kitTemplateId?: string | null;
+  /** Import items opens with the starter list already filled in. */
+  starter?: boolean;
 };
 
 export type InventoryShellState = {
@@ -72,6 +74,7 @@ export type InventoryShellState = {
   setSelectedAlertId: (id: string | null) => void;
   selectedVehicleId: string | null;
   selectedKitTemplateId: string | null;
+  importStarter: boolean;
   issueRequest: IssueRequest;
   openIssue: (req?: Partial<IssueRequest>) => void;
   /** Movements filtered to one item (Item editor → View history). */
@@ -155,6 +158,7 @@ export function InventoryShellProvider({
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [selectedKitTemplateId, setSelectedKitTemplateId] = useState<string | null>(null);
+  const [importStarter, setImportStarter] = useState(false);
   const [issueRequest, setIssueRequest] = useState<IssueRequest>({
     vehicleId: null,
     kitLineIds: [],
@@ -282,6 +286,7 @@ export function InventoryShellProvider({
     if (ctx?.reportId !== undefined) setSelectedReportId(ctx.reportId);
     if (ctx?.vehicleId !== undefined) setSelectedVehicleId(ctx.vehicleId);
     if (ctx?.kitTemplateId !== undefined) setSelectedKitTemplateId(ctx.kitTemplateId);
+    setImportStarter(ctx?.starter === true);
     setModal(next);
   }, []);
 
@@ -322,6 +327,7 @@ export function InventoryShellProvider({
       setSelectedAlertId,
       selectedVehicleId,
       selectedKitTemplateId,
+      importStarter,
       issueRequest,
       openIssue,
       movementItemId,
@@ -374,6 +380,7 @@ export function InventoryShellProvider({
       closeAndGoToTab,
       selectedVehicleId,
       selectedKitTemplateId,
+      importStarter,
       issueRequest,
       openIssue,
       movementItemId,

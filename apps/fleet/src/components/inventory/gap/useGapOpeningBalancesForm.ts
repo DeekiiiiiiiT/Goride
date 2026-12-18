@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { inventoryApi } from '../inventoryApi';
 import { asPagedItems, numField, strField } from '../inventoryData';
 import { formatJmd } from '../inventoryFormat';
@@ -32,6 +32,13 @@ export function useGapOpeningBalancesForm(onClose?: () => void) {
   const [pickItemId, setPickItemId] = useState('');
   const [memo, setMemo] = useState('');
   const [step, setStep] = useState<'edit' | 'review'>('edit');
+
+  /** Start on the main store (Stitch opens there) once the places are loaded. */
+  useEffect(() => {
+    if (locationId || !locations.length) return;
+    const store = locations.find((l) => l.is_default) ?? locations.find((l) => String(l.kind ?? '') === 'warehouse');
+    if (store) setLocationIdRaw(String(store.id));
+  }, [locationId, locations]);
 
   const selectedLocation = locations.find((l) => String(l.id) === locationId) ?? null;
   const setLocationId = (id: string) => {

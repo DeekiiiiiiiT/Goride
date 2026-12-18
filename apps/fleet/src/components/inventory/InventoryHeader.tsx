@@ -1,12 +1,42 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { InventoryPrimaryTabs } from './InventoryPrimaryTabs';
+import { InventoryHistoryButton, InventoryPrimaryTabs } from './InventoryPrimaryTabs';
+import { InventoryOverflowMenu } from './InventoryOverflowMenu';
+import { useIn1OverviewForm } from './screens/hooks/useIn1OverviewForm';
 import { useInventoryLive } from './inventoryLive';
 import { useInventoryShell } from './InventoryShellContext';
 import { chainCheckLine } from './inventoryData';
 import { useFleetTimezone } from '../../utils/timezoneDisplay';
 
+/** Settings, more, History, Receive, Issue: the Stitch buttons on the right of every Inventory tab. */
+export function InventoryHeaderActions() {
+  const shell = useInventoryShell();
+  const form = useIn1OverviewForm();
+  return (
+    <>
+      <button type="button" onClick={() => shell.openModal('inventory-settings')} aria-label="Settings" title="Settings" className="w-12 h-12 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">settings</span>
+      </button>
+      <InventoryOverflowMenu items={form.headerMoreMenuItems} title="More options" />
+      <InventoryHistoryButton />
+      {!shell.readOnly ? (
+        <>
+          <button type="button" onClick={() => shell.openModal('receive')} className="h-12 px-4 flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold">
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inbox</span>
+            <span>Receive</span>
+          </button>
+          <button type="button" onClick={() => shell.openIssue()} className="h-12 px-5 flex items-center gap-2 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold">
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">grid_view</span>
+            <span>Issue</span>
+          </button>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 /** Stitch desktop header shared by every Inventory tab: title, plain line, nightly check, buttons on the right. */
+/** actions: leave out for the standard buttons, pass null for none. */
 export function InventoryDesktopHeader({ actions }: { actions?: ReactNode }) {
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
@@ -23,7 +53,9 @@ export function InventoryDesktopHeader({ actions }: { actions?: ReactNode }) {
           <span className={bad ? 'text-[#e11d48]' : 'text-[#059669]'} data-testid="nightly-check-line">{nightly.text}</span>
         </p>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-3 shrink-0">{actions}</div> : null}
+      {actions === null ? null : (
+        <div className="flex flex-wrap items-center gap-3 shrink-0">{actions ?? <InventoryHeaderActions />}</div>
+      )}
     </div>
   );
 }
