@@ -129,6 +129,9 @@ test.describe('P1.5 service papers', () => {
     // Keep it open for the driver (the photo reader may have moved it on).
     exec(`update fleet.service_papers set status = 'sent', checking_at = null where id = ${q(id)}`);
     await driver.getByRole('button', { name: 'See my papers' }).click();
+    // L4: the list opens on the saved copy and refreshes behind it; wait for the fresh list (it has this paper).
+    await expect(driver.getByTestId('my-paper-row').first()).toBeVisible();
+    await expect(driver.getByTestId('my-service-papers').getByText('Updating…')).toHaveCount(0);
     await driver.getByTestId('my-paper-row').first().click();
     await expect(driver.getByRole('button', { name: 'Add another page' })).toBeVisible();
 

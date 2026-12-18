@@ -9,6 +9,8 @@ import { useOffline } from '../../providers/OfflineProvider';
 import { WhoPaidScreen } from './ScanServicePapers';
 import { queuePaperPage } from './queuePaperPage';
 import { useNeedsSignal } from '../../offline/NeedsSignal';
+import { useSavedPapers } from './savedServiceCopies';
+import { hasFigures, SavedCopyNote } from '../../offline/SavedCopyNote';
 import {
   CHIP_CLASS,
   CHIP_WORDS,
@@ -55,21 +57,13 @@ function Thumb({ url }: { url?: string | null }) {
 
 export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBack: () => void; onGoToKit: () => void; onOpenSettlement?: () => void }) {
   const { queue } = useOffline();
-  const [papers, setPapers] = useState<MyPaper[] | null>(null);
-  const [error, setError] = useState(false);
+  // Driver offline L4 (G2-12): the papers list is a saved copy (14 days, no page photos); papers still
+  // on this phone show on top even when there is no copy and no signal.
+  const block = useSavedPapers();
+  const papers: MyPaper[] | null = block.data;
+  const error = block.state === 'none' || block.state === 'too_old';
   const [openId, setOpenId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(false);
-    try {
-      setPapers((await servicePapersApi.mine()).map(asMyPaper));
-    } catch {
-      setError(true);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = block.refresh;
 
   // Papers still on the phone, newest first, above the sent ones.
   const waiting: MyPaper[] = useMemo(
@@ -153,18 +147,13 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
       </button>
       <h1 className="mt-1 text-[30px] font-bold leading-tight">My service papers</h1>
       <p className="mt-1 text-[16px] text-slate-600 dark:text-slate-300">What you sent and where it got to.</p>
+      {hasFigures(block) ? <SavedCopyNote blocks={[block]} align="start" className="mt-2" /> : null}
 
       {error && !papers ? (
         <>
         {/* Papers still on this phone show even when the list can't load (P1.5). */}
         {waiting.length ? list(waiting) : null}
-        <div className="mt-10 flex flex-col items-center gap-4 text-center">
-          <span className="material-symbols-outlined text-[40px] text-red-700 dark:text-red-300">cloud_off</span>
-          <p className="text-[16px] font-semibold">{waiting.length ? "Couldn't load the papers you sent." : "Couldn't load your papers."}</p>
-          <button type="button" onClick={() => void load()} className="min-h-[48px] rounded-xl bg-[#006948] px-6 text-[16px] font-semibold text-white">
-            Try again
-          </button>
-        </div>
+        <SavedCopyNote blocks={[block]} className="mt-10" />
         </>
       ) : papers === null ? (
         <>

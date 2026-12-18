@@ -10,6 +10,7 @@ import type { DriverCarService } from "../../../types/maintenance";
 import { CHIP_LABEL, stoppedAtText, telHref } from "./carServiceModel";
 import { DOT_CLASS, statusRow, type MyPaper } from "./servicePapersModel";
 import { cardLine, type DriverWorkOrder } from "../../../services/serviceWorkOrdersApi";
+import { NO_SAVED_COPY } from "../../offline/SavedCopyNote";
 
 const WO_TONE = {
   green: "border-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100",
@@ -34,9 +35,12 @@ export function CarServiceSection({
   latestPaper,
   workOrder = null,
   onOpenWorkOrder,
+  unknown = false,
 }: {
   service: DriverCarService | null;
   loading: boolean;
+  /** Driver offline L4: no server answer and no saved copy — never "Nothing due right now". */
+  unknown?: boolean;
   fleetSupportPhone?: string | null;
   onReport: () => void;
   /** Scan service papers (D1): both added lines sit above "Report a car problem". */
@@ -104,6 +108,8 @@ export function CarServiceSection({
         </h2>
         {loading && !service ? (
           <p className="mt-3 text-[14px] text-slate-500 dark:text-slate-400">Loading…</p>
+        ) : unknown && !service ? (
+          <p className="mt-3 text-[14px] text-slate-600 dark:text-slate-300">{NO_SAVED_COPY}</p>
         ) : due.length ? (
           <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
             {due.map((d) => (

@@ -42,6 +42,8 @@ export interface SavedBlockOptions<T> {
   enabled?: boolean;
   /** Read again when this changes (e.g. the driver's ids arrived); the saved-copy key stays. */
   readAgainOn?: string;
+  /** What goes on the phone (e.g. without photo links); the screen still shows the whole answer. */
+  toSave?: (data: T) => T;
 }
 
 interface Snap<T> {
@@ -66,6 +68,8 @@ export function useSavedBlock<T>(opts: SavedBlockOptions<T>): SavedBlock<T> {
 
   const fetcherRef = useRef(opts.fetcher);
   fetcherRef.current = opts.fetcher;
+  const toSaveRef = useRef(opts.toSave);
+  toSaveRef.current = opts.toSave;
 
   const [snap, setSnap] = useState<Snap<T> | null>(null);
   const [live, setLive] = useState<{ key: string; data: T; at: number } | null>(null);
@@ -103,7 +107,8 @@ export function useSavedBlock<T>(opts: SavedBlockOptions<T>): SavedBlock<T> {
       const at = Date.now();
       setLive({ key, data, at });
       setFailedKey(null);
-      await putSnapshot({ owner, org: org ?? null, key, data, maxAgeMs, now: at }).catch(() => undefined);
+      const saved = toSaveRef.current ? toSaveRef.current(data) : data;
+      await putSnapshot({ owner, org: org ?? null, key, data: saved, maxAgeMs, now: at }).catch(() => undefined);
     } catch {
       if (mine === seq.current) setFailedKey(key);
     } finally {

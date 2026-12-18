@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOffline } from '../providers/OfflineProvider';
+import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock';
+import { useSignalStatus } from '../../services/offline/signal';
 import {
   driverInventoryApi,
   type DriverCarKitPayload,
@@ -15,6 +17,10 @@ function newIdempotencyKey(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
+/** Plan 6 (G2-11): the last 8 weeks, at most 50 reports, kept on the phone. */
+const SAVED_REPORT_WEEKS = 8;
+const SAVED_REPORT_LIMIT = 50;
+
 function deriveLoadState(payload: DriverCarKitPayload | null, error: string | null): CarKitLoadState {
   if (error) return 'load_failed';
   if (!payload) return 'loading';
@@ -24,8 +30,6 @@ function deriveLoadState(payload: DriverCarKitPayload | null, error: string | nu
 }
 
 export function useCarKitFlow(vehicleId?: string | null) {
-  const [loadState, setLoadState] = useState<CarKitLoadState>('loading');
-  const [kit, setKit] = useState<DriverCarKitPayload | null>(null);
   const [screen, setScreen] = useState<CarKitScreen>('dk1');
   const [reportItemLabel, setReportItemLabel] = useState<string | undefined>();
   const [sendError, setSendError] = useState(false);
@@ -40,10 +44,41 @@ export function useCarKitFlow(vehicleId?: string | null) {
   const resendKeyRef = useRef<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [lastReport, setLastReport] = useState<DriverReportRow | null>(null);
-  const [reports, setReports] = useState<DriverReportRow[]>([]);
-  const [reportsLoading, setReportsLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const { addToQueue, isOnline, items: outboxItems } = useOffline();
+  const offline = useSignalStatus() === 'offline';
+  const org = useSavedBlockOrg();
+
+  // Driver offline L4 (G2-10): the kit list is one saved block (14 days); a failed read keeps it.
+  const kitBlock = useSavedBlock<DriverCarKitPayload>({
+    screen: 'car-kit',
+    params: { vehicle: vehicleId ?? '' },
+    org,
+    maxAgeMs: 14 * DAYS,
+    readAgainOn: String(refreshKey),
+    fetcher: () => driverInventoryApi.carKit(vehicleId ?? null),
+  });
+  const kit = kitBlock.data;
+  const loadState: CarKitLoadState =
+    kitBlock.state === 'loading' ? 'loading' : kit ? deriveLoadState(kit, null) : 'load_failed';
+
+  // G2-11: My reports, last 8 weeks / 50, saved 14 days. Read while the kit or the list is open.
+  const reportsBlock = useSavedBlock<DriverReportRow[]>({
+    screen: 'kit-reports',
+    org,
+    maxAgeMs: 14 * DAYS,
+    enabled: screen === 'dk4' || screen === 'dk1',
+    readAgainOn: String(refreshKey),
+    fetcher: async () => {
+      const data = await driverInventoryApi.reports({ limit: SAVED_REPORT_LIMIT });
+      const from = Date.now() - SAVED_REPORT_WEEKS * 7 * DAYS;
+      return (data.items ?? [])
+        .filter((r) => !r.createdAt || Date.parse(r.createdAt) >= from)
+        .slice(0, SAVED_REPORT_LIMIT);
+    },
+  });
+  const reports = useMemo(() => reportsBlock.data ?? [], [reportsBlock.data]);
+  const reportsLoading = reportsBlock.state === 'loading';
   const [savedOnPhone, setSavedOnPhone] = useState(false);
   const [lastPhotoUrl, setLastPhotoUrl] = useState<string | null>(null);
 
@@ -58,56 +93,20 @@ export function useCarKitFlow(vehicleId?: string | null) {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoadState('loading');
     setSendError(false);
-    (async () => {
-      try {
-        const data = await driverInventoryApi.carKit(vehicleId ?? null);
-        if (cancelled) return;
-        setKit(data);
-        setLoadState(deriveLoadState(data, null));
-      } catch (err) {
-        if (cancelled) return;
-        console.error('car-kit load failed', err);
-        setKit(null);
-        setLoadState('load_failed');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
   }, [vehicleId, refreshKey]);
 
+  // G2-11: opening My reports with no signal never marks them seen; that waits for an online open
+  // (it runs as soon as the signal is back while the list is open).
+  const refreshKit = kitBlock.refresh;
   useEffect(() => {
-    if (screen !== 'dk4' && screen !== 'dk1') return;
-    let cancelled = false;
-    setReportsLoading(true);
-    (async () => {
-      try {
-        const data = await driverInventoryApi.reports({ limit: 50 });
-        if (!cancelled) setReports(data.items ?? []);
-      } catch (err) {
-        console.error('reports load failed', err);
-        if (!cancelled) setReports([]);
-      } finally {
-        if (!cancelled) setReportsLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [screen, refreshKey]);
-
-  useEffect(() => {
-    if (screen !== 'dk4') return;
+    if (screen !== 'dk4' || offline) return;
     let cancelled = false;
     (async () => {
       try {
         await driverInventoryApi.markReportsSeen(vehicleId ?? kit?.vehicleId ?? null);
         if (cancelled) return;
-        const data = await driverInventoryApi.carKit(vehicleId ?? null);
-        setKit(data);
+        await refreshKit();
       } catch (err) {
         console.error('mark reports seen failed', err);
       }
@@ -115,7 +114,8 @@ export function useCarKitFlow(vehicleId?: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [screen, vehicleId, refreshKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, vehicleId, refreshKey, offline]);
 
   const dk6View = loadStateToDk6View(sendError ? 'send_failed' : loadState);
   const showDk6 = dk6View !== null && screen !== 'dk2' && screen !== 'dk3';
@@ -231,6 +231,8 @@ export function useCarKitFlow(vehicleId?: string | null) {
 
   return {
     kit,
+    kitBlock,
+    reportsBlock,
     loadState,
     screen,
     setScreen,

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../../services/api';
-import type { DriverCarService } from '../../types/maintenance';
 import { CarServiceSection } from './service/CarServiceSection';
 import { ReportProblemSheet } from './service/ReportProblemSheet';
 import { ScanServicePapers } from './service/ScanServicePapers';
 import { MyServicePapers } from './service/MyServicePapers';
 import { DriverWorkOrderScreen } from './service/DriverWorkOrderScreen';
-import { driverPays, serviceWorkOrdersApi, type DriverWorkOrder } from '../../services/serviceWorkOrdersApi';
-import { asMyPaper, type MyPaper } from './service/servicePapersModel';
-import { servicePapersApi } from '../../services/servicePapersApi';
+import { driverPays, type DriverWorkOrder } from '../../services/serviceWorkOrdersApi';
+import { type MyPaper } from './service/servicePapersModel';
+import { useSavedCarService, useSavedPapers, useSavedWorkOrder } from './service/savedServiceCopies';
+import { hasFigures, SavedCopyNote } from '../offline/SavedCopyNote';
+import { useSignalStatus } from '../../services/offline/signal';
 import { useOffline } from '../providers/OfflineProvider';
 import './car-kit.css';
 import { CarKitNavHost } from './CarKitNavHost';
@@ -40,23 +40,24 @@ export function CarKitPage({
   }, [flow.kit]);
   const [activeReport, setActiveReport] = useState<DriverReportRow | null>(null);
   // Maintenance step 13: the car's service state (do-not-drive, what's due) and the Report a problem sheet.
-  const [service, setService] = useState<DriverCarService | null>(null);
-  const [serviceLoading, setServiceLoading] = useState(true);
+  // Driver offline L4: the service card, the work order and the papers each keep a saved copy.
+  const offline = useSignalStatus() === 'offline';
+  const serviceBlock = useSavedCarService(vehicleId);
+  const service = serviceBlock.data?.service ?? null;
+  const serviceLoading = serviceBlock.state === 'loading';
   const [reportOpen, setReportOpen] = useState(false);
   // Scan service papers (D1–D5).
   const [papersView, setPapersView] = useState<null | 'scan' | 'mine' | 'wo' | 'wo-quote' | 'wo-final'>(null);
-  // Service work orders (D1–D10): the open work order for this car.
-  const [workOrder, setWorkOrder] = useState<DriverWorkOrder | null>(null);
+  // Service work orders (D1–D10): the open work order for this car. A failed read keeps the saved one.
+  const woBlock = useSavedWorkOrder(vehicleId);
+  // What an action on the work order screen just returned, until the next read replaces it.
+  const [changedWorkOrder, setChangedWorkOrder] = useState<{ at: number | null; w: DriverWorkOrder | null } | null>(null);
+  const workOrder: DriverWorkOrder | null =
+    changedWorkOrder && changedWorkOrder.at === woBlock.updatedAt ? changedWorkOrder.w : woBlock.data?.workOrder ?? null;
+  const refreshWorkOrder = woBlock.refresh;
   const loadWorkOrder = useCallback(async () => {
-    try {
-      setWorkOrder(await serviceWorkOrdersApi.mine(vehicleId));
-    } catch {
-      // The card keeps what it showed; the next open tries again.
-    }
-  }, [vehicleId]);
-  useEffect(() => {
-    void loadWorkOrder();
-  }, [loadWorkOrder]);
+    if (!offline) await refreshWorkOrder();
+  }, [offline, refreshWorkOrder]);
   // Keep the work order fresh while the driver has the app open: the fleet sends it, approves the prices
   // or asks about the bill while he waits. Check again on coming back to the app and every 30 seconds.
   useEffect(() => {
@@ -72,19 +73,10 @@ export function CarKitPage({
       window.clearInterval(t);
     };
   }, [loadWorkOrder]);
-  const [latestPaper, setLatestPaper] = useState<MyPaper | null>(null);
+  const papersBlock = useSavedPapers();
+  const latestPaper: MyPaper | null = papersBlock.data?.[0] ?? null;
   const { queue, isOnline } = useOffline();
-  const loadLatestPaper = useCallback(async () => {
-    try {
-      const rows = await servicePapersApi.mine();
-      setLatestPaper(rows.length ? asMyPaper(rows[0]) : null);
-    } catch {
-      // The card keeps whatever it showed; the status row is a hint, not a gate.
-    }
-  }, []);
-  useEffect(() => {
-    void loadLatestPaper();
-  }, [loadLatestPaper]);
+  const loadLatestPaper = papersBlock.refresh;
   const waitingPaper = queue
     .filter((q) => q.type === 'SUBMIT_SERVICE_PAPER')
     .sort((a, b) => b.timestamp - a.timestamp)[0];
@@ -93,20 +85,7 @@ export function CarKitPage({
       ? { sentAt: new Date(waitingPaper.timestamp).toISOString(), chip: 'waiting_signal' }
       : latestPaper;
 
-  const loadService = useCallback(async () => {
-    setServiceLoading(true);
-    try {
-      setService(await api.getMaintenanceDriverCar(vehicleId));
-    } catch {
-      setService(null);
-    } finally {
-      setServiceLoading(false);
-    }
-  }, [vehicleId]);
-
-  useEffect(() => {
-    void loadService();
-  }, [loadService]);
+  const loadService = serviceBlock.refresh;
 
   const serviceVehicleId = service?.vehicle?.id ?? vehicleId ?? null;
 
@@ -151,6 +130,13 @@ export function CarKitPage({
   );
 
   const mainScreen = (() => {
+    // Driver offline L4: no kit on this phone (or too old) and no answer → the shared saved-copy words.
+    if (flow.screen === 'dk1' && !flow.sendErrorRef && (flow.kitBlock.state === 'none' || flow.kitBlock.state === 'too_old')) {
+      return <SavedCopyNote blocks={[flow.kitBlock]} className="px-4 py-8" />;
+    }
+    if (flow.screen === 'dk4' && !hasFigures(flow.reportsBlock) && flow.reportsBlock.state !== 'loading' && flow.reports.length === 0) {
+      return <SavedCopyNote blocks={[flow.reportsBlock]} className="px-4 py-8" />;
+    }
     if (flow.showDk6 && flow.dk6View) {
       return (
         <Dk6States
@@ -241,7 +227,10 @@ export function CarKitPage({
       <DriverWorkOrderScreen
         workOrder={workOrder}
         onBack={() => setPapersView(null)}
-        onChanged={(w) => setWorkOrder(w)}
+        onChanged={(w) => {
+          setChangedWorkOrder({ at: woBlock.updatedAt, w });
+          void loadWorkOrder();
+        }}
         onSendPaper={(role) => setPapersView(role === 'quote' ? 'wo-quote' : 'wo-final')}
       />
     ) : papersView === 'mine' ? (
@@ -273,6 +262,10 @@ export function CarKitPage({
         </button>
       </div>
 
+      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.screen === 'dk4') && hasFigures(flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock) ? (
+        <SavedCopyNote blocks={[flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock]} className="px-4 pt-3" />
+      ) : null}
+
       {papersScreen}
 
       {checkingKit && !papersScreen ? (
@@ -301,6 +294,7 @@ export function CarKitPage({
         <CarServiceSection
           service={service}
           loading={serviceLoading}
+          unknown={!hasFigures(serviceBlock)}
           fleetSupportPhone={flow.kit?.fleetSupportPhone}
           onReport={() => setReportOpen(true)}
           onScanPapers={() => setPapersView('scan')}

@@ -181,7 +181,14 @@ export function DriverWorkOrderScreen({
                 <p className="text-[14px] text-slate-600 dark:text-slate-300">Prices sent {shortWhen(w.quoteSent.at)}</p>
                 <div className="mt-3 flex gap-2 overflow-x-auto">
                   {w.quoteSent.pages.map((p) => (
-                    <img key={p.pageNo} src={p.url} alt={`Page ${p.pageNo}`} className="h-24 w-20 rounded-lg object-cover" />
+                    // A saved copy has no page photos (driver offline L4): the page shows as a plain tile.
+                    p.url ? (
+                      <img key={p.pageNo} src={p.url} alt={`Page ${p.pageNo}`} className="h-24 w-20 rounded-lg object-cover" />
+                    ) : (
+                      <span key={p.pageNo} className="flex h-24 w-20 items-center justify-center rounded-lg bg-slate-100 text-[13px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        Page {p.pageNo}
+                      </span>
+                    )
                   ))}
                 </div>
               </section>
