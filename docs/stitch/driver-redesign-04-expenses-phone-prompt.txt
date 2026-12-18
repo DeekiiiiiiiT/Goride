@@ -1,0 +1,259 @@
+ROAM DRIVER — EXPENSES: REFUEL AND TOLL GAUGES — COCKPIT — PHONE APP (390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Pick Stitch "App" (phone) when you make the new project. Phone only: 390px wide, dark first.
+- Start a brand-new Stitch project and use this line: "this is a completely new look, do not copy any older style".
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, concept, app frame, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Each block is complete on its own. Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+- Opening and offline screens are already designed; reuse them and do not redraw them here.
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver's Expenses cockpit turns fuel and tolls into refuel gauges and quick refuel actions, with repair and other receipts on the same read-out. This is the COCKPIT redesign: the phone is the driver's futuristic car dashboard. Every screen is 390px wide and tall enough to show everything with no inner scrolling; draw only the screens asked for in this message. Each screen is one dark-mode frame; daylight colours stay in BRAND IDENTITY for the builder. No people, faces, hands, drivers or passengers anywhere. No car photos, no logos except the flowing-R Roam Driver mark. Every photo spot is a plain light-grey rounded box with an outline icon. Jamaica only, J$ money, real-looking sample data that adds up. Drivers NEVER type fuel amounts, toll amounts, litres or fuel numbers: those are read from photos only. Never draw a box to type them.
+
+CONCEPT: COCKPIT
+The phone is the driver's futuristic car dashboard. Every screen is a cockpit instrument: smoked emerald glass with emerald and mint light lines, fine arc gauges, segmented bars and crisp tabular read-outs in dark mode; the same cockpit in daylight uses pale frosted mint-white glass with deep emerald arcs and ink numerals, never a plain inversion. Home is the glowing instrument cluster, trips are a route read-out and full-screen HUD, money pages are trip computers, fuel and tolls are refuel gauges, the car is a status panel, the kit is the glovebox, service is the maintenance log panel, and Profile and Settings are the driver's seat settings. Every SCREEN names the gauge, read-out or panel it becomes. No average dashboard cards.
+
+APP FRAME — THE SAME IN EVERY FILE:
+- Top bar 64px tall on every main page, drawn as a slim glass light rail: a 48×48px round Menu button (three-line hamburger, accessible name "Open menu") at left; the wordmark "Roam Driver" centred in 20px Manrope ExtraBold; at right a 48×48px round theme button (sun/moon outline) followed by a 48×48px saved-items button (phone outline, an amber count badge only when items wait, or a cloud-off icon in a warm circle when offline). No bell and no avatar in the top bar.
+- Bottom bar: one floating, full-width rounded 72px glass bar, 16px side margin, 8px above the safe area, drawn the same on every main page: four equal items 56px tall, outline icon above a 13px label — Home, Earnings, Trips, Profile. The selected item sits in a soft emerald pill with a mint icon and a clear text label; a tiny mint arc marks it as the active gauge. The bar never moves, changes order or changes shape.
+- Full-screen form steps and bottom sheets keep the same 64px top area with a 48×48px secondary Back button at top-left (or the sheet title) and hide the bottom bar so the sticky primary button has room. Menus slide in from the left; other bottom sheets rise from the bottom with 24px top corners. Modals use 20px corners.
+- Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
+- Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
+
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Emerald stays the main colour everywhere, now carried as emitted light and luminous gauges.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On dark glass or brand panels, use the white mark and white wordmark directly with no tile.
+- NO PEOPLE ANYWHERE: no humans, faces, hands, drivers or passengers in any photo, illustration or icon. The Welcome background is a soft emerald illustration of an empty Jamaican road at sunrise: layered green hills, a road curving to the horizon with a warm gold dashed centre line, a glowing mint route line and a small mint map pin near the horizon, two palm silhouettes. Nobody visible, no cars up close, no stickers, no signs, no text. It sits under a deep emerald gradient overlay and must read as a calm background.
+- The only logo anywhere is the Roam Driver mark described above (the flowing "R" road ribbon). Never draw a star, circle-with-spokes, steering wheel or anything resembling another company's logo. No other brands, stickers, plates, flags or place names from other countries: Jamaica or neutral only.
+- Look: "COCKPIT emerald". Dark glass instrument panels on a deep emerald cockpit, thin emerald and mint light rails, fine concentric arc gauges, 4–6px segment bars, crisp tabular numerals with a soft mint glow, spare dark space between instruments. Glass has a subtle inner top highlight (rgba(133,248,196,0.16)) and a 1px #1f3b31 edge. A warm sunrise glow #ffb45c is only a tiny warning/hero accent. No ordinary white admin cards, no boxes inside boxes, no stock car illustrations, no 3D chrome.
+- Kept Driver colours (use in every screen):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — a small warm accent or warning glow only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE — THE COCKPIT IN DAYLIGHT:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of the cluster.
+- Instrument glass: rgba(255,255,255,0.82) frosted white with a 1px #b7d9c9 border and an inner top highlight rgba(255,255,255,0.9). Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.10). Bottom sheet: #ffffff. Raised inner panel: #e8f8ef.
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Gauge arc track: #cfe9dc; filled arc: #006948 to #00a86b; tick marks #79bba0; gauge numerals and titles: #0a2a20; active glow: a soft emerald #00a86b at 12% opacity.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE — THE COCKPIT AT NIGHT (the app opens in this mode; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Instrument glass: #0b2019 at 90% with a 1px #1f3b31 border and an inner top highlight rgba(133,248,196,0.14). Raised glass and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Gauge arc track: #173e31; filled arc: #00a86b to #85f8c4; tick marks #2e6f58; gauge numerals and titles: #f1fbf6; active glow: #00a86b at 24% opacity plus a soft mint halo #85f8c4 at 10%. Never a solid neon slab.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Phone side margins 24px. Glass panels 16px corner radius with 20px padding. Fields and buttons 14px corner radius. Chips fully rounded. Bottom sheets have 24px top corners.
+- Phone buttons are 52px tall and full width; inputs are 52px tall; every tap target is at least 48px (icon-only controls 48x48px with a 44px minimum hit area). Back is a secondary 48x48px rounded button with a left arrow, never red.
+- Typography: Manrope for headings, gauge numerals and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Phone: screen title 28px ExtraBold, line-height 1.15; section heading 22px Bold; body 16px, line-height 1.5; field label 15px SemiBold; helper 13px; primary button 17px Bold. Gauge numerals 34–48px ExtraBold in Manrope, tabular. Use tabular figures for money, km, time and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Gauge kit: every filled arc is 3px thick with rounded caps, on a darker 3px track; every segment bar is 4–6px high with 4px gaps. Tick marks are short and faint. The arc length must match the number shown. Never use a fake needle, fake digits or a gauge with no value. Put a tiny (i) icon only where the builder notes say.
+- Sticky bottom bar on form steps: a full-width 52px primary button pinned 16px above the bottom safe area (34px), with a soft fade of the page colour behind it so the content stays readable. One primary action per screen.
+- Bottom sheets: 55% dark scrim over the dimmed page, sheet surface #ffffff (light) / #0b2019 (dark), 24px top corners, a 36x4px muted drag handle, 24px padding, title 20px Bold, close X in a 48x48px tap area. Picker rows are 56px tall.
+- Fields: visible label above; 52px input; optional leading icon. Helper text below in 13px only when it is a field rule. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error phrase sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; the whole row is at least 48px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = glass fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 48px tap height, no underline. Outside links are underlined.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions.
+- Errors and notices: field errors sit under their field; a general error is a soft red rounded glass box with an alert-circle icon and a short phrase directly above the primary button, with the field border also red. Info/success notices are mint/emerald glass rows with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. No version numbers, build labels or internal codes on any screen.
+- Icons: simple rounded line icons, 20–24px. Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No jargon, no internal names, no codes.
+
+
+DESIGN PRINCIPLES (only what changes the drawing):
+- One job per screen, one main action. Put the primary action at the thumb end (sticky bottom on forms and HUDs). Back is secondary and never red.
+- Little text: titles, labels, numbers, chips and buttons only. No explanatory sentences, no helper lines, no sub-titles baked into the screen. If a rule truly needs words, draw a small (i) icon and keep its tooltip words in FOR CLAUDE.
+- Every screen is a cockpit instrument, not a generic card page: name and draw the gauge, read-out, light rail or glass panel the content becomes.
+- Phone-first: bottom sheets for choices, full-screen steps for long forms, cards for items, swipe for start-trip sliders. No tables or desktop toolbars.
+- Keep one main action per screen and move secondary choices behind a tap or sheet. Keep typed work on every error. Disabled controls explain why nearby.
+- Dark mode is the main theme for every screen. Light mode is the same cockpit in daylight. Emerald is the main colour in both; warm gold is only a small accent.
+- One view per screen. No fake stats, no empty decorative gauges, no extra screens beyond the ones asked for.
+- Every screen is tall enough to show all its content; no inner scrolling on the page. Bottom sheets show all their visible rows without inner scrolling in the picture.
+
+
+SCREEN 1: EXPENSES — REFUEL GAUGE CLUSTER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame; bottom bar Home selected (expenses comes from the menu). Title "Expenses" 28px ExtraBold; read-out "Mon 14 – Sun 20 Dec 2026".
+- Trip-cost arc gauge: 240° arc filled 70% behind "J$17,020.00" 34px ExtraBold and label "This week"; small "9 logs". Four needle-free mini gauges in a 2×2 glass grid, each 36px mini arc with mint fill: "Fuel J$8,600.00" (68%), "Tolls J$1,600.00" (22%), "Maintenance J$3,000.00" (30%), "Other J$3,820.00" (34%). The four add to J$17,020.00.
+- Filter capsule row: "All" selected with mint check; "Fuel", "Tolls", "Other" quiet. Small label right "5 of 9".
+- Five glass log rows with icons and hairlines: each title 16px SemiBold, date + category small muted, right tabular amount, rounded chip.
+  1. "Cash toll · Portmore" — "Fri 18 Dec · Tolls" — "J$350.00" — "Logged" with check.
+  2. "Total Energies, Half Way Tree" — "Thu 17 Dec · Fuel" — "J$5,000.00" — "Sent" with paper-plane.
+  3. "Cash toll · Spanish Town" — "Thu 17 Dec · Tolls" — "J$500.00" — "Fleet will check" with eye.
+  4. "Bryce's Auto Repair" — "Wed 16 Dec · Maintenance" — "J$3,000.00" — "Sent".
+  5. "Cash toll · Caymanas" — "Wed 16 Dec · Tolls" — "J$400.00" — "Sent".
+- Secondary outlined "Show all 9 logs" 48px. Sticky bottom inside the thumb fade: primary "Log expense" 52px with plus icon. No chooser sheet, no subtitles or helper sentences.
+
+SCREEN 2: EXPENSES — FUEL REFUEL GAUGE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Same glass app frame and title "Expenses" with date read-out "Mon 14 – Sun 20 Dec 2026".
+- Fuel gauge panel: 240° arc 68% filled behind "J$8,600.00" 34px ExtraBold and label "Fuel"; small "2 logs" chip. Filter capsule with "Fuel" selected and mint check; "All", "Tolls", "Other" quiet.
+- Two fuel glass cards, 12px apart, with 3px arc tick at left:
+  1. "Total Energies, Half Way Tree" 17px Bold; read-out rails "Thu 17 Dec · 38.5 L · 200,356 km"; "J$5,000.00"; chip "Fleet will check" with eye icon; small "Gas Card" chip; small hourglass chip "Statement".
+  2. "Texaco, Constant Spring" 17px Bold; "Tue 15 Dec · 27.8 L · 200,132 km"; "J$3,600.00"; chip "Sent" with paper-plane; small "Cash" chip; plain light-grey receipt box with receipt outline icon at right.
+- Sticky bottom: primary "Log expense" 52px. No helper lines, no older weeks, no amount boxes, no delete.
+
+END OF FIRST PASTE
+
+SCREEN 3: EXPENSES — TOLLS REFUEL GAUGE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame and title "Expenses" with date read-out "Mon 14 – Sun 20 Dec 2026".
+- Toll gauge panel: 240° arc 22% filled behind "J$1,600.00" 34px ExtraBold and label "Tolls"; small "4 logs" chip. Filter capsule with "Tolls" selected; "All", "Fuel", "Other" quiet.
+- Four compact glass toll rows with receipt icon in a mint glass tile, title 16px SemiBold, date 13px muted, right tabular amount and chip:
+  1. "Cash toll · Portmore" — "Fri 18 Dec" — "J$350.00" — "Logged".
+  2. "Cash toll · Spanish Town" — "Thu 17 Dec" — "J$500.00" — "Fleet will check".
+  3. "Cash toll · Caymanas" — "Wed 16 Dec" — "J$400.00" — "Logged".
+  4. "Cash toll · Portmore" — "Tue 15 Dec" — "J$350.00" — "Logged".
+- Sticky bottom: primary "Log expense" 52px. No subtitles, no helper, no amount box, no delete.
+
+SCREEN 4: FUEL NEEDS A LOOK — SENSOR RETRY SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The fuel read-out stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Header "Fuel · Thursday 17 December" 20px Bold; error chip "Needs a look" with alert-circle and a small (i) icon.
+- Two glass read-out rows, not inputs: "Odometer 200,356 km" and "Paid with Gas Card + Cash". Large light-grey photo box with camera outline icon and label "Pump photo".
+- Sticky bottom: primary "Retake pump photo" 52px with camera icon; secondary "Close" 52px above. While uploading the primary reads "Sending…" and is disabled. No body sentence, no helper, no Remove/Clear.
+
+SCREEN 5: LOG EXPENSE — QUICK REFUEL SELECTOR
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: 48×48px Back at top-left; title "Log expense" 24px ExtraBold. No bottom nav.
+- Four stacked glass refuel cards, 76px tall, 16px corners, 20px padding, 12px apart, each with a 44px mint glass icon tile, label 18px Bold and chevron-right; no helper text: "Fuel" (fuel-pump icon), "Tolls" (road-sign icon), "Maintenance" (wrench icon), "Other" (receipt icon).
+- No bottom primary; the four cards are the actions. No amount fields.
+
+SCREEN 6: FINISH YOUR FILL — DRAFT READ-OUT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: 48×48px Back at left; title "Finish your fill" 24px ExtraBold; read-out "Draft · 2:05 PM"; "Step 1 of 3".
+- Glass draft card: plain light-grey odometer box with gauge icon at left; "Odometer photo" 16px SemiBold; "200,356 km" 22px bold; chip "Saved" with check. Row with three small progress pips: first filled mint, others quiet.
+- Sticky bottom: primary "Continue" 52px; quiet destructive "Cancel this fill" 48px. No explanatory body or helper.
+
+SCREEN 7: FUEL — ODOMETER CAPTURE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: 48×48px Back; title "Odometer" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Large light-grey photo box with camera outline icon and label "Odometer photo" 17px SemiBold. Read-only glass cell "Kilometres" with "From photo" 18px and a small (i) icon. No number box.
+- Sticky bottom: primary "Take odometer photo" 52px with camera icon; quiet destructive "Cancel this fill" 48px. After capture the same screen swaps the box for a captured-photo placeholder and the primary changes to "Next" (no new screen). No instruction sentence.
+
+SCREEN 8: FUEL — HOW DID YOU PAY?
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: Back, title "How did you pay?" 24px ExtraBold, "Step 2 of 3". Top glass read-out: odometer icon tile, "200,412 km" 16px SemiBold, chip "From photo", small secondary "Retake" 44px.
+- Three glass selector rows, 72px tall, with icon tile, label 17px SemiBold and right radio/check; no helper paragraphs: "Cash" selected with mint check; "Gas Card"; "Gas Card + Cash". If split is unavailable, it stays visible at 55% with lock icon; words live in FOR CLAUDE.
+- Sticky bottom: primary "Next" 52px; secondary "Back to odometer" 52px above; quiet destructive "Cancel this fill" 48px. No number inputs.
+
+SCREEN 9: FUEL — GAS CARD SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: Back, title "Gas Card fill" 24px ExtraBold, "Step 3 of 3". Same odometer read-out: "200,412 km", "From photo", "Retake".
+- Glass statement read-out panel with 48px card icon tile and title "Paid with Gas Card"; two read-only cells "Amount — From statement" and "Litres — From statement"; no card number, no amount or litres input, no helper sentence. Small (i) icon beside title.
+- Sticky bottom: primary "Save fill" 52px; secondary "Change how I paid" 52px above; quiet destructive "Cancel this fill" 48px.
+
+SCREEN 10: FUEL — PUMP OR RECEIPT PHOTO
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: Back, title "Pump or receipt" 24px ExtraBold, "Step 3 of 3". Same odometer read-out: "200,412 km", "From photo", "Retake".
+- Large light-grey photo box with camera outline icon and label "Pump photo"; read-only glass cells side by side: "Total (J$)" / "From photo" and "Litres" / "From photo", each with a small (i) icon on the read-out rail. For split payment add a third read-only row "Cash part — From statement". No helper sentences, no number boxes.
+- Sticky bottom: primary "Take photo" 52px; after capture the same screen swaps to a photo placeholder and the primary becomes "Save fill"; secondary "Change how I paid" 52px above; quiet destructive "Cancel this fill" 48px.
+
+SCREEN 11: WHERE DID YOU FUEL?
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The fuel read-out stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, close X. Title "Where did you fuel?" 22px Bold with a small (i) icon.
+- Three 64px station rows with mint location-pin glass tile, no brand logos: "Total Energies, Half Way Tree" with "1.2 km" (selected, mint border + check); "Texaco, Constant Spring" with "2.4 km"; "Rubis, Barbican" with "3.8 km". Quiet text button "Somewhere else" 48px.
+- Sticky bottom: primary "Done" 52px; secondary "Skip" 52px above. No body sentence; Skip saves without a station.
+
+SCREEN 12: TOLL — SCAN RECEIPT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: 48×48px Back; title "Scan toll receipt" 24px ExtraBold; "Step 1 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Large light-grey photo box with receipt outline icon and label "Toll receipt photo" 18px SemiBold; a small (i) icon on its rail. No amount box.
+- Sticky bottom: primary "Take photo" 52px with camera icon; quiet destructive "Cancel" 48px. No info paragraph, no helper.
+
+SCREEN 13: TOLL — REVIEW DETAILS
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: Back; title "Review toll details" 24px ExtraBold; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Top receipt read-out card: light-grey receipt thumbnail with receipt icon, label "Receipt photo", small secondary "Re-scan" 44px. Only one re-scan action; do not repeat it in the footer.
+- Fields: "Date" 52px select "Friday 18 December 2026" with calendar icon; "Time" 52px select "10:24 AM" with clock icon; "Plaza (optional)" 52px field placeholder "e.g. Portmore". Read-only glass amount cell: "Amount (J$)", "J$350.00" 26px ExtraBold, chip "From receipt".
+- Sticky bottom: primary "Accept and save" 52px; quiet destructive "Cancel" 48px. No helper sentence; no numeric amount box.
+
+SCREEN 14: RECEIPT DETAILS — MAINTENANCE OR OTHER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Full-screen glass form shell: Back; title "Receipt details" 24px ExtraBold; chip "Maintenance" with wrench icon and a small (i) icon; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Top light-grey receipt box with receipt outline icon; label "Receipt photo"; small secondary "Retake" 44px.
+- Fields: "Merchant or vendor" 52px filled "Bryce's Auto Repair"; "Date" select "Wednesday 16 December 2026"; "Time" select "11:40 AM"; read-only glass cell "Amount (J$)" "J$3,000.00" + chip "From receipt"; "Notes (optional)" 72px field filled "Front brake pads and labour".
+- Sticky bottom: primary "Save expense" 52px; quiet destructive "Cancel" 48px. No amount input, no notice paragraph. In Other the chip reads "Other" and the layout stays the same.
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN COUNT AND TIME
+- This file has 14 screen blocks at phone 390. The redesign totals 82 new blocks across 9 sections; opening (33) and offline (34) are already designed. At about 100–150 screens a day, the new work is about 0.5–0.8 of a Stitch day.
+
+REUSE — DO NOT REDRAW
+- Offline screens 10–14 (cash toll offline, Toll saved on this phone, fuel odometer/pump/split offline) and 5–7 (Items on this phone / Needs a look) are already designed. Use them for offline states; no new offline screens here.
+- Section 01 shared loading/empty/couldn't-load/no-match states replace per-page state redraws.
+
+CHANGED IN THIS REVISION — ADDED / REMOVED / MERGED
+| Change | Screen / behaviour | Code file affected |
+| --- | --- | --- |
+| **Removed** | "Manage expenses" chooser sheet and its menu interception. Menu "Manage expenses" now opens the single Expenses screen directly | `components/fleet/ManageExpensesSheet.tsx` (delete the mount); `components/layout/DriverShell.tsx` (menu action and expenses chooser state) |
+| **Merged** | Log and View now live on one Expenses screen: the list is shown by default and the primary "Log expense" button starts the refuel flow | `components/fleet/DriverExpenses.tsx`; `components/layout/DriverShell.tsx` mode initialisation |
+| **Added** | "All" is the default filter and Maintenance/Other rows are visible; category minis are tappable filters | `components/fleet/DriverExpenses.tsx` list filter; `components/fleet/fuel-photo/FuelListBits.tsx` |
+| **Added** | Category is persisted with a receipt draft so camera-kill resume returns to the chosen category | `components/fleet/DriverExpenses.tsx` camera resume handler; `components/fleet/expenses/ReceiptUploader.tsx` draft state |
+| **Added** | "Log expense" primary on the list; capture-first fuel step swaps to Next after the photo; one Re-scan on toll review (removed the duplicate footer button) | `DriverExpenses.tsx`; `components/fleet/fuel-photo/FuelPhotoFlow.tsx`; `components/fleet/expenses/ReceiptUploader.tsx` |
+| **Removed** | Helper sentences and step subtitles from all expense screens | `DriverExpenses.tsx`; `FuelPhotoFlow.tsx`; `FuelNeedsLookSheet.tsx`; `FuelListBits.tsx` |
+
+TOOLTIP COPY
+- Odometer (i): "We read the kilometres from the photo." | `FuelPhotoFlow.tsx`.
+- Gas Card (i): "Amount and litres come from your card statement." | `FuelPhotoFlow.tsx`.
+- Pump or receipt (i): "We read the total and litres from the photo. The cash part comes from your card statement." | `FuelPhotoFlow.tsx`.
+- Where did you fuel? (i): "Your location is not inside a saved station. Pick the closest one, or Skip." | `FuelPhotoFlow.tsx`.
+- Toll scan (i): "The amount is read from the receipt." | `DriverExpenses.tsx` toll scan.
+- Receipt details (i): "Receipt photos are kept 14 days after approval, then removed. Amounts and dates stay." | `components/evidence/EvidenceRetentionNotice.tsx`.
+- Fuel needs a look (i): "We could not read the pump photo. Retake it and we will read it again." | `components/fleet/fuel-photo/FuelNeedsLookSheet.tsx`.
+
+SCREEN → CODE FILE TABLE
+| Screen | Current file(s) it replaces / feeds |
+| --- | --- |
+| 1 Expenses — all | `components/fleet/DriverExpenses.tsx` (tabs, totals, list); `components/layout/DriverShell.tsx` menu entry |
+| 2 Expenses — Fuel | `DriverExpenses.tsx` fuel rows; `components/fleet/fuel-photo/FuelListBits.tsx` |
+| 3 Expenses — Tolls | `DriverExpenses.tsx` toll rows |
+| 4 Fuel needs a look | `components/fleet/fuel-photo/FuelNeedsLookSheet.tsx` |
+| 5 Log expense — selector | `DriverExpenses.tsx` category picker view |
+| 6 Finish your fill | `components/fleet/fuel-photo/FuelPhotoFlow.tsx` resume branch |
+| 7 Fuel — Odometer | `FuelPhotoFlow.tsx` odometer step |
+| 8 Fuel — How did you pay | `FuelPhotoFlow.tsx` payment step |
+| 9 Fuel — Gas Card | `FuelPhotoFlow.tsx` Gas Card step |
+| 10 Fuel — Pump or receipt | `FuelPhotoFlow.tsx` pump/receipt step |
+| 11 Where did you fuel? | `FuelPhotoFlow.tsx` station question |
+| 12 Toll — Scan | `DriverExpenses.tsx` toll scan step |
+| 13 Toll — Review | `DriverExpenses.tsx` toll review step |
+| 14 Receipt details | `DriverExpenses.tsx` entry-details step; `components/evidence/EvidenceRetentionNotice.tsx`; `components/fleet/expenses/ReceiptUploader.tsx` |
+
+INTERACTIONS AND BUILD NOTES
+- Photo-only rule is hard: fuel amount, litres, odometer, toll amount and repair/other amount are read-only from photos. Remove legacy typed inputs from the rendered tree (`PumpNumbersConfirm`, `FuelCashInputs`, `OdometerScanner` number fallback). If a reading is not ready show "From photo"/"Reading…" read-only, never an editable empty box. Driver may edit date/time and incidental text only; the money/fuel amounts are photo-only.
+- One Expenses screen: default All; four mini gauges and the filter capsule share one filter state; switching filter does not change totals. The list shows Maintenance and Other as well as Fuel/Tolls. "Log expense" is the only primary. No Manage expenses sheet. Tapping the active filter can return to All. "Show all 9 logs" expands the same list in place; a full list uses the bounded 20-row first page with "Show older logs" (existing fetch caps at 200, so keep the stored limit and page the render).
+- Fuel flow: `useFuelPhotoFirstEnabled` is always on. The legacy states `odometer_scan`, `fuel_gps_locking`, `fuel_station_claim`, `fuel_gps_retry`, `method_select`, `gas_card_details`, `split_details` and the old `entry_details` branches are unreachable; do not design them. Capture-first steps show the primary next action for the state (Take photo → Next/Save); no helper line is needed. On every capture step the tile itself is display-only; the primary button opens the camera. After the photo, reuse the same screen block with the photo placeholder and next primary.
+- "Cancel this fill" only cancels an unsaved draft. No Delete, Remove or Clear on saved logs; no editing/undo of logged money. No older weeks in this design. Saving is double-tap safe; offline shows "Saved on this phone", online shows the status chip after the queue accepts it.
+- Toll: amount is read-only. Date/time and optional plaza may be edited. Only one Re-scan control (top card); the footer has no duplicate. The dead "Analyzing Receipt..." overlay is not designed. The scan tile area is a real button with 56px target. On save failure keep Date/Time/Plaza and show an inline error card.
+- Receipt: camera or gallery for the photo, but no typed amount for fleet drivers. The 14-day retention notice becomes an (i) tooltip; keep the exact copy in TOOLTIP COPY. Keep status words Logged / Sent / Fleet will check / Not added with icons. A save failure keeps the photo/merchant/date/time and re-enables Save.
+- Loading/empty/error short words: "Loading your expenses…"; "No expenses this week"; "No fuel logs this week"; "No tolls this week"; failed "Couldn't load your expenses"; no match "No expenses match these filters" + "Clear filters". A partial failure keeps the other gauges and shows Try again only on the failed cell; never make a failed read look like zero.
+- Accessibility: 48px+ targets; labels above fields; date/time can be typed or picked; focus moves to the first error; dialogs close on Escape unless saving; scrim closes only when no typed work. Photo buttons have names ("Odometer photo", "Pump photo", "Toll receipt photo"). Amount cards are not inputs. Every gauge has a text label and a numeric read-out; decorative arcs/ticks are aria-hidden.
+
+OUT OF SCOPE OR NOT REACHABLE
+- `FuelWalletView.tsx` and `TransactionLedgerView.tsx` are orphaned old wallet/ledger screens; do not design them. `SplitCashPortion.tsx` is an empty deprecated module. Legacy typed fuel steps are not reachable because fuel is photo-first; do not design alternate screens.

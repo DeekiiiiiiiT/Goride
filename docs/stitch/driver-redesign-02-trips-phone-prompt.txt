@@ -1,0 +1,270 @@
+ROAM DRIVER — TRIPS, PASSENGER RIDES AND MANUAL TRIPS — COCKPIT — PHONE APP (390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Pick Stitch "App" (phone) when you make the new project. Phone only: 390px wide, dark first.
+- Start a brand-new Stitch project and use this line: "this is a completely new look, do not copy any older style".
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, concept, app frame, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Each block is complete on its own. Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+- Opening and offline screens are already designed; reuse them and do not redraw them here.
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver's Trips cockpit shows the driver's route read-out, the live passenger-ride HUD from request to payment, and the fleet-only Start Trip timer. This is the COCKPIT redesign: the phone is the driver's futuristic car dashboard. Every screen is 390px wide and tall enough to show everything with no inner scrolling; draw only the screens asked for in this message. Each screen is one dark-mode frame; daylight colours stay in BRAND IDENTITY for the builder. No people, faces, hands, drivers or passengers anywhere. No car photos, no logos except the flowing-R Roam Driver mark. Every picture or map spot is a plain light-grey rounded box with an outline icon. Jamaica only, J$ money, real-looking sample data.
+
+CONCEPT: COCKPIT
+The phone is the driver's futuristic car dashboard. Every screen is a cockpit instrument: smoked emerald glass with emerald and mint light lines, fine arc gauges, segmented bars and crisp tabular read-outs in dark mode; the same cockpit in daylight uses pale frosted mint-white glass with deep emerald arcs and ink numerals, never a plain inversion. Home is the glowing instrument cluster, trips are a route read-out and full-screen HUD, money pages are trip computers, fuel and tolls are refuel gauges, the car is a status panel, the kit is the glovebox, service is the maintenance log panel, and Profile and Settings are the driver's seat settings. Every SCREEN names the gauge, read-out or panel it becomes. No average dashboard cards.
+
+APP FRAME — THE SAME IN EVERY FILE:
+- Top bar 64px tall on every main page, drawn as a slim glass light rail: a 48×48px round Menu button (three-line hamburger, accessible name "Open menu") at left; the wordmark "Roam Driver" centred in 20px Manrope ExtraBold; at right a 48×48px round theme button (sun/moon outline) followed by a 48×48px saved-items button (phone outline, an amber count badge only when items wait, or a cloud-off icon in a warm circle when offline). No bell and no avatar in the top bar.
+- Bottom bar: one floating, full-width rounded 72px glass bar, 16px side margin, 8px above the safe area, drawn the same on every main page: four equal items 56px tall, outline icon above a 13px label — Home, Earnings, Trips, Profile. The selected item sits in a soft emerald pill with a mint icon and a clear text label; a tiny mint arc marks it as the active gauge. The bar never moves, changes order or changes shape.
+- Full-screen form steps and bottom sheets keep the same 64px top area with a 48×48px secondary Back button at top-left (or the sheet title) and hide the bottom bar so the sticky primary button has room. Menus slide in from the left; other bottom sheets rise from the bottom with 24px top corners. Modals use 20px corners.
+- Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
+- Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
+
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Emerald stays the main colour everywhere, now carried as emitted light and luminous gauges.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On dark glass or brand panels, use the white mark and white wordmark directly with no tile.
+- NO PEOPLE ANYWHERE: no humans, faces, hands, drivers or passengers in any photo, illustration or icon. The Welcome background is a soft emerald illustration of an empty Jamaican road at sunrise: layered green hills, a road curving to the horizon with a warm gold dashed centre line, a glowing mint route line and a small mint map pin near the horizon, two palm silhouettes. Nobody visible, no cars up close, no stickers, no signs, no text. It sits under a deep emerald gradient overlay and must read as a calm background.
+- The only logo anywhere is the Roam Driver mark described above (the flowing "R" road ribbon). Never draw a star, circle-with-spokes, steering wheel or anything resembling another company's logo. No other brands, stickers, plates, flags or place names from other countries: Jamaica or neutral only.
+- Look: "COCKPIT emerald". Dark glass instrument panels on a deep emerald cockpit, thin emerald and mint light rails, fine concentric arc gauges, 4–6px segment bars, crisp tabular numerals with a soft mint glow, spare dark space between instruments. Glass has a subtle inner top highlight (rgba(133,248,196,0.16)) and a 1px #1f3b31 edge. A warm sunrise glow #ffb45c is only a tiny warning/hero accent. No ordinary white admin cards, no boxes inside boxes, no stock car illustrations, no 3D chrome.
+- Kept Driver colours (use in every screen):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — a small warm accent or warning glow only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE — THE COCKPIT IN DAYLIGHT:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of the cluster.
+- Instrument glass: rgba(255,255,255,0.82) frosted white with a 1px #b7d9c9 border and an inner top highlight rgba(255,255,255,0.9). Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.10). Bottom sheet: #ffffff. Raised inner panel: #e8f8ef.
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Gauge arc track: #cfe9dc; filled arc: #006948 to #00a86b; tick marks #79bba0; gauge numerals and titles: #0a2a20; active glow: a soft emerald #00a86b at 12% opacity.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE — THE COCKPIT AT NIGHT (the app opens in this mode; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Instrument glass: #0b2019 at 90% with a 1px #1f3b31 border and an inner top highlight rgba(133,248,196,0.14). Raised glass and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Gauge arc track: #173e31; filled arc: #00a86b to #85f8c4; tick marks #2e6f58; gauge numerals and titles: #f1fbf6; active glow: #00a86b at 24% opacity plus a soft mint halo #85f8c4 at 10%. Never a solid neon slab.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Phone side margins 24px. Glass panels 16px corner radius with 20px padding. Fields and buttons 14px corner radius. Chips fully rounded. Bottom sheets have 24px top corners.
+- Phone buttons are 52px tall and full width; inputs are 52px tall; every tap target is at least 48px (icon-only controls 48x48px with a 44px minimum hit area). Back is a secondary 48x48px rounded button with a left arrow, never red.
+- Typography: Manrope for headings, gauge numerals and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Phone: screen title 28px ExtraBold, line-height 1.15; section heading 22px Bold; body 16px, line-height 1.5; field label 15px SemiBold; helper 13px; primary button 17px Bold. Gauge numerals 34–48px ExtraBold in Manrope, tabular. Use tabular figures for money, km, time and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Gauge kit: every filled arc is 3px thick with rounded caps, on a darker 3px track; every segment bar is 4–6px high with 4px gaps. Tick marks are short and faint. The arc length must match the number shown. Never use a fake needle, fake digits or a gauge with no value. Put a tiny (i) icon only where the builder notes say.
+- Sticky bottom bar on form steps: a full-width 52px primary button pinned 16px above the bottom safe area (34px), with a soft fade of the page colour behind it so the content stays readable. One primary action per screen.
+- Bottom sheets: 55% dark scrim over the dimmed page, sheet surface #ffffff (light) / #0b2019 (dark), 24px top corners, a 36x4px muted drag handle, 24px padding, title 20px Bold, close X in a 48x48px tap area. Picker rows are 56px tall.
+- Fields: visible label above; 52px input; optional leading icon. Helper text below in 13px only when it is a field rule. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error phrase sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; the whole row is at least 48px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = glass fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 48px tap height, no underline. Outside links are underlined.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions.
+- Errors and notices: field errors sit under their field; a general error is a soft red rounded glass box with an alert-circle icon and a short phrase directly above the primary button, with the field border also red. Info/success notices are mint/emerald glass rows with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. No version numbers, build labels or internal codes on any screen.
+- Icons: simple rounded line icons, 20–24px. Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No jargon, no internal names, no codes.
+
+
+DESIGN PRINCIPLES (only what changes the drawing):
+- One job per screen, one main action. Put the primary action at the thumb end (sticky bottom on forms and HUDs). Back is secondary and never red.
+- Little text: titles, labels, numbers, chips and buttons only. No explanatory sentences, no helper lines, no sub-titles baked into the screen. If a rule truly needs words, draw a small (i) icon and keep its tooltip words in FOR CLAUDE.
+- Every screen is a cockpit instrument, not a generic card page: name and draw the gauge, read-out, light rail or glass panel the content becomes.
+- Phone-first: bottom sheets for choices, full-screen steps for long forms, cards for items, swipe for start-trip sliders. No tables or desktop toolbars.
+- Keep one main action per screen and move secondary choices behind a tap or sheet. Keep typed work on every error. Disabled controls explain why nearby.
+- Dark mode is the main theme for every screen. Light mode is the same cockpit in daylight. Emerald is the main colour in both; warm gold is only a small accent.
+- One view per screen. No fake stats, no empty decorative gauges, no extra screens beyond the ones asked for.
+- Every screen is tall enough to show all its content; no inner scrolling on the page. Bottom sheets show all their visible rows without inner scrolling in the picture.
+
+
+SCREEN 1: TRIP HISTORY — ROUTE READ-OUT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame; bottom bar Trips selected. Title "Trips" 28px ExtraBold; right read-out "Last 30 days".
+- Search rail: 48px field labelled "Search trips", placeholder "Pickup or drop-off", leading search icon; at right a 48×48px calendar button with accessible name "Filter by date".
+- A faint mint route line runs down the left edge of three stacked glass trip strips, with a route-pin node at each start. Each strip has a top line with date/time and a small card/cash icon + label; route text 16px SemiBold; right-aligned amount 16px bold tabular; a check chip "Completed".
+  1. "Today, 9:42 AM" — "Half Way Tree to Spanish Town" — "J$1,850.00" — "Cash".
+  2. "Thu 17 Dec, 6:15 PM" — "New Kingston to Portmore" — "J$2,300.00" — "Card".
+  3. "Wed 16 Dec, 7:05 AM" — "Constant Spring to Downtown Kingston" — "J$1,650.00" — "Cash".
+- No sentences, no passenger names, no passenger photos, no end-of-list helper.
+
+SCREEN 2: DATE FILTER — RANGE DIAL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The Trips route read-out stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding. Header "Choose dates" 22px Bold and 48×48px close X.
+- Three quick 48px chips in a row: "Last 7 days" selected with mint check, "Last 30 days", "This month".
+- Single-month calendar "December 2026" with weekday letters M T W T F S S in 13px muted; 44px circular day targets; Tuesday 1 December first. 14–18 December selected in an emerald arc range with mint ends; dates after 18 December muted and not selectable. Under the grid, a read-out capsule "Mon 14 – Fri 18 Dec 2026".
+- Sticky bottom: primary "Apply dates" 52px; secondary outlined "Clear filter" 52px above; quiet "Cancel" 48px. No footer helper.
+
+END OF FIRST PASTE
+
+SCREEN 3: TRIP DETAILS — FARE READ-OUT SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Trip history stays behind a 55% dark scrim.
+- Full-height bottom glass sheet, 24px top corners, grab handle, 24px padding. Header "Trip details" 24px ExtraBold and 48×48px close X.
+- Route read-out: wide light-grey rounded map box with route-pin outline icon; below it a mint dot + "Half Way Tree" and emerald dot + "Spanish Town" on a thin connecting light line; "Friday 18 December 2026 · 9:42 AM"; "24 min · 13.8 km".
+- Fare read-out panel: section title "Fare breakdown" 18px Bold; rows with label left and tabular amount right: "Base fare" J$900.00, "Distance" J$650.00, "Time" J$200.00, "Waiting" J$100.00; hairline; "Total fare" J$1,850.00 bold. Payment row: card icon, "Cash", chip "Completed". Footer chip "Toyota Roomy · 5179KZ". No explanatory rows.
+- Sticky bottom: secondary outlined "Get help with this trip" with help-circle icon; quiet "Close" 48px.
+
+SCREEN 4: NEW RIDE REQUEST — OFFER HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD with no bottom nav; only the Roam Driver wordmark and a small chip "Passenger ride" at the top.
+- Top arc countdown ring, 270° track with mint arc, "0:42" tabular 30px ExtraBold in the centre; small label "New ride request" under the ring.
+- Route read-out glass panel: mint dot "Half Way Tree, Constant Spring Road"; thin vertical route line; emerald dot "Spanish Town, Burke Road"; bottom line "3.2 km to pickup · 9.6 km trip". Plain light-grey rounded map box with route-pin icon sits behind the route rows.
+- Fare read-out: small label "You'll earn", "J$1,420.00" 30px ExtraBold in mint; payment chip "Cash"; small chip "Passenger pays you". No helper sentence.
+- Sticky bottom: primary "Accept ride" 52px; secondary outlined "Decline" 52px above. No duplicate timer button, no close X while the countdown runs.
+
+SCREEN 5: EN ROUTE TO PICKUP — APPROACH HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav.
+- Header "En route" 24px ExtraBold at left; chip "On the way" with navigation icon at right. Large light-grey rounded map box with route-pin icon.
+- Pickup read-out: arc badge "4 min" with label "to pickup"; destination "Half Way Tree, Constant Spring Road" 18px; small note chip "Main gate" with pin icon.
+- Two equal 48px secondary buttons side by side: "Message" with chat icon; "Call" with phone icon. Quiet destructive text button "Cancel ride" 48px.
+- Sticky bottom: primary "I've arrived" 52px. No helper sentence.
+
+SCREEN 6: ARRIVED AT PICKUP — RENDEZVOUS HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav.
+- Header "You're at the pickup" 24px ExtraBold; mint chip "Arrived" with check icon. Light-grey rounded map box with pickup pin icon and a soft mint pulse ring at its centre.
+- Pickup read-out: "Half Way Tree, Constant Spring Road" 18px, small note chip "Main gate". Two equal 48px secondary buttons "Message" and "Call"; quiet destructive "Cancel ride" 48px.
+- Sticky bottom: 56px full-width "Slide to start trip" rail with a round mint arrow knob at left. No separate Start button.
+
+SCREEN 7: ENTER RIDER'S PIN — IGNITION KEYPAD HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav.
+- Header "You're at the pickup" 24px ExtraBold with mint "Arrived" chip; pickup read-out "Half Way Tree, Constant Spring Road" 18px. No helper sentence.
+- Glass keypad panel: title "Enter the 4-digit PIN" 20px Bold with a small (i) icon; four 56px glass PIN slots filled "4" "8" "2" "6" with the last slot showing the emerald focus ring; no drawn keyboard.
+- Sticky bottom: primary "Verify PIN and start trip" 52px; quiet destructive "Cancel ride" 48px above. No slider on this variant.
+
+SCREEN 8: DROPPING OFF PASSENGER — DRIVE HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav.
+- Header "On the way to drop-off" 24px ExtraBold with a small route icon. Large light-grey rounded map box with route-pin icon; a thin mint route light runs across it.
+- Destination read-out panel: emerald dot, "Spanish Town, Burke Road" 20px Bold; "12 min · 9.6 km" tabular; fare read-out "J$1,850.00" with chip "Cash".
+- Three equal 48px secondary buttons in a row: "Navigate" (map icon), "Message" (chat icon), "Cancel" (alert-triangle icon; opens the cancel sheet directly).
+- Sticky bottom: primary "Collect payment" 52px with banknote icon. No separate Complete button on a cash trip.
+
+SCREEN 9: MESSAGE PASSENGER — COMMS PANEL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The active HUD stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding. Header "Message passenger" 22px Bold with 48×48px close X.
+- Three bubbles without faces or avatars: right emerald bubble "I'm at the pickup point in the white Toyota." at 2:04 PM; left raised glass bubble "On my way, two minutes." at 2:05 PM; right bubble "Okay, thank you." at 2:06 PM. Timestamps 12px muted.
+- Pinned input rail above the safe area: 48px field labelled "Message passenger", placeholder "Type a message"; 48×48px emerald send button with paper-plane icon. No drawn keyboard.
+
+SCREEN 10: CANCEL THIS RIDE? — SAFE-STOP SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The active HUD stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding. Title "Cancel this ride?" 22px Bold.
+- Four 48px radio rows with a round control: "Passenger didn't show" selected with emerald dot; "Wrong pickup point"; "Long wait"; "Other". For Other only, show an optional note field below; not in this loaded state. No paragraph.
+- Sticky bottom: danger full-width outlined "Confirm cancel" 52px (soft red glass, red text, alert icon); secondary "Keep ride" 52px above. No close X.
+
+SCREEN 11: COLLECT CASH — PAYMENT HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav and no back.
+- Header "Collect cash" 24px ExtraBold with a mint banknote icon tile. Fare read-out: large mint arc glow behind "J$1,850.00" 36px ExtraBold; label "Fare due"; destination "Spanish Town, Burke Road"; car chip "Toyota Roomy · 5179KZ".
+- Field "Total cash received" with J$ prefix, 52px tall, filled "J$2,000.00", numeric keyboard. Two equal 48px secondary buttons: "Full fare received" and "No cash received". No helper sentence.
+- Sticky bottom: primary "Confirm payment" 52px. No Back, close or cancel.
+
+SCREEN 12: CASH TRIP COMPLETE — SETTLEMENT READ-OUT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass result HUD, no bottom nav.
+- Top mint ring with check icon; title "Cash trip complete" 28px ExtraBold; date "Friday 18 December 2026 · 10:06 AM".
+- Settlement read-out glass panel: rows "Fare J$1,850.00", "Cash received J$2,000.00", "Change to give J$150.00" in warm amber text, hairline, "Added to your earnings J$1,850.00" in mint. Tabular amounts right-aligned.
+- Quiet text button "View in Fleet Settlement" 48px. Sticky bottom: primary "Continue" 52px. No helper sentence, no second Done/Close.
+
+SCREEN 13: TRIP COMPLETE — CARD READ-OUT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass result HUD, no bottom nav.
+- Top mint ring with check icon; title "Trip complete" 28px ExtraBold; date "Friday 18 December 2026 · 6:42 PM".
+- Read-out panel: "Card fare J$1,420.00"; chip "Card" with card icon; hairline; "Added to your earnings J$1,420.00" in mint. Tabular, right-aligned.
+- Quiet text button "View in Roam trip earnings" 48px. Sticky bottom: primary "Continue" 52px. No cash fields, no helper.
+
+SCREEN 14: START TRIP — MANUAL TRIP SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Home or Trips stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. 56px mint glass tile with flag/play outline icon. Title "Start Trip" 24px ExtraBold; chip "Manual trip" with flag icon and a small (i) icon.
+- Glass car read-out: "Toyota Roomy 2019 · 5179KZ" with car outline icon; small end-of-trip target rows "0 stops" and "Timer ready". No explanatory body.
+- Sticky bottom: primary "Start trip" 52px; quiet "Not now" 48px. No request countdown or route preview.
+
+SCREEN 15: MANUAL TRIP IN PROGRESS — TIMING HUD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav.
+- Header: chip "Manual trip" with flag icon; quiet "Started 9:42 AM" at right. Large 300° arc timer gauge with "00:18:42" tabular 38px ExtraBold at centre, label "Trip in progress".
+- Light-grey rounded map box with route-pin icon; two small secondary buttons side by side: "Add stop" (plus icon) and "Map" (navigation icon). No helper sentence.
+- Glass status rail with check-circle icon "Next stop: Half Way Tree".
+- Sticky bottom: primary "Next stop" 52px; secondary outlined "Complete trip" 52px above; quiet destructive "Cancel trip" 48px. Waiting and wait-limit variants change only the state label and main label; do not add another screen.
+
+SCREEN 16: ENTER FARE RECEIVED — FARE SHEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The manual timer HUD stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding. Title "Enter fare received" 24px ExtraBold.
+- Field "Fare received" with J$ prefix, 56px tall, filled "J$1,200.00", numeric keyboard. Glass read-out rows: "Started 9:42 AM", "Ended 10:24 AM", "Toyota Roomy · 5179KZ". No helper sentence.
+- Sticky bottom: primary "Save trip" 52px; secondary "Back to trip" 52px above. No close X.
+
+SCREEN 17: CANCEL CURRENT TRIP? — DISCARD CONFIRM
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The timer HUD stays behind a 55% dark scrim.
+- Centred glass modal, 20px corners, 24px padding, 328px wide. 48px warm ring with alert-triangle icon. Title "Cancel this trip?" 22px Bold.
+- Two short read-out rows: "Fare not saved" and "Fleet Settlement unchanged". Buttons stacked full width 52px: danger "Yes, cancel trip"; secondary "Keep trip". No X; Escape/Back keeps the trip.
+
+SCREEN 18: DISCARD THIS TRIP? — FARE CONFIRM
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The fare sheet stays behind a 55% dark scrim.
+- Centred glass modal, 20px corners, 24px padding. Title "Discard this trip?" 22px Bold. Two short read-out rows: "Fare not saved" and "Manual trip ends". Buttons stacked full width 52px: danger "Discard trip"; secondary "Keep trip". No X. Only an unsaved manual trip uses this dialog; saved logs never show Discard, Remove, Delete or Clear.
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN COUNT AND TIME
+- This file has 18 screen blocks at phone 390. The redesign totals 82 new blocks across 9 sections; opening (33) and offline (34) are already designed. At about 100–150 screens a day, the new work is about 0.5–0.8 of a Stitch day.
+
+REUSE — DO NOT REDRAW
+- Offline screens 23–25 (manual trip with no signal, old-trip warning, fare saved on this phone), 29–34 (shared offline states) and opening 28–29 (Something went wrong with/without active trip) are already designed. Reuse; no new offline screens here.
+
+CHANGED IN THIS REVISION — ADDED / REMOVED / MERGED
+| Change | Screen / behaviour | Code file affected |
+| --- | --- | --- |
+| **Added** | Direct "Cancel" button on the Dropping-off HUD; it opens the one cancel sheet instead of an intermediate menu | `components/rides/OnTripPanel.tsx`; `components/rides/RideCancelSheet.tsx` |
+| **Added** | "Cancel ride" on Arrived opens the same cancel sheet (Arrived previously had no exit) | `components/rides/ArrivedPickupPanel.tsx`; `RideCancelSheet.tsx` |
+| **Removed** | Screen "Ride actions" (the one-item More sheet) — its only action was Cancel ride | `components/rides/OnTripPanel.tsx` More menu |
+| **Merged** | One Cancel-this-ride sheet now serves en route, arrived and on trip with the same reasons | `components/rides/EnRoutePickupPanel.tsx`; `RideCancelSheet.tsx`; `ArrivedPickupPanel.tsx` |
+| **Added** | Short end state for an expired request via shared Empty, with "No ride request now" + "Go to Home" | `components/rides/DriverTripRequestOverlay.tsx`; `TripRequestOverlay.tsx` |
+
+TOOLTIP COPY
+- Enter rider PIN (i): "Ask the passenger for the 4-digit PIN shown in their app."
+- Start Trip / Manual trip (i): "For walk-up trips you take yourself. Goes to Fleet Settlement, not Roam trip earnings."
+
+SCREEN → CODE FILE TABLE
+| Screen | Current file(s) it replaces / feeds |
+| --- | --- |
+| 1 Trip history | `components/independent/IndependentTripsPage.tsx`; `components/trips/TripHistoryCard.tsx` |
+| 2 Date filter | `IndependentTripsPage.tsx` Popover + Calendar |
+| 3 Trip details | `components/trips/TripDetailsSheet.tsx` |
+| 4 New ride request | `components/rides/DriverTripRequestOverlay.tsx`; `TripRequestOverlay.tsx` |
+| 5 En route | `components/rides/DriverEnRouteOverlay.tsx`; `EnRoutePickupPanel.tsx` |
+| 6 Arrived at pickup | `components/rides/DriverArrivedPickupOverlay.tsx`; `ArrivedPickupPanel.tsx` |
+| 7 Enter rider PIN | `components/rides/RiderPinEntry.tsx` |
+| 8 Dropping off | `components/rides/DriverOnTripOverlay.tsx`; `OnTripPanel.tsx` |
+| 9 Message passenger | `components/rides/DriverRideChatWrap.tsx`; `packages/ride-chat/src/RideChatHost.tsx`; `RideChatSheet.tsx` |
+| 10 Cancel this ride? | `components/rides/RideCancelSheet.tsx`; en-route/arrived entry |
+| 11 Collect cash | `components/rides/DriverCashSettlementOverlay.tsx`; `CashSettlementScreen.tsx`; `CashCollectionCard.tsx` |
+| 12 Cash trip complete | `components/rides/DriverCashTripCompleteView.tsx` |
+| 13 Trip complete — card | `components/rides/DriverDigitalTripCompleteOverlay.tsx`; `DriverDigitalTripCompleteView.tsx` |
+| 14 Start Trip sheet | `components/home/FleetStartTripLauncher.tsx` |
+| 15 Manual trip in progress | `components/trips/TripTimer.tsx`; `FleetStartTripLauncher.tsx` |
+| 16 Enter fare received | `components/trips/TripFareDialog.tsx` |
+| 17 Cancel current trip? | `components/trips/CancelTripDialog.tsx` |
+| 18 Discard this trip? | `TripFareDialog.tsx` unsaved-close branch |
+
+INTERACTIONS AND BUILD NOTES
+- Trip history: keep the hook's saved range (8 weeks / 100 trips); the date picker must reach all of it and include an "All saved trips" quick choice (same screen). Search pickup/drop-off/status; a changed search or date resets to page one; Clear filter is available. Return from details restores search, date and scroll. Cash-pending trip rows open Collect cash instead of details, as today.
+- Live ride HUDs: only dispatch-piloted fleet drivers get Screen 4. Expired offer shows the shared empty state, no Accept/Decline. Message opens Screen 9; Call opens the phone dialler; Navigate opens the driver's chosen navigation app. Arrived has Cancel ride (now) and auto-arrival still works. PIN-required rides open Screen 7; no-PIN rides use Screen 6's swipe.
+- Dropping off: cash trips show "Collect payment" and go to Screen 11; card trips show "Complete trip" and go to Screen 13. Money actions wait for the server. After success, Continue returns Home and refreshes ride + earnings. The old More menu and Ride actions sheet are removed; do not build them.
+- Cash complete variants use Screen 12 layout with different values: exact fare, overpay with change, split payment, no cash received. Full fare/no cash shortcuts only fill the field; Confirm payment is explicit and double-tap safe.
+- Manual trip is fleet-only, starts from Home or its sheet, and is outside Roam trip earnings. Timer outbox and draft recovery stay. Waiting/wait-limit variants change only the state/main labels, not the screen. The fare is typed here (not fuel/toll). Cancel/Discard only affect an unsaved open manual trip; saved logs never show these. The Start Trip (i) is the only place the manual-trip explanation lives.
+- Page state words (short, for shared screens 5–8 of section 01): Trips loading "Loading your trips…"; empty "No trips yet"; failed "Couldn't load your trips"; no match "No trips match your search". Ride overlays: loading "Finding your ride…"; no offer "No ride request now"; failed "Couldn't load this ride". Use the offline words when there is no signal.
+- Remove orphaned duplicates from the build (do not design): `RideDispatchPage`, `RideDispatchHome`, `RideOfferCard`, `ActiveRidePanel`, `PinEntryModal`, `PermissionOnboardingSheet`, `PendingCatalogRequestsDrawer`. `HaulageManifestCard` and `logistics_job` copy are delivery-only and out of scope.
+- Accessibility: 48px targets; icon-only buttons labelled ("Close", "Filter by date", "Clear search"); visible search label; dialogs trap focus, close on Escape unless saving and return focus. Payment input keeps cash on failure. Announce saving/success; no duplicate Save/Next. Map boxes are labelled ("Route map: Half Way Tree to Spanish Town") and decorative arcs/ticks are aria-hidden; one h1 per screen.
+
+OUT OF SCOPE
+- Courier/delivery screens and Roam Rides passenger screens are not part of this file.
