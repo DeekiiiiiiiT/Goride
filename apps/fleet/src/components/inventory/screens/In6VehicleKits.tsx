@@ -58,7 +58,7 @@ function Cell({ cell, readOnly, onOpen }: { cell: KitCell | undefined; readOnly:
   return (
     <button
       type="button"
-      className={`group ${CHIP} !min-h-0 !h-8 !rounded-full !border-0 !bg-[#ffe4e6] !text-[#e11d48] hover:!bg-[#e11d48] hover:!text-white transition-colors min-w-[84px]`}
+      className={`group ${CHIP} !min-h-0 !h-11 !rounded-full !border-0 !bg-[#ffe4e6] !text-[#e11d48] hover:!bg-[#e11d48] hover:!text-white transition-colors min-w-[84px]`}
       onClick={() => onOpen(cell)}
       data-testid="kit-cell"
       data-status={cell.status}

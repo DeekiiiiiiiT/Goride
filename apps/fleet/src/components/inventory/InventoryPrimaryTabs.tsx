@@ -83,7 +83,7 @@ export function InventoryPrimaryTabs({ variant = 'pill' }: { variant?: Variant }
             onClick={() => shell.setTab(parentTabOf(shell.tab) ?? 'overview')}
             aria-label={`Close ${subLabel}`}
             title={`Close ${subLabel}`}
-            className="!min-h-0 w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/20"
+            className="w-11 h-11 -my-1 -mr-3 rounded-full flex items-center justify-center hover:bg-white/20"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
           </button>

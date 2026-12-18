@@ -204,8 +204,9 @@
   max-width: 100%;
   overflow-x: auto;
 }
-.fleet-inventory-stitch .inv-tabs [role="tab"] {
-  min-height: 40px;
+.fleet-inventory-stitch .inv-tabs [role="tab"],
+.fleet-inventory-stitch .inv-tabs > button {
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 9999px;
   font-size: 13px;

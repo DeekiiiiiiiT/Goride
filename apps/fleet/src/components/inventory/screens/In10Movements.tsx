@@ -125,7 +125,7 @@ export function In10Movements() {
   const itemChip = itemFilterName ? (
     <span className="inline-flex items-center gap-1 h-11 pl-4 pr-1 rounded-full bg-[rgba(226,223,255,0.7)] text-[#3730a3] text-[14px] font-semibold">
       Item: {strField(itemFilterName, 'name', 'Item')}
-      <button type="button" aria-label="Show all items" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/60" onClick={() => shell.setMovementItemId(null)}>
+      <button type="button" aria-label="Show all items" className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/60" onClick={() => shell.setMovementItemId(null)}>
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
       </button>
     </span>

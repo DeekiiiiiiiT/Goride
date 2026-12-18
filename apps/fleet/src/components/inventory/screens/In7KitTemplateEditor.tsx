@@ -152,7 +152,7 @@ export function In7KitTemplateEditor() {
                     <button
                       type="button"
                       aria-pressed={line.required}
-                      className={`!min-h-0 h-8 px-3 rounded-full !border-0 text-[13px] font-semibold inline-flex items-center gap-1.5 w-fit ${line.required ? '!bg-[rgba(226,223,255,0.7)] !text-[#4f46e5]' : '!bg-[#eef0f6] !text-on-surface-variant'} max-lg:col-start-2`}
+                      className={`!min-h-0 h-11 px-4 rounded-full !border-0 text-[14px] font-semibold inline-flex items-center gap-1.5 w-fit ${line.required ? '!bg-[rgba(226,223,255,0.7)] !text-[#4f46e5]' : '!bg-[#eef0f6] !text-on-surface-variant'} max-lg:col-start-2`}
                       onClick={() => form.updateLineRequired(line.key, !line.required)}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />

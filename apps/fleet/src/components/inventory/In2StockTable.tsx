@@ -55,7 +55,7 @@ export function In2StockTable({
             <td className="py-3 pl-6 pr-3">
               <button
                 type="button"
-                className="!min-h-0 text-[15px] leading-5 font-semibold text-on-surface text-left hover:text-[#4f46e5]"
+                className="min-h-[44px] text-[15px] leading-5 font-semibold text-on-surface text-left hover:text-[#4f46e5]"
                 onClick={() => {
                   shell.setSelectedItemId(itemId || null);
                   shell.openModal('item-drawer');
