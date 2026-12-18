@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { inventoryApi } from '../../inventoryApi';
 import { asPagedItems, strField } from '../../inventoryData';
 import { formatJmd } from '../../inventoryFormat';
@@ -35,7 +35,11 @@ export function useIn4ReceiveForm() {
   }, []);
 
   const [locationId, setLocationId] = useState('');
-  const [receivedOn, setReceivedOn] = useState(() => new Date().toISOString().slice(0, 10));
+  // Local calendar date (toISOString is UTC, which is already tomorrow on a Jamaica evening).
+  const [receivedOn, setReceivedOn] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
   const [freightCost, setFreightCost] = useState('0');
   const [dutyCost, setDutyCost] = useState('0');
   const [lines, setLines] = useState<ReceiveLine[]>([]);
@@ -46,13 +50,23 @@ export function useIn4ReceiveForm() {
 
   useEffect(() => {
     if (locationId || !locations.length) return;
-    const primary = locations.find((l) => l.is_default === true) ?? locations[0];
+    // Default store first, then any store: never a car unless that is all there is.
+    const primary =
+      locations.find((l) => l.is_default === true) ??
+      locations.find((l) => String(l.kind ?? '') === 'warehouse') ??
+      locations[0];
     if (primary) setLocationId(String(primary.id ?? ''));
   }, [locations, locationId]);
 
+  /** The first line is filled once; removing every line later leaves the list empty. */
+  const filled = useRef(false);
+  /** One key per receipt: pressing Save again after a lost reply never records it twice. */
+  const receiveKey = useRef(newInventoryIdempotencyKey('receive'));
   useEffect(() => {
-    if (lines.length || !items.length) return;
-    const first = items[0];
+    if (filled.current || lines.length || !items.length) return;
+    filled.current = true;
+    // Opened from an item's panel: start with that item.
+    const first = items.find((i) => String(i.id ?? '') === shell.selectedItemId) ?? items[0];
     setLines([
       {
         key: crypto.randomUUID(),
@@ -64,6 +78,7 @@ export function useIn4ReceiveForm() {
         serial: '',
       },
     ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the first fill reads the picked item
   }, [items, lines.length]);
 
   const location = locations.find((l) => String(l.id) === locationId) ?? null;
@@ -137,7 +152,7 @@ export function useIn4ReceiveForm() {
         serial_number: line.serial.trim() || null,
       }));
 
-      const key = newInventoryIdempotencyKey('receive');
+      const key = receiveKey.current;
       await inventoryApi.receive(
         {
           receipt: {
@@ -180,6 +195,8 @@ export function useIn4ReceiveForm() {
     locationLabel,
     subtotalLabel,
     grandTotalLabel,
+    extraTotal,
+    grandTotal,
     lineCountLabel: String(lines.length),
     lineUnitTotal,
     formatJmd,

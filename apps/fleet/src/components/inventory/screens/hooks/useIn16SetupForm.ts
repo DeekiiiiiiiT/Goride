@@ -40,7 +40,7 @@ export function useIn16SetupForm() {
       await shell.refresh();
     });
 
-  const loadStarter = () => shell.openGap('import-items', { itemId: null });
+  const loadStarter = () => shell.openGap('import-items', { itemId: null, starter: true });
   const finishSetup = () => shell.closeModal();
 
   return {

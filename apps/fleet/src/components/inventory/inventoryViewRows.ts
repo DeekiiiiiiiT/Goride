@@ -91,6 +91,10 @@ export function buildAssetRow(asset: Record<string, unknown>, formatMoney: (n: n
     status: st,
     statusLabel: st.replace(/_/g, ' '),
     plate: formatPlate(strField(asset, 'license_plate', strField(asset, 'plate', ''))),
+    where:
+      formatPlate(strField(asset, 'license_plate', strField(asset, 'plate', ''))) ||
+      strField(asset, 'location_name', ''),
+    atCar: Boolean(strField(asset, 'license_plate', strField(asset, 'plate', ''))),
     bookValue: formatMoney(numField(asset, 'purchase_cost', 0) || null),
     category: strField(asset, 'category', strField(asset, 'asset_type', '—')),
     installedAt: strField(asset, 'installed_at', '').slice(0, 10),

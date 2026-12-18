@@ -1,4 +1,5 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). Real locations, item and user (IV-14, IV-16). */
+/** Move stock / Return from car / Write off (Stitch). Real locations, item and user (IV-14, IV-16). */
+import type { SelectHTMLAttributes } from 'react';
 import { useIn14CustodyForm, type CustodyMode } from './hooks/useIn14CustodyForm';
 import { useInventoryShell } from '../InventoryShellContext';
 import { numField, strField } from '../inventoryData';
@@ -10,8 +11,23 @@ const MODES: { id: CustodyMode; label: string; icon: string; title: string; sub:
   { id: 'writeoff', label: 'Write off', icon: 'delete_sweep', title: 'Write off stock', sub: 'Remove damaged, lost or stolen items for good.' },
 ];
 
-const selectCls =
-  'w-full h-9 px-space-md bg-surface-container-lowest text-on-surface font-body-sm text-body-sm rounded shadow-sm focus:outline-none cursor-pointer';
+const selectCls = 'w-full h-12 pl-4 pr-10 rounded-[14px] text-[15px] text-on-surface appearance-none cursor-pointer';
+const LABEL = 'text-[15px] font-semibold text-on-surface';
+
+function Chevron() {
+  return (
+    <span aria-hidden="true" className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant pointer-events-none">expand_more</span>
+  );
+}
+
+function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <select {...props} value={props.value} className={selectCls} />
+      <Chevron />
+    </div>
+  );
+}
 
 export function In14CustodyDialog() {
   const form = useIn14CustodyForm();
@@ -30,153 +46,155 @@ export function In14CustodyDialog() {
   const onHandFrom = fromRow ? numField(fromRow, 'on_hand', 0) : 0;
   const qty = Number(form.qty) || 0;
   const vehicleName = form.live.kitVehicles.find((v) => v.vehicleId === form.vehicleId)?.plate ?? '—';
+  const writeOff = form.mode === 'writeoff';
   return (
-    <div className="fleet-inventory-stitch inventory-stitch-root">
-      <div className="inventory-stitch-main"><div className="flex flex-col w-full relative">
+    <div className="fleet-inventory-stitch w-full">
+      <div className="relative w-full max-w-[860px] mx-auto bg-white rounded-[28px] shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)] flex flex-col text-on-surface">
+        <div className="px-5 md:px-9 pt-6 md:pt-9 flex flex-col gap-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[14px] font-semibold text-on-surface-variant">Stock change</p>
+              <h2 className="font-headline-lg text-headline-lg text-on-surface mt-1" data-stitch-data-stitch-id="modal-title">{mode.title}</h2>
+              <p className="text-[15px] text-on-surface-variant mt-1" data-stitch-data-stitch-id="modal-subtitle">{mode.sub}</p>
+            </div>
+            <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
+            </button>
+          </div>
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0c10]/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="relative w-full max-w-[700px] my-auto bg-surface-container-lowest rounded-xl shadow-2xl overflow-hidden flex flex-col text-on-surface">
-
-      <div className="p-space-lg bg-surface-container-low flex flex-col gap-space-md">
-      <div className="flex items-start justify-between">
-      <div className="flex items-center gap-space-sm">
-      <div className="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">inventory_2</span>
-      </div>
-      <div>
-      <span className="font-label-code text-caption uppercase tracking-wider text-secondary font-semibold">Stock change</span>
-      <h2 className="font-headline-lg text-headline-lg text-on-surface tracking-tight" data-stitch-data-stitch-id="modal-title">{mode.title}</h2>
-      </div>
-      </div>
-      <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:bg-surface-variant transition-colors">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
-      </button>
-      </div>
-      <p className="font-body-sm text-body-sm text-secondary -mt-1" data-stitch-data-stitch-id="modal-subtitle">{mode.sub}</p>
-
-      <div className="grid grid-cols-3 p-1 rounded-lg bg-surface-variant/70 gap-1 font-body-sm text-body-sm">
-      {MODES.map((m) => (
-      <button key={m.id} type="button" className={`py-1.5 px-space-sm rounded flex items-center justify-center gap-space-xs transition-all ${form.mode === m.id ? 'font-semibold text-on-surface bg-surface-container-lowest shadow-sm' : 'font-medium text-secondary hover:text-on-surface'}`} data-stitch-data-stitch-id={`tab-${m.id}`} onClick={() => form.setMode(m.id)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{m.icon}</span>
-      <span>{m.label}</span>
-      </button>
-      ))}
-      </div>
-      </div>
-
-      <div className="p-space-lg flex flex-col gap-space-md">
-
-      <div className="grid grid-cols-12 gap-space-md">
-      <div className="col-span-8 flex flex-col gap-1">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-item">Item</label>
-      <select id="custody-item" className={selectCls} value={form.itemId} onChange={(e) => form.setItemId(e.target.value)}>
-      <option value="">Choose an item…</option>
-      {form.itemOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-      </select>
-      </div>
-      <div className="col-span-4 flex flex-col gap-1">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-qty">Quantity</label>
-      <input id="custody-qty" className="w-full h-9 px-space-md bg-surface-container-low text-on-surface font-label-code text-label-code rounded focus:outline-none" type="text" inputMode="numeric" value={form.qty} onChange={(e) => form.setQty(e.target.value)}/>
-      </div>
-
-      {form.mode === 'return' ? (
-      <div className="col-span-6 flex flex-col gap-1">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-car">From car</label>
-      <select id="custody-car" className={selectCls} value={form.vehicleId} onChange={(e) => form.setVehicleId(e.target.value)}>
-      <option value="">Choose a car…</option>
-      {form.live.kitVehicles.map((v) => <option key={v.vehicleId} value={v.vehicleId}>{v.plate}</option>)}
-      </select>
-      </div>
-      ) : (
-      <div className="col-span-6 flex flex-col gap-1" data-stitch-data-stitch-id="field-from-container">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-from">From</label>
-      <select id="custody-from" className={selectCls} value={form.fromLocationId} onChange={(e) => form.setFromLocationId(e.target.value)}>
-      <option value="">Choose a place…</option>
-      {form.realLocations.map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.name ?? l.code)}</option>)}
-      </select>
-      </div>
-      )}
-
-      {form.mode === 'writeoff' ? (
-      <div className="col-span-6 flex flex-col gap-1" data-stitch-data-stitch-id="field-to-container">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold">To</label>
-      <div className="h-9 px-space-md bg-surface-container text-secondary font-body-sm text-body-sm rounded flex items-center gap-space-sm" data-stitch-data-stitch-id="field-to-display">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-error">cancel</span>
-      <span className="truncate italic text-[12px]">Removed from stock for good</span>
-      </div>
-      </div>
-      ) : (
-      <div className="col-span-6 flex flex-col gap-1" data-stitch-data-stitch-id="field-to-container">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-to">To</label>
-      <select id="custody-to" className={selectCls} value={form.toLocationId} onChange={(e) => form.setToLocationId(e.target.value)}>
-      <option value="">Choose a place…</option>
-      {(form.mode === 'return' ? form.storeLocations : form.realLocations)
-        .filter((l) => String(l.id) !== form.fromLocationId)
-        .map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.name ?? l.code)}</option>)}
-      </select>
-      </div>
-      )}
-
-      {form.mode === 'writeoff' ? (
-      <div className="col-span-12 flex flex-col gap-1" data-stitch-data-stitch-id="field-reason-container">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-reason">Reason <span className="text-error">*</span></label>
-      <select id="custody-reason" className={selectCls} value={form.reason} onChange={(e) => form.setReason(e.target.value)}>
-      <option value="">Choose a reason…</option>
-      <option value="damaged">Damaged</option>
-      <option value="lost">Lost</option>
-      <option value="stolen">Stolen</option>
-      <option value="expired">Expired</option>
-      <option value="other">Other</option>
-      </select>
-      </div>
-      ) : null}
-
-      <div className="col-span-12 flex flex-col gap-1">
-      <label className="font-caption text-caption uppercase tracking-wider text-secondary font-semibold" htmlFor="custody-memo">Note</label>
-      <textarea id="custody-memo" className="w-full p-space-md bg-surface-container-lowest text-on-surface font-body-sm text-body-sm rounded shadow-sm focus:outline-none resize-none leading-relaxed" rows={2} value={form.memo} onChange={(e) => form.setMemo(e.target.value)}></textarea>
-      </div>
-      </div>
-
-      {form.itemId && qty > 0 ? (
-      <div className="rounded-lg bg-surface-container-low p-space-md flex flex-col gap-space-xs">
-      <div className="flex items-center gap-space-xs text-secondary font-caption text-caption uppercase tracking-wider font-semibold">
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">fact_check</span>
-      <span>What will change</span>
-      </div>
-      <div className="flex flex-col gap-1.5 font-label-code text-caption" data-stitch-data-stitch-id="impact-preview-content">
-      {form.mode === 'return' ? (
-      <div className="bg-surface-container-lowest p-2 rounded">{form.itemName} × {qty}: {vehicleName} → {placeName(form.toLocationId)}</div>
-      ) : (
-      <div className="bg-surface-container-lowest p-2 rounded flex items-center justify-between">
-      <span className="text-secondary">{placeName(form.fromLocationId)}</span>
-      <span className="font-semibold text-on-surface">{form.itemName}: {onHandFrom} → {Math.max(0, onHandFrom - qty)} {qty > onHandFrom ? <span className="text-error">(only {onHandFrom} there)</span> : null}</span>
-      </div>
-      )}
-      {form.mode === 'transfer' && form.toLocationId ? (
-      <div className="bg-surface-container-lowest p-2 rounded">+{qty} at {placeName(form.toLocationId)}</div>
-      ) : null}
-      </div>
-      </div>
-      ) : null}
-
-      {form.submit.error ? <div className="text-error font-body-sm" role="alert">{form.submit.error}</div> : null}
-      </div>
-
-      <div className="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
-      <button type="button" className="h-9 px-space-lg rounded bg-error-container text-error font-body-sm text-body-sm font-semibold transition-colors" onClick={() => form.close()}>
-                Cancel
+          <div className="inv-tabs !grid !w-full grid-cols-3" role="tablist" aria-label="Kind of change">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={form.mode === m.id}
+                className="justify-center"
+                data-stitch-data-stitch-id={`tab-${m.id}`}
+                onClick={() => form.setMode(m.id)}
+              >
+                {m.label}
               </button>
-      <div className="flex items-center gap-space-sm">
-      <span className="font-caption text-caption text-secondary">Recorded as {userName}</span>
-      <button type="button" className="h-9 px-space-lg bg-primary text-on-primary rounded font-body-sm text-body-sm font-semibold flex items-center gap-space-xs hover:bg-surface-tint active:scale-95 transition-all shadow-sm disabled:opacity-60" data-stitch-data-stitch-id="primary-action-btn" title={form.submitDisabledReason || undefined} disabled={!form.canSubmit || form.submit.saving} onClick={() => void form.submitCustody().catch(() => undefined)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{form.submit.saving ? 'progress_activity' : 'check'}</span>
-      <span data-stitch-data-stitch-id="primary-action-label">{form.submit.saving ? 'Saving…' : form.mode === 'writeoff' ? 'Confirm write-off' : 'Save'}</span>
-      </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 md:px-9 py-6 flex flex-col gap-5">
+          <div className="grid grid-cols-12 gap-x-5 gap-y-4">
+            <div className="col-span-12 sm:col-span-8 flex flex-col gap-2">
+              <label className={LABEL} htmlFor="custody-item">Item</label>
+              <Select id="custody-item" value={form.itemId} onChange={(e) => form.setItemId(e.target.value)}>
+                <option value="">Choose an item…</option>
+                {form.itemOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </Select>
+            </div>
+            <div className="col-span-12 sm:col-span-4 flex flex-col gap-2">
+              <label className={LABEL} htmlFor="custody-qty">Quantity</label>
+              <input id="custody-qty" className="w-full h-12 px-4 rounded-[14px] text-[15px] tabular-nums" type="text" inputMode="numeric" value={form.qty} onChange={(e) => form.setQty(e.target.value)} />
+            </div>
+
+            {form.mode === 'return' ? (
+              <div className="col-span-12 sm:col-span-6 flex flex-col gap-2">
+                <label className={LABEL} htmlFor="custody-car">From car</label>
+                <Select id="custody-car" value={form.vehicleId} onChange={(e) => form.setVehicleId(e.target.value)}>
+                  <option value="">Choose a car…</option>
+                  {form.live.kitVehicles.map((v) => <option key={v.vehicleId} value={v.vehicleId}>{v.plate}</option>)}
+                </Select>
+              </div>
+            ) : (
+              <div className="col-span-12 sm:col-span-6 flex flex-col gap-2" data-stitch-data-stitch-id="field-from-container">
+                <label className={LABEL} htmlFor="custody-from">From</label>
+                <Select id="custody-from" value={form.fromLocationId} onChange={(e) => form.setFromLocationId(e.target.value)}>
+                  <option value="">Choose a place…</option>
+                  {form.realLocations.map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.name ?? l.code)}</option>)}
+                </Select>
+              </div>
+            )}
+
+            {writeOff ? (
+              <div className="col-span-12 sm:col-span-6 flex flex-col gap-2" data-stitch-data-stitch-id="field-to-container">
+                <span className={LABEL}>To</span>
+                <div className="h-12 px-4 rounded-[14px] bg-[#f2f3f7] border-[1.5px] border-[#e2e4ee] text-[15px] text-on-surface flex items-center gap-3" data-stitch-data-stitch-id="field-to-display">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">block</span>
+                  <span className="truncate">Removed from stock for good</span>
+                </div>
+              </div>
+            ) : (
+              <div className="col-span-12 sm:col-span-6 flex flex-col gap-2" data-stitch-data-stitch-id="field-to-container">
+                <label className={LABEL} htmlFor="custody-to">To</label>
+                <Select id="custody-to" value={form.toLocationId} onChange={(e) => form.setToLocationId(e.target.value)}>
+                  <option value="">Choose a place…</option>
+                  {(form.mode === 'return' ? form.storeLocations : form.realLocations)
+                    .filter((l) => String(l.id) !== form.fromLocationId)
+                    .map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.name ?? l.code)}</option>)}
+                </Select>
+              </div>
+            )}
+
+            {writeOff ? (
+              <div className="col-span-12 flex flex-col gap-2" data-stitch-data-stitch-id="field-reason-container">
+                <label className={LABEL} htmlFor="custody-reason">Reason (required)</label>
+                <Select id="custody-reason" value={form.reason} onChange={(e) => form.setReason(e.target.value)}>
+                  <option value="">Choose a reason…</option>
+                  <option value="damaged">Damaged</option>
+                  <option value="lost">Lost</option>
+                  <option value="stolen">Stolen</option>
+                  <option value="expired">Expired</option>
+                  <option value="other">Other</option>
+                </Select>
+              </div>
+            ) : null}
+
+            <div className="col-span-12 flex flex-col gap-2">
+              <label className={LABEL} htmlFor="custody-memo">Note</label>
+              <textarea id="custody-memo" className="w-full p-4 rounded-[14px] text-[15px] resize-none" rows={2} value={form.memo} onChange={(e) => form.setMemo(e.target.value)} />
+            </div>
+          </div>
+
+          {form.itemId && qty > 0 ? (
+            <div className="rounded-[20px] border border-[#c7c4ff] bg-[rgba(226,223,255,0.35)] p-4 flex items-start gap-3">
+              <span className="w-10 h-10 rounded-full bg-white text-[#4f46e5] flex items-center justify-center shrink-0">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">swap_horiz</span>
+              </span>
+              <div className="flex flex-col gap-1 text-[15px] font-medium text-[#3525cd] pt-2" data-stitch-data-stitch-id="impact-preview-content">
+                {form.mode === 'return' ? (
+                  <span>{form.itemName} × {qty}: {vehicleName} → {placeName(form.toLocationId)}</span>
+                ) : (
+                  <span>
+                    {placeName(form.fromLocationId)}: {form.itemName} {onHandFrom} → {Math.max(0, onHandFrom - qty)}
+                    {qty > onHandFrom ? <span className="text-[#e11d48]"> (only {onHandFrom} there)</span> : null}
+                  </span>
+                )}
+                {form.mode === 'transfer' && form.toLocationId ? <span>+{qty} at {placeName(form.toLocationId)}</span> : null}
+              </div>
+            </div>
+          ) : null}
+
+          {writeOff ? <p className="text-[14px] text-[#be123c]">This removes the item from stock for good and can&apos;t be undone.</p> : null}
+          {form.submit.error ? <div className="rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] p-4 text-[14px]" role="alert">{form.submit.error}</div> : null}
+        </div>
+
+        <div className="mx-5 md:mx-9 py-5 border-t border-[#eef0f6] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-[14px] text-on-surface-variant">Recorded as {userName}</span>
+          <div className="flex items-center gap-3 max-sm:[&>button]:flex-1">
+            <button type="button" className="h-12 px-6 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => form.close()}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={`h-12 px-6 rounded-[14px] text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 ${writeOff ? '!bg-[#b91c1c] !text-white !border-0' : 'bg-primary text-on-primary'}`}
+              data-stitch-data-stitch-id="primary-action-btn"
+              title={form.submitDisabledReason || undefined}
+              disabled={!form.canSubmit || form.submit.saving}
+              onClick={() => void form.submitCustody().catch(() => undefined)}
+            >
+              <span data-stitch-data-stitch-id="primary-action-label">
+                {form.submit.saving ? 'Saving…' : writeOff ? `Write off ${qty > 0 ? qty : ''}`.trim() : form.mode === 'return' ? 'Return to store' : 'Move'}
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
-      </div>
-      </div>
-      </div>
-      </div></div>
     </div>
   );
 }

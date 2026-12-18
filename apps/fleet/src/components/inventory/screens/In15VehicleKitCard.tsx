@@ -73,7 +73,7 @@ export function In15VehicleKitCard({ vehicleId }: { vehicleId?: string | null })
       <span>{vehicle.pct}% · {vehicle.okLines} of {vehicle.requiredLines} items</span>
       </div>
       {shell ? (
-      <button type="button" aria-label="Close" className="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-center" onClick={() => shell.closeModal()}>
+      <button type="button" aria-label="Close" className="w-11 h-11 rounded-[14px] bg-surface-container-low hover:bg-surface-container flex items-center justify-center" onClick={() => shell.closeModal()}>
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
       </button>
       ) : null}

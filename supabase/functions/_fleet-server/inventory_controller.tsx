@@ -271,8 +271,10 @@ app.post(`${PREFIX}/items`, requirePermission("inventory.move"), async (c) => {
       uom: body.uom ?? body.unit_of_measure ?? "each",
       default_unit_cost: itemCostFromBody(body),
       inspection_interval_days: body.inspection_interval_days ?? null,
-      idempotency_key: idem,
+      // inv_item has no idempotency_key column (sending it made every "New item" save fail with 409).
+      // A repeat with the same code is still refused by the unique (organization_id, sku) rule.
     };
+    void idem;
     if (!row.sku || !row.name) {
       return c.json({ error: "sku and name required" }, 400);
     }

@@ -3,7 +3,8 @@ import { formatJmd, formatRefNo, formatShortWhen, suggestSku } from "./inventory
 
 describe("inventoryFormat", () => {
   it("formats JMD with J$ style locale", () => {
-    expect(formatJmd(5400)).toMatch(/5,400/);
+    expect(formatJmd(5400)).toBe("J$5,400.00");
+    expect(formatJmd(-12.5)).toBe("-J$12.50");
   });
 
   it("formatRefNo returns dash for empty", () => {

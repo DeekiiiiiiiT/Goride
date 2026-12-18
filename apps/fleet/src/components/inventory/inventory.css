@@ -1,8 +1,55 @@
+/*
+ * Inventory look (Stitch "Roam Fleet" Inventory screens, 18 Dec).
+ * Everything sits under .fleet-inventory-stitch (the page, every Inventory pop-up and the kit card the
+ * car page shows), so nothing outside Inventory changes. Look only: no behaviour lives here.
+ *
+ * Fleet brand: Roam dusk gradient (#4f46e5 → #0ea5e9) on the main button, colour-washed canvas,
+ * white cards with 24px corners and a soft colourful shadow, Plus Jakarta Sans headings + Inter text,
+ * no typewriter font, no capitals, every button at least 44px tall.
+ */
+
+/* ---- Colours: the Stitch palette, scoped to Inventory ---- */
 .fleet-inventory-stitch {
-  font-family: Inter, sans-serif;
-  color: #191c1e;
-  background: #f7f9fb;
+  --color-primary: #4f46e5;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #4f46e5;
+  --color-primary-fixed: #e2dfff;
+  --color-surface: #f8f9fd;
+  --color-surface-bright: #f8f9fd;
+  --color-surface-dim: #d9dade;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f3f7;
+  --color-surface-container: #edeef2;
+  --color-surface-container-high: #e7e8ec;
+  --color-surface-container-highest: #e1e2e6;
+  --color-surface-variant: #e1e2e6;
+  --color-on-surface: #0b1026;
+  --color-on-surface-variant: #464555;
+  --color-outline: #777587;
+  --color-outline-variant: #d7dbe8;
+  --color-surface-tint: #4d44e3;
+  --color-tertiary: #b45309;
+  --color-error: #e11d48;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffe4e6;
+  --color-on-error-container: #9f1239;
+  font-family: "Inter", system-ui, sans-serif;
+  color: #0b1026;
 }
+/* Stitch "secondary" text is a mid grey (Fleet's shared --secondary is a near-white fill). */
+.fleet-inventory-stitch .text-secondary { color: #64748b; }
+.fleet-inventory-stitch .bg-secondary { background-color: #0ea5e9; }
+
+/* Colour-washed canvas behind the Inventory page (not behind pop-ups). */
+.fleet-inventory-stitch.inventory-page-canvas {
+  background:
+    radial-gradient(1200px 420px at 15% -80px, rgba(224, 231, 255, 0.9), transparent 70%),
+    radial-gradient(900px 380px at 85% -60px, rgba(224, 242, 254, 0.9), transparent 70%),
+    #f8f9fd;
+  min-height: 100%;
+}
+.dark .fleet-inventory-stitch.inventory-page-canvas { background: transparent; }
+
 .fleet-inventory-stitch .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
   font-weight: normal;
@@ -10,91 +57,182 @@
   line-height: 1;
   display: inline-block;
   white-space: nowrap;
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
 }
-.fleet-inventory-stitch .bg-surface-container { background-color: #eceef0; }
-.fleet-inventory-stitch .bg-surface-container-low { background-color: #f2f4f6; }
-.fleet-inventory-stitch .bg-surface { background-color: #f7f9fb; }
-.fleet-inventory-stitch .text-on-surface { color: #191c1e; }
-.fleet-inventory-stitch .text-on-surface-variant { color: #47464c; }
-/* Stitch "secondary" is a mid grey text colour; Fleet's shared --secondary is a
-   near-white button fill, which made labels, headers and codes almost invisible. */
-.fleet-inventory-stitch .text-secondary { color: #5d5d6d; }
 
-/* Stitch typography + spacing (fleet_operational_engine/DESIGN.md) */
+/* ---- Type (Stitch sizes; headings in Plus Jakarta Sans) ---- */
+.fleet-inventory-stitch .font-headline-xl,
+.fleet-inventory-stitch .font-headline-lg,
+.fleet-inventory-stitch .font-headline-md,
+.fleet-inventory-stitch .font-headline-sm,
+.fleet-inventory-stitch .font-stat-lg {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+.fleet-inventory-stitch .text-headline-xl { font-size: 36px; line-height: 44px; letter-spacing: -0.02em; font-weight: 800; }
+.fleet-inventory-stitch .text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; font-weight: 800; }
+.fleet-inventory-stitch .text-headline-md { font-size: 22px; line-height: 30px; letter-spacing: -0.01em; font-weight: 700; }
+.fleet-inventory-stitch .text-headline-sm { font-size: 17px; line-height: 24px; font-weight: 700; }
+.fleet-inventory-stitch .text-stat-lg { font-size: 32px; line-height: 38px; letter-spacing: -0.02em; font-weight: 800; }
+.fleet-inventory-stitch .text-body-lg { font-size: 16px; line-height: 24px; }
+.fleet-inventory-stitch .text-body-md { font-size: 15px; line-height: 22px; }
+.fleet-inventory-stitch .text-body-sm { font-size: 13px; line-height: 18px; }
+.fleet-inventory-stitch .text-label-md { font-size: 15px; line-height: 20px; font-weight: 600; }
+.fleet-inventory-stitch .text-label-sm { font-size: 13px; line-height: 18px; font-weight: 600; }
+.fleet-inventory-stitch .text-caption { font-size: 12px; line-height: 16px; letter-spacing: normal; font-weight: 500; }
+@media (max-width: 767px) {
+  .fleet-inventory-stitch .text-headline-xl { font-size: 28px; line-height: 36px; }
+  .fleet-inventory-stitch .text-headline-lg { font-size: 24px; line-height: 32px; }
+  .fleet-inventory-stitch .text-stat-lg { font-size: 28px; line-height: 34px; }
+}
+
+/* No typewriter font anywhere: plates, codes and prices use Inter with even figures. */
 .fleet-inventory-stitch .font-label-plate,
 .fleet-inventory-stitch .font-label-code,
-.fleet-inventory-stitch .font-label-price {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+.fleet-inventory-stitch .font-label-price,
+.fleet-inventory-stitch .font-mono {
+  font-family: "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.fleet-inventory-stitch .text-headline-xl,
-.fleet-inventory-stitch .font-headline-xl {
-  font-size: 30px;
-  line-height: 38px;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-.fleet-inventory-stitch .text-headline-lg,
-.fleet-inventory-stitch .font-headline-lg {
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: -0.015em;
-  font-weight: 600;
-}
-.fleet-inventory-stitch .text-headline-sm,
-.fleet-inventory-stitch .font-headline-sm {
-  font-size: 18px;
-  line-height: 26px;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-.fleet-inventory-stitch .text-body-lg,
-.fleet-inventory-stitch .font-body-lg {
-  font-size: 16px;
-  line-height: 24px;
-  letter-spacing: -0.005em;
-  font-weight: 400;
-}
-.fleet-inventory-stitch .text-body-md,
-.fleet-inventory-stitch .font-body-md {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 400;
-}
-.fleet-inventory-stitch .text-body-sm,
-.fleet-inventory-stitch .font-body-sm {
+.fleet-inventory-stitch .text-label-plate { font-size: 14px; line-height: 18px; letter-spacing: 0.04em; font-weight: 700; }
+.fleet-inventory-stitch .text-label-code { font-size: 13px; line-height: 18px; letter-spacing: normal; font-weight: 500; }
+.fleet-inventory-stitch .text-label-price { font-size: 15px; line-height: 20px; letter-spacing: -0.01em; font-weight: 700; }
+/* No capitals labels. */
+.fleet-inventory-stitch .uppercase { text-transform: none; letter-spacing: normal; }
+
+/* Plate chip (white, bordered): Stitch shows every plate this way. */
+.fleet-inventory-stitch .inv-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 8px;
+  border: 1px solid #d7dbe8;
+  background: #fff;
   font-size: 13px;
   line-height: 18px;
-  font-weight: 400;
-}
-.fleet-inventory-stitch .text-caption,
-.fleet-inventory-stitch .font-caption {
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.02em;
-  font-weight: 500;
-}
-.fleet-inventory-stitch .text-label-plate,
-.fleet-inventory-stitch .font-label-plate {
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: 0.08em;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #0b1026;
+  white-space: nowrap;
 }
-.fleet-inventory-stitch .text-label-code,
-.fleet-inventory-stitch .font-label-code {
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.01em;
-  font-weight: 500;
+
+/* ---- Cards: white, 24px corners, soft colourful shadow ---- */
+.fleet-inventory-stitch .rounded-xl.bg-surface-container-lowest.shadow-sm,
+.fleet-inventory-stitch .inv-card {
+  border-radius: 24px;
+  border: 1px solid rgba(215, 219, 232, 0.6);
+  box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+  background-color: #fff;
 }
-.fleet-inventory-stitch .text-label-price,
-.fleet-inventory-stitch .font-label-price {
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: -0.02em;
+
+/* ---- Buttons ---- */
+/* Main: Roam dusk gradient, 14px corners, glow. */
+.fleet-inventory-stitch button.bg-primary,
+.fleet-inventory-stitch a.bg-primary,
+.fleet-inventory-stitch button.bg-on-surface,
+.fleet-inventory-stitch button.bg-primary-container {
+  background-image: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+  color: #fff;
+  border-radius: 14px;
   font-weight: 600;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
 }
+.fleet-inventory-stitch button.bg-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.fleet-inventory-stitch button.bg-primary:disabled { opacity: 0.5; box-shadow: none; }
+/* Secondary: white with a 1.5px border. */
+.fleet-inventory-stitch button.bg-surface-container,
+.fleet-inventory-stitch button.bg-surface-container-lowest,
+.fleet-inventory-stitch button.bg-surface-container-high {
+  background-color: #fff;
+  border: 1.5px solid #d7dbe8;
+  color: #0b1026;
+  border-radius: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.fleet-inventory-stitch button.bg-surface-container:hover:not(:disabled),
+.fleet-inventory-stitch button.bg-surface-container-lowest:hover:not(:disabled),
+.fleet-inventory-stitch button.bg-surface-container-high:hover:not(:disabled) { background-color: #f2f3f7; }
+/* Danger (red fill) stays red, rounded like the rest. */
+.fleet-inventory-stitch button.bg-error { border-radius: 14px; font-weight: 600; }
+
+/* Every button, box and picker at least 44px tall to tap (tabs, ticks and switches excepted). */
+.fleet-inventory-stitch button:not([role="tab"]):not([role="checkbox"]):not([role="radio"]):not([role="switch"]):not([role="option"]),
+.fleet-inventory-stitch select,
+.fleet-inventory-stitch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.fleet-inventory-stitch [data-slot="select-trigger"] {
+  min-height: 44px;
+}
+.fleet-inventory-stitch [role="tab"] { min-height: 40px; }
+/* Icon-only square buttons stay square at 44px. */
+.fleet-inventory-stitch button.w-9.h-9,
+.fleet-inventory-stitch button.w-8.h-8,
+.fleet-inventory-stitch button.w-7.h-7 { min-width: 44px; }
+
+/* Fields: white, 1.5px border, 14px corners. */
+.fleet-inventory-stitch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.fleet-inventory-stitch select,
+.fleet-inventory-stitch textarea {
+  border-radius: 14px;
+  border: 1.5px solid #d7dbe8;
+  background-color: #fff;
+  color: #0b1026;
+}
+.fleet-inventory-stitch input:focus-visible,
+.fleet-inventory-stitch select:focus-visible,
+.fleet-inventory-stitch textarea:focus-visible {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+/* Progress bars: gradient fill on a soft lilac track. */
+.fleet-inventory-stitch .inv-bar { height: 6px; border-radius: 9999px; background: rgba(226, 223, 255, 0.6); overflow: hidden; }
+.fleet-inventory-stitch .inv-bar > span { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #4f46e5, #0ea5e9); }
+.fleet-inventory-stitch .inv-bar.is-empty > span { background: #e11d48; }
+
+/* Tabs: white pill track, gradient active pill. */
+.fleet-inventory-stitch .inv-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 1px solid rgba(215, 219, 232, 0.6);
+  box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.fleet-inventory-stitch .inv-tabs [role="tab"],
+.fleet-inventory-stitch .inv-tabs > button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b1026;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fleet-inventory-stitch .inv-tabs [role="tab"][aria-selected="true"] {
+  background-image: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.fleet-inventory-stitch .inv-tabs [role="tab"]:not([aria-selected="true"]):hover { background: #f2f3f7; }
+
+/* Pop-ups: white sheet, 28px corners. */
+.fleet-inventory-stitch .inv-dialog {
+  background: #fff;
+  border-radius: 28px;
+  border: 1px solid #eef0f6;
+  box-shadow: 0 40px 80px -30px rgba(15, 23, 42, 0.35);
+}
+
+/* ---- Spacing helpers the Inventory screens use ---- */
 .fleet-inventory-stitch .gap-space-xs { gap: 0.25rem; }
 .fleet-inventory-stitch .gap-space-sm { gap: 0.5rem; }
 .fleet-inventory-stitch .gap-space-md { gap: 0.75rem; }

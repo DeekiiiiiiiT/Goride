@@ -455,6 +455,12 @@ export function resolveNavPageTitle(
     leaves.find((item) => item.id === currentPage) ??
     leaves.find((item) => item.activeIds?.includes(currentPage));
   if (!match) return null;
+  if (PHONE_TITLE_SHORT[match.id]) return PHONE_TITLE_SHORT[match.id];
   return typeof match.label === 'string' ? match.label : null;
 }
+
+/** Phone/tablet title bar: shorter names where the menu label would be cut off (Stitch phone screens). */
+const PHONE_TITLE_SHORT: Record<string, string> = {
+  inventory: 'Inventory',
+};
 

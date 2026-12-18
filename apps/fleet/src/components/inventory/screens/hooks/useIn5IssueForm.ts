@@ -93,6 +93,7 @@ export function useIn5IssueForm() {
     const wanted = allRows.filter((r) => {
       if (!r.fromStock) return false;
       if (request.allMissing) return true;
+      if (request.itemId) return r.cell.itemId === request.itemId;
       if (!request.vehicleId || r.cell.vehicleId !== request.vehicleId) return false;
       return request.kitLineIds.includes(r.cell.kitLineId);
     });

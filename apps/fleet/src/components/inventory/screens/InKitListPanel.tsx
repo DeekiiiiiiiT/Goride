@@ -71,37 +71,37 @@ export function InKitListPanel() {
   const itemCount = (k: KitRow) => (k.lines ?? []).filter((l) => (l.line_type ?? 'item') === 'item').length;
 
   return (
-    <section className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md" data-testid="kit-list-panel">
+    <section className="inv-card p-5 md:p-6 flex flex-col gap-5" data-testid="kit-list-panel">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
         <div className="flex flex-col gap-1">
-          <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">Your kits</h2>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
+          <h2 className="font-headline-md text-headline-md text-on-surface">Your kits</h2>
+          <p className="text-[14px] text-on-surface-variant">
             Make a kit, add items from your stock, then pick it for each car below.
           </p>
         </div>
         {!shell.readOnly && !creating ? (
           <button
             type="button"
-            className="min-h-[44px] self-start px-space-lg rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-semibold shadow-sm flex items-center gap-space-xs"
+            className="h-12 self-start px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2"
             onClick={() => {
               setCreating(true);
               setError(null);
             }}
             data-testid="kit-create"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
             Create kit
           </button>
         ) : null}
       </div>
 
       {creating ? (
-        <div className="flex flex-col sm:flex-row sm:items-end gap-space-sm p-space-md rounded-lg bg-surface-container-low">
-          <label className="flex-1 flex flex-col gap-1 font-caption text-caption text-on-surface-variant font-medium">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 p-4 rounded-[20px] bg-[#f2f3f7]">
+          <label className="flex-1 flex flex-col gap-2 text-[15px] font-semibold text-on-surface">
             Kit name
             <input
               autoFocus
-              className="min-h-[44px] px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className="h-12 px-4 rounded-[14px] text-[15px] font-normal"
               value={name}
               placeholder="For example: Car safety kit"
               onChange={(e) => setName(e.target.value)}
@@ -111,10 +111,10 @@ export function InKitListPanel() {
               data-testid="kit-create-name"
             />
           </label>
-          <div className="flex items-center gap-space-sm">
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              className="min-h-[44px] px-space-lg rounded-lg bg-surface-container-lowest text-on-surface font-body-sm"
+              className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold"
               onClick={() => {
                 setCreating(false);
                 setName('');
@@ -126,7 +126,7 @@ export function InKitListPanel() {
             <button
               type="button"
               disabled={saving}
-              className="min-h-[44px] px-space-lg rounded-lg bg-primary text-on-primary font-body-sm font-semibold disabled:opacity-60"
+              className="h-12 px-5 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold disabled:opacity-60"
               onClick={() => void create()}
               data-testid="kit-create-save"
             >
@@ -137,7 +137,7 @@ export function InKitListPanel() {
       ) : null}
 
       {error ? (
-        <div role="alert" className="px-space-md py-space-sm rounded-lg bg-error-container/50 text-on-error-container font-body-sm text-body-sm">
+        <div role="alert" className="px-4 py-3 rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] text-[14px]">
           {error}
         </div>
       ) : null}
@@ -145,36 +145,35 @@ export function InKitListPanel() {
       {loading ? (
         <ListSkeleton rows={2} itemClassName="h-14" />
       ) : kits.length === 0 ? (
-        <div className="flex flex-col items-center gap-space-xs py-space-lg text-center" data-testid="kit-list-empty">
-          <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-secondary">cases</span>
-          <p className="font-body-md text-body-md text-on-surface font-semibold">You have no kits yet</p>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">Press Create kit to make your first one.</p>
+        <div className="flex flex-col items-center gap-2 py-6 text-center" data-testid="kit-list-empty">
+          <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-[#4f46e5]">cases</span>
+          <p className="text-[16px] text-on-surface font-semibold">You have no kits yet</p>
+          <p className="text-[14px] text-on-surface-variant">Press Create kit to make your first one.</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {kits.map((k) => {
             const items = itemCount(k);
             const cars = Number(k.vehicle_count ?? 0);
             const saved = Boolean(k.productionVersion);
             return (
-              <li key={k.id} className="flex items-center justify-between gap-space-sm p-space-md rounded-lg bg-surface-container-low">
+              <li key={k.id} className="flex items-center justify-between gap-3 p-4 rounded-[20px] border border-[#eef0f6] bg-[#fafbfd]">
                 <div className="flex flex-col min-w-0">
-                  <span className="font-body-md text-body-md font-semibold text-on-surface truncate">
+                  <span className="text-[16px] font-semibold text-on-surface truncate">
                     {k.name}
-                    {k.is_default ? <span className="ml-space-xs font-caption text-caption text-secondary">(main kit)</span> : null}
+                    {k.is_default ? <span className="ml-2 inline-flex items-center h-6 px-2.5 rounded-full bg-[rgba(226,223,255,0.7)] text-[12px] font-semibold text-[#4f46e5] align-middle">main kit</span> : null}
                   </span>
-                  <span className="font-caption text-caption text-on-surface-variant">
+                  <span className="text-[13px] text-on-surface-variant">
                     {items} item{items === 1 ? '' : 's'} · {cars} car{cars === 1 ? '' : 's'}
                     {saved ? '' : ' · not saved yet'}
                   </span>
                 </div>
                 <button
                   type="button"
-                  className="min-h-[44px] px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-body-sm font-semibold shadow-sm flex items-center gap-1 shrink-0"
+                  className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold flex items-center gap-1 shrink-0"
                   onClick={() => openKit(k.id)}
                   data-testid="kit-open"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit</span>
                   {shell.readOnly ? 'View' : 'Open kit'}
                 </button>
               </li>
