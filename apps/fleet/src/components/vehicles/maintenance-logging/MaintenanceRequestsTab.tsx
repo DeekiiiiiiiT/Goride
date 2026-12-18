@@ -30,10 +30,13 @@ const DANGER =
 export function MaintenanceRequestsTab({
   vehicles,
   onApproved,
+  canEdit = true,
   onOpenWorkOrder,
 }: {
   vehicles: Array<{ vehicleId: string; licensePlate?: string; make?: string; model?: string; year?: string }>;
   onApproved?: () => void;
+  /** Only people who can edit maintenance see Approve and Decline. */
+  canEdit?: boolean;
   /** Step 11 (MER-15): each request opens the work order it belongs to. */
   onOpenWorkOrder?: (workOrderId: string) => void;
 }) {
@@ -104,6 +107,7 @@ export function MaintenanceRequestsTab({
       setDeclineId(null);
       setDeclineReason("");
       await load();
+      onApproved?.();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "That didn't save. Try again.");
     } finally {
@@ -190,12 +194,12 @@ export function MaintenanceRequestsTab({
                   Open work order
                 </button>
               ) : null;
-            const approveBtn = (
+            const approveBtn = !canEdit ? null : (
               <button type="button" className={cn(btn.primary, phone && "h-[52px] w-full")} disabled={busy} onClick={() => void approve(row)}>
                 Approve
               </button>
             );
-            const declineBtn = (
+            const declineBtn = !canEdit ? null : (
               <button
                 type="button"
                 className={cn(btn.secondary, phone && "h-[52px] flex-1")}

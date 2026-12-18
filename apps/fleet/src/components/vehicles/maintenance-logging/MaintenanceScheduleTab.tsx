@@ -18,7 +18,16 @@ function carLabel(v: ScheduleCar): string {
   return [name, v.licensePlate].filter(Boolean).join(" · ") || v.licensePlate || "Car";
 }
 
-export function MaintenanceScheduleTab({ vehicles, carsLoading = false }: { vehicles: ScheduleCar[]; carsLoading?: boolean }) {
+export function MaintenanceScheduleTab({
+  vehicles,
+  carsLoading = false,
+  canEdit = true,
+}: {
+  vehicles: ScheduleCar[];
+  carsLoading?: boolean;
+  /** Only people who can edit maintenance can tick jobs and make a work order. */
+  canEdit?: boolean;
+}) {
   const phone = useIsMobile();
   const [vehicleId, setVehicleId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,8 +92,10 @@ export function MaintenanceScheduleTab({ vehicles, carsLoading = false }: { vehi
     setCreating(true);
     try {
       await api.createWorkOrder({ vehicleId, status: "open", lines });
-      toast.success("Work order created");
+      toast.success("Work order created. It's in the Work orders tab.");
       setSelected(new Set());
+      // Reload, so jobs now on a work order can't be put on a second one.
+      await load(vehicleId);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "The work order didn't save. Try again.");
     } finally {
@@ -170,7 +181,7 @@ export function MaintenanceScheduleTab({ vehicles, carsLoading = false }: { vehi
           <p className="text-[15px] text-[#475569] dark:text-slate-400">What is due on one car, in the car maker&apos;s order.</p>
           {carSelect}
           <div className="space-y-2">
-            {createBtn}
+            {canEdit ? createBtn : null}
             <p className="text-[13px] text-[#64748b]" role="status">
               {helper}
             </p>
@@ -187,7 +198,7 @@ export function MaintenanceScheduleTab({ vehicles, carsLoading = false }: { vehi
             <p className="text-[14px] text-[#64748b]">What is due on this car, in the car maker&apos;s order.</p>
           </div>
           <div className="flex flex-col items-end gap-2">
-            {createBtn}
+            {canEdit ? createBtn : null}
             <p className="text-[13px] text-[#64748b]" role="status">
               {helper}
             </p>

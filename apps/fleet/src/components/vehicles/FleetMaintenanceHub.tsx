@@ -951,6 +951,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           <MaintenanceRequestsTab
             vehicles={items}
             onApproved={() => void loadRequests()}
+            canEdit={canEditMaintenance}
             onOpenWorkOrder={(id) => {
               setOpenWorkOrderId(id);
               setHubTab("work-orders");
@@ -971,7 +972,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </TabsContent>
 
         <TabsContent value="schedule" className="mt-0" {...keepAliveProps("schedule")}>
-          <MaintenanceScheduleTab vehicles={items} carsLoading={loading && !items.length} />
+          <MaintenanceScheduleTab vehicles={items} carsLoading={loading && !items.length} canEdit={canEditMaintenance} />
         </TabsContent>
 
         <TabsContent value="by-vehicle" className="mt-0 space-y-4 max-w-full overflow-x-hidden">
