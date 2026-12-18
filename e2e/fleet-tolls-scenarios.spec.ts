@@ -44,6 +44,25 @@ test.describe.serial("Tag Inventory", () => {
     await expect(top(page)).toHaveCount(0);
   });
 
+  test("2b. Choosing a date fills the Date added box", async ({ page }) => {
+    await openTolls(page, "tags");
+    await press(page, /^Add tag$/);
+    await top(page).getByRole("button", { name: "Choose a date" }).click();
+    await page.waitForTimeout(800);
+    if (isPhone(page)) {
+      await expect(top(page).getByRole("button", { name: "Choose date" })).toBeDisabled();
+      await top(page).getByRole("gridcell", { name: "15" }).first().click();
+      await top(page).getByRole("button", { name: "Choose date" }).click();
+    } else {
+      await page.getByRole("gridcell", { name: "15" }).first().click();
+      await page.keyboard.press("Escape");
+    }
+    await page.waitForTimeout(600);
+    await expect(top(page).getByText("Add toll tag").first()).toBeVisible();
+    await expect(top(page).getByRole("button", { name: /^15 [A-Z][a-z]{2} \d{4}$/ })).toBeVisible();
+    await closeTop(page);
+  });
+
   test("3. Add tag saves a new tag and shows only its last 4 digits", async ({ page }) => {
     last4 = await addTestTag(page);
     const row = tagCard(page, last4);
