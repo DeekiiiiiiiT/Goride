@@ -91,7 +91,12 @@ export function HeldDriverTollsCard() {
       void qc.invalidateQueries({ queryKey: ['held-driver-tolls'] });
       void qc.invalidateQueries({ queryKey: ['recon-week-list'] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.'),
+    onError: (e) => {
+      toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.');
+      // Someone else decided (or is deciding) it: show the list as it is now.
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'ALREADY_DECIDED' || code === 'BEING_DECIDED') void qc.invalidateQueries({ queryKey: ['held-driver-tolls'] });
+    },
   });
 
   if (query.isError) {

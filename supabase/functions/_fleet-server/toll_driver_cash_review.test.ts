@@ -40,6 +40,8 @@ function deps(row: WorkReviewRow, log: { imports: unknown[]; resolves: ResolveIn
   return {
     store: {
       get: async () => row,
+      claim: async () => ({ ok: true }),
+      release: async () => {},
       resolve: async (input) => {
         log.resolves.push(input);
         return { ok: true, replay: false, action: input.action, resultRecordType: input.resultRecordType ?? null, resultRecordId: input.resultRecordId ?? null };
@@ -120,6 +122,8 @@ Deno.test("already decided → posts nothing; the store answers (replay or confl
       store: {
         get: async () => heldRow({ status: "resolved", resolution_action: "dont_add" }),
         resolve: async () => ({ ok: false, code: "ALREADY_DECIDED" }),
+        claim: async () => ({ ok: false, code: "ALREADY_DECIDED" }),
+        release: async () => {},
       },
     }),
     input("add_to_open_week"),
@@ -178,4 +182,17 @@ Deno.test("amount not read: Don't add needs no amount", async () => {
   const r = await decideHeldCashToll(deps(row, log), input("dont_add", "Not a company trip"));
   assertEquals(r.status, 200);
   assertEquals(log.imports.length, 0);
+});
+
+Deno.test("held toll: someone else deciding it right now → nothing posted, BEING_DECIDED", async () => {
+  const log = { imports: [] as unknown[], resolves: [] as ResolveInput[] };
+  const base = deps(heldRow(), log);
+  const out = await decideHeldCashToll(
+    { ...base, store: { ...base.store, claim: async () => ({ ok: false, code: "BEING_DECIDED" }) } },
+    input("add_to_open_week"),
+  );
+  assertEquals(out.status, 409);
+  assertEquals(out.body.code, "BEING_DECIDED");
+  assertEquals(log.imports.length, 0);
+  assertEquals(log.resolves.length, 0);
 });

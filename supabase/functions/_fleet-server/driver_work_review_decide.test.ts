@@ -14,8 +14,19 @@ function row(over: Partial<WorkReviewRow> = {}): WorkReviewRow {
   } as WorkReviewRow;
 }
 
-function store(r: WorkReviewRow, log: string[]): WorkReviewStore {
+function store(r: WorkReviewRow, log: string[], claims: { key: string | null } = { key: null }): WorkReviewStore {
   return {
+    claim: async (i) => {
+      if (r.status === "resolved") return { ok: false, code: "ALREADY_DECIDED" };
+      if (claims.key && claims.key !== i.idempotencyKey) return { ok: false, code: "BEING_DECIDED" };
+      claims.key = i.idempotencyKey;
+      log.push(`claim:${i.idempotencyKey}`);
+      return { ok: true };
+    },
+    release: async (i) => {
+      if (claims.key === i.idempotencyKey) claims.key = null;
+      log.push(`release:${i.idempotencyKey}`);
+    },
     hold: async () => r,
     get: async () => r,
     list: async () => [r],
@@ -34,7 +45,7 @@ Deno.test("hand-over: Add to the car he used posts then resolves", async () => {
   const log: string[] = [];
   const out = await decideHeldWork({ store: store(row(), log), post: { handover: async () => { log.push("post"); return { ok: true, recordType: "checkin", recordId: "k-1" }; } } }, { ...input, action: "add_to_captured_car", reason: "" });
   assertEquals(out.status, 200);
-  assertEquals(log, ["post", "resolve:add_to_captured_car:k-1"]);
+  assertEquals(log, ["claim:key-1", "post", "resolve:add_to_captured_car:k-1"]);
 });
 
 Deno.test("Don't add needs a reason and posts nothing", async () => {
@@ -42,7 +53,7 @@ Deno.test("Don't add needs a reason and posts nothing", async () => {
   const deps = { store: store(row(), log), post: { handover: async () => { log.push("post"); return { ok: true as const, recordType: "checkin", recordId: "x" }; } } };
   assertEquals((await decideHeldWork(deps, { ...input, action: "dont_add", reason: " " })).status, 400);
   assertEquals((await decideHeldWork(deps, { ...input, action: "dont_add", reason: "Wrong car" })).status, 200);
-  assertEquals(log, ["resolve:dont_add:"]);
+  assertEquals(log, ["claim:key-1", "resolve:dont_add:"]);
 });
 
 Deno.test("an action the reason doesn't allow is refused", async () => {
@@ -68,4 +79,41 @@ Deno.test("P1.3 held manual trip summary shows the fare and the start", () => {
     payload_json: { amount: 1500, pickupLocation: "Half Way Tree", capturedAt: "2026-12-17T10:00:00.000Z", distance: 4.2 },
   } as never);
   if (sum.amount !== 1500 || sum.pickup !== "Half Way Tree" || sum.distanceKm !== 4.2) throw new Error(JSON.stringify(sum));
+});
+
+Deno.test("two people at once: only the first posts, the second is told it is being decided", async () => {
+  const log: string[] = [];
+  const claims = { key: null as string | null };
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const r = row({ work_type: "manual_trip" });
+  const deps = {
+    store: store(r, log, claims),
+    post: { manual_trip: async () => { log.push("post"); await gate; return { ok: true as const, recordType: "trip", recordId: "t-1" }; } },
+  };
+  const first = decideHeldWork(deps, { ...input, idempotencyKey: "key-A", action: "add_to_captured_car", reason: "" });
+  await new Promise((res) => setTimeout(res, 0));
+  const second = await decideHeldWork(deps, { ...input, actorUserId: "fleet-2", idempotencyKey: "key-B", action: "add_to_captured_car", reason: "" });
+  assertEquals(second.status, 409);
+  assertEquals(second.body.code, "BEING_DECIDED");
+  release();
+  assertEquals((await first).status, 200);
+  assertEquals(log.filter((l) => l === "post").length, 1);
+});
+
+Deno.test("a failed post gives the claim back so someone can try again", async () => {
+  const log: string[] = [];
+  const claims = { key: null as string | null };
+  const deps = { store: store(row(), log, claims), post: { handover: async () => ({ ok: false as const, status: 409, code: "CAR_NOT_IN_COMPANY" }) } };
+  const out = await decideHeldWork(deps, { ...input, action: "add_to_captured_car", reason: "" });
+  assertEquals(out.status, 409);
+  assertEquals(claims.key, null);
+  assertEquals(log, ["claim:key-1", "release:key-1"]);
+});
+
+Deno.test("Don't add while someone else is posting is refused", async () => {
+  const claims = { key: "other-key" as string | null };
+  const out = await decideHeldWork({ store: store(row(), [], claims), post: {} }, { ...input, action: "dont_add", reason: "Wrong car" });
+  assertEquals(out.status, 409);
+  assertEquals(out.body.code, "BEING_DECIDED");
 });
