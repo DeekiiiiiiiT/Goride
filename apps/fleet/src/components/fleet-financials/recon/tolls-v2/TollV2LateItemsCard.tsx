@@ -24,17 +24,17 @@ export function TollV2LateItemsCard({
 
   return (
     <section
-      className="rounded-[20px] border border-[#fde7c7] bg-[#fffaf2] p-4 shadow-sm sm:p-5"
+      className="rounded-[20px] border border-[#fde7c7] bg-[#fffaf2] p-4 sm:p-5"
       data-testid="toll-v2-late"
     >
       <div className="flex flex-wrap items-center gap-2">
         <AlertTriangle className="h-5 w-5 text-[#b45309]" aria-hidden />
-        <h3 className="text-base font-semibold text-[#0b1c30]">Arrived after this week was sealed</h3>
-        <span className="rounded-full bg-[#fde68a] px-2 py-0.5 text-xs font-semibold text-[#78350f]">
+        <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">Arrived after this week was sealed</h3>
+        <span className="rounded-full bg-[#fde68a] px-2 py-0.5 text-[13px] font-semibold text-[#78350f]">
           {items.length}
         </span>
       </div>
-      <p className="mt-1 text-sm text-[#47464c]">
+      <p className="mt-1 text-[15px] text-[#475569]">
         These belong to this week but came in late. They move into the week that&apos;s open now, so this
         week&apos;s numbers never change.
       </p>
@@ -44,22 +44,22 @@ export function TollV2LateItemsCard({
           return (
             <li
               key={`${item.kind}-${item.id}`}
-              className="flex flex-col gap-3 rounded-xl border border-[#e5eeff] bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-2xl border border-[#eef0f6] bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4ff] px-2 py-0.5 text-xs font-medium text-[#47464c]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
                   {chip.icon}
                   {chip.label}
                 </span>
-                <p className="mt-1 text-sm font-medium text-[#0b1c30]">{title}</p>
-                {sub ? <p className="text-xs text-[#47464c]">{sub}</p> : null}
+                <p className="mt-1 text-[15px] font-medium text-[#0b1026]">{title}</p>
+                {sub ? <p className="text-[13px] text-[#475569]">{sub}</p> : null}
               </div>
               {weekPaid ? (
                 <TollV2PrimaryButton type="button" disabled={busy} onClick={() => onCarry(item)}>
                   {item.kind === 'correction' ? `Move the difference to ${openLabel}` : `Move to ${openLabel}`}
                 </TollV2PrimaryButton>
               ) : (
-                <p className="text-xs font-medium text-amber-800">Reopen tolls to add it to this week</p>
+                <p className="text-[13px] font-medium text-[#92400e]">Reopen tolls to add it to this week</p>
               )}
             </li>
           );

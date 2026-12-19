@@ -1,16 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ListSkeleton } from '../../../../../ui/LoadingSkeletons';
 import { toast } from 'sonner';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../../../../ui/dialog';
-import { Input } from '../../../../../ui/input';
 import { api } from '../../../../../../services/api';
-import { TollV2DangerOutlineButton, TollV2PrimaryButton } from '../../TollV2Buttons';
+import { btn } from '../../../../../settings/settingsLook';
+import { inputCls, TollPopup as SettlePopup } from '../../../../../toll-tags/tollLook';
+import { cn } from '../../../../../ui/utils';
 import type { TollV2ImportReportRow } from '../tollV2ImportTypes';
 
 type DriverRow = {
@@ -86,62 +80,84 @@ export function TollV2FixDriverDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Fix driver</DialogTitle>
-        </DialogHeader>
-        <div className="rounded-xl border border-[#e5eeff] bg-[#eff4ff]/50 p-3 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#47464c]">From the Uber file</p>
-          <p className="mt-1 font-medium text-[#0b1c30]">{uberName || 'Unknown name'}</p>
-          <p className="text-[#47464c]">Uber driver · Seen in this file</p>
+    <SettlePopup
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Fix driver"
+      description="Roam will remember this Uber driver for the driver you pick."
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
+            Cancel
+          </button>
+          <button type="button" className={btn.primary} disabled={!selected || busy} onClick={() => void save()}>
+            This is the driver
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-[#e0e7ff] bg-[#f5f6fe] px-4 py-3 dark:border-indigo-900 dark:bg-indigo-950/30">
+          <p className="text-[13px] font-semibold text-[#4f46e5] dark:text-indigo-300">From the Uber file</p>
+          <p className="mt-1 text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">{uberName || 'Unknown name'}</p>
+          <p className="text-[14px] text-[#475569] dark:text-slate-400">Uber driver · Seen in this file</p>
         </div>
         <div>
-          <p className="mb-2 text-sm font-medium text-[#0b1c30]">Search your drivers</p>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name…" />
+          <label htmlFor="tollv2-fix-driver-search" className="mb-2 block text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">
+            Search your drivers
+          </label>
+          <input
+            id="tollv2-fix-driver-search"
+            className={inputCls}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Name…"
+          />
         </div>
-        <p className="text-xs text-[#47464c]">Roam will remember this Uber driver for the driver you pick.</p>
-        <div className="max-h-56 space-y-2 overflow-y-auto">
+        <div className="max-h-64 space-y-2 overflow-y-auto" role="radiogroup" aria-label="Your drivers">
           {loading ? (
-            <ListSkeleton rows={4} itemClassName="h-12 rounded-xl" className="space-y-2" />
+            <ListSkeleton rows={4} itemClassName="h-14 rounded-2xl" className="space-y-2" />
+          ) : filtered.length === 0 ? (
+            <p className="rounded-2xl bg-[#f8f9fe] px-4 py-6 text-center text-[14px] text-[#475569] dark:bg-slate-800/60 dark:text-slate-400">
+              No driver matches that name
+            </p>
           ) : (
             filtered.map((d) => (
               <label
                 key={d.id}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${
-                  selected === d.id ? 'border-[#030213] bg-[#eff4ff]' : 'border-[#e5eeff]'
-                }`}
+                className={cn(
+                  'flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 transition',
+                  selected === d.id
+                    ? 'border-[#4f46e5] bg-[#f5f6fe] dark:bg-indigo-950/40'
+                    : 'border-[#e2e8f0] bg-white hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900',
+                )}
               >
                 <input
                   type="radio"
                   name="driver-pick"
+                  className="h-5 w-5 accent-[#4f46e5]"
                   checked={selected === d.id}
                   onChange={() => setSelected(d.id)}
                 />
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#d5e0f8] text-xs font-semibold">
-                  {d.name.slice(0, 2).toUpperCase()}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[13px] font-bold text-[#4338ca]" aria-hidden>
+                  {initials(d.name)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{d.name}</span>
-                  {d.plate ? (
-                    <span className="mt-0.5 inline-block rounded bg-white px-1.5 text-xs text-[#47464c]">{d.plate}</span>
-                  ) : null}
+                  <span className="block truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{d.name}</span>
+                  {d.plate ? <span className="text-[13px] text-[#475569] dark:text-slate-400">{d.plate}</span> : null}
                 </span>
               </label>
             ))
           )}
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <TollV2DangerOutlineButton type="button" onClick={() => onOpenChange(false)}>
-            Cancel
-          </TollV2DangerOutlineButton>
-          <TollV2PrimaryButton type="button" disabled={!selected || busy} onClick={() => void save()}>
-            This is the driver
-          </TollV2PrimaryButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SettlePopup>
   );
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '·';
 }
 
 /** The driver record to save: the whole record as loaded, with only the Uber id set. */

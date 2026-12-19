@@ -303,7 +303,7 @@ export function StopToStopRemediationSheet(props: StopToStopRemediationSheetProp
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="right"
-          className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+          className="rfu flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         >
           <SheetHeader className="border-b border-slate-200 px-4 py-3 text-left">
             <SheetTitle>Fix stop-to-stop — {vehicleLabel}</SheetTitle>
@@ -410,7 +410,7 @@ export function StopToStopRemediationSheet(props: StopToStopRemediationSheetProp
                           {bucket.startDate} → {bucket.endDate}
                         </span>
                         {accepted ? (
-                          <span className="ml-2 inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                          <span className="ml-2 inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 text-[12px] font-semibold text-emerald-800">
                             Accepted
                           </span>
                         ) : null}
@@ -557,7 +557,7 @@ export function StopToStopRemediationSheet(props: StopToStopRemediationSheetProp
       </Sheet>
 
       <Dialog open={acceptDialogOpen} onOpenChange={setAcceptDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rfu sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               Accept {acceptTargets.length === 1 ? 'this gap' : `${acceptTargets.length} gaps`}

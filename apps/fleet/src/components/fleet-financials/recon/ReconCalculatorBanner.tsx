@@ -29,15 +29,15 @@ export function ReconCalculatorBanner({
         role="alert"
         data-testid="recon-calculator-banner"
         data-state="paused"
-        className={cn('flex flex-wrap items-center gap-3 rounded-2xl border border-[#ffdad6] bg-[#fff1f2] px-4 py-3 text-sm text-[#93000a]', className)}
+        className={cn('flex items-start gap-3 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-4 text-[14px] leading-5 text-[#be123c] md:px-5 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300', className)}
       >
-        <AlertOctagon className="h-5 w-5 shrink-0" aria-hidden />
+        <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
         <div className="min-w-0">
-          <p className="font-semibold">
+          <p className="text-[15px] font-semibold text-[#9f1239] dark:text-rose-200">
             Calculator paused{since ? ` since ${since}` : ''}
             {computedAt ? ` — numbers last updated ${formatDay(computedAt.slice(0, 10))}` : ''}.
           </p>
-          <p className="text-[13px]">
+          <p className="mt-1">
             {calculator.pendingUnits > 0 ? `${calculator.pendingUnits} changes waiting. ` : ''}
             Close week stays off until it is running again.
           </p>
@@ -51,7 +51,7 @@ export function ReconCalculatorBanner({
       <div
         data-testid="recon-calculator-banner"
         data-state="updating"
-        className={cn('flex items-center gap-2 rounded-2xl bg-[#eff6ff] px-4 py-2.5 text-[13px] font-medium text-[#1d4ed8]', className)}
+        className={cn('flex items-center gap-2 rounded-2xl bg-[#eef2ff] px-4 py-3 text-[14px] font-medium text-[#4338ca] dark:bg-indigo-950/40 dark:text-indigo-300', className)}
       >
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         <span>
@@ -66,9 +66,9 @@ export function ReconCalculatorBanner({
     <div
       data-testid="recon-calculator-banner"
       data-state="fresh"
-      className={cn('flex items-center gap-2 text-[13px] font-medium text-[#0b1c30]', className)}
+      className={cn('flex items-center gap-2 text-[14px] font-medium text-[#0b1026] dark:text-slate-200', className)}
     >
-      <span className="h-2 w-2 rounded-full bg-[#069669]" aria-hidden />
+      <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden />
       <span>{ago ? `Numbers updated ${ago}` : 'Numbers are up to date'}</span>
     </div>
   );

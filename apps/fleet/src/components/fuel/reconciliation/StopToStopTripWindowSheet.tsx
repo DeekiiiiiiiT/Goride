@@ -161,7 +161,7 @@ export function StopToStopTripWindowSheet(props: StopToStopTripWindowSheetProps)
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="right"
-          className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+          className="rfu flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
         >
           <SheetHeader className="border-b border-slate-200 px-4 py-3 text-left">
             <SheetTitle>Trips — {vehicleLabel}</SheetTitle>

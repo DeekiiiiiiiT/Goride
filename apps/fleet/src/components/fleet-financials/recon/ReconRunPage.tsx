@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { RECON_STEP_LABELS, RECON_STEP_ORDER, serverStepForBlockerCode, type RunStepId } from '@roam/finance-core';
 import { humanBlockerLabel } from '../../../utils/weekCloseBlockers';
 import {
@@ -37,10 +37,25 @@ import {
 import { WATCH_AFTER_SAVE_MS, WATCH_EVERY_MS, reconRunSaveWatchRefetchInterval } from './reconRunSaveWatch';
 import { useAuth } from '../../auth/AuthContext';
 import { hasAnyJwtRole } from '@roam/auth-client';
-import { Button } from '../../ui/button';
 import { cn } from '../../ui/utils';
 import { Skeleton } from '../../ui/skeleton';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import {
+  btn,
+  FailStrip,
+  headingFont,
+  IconCircle,
+  jd,
+  KeyRow,
+  Panel,
+  ProgressLine,
+  SCard,
+  SettlePopup,
+  SideCard,
+  StatusBox,
+  StepTitle,
+  TickRow,
+} from './reconLook';
 import { toast } from 'sonner';
 import { useTollV2Desk } from './tolls-v2/useTollV2Desk';
 import { TOLL_V2_WEEKS_KEY } from './tolls-v2/useTollV2Weeks';
@@ -113,21 +128,12 @@ function AttributionRail({ run }: { run: ReconRunPayload }) {
   const u = run.attribution?.rowCount ?? 0;
   const amt = run.attribution?.amountMajor ?? 0;
   return (
-    <div className="space-y-3 rounded-[20px] bg-white p-5 text-sm shadow-sm" data-testid="recon-summary-split">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-        Service line split
-      </p>
-      <dl className="space-y-1 tabular-nums">
-        <div className="flex justify-between gap-2">
-          <dt className="text-slate-600">Unattributed rows</dt>
-          <dd className="font-medium text-amber-800">{u}</dd>
-        </div>
-        <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-semibold">
-          <dt>Unattributed $</dt>
-          <dd>{amt > 0 ? `$${amt.toFixed(2)}` : '—'}</dd>
-        </div>
-      </dl>
-      <p className="text-xs text-slate-500">Assign shared toll and fuel in the attribution step.</p>
+    <div data-testid="recon-summary-split">
+      <SideCard title="Service line split">
+        <KeyRow label="Unattributed rows" value={u} tone={u > 0 ? 'warn' : undefined} />
+        <KeyRow label="Unattributed amount" value={jd(amt)} />
+        {u > 0 ? <p className="mt-2 text-[13px] text-[#64748b] dark:text-slate-400">Assign shared toll and fuel in the attribution step.</p> : null}
+      </SideCard>
     </div>
   );
 }
@@ -166,6 +172,8 @@ export function ReconRunPage({
   const [advancing, setAdvancing] = useState(false);
   /** Right-column slot a step panel can fill with its own totals card (Stitch). */
   const [stepSummaryEl, setStepSummaryEl] = useState<HTMLDivElement | null>(null);
+  const [stepSheetOpen, setStepSheetOpen] = useState(false);
+  const summaryRef = useRef<HTMLElement | null>(null);
   const approvals = useReconApprovals();
   const autoSkipKey = useRef<string | null>(null);
   const autoSkipInFlight = useRef(false);
@@ -565,64 +573,121 @@ export function ReconRunPage({
     weekKey,
   ]);
 
+  const lineLabelText = line === 'rideshare' ? 'Rideshare' : 'Delivery';
+  const eyebrow = `${formatWeekTitle(weekKey)} · ${lineLabelText} · ${formatWeekRange(weekKey)}`;
+
+  /** Desktop "Week steps" rail and the phone step picker share these rows. */
+  const railRows = (
+    steps: readonly RunStepId[],
+    stepState: (id: RunStepId) => { status: string; caption: string } | null,
+    onPick?: (id: RunStepId) => void,
+    forPhone = false,
+  ) =>
+    steps.map((stepId, i) => {
+      const st = stepState(stepId);
+      const status = st?.status ?? 'locked';
+      const active = stepId === activeStep;
+      return (
+        <button
+          key={stepId}
+          type="button"
+          onClick={() => onPick?.(stepId)}
+          disabled={!onPick}
+          data-testid={forPhone ? `recon-step-phone-${stepId}` : `recon-step-${stepId}`}
+          aria-current={active ? 'step' : undefined}
+          className={cn(
+            'flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition',
+            active
+              ? 'bg-[#eef0fd] ring-1 ring-[#c7d2fe] dark:bg-indigo-950/50 dark:ring-indigo-900'
+              : 'hover:bg-[#f5f6fe] dark:hover:bg-slate-800',
+          )}
+        >
+          <span
+            className={cn(
+              'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold',
+              status === 'complete'
+                ? 'bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950 dark:text-indigo-300'
+                : active
+                  ? 'bg-gradient-to-br from-[#4f46e5] to-[#0ea5e9] text-white'
+                  : 'border border-[#e2e8f0] bg-white text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+            )}
+          >
+            {status === 'complete' ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className={cn('truncate text-[15px]', active ? 'font-semibold text-[#4338ca] dark:text-indigo-300' : 'text-[#0b1026] dark:text-slate-100')}>
+              {i + 1}. {RECON_STEP_LABELS[stepId]}
+            </span>
+            {st ? (
+              <span
+                className={cn(
+                  'truncate text-[13px]',
+                  status === 'complete'
+                    ? 'font-medium text-[#059669]'
+                    : status === 'locked'
+                      ? 'text-[#64748b]'
+                      : 'font-semibold text-[#4f46e5] dark:text-indigo-300',
+                )}
+              >
+                {st.caption}
+              </span>
+            ) : (
+              <Skeleton className="mt-1 h-3 w-20" />
+            )}
+          </span>
+          {status === 'locked' && !active && st ? <Lock className="h-4 w-4 shrink-0 text-[#94a3b8]" aria-hidden /> : null}
+        </button>
+      );
+    });
+
+  /** The phone header and the desktop rail each have one; the phone copy gets its own test id. */
+  const backButtonFor = (testId: string) => (
+    <button type="button" onClick={onBack} className={cn(btn.secondary, 'w-fit')} data-testid={testId}>
+      <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
+    </button>
+  );
+  const backButton = backButtonFor('recon-all-weeks');
+
+  const telematicsTileFor = (testId: string) => (
+    <div
+      className="rounded-[20px] border border-dashed border-[#cbd5e1] px-5 py-4 text-[#475569] dark:border-slate-700 dark:text-slate-400"
+      aria-disabled="true"
+      data-testid={testId}
+    >
+      <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-200">Telematics</p>
+      <p className="text-[13px]">Coming soon</p>
+    </div>
+  );
+  const telematicsTile = telematicsTileFor('recon-telematics-tile');
+
   if (runQuery.isLoading) {
-    // First load: keep the back link, step rail and header; only the step body and summary wait.
-    const loadingLineLabel = line === 'rideshare' ? 'Rideshare' : 'Delivery';
+    // First load: keep the back button, step rail and header; only the step body and summary wait.
     return (
       <div className="space-y-4" data-testid="recon-week-desk-loading" aria-busy="true">
-        <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_280px]">
+        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
           <nav className="space-y-4" aria-label="Steps">
             <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex h-10 w-full items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-3 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
-            </button>
-            <div className="flex flex-col gap-1 rounded-[20px] bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between pb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Week steps</span>
+            {backButton}
+            <SCard className="hidden !p-4 lg:block">
+              <div className="flex items-center justify-between px-2 pb-2">
+                <span className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                  Week steps
+                </span>
               </div>
-              {RECON_STEP_ORDER.map((stepId, i) => (
-                <div
-                  key={stepId}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-lg p-2',
-                    stepId === activeStep && 'border-l-4 border-[#030213] bg-[#e5eeff]',
-                  )}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d3e4fe] text-[11px] font-bold text-[#47464c]">
-                    {i + 1}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-sm text-[#0b1c30]">
-                      {i + 1}. {RECON_STEP_LABELS[stepId]}
-                    </span>
-                    <Skeleton className="h-3 w-20" />
-                  </span>
-                </div>
-              ))}
-            </div>
+              <div className="space-y-1">{railRows(RECON_STEP_ORDER, () => null)}</div>
+            </SCard>
           </nav>
-
-          <section className="min-w-0 rounded-[20px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)]">
-            <header className="mb-6 space-y-3">
-              <p className="text-sm text-[#0b1c30]">
-                <span className="font-semibold">{formatWeekTitle(weekKey)}</span>
-                <span className="text-[#47464c]"> · {loadingLineLabel} · {formatWeekRange(weekKey)}</span>
-              </p>
-              <h2 className="text-[28px] font-semibold tracking-tight text-[#0b1c30]">{RECON_STEP_LABELS[activeStep]}</h2>
-            </header>
-            <ListSkeleton rows={3} itemClassName="h-28 rounded-2xl" />
-          </section>
-
-          <aside className="space-y-4">
-            <div className="rounded-[20px] bg-white p-5 shadow-sm">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Sources</p>
-              <Skeleton className="mt-2 h-7 w-20" />
-              <Skeleton className="mt-2 h-3 w-32" />
+          <SCard className="min-w-0">
+            <StepTitle eyebrow={eyebrow} title={RECON_STEP_LABELS[activeStep]} question={STEP_QUESTION[activeStep]} />
+            <div className="mt-6">
+              <ListSkeleton rows={3} itemClassName="h-28 rounded-2xl" />
             </div>
+          </SCard>
+          <aside className="hidden space-y-4 lg:block">
+            <SideCard title="Sources">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="mt-3 h-2 w-full" />
+            </SideCard>
           </aside>
         </div>
       </div>
@@ -632,36 +697,53 @@ export function ReconRunPage({
   if (runQuery.data?.deskReady === false) {
     if (runQuery.data.calculatorPaused) {
       return (
-        <div className="flex h-48 flex-col items-center justify-center gap-2 px-6 text-center text-sm text-slate-600">
-          <p>Week calculator is paused by an admin.</p>
-          {canResumeCalculator ? (
-            <a href="/admin" className="inline-flex h-10 items-center rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white">
-              Open Week calculator
-            </a>
-          ) : (
-            <p>Ask a product admin to resume it.</p>
-          )}
+        <div className="space-y-4">
+          {backButton}
+          <StatusBox
+            tone="bad"
+            title="Week calculator is paused by an admin."
+            action={
+              canResumeCalculator ? (
+                <a href="/admin" className={btn.primary}>
+                  Open Week calculator
+                </a>
+              ) : null
+            }
+          >
+            {canResumeCalculator ? 'Resume it to fill this week in.' : 'Ask a product admin to resume it.'}
+          </StatusBox>
         </div>
       );
     }
     return (
-      <div className="flex h-48 items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Preparing this week. The calculator will fill this in shortly.
+      <div className="space-y-4">
+        {backButton}
+        <div data-testid="recon-week-preparing">
+          <SCard className="flex items-center gap-3">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#4f46e5]" aria-hidden />
+            <p className="text-[15px] text-[#475569] dark:text-slate-300">Preparing this week. The calculator will fill this in shortly.</p>
+          </SCard>
+        </div>
       </div>
     );
   }
 
   if (runQuery.isError && isReconUnavailable(runQuery.error)) {
     return (
-      <p className="text-sm text-slate-500">
-        Reconciliation runs are not available on this environment yet.
-      </p>
+      <div className="space-y-4">
+        {backButton}
+        <StatusBox tone="info" title="Reconciliation runs are not available on this environment yet." />
+      </div>
     );
   }
 
   if (!runQuery.data) {
-    return <p className="text-sm text-rose-700">Could not load this week.</p>;
+    return (
+      <div className="space-y-4">
+        {backButton}
+        <FailStrip onRetry={() => void runQuery.refetch()}>Could not load this week.</FailStrip>
+      </div>
+    );
   }
 
   const run = runQuery.data;
@@ -721,150 +803,79 @@ export function ReconRunPage({
   const weekResultView = weekClosed && line === 'rideshare' && activeStep === 'close';
   const activeLocked = activeGate === 'locked' && activeStep !== 'sources' && !(weekClosed && activeStep === 'close');
   const activeLockedBy = lockedByStep.get(activeStep);
-  const lineLabel = line === 'rideshare' ? 'Rideshare' : 'Delivery';
+  const lineLabel = lineLabelText;
   const requiredSources = run.sources.filter((s) => s.requirement === 'required');
   const receivedRequired = requiredSources.filter(
     (s) => s.status === 'received' || s.status === 'attested_none' || s.status === 'waived',
   ).length;
+  const sourcesPct = requiredSources.length ? (receivedRequired / requiredSources.length) * 100 : 0;
+
+  const stepState = (stepId: RunStepId) => {
+    const status = gateByStep.get(stepId) ?? 'locked';
+    const tollsLocked = stepId === 'tolls' && tollsSealed && status !== 'locked';
+    const caption = tollsLocked ? 'Tolls locked' : weekClosed ? 'Closed' : stepRailCaption(status, lockedByStep.get(stepId));
+    return { status, caption };
+  };
+  const stepTitle = weekResultView ? 'Week result' : RECON_STEP_LABELS[activeStep];
+  const stepQuestion =
+    activeStep === 'fuel' && !weekResultView
+      ? null
+      : weekResultView
+        ? `${formatWeekTitle(weekKey)} · ${lineLabel}`
+        : activeStep === 'tolls'
+          ? TOLLS_STEP_QUESTION
+          : STEP_QUESTION[activeStep];
 
   return (
     <div className="space-y-4" data-testid="recon-week-desk">
-      <div className={`grid gap-6 ${weekResultView ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : 'lg:grid-cols-[240px_minmax(0,1fr)_280px]'}`}>
-        {/* Left: All weeks + step list (Stitch screen 6 shell) */}
-        <nav className="space-y-4" aria-label="Steps">
+      {/* Phone: back, the week, and one button that opens the step list. */}
+      <div className="space-y-3 lg:hidden">
+        <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
+        {backButtonFor('recon-all-weeks-phone')}
+        <div>
+          <p className="text-[24px] font-extrabold leading-8 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+            {formatWeekTitle(weekKey)}
+          </p>
+          <p className="text-[14px] text-[#475569] dark:text-slate-400">
+            {lineLabel} · {formatWeekRange(weekKey)}
+          </p>
+          {!run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator ?? null} className="mt-1" /> : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => setStepSheetOpen(true)}
+          data-testid="recon-step-picker"
+          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-left text-[15px] font-semibold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <span className="truncate">
+            Step {Math.max(1, activeIndex + 1)} of {visibleSteps.length} · {stepTitle}
+          </span>
+          <ChevronDown className="h-5 w-5 shrink-0 text-[#475569]" aria-hidden />
+        </button>
+      </div>
+
+      <div className={cn('grid gap-6', weekResultView ? 'lg:grid-cols-[260px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)_300px]')}>
+        {/* Left: All weeks + Week steps (desktop) */}
+        <nav className="hidden space-y-4 lg:block" aria-label="Steps">
           <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-10 w-full items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-3 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
-          </button>
-          <div className="flex flex-col gap-1 rounded-[20px] bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between pb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Week steps</span>
-              <span className="rounded-full bg-[#e5eeff] px-2 py-0.5 text-[11px] font-semibold text-[#0b1c30]">
+          {backButton}
+          <SCard className="!p-4">
+            <div className="flex items-center justify-between gap-2 px-2 pb-2">
+              <span className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                Week steps
+              </span>
+              <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca] dark:bg-indigo-950 dark:text-indigo-300">
                 Step {Math.max(1, activeIndex + 1)} of {visibleSteps.length}
               </span>
             </div>
-            {visibleSteps.map((stepId, i) => {
-              const status = gateByStep.get(stepId) ?? 'locked';
-              const lockedBy = lockedByStep.get(stepId);
-              const active = stepId === activeStep;
-              const tollsLocked = stepId === 'tolls' && tollsSealed && status !== 'locked';
-              const caption = tollsLocked
-                ? 'Tolls locked'
-                : weekClosed
-                  ? 'Closed'
-                  : stepRailCaption(status, lockedBy);
-              return (
-                <button
-                  key={stepId}
-                  type="button"
-                  onClick={() => setStep(stepId)}
-                  data-testid={`recon-step-${stepId}`}
-                  aria-current={active ? 'step' : undefined}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors',
-                    active ? 'border-l-4 border-[#030213] bg-[#e5eeff] shadow-sm' : 'hover:bg-[#eff4ff]',
-                    status === 'locked' && !active && 'opacity-60',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
-                      status === 'complete'
-                        ? 'bg-[#030213] text-white'
-                        : status === 'locked'
-                          ? 'bg-[#d3e4fe] text-[#47464c]'
-                          : 'bg-[#030213] text-white',
-                    )}
-                  >
-                    {status === 'complete' ? <Check className="h-3.5 w-3.5" aria-hidden /> : status === 'locked' ? <Lock className="h-3 w-3" aria-hidden /> : i + 1}
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className={cn('truncate text-sm', active ? 'font-semibold text-[#0b1c30]' : 'text-[#0b1c30]')}>
-                      {i + 1}. {RECON_STEP_LABELS[stepId]}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[12px]',
-                        status === 'complete' ? 'font-medium text-[#069669]' : status === 'locked' ? 'text-[#78767d]' : 'font-semibold text-[#0051d5]',
-                      )}
-                    >
-                      {caption}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="rounded-[20px] border border-dashed border-[#c9c5cd] bg-[#f8f9ff] p-4 text-[#47464c]" aria-disabled="true" data-testid="recon-telematics-tile">
-            <p className="text-sm font-semibold">Telematics</p>
-            <p className="text-[12px]">Coming soon</p>
-          </div>
+            <div className="space-y-1">{railRows(visibleSteps, stepState, setStep)}</div>
+          </SCard>
+          {telematicsTile}
         </nav>
 
         {/* Middle: the step */}
-        <section className={weekResultView ? 'min-w-0' : 'min-w-0 rounded-[20px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)]'}>
-          <header className="mb-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#0b1c30]">
-              <p>
-                <span className="font-semibold">{formatWeekTitle(weekKey)}</span>
-                <span className="text-[#47464c]"> · {lineLabel} · {formatWeekRange(weekKey)}</span>
-              </p>
-              <ReconCalculatorBanner calculator={run.calculator ?? null} className={run.calculator?.paused ? "w-full" : "rounded-full bg-[#eff4ff] px-3 py-1"} />
-            </div>
-            <h2 className="text-[28px] font-semibold tracking-tight text-[#0b1c30]">{weekResultView ? 'Week result' : RECON_STEP_LABELS[activeStep]}</h2>
-            {activeStep === 'fuel' && !weekResultView ? null : (
-              <p className="text-base text-[#47464c]">
-                {weekResultView ? `${formatWeekTitle(weekKey)} · ${lineLabel}` : activeStep === 'tolls' ? TOLLS_STEP_QUESTION : STEP_QUESTION[activeStep]}
-              </p>
-            )}
-            {line === 'rush_delivery' ? <ReconCodRemittanceBanner onOpenRemittance={onOpenRemittance} /> : null}
-            {statusQuery.data?.line ? (
-              <div className="flex flex-wrap items-center gap-3 text-sm text-[#47464c]">
-                <span>{statusQuery.data.line}</span>
-                {statusQuery.data.failedDrivers > 0 ? (
-                  <button
-                    type="button"
-                    className="h-9 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white"
-                    onClick={() => {
-                      void retryFailedProjection(line, weekKey).then(() => statusQuery.refetch());
-                    }}
-                  >
-                    Retry failed drivers
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </header>
-
-          {weekChanged ? (
-            <div
-              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-5 py-4"
-              role="alert"
-              data-testid="recon-week-changed"
-            >
-              <p className="text-sm font-semibold text-[#0b1c30]">
-                {weekChanged === 'WEEK_CLOSED'
-                  ? 'This week was closed — nothing was saved. Reload the week.'
-                  : 'This week changed — nothing was saved. Reload the week to see the latest.'}
-              </p>
-              <Button
-                type="button"
-                className="h-11"
-                onClick={async () => {
-                  setWeekChanged(null);
-                  // Take the server's version as it is now, not our own count.
-                  clearReconWeekContext();
-                  await refreshRun();
-                }}
-              >
-                Reload week
-              </Button>
-            </div>
-          ) : null}
+        <section className={cn('min-w-0', !weekResultView && 'rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900')}>
+          {run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator} className="mb-5" /> : null}
 
           <div className="mb-5">
             <ReconPendingApprovalBanner
@@ -878,6 +889,73 @@ export function ReconRunPage({
             />
           </div>
 
+          <header className="mb-6 space-y-3">
+            <StepTitle
+              eyebrow={<span className="hidden lg:inline">{eyebrow}</span>}
+              title={stepTitle}
+              question={stepQuestion}
+              right={
+                !run.calculator?.paused ? (
+                  <ReconCalculatorBanner calculator={run.calculator ?? null} className="hidden lg:flex" />
+                ) : null
+              }
+            />
+            {!weekResultView ? (
+              <button
+                type="button"
+                onClick={() => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="inline-flex min-h-[44px] items-center rounded-[14px] bg-[#eef0fd] px-4 text-[15px] font-semibold text-[#4338ca] lg:hidden dark:bg-indigo-950/50 dark:text-indigo-300"
+              >
+                See all numbers
+              </button>
+            ) : null}
+            {line === 'rush_delivery' ? <ReconCodRemittanceBanner onOpenRemittance={onOpenRemittance} /> : null}
+            {statusQuery.data?.line ? (
+              <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#475569] dark:text-slate-300">
+                <span>{statusQuery.data.line}</span>
+                {statusQuery.data.failedDrivers > 0 ? (
+                  <button
+                    type="button"
+                    className={btn.secondary}
+                    onClick={() => {
+                      void retryFailedProjection(line, weekKey).then(() => statusQuery.refetch());
+                    }}
+                  >
+                    Retry failed drivers
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </header>
+
+          {weekChanged ? (
+            <StatusBox
+              tone="warn"
+              className="mb-5"
+              testId="recon-week-changed"
+              role="alert"
+              title={
+                weekChanged === 'WEEK_CLOSED'
+                  ? 'This week was closed — nothing was saved. Reload the week.'
+                  : 'This week changed — nothing was saved. Reload the week to see the latest.'
+              }
+              action={
+                <button
+                  type="button"
+                  className={cn(btn.primary, 'w-full sm:w-auto')}
+                  onClick={async () => {
+                    setWeekChanged(null);
+                    // Take the server's version as it is now, not our own count.
+                    clearReconWeekContext();
+                    await refreshRun();
+                  }}
+                >
+                  Reload week
+                </button>
+              }
+            />
+          ) : null}
+
           {activeLocked ? (
             <LockedStepPanel
               lockedBy={activeLockedBy}
@@ -888,8 +966,8 @@ export function ReconRunPage({
           ) : (
             <ReconStepBoundary key={activeStep} step={activeStep}>
               {activeStep === 'attribution' && (run.attribution?.rowCount ?? 0) === 0 ? (
-                <div className="flex h-40 items-center justify-center text-sm text-[#47464c]">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <div className="flex h-40 items-center justify-center gap-2 text-[15px] text-[#475569] dark:text-slate-300">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#4f46e5]" aria-hidden />
                   Nothing to assign — moving on…
                 </div>
               ) : null}
@@ -957,54 +1035,62 @@ export function ReconRunPage({
             </ReconStepBoundary>
           )}
 
-          {/* Footer: Previous / Continue (Tolls keeps its own Finish until Round 4b). */}
+          {/* Footer: Previous / Continue (Upload inputs has its own Continue bar). */}
           {!weekResultView && !(activeStep === 'sources' && !activeLocked) ? (
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#e5eeff] pt-5">
-            {previousStepId ? (
-              <button
-                type="button"
-                onClick={() => setStep(previousStepId)}
-                className="h-11 rounded-xl border border-[#cbd5e1] bg-white px-5 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff]"
-              >
-                Previous: {RECON_STEP_LABELS[previousStepId]}
-              </button>
-            ) : <span />}
-            {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
-              <button
-                type="button"
-                onClick={() => void advanceToNext()}
-                disabled={advancing}
-                data-testid="recon-continue"
-                className="flex h-11 items-center gap-2 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145] disabled:opacity-60"
-              >
-                {advancing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Continue to {RECON_STEP_LABELS[continueLabelStep]}
-                {advancing ? null : <ArrowRight className="h-4 w-4" />}
-              </button>
-            ) : null}
-          </footer>
+            <footer className="mt-8 flex flex-col-reverse gap-3 border-t border-[#e9ecf5] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+              {previousStepId ? (
+                <button type="button" onClick={() => setStep(previousStepId)} className={cn(btn.secondary, 'w-full sm:w-auto')}>
+                  Previous: {RECON_STEP_LABELS[previousStepId]}
+                </button>
+              ) : (
+                <span />
+              )}
+              {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
+                <button
+                  type="button"
+                  onClick={() => void advanceToNext()}
+                  disabled={advancing}
+                  data-testid="recon-continue"
+                  className={cn(btn.primary, 'w-full sm:w-auto')}
+                >
+                  {advancing ? 'Working…' : `Continue to ${RECON_STEP_LABELS[continueLabelStep]}`}
+                  {advancing ? null : <ArrowRight className="h-4 w-4" aria-hidden />}
+                </button>
+              ) : null}
+            </footer>
           ) : null}
         </section>
 
-        {/* Right: summary */}
-        <aside className={weekResultView ? 'hidden' : 'space-y-4'}>
-          <div className="rounded-[20px] bg-white p-5 shadow-sm" data-testid="recon-summary-sources">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Sources</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-[#0b1c30]">
-              {receivedRequired} / {requiredSources.length || '—'}
-            </p>
-            <p className="text-[13px] text-[#47464c]">required received</p>
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#e5eeff]">
-              <div
-                className="h-full rounded-full bg-[#030213]"
-                style={{ width: `${requiredSources.length ? Math.round((receivedRequired / requiredSources.length) * 100) : 0}%` }}
+        {/* Right: summary (below the step on phones) */}
+        <aside ref={summaryRef} className={weekResultView ? 'hidden' : 'scroll-mt-24 space-y-4'}>
+          <div data-testid="recon-summary-sources">
+            <SideCard title="Sources">
+              <ProgressLine
+                label={`${receivedRequired} / ${requiredSources.length || '—'} required received`}
+                pct={sourcesPct}
+                tone={receivedRequired === requiredSources.length ? 'good' : 'warn'}
               />
-            </div>
+            </SideCard>
           </div>
           <AttributionRail run={run} />
-          <div ref={setStepSummaryEl} />
+          <div ref={setStepSummaryEl} className="space-y-4" />
+          <div className="lg:hidden">{telematicsTileFor('recon-telematics-tile-phone')}</div>
         </aside>
       </div>
+
+      <SettlePopup open={stepSheetOpen} onOpenChange={setStepSheetOpen} title="Week steps">
+        <div className="space-y-1">
+          {railRows(
+            visibleSteps,
+            stepState,
+            (id) => {
+              setStepSheetOpen(false);
+              setStep(id);
+            },
+            true,
+          )}
+        </div>
+      </SettlePopup>
     </div>
   );
 }
@@ -1038,59 +1124,65 @@ function LockedStepPanel({
 }) {
   if (weekClosed) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-2xl bg-[#eff4ff] p-6" data-testid="recon-locked-step">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
-          <Lock className="h-5 w-5 text-[#47464c]" aria-hidden />
-        </span>
-        <div>
-          <p className="text-lg font-semibold text-[#0b1c30]">This week is closed</p>
-          <p className="text-sm text-[#47464c]">Nothing changes here any more. The Close step shows who closed it and any corrections.</p>
+      <Panel className="flex flex-col items-start gap-4 p-5 md:p-6">
+        <div data-testid="recon-locked-step" className="flex w-full flex-col items-start gap-4">
+          <IconCircle tone="indigo">
+            <Lock className="h-5 w-5" aria-hidden />
+          </IconCircle>
+          <div>
+            <p className="text-[18px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+              This week is closed
+            </p>
+            <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">
+              Nothing changes here any more. The Close step shows who closed it and any corrections.
+            </p>
+          </div>
+          <button type="button" onClick={() => onGoTo('close')} className={cn(btn.primary, 'w-full sm:w-auto')}>
+            Go to Close week
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onGoTo('close')}
-          className="h-11 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145]"
-        >
-          Go to Close week
-        </button>
-      </div>
+      </Panel>
     );
   }
   const waitingOnSource = !lockedBy || lockedBy.kind === 'source';
+  // The same problem for several drivers reads once, with a count.
+  const grouped = new Map<string, number>();
+  for (const b of items) {
+    const label = humanBlockerLabel({ code: b.code, message: b.message ?? '' });
+    grouped.set(label, (grouped.get(label) ?? 0) + 1);
+  }
   return (
-    <div className="flex flex-col items-start gap-4 rounded-2xl bg-[#eff4ff] p-6" data-testid="recon-locked-step">
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
-        <Lock className="h-5 w-5 text-[#47464c]" aria-hidden />
-      </span>
-      <div>
-        <p className="text-lg font-semibold text-[#0b1c30]">
-          {lockedBy?.label ? `Waiting on ${lockedBy.label}` : 'This step is not open yet'}
-        </p>
-        <p className="text-sm text-[#47464c]">
-          {waitingOnSource
-            ? 'This step opens once its files are in. Upload them, or mark them as no activity.'
-            : 'Finish the earlier step first.'}
-        </p>
-      </div>
-      {items.length > 0 ? (
-        <div className="w-full rounded-xl bg-white p-4" data-testid="recon-locked-blockers">
-          <p className="text-sm font-semibold text-[#0b1c30]">
-            Still to fix here ({items.length})
+    <Panel className="p-5 md:p-6">
+      <div data-testid="recon-locked-step" className="flex flex-col items-start gap-4">
+        <IconCircle tone="indigo">
+          <Lock className="h-5 w-5" aria-hidden />
+        </IconCircle>
+        <div>
+          <p className="text-[18px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+            {lockedBy?.label ? `Waiting on ${lockedBy.label}` : 'This step is not open yet'}
           </p>
-          <ul className="mt-2 space-y-1 text-sm text-[#47464c]">
-            {items.map((b, i) => (
-              <li key={`${b.code}-${i}`}>{humanBlockerLabel({ code: b.code, message: b.message ?? '' })}</li>
-            ))}
-          </ul>
+          <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">
+            {waitingOnSource
+              ? 'This step opens once its files are in. Upload them, or mark them as no activity.'
+              : 'Finish the earlier step first.'}
+          </p>
         </div>
-      ) : null}
-      <button
-        type="button"
-        onClick={() => onGoTo(waitingOnSource ? 'sources' : lockedBy!.id)}
-        className="h-11 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145]"
-      >
-        {waitingOnSource ? 'Go to Upload inputs' : `Go to ${lockedBy!.label}`}
-      </button>
-    </div>
+        {items.length > 0 ? (
+          <div className="w-full rounded-2xl bg-white p-4 dark:bg-slate-900" data-testid="recon-locked-blockers">
+            <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Still to fix here ({items.length})</p>
+            <ul className="mt-1">
+              {[...grouped].map(([label, n]) => (
+                <TickRow key={label} tone="bad">
+                  {n > 1 ? `${label} (${n})` : label}
+                </TickRow>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <button type="button" onClick={() => onGoTo(waitingOnSource ? 'sources' : lockedBy!.id)} className={cn(btn.primary, 'w-full sm:w-auto')}>
+          {waitingOnSource ? 'Go to Upload inputs' : `Go to ${lockedBy!.label}`}
+        </button>
+      </div>
+    </Panel>
   );
 }

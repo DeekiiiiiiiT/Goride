@@ -80,14 +80,14 @@ export function FuelUnapprovedTxBlockersPanel({
 
       {actionable.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-rose-900">
+          <p className="text-xs font-semibold text-rose-900">
             Needs your action ({actionable.length})
           </p>
           <BlockerList blockers={actionable} />
           {onOpenReviewQueue ? (
             <Button
               type="button"
-              className="min-h-11 w-full bg-[#3525cd] text-white hover:bg-[#2a1ea4] sm:w-auto"
+              className="min-h-11 w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] sm:w-auto"
               onClick={onOpenReviewQueue}
             >
               Open Review Queue
@@ -98,7 +98,7 @@ export function FuelUnapprovedTxBlockersPanel({
 
       {stationHolds.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-sky-900 flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-sky-900 flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5" aria-hidden />
             Awaiting station match ({stationHolds.length})
           </p>

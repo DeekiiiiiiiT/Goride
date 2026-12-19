@@ -144,7 +144,7 @@ export function BulkWeekActionDialog<T extends { id: string; label: string }>({
 
   return (
     <Dialog open={open} onOpenChange={lockedOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" {...lockedContentProps}>
+      <DialogContent className="rfu max-w-lg max-h-[90vh] overflow-y-auto" {...lockedContentProps}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {icon}
@@ -179,7 +179,7 @@ export function BulkWeekActionDialog<T extends { id: string; label: string }>({
         ) : (
           <div className="space-y-4 py-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Weeks ({items.length})
               </p>
               <div className="flex gap-2">
@@ -248,7 +248,7 @@ export function BulkWeekActionDialog<T extends { id: string; label: string }>({
             )}
             <div className="space-y-2">
               <Label className="text-sm">
-                Type <span className="font-mono font-semibold">{phrase}</span> to confirm
+                Type <span className=" font-semibold">{phrase}</span> to confirm
               </Label>
               <Input
                 value={confirmText}

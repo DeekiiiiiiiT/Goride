@@ -35,10 +35,10 @@ export function TollV2SealPart({
     <div className="flex flex-col gap-6" data-testid="toll-v2-part-seal">
       {desk.sealed ? (
         <div
-          className="flex flex-col gap-3 rounded-xl bg-[#ecfdf5] p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl bg-[#d1fae5] p-4 sm:flex-row sm:items-center sm:justify-between"
           data-testid="toll-v2-sealed-banner"
         >
-          <p className="flex items-center gap-2 text-sm font-semibold text-[#065f46]">
+          <p className="flex items-center gap-2 text-[15px] font-semibold text-[#047857]">
             <Check className="h-5 w-5 shrink-0" aria-hidden />
             Tolls for the week of {formatWeekTitle(desk.weekKey).replace(/^Week of\s+/i, '')} are sealed.
           </p>
@@ -51,8 +51,8 @@ export function TollV2SealPart({
       {!desk.sealed && !ready ? (
         <section className="flex flex-col gap-3" data-testid="toll-v2-still-open">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-[#0b1c30]">Still open</h3>
-            <span className="text-xs font-semibold text-[#ba1a1a]">
+            <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">Still open</h3>
+            <span className="text-[13px] font-semibold text-[#e11d48]">
               {lines.length} part{lines.length === 1 ? '' : 's'} with work left
             </span>
           </div>
@@ -60,10 +60,10 @@ export function TollV2SealPart({
             {lines.map((l) => (
               <li
                 key={l.part}
-                className="flex flex-col gap-2 rounded-xl bg-[#f8f9ff] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-2xl bg-[#f5f6fe] p-4 sm:flex-row sm:items-center sm:justify-between"
                 data-testid={`toll-v2-still-open-${l.part}`}
               >
-                <span className="text-sm font-medium text-[#0b1c30]">{l.text}</span>
+                <span className="text-[15px] font-medium text-[#0b1026]">{l.text}</span>
                 <TollV2SecondaryButton type="button" onClick={() => onGoTo(l.part)}>
                   {l.goLabel}
                 </TollV2SecondaryButton>
@@ -74,16 +74,16 @@ export function TollV2SealPart({
       ) : null}
 
       <section className="flex flex-col gap-2" data-testid="toll-v2-decided">
-        <h3 className="text-base font-semibold text-[#0b1c30]">
+        <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
           Decided · {decided.length} toll{decided.length === 1 ? '' : 's'}
         </h3>
         {decided.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-[#47464c]">
-            <Check className="h-4 w-4 shrink-0 text-[#069669]" aria-hidden />
+          <p className="flex items-center gap-2 text-[15px] text-[#475569]">
+            <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
             Nothing decided yet
           </p>
         ) : (
-          <ul className="overflow-hidden rounded-xl border border-[#eff4ff] bg-white">
+          <ul className="flex flex-col gap-3">
             {decided.map((c) => (
               <TollV2ChargeRow key={c.id} charge={c} actions={{ ...rowActions, readOnly: desk.sealed }} />
             ))}
@@ -91,25 +91,25 @@ export function TollV2SealPart({
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl bg-[#f8f9ff] p-4" data-testid="toll-v2-seal-box">
+      <section className="flex flex-col gap-3 rounded-2xl bg-[#f5f6fe] p-4" data-testid="toll-v2-seal-box">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
-              <Lock className="h-4 w-4 text-[#47464c]" aria-hidden />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
+              <Lock className="h-4 w-4 text-[#475569]" aria-hidden />
             </span>
             <div>
-              <p className="flex items-center gap-2 font-semibold text-[#0b1c30]">
+              <p className="flex items-center gap-2 font-semibold text-[#0b1026]">
                 Seal tolls
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[#47464c]">
+                <span className="rounded-full bg-white px-2 py-0.5 text-[13px] font-semibold text-[#475569]">
                   {desk.sealed ? 'Sealed' : ready ? 'Ready' : 'Not ready'}
                 </span>
               </p>
               {!desk.sealed && !ready ? (
-                <p className="text-xs text-[#ba1a1a]">
+                <p className="text-[13px] text-[#e11d48]">
                   Finish the {lines.length === 1 ? 'part' : 'parts'} above before sealing
                 </p>
               ) : !desk.sealed ? (
-                <p className="text-xs text-[#47464c]">After sealing, this week&apos;s tolls can&apos;t change.</p>
+                <p className="text-[13px] text-[#475569]">After sealing, this week&apos;s tolls can&apos;t change.</p>
               ) : null}
             </div>
           </div>
@@ -133,12 +133,12 @@ export function TollV2SealPart({
           ) : null}
         </div>
         {desk.sumLine ? (
-          <p className="rounded-lg bg-white px-3 py-2 text-sm tabular-nums text-[#0b1c30]" data-testid="toll-v2-seal-sum-line">
+          <p className="rounded-xl bg-white px-3 py-2 text-[15px] tabular-nums text-[#0b1026]" data-testid="toll-v2-seal-sum-line">
             {sumLineText(desk.sumLine)}
           </p>
         ) : null}
         {earlier ? (
-          <p className="text-xs text-[#47464c]" data-testid="toll-v2-earlier-results">
+          <p className="text-[13px] text-[#475569]" data-testid="toll-v2-earlier-results">
             {earlier}
           </p>
         ) : null}

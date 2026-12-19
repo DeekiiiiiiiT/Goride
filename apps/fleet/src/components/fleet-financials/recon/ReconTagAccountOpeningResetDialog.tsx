@@ -4,27 +4,17 @@ import {
   fromMoneyMinor,
   type MoneyMinor,
 } from '@roam/finance-core';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
-import { Button } from '../../ui/button';
-import { Input } from '../../ui/input';
-import { Label } from '../../ui/label';
-import { Loader2 } from 'lucide-react';
+import { Info } from 'lucide-react';
+import { cn } from '../../ui/utils';
+import { btn, BusyLabel, inputCls, jd, labelCls } from './reconLook';
+import { ReconSheet } from './ReconApprovalDialog';
 
 export const TAG_OPENING_RESET_DEFAULT_REASON =
   'Old toll records were off; starting the new system from the statement';
 
-function fmtMajor(minor: number): string {
-  return fromMoneyMinor(minor as MoneyMinor).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+/** J$ with 2 decimals and a true minus. */
+function fmtJ(minor: number): string {
+  return jd(fromMoneyMinor(minor as MoneyMinor));
 }
 
 export type TagOpeningResetView = {
@@ -93,109 +83,120 @@ export function ReconTagAccountOpeningResetDialog({
 
   const read = mode === 'read' && reset;
 
+  const row = 'flex items-start justify-between gap-4 py-3';
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" data-testid="tag-opening-reset-dialog">
-        <DialogHeader>
-          <DialogTitle>{read ? 'Starting balance from statement' : 'Set starting balance from statement'}</DialogTitle>
-          <DialogDescription>
-            {read
-              ? 'One-time correction recorded on this week only. Earlier weeks are unchanged.'
-              : 'The new toll system will open from your provider balance. Old-record carry is not used after this.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        {read ? (
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="text-slate-500">Statement closing</dt>
-              <dd className="font-semibold tabular-nums">J${fmtMajor(reset.statementClosingMinor)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Opening (corrected)</dt>
-              <dd className="font-semibold tabular-nums">J${fmtMajor(reset.openingMinor)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Was (old records)</dt>
-              <dd className="font-semibold tabular-nums">J${fmtMajor(reset.previousOpeningMinor)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Old-records correction</dt>
-              <dd className="font-semibold tabular-nums">J${fmtMajor(reset.differenceMinor)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Reason</dt>
-              <dd>{reset.reason}</dd>
-            </div>
-            {reset.actor ? (
-              <div>
-                <dt className="text-slate-500">By</dt>
-                <dd>{reset.actor}</dd>
-              </div>
-            ) : null}
-            {reset.at ? (
-              <div>
-                <dt className="text-slate-500">When</dt>
-                <dd>{new Date(reset.at).toLocaleString()}</dd>
-              </div>
-            ) : null}
-          </dl>
+    <ReconSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      busy={busy}
+      testId="tag-opening-reset-dialog"
+      title={read ? 'Starting balance from statement' : 'Set starting balance from statement'}
+      description={
+        read
+          ? 'One-time correction recorded on this week only. Earlier weeks are unchanged.'
+          : 'The new toll system will open from your provider balance. Old-record carry is not used after this.'
+      }
+      footer={
+        read ? (
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
+            Close
+          </button>
         ) : (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="tag-reset-statement">Statement closing balance</Label>
-              <Input
+          <>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={() => onOpenChange(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={btn.primary}
+              disabled={busy || statementMinor == null || !reason.trim()}
+              onClick={() => statementMinor != null && onConfirm?.(statementMinor, reason.trim())}
+              data-testid="tag-reset-confirm"
+            >
+              <BusyLabel busy={!!busy}>Save starting balance</BusyLabel>
+            </button>
+          </>
+        )
+      }
+    >
+      {read ? (
+        <dl className="divide-y divide-[#e9ecf5] rounded-2xl bg-[#f5f6fe] px-4 text-[15px] dark:divide-slate-700 dark:bg-slate-800/60">
+          <div className={row}>
+            <dt className="text-[#475569] dark:text-slate-300">Statement closing</dt>
+            <dd className="font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{fmtJ(reset.statementClosingMinor)}</dd>
+          </div>
+          <div className={row}>
+            <dt className="text-[#475569] dark:text-slate-300">Opening (corrected)</dt>
+            <dd className="font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{fmtJ(reset.openingMinor)}</dd>
+          </div>
+          <div className={row}>
+            <dt className="text-[#475569] dark:text-slate-300">Was (old records)</dt>
+            <dd className="font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{fmtJ(reset.previousOpeningMinor)}</dd>
+          </div>
+          <div className={row}>
+            <dt className="text-[#475569] dark:text-slate-300">Old-records correction</dt>
+            <dd className="font-semibold tabular-nums text-[#4338ca] dark:text-indigo-300">{fmtJ(reset.differenceMinor)}</dd>
+          </div>
+          <div className={row}>
+            <dt className="shrink-0 text-[#475569] dark:text-slate-300">Reason</dt>
+            <dd className="text-right text-[#0b1026] dark:text-slate-100">{reset.reason}</dd>
+          </div>
+          {reset.actor ? (
+            <div className={row}>
+              <dt className="text-[#475569] dark:text-slate-300">By</dt>
+              <dd className="text-right text-[#0b1026] dark:text-slate-100">{reset.actor}</dd>
+            </div>
+          ) : null}
+          {reset.at ? (
+            <div className={row}>
+              <dt className="text-[#475569] dark:text-slate-300">When</dt>
+              <dd className="text-right text-[#0b1026] dark:text-slate-100">{new Date(reset.at).toLocaleString()}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="tag-reset-statement" className={labelCls}>
+              Statement closing balance
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#64748b]" aria-hidden>
+                J$
+              </span>
+              <input
                 id="tag-reset-statement"
                 type="text"
                 inputMode="decimal"
                 placeholder="From provider statement"
                 value={statementInput}
                 onChange={(e) => setStatementInput(e.target.value)}
-                className="tabular-nums"
+                className={cn(inputCls, '!pl-11 tabular-nums')}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="tag-reset-reason">Reason</Label>
-              <Input
-                id="tag-reset-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </div>
-            {preview ? (
-              <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800" data-testid="tag-reset-preview">
-                Opening becomes <strong className="tabular-nums">J${fmtMajor(preview.openingMinor)}</strong> (was{' '}
-                <strong className="tabular-nums">J${fmtMajor(preview.previousOpeningMinor)}</strong> from old records).
-                Difference <strong className="tabular-nums">J${fmtMajor(preview.differenceMinor)}</strong> is recorded as an
-                old-records correction.
-              </p>
-            ) : null}
           </div>
-        )}
-
-        <DialogFooter>
-          {read ? (
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Close
-            </Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                disabled={busy || statementMinor == null || !reason.trim()}
-                onClick={() => statementMinor != null && onConfirm?.(statementMinor, reason.trim())}
-                data-testid="tag-reset-confirm"
-              >
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-                Save starting balance
-              </Button>
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <div className="space-y-2">
+            <label htmlFor="tag-reset-reason" className={labelCls}>
+              Reason
+            </label>
+            <input id="tag-reset-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} />
+          </div>
+          {preview ? (
+            <p
+              className="flex gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] p-4 text-[15px] leading-6 text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200"
+              data-testid="tag-reset-preview"
+            >
+              <Info className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+              <span>
+                Opening becomes <strong className="tabular-nums">{fmtJ(preview.openingMinor)}</strong> (was{' '}
+                <span className="tabular-nums">{fmtJ(preview.previousOpeningMinor)}</span> from old records). Difference{' '}
+                <strong className="tabular-nums">{fmtJ(preview.differenceMinor)}</strong> is recorded as an old-records
+                correction.
+              </span>
+            </p>
+          ) : null}
+        </div>
+      )}
+    </ReconSheet>
   );
 }

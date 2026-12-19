@@ -3,7 +3,7 @@
  * and "This request is out of date". In-app overlay for the reject reason.
  */
 import React, { useState } from 'react';
-import { Clock, Loader2 } from 'lucide-react';
+import { Clock, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   approveRequest,
@@ -11,8 +11,8 @@ import {
   withdrawRequest,
   type ReconApprovalItem,
 } from '../../../services/reconApi';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../ui/dialog';
-import { Textarea } from '../../ui/textarea';
+import { cn } from '../../ui/utils';
+import { btn, ConfirmPopup, headingFont, inputCls, labelCls } from './reconLook';
 import { approvalErrorMessage } from './useReconApprovals';
 
 function sentWhen(iso: string): string {
@@ -61,35 +61,39 @@ export function ReconPendingApprovalBanner({
         return (
           <div
             key={String(item.requestId)}
-            className={
+            className={cn(
+              'flex flex-col gap-3 rounded-2xl border px-4 py-4 sm:flex-row sm:items-center sm:justify-between md:px-5',
               stale
-                ? 'flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#eff4ff] px-4 py-3'
-                : 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3'
-            }
+                ? 'border-[#c7d2fe] bg-[#eef2ff] dark:border-indigo-900 dark:bg-indigo-950/30'
+                : 'border-[#fde68a] bg-[#fffbeb] dark:border-amber-900 dark:bg-amber-950/30',
+            )}
             data-testid={stale ? 'recon-approval-stale' : 'recon-approval-waiting'}
           >
             <div className="flex min-w-0 items-start gap-3">
-              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#92400e]" aria-hidden />
-              <div className="min-w-0 text-sm">
-                <p className="font-semibold text-[#0b1c30]">
+              {stale ? (
+                <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden />
+              ) : (
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#d97706]" aria-hidden />
+              )}
+              <div className="min-w-0 text-[14px] leading-5">
+                <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
                   {stale ? 'This request is out of date' : 'Waiting for approval'}: {item.label}
                 </p>
-                <p className="text-[#47464c]">
+                <p className="mt-0.5 text-[#475569] dark:text-slate-300">
                   {mine ? 'You sent it' : 'Sent'} {sentWhen(item.sentAt)}
                   {item.reason ? ` · “${item.reason}”` : ''}
                   {stale ? (mine ? ' · The week changed since. Withdraw it and prepare it again.' : ' · Ask the sender to prepare it again.') : ''}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin text-[#47464c]" aria-hidden /> : null}
+            <div className="flex flex-col gap-2 sm:flex-row sm:shrink-0">
               {!stale && canApprove && !mine ? (
                 <>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => setRejecting(item)}
-                    className="h-9 rounded-xl bg-[#fff1f2] px-4 text-sm font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]"
+                    className={btn.danger}
                   >
                     Reject
                   </button>
@@ -98,9 +102,9 @@ export function ReconPendingApprovalBanner({
                     disabled={busy}
                     onClick={() => void run(item.requestId, () => approveRequest(item.requestId), `${item.label} approved`)}
                     data-testid="recon-approval-approve"
-                    className="h-9 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white hover:bg-[#213145]"
+                    className={btn.primary}
                   >
-                    Approve
+                    {busy ? 'Working…' : 'Approve'}
                   </button>
                 </>
               ) : null}
@@ -109,9 +113,9 @@ export function ReconPendingApprovalBanner({
                   type="button"
                   disabled={busy}
                   onClick={() => void run(item.requestId, () => withdrawRequest(item.requestId), 'Request withdrawn')}
-                  className="h-9 rounded-xl bg-[#fff1f2] px-4 text-sm font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]"
+                  className={btn.danger}
                 >
-                  Withdraw
+                  {busy ? 'Working…' : 'Withdraw'}
                 </button>
               ) : null}
             </div>
@@ -119,43 +123,41 @@ export function ReconPendingApprovalBanner({
         );
       })}
 
-      <Dialog open={!!rejecting} onOpenChange={(o) => { if (!o) { setRejecting(null); setRejectReason(''); } }}>
-        <DialogContent className="max-w-[480px] rounded-[24px] p-8">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold text-[#0b1c30]">Reject: {rejecting?.label}?</DialogTitle>
-            <DialogDescription>The sender sees your reason.</DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            rows={3}
-            placeholder="Why are you rejecting it?"
-          />
-          <div className="flex justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => { setRejecting(null); setRejectReason(''); }}
-              className="h-11 rounded-xl bg-[#e5eeff] px-5 text-sm font-semibold text-[#0b1c30]"
-            >
-              Keep it
-            </button>
-            <button
-              type="button"
-              disabled={!rejectReason.trim()}
-              onClick={() => {
-                const target = rejecting;
-                const reason = rejectReason.trim();
-                setRejecting(null);
-                setRejectReason('');
-                if (target) void run(target.requestId, () => rejectRequest(target.requestId, reason), 'Request rejected');
-              }}
-              className="h-11 rounded-xl bg-[#ba1a1a] px-5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              Reject
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmPopup
+        open={!!rejecting}
+        onOpenChange={(o) => {
+          if (!o) {
+            setRejecting(null);
+            setRejectReason('');
+          }
+        }}
+        title={`Reject: ${rejecting?.label ?? ''}?`}
+        danger
+        cancelLabel="Keep it"
+        confirmLabel="Reject"
+        confirmDisabled={!rejectReason.trim()}
+        testId="recon-approval-reject"
+        onConfirm={() => {
+          const target = rejecting;
+          const reason = rejectReason.trim();
+          setRejecting(null);
+          setRejectReason('');
+          if (target) void run(target.requestId, () => rejectRequest(target.requestId, reason), 'Request rejected');
+        }}
+      >
+        <p>The sender sees your reason.</p>
+        <label htmlFor="recon-reject-reason" className={labelCls}>
+          Reason
+        </label>
+        <textarea
+          id="recon-reject-reason"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          rows={3}
+          placeholder="Why are you rejecting it?"
+          className={cn(inputCls, '!h-auto min-h-[96px] py-3')}
+        />
+      </ConfirmPopup>
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * only "Continue to …" on the last card waits for every required file.
  */
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, Info, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, CheckCircle2, Info, Loader2, Lock } from 'lucide-react';
 import type { ReconRunSource } from '../../../services/reconApi';
 import { cn } from '../../ui/utils';
 import {
@@ -17,22 +17,21 @@ import {
   type SourcePartId,
   type SourcePartStatus,
 } from './sourceParts';
+import { btn, headingFont, Panel, StatusBox, TickList, TickRow } from './reconLook';
 
-const PRIMARY =
-  'flex h-11 items-center justify-center gap-2 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145] disabled:cursor-not-allowed disabled:bg-[#cbd5e1] disabled:text-white';
-const SECONDARY =
-  'flex h-11 items-center justify-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff] disabled:cursor-not-allowed disabled:opacity-40';
+const PRIMARY = cn(btn.primary, 'disabled:cursor-not-allowed disabled:opacity-50');
+const SECONDARY = cn(btn.secondary, 'disabled:cursor-not-allowed disabled:opacity-40');
 
 function dotClass(tone: SourcePartStatus['tone']): string {
-  if (tone === 'missing') return 'bg-[#ba1a1a]';
-  if (tone === 'waiting') return 'bg-[#b45309]';
+  if (tone === 'missing') return 'bg-[#e11d48]';
+  if (tone === 'waiting') return 'bg-[#d97706]';
   return 'bg-[#94a3b8]';
 }
 
 function PartStatusChip({ status, onDark = false }: { status: SourcePartStatus; onDark?: boolean }) {
   if (status.tone === 'done') {
     return (
-      <span className={cn('inline-flex items-center gap-1 text-[12px] font-semibold', onDark ? 'text-white' : 'text-[#069669]')}>
+      <span className={cn('inline-flex items-center gap-1 text-[12px] font-semibold', onDark ? 'text-white' : 'text-[#059669]')}>
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
         {status.label}
       </span>
@@ -50,7 +49,7 @@ function PartStatusChip({ status, onDark = false }: { status: SourcePartStatus; 
     <span
       className={cn(
         'inline-flex items-center gap-1 text-[12px] font-semibold',
-        onDark ? 'text-white' : status.tone === 'missing' ? 'text-[#ba1a1a]' : 'text-[#b45309]',
+        onDark ? 'text-white' : status.tone === 'missing' ? 'text-[#be123c]' : 'text-[#b45309]',
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', dotClass(status.tone))} aria-hidden />
@@ -62,14 +61,14 @@ function PartStatusChip({ status, onDark = false }: { status: SourcePartStatus; 
 function CardChip({ status }: { status: SourcePartStatus }) {
   const tone =
     status.tone === 'done'
-      ? 'bg-[#ecfdf5] text-[#069669]'
+      ? 'bg-[#d1fae5] text-[#047857]'
       : status.tone === 'missing'
-        ? 'bg-[#fff1f2] text-[#ba1a1a]'
+        ? 'bg-[#ffe4e6] text-[#be123c]'
         : status.tone === 'waiting'
-          ? 'bg-[#fffbeb] text-[#b45309]'
-          : 'bg-[#f1f5f9] text-[#475569]';
+          ? 'bg-[#fef3c7] text-[#b45309]'
+          : 'bg-[#f1f5f9] text-[#334155]';
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold', tone)} data-testid="recon-sources-part-chip">
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold', tone)} data-testid="recon-sources-part-chip">
       {status.tone === 'done' ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : null}
       {status.tone === 'locked' ? <Lock className="h-3 w-3" aria-hidden /> : null}
       {status.label}
@@ -198,7 +197,7 @@ export function ReconSourcesPartsDesk({
     <div className="space-y-5" data-testid="recon-sources-parts">
       {/* Progress row: every part is a button. */}
       <div>
-        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" aria-label="Upload parts">
+        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Upload parts">
           {parts.map((p, i) => {
             const active = i === safeIndex;
             return (
@@ -211,13 +210,13 @@ export function ReconSourcesPartsDesk({
                   data-testid={`recon-sources-pill-${p.id}`}
                   data-status={p.status.tone}
                   className={cn(
-                    'flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-medium transition-colors',
+                    'flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[14px] px-4 py-2 text-[14px] font-semibold transition',
                     active
-                      ? 'border-[#030213] bg-[#030213] text-white shadow-sm'
-                      : 'border-[#e2e8f0] bg-white text-[#0b1c30] hover:bg-[#f8fafc]',
+                      ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                      : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
                   )}
                 >
-                  <span className={active ? 'font-semibold' : ''}>
+                  <span>
                     {i + 1} {p.short}
                   </span>
                   <PartStatusChip status={p.status} onDark={active} />
@@ -226,9 +225,9 @@ export function ReconSourcesPartsDesk({
             );
           })}
         </ol>
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[#e2e8f0]" aria-hidden>
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] dark:bg-slate-800" aria-hidden>
           <div
-            className="h-full rounded-full bg-[#030213] transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] transition-all duration-300"
             style={{ width: `${((safeIndex + 1) / parts.length) * 100}%` }}
           />
         </div>
@@ -239,12 +238,12 @@ export function ReconSourcesPartsDesk({
         data-testid={`recon-sources-part-${current.id}`}
         aria-labelledby={`recon-sources-part-title-${current.id}`}
       >
-        <header key={current.id} className={cn('mb-5 flex flex-wrap items-start justify-between gap-3', slide)}>
+        <header key={current.id} className={cn('mb-5 flex flex-wrap items-start justify-between gap-3 border-t border-[#e9ecf5] pt-5 dark:border-slate-800', slide)}>
           <div className="min-w-0 flex-1">
-            <h3 id={`recon-sources-part-title-${current.id}`} className="text-[22px] font-semibold tracking-tight text-[#0b1c30]">
+            <h3 id={`recon-sources-part-title-${current.id}`} className='text-[22px] font-bold leading-7 text-[#0b1026] dark:text-slate-50' style={headingFont}>
               {current.title}
             </h3>
-            <p className="text-[15px] text-[#47464c]">
+            <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-400">
               {current.id === 'check'
                 ? `Every required file for the week of ${weekOfLabel(weekKey)} in one place.`
                 : current.subtitle}
@@ -285,18 +284,18 @@ export function ReconSourcesPartsDesk({
                   <div key={s.id}>{renderSource(s, { bigUpload: required.length === 1 })}</div>
                 ))}
                 {optional.length > 0 ? (
-                  <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Optional</p>
+                  <p className="pt-2 text-[14px] font-semibold text-[#475569] dark:text-slate-400">Optional</p>
                 ) : null}
                 {optional.map((s) => (
                   <div key={s.id}>{renderSource(s, { bigUpload: false })}</div>
                 ))}
                 {problemsIn(p) > 0 ? (
-                  <p className="flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#b45309]">
+                  <p className="flex items-start gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[14px] text-[#b45309] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
                     <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     Fixing these rows now saves time in the Tolls step. They don&apos;t stop you moving on.
                   </p>
                 ) : null}
-                <p className="flex items-start gap-2 pt-1 text-[13px] text-[#47464c]">
+                <p className="flex items-start gap-2 pt-1 text-[13px] text-[#64748b] dark:text-slate-400">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                   Uploading the same file twice changes nothing.
                 </p>
@@ -304,7 +303,7 @@ export function ReconSourcesPartsDesk({
             );
           })}
 
-        <footer className="mt-6 flex items-center justify-between gap-3 border-t border-[#eff4ff] pt-5">
+        <footer className="mt-6 flex items-center justify-between gap-3 border-t border-[#e9ecf5] pt-5 dark:border-slate-800">
           <button
             type="button"
             onClick={() => go(safeIndex - 1)}
@@ -315,11 +314,11 @@ export function ReconSourcesPartsDesk({
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back
           </button>
-          <span className="text-sm text-[#47464c]">
+          <span className="text-[14px] font-medium text-[#475569] dark:text-slate-400">
             Part {safeIndex + 1} of {parts.length}
           </span>
           {last ? (
-            <span className="w-[88px]" aria-hidden />
+            <span className="w-[96px]" aria-hidden />
           ) : (
             <button type="button" onClick={() => go(safeIndex + 1)} data-testid="recon-sources-next" className={PRIMARY}>
               <span className="hidden sm:inline">Next: {parts[safeIndex + 1].title}</span>
@@ -364,39 +363,33 @@ function CheckCard({
   return (
     <div className="space-y-6" data-testid="recon-sources-check">
       {ready ? (
-        <div className="rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-4">
-          <p className="text-[15px] font-semibold text-[#065f46]">Every required file for the week of {weekOfLabel(weekKey)} is in.</p>
-          <p className="mt-1 flex items-center gap-2 text-[13px] text-[#069669]">
-            <Check className="h-4 w-4" aria-hidden />
-            Nothing required is missing
-          </p>
-        </div>
+        <StatusBox tone="good" title={`Every required file for the week of ${weekOfLabel(weekKey)} is in.`}>
+          Nothing required is missing
+        </StatusBox>
       ) : (
         <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-[15px] font-semibold text-[#0b1c30]">Still missing</h4>
-            <span className="text-[13px] font-medium text-[#ba1a1a]">{still.length} required</span>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h4 className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Still missing</h4>
+            <span className="text-[13px] font-semibold text-[#be123c]">{still.length} required</span>
           </div>
-          <ul className="divide-y divide-[#eff4ff] overflow-hidden rounded-2xl border border-[rgba(0,0,0,0.06)] bg-white" data-testid="recon-sources-still-missing">
+          <ul
+            className="divide-y divide-[#e9ecf5] overflow-hidden rounded-2xl border border-[#fecdd3] bg-white dark:divide-slate-800 dark:border-rose-900 dark:bg-slate-900"
+            data-testid="recon-sources-still-missing"
+          >
             {still.map((s) => {
               const roam = isWaitingOnRoam(s);
               const partId = partIdForSource(s.id);
               return (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                  <span className="flex min-w-0 items-center gap-3 text-[15px] text-[#0b1c30]">
-                    <span className={cn('h-2 w-2 shrink-0 rounded-full', isMissingSource(s) ? 'bg-[#ba1a1a]' : 'bg-[#b45309]')} aria-hidden />
+                <li key={s.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="flex min-w-0 items-start gap-3 text-[15px] text-[#0b1026] dark:text-slate-100">
+                    <span className={cn('mt-2 h-2 w-2 shrink-0 rounded-full', isMissingSource(s) ? 'bg-[#e11d48]' : 'bg-[#d97706]')} aria-hidden />
                     <span>
-                      <span className="font-medium">{s.label}</span>
-                      <span className="text-[#47464c]"> · {titleOf(partId)}{roam ? ' · Roam sends this' : ''}</span>
+                      <span className="font-semibold">{s.label}</span>
+                      <span className="text-[#475569] dark:text-slate-400"> · {titleOf(partId)}{roam ? ' · Roam sends this' : ''}</span>
                     </span>
                   </span>
                   {roam ? (
-                    <button
-                      type="button"
-                      className={SECONDARY}
-                      disabled={remindBusyId === s.id}
-                      onClick={() => onRemindRoam(s.id)}
-                    >
+                    <button type="button" className={SECONDARY} disabled={remindBusyId === s.id} onClick={() => onRemindRoam(s.id)}>
                       {remindBusyId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" aria-hidden />}
                       Remind Roam
                     </button>
@@ -413,31 +406,18 @@ function CheckCard({
       )}
 
       {received.length > 0 ? (
-        <div>
-          <h4 className="mb-2 text-[15px] font-semibold text-[#0b1c30]">Received</h4>
-          <ul className="space-y-2 rounded-2xl bg-[#f8fafc] px-4 py-3" data-testid="recon-sources-received">
+        <div data-testid="recon-sources-received">
+          <TickList title="Received">
             {received.map((s) => (
-              <li key={s.id} className="flex items-center gap-2 text-[14px] text-[#0b1c30]">
-                {s.kind === 'native' && !s.lastUpload ? (
-                  <span className="mx-1 h-2 w-2 shrink-0 rounded-full bg-[#0051d5]" aria-hidden />
-                ) : (
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#ecfdf5] text-[#069669]" aria-hidden>
-                    <Check className="h-3 w-3" />
-                  </span>
-                )}
+              <TickRow key={s.id} tone={s.kind === 'native' && !s.lastUpload ? 'quiet' : 'good'}>
                 {receivedLine(s)}
-              </li>
+              </TickRow>
             ))}
-          </ul>
+          </TickList>
         </div>
       ) : null}
 
-      {required.length > 0 ? (
-        <div>
-          <h4 className="mb-2 text-[15px] font-semibold text-[#0b1c30]">Week overview</h4>
-          {weekGrid(required)}
-        </div>
-      ) : null}
+      {required.length > 0 ? <WeekOverview grid={weekGrid(required)} /> : null}
 
       {parts
         .filter((p) => p.id !== 'check' && problemsIn(p) > 0)
@@ -446,10 +426,10 @@ function CheckCard({
           return (
             <div
               key={p.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3"
+              className="flex flex-col gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/30"
               data-testid={`recon-sources-fix-${p.id}`}
             >
-              <p className="text-[13px] text-[#b45309]">
+              <p className="text-[14px] text-[#b45309] dark:text-amber-300">
                 {n} toll {n === 1 ? 'row' : 'rows'} in the {p.title} {n === 1 ? 'file still needs' : 'files still need'} a fix.
                 You can fix {n === 1 ? 'it' : 'them'} now in {p.title} or later in the Tolls step.
               </p>
@@ -461,25 +441,25 @@ function CheckCard({
         })}
 
       {continueAction ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#f8fafc] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#cbd5e1] bg-white" aria-hidden>
-              <ArrowRight className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[15px] font-semibold text-[#0b1c30]">{continueAction.label}</p>
-              <p className="text-[13px] text-[#47464c]">
-                {!ready
-                  ? `${still.length} required ${still.length === 1 ? 'file' : 'files'} still to come`
-                  : continueAction.enabled
-                    ? 'Ready'
-                    : 'Roam is still working out this week’s numbers. This unlocks on its own.'}
-              </p>
-            </div>
+        <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+          <div className="min-w-0">
+            <p className='text-[16px] font-bold text-[#0b1026] dark:text-slate-50' style={headingFont}>{continueAction.label}</p>
+            <p
+              className={cn(
+                'text-[13px] font-semibold',
+                !ready ? 'text-[#be123c]' : continueAction.enabled ? 'text-[#059669]' : 'text-[#b45309]',
+              )}
+            >
+              {!ready
+                ? `${still.length} required ${still.length === 1 ? 'file' : 'files'} still to come`
+                : continueAction.enabled
+                  ? 'Ready'
+                  : 'Roam is still working out this week’s numbers. This unlocks on its own.'}
+            </p>
           </div>
           <button
             type="button"
-            className={PRIMARY}
+            className={cn(PRIMARY, 'w-full sm:w-auto')}
             disabled={!continueAction.enabled || continueAction.busy}
             onClick={continueAction.onContinue}
             data-testid="recon-sources-continue"
@@ -488,8 +468,27 @@ function CheckCard({
             {continueAction.label}
             {continueAction.busy ? null : <ArrowRight className="h-4 w-4" aria-hidden />}
           </button>
-        </div>
+        </Panel>
       ) : null}
+    </div>
+  );
+}
+
+/** Week overview: the grid on desktop; on phones a button opens it (Stitch "View week overview"). */
+function WeekOverview({ grid }: { grid: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <h4 className="mb-2 hidden text-[15px] font-semibold text-[#0b1026] md:block dark:text-slate-100">Week overview</h4>
+      <button
+        type="button"
+        className={cn(SECONDARY, 'md:hidden')}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {open ? 'Hide week overview' : 'View week overview'}
+      </button>
+      <div className={cn(open ? 'mt-3 block' : 'hidden', 'md:mt-0 md:block')}>{grid}</div>
     </div>
   );
 }

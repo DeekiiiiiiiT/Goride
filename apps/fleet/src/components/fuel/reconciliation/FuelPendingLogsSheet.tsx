@@ -48,7 +48,7 @@ export function FuelVehicleEvidenceSheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+      <SheetContent side="right" className="rfu w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>Evidence · {plate || 'Vehicle'}</SheetTitle>
           <SheetDescription>
@@ -66,7 +66,7 @@ export function FuelVehicleEvidenceSheet({
         ) : (
           <div className="mt-4 space-y-5">
             <section>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <h4 className="mb-2 text-xs font-semibold text-slate-500">
                 Flagged fills
               </h4>
               <ul className="space-y-3">
@@ -98,7 +98,7 @@ export function FuelVehicleEvidenceSheet({
                         <Badge
                           key={`${reason.code}|${reason.label}`}
                           variant="outline"
-                          className={`text-[10px] font-medium ${
+                          className={`text-[12px] font-medium ${
                             reason.resolved
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                               : reason.severity === 'critical'

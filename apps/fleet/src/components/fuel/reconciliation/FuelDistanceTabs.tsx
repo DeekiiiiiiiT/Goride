@@ -25,7 +25,11 @@ export function FuelDistanceTabs({
   const [tab, setTab] = useState<FuelDistanceTabId>('who');
   return (
     <div className="flex flex-col gap-5" data-testid="fuel-distance-tabs">
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#eff4ff] p-1" role="tablist" aria-label="Distance and who pays">
+      <div
+        className="-mx-1 flex gap-1 overflow-x-auto rounded-2xl bg-[#f1f3fa] p-1.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 dark:bg-slate-800"
+        role="tablist"
+        aria-label="Distance and who pays"
+      >
         <DistanceTab selected={tab === 'who'} onClick={() => setTab('who')} label="Who pays" sub={whoPaysSub} testId="fuel-distance-tab-who" />
         <DistanceTab
           selected={tab === 'checks'}
@@ -72,14 +76,16 @@ function DistanceTab({
       aria-selected={selected}
       onClick={onClick}
       data-testid={testId}
-      className={`flex flex-col items-center rounded-lg px-3 py-2 text-center text-sm font-semibold ${
-        selected ? 'bg-[#030213] text-white' : 'text-[#47464c] hover:bg-white'
+      className={`flex min-h-[56px] min-w-[150px] shrink-0 flex-col items-start justify-center rounded-[14px] px-4 py-2 text-left text-[15px] font-semibold sm:min-w-0 ${
+        selected
+          ? 'bg-white text-[#4338ca] shadow-[0_8px_20px_-12px_rgba(79,70,229,0.45)] dark:bg-slate-900 dark:text-indigo-300'
+          : 'text-[#0b1026] hover:bg-white/70 dark:text-slate-200 dark:hover:bg-slate-900/60'
       }`}
     >
       {label}
       <span
-        className={`text-xs font-medium ${
-          selected ? 'text-white/80' : attention ? 'text-[#ba1a1a]' : 'text-[#47464c]'
+        className={`text-[13px] font-medium ${
+          attention ? 'text-[#be123c]' : 'text-[#475569] dark:text-slate-400'
         }`}
       >
         {sub}

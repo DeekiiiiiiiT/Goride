@@ -9,7 +9,9 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
-import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { cn } from '../../ui/utils';
+import { useIsMobile } from '../../ui/use-mobile';
+import { btn, headingFont, jd, Money, StatusBox, tableCls } from './reconLook';
 import { TRIPS_EARNINGS_BLOCKER_CODES } from '@roam/finance-core';
 import {
   fetchWeekActivityAndTimeline,
@@ -32,11 +34,7 @@ import { ReconActivityTimelineCard } from './ReconActivityTimelineCard';
 const TRIPS_EARNINGS_CODES = new Set<string>(TRIPS_EARNINGS_BLOCKER_CODES);
 const EARNINGS_SEAL_CODES = new Set(['EARNINGS_STATEMENT_MISSING', 'EARNINGS_STATEMENT_UNVERIFIED', 'EARNINGS_ENGINE_DRIFT']);
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${n < 0 ? '−' : ''}J$${body}`;
-};
+const MONEY = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : jd(n));
 
 type StepBlocker = { code: string; message: string | null; driverId: string | null; severity: string };
 
@@ -99,11 +97,12 @@ function ActivityVsTrips({
   const timeline = query.data?.timeline;
   const rows = activityCardRows(activity, roamNames);
 
+  const quiet = 'rounded-2xl bg-[#f5f6fe] px-4 py-3 text-[15px] text-[#475569] dark:bg-slate-800/60 dark:text-slate-300';
   return (
-    <section className="space-y-3 rounded-2xl border border-[#e5eeff] bg-white p-5" data-testid="recon-activity-vs-trips">
+    <section className="space-y-3" data-testid="recon-activity-vs-trips">
       <div>
-        <p className="text-lg font-semibold text-[#0b1c30]">Activity vs trips</p>
-        <p className="text-sm text-[#47464c]">
+        <h3 style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Activity vs trips</h3>
+        <p className="mt-0.5 text-[14px] leading-5 text-[#475569] dark:text-slate-300">
           {timeline?.status === 'ok'
             ? 'Each day from the Uber activity timeline: online, waiting, driving to a pickup and on a trip, with trips checked against Uber\x27s trip file. For a look only — it never stops Close.'
             : 'Uber hours online against hours on a trip, from this week\x27s Uber upload. For a look only — it never stops Close. Add the activity timeline in step 1 for a day-by-day view.'}
@@ -111,27 +110,44 @@ function ActivityVsTrips({
         </p>
       </div>
       {query.isLoading ? (
-        <ListSkeleton rows={2} itemClassName="h-20 rounded-xl" className="sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0" />
+        <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-[20px] bg-[#f5f6fe] dark:bg-slate-800/60" />
+          ))}
+        </div>
       ) : query.isError ? (
-        <p className="text-sm text-[#93000a]">Could not load activity. Reload the week.</p>
+        <StatusBox tone="bad" title="Couldn't load activity">
+          Reload the week.
+        </StatusBox>
       ) : timeline?.status === 'ok' ? (
         <ReconActivityTimelineCard timeline={timeline} roamNames={roamNames} />
       ) : !activity || activity.status === 'no_upload' ? (
-        <p className="text-sm text-[#47464c]">No Uber upload for this week yet.</p>
+        <p className={quiet}>No Uber upload for this week yet.</p>
       ) : activity.status === 'not_recorded' ? (
-        <p className="text-sm text-[#47464c]">Not recorded for this week. Hours are saved with Uber uploads made from 11 Nov 2026.</p>
+        <p className={quiet}>Not recorded for this week. Hours are saved with Uber uploads made from 11 Nov 2026.</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-[#47464c]">This week&apos;s Uber upload has no driver hours.</p>
+        <p className={quiet}>This week&apos;s Uber upload has no driver hours.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((r) => (
-            <div key={r.driverId} className="rounded-xl bg-[#f8f9ff] p-4 text-sm" data-testid="recon-activity-row">
-              <p className="font-semibold text-[#0b1c30]">{r.name}</p>
-              <dl className="mt-1 grid grid-cols-4 gap-2">
-                <div><dt className="text-[12px] text-[#47464c]">Online</dt><dd className="font-semibold tabular-nums">{r.online}</dd></div>
-                <div><dt className="text-[12px] text-[#47464c]">On a trip</dt><dd className="font-semibold tabular-nums">{r.onTrip}</dd></div>
-                <div><dt className="text-[12px] text-[#47464c]">On a trip %</dt><dd className="font-semibold tabular-nums">{r.share}</dd></div>
-                <div><dt className="text-[12px] text-[#47464c]">Trips</dt><dd className="font-semibold tabular-nums">{r.trips}</dd></div>
+            <div
+              key={r.driverId}
+              className="rounded-[20px] border border-[#eef0f6] bg-white p-4 text-[14px] dark:border-slate-800 dark:bg-slate-900"
+              data-testid="recon-activity-row"
+            >
+              <p className="text-[16px] font-semibold text-[#0b1026] dark:text-slate-50">{r.name}</p>
+              <dl className="mt-2 grid grid-cols-4 gap-2">
+                {[
+                  ['Online', r.online],
+                  ['On a trip', r.onTrip],
+                  ['On a trip %', r.share],
+                  ['Trips', String(r.trips)],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-[13px] text-[#64748b]">{k}</dt>
+                    <dd className="font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{v}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           ))}
@@ -153,6 +169,7 @@ export function ReconTripsEarningsStep({
   const version = Number(run.run.version);
   const closed = run.run.state === 'closed';
   const approvals = useReconApprovals();
+  const isMobile = useIsMobile();
   const [uberOpen, setUberOpen] = useState(false);
   const [sealing, setSealing] = useState(false);
   const [cashTarget, setCashTarget] = useState<ReconCashMismatch | null>(null);
@@ -219,25 +236,34 @@ export function ReconTripsEarningsStep({
   const driverName = (m: { driverId: string; driverName?: string | null }) =>
     m.driverName || nameById.get(m.driverId) || `Driver ${m.driverId.slice(0, 8)}`;
 
+  const otherItems = state.items.filter((b) => !EARNINGS_SEAL_CODES.has(String(b.code).toUpperCase()));
+
   return (
-    <div className="space-y-5" data-testid="recon-trips-step">
+    <div className="space-y-6" data-testid="recon-trips-step">
       {state.waiting ? (
-        <p className="flex items-center gap-2 rounded-2xl bg-[#eff4ff] px-4 py-3 text-sm text-[#0b1c30]">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Waiting for the calculator to check this week.
+        <p className="flex items-center gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 text-[15px] text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200">
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> Waiting for the calculator to check this week.
         </p>
       ) : state.failed ? (
-        <p className="rounded-2xl bg-[#fff1f2] px-4 py-3 text-sm text-[#93000a]">Could not load this week&apos;s checks. Reload the week.</p>
+        <StatusBox tone="bad" title="Couldn't load this week's checks">
+          Reload the week.
+        </StatusBox>
       ) : (
         <div
-          className={
+          className={cn(
+            'flex flex-col gap-3 rounded-[20px] border p-4 sm:flex-row sm:items-center sm:justify-between md:px-5',
             state.needsSeal
-              ? 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-5 py-4'
-              : 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-4'
-          }
+              ? 'border-[#fde68a] bg-[#fffbeb] dark:border-amber-900 dark:bg-amber-950/30'
+              : 'border-[#a7f3d0] bg-[#ecfdf5] dark:border-emerald-900 dark:bg-emerald-950/30',
+          )}
           data-testid="recon-earnings-seal"
         >
-          <p className="flex items-center gap-2 text-sm font-semibold text-[#0b1c30]">
-            {state.needsSeal ? <AlertCircle className="h-5 w-5 text-[#92400e]" aria-hidden /> : <CheckCircle2 className="h-5 w-5 text-[#069669]" aria-hidden />}
+          <p className="flex items-center gap-3 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
+            {state.needsSeal ? (
+              <AlertCircle className="h-6 w-6 shrink-0 text-[#d97706]" aria-hidden />
+            ) : (
+              <CheckCircle2 className="h-6 w-6 shrink-0 text-[#059669]" aria-hidden />
+            )}
             {state.needsSeal ? 'Earnings are not sealed from the uploaded trips yet.' : 'Earnings sealed from the uploaded trips.'}
           </p>
           {!closed ? (
@@ -246,11 +272,7 @@ export function ReconTripsEarningsStep({
               onClick={() => void doSeal()}
               disabled={sealing}
               data-testid="recon-seal-earnings"
-              className={
-                state.needsSeal
-                  ? 'flex h-10 items-center gap-2 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white disabled:opacity-60'
-                  : 'flex h-10 items-center gap-2 rounded-xl bg-[#e5eeff] px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#d3e4fe] disabled:opacity-60'
-              }
+              className={cn(state.needsSeal ? btn.primary : btn.secondary, 'w-full shrink-0 sm:w-auto')}
             >
               {sealing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
               {state.needsSeal ? 'Seal earnings' : 'Reseal'}
@@ -259,67 +281,108 @@ export function ReconTripsEarningsStep({
         </div>
       )}
 
-      {state.items.filter((b) => !EARNINGS_SEAL_CODES.has(String(b.code).toUpperCase())).length > 0 ? (
+      {otherItems.length > 0 ? (
         <ul className="space-y-2">
-          {state.items
-            .filter((b) => !EARNINGS_SEAL_CODES.has(String(b.code).toUpperCase()))
-            .map((b, i) => (
-              <li key={`${b.code}-${i}`} className="flex gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-sm text-[#0b1c30]">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#92400e]" aria-hidden />
-                <span>
-                  {humanBlockerLabel(b as never)}
-                  {b.driverId ? ` — ${nameById.get(b.driverId) || `Driver ${b.driverId.slice(0, 8)}`}` : ''}
-                </span>
-              </li>
-            ))}
+          {otherItems.map((b, i) => (
+            <li
+              key={`${b.code}-${i}`}
+              className="flex gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[15px] text-[#0b1026] dark:border-amber-900 dark:bg-amber-950/30 dark:text-slate-100"
+            >
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#d97706]" aria-hidden />
+              <span>
+                {humanBlockerLabel(b as never)}
+                {b.driverId ? ` — ${nameById.get(b.driverId) || `Driver ${b.driverId.slice(0, 8)}`}` : ''}
+              </span>
+            </li>
+          ))}
         </ul>
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-[#e5eeff] bg-white p-5" data-testid="recon-cash-check">
+      <section className="space-y-3" data-testid="recon-cash-check">
         <div>
-          <p className="text-lg font-semibold text-[#0b1c30]">Statement cash vs trip cash</p>
-          <p className="text-sm text-[#47464c]">Cash on the platform statement against the cash on each driver&apos;s trips.</p>
+          <h3 style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Statement cash vs trip cash</h3>
+          <p className="mt-0.5 text-[14px] text-[#475569] dark:text-slate-300">Cash on the platform statement against the cash on each driver&apos;s trips.</p>
         </div>
         {moneyQuery.isLoading ? (
-          <ListSkeleton rows={3} itemClassName="h-9" />
+          <div className="space-y-3" aria-busy="true">
+            {[0, 1].map((i) => (
+              <div key={i} className="h-[88px] animate-pulse rounded-[20px] bg-[#f5f6fe] dark:bg-slate-800/60" />
+            ))}
+          </div>
         ) : moneyQuery.isError ? (
-          <p className="text-sm text-[#ba1a1a]">Could not load the cash check.</p>
+          <StatusBox
+            tone="bad"
+            title="Couldn't load the cash check"
+            action={
+              <button type="button" onClick={() => void moneyQuery.refetch()} className={cn(btn.secondary, 'w-full sm:w-auto')}>
+                Try again
+              </button>
+            }
+          >
+            Reload to try again.
+          </StatusBox>
         ) : openCash.length === 0 ? (
-          <p className="text-sm text-[#069669]">Every driver&apos;s cash matches, or was accepted.</p>
+          <StatusBox tone="good" title="All cash matches">
+            Every driver&apos;s cash matches, or was accepted.
+          </StatusBox>
+        ) : isMobile ? (
+          <ul className="space-y-3">
+            {openCash.map((m) => (
+              <li
+                key={m.driverId}
+                className="rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-[16px] font-semibold text-[#0b1026] dark:text-slate-50">{driverName(m)}</p>
+                  <span className="shrink-0 rounded-full bg-[#ffe4e6] px-2.5 py-0.5 text-[13px] font-semibold text-[#be123c]">Cash mismatch</span>
+                </div>
+                <dl className="mt-3 divide-y divide-[#e9ecf5] rounded-2xl bg-[#f5f6fe] px-4 text-[15px] dark:divide-slate-700 dark:bg-slate-800/60">
+                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Statement</dt><dd className="font-semibold"><Money n={m.uberCash} /></dd></div>
+                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Trips</dt><dd className="font-semibold"><Money n={m.uberTripCash} /></dd></div>
+                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Difference</dt><dd className="font-semibold"><Money n={m.mismatch} tone="owes" /></dd></div>
+                </dl>
+                {!closed ? (
+                  <button type="button" onClick={() => setCashTarget(m)} className={cn(btn.primary, 'mt-3 w-full')}>
+                    Accept statement cash
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left text-sm">
-              <thead className="text-[12px] uppercase tracking-wider text-[#47464c]">
-                <tr>
-                  <th className="py-2 font-semibold">Driver</th>
-                  <th className="py-2 font-semibold">Statement</th>
-                  <th className="py-2 font-semibold">Trips</th>
-                  <th className="py-2 font-semibold">Difference</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {openCash.map((m) => (
-                  <tr key={m.driverId} className="border-t border-[#eff4ff]">
-                    <td className="py-2 font-medium text-[#0b1c30]">{driverName(m)}</td>
-                    <td className="py-2 tabular-nums">{MONEY(m.uberCash)}</td>
-                    <td className="py-2 tabular-nums">{MONEY(m.uberTripCash)}</td>
-                    <td className="py-2 font-semibold tabular-nums text-[#ba1a1a]">{MONEY(m.mismatch)}</td>
-                    <td className="py-2 text-right">
-                      {!closed ? (
-                        <button
-                          type="button"
-                          onClick={() => setCashTarget(m)}
-                          className="h-9 rounded-xl bg-[#030213] px-3 text-[13px] font-semibold text-white"
-                        >
-                          Accept statement cash
-                        </button>
-                      ) : null}
-                    </td>
+          <div className={tableCls.wrap}>
+            <div className={tableCls.scroll}>
+              <table className={cn(tableCls.table, '!min-w-[600px]')}>
+                <thead className={tableCls.head}>
+                  <tr>
+                    <th className={tableCls.th}>Driver</th>
+                    <th className={cn(tableCls.th, 'text-right')}>Statement</th>
+                    <th className={cn(tableCls.th, 'text-right')}>Trips</th>
+                    <th className={cn(tableCls.th, 'text-right')}>Difference</th>
+                    <th className={tableCls.th}>
+                      <span className="sr-only">Action</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {openCash.map((m) => (
+                    <tr key={m.driverId} className={tableCls.row}>
+                      <td className={cn(tableCls.td, 'font-semibold')}>{driverName(m)}</td>
+                      <td className={cn(tableCls.td, 'text-right')}><Money n={m.uberCash} /></td>
+                      <td className={cn(tableCls.td, 'text-right')}><Money n={m.uberTripCash} /></td>
+                      <td className={cn(tableCls.td, 'text-right font-semibold')}><Money n={m.mismatch} tone="owes" /></td>
+                      <td className={cn(tableCls.td, 'text-right')}>
+                        {!closed ? (
+                          <button type="button" onClick={() => setCashTarget(m)} className={cn(btn.primary, '!h-11 !px-4 !text-[14px]')}>
+                            Accept statement cash
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
@@ -327,11 +390,7 @@ export function ReconTripsEarningsStep({
       <ActivityVsTrips line={line} weekKey={weekKey} roamNames={nameById} />
 
       {!closed ? (
-        <button
-          type="button"
-          onClick={() => setUberOpen(true)}
-          className="h-10 rounded-xl bg-[#e5eeff] px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#d3e4fe]"
-        >
+        <button type="button" onClick={() => setUberOpen(true)} className={cn(btn.secondary, 'w-full sm:w-auto')}>
           Re-upload Uber week
         </button>
       ) : null}

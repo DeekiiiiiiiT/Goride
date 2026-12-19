@@ -32,8 +32,8 @@ describe('Week result (Stitch screens 1–3)', () => {
     expect(screen.getByTestId('week-result-expenses').textContent).toContain('Fuel + tolls');
     expect(screen.getByTestId('week-result-profit').textContent).toContain('J$64,021');
     expect(screen.getByText('70% margin')).toBeTruthy();
-    expect(screen.getByTestId('week-result-fleet-profit').textContent).toBe('J$34,654');
-    expect(screen.getByTestId('week-result-driver-profit').textContent).toBe('J$29,367');
+    expect(screen.getByTestId('week-result-fleet-profit').textContent).toBe('J$34,654.47');
+    expect(screen.getByTestId('week-result-driver-profit').textContent).toBe('J$29,366.73');
     expect(screen.getByText('54%')).toBeTruthy();
     expect(screen.getByText('46%')).toBeTruthy();
     expect(screen.getByText('After paying drivers')).toBeTruthy();
@@ -66,7 +66,7 @@ describe('Week result (Stitch screens 1–3)', () => {
     expect(screen.queryByText(/margin/)).toBeNull();
     expect(screen.queryByTestId('week-result-split-bar')).toBeNull();
     expect(screen.getByTestId('week-result-loss-note').textContent).toContain('the fleet carried the loss');
-    expect(screen.getByTestId('week-result-fleet-profit').textContent).toBe('−J$17,900');
+    expect(screen.getByTestId('week-result-fleet-profit').textContent).toBe('−J$17,900.00');
   });
 
   it('a week with no fares says so instead of talking about trips (30 Nov)', () => {

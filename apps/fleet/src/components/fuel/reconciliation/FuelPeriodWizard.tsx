@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DateRange } from 'react-day-picker';
-import { ShieldCheck } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
+import '../fuelLook.css';
+import './fuelDeskLook.css';
+import { btn } from '../../settings/settingsLook';
 import { FuelPeriodStepper } from './FuelPeriodStepper';
 import { createPortal } from 'react-dom';
 import { FuelDeskFinalizeBar } from './FuelDeskSection';
@@ -1664,7 +1667,7 @@ function FuelPeriodWizardInner({
       />
 
       <Dialog open={!!timelineBucket} onOpenChange={(open) => !open && setTimelineBucket(null)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-[1100px] w-[95vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="rfu max-w-[calc(100%-2rem)] sm:max-w-[1100px] w-[95vw] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               Gap timeline —{' '}
@@ -1953,27 +1956,22 @@ function FuelPeriodWizardInner({
       },
     ];
     return (
-      <div className="space-y-5" data-testid="recon-fuel-panel">
+      <div className="rfu space-y-5" data-testid="recon-fuel-panel">
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="flex h-9 items-center gap-2 rounded-xl bg-[#e5eeff] px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#d3e4fe]"
-          >
+          <button type="button" onClick={onRefresh} className={btn.secondary}>
+            <RefreshCw className="h-4 w-4" aria-hidden />
             Refresh fuel
           </button>
         </div>
         {prepareState === 'preparing' ? (
-          <p className="text-sm text-[#47464c]">Building this week&apos;s numbers…</p>
+          <p role="status" className="text-[15px] text-[#475569] dark:text-slate-400">
+            Building this week&apos;s numbers…
+          </p>
         ) : null}
         {prepareState === 'failed' ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[15px] text-[#78350f] sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             <p>{prepareError}</p>
-            <button
-              type="button"
-              className="h-9 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white"
-              onClick={handleRetryWeek}
-            >
+            <button type="button" className={btn.secondary} onClick={handleRetryWeek}>
               Try again
             </button>
           </div>
@@ -2042,7 +2040,7 @@ function FuelPeriodWizardInner({
           {prepareState === 'failed' ? (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
               <p>{prepareError}</p>
-              <button type="button" className="mt-2 font-medium underline" onClick={handleRetryWeek}>
+              <button type="button" className={`${btn.secondary} mt-2`} onClick={handleRetryWeek}>
                 Try again
               </button>
             </div>

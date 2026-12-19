@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { ChevronDown, Loader2, Lock } from 'lucide-react';
+import { btn } from '../../settings/settingsLook';
 import { cn } from '../../ui/utils';
 
 export function FuelDeskSection({
@@ -24,25 +25,25 @@ export function FuelDeskSection({
   children: React.ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="group rounded-2xl border border-[#e5eeff] bg-[#f8f9ff] p-4" data-testid={testId}>
+    <details open={defaultOpen} className="group rounded-2xl border border-[#eef0f6] bg-[#f8f9fe] p-4" data-testid={testId}>
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
         <div>
-          <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-[#0b1c30]">
+          <p className="flex flex-wrap items-center gap-2 font-['Plus_Jakarta_Sans',Inter,sans-serif] text-[18px] font-bold text-[#0b1026] dark:text-slate-50">
             {index}. {title}
             {badge ? (
               <span
                 className={cn(
-                  'rounded-full px-2 py-0.5 text-[12px] font-semibold',
-                  badge.tone === 'done' ? 'bg-[#ecfdf5] text-[#069669]' : 'bg-[#dbe7ff] text-[#0051d5]',
+                  'rounded-full px-2.5 py-0.5 text-[13px] font-semibold',
+                  badge.tone === 'done' ? 'bg-[#ecfdf5] text-[#059669]' : 'bg-[#eef0fb] text-[#4338ca]',
                 )}
               >
                 {badge.text}
               </span>
             ) : null}
           </p>
-          <p className="text-sm text-[#47464c]">{description}</p>
+          <p className="text-sm text-[#475569]">{description}</p>
         </div>
-        <ChevronDown className="h-5 w-5 shrink-0 text-[#47464c] transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown className="h-5 w-5 shrink-0 text-[#475569] transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div className="mt-3">{children}</div>
     </details>
@@ -80,37 +81,41 @@ export function FuelDeskFinalizeBar({
   const chip = locked ? 'Locked' : refused ? 'Not locked' : ready ? 'Ready' : 'Not ready';
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#f2f4f6] p-5"
+      className="flex flex-col gap-4 rounded-[20px] border border-[#e9ecf5] bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900"
       data-testid="recon-fuel-seal"
     >
       <div className="flex min-w-0 items-center gap-4">
         <span
           className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white',
-            refused && !locked ? 'text-[#ba1a1a]' : 'text-[#47464c]',
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+            refused && !locked
+              ? 'bg-[#ffe4e6] text-[#be123c]'
+              : ready || locked
+                ? 'bg-[#d1fae5] text-[#047857]'
+                : 'bg-[#f1f5f9] text-[#475569]',
           )}
         >
           <Lock className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0 space-y-0.5">
-          <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-[#191c1e]">
+          <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-[#0b1026]">
             Fuel seal
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-[12px] font-semibold',
                 locked
-                  ? 'bg-[#0b1c30] text-white'
+                  ? 'bg-[#0b1026] text-white'
                   : refused
-                    ? 'bg-[#ffdad6] text-[#ba1a1a]'
+                    ? 'bg-[#ffe4e6] text-[#be123c]'
                     : ready
-                      ? 'bg-[#ecfdf5] text-[#069669]'
-                      : 'bg-[#e6e8ea] text-[#47464c]',
+                      ? 'bg-[#ecfdf5] text-[#059669]'
+                      : 'bg-[#e9ecf5] text-[#475569]',
               )}
             >
               {chip}
             </span>
           </p>
-          <p className="text-[13px] text-[#47464c]">
+          <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
             {locked
               ? 'This fuel week is locked. Driver fuel charges are posted.'
               : ready
@@ -129,7 +134,7 @@ export function FuelDeskFinalizeBar({
           onClick={onFinalize}
           disabled={!ready || finalizing}
           data-testid="recon-finalize-fuel"
-          className="flex h-11 items-center gap-2 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145] disabled:cursor-not-allowed disabled:bg-[#78767d] disabled:opacity-70"
+          className={cn(btn.primary, 'shrink-0 max-sm:w-full')}
         >
           {finalizing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
           Finalize fuel

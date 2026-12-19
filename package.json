@@ -203,7 +203,9 @@
     "check:money": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-money-check.config.ts e2e/fleet-money-scenarios.spec.ts",
     "check:money:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-money-check.config.ts e2e/fleet-money-side-by-side.spec.ts",
     "check:settlements": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-scenarios.spec.ts",
-    "check:settlements:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-side-by-side.spec.ts"
+    "check:settlements:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-side-by-side.spec.ts",
+    "check:weekrecon": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-scenarios.spec.ts",
+    "check:weekrecon:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-side-by-side.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

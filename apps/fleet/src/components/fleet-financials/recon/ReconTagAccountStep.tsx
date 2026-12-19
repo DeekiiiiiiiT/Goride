@@ -13,11 +13,8 @@ import {
 } from '../../../services/reconApi';
 import { RECON_WEEK_CHANGED_EVENT } from '../../../services/reconWeekContext';
 import { toast } from 'sonner';
-import { Button } from '../../ui/button';
-import { Input } from '../../ui/input';
-import { Label } from '../../ui/label';
 import { cn } from '../../ui/utils';
-import { Skeleton } from '../../ui/skeleton';
+import { btn, headingFont, inputCls, jd, labelCls, StatusBox } from './reconLook';
 
 /** Done-test 9b: a refused save says so. 409 = someone else changed (or closed) the week. */
 export function reportTagAccountSaveError(err: unknown) {
@@ -30,12 +27,11 @@ export function reportTagAccountSaveError(err: unknown) {
   toast.error(err instanceof Error && err.message ? err.message : 'Could not save the tag account. Try again.');
 }
 
-function fmtMajor(minor: number): string {
-  return fromMoneyMinor(minor as import('@roam/finance-core').MoneyMinor).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+/** J$ with 2 decimals and a true minus. */
+function fmtJ(minor: number, sign?: 'always'): string {
+  return jd(fromMoneyMinor(minor as import('@roam/finance-core').MoneyMinor), sign ? { sign } : {});
 }
+
 
 export function ReconTagAccountStep({
   run,
@@ -189,34 +185,49 @@ export function ReconTagAccountStep({
     }
   };
 
+  const intro = (
+    <p className="text-[15px] leading-6 text-[#475569] dark:text-slate-300">
+      Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups, minus tag usage,
+      should equal the statement closing balance.
+    </p>
+  );
+  const tile = 'rounded-[20px] border border-[#e0e7ff] bg-[#f5f6fe] p-4 dark:border-slate-700 dark:bg-slate-800/60';
+  const card = 'rounded-[24px] border border-[#eef0f6] bg-white p-4 md:p-6 dark:border-slate-800 dark:bg-slate-900';
+
   if (rollQuery.isLoading) {
     return (
-      <div className="space-y-4" aria-busy="true">
-        <p className="text-sm text-slate-600">
-          Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups,
-          minus tag usage, should equal the statement closing balance.
-        </p>
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
+      <div className="space-y-5" aria-busy="true">
+        {intro}
+        <div className="grid gap-3 sm:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="space-y-1.5">
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-5 w-24" />
-            </div>
+            <div key={i} className={cn(tile, 'h-[84px] animate-pulse')} />
           ))}
         </div>
-        <Skeleton className="h-24 w-full rounded-xl" />
+        <div className="h-28 animate-pulse rounded-[24px] bg-[#f5f6fe] dark:bg-slate-800/60" />
       </div>
     );
   }
 
   if (rollQuery.isError && isReconUnavailable(rollQuery.error)) {
     return (
-      <p className="text-sm text-slate-500">Tag account roll-forward is not available in this environment yet.</p>
+      <StatusBox tone="info" title="Not available here yet">
+        Tag account roll-forward is not available in this environment yet.
+      </StatusBox>
     );
   }
 
   if (rollQuery.isError || !rollQuery.data || !liveRoll) {
-    return <p className="text-sm text-rose-700">Could not load tag account for this week.</p>;
+    return (
+      <StatusBox
+        tone="bad"
+        title="Couldn't load the tag account for this week"
+        action={
+          <button type="button" onClick={() => void rollQuery.refetch()} className={cn(btn.secondary, 'w-full sm:w-auto')}>
+            Try again
+          </button>
+        }
+      />
+    );
   }
 
   const data = rollQuery.data;
@@ -242,228 +253,219 @@ export function ReconTagAccountStep({
   const showResetOffer =
     !hasOpeningReset && !weekClosed && liveRoll.varianceMinor != null && !liveRoll.ties;
 
+  const half = 'w-full sm:w-auto';
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-slate-600">
-        Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups,
-        minus tag usage, should equal the statement closing balance.
-      </p>
+    <div className="space-y-5">
+      {intro}
 
       {hasOpeningReset && data.openingReset ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-[#e0e7ff] bg-white px-4 py-2 text-[15px] text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           data-testid="tag-opening-reset-summary"
         >
           <span>
             Starting balance set from statement · old-records correction{' '}
-            <strong className="tabular-nums">J${fmtMajor(data.openingReset.differenceMinor)}</strong>
+            <strong className="tabular-nums">{fmtJ(data.openingReset.differenceMinor)}</strong>
           </span>
-          <Button
+          <button
             type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 shrink-0"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#4f46e5] hover:bg-[#eef2ff] dark:text-indigo-300 dark:hover:bg-slate-800"
             aria-label="View starting balance details"
             onClick={() => setResetDialog('read')}
             data-testid="tag-opening-reset-eye"
           >
-            <Eye className="h-4 w-4" aria-hidden />
-          </Button>
+            <Eye className="h-5 w-5" aria-hidden />
+          </button>
         </div>
       ) : null}
 
-      <dl className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-slate-500">Opening balance</dt>
-          <dd className="text-lg font-semibold tabular-nums text-slate-900">
-            {fmtMajor(data.openingMinor)}
-            {data.priorWeekKey ? (
-              <span className="ml-2 text-xs font-normal text-slate-500" data-testid="tag-account-opening-source">
-                after week {data.priorWeekKey}
-                {data.carriedWeekKeys?.length
-                  ? ` · includes ${data.carriedWeekKeys.length === 1 ? 'week' : 'weeks'} of ${data.carriedWeekKeys.join(', ')}`
-                  : ''}
-              </span>
-            ) : data.openingFromStatement ? (
-              <span className="ml-2 text-xs font-normal text-slate-500">
-                (first week — worked out from the statement closing below)
-              </span>
-            ) : (
-              <span className="ml-2 text-xs font-normal text-slate-500">
-                (first week — enter the statement closing below; it sets the opening)
-              </span>
-            )}
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div className={tile}>
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-[14px] text-[#475569] dark:text-slate-300">Opening balance</dt>
+            <dd className="text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+              {fmtJ(data.openingMinor)}
+            </dd>
+          </div>
+          {data.priorWeekKey ? (
+            <p className="mt-1 text-[13px] text-[#64748b]" data-testid="tag-account-opening-source">
+              after week {data.priorWeekKey}
+              {data.carriedWeekKeys?.length
+                ? ` · includes ${data.carriedWeekKeys.length === 1 ? 'week' : 'weeks'} of ${data.carriedWeekKeys.join(', ')}`
+                : ''}
+            </p>
+          ) : data.openingFromStatement ? (
+            <p className="mt-1 text-[13px] text-[#64748b]">(first week — worked out from the statement closing below)</p>
+          ) : (
+            <p className="mt-1 text-[13px] text-[#64748b]">(first week — enter the statement closing below; it sets the opening)</p>
+          )}
+        </div>
+        <div className={cn(tile, 'flex items-center justify-between gap-3')}>
+          <dt className="text-[14px] text-[#475569] dark:text-slate-300">Top-ups this week (money in)</dt>
+          <dd className="text-[18px] font-bold tabular-nums text-[#047857] dark:text-emerald-300" style={headingFont}>
+            {fmtJ(data.topUpsMinor, 'always')}
           </dd>
         </div>
-        <div>
-          <dt className="text-slate-500">Top-ups this week</dt>
-          <dd className="text-lg font-semibold tabular-nums text-emerald-800">+ {fmtMajor(data.topUpsMinor)}</dd>
+        <div className={cn(tile, 'flex items-center justify-between gap-3')}>
+          <dt className="text-[14px] text-[#475569] dark:text-slate-300">Tag usage this week (money out)</dt>
+          <dd className="text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+            {fmtJ(-Math.abs(data.tagUsageMinor))}
+          </dd>
         </div>
-        <div>
-          <dt className="text-slate-500">Tag usage this week</dt>
-          <dd className="text-lg font-semibold tabular-nums text-rose-800">− {fmtMajor(data.tagUsageMinor)}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">Expected closing</dt>
-          <dd className="text-lg font-bold tabular-nums text-slate-900">{fmtMajor(liveRoll.expectedClosingMinor)}</dd>
+        <div className={cn(tile, 'flex items-center justify-between gap-3')}>
+          <dt className="text-[14px] text-[#475569] dark:text-slate-300">Expected closing</dt>
+          <dd className="text-[18px] font-extrabold tabular-nums text-[#4338ca] dark:text-indigo-300" style={headingFont}>
+            {fmtJ(liveRoll.expectedClosingMinor)}
+          </dd>
         </div>
       </dl>
 
       {showConfirmCard ? (
         savedMinor == null ? (
-          <div className="space-y-3 rounded-xl border border-[#c7d2fe] bg-[#eef2ff] p-4" data-testid="tag-confirm-card">
+          <div className="space-y-4 rounded-[24px] border border-[#c7d2fe] bg-[#eef2ff] p-4 md:p-6 dark:border-indigo-900 dark:bg-indigo-950/30" data-testid="tag-confirm-card">
             <div>
-              <p className="text-sm font-semibold text-slate-900">Balance at the end of this week</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">J${fmtMajor(workedOutMinor)}</p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Balance at the end of this week</p>
+              <p className="mt-1 text-[30px] font-extrabold leading-9 tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                {fmtJ(workedOutMinor)}
+              </p>
+              <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-300">
                 Worked out from last week&apos;s closing, this week&apos;s top-ups and tolls. Check it matches your
                 TransJam balance, then confirm.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <button
                 type="button"
                 disabled={busy}
                 onClick={() => void postClosing(workedOutMinor, true)}
                 data-testid="tag-confirm-balance"
+                className={cn(btn.primary, half)}
               >
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-                Confirm J${fmtMajor(workedOutMinor)}
-              </Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(true)}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                Confirm {fmtJ(workedOutMinor)}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setEditing(true)} className={cn(btn.secondary, half)}>
                 TransJam shows a different balance
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="outline"
                 disabled={busy}
                 onClick={() => void postBalanceUnknown()}
                 data-testid="tag-balance-unknown"
+                className={cn(btn.secondary, half)}
               >
                 I don&apos;t know
-              </Button>
+              </button>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13px] leading-5 text-[#64748b]">
               Can&apos;t see this week&apos;s TransJam balance any more? Choose I don&apos;t know. Next week&apos;s
               balance check will cover this week too.
             </p>
           </div>
         ) : (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4"
+            className="flex flex-col gap-3 rounded-[20px] border border-[#a7f3d0] bg-[#ecfdf5] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900 dark:bg-emerald-950/30"
             data-testid="tag-confirmed-card"
           >
-            <p className="flex items-center gap-2 text-sm text-emerald-900">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="flex items-center gap-3 text-[15px] text-[#064e3b] dark:text-emerald-200">
+              <CheckCircle2 className="h-6 w-6 shrink-0 text-[#059669]" aria-hidden />
               <span>
-                Closing balance <strong className="tabular-nums">J${fmtMajor(savedMinor)}</strong> saved — it ties.
+                Closing balance <strong className="tabular-nums">{fmtJ(savedMinor)}</strong> saved — it ties.
               </span>
             </p>
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>
+            <button type="button" disabled={busy} onClick={() => setEditing(true)} className={cn(btn.secondary, half)}>
               Change balance
-            </Button>
+            </button>
           </div>
         )
       ) : null}
 
       {showUnknownCard ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          className="flex flex-col gap-3 rounded-[20px] border border-[#e2e8f0] bg-[#f8f9fc] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800/60"
           data-testid="tag-unknown-card"
         >
-          <p className="flex items-start gap-2 text-sm text-slate-700">
-            <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-            <span>
-              Balance not checked this week. Next week&apos;s TransJam check will cover this week too.
-            </span>
+          <p className="flex items-start gap-3 text-[15px] text-[#0b1026] dark:text-slate-100">
+            <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
+            <span>Balance not checked this week. Next week&apos;s TransJam check will cover this week too.</span>
           </p>
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>
+          <button type="button" disabled={busy} onClick={() => setEditing(true)} className={cn(btn.secondary, half)}>
             Enter the balance
-          </Button>
+          </button>
         </div>
       ) : null}
 
       {staleConfirm && !editing ? (
-        <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-testid="tag-stale-confirm">
+        <div className="space-y-3 rounded-[20px] border border-[#fde68a] bg-[#fffbeb] p-4 text-[15px] text-[#78350f] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" data-testid="tag-stale-confirm">
           <p>
-            The toll files changed after you confirmed J${fmtMajor(savedMinor ?? 0)}. The balance now works out to{' '}
-            <strong className="tabular-nums">J${fmtMajor(workedOutMinor)}</strong>.
+            The toll files changed after you confirmed {fmtJ(savedMinor ?? 0)}. The balance now works out to{' '}
+            <strong className="tabular-nums">{fmtJ(workedOutMinor)}</strong>.
           </p>
-          <Button type="button" disabled={busy} onClick={() => void postClosing(workedOutMinor, true)}>
-            Confirm J${fmtMajor(workedOutMinor)}
-          </Button>
+          <button type="button" disabled={busy} onClick={() => void postClosing(workedOutMinor, true)} className={cn(btn.primary, half)}>
+            Confirm {fmtJ(workedOutMinor)}
+          </button>
         </div>
       ) : null}
 
       {showConfirmCard || showUnknownCard ? null : (
-      <div className="space-y-2 rounded-xl border border-slate-200 p-4">
-        <Label htmlFor="tag-statement-closing">Statement closing balance</Label>
-        <div className="flex flex-wrap gap-2">
-          <Input
-            id="tag-statement-closing"
-            type="text"
-            inputMode="decimal"
-            placeholder="From provider statement"
-            value={statementInput}
-            onChange={(e) => setStatementInput(e.target.value)}
-            className="max-w-xs tabular-nums"
-          />
-          <Button type="button" variant="secondary" disabled={busy || statementMinor == null} onClick={() => void saveStatement()}>
-            Save closing
-          </Button>
-          {hasPrior && !hasOpeningReset && !weekClosed ? (
-            <Button
+        <div className={cn(card, 'space-y-3')}>
+          <label htmlFor="tag-statement-closing" className={cn(labelCls, '!text-[17px] !font-bold text-[#0b1026] dark:text-slate-50')} style={headingFont}>
+            Statement closing balance
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <input
+              id="tag-statement-closing"
+              type="text"
+              inputMode="decimal"
+              placeholder="From provider statement"
+              value={statementInput}
+              onChange={(e) => setStatementInput(e.target.value)}
+              className={cn(inputCls, 'tabular-nums sm:max-w-xs sm:flex-1')}
+            />
+            <button
               type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void postBalanceUnknown()}
-              data-testid="tag-balance-unknown-typed"
+              disabled={busy || statementMinor == null}
+              onClick={() => void saveStatement()}
+              className={cn(btn.secondary, half)}
             >
-              I don&apos;t know
-            </Button>
+              Save closing
+            </button>
+            {hasPrior && !hasOpeningReset && !weekClosed ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void postBalanceUnknown()}
+                data-testid="tag-balance-unknown-typed"
+                className={cn(btn.secondary, half)}
+              >
+                I don&apos;t know
+              </button>
+            ) : null}
+          </div>
+          {hasPrior && editing ? (
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className={cn(btn.secondary, half)}>
+              Back to the worked-out balance
+            </button>
           ) : null}
         </div>
-        {hasStatement && liveRoll.varianceMinor != null ? (
-          <div
-            className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-2 text-sm',
-              tied ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900',
-            )}
-          >
-            {tied ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
-            ) : (
-              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-            )}
-            <span>
-              Variance:{' '}
-              <strong className="tabular-nums">
-                {liveRoll.varianceMinor >= 0 ? '+' : ''}
-                {fmtMajor(liveRoll.varianceMinor)}
-              </strong>
-              {tied ? ' — ties' : ' — investigate or explain'}
-            </span>
-          </div>
-        ) : null}
-        {hasPrior && editing ? (
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditing(false)}>
-            Back to the worked-out balance
-          </Button>
-        ) : null}
-      </div>
       )}
 
-      {showResetOffer ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setResetDialog('edit')}
-          data-testid="tag-set-starting-balance"
+      {!(showConfirmCard || showUnknownCard) && hasStatement && liveRoll.varianceMinor != null ? (
+        <div
+          className={cn(
+            'flex items-center gap-3 rounded-2xl border px-4 py-3 text-[15px] font-semibold',
+            tied
+              ? 'border-[#a7f3d0] bg-[#ecfdf5] text-[#065f46] dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200',
+          )}
         >
-          Set starting balance from statement
-        </Button>
+          {tied ? <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> : <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />}
+          <span>
+            Variance: <span className="tabular-nums">{fmtJ(liveRoll.varianceMinor, 'always')}</span>
+            {tied ? ' — ties' : ' — investigate or explain.'}
+          </span>
+        </div>
       ) : null}
 
       {!weekClosed && !showConfirmCard && !hasOpeningReset && hasStatement && !tied && (liveRoll?.varianceMinor ?? 0) < 0 ? (
@@ -478,23 +480,35 @@ export function ReconTagAccountStep({
       ) : null}
 
       {!showConfirmCard && !hasOpeningReset && hasStatement && !tied ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void varianceAction('missing_topup')}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <button type="button" disabled={busy} onClick={() => void varianceAction('missing_topup')} className={cn(btn.secondary, half)}>
             Missing top-up
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void varianceAction('provider_fee')}>
+          </button>
+          <button type="button" disabled={busy} onClick={() => void varianceAction('provider_fee')} className={cn(btn.secondary, half)}>
             Provider fee
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void varianceAction('investigate')}>
+          </button>
+          <button type="button" disabled={busy} onClick={() => void varianceAction('investigate')} className={cn(btn.secondary, half)}>
             Investigate
-          </Button>
+          </button>
         </div>
       ) : null}
 
+      {showResetOffer ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setResetDialog('edit')}
+          data-testid="tag-set-starting-balance"
+          className={cn(btn.secondary, half)}
+        >
+          Set starting balance from statement
+        </button>
+      ) : null}
+
       {hasOpeningReset && data.openingReset?.undoable ? (
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void undoOpeningReset()}>
+        <button type="button" disabled={busy} onClick={() => void undoOpeningReset()} className={cn(btn.secondary, half)}>
           Undo starting balance
-        </Button>
+        </button>
       ) : null}
 
       <ReconTagAccountOpeningResetDialog

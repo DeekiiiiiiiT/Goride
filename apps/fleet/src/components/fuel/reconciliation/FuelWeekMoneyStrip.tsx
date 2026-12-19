@@ -25,6 +25,7 @@ import {
   SheetTitle,
 } from '../../ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
+import { btn } from '../../settings/settingsLook';
 
 export function FuelWeekMoneyStrip({
   gasCard,
@@ -134,7 +135,7 @@ export function FuelWeekMoneyStrip({
   const detailBody = (
     <div className="space-y-3">
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="mb-3 text-[12px] font-semibold text-slate-400">
           Where the money came from
         </p>
         <div className="space-y-2.5">
@@ -153,7 +154,7 @@ export function FuelWeekMoneyStrip({
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="mb-3 text-[12px] font-semibold text-slate-400">
           Who ends up paying
         </p>
         <div className="space-y-2.5">
@@ -204,7 +205,7 @@ export function FuelWeekMoneyStrip({
         </p>
       )}
 
-      <p className="rounded-xl border border-[#3525cd]/15 bg-[#3525cd]/5 px-4 py-3 text-xs leading-relaxed text-slate-600">
+      <p className="rounded-xl border border-[#4f46e5]/15 bg-[#4f46e5]/5 px-4 py-3 text-xs leading-relaxed text-slate-600">
         Gas card is company-paid fuel. Cash from earnings is what drivers already paid from their
         pocket. Paid by you is fuel you paid another way, like petty cash or your own pocket. Company keeps vs driver charge is who pays after policy rules. Timing and
         unexplained leftovers are carved out before settle-up — they are not a third payer.
@@ -216,11 +217,11 @@ export function FuelWeekMoneyStrip({
     <Sheet open={whyOpen} onOpenChange={setWhyOpen}>
       <SheetContent
         side="right"
-        className="w-full gap-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-0 shadow-2xl sm:max-w-[420px]"
+        className="rfu w-full gap-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-0 shadow-2xl sm:max-w-[420px]"
       >
         <SheetHeader className="space-y-1 border-b border-slate-200 bg-white px-5 py-5 pr-12">
-          <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-lg bg-[#3525cd]/10">
-            <Wallet className="h-4 w-4 text-[#3525cd]" aria-hidden />
+          <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-lg bg-[#4f46e5]/10">
+            <Wallet className="h-4 w-4 text-[#4f46e5]" aria-hidden />
           </div>
           <SheetTitle className="text-lg font-bold tracking-tight text-slate-900">
             Why these numbers?
@@ -241,7 +242,7 @@ export function FuelWeekMoneyStrip({
         if (!open) setAllocParty(null);
       }}
     >
-      <SheetContent side="right" className="z-[80] w-full overflow-y-auto sm:max-w-md">
+      <SheetContent side="right" className="rfu z-[80] w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>
             {allocParty === 'driver' ? 'Driver charge breakdown' : 'Company keeps breakdown'}
@@ -300,155 +301,122 @@ export function FuelWeekMoneyStrip({
   );
 
   if (variant === 'rail') {
+    const row = 'flex min-h-[48px] w-full items-center justify-between gap-3 border-b border-[#e9ecf5] py-2 text-left last:border-b-0 dark:border-slate-700';
+    const num = "font-['Plus_Jakarta_Sans',Inter,sans-serif] tabular-nums";
     return (
-      <aside className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 p-4">
-          <div className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-[#3525cd]" aria-hidden />
-            <h2 className="text-base font-bold text-slate-900">Money Check</h2>
-          </div>
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-[#3525cd] hover:underline"
-            onClick={() => setWhyOpen(true)}
-          >
-            What does this mean?
-            <HelpCircle className="h-4 w-4" aria-hidden />
-          </button>
+      <aside className="rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-['Plus_Jakarta_Sans',Inter,sans-serif] text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
+            <Wallet className="h-5 w-5 text-[#4f46e5]" aria-hidden />
+            Fuel summary
+          </h2>
+          {checks ? (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
+              {checks.totalFills} {checks.totalFills === 1 ? 'fill' : 'fills'}
+            </span>
+          ) : null}
         </div>
-        <div className="space-y-5 p-5">
-          <div className="rounded border border-slate-200 bg-slate-50 p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Total fuel bought
-            </p>
-            <p className="mt-1 flex items-baseline gap-2 text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+
+        <div className="mt-3">
+          <div className={row}>
+            <span className="text-[14px] text-[#475569] dark:text-slate-400">Total fuel spend</span>
+            <span className={`${num} flex items-baseline gap-1.5 text-[18px] font-extrabold text-[#0b1026] dark:text-slate-50`}>
               {formatFuelMoney(totalSpend)}
               {checks && (checks.waiting > 0 || checks.possibleFills > 0) ? (
-                <span className="text-xs font-medium tracking-normal text-slate-500">so far</span>
+                <span className="text-[12px] font-medium text-[#64748b]">so far</span>
               ) : null}
+            </span>
+          </div>
+          {checks && checks.waiting > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e9ecf5] py-2 dark:border-slate-700" data-testid="money-check-waiting">
+              <span className="text-[14px] tabular-nums text-[#475569] dark:text-slate-400">
+                {checks.totalFills - checks.waiting} of {checks.totalFills} fills priced
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[13px] font-semibold text-[#b45309]">
+                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                {checks.waiting} {checks.waiting === 1 ? 'fill' : 'fills'} waiting
+              </span>
+            </div>
+          ) : null}
+          {checks && checks.possibleFills > 0 ? (
+            <p className="border-b border-[#e9ecf5] py-2 text-[14px] font-semibold text-[#be123c] dark:border-slate-700" data-testid="money-check-possible-fill">
+              {checks.possibleFills} possible {checks.possibleFills === 1 ? 'fill' : 'fills'} not scanned
             </p>
-            {checks && checks.waiting > 0 ? (
-              <div className="mt-2 space-y-1.5" data-testid="money-check-waiting">
-                <p className="text-sm text-slate-600 tabular-nums">
-                  {checks.totalFills - checks.waiting} of {checks.totalFills} fills priced
-                </p>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff8eb] px-2.5 py-0.5 text-[12px] font-semibold text-[#b45309]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#d97706]" aria-hidden />
-                  {checks.waiting} {checks.waiting === 1 ? 'fill' : 'fills'} waiting
-                </span>
-              </div>
-            ) : null}
-            {checks && checks.possibleFills > 0 ? (
-              <p className="mt-2 text-[13px] font-semibold text-[#ba1a1a]" data-testid="money-check-possible-fill">
-                {checks.possibleFills} possible {checks.possibleFills === 1 ? 'fill' : 'fills'} not scanned
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Settlement Allocation Split
-            </p>
-            <button
-              type="button"
-              onClick={() => setAllocParty('driver')}
-              className="flex w-full min-h-11 cursor-pointer items-start justify-between gap-3 rounded border border-slate-200 bg-white p-3 text-left transition hover:border-[#3525cd]/50 hover:bg-slate-50"
-              aria-label="Open driver charge category breakdown"
-            >
-              <div>
-                <p className="text-sm font-semibold text-slate-900">Driver charge</p>
-                <p className="text-xs text-slate-500">Tap for category breakdown</p>
-              </div>
-              <p className="text-lg font-bold tabular-nums text-slate-900">
-                {formatFuelMoney(driver)}
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAllocParty('company')}
-              className="flex w-full min-h-11 cursor-pointer items-start justify-between gap-3 rounded border border-slate-200 bg-white p-3 text-left transition hover:border-[#3525cd]/50 hover:bg-slate-50"
-              aria-label="Open company keeps category breakdown"
-            >
-              <div>
-                <p className="text-sm font-semibold text-slate-900">Company keeps</p>
-                <p className="text-xs text-slate-500">Tap for category breakdown</p>
-              </div>
-              <p className="text-lg font-bold tabular-nums text-[#3525cd]">
-                {formatFuelMoney(company)}
-              </p>
-            </button>
-            {showLeakage && (
-              <div className="flex items-start justify-between gap-3 rounded border border-rose-200 bg-rose-50/60 p-3">
-                <div>
-                  <p className="text-sm font-bold text-rose-700">{unexplainedLabel(leakage)}</p>
-                  <p className="text-xs text-slate-500">Quarantined until reviewed</p>
-                </div>
-                <p className="text-lg font-extrabold tabular-nums text-rose-700">
-                  {formatFuelMoney(leakage)}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="h-px bg-slate-200" />
-
-          <div className="overflow-hidden rounded border border-slate-200">
-            <button
-              type="button"
-              className="flex w-full items-center justify-between bg-slate-50 px-3.5 py-2.5 text-left hover:bg-slate-100"
-              onClick={() => setSourcesOpen((v) => !v)}
-              aria-expanded={sourcesOpen}
-            >
-              <span className="text-sm font-bold text-slate-900">Payment Sources Breakdown</span>
-              <ChevronDown
-                className={`h-4 w-4 text-slate-500 transition-transform ${sourcesOpen ? 'rotate-180' : ''}`}
-                aria-hidden
-              />
-            </button>
-            {sourcesOpen && (
-              <div className="space-y-2 border-t border-slate-200 bg-white p-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-slate-600">
-                    <span className="h-2 w-2 rounded-full bg-[#3525cd]" aria-hidden />
-                    Gas card (company paid)
-                  </span>
-                  <span className="font-semibold tabular-nums">{formatFuelMoney(gasCard)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-slate-600">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
-                    Cash from earnings (driver fronted)
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatFuelMoney(cashFromEarnings)}
-                  </span>
-                </div>
-                {companyPaid > FUEL_SPEND_EPS ? (
-                  <div className="flex items-center justify-between gap-2" data-testid="fuel-source-company-paid">
-                    <span className="inline-flex items-center gap-1.5 text-slate-600">
-                      <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
-                      Paid by you (cash or bank)
-                    </span>
-                    <span className="font-semibold tabular-nums">{formatFuelMoney(companyPaid)}</span>
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </div>
-
-          <div
-            className={`rounded-lg px-3 py-2.5 text-sm font-medium ${
-              balanced
-                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border border-rose-200 bg-rose-50 text-rose-800'
-            }`}
-            role="status"
-          >
-            {balanced
-              ? 'Ledger balanced with your fleet cards'
-              : 'Numbers don’t balance — check attribution'}
-          </div>
+          ) : null}
+          <button type="button" onClick={() => setAllocParty('driver')} className={row} aria-label="Open driver charge category breakdown">
+            <span className="text-[14px] text-[#475569] dark:text-slate-400">Driver pays</span>
+            <span className={`${num} text-[15px] font-semibold text-[#be123c]`}>{formatFuelMoney(driver)}</span>
+          </button>
+          <button type="button" onClick={() => setAllocParty('company')} className={row} aria-label="Open company keeps category breakdown">
+            <span className="text-[14px] text-[#475569] dark:text-slate-400">Company keeps</span>
+            <span className={`${num} text-[15px] font-semibold text-[#0369a1]`}>{formatFuelMoney(company)}</span>
+          </button>
+          {showLeakage ? (
+            <div className={row}>
+              <span className="text-[14px] font-semibold text-[#be123c]">
+                {unexplainedLabel(leakage)}
+                <span className="block text-[12px] font-normal text-[#64748b]">Held until reviewed</span>
+              </span>
+              <span className={`${num} text-[15px] font-bold text-[#be123c]`}>{formatFuelMoney(leakage)}</span>
+            </div>
+          ) : null}
         </div>
+
+        <div className="mt-3 overflow-hidden rounded-2xl bg-[#f5f6fe] dark:bg-slate-800/60">
+          <button
+            type="button"
+            className="flex min-h-[48px] w-full items-center justify-between px-4 text-left"
+            onClick={() => setSourcesOpen((v) => !v)}
+            aria-expanded={sourcesOpen}
+          >
+            <span className="text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">How it was paid</span>
+            <ChevronDown className={`h-4 w-4 text-[#64748b] transition-transform ${sourcesOpen ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+          {sourcesOpen && (
+            <div className="space-y-2 px-4 pb-3 text-[14px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-[#4f46e5]" aria-hidden />
+                  Gas card (company paid)
+                </span>
+                <span className="font-semibold tabular-nums">{formatFuelMoney(gasCard)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden />
+                  Cash from earnings (driver fronted)
+                </span>
+                <span className="font-semibold tabular-nums">{formatFuelMoney(cashFromEarnings)}</span>
+              </div>
+              {companyPaid > FUEL_SPEND_EPS ? (
+                <div className="flex items-center justify-between gap-2" data-testid="fuel-source-company-paid">
+                  <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
+                    <span className="h-2 w-2 rounded-full bg-[#d97706]" aria-hidden />
+                    Paid by you (cash or bank)
+                  </span>
+                  <span className="font-semibold tabular-nums">{formatFuelMoney(companyPaid)}</span>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        <div
+          className={`mt-3 flex items-start gap-2 rounded-2xl px-4 py-3 text-[14px] font-medium ${
+            balanced
+              ? 'bg-[#ecfdf5] text-[#047857] dark:bg-emerald-950/30 dark:text-emerald-300'
+              : 'bg-[#fff1f2] text-[#be123c] dark:bg-rose-950/30 dark:text-rose-300'
+          }`}
+          role="status"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {balanced ? 'Ledger balanced with your fleet cards' : 'Numbers don’t balance — check attribution'}
+        </div>
+
+        <button type="button" className={`${btn.secondary} mt-3 w-full`} onClick={() => setWhyOpen(true)}>
+          <HelpCircle className="h-4 w-4" aria-hidden />
+          What does this mean?
+        </button>
         {whySheet}
         {allocSheet}
       </aside>
@@ -458,7 +426,7 @@ export function FuelWeekMoneyStrip({
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-[12px] font-semibold text-slate-500">
           Weekly Fuel Cost
         </span>
         <span className="text-xs text-slate-400">JMD</span>
@@ -498,8 +466,8 @@ export function FuelWeekMoneyStrip({
       <div className="mt-3 flex items-center justify-between pt-2">
         <Button
           type="button"
-          variant="link"
-          className="h-10 min-h-10 gap-1 px-0 text-sm font-semibold text-[#3525cd]"
+          variant="ghost"
+          className="min-h-11 gap-1 rounded-[14px] bg-[#eef0fb] px-4 text-sm font-semibold text-[#4338ca] hover:bg-[#e0e7ff]"
           onClick={() => setWhyOpen(true)}
         >
           See how we got this
