@@ -1,4 +1,4 @@
-# App Factory — plan for a portable "software company in a box"
+# Vibe Coder App Factory — plan for a portable "software company in a box"
 
 **Status:** Rev 2. Decisions closed after DSH's second opinion (19 Dec 2026). Building hasn't started.
 **Goal:** one setup that any team can use to build **any app in any industry** (50+ apps) and get the same professional result every time. It gets better after every real build. Roam is the first app to use it, not what it is built for.
