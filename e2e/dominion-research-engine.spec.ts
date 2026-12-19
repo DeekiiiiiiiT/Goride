@@ -810,8 +810,11 @@ test.describe("Research engine screens (layer 3)", () => {
     await a.getByTestId("add-site-save").click();
     await expect.poll(() => (calls.find((c) => c.path === "/trusted-sites")?.body as { domain?: string; makers?: string[] })?.makers).toEqual(["NiBK", "Aisin"]);
 
+    // Mark and Remove live in each site's ⋯ menu (Parts database revamp, 19 Dec 2026).
+    await t.getByTestId("site-menu").first().click();
     await t.getByTestId("site-mark").first().click();
     await expect.poll(() => calls.some((c) => c.method === "PATCH" && c.path.startsWith("/trusted-sites/"))).toBe(true);
+    await t.getByTestId("site-menu").first().click();
     await t.getByTestId("site-remove").first().click();
     await page.getByTestId("remove-site-dialog").getByRole("button", { name: "Keep it" }).click();
 
@@ -834,6 +837,8 @@ test.describe("Research engine screens (layer 3)", () => {
     await expect(r.getByTestId("recipe-test-panel")).not.toContainText("M900A");
     await r.getByTestId("recipe-test-run").click();
     await expect(r.getByTestId("saved-page-text")).toContainText("M900A front pad");
+    await page.getByRole("dialog", { name: "Test on a car" }).getByRole("button", { name: "Close" }).last().click();
+    await expect(page.getByRole("dialog", { name: "Test on a car" })).toBeHidden();
 
     // Part-number recipe: the number is picked from the parts on file for that car (or typed).
     await r.getByTestId("recipe-test").nth(1).click();
@@ -852,6 +857,7 @@ test.describe("Research engine screens (layer 3)", () => {
       .toEqual({ vehicleCatalogId: CAR, number: "00000-T0001" });
     await shot(page, "12-site-recipes");
     await noDropWords(page);
+    await page.getByRole("dialog", { name: "Test on a car" }).getByRole("button", { name: "Close" }).last().click();
     await r.getByRole("button", { name: "Turn off" }).first().click();
     await expect.poll(() => calls.find((c) => c.path === "/recipes/rc-1")?.body).toEqual({ active: false });
     await r.getByTestId("add-recipe").click();

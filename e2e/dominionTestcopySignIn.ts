@@ -1,0 +1,86 @@
+import { chromium, type FullConfig } from "@playwright/test";
+import { createHmac } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+/**
+ * Signs in once as the test-copy Dominion owner (password + 6-digit code) and saves the session for every check.
+ * The password and code key are read from the private file (%USERPROFILE%\.roam-testcopy\logins.json), never the repo.
+ * Refuses anything that is not a local address, so it can never sign in to live.
+ */
+function base32(input: string): Buffer {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const ch of input.toUpperCase().replace(/[^A-Z2-7]/g, "")) {
+    value = (value << 5) | abc.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+function totp(secret: string): string {
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
+  const mac = createHmac("sha1", base32(secret)).update(buf).digest();
+  const o = mac[mac.length - 1] & 0xf;
+  return String((mac.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+export default async function signIn(config: FullConfig) {
+  const baseURL = String(config.projects[0]?.use.baseURL ?? "");
+  const host = new URL(baseURL).hostname;
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+    throw new Error(`Checks only run on the local test copy, not ${baseURL}`);
+  }
+  const loginsFile = process.env.ROAM_TESTCOPY_LOGINS || join(homedir(), ".roam-testcopy", "logins.json");
+  if (!existsSync(loginsFile)) throw new Error("No test-copy logins file. Run: pnpm testcopy");
+  const logins = JSON.parse(readFileSync(loginsFile, "utf8"));
+  const account = logins?.accounts?.dominionOwner;
+  const secret: string = logins?.dominionTotpSecret ?? "";
+  if (!account?.password || !secret) throw new Error("The logins file has no Dominion owner login. Run: pnpm testcopy:reset");
+
+  const statePath = String(config.projects[0]?.use.storageState ?? "test-results/.dominion-testcopy-owner.json");
+  mkdirSync(dirname(statePath), { recursive: true });
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(baseURL);
+  const email = page.locator('input[type="email"]').first();
+  try {
+    await email.waitFor({ timeout: 30_000 });
+  } catch {
+    await browser.close();
+    throw new Error(`The Dominion sign-in page did not open at ${baseURL}. Is the test copy running?`);
+  }
+  await email.fill(account.email ?? "testdominion-owner@local.test");
+  await page.locator('input[type="password"]').first().fill(account.password);
+  await page.locator('input[type="password"]').first().press("Enter");
+
+  // The test-copy build types the code itself; if this copy is older, type it here.
+  const signedIn = page.getByRole("button", { name: "Sign out" }).first();
+  const code = page.getByText("Authenticator code");
+  await Promise.race([signedIn.waitFor({ timeout: 45_000 }), code.waitFor({ timeout: 45_000 })]).catch(() => {});
+  if (!(await signedIn.isVisible().catch(() => false)) && (await code.isVisible().catch(() => false))) {
+    await page.waitForTimeout(3000);
+    if (!(await signedIn.isVisible().catch(() => false))) {
+      await page.getByPlaceholder("6-digit code").fill(totp(secret));
+      await page.getByRole("button", { name: "Continue" }).first().click();
+    }
+  }
+  try {
+    await signedIn.waitFor({ timeout: 45_000 });
+  } catch {
+    await browser.close();
+    throw new Error("Dominion sign-in did not finish (password or 6-digit code refused).");
+  }
+  await page.waitForTimeout(1500);
+  await page.context().storageState({ path: statePath });
+  await browser.close();
+}

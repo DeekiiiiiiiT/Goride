@@ -131,3 +131,27 @@ export const remakeOlder = (groupId: string) =>
     method: "POST",
     body: {},
   });
+
+/** A catalogue drawing kept from a saved page (Dominion only; never shown in Fleet or Plug). */
+export type PartDrawing = { id: string; kind: "part" | "page"; label: string | null; contentType: string };
+
+/** The kept drawings for the parts on a part page: the part's own drawing first, at most 6. */
+export function listPartDrawings(partIds: string[]) {
+  const list = [...new Set(partIds.filter(Boolean))].slice(0, 40);
+  if (!list.length) return Promise.resolve({ items: [] as PartDrawing[] });
+  // A server without this route yet (404) means "no drawings", not an error on every part page.
+  return call<{ items: PartDrawing[] }>(`/part-drawings?parts=${encodeURIComponent(list.join(","))}`).catch((e) => {
+    if (e instanceof PartPictureApiError && e.status === 404) return { items: [] as PartDrawing[] };
+    throw e;
+  });
+}
+
+/** One drawing as a blob URL (the file sits in a private bucket, so it comes through the signed-in route). */
+export async function fetchPartDrawingUrl(d: Pick<PartDrawing, "kind" | "id">): Promise<string> {
+  const token = (await supabase.auth.getSession()).data.session?.access_token ?? "";
+  const response = await fetch(`${BASE()}/part-drawings/${d.kind}/${encodeURIComponent(d.id)}`, {
+    headers: { Authorization: token ? `Bearer ${token}` : "", apikey: publicAnonKey },
+  });
+  if (!response.ok) throw new PartPictureApiError("Could not load the drawing", undefined, response.status);
+  return URL.createObjectURL(await response.blob());
+}

@@ -1,0 +1,184 @@
+ROAM DOMINION — PARTS DATABASE — REDRAW 19 SCREENS (PHONE)
+
+HOW TO USE: in the same Stitch project, paste the REMINDER once, then ONE screen block at a time. Each block draws the screen again with the fixes built in. Delete the old version of that screen after.
+Count: 19 screens.
+
+
+REMINDER — paste this first, once, then the screen blocks one at a time:
+Same Roam Dominion phone project and style as Screens 1 and 2. Tab pages use the exact frame of Find parts home: ☰, violet logo tile and "Dominion", round "DT" avatar; then "Vehicles ›" chip, "Parts database", amber "91 need checking" chip, and the sideways tab pills. No cart, garage, "Saved parts" or other tabs. Status chips: Confirmed / Ready / Up to date / Showing / Imported = mint #047857 on #dcfce7 with a tick; Needs checking / With a note = amber #b45309 on #fff3d6 with a clock; Already on file / Hidden / Undone / Empty = slate #475569 on #f1f5f9. Danger buttons are white with #be123c text and a #e11d48 border (final confirm solid red). Area icons use their own area gradients. Every action is a bordered button, never a text link. Bottom sheets are attached to the bottom edge. Touch targets at least 48 px; text wraps, never cut off with "…". No made-up text.
+
+
+SCREEN 13 — All parts
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A row: search box "Search a part name, number or brand", a round filter button with a violet badge "2", and a round ⋯ button.
+- Removable chips "Toyota ✕" "Roomy ✕".
+- Quick chips row: "All 174" (selected), "Need checking 91", "Made for this car 96", "Same car, other badge 30", "Fits the same engine 12", "Other brands 29", "Fits by size 7".
+- Group heading "Made for this car · 96" and part cards (name bold, number, chips, chevron): "Front brake pad set" / "Toyota 04465-B1190" / "Brakes · 12 cars" / mint "Confirmed"; "Front brake caliper, left" / "Toyota 47750-B1021" / "Brakes · 6 cars" / "Confirmed"; "Front ABS wheel sensor, left" / "Toyota 89543-B1050" / "Brakes · 6 cars" / "Confirmed"; "Push start switch" / "Toyota 89611-B2070" / "Battery & electrical · 2 cars" / amber "Needs checking".
+- Collapsed group heading "Same car, other badge · 30".
+- Group "Car families · 4" with a secondary "New family" and one card "Roomy family" / "M900A, M910A, M900S · 4 cars" / secondary "Change cars".
+- Group "Fits by size · 7" with a secondary "Add a size-based part" and one card "Aerotwin wiper blade 450 mm" / "Bosch 3 397 008 931" / soft "Fits cars with a 450 mm wiper" / secondary "Edit" and danger "Delete".
+- Bottom: "1–25 of 96" with secondary "Previous" (disabled) and "Next".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+- Must: Header under the top bar: "Vehicles ›" chip, "Parts database", amber "91 need checking", tab pills with "All parts" selected. The quick chips sit in ONE row that scrolls sideways, with a fade at the right edge.
+
+
+SCREEN 14 — Edit a part (full screen)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Top bar with ✕ and the title "Edit a part". Tall enough to show everything, no inner scrolling.
+- "The part": select "Category or job" "Front brake pads"; select "Position" "Front"; brand cards "Toyota · 04465-B1190 · Front brake pad set" and "Daihatsu · 04465-B1190 · Front brake pad set", each with a select "Who made it" showing "The car maker" (other choices "Original supplier", "Another brand") (each with fields and a remove button); secondary "+ Add another brand".
+- "Years": "From 2016" "To 2020".
+- "Other versions in the same catalogue": ticks "Roomy 2WD · 1.0 L petrol · 2016–2020" (ticked, locked), "Roomy 4WD · 1.0 L petrol · 2016–2020" (ticked), "Roomy 2WD · 1.0 L turbo petrol · 2016–2020".
+- "Source": link "https://www.amayama.com/en/part/toyota/04465b1190", "Note (optional)".
+- Soft line "Saves 2 numbers to 2 versions." with a secondary "Show which cars it reaches".
+- Sticky bottom: primary "Save".
+- Must: No helper lines under the selects (the other choices only appear inside the dropdown). The Note box is empty, with no placeholder.
+
+
+SCREEN 15 — Car family (full screen)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Top bar with ✕ and the title "Change cars in a family". Tall enough to show everything, no inner scrolling.
+- "Family name" "Roomy family".
+- Tick rows: "Toyota Roomy · M900A" (ticked), "Toyota Roomy · M910A" (ticked), "Toyota Tank · M900A" (ticked), "Daihatsu Thor · M900S" (ticked), "Subaru Justy · M900F" (not ticked, "No family yet").
+- "Source link (needed)" "https://www.amayama.com/en/catalog/toyota/roomy"; "Reason" "Justy is the same body".
+- Mint result card "Before: 4 cars · After: 5 cars".
+- Sticky bottom: primary "Apply change" and secondary "Preview change".
+- Must: The "Cars in this family" heading has no extra count text next to it. The result card is mint (#dcfce7, #047857).
+
+
+SCREEN 17 — Raw tables
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Back arrow and title "Raw tables". Tall enough to show everything, no inner scrolling.
+- Pills: "Parts 174" (selected), "Same-part brands 172", "Car matches 382".
+- Cards: "Front brake pad set" / "04465-B1190 · Brakes" / "Added Wed 4 Nov 2026"; "Front brake caliper, left" / "47750-B1021 · Brakes" / "Added Thu 19 Nov 2026"; "Push start switch" / "89611-B2070 · Battery & electrical" / "Added Mon 23 Nov 2026"; three more alike.
+- Bottom: "1–50 of 174", secondary "Previous" (disabled), "Next".
+- Must: Only these areas appear on the cards: Brakes, Battery & electrical, Filters, Engine.
+
+
+SCREEN 18 — Add parts home
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Title "What are you adding?" and a round ⋯ button (menu: "Part types").
+- Four big choice cards in one column (gradient icon circle, title, one soft line, chevron): violet book, chip "Recommended", "Parts from a catalogue page" / "Several parts from one diagram."; coral link "Add cars to a part on file" / "Type its number, pick the cars."; aqua drop "A fluid, oil or size part" / "Oil, brake fluid, wipers, bulbs."; indigo table "Bulk upload" / "A spreadsheet of many parts."
+- A secondary button "Just one part" (opens the catalogue page steps for a single part).
+- "Recently added": cards "2 parts saved to 6 cars" / "Fri 18 Dec 2026, 4:12 pm · Deeki T" / chip "Toyota Roomy" / round ⋯ (menu "Open", "Undo"); "1 part saved to 4 cars" / "Thu 17 Dec 2026, 11:05 am" / "Toyota Tank"; "Engine oil 0W-20 saved to 12 cars" / "Wed 16 Dec 2026, 2:30 pm" / "Toyota Aqua".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+- Must: Header under the top bar: "Vehicles ›" chip, "Parts database", amber "91 need checking", tab pills with "Add parts" selected.
+
+
+SCREEN 19 — Catalogue page, step 1: The page
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Top bar with ✕, "Step 1 of 4" and a thin violet progress bar. Tall enough to show everything, no inner scrolling.
+- Title "Paste the page you're looking at".
+- Input "https://www.amayama.com/en/catalog/toyota/roomy/m900a/brakes" with a secondary "Paste" button; a secondary "How to find the part number" with an (i) icon.
+- Card "What we worked out": "Site · amayama.com" + mint "Trusted for Toyota" + "Change"; "Whose catalogue · Toyota's own" + "Change".
+- "Which car maker?": a 3-column grid of gradient maker tiles: Toyota (selected, white tick), Daihatsu, Subaru, Suzuki, Honda, Nissan; secondary "Type the maker".
+- "Who made these parts?": two choice cards "The car maker · Original factory parts" (selected) and "Another brand · A part maker's own parts".
+- Sticky bottom: primary "Next: the cars".
+- Must: "How to find the part number" is a secondary button with an (i) icon, and each "Change" is a small secondary button with a border. Every maker tile is filled with its own maker gradient with a white name. "Trusted for Toyota" is a mint chip with a tick.
+
+
+SCREEN 20 — Catalogue page, step 2: Cars
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Top bar with a back arrow, "Step 2 of 4" and a progress bar. Tall enough to show everything, no inner scrolling.
+- Title "Which cars is this page for?"
+- Card "Years on the page": "From 2016" "To 2020", switch "Still made" (off), mint line "Covers Nov 2016 – Sep 2020". Chips "M900A" "M910A" with soft "From the link".
+- Search "Search a car by name or frame code", switch "Only versions in these years" (on).
+- "Toyota Roomy" with secondary "Tick all": tick rows "2WD · 1.0 L petrol · Nov 2016 – Sep 2020" (ticked), "4WD · 1.0 L petrol · Nov 2016 – Sep 2020" (ticked), "2WD · 1.0 L turbo petrol · Nov 2016 – Sep 2020" (ticked), faded "2WD · 1.0 L petrol · Sep 2020 – now · not on this page".
+- Aqua card "3 sister cars: Tank, Thor, Justy" with secondary "Add these cars".
+- Sticky bottom: a chip "3 cars selected" (opens the list) and primary "Next: the parts".
+- Must: "Tick all" is a small secondary button with a border. The "Covers Nov 2016 – Sep 2020" line is mint.
+
+
+SCREEN 21 — Catalogue page, step 3: Parts
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Top bar with a back arrow, "Step 3 of 4" and a progress bar. Tall enough to show everything, no inner scrolling.
+- A strip "amayama.com · Toyota · 3 cars" with a round ⋯ (menu: "Change link", "Edit cars").
+- Title "Add each part on the page".
+- Part cards numbered 1 and 2: (1) "Part type" "Front brake pads", "Part number" "04465-B1190", mint line "Already on file · on 12 cars", "Where" chips "Front" (selected) "Back", switch "Has a left and right" (off). (2) "Front brake caliper", "47750-B1021", "Front" (selected), switch on, "Left" (selected) "Right", soft "Saves as: Front brake caliper, left".
+- Secondary buttons "+ Add another part" and "Paste several numbers"; a small secondary "Can't find the part type? Ask for it".
+- Sticky bottom: primary "Next: check and save".
+- Must: "Can't find the part type? Ask for it" is a small secondary button with a border.
+
+
+SCREEN 25 — How to find the part number (sheet)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- Background dimmed. A bottom sheet "Where to find the part number" with ✕.
+- Four rows with violet number circles and a small pale picture box each: "1 Open the car on the catalogue site by its frame code." "2 Open the area, like Brakes." "3 Find the part on the drawing — note its number on the picture." "4 Copy the part number next to that number in the list."
+- Sticky footer: primary "Got it".
+- Must: The sheet is attached to the bottom edge of the screen, with "Got it" as its sticky footer.
+
+
+SCREEN 26 — Paste several numbers (sheet)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background dimmed. A bottom sheet "Paste several numbers" with ✕.
+- A large text box with "04465-B1190", "47750-B1021", "89543-B1050", soft count "3 numbers".
+- Sticky footer: primary "Add these numbers", secondary "Cancel".
+- Must: The numbers are in Plus Jakarta Sans semibold, not a typewriter font.
+
+
+SCREEN 27 — Ask for a part type (sheet)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background dimmed. A bottom sheet "Ask for a part type" with ✕.
+- Fields "Name" "Brake pad wear sensor"; "Area" "Brakes"; "Note (optional)" "Clips onto the inner front pad".
+- Sticky footer: primary "Send request", secondary "Cancel".
+- Must: The sheet is bright white glass on top of the dimmed page, attached to the bottom edge.
+
+
+SCREEN 30 — Part types (owner settings)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Back arrow and title "Part types". Tall enough to show everything, no inner scrolling.
+- Amber card "1 request": "Brake pad wear sensor" / "Brakes · asked Sat 19 Dec 2026" / secondary "Decline" / primary "Create".
+- Search "Search part types" and the list "64 part types": rows "Front brake pads" / "Brakes · Front and back"; "Brake caliper" / "Brakes · Front and back, left and right"; "Engine oil" / "Fluids · One per car"; "Wiper blade" / "Lighting & visibility · Left and right" — each with a chevron to edit.
+- Cards "Sorted by Roam · 3" and "Learned from you · 2", each with a chevron.
+- Sticky bottom: primary "+ New part type".
+- Below the list, the "Front brake pads" row is shown opened into its edit form (inline): "Name" "Front brake pads"; "Short code" "BRK-PADS"; select "Part group" "Brakes"; three-option switch "How it fits" "Specific cars" (selected) / "By engine" / "By size or spec"; select "Position" "Front and back"; "Hint"; "Size or spec fields" with one field card (Key, Label, Unit, Kind, Needed tick, Example) and a secondary "+ Add a field"; secondary "Cancel" and primary "Save part type".
+- Must: "+ New part type" is the ONLY violet filled button. "Create" and "Save part type" are white secondary buttons with violet text and a border. The request card is amber.
+
+
+SCREEN 42 — Problems
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. "Problems" tab selected. Tall enough to show everything, no inner scrolling.
+- Search "Search problems" and pills "All 13" (selected), "Showing 11", "Hidden 2".
+- Problem cards (area icon, problem bold, area soft, ranked chips, status chip, chevron): "Squeal when braking" / "Brakes" / "1 Front brake pads" "2 Front brake disc" / mint "Showing"; "Car pulls to one side when braking" / "Brakes" / "Showing"; "Battery light is on" / "Battery & electrical" / "Showing"; "AC blows warm air" / "Cabin climate" / "Showing"; "Engine runs hot" / "Cooling" / slate "Hidden".
+- Sticky bottom: primary "+ Add a problem".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+- Must: Header under the top bar: "Vehicles ›" chip, "Parts database", amber "91 need checking", tab pills with "Problems" selected. "Showing" chips are mint with a tick; each problem has its area's gradient icon circle.
+
+
+SCREEN 44 — Trusted sources
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. "Trusted sources" tab selected. Tall enough to show everything, no inner scrolling.
+- A mint rule card with an (i) button: "Confirmed by the car maker's catalogue, the part maker's own site, or two part makers agreeing."
+- "Part makers · 2": site cards (letter circle, domain bold, chips, ⋯): "sbparts.jp" / mint "Roam can read it" / "18 pages confirmed" / chip "SB Nagamochi"; "jnbk-brakes.com" / "Roam can read it" / "11 pages confirmed" / "NiBK". The sbparts.jp card is open, showing "Last reads": "sbparts.jp/catalog/bp25562 · Row found · Fri 18 Dec 2026" and two more, and buttons secondary "Lookup rules (2)". The sbparts.jp ⋯ menu is shown open as a small sheet: "Rename maker", "Remove maker", "Mark as browser check", "Remove site" in coral.
+- "Car-maker catalogues · 3": "amayama.com" / amber "Browser check only" / "42 pages confirmed" / "Toyota", "Daihatsu", "Lexus"; "megazip.net" / "Browser check only" / "9" / "Toyota", "Honda"; "partsouq.com" / slate "Not checked yet" / "0" / "Toyota", "Nissan".
+- "Reference only · 1": "brembo.com" / "Not checked yet".
+- Sticky bottom: primary "+ Add a site".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+- Must: Header under the top bar: "Vehicles ›" chip, "Parts database", amber "91 need checking", tab pills with "Trusted sources" selected. The sbparts.jp ⋯ menu is a small bottom sheet with a grab handle and 56 px rows, "Remove site" in coral. The chips read "9 pages confirmed" and "0 pages confirmed".
+
+
+SCREEN 46 — Lookup rules (sheet)
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background dimmed. A full-height bottom sheet "sbparts.jp · how Roam looks things up" with ✕, soft "2 lookup rules on".
+- Lookup rule cards: "Search by pad number" / mint "On" / "Worked 14 times · last Fri 18 Dec 2026" / three small numbered steps "Opens the search page", "Types the part number", "Reads the first result" / secondary "Test on a car" and a round ⋯ (menu "Edit", "Turn off"). "Search by frame code" / "On" / "Worked 4 times · last Mon 14 Dec 2026".
+- Sticky footer: primary "+ Add a lookup rule".
+- Must: The sheet is full height. The "Edit" / "Turn off" menu is a small bottom sheet with 56 px rows, not a dropdown over the card.
+
+
+SCREEN 49 — Loading
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The car page as skeletons, no words: a hero block with a picture box and a row of chip skeletons, a row of area chip skeletons, and four part card skeletons with a soft shimmer, in pale lavender #ece7ff.
+- Must: The skeleton page fills the screen edge to edge under the real top bar, not inside a phone outline.
+
+
+SCREEN 50 — Couldn't load
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Centred card: coral circle with an outline cloud-off icon, title "Couldn't load this", line "Nothing was changed."
+- Sticky bottom: primary "Try again".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+
+
+SCREEN 51 — No match
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- The search box reads "corolla 2030" with ✕.
+- Centred card with a dashed lilac border: lilac circle with an outline search-off icon, title "No car matches “corolla 2030”".
+- Sticky bottom: primary "+ Add this car", secondary "Clear search".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.
+- Must: Header under the top bar: "Vehicles ›" chip, "Parts database", amber "91 need checking", tab pills with "Find parts" selected. No line under the title; no "My garage".
+
+
+SCREEN 52 — Not allowed
+Same Roam Dominion phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Centred card: slate circle with an outline lock icon, title "Only the owner can do this".
+- Sticky bottom: primary "Back".
+- Must: Top bar exactly as on Find parts home: ☰ on the left, the violet logo tile and "Dominion" in the middle, the round "DT" avatar on the right. No cart, no garage, no "Saved parts", no other tabs.

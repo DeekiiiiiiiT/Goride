@@ -1,13 +1,14 @@
-// Stitch: dominion-redesign/parts_import_done
-import { PartsButton } from "../PartsButton";
+// Stitch: Add parts screen 21 (Bulk upload: done, sample of rows). Table on desktop, cards on phone.
+// The "Import history" and "Undo this import" buttons live once, on the Done card above (were repeated here).
+import { Chip } from "../kit/pdbKit";
+
+function resultChip(excluded: boolean) {
+  return excluded ? <Chip tone="warn">Left out</Chip> : <Chip tone="ok" icon="check">Added</Chip>;
+}
 
 export function ImportBatchRecordsTable({
   rows,
   fileName,
-  batchCode,
-  shaPrefix,
-  onLedger,
-  onUndoIngestion,
 }: {
   rows: Array<Record<string, unknown>>;
   fileName?: string;
@@ -16,77 +17,95 @@ export function ImportBatchRecordsTable({
   onLedger?: () => void;
   onUndoIngestion?: () => void;
 }) {
-  const sample = rows.slice(0, 8);
+  const sample = rows.slice(0, 8).map((row) => {
+    const raw = row.raw as Record<string, string> | undefined;
+    const status = String(row.status ?? "");
+    const issues = row.issues as Array<{ message?: string }> | undefined;
+    const excluded = status === "error" || status === "duplicate";
+    return {
+      key: String(row.line_no),
+      line: String(row.line_no),
+      part: raw?.part_name ?? raw?.part_number ?? "—",
+      vehicle: raw?.vehicle ?? "",
+      oem: raw?.replaces_oem_number ?? "—",
+      match: raw?.match_type ?? "—",
+      type: raw?.part_type ?? "—",
+      excluded,
+      reason: excluded ? issues?.[0]?.message ?? (status === "duplicate" ? "Repeated row" : "Problem") : "",
+    };
+  });
+
   return (
-    <div className="rounded-xl border border-outline-variant/30 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-surface-container-low">
-        <div>
-          <h3 className="text-sm font-semibold">Ingested Batch Records & Snapshot Audit</h3>
-          {fileName ? (
-            <p className="text-xs text-on-surface-variant">Showing sample of newly written items from {fileName}</p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {batchCode && onLedger ? (
-            <PartsButton variant="secondary" className="text-xs" onClick={onLedger}>
-              View Import Ledger (Batch #{batchCode})
-            </PartsButton>
-          ) : null}
-          {onUndoIngestion ? (
-            <PartsButton variant="danger" className="text-xs" onClick={onUndoIngestion}>
-              Revert / Undo Ingestion
-            </PartsButton>
-          ) : null}
-        </div>
+    <section className="flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 shadow-[var(--pdb-shadow)] md:p-6">
+      <div className="flex flex-col gap-1">
+        <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">Rows in this import</h3>
+        <p className="text-[14px] text-[var(--pdb-muted)]">
+          {fileName ? `The first rows from ${fileName}.` : "The first rows from your file."}
+        </p>
       </div>
-      <table className="w-full text-xs text-left">
-        <thead className="bg-surface-container-high font-mono uppercase text-outline">
-          <tr>
-            <th className="p-2">Row #</th>
-            <th className="p-2">Part Spec & Nomenclature</th>
-            <th className="p-2">OEM Reference</th>
-            <th className="p-2">Match Tier & Fitments</th>
-            <th className="p-2">Category Area</th>
-            <th className="p-2 text-right">Commit Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sample.map((row) => {
-            const raw = row.raw as Record<string, string> | undefined;
-            const status = String(row.status ?? "");
-            const excluded = status === "error" || status === "duplicate";
-            const issues = row.issues as Array<{ message?: string }> | undefined;
-            return (
-              <tr key={String(row.line_no)} className="border-t border-outline-variant/20">
-                <td className="p-2">{String(row.line_no)}</td>
-                <td className="p-2">
-                  <div>{raw?.part_name ?? raw?.part_number ?? "—"}</div>
-                  <div className="text-[10px] text-outline truncate">{raw?.vehicle}</div>
-                </td>
-                <td className="p-2">{raw?.replaces_oem_number ?? "—"}</td>
-                <td className="p-2">
-                  <span className="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-[10px]">{raw?.match_type ?? "—"}</span>
-                </td>
-                <td className="p-2">{raw?.part_type ?? "—"}</td>
-                <td className="p-2 text-right">
-                  {excluded ? (
-                    <div>
-                      <span className="text-error font-semibold">EXCLUDED</span>
-                      <div className="text-[10px] text-outline">{issues?.[0]?.message ?? status}</div>
-                    </div>
-                  ) : (
-                    <span className="text-[#166534] font-semibold">CREATED</span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="p-2 text-[10px] font-mono text-outline border-t border-outline-variant/20">
-        Displaying {sample.length} of {rows.length} processed rows · Checksum: SHA256:{shaPrefix ?? "—"} · Auto-purge temporary
-        buffer: 72 hrs remaining
+
+      {sample.length === 0 ? (
+        <p className="rounded-[16px] bg-[var(--pdb-raised)] p-4 text-[14px] text-[var(--pdb-muted)]">No rows to show.</p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-2 md:hidden">
+            {sample.map((r) => (
+              <li key={r.key} className="flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] text-[var(--pdb-muted)]">Row {r.line}</span>
+                  {resultChip(r.excluded)}
+                </div>
+                <span className="text-[15px] font-semibold text-[var(--pdb-text)]">{r.part}</span>
+                <span className="text-[14px] text-[var(--pdb-muted)]">
+                  {[r.vehicle, r.type !== "—" ? r.type : null, r.match !== "—" ? r.match : null, r.oem !== "—" ? `Replaces ${r.oem}` : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                {r.reason ? <span className="text-[14px] text-[var(--pdb-warn)]">{r.reason}</span> : null}
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto rounded-[16px] border border-[var(--pdb-border)] md:block">
+            <table className="w-full text-left text-[14px]">
+              <thead className="bg-[var(--pdb-raised)] font-semibold text-[var(--pdb-muted)]">
+                <tr>
+                  <th className="px-3 py-3">Row</th>
+                  <th className="px-3 py-3">Part</th>
+                  <th className="px-3 py-3">Replaces maker number</th>
+                  <th className="px-3 py-3">Match type</th>
+                  <th className="px-3 py-3">Part type</th>
+                  <th className="px-3 py-3 text-right">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sample.map((r) => (
+                  <tr key={r.key} className="border-t border-[var(--pdb-border)] text-[var(--pdb-text)]">
+                    <td className="px-3 py-2.5">{r.line}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="font-semibold">{r.part}</div>
+                      {r.vehicle ? <div className="truncate text-[13px] text-[var(--pdb-muted)]">{r.vehicle}</div> : null}
+                    </td>
+                    <td className="px-3 py-2.5">{r.oem}</td>
+                    <td className="px-3 py-2.5">{r.match}</td>
+                    <td className="px-3 py-2.5">{r.type}</td>
+                    <td className="px-3 py-2.5 text-right">
+                      <div className="flex flex-col items-end gap-1">
+                        {resultChip(r.excluded)}
+                        {r.reason ? <span className="text-[13px] text-[var(--pdb-muted)]">{r.reason}</span> : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <p className="text-[14px] text-[var(--pdb-muted)]">
+        Showing {sample.length} of {rows.length} rows
       </p>
-    </div>
+    </section>
   );
 }

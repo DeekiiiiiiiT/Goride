@@ -1,4 +1,4 @@
-// Stitch: dominion-redesign/S42l
+// Stitch: desktop screen 13 (All parts); phone screen 13. Plan P1.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -15,14 +15,11 @@ import {
   type SisterFamilyRow,
   type UniversalCatalogRow,
 } from "../partsDatabaseApi";
-import { PartsError, PartsLoading } from "../PartsDatabaseStates";
-import { PartsButton } from "../PartsButton";
+import { Btn, Chip, ConfirmDanger, CouldNotLoad, Dialog, Empty, LoadingTiles, NoMatch, PIcon, SearchBox, Sheet } from "../kit/pdbKit";
 import { readCatalogFilters, writeCatalogSearch, type CatalogMatch } from "../partsCatalogUrl";
-import { fetchPartMatchHealth } from "../../../../services/partsAutoMatchApi";
-import { FullDatabaseDrawer } from "./FullDatabaseDrawer";
+import { PartSheet } from "../part-sheet/PartSheet";
 import { FullDatabaseFilterPanel } from "./FullDatabaseFilterPanel";
-import { FullDatabaseGroupedTable } from "./FullDatabaseGroupedTable";
-import { FullDatabaseSummaryBar } from "./FullDatabaseSummaryBar";
+import { FullDatabaseGroupedTable, MATCH_GROUPS } from "./FullDatabaseGroupedTable";
 import { SisterFamiliesSection } from "./SisterFamiliesSection";
 import { UniversalPartsSection } from "./UniversalPartsSection";
 
@@ -54,24 +51,13 @@ export function FullDatabaseTab({
   const [openId, setOpenId] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [familyEditor, setFamilyEditor] = useState<"new" | "add" | "remove" | "">("");
+  const [familyPick, setFamilyPick] = useState("");
   const [universalEditor, setUniversalEditor] = useState<"add" | "edit" | "">("");
   const [universalEditId, setUniversalEditId] = useState("");
   const [viewUniversal, setViewUniversal] = useState<UniversalCatalogRow | null>(null);
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "part"; row: MasterPartRow } | { kind: "size"; row: UniversalCatalogRow } | null>(null);
+  const [removing, setRemoving] = useState(false);
   const overview = useQuery({ queryKey: ["parts-overview"], queryFn: fetchPartsOverview, retry: false });
-  const [authToken, setAuthToken] = useState("");
-  useEffect(() => {
-    void supabase.auth.getSession().then((s) => setAuthToken(s.data.session?.access_token ?? ""));
-  }, []);
-  const matchHealth = useQuery({
-    queryKey: ["part-match-health-catalog"],
-    queryFn: () => fetchPartMatchHealth(authToken),
-    enabled: Boolean(authToken),
-  });
-  const schemaLabel = matchHealth.data?.engineVersion != null
-    ? `SCHEMA v${matchHealth.data.engineVersion}.${matchHealth.data.normVersion ?? 0}`
-    : "SCHEMA";
-
   useEffect(() => {
     const timer = window.setTimeout(() => setQ(draft.trim()), 300);
     return () => window.clearTimeout(timer);
@@ -94,7 +80,7 @@ export function FullDatabaseTab({
 
   useEffect(() => {
     writeCatalogSearch({
-      tab: "Full database",
+      tab: "All parts",
       q: q || null,
       match: match === "all" ? null : match,
       brand: brands.join(",") || null,
@@ -122,9 +108,7 @@ export function FullDatabaseTab({
 
   const search = useQuery({
     queryKey: ["catalog-master", q, match, brands.join(","), assembly, variant, status, make, model, year, page],
-    queryFn: async () => {
-      const started = performance.now();
-      const data = await fetchMasterSearch({
+    queryFn: () => fetchMasterSearch({
         q,
         match,
         brand: brands.join(","),
@@ -136,10 +120,7 @@ export function FullDatabaseTab({
         year,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
-      });
-      setLatencyMs(Math.max(1, Math.round(performance.now() - started)));
-      return data;
-    },
+      }),
   });
 
   const counts = search.data?.chips ?? EMPTY_COUNTS;
@@ -188,28 +169,24 @@ export function FullDatabaseTab({
     if (id.startsWith("brand:")) setBrands((current) => current.filter((name) => name !== id.slice(6)));
   }
 
-  async function removePart(row: MasterPartRow) {
-    if (!owner) return;
-    if (!window.confirm(`Remove ${row.name || "this part"} from the catalog?`)) return;
+  async function doRemove() {
+    if (!owner || !confirm) return;
+    setRemoving(true);
     try {
-      const token = (await supabase.auth.getSession()).data.session?.access_token ?? "";
-      await partsEnterpriseApi.decidePart(token, row.partId, "rejected");
-      toast.success("Part removed");
+      if (confirm.kind === "part") {
+        const token = (await supabase.auth.getSession()).data.session?.access_token ?? "";
+        await partsEnterpriseApi.decidePart(token, confirm.row.partId, "rejected");
+        toast.success("Removed from the catalogue");
+      } else {
+        await deleteUniversalPart(confirm.row.id);
+        toast.success("Size-based part deleted");
+      }
+      setConfirm(null);
       await client.invalidateQueries({ queryKey: ["catalog-master"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not remove that part");
-    }
-  }
-
-  async function removeUniversal(row: UniversalCatalogRow) {
-    if (!owner) return;
-    if (!window.confirm(`Delete ${row.name || "this size-based part"}?`)) return;
-    try {
-      await deleteUniversalPart(row.id);
-      toast.success("Size-based part deleted");
-      await client.invalidateQueries({ queryKey: ["catalog-master"] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not delete that part");
+      toast.error(error instanceof Error ? error.message : "Couldn't remove it. Nothing was changed.");
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -234,83 +211,80 @@ export function FullDatabaseTab({
         verified: 0,
         needs_checking: 0,
       };
-  const title = make || model ? [make, model, year].filter(Boolean).join(" ") : "Whole database";
   const indexRows = useMemo(
     () => [...parts.oem, ...parts.engine, ...parts.aftermarket],
     [parts],
   );
-  const changedAt = overview.data?.lastCatalogChangeAt;
-  const changedLabel = changedAt
-    ? new Date(changedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).toUpperCase()
-    : "—";
-  const indexLabel = `INDEX ${changedLabel} · ${latencyMs == null ? "—" : `${latencyMs}MS`} LATENCY`;
-  const indexFitments = search.data?.total ?? overview.data?.fitmentsOnFile ?? (counts.all > 0 ? counts.all : null);
+  const needCount = statusCounts.needs_checking;
+  const filterPanel = (
+    <FullDatabaseFilterPanel
+      make={make}
+      model={model}
+      year={year}
+      makes={makesQuery.data?.makes ?? []}
+      models={make ? (modelsQuery.data?.models ?? []) : []}
+      years={model ? (yearsQuery.data?.years ?? []) : []}
+      onMake={(value) => { setMake(value); setModel(""); setYear(""); setVariant(""); setPage(1); }}
+      onModel={(value) => { setModel(value); setYear(""); setPage(1); }}
+      onYear={(value) => { setYear(value); setPage(1); }}
+      assembly={assembly}
+      areas={areas}
+      onAssembly={(value) => { setAssembly(value); setPage(1); }}
+      brands={brands}
+      brandChoices={brandChoices}
+      onToggleBrand={(name) => { setBrands((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name]); setPage(1); }}
+      status={status}
+      statusCounts={statusCounts}
+      onStatus={(value) => { setStatus(value); setPage(1); }}
+      onReset={reset}
+    />
+  );
 
   return (
-    <div className="full-database">
-      <div className="px-margin pt-space-md lg:hidden">
-        <button type="button" className="h-9 px-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest font-body-sm" onClick={() => setFiltersOpen(true)}>
-          Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-        </button>
+    <div className="flex flex-col gap-5" data-testid="all-parts">
+      {overview.data?.matchTypesOff ? (
+        <div role="status" className="flex items-start gap-3 rounded-[16px] border border-[#fcd34d] bg-[var(--pdb-warn-bg)] px-4 py-3 text-[14px] font-semibold text-[var(--pdb-warn)]">
+          <PIcon name="warning" fill className="text-[20px]" />
+          Only parts made for the car are showing. Other match types are switched off.
+        </div>
+      ) : null}
+      <SearchBox value={draft} onChange={(value) => { setDraft(value); setPage(1); }} label="Search parts" placeholder="Search a part name, number or brand" testId="all-parts-search" />
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" data-testid="all-parts-quick">
+        <QuickChip on={match === "all" && status !== "needs_checking"} onClick={() => { setMatch("all"); setStatus(""); setPage(1); }}>All</QuickChip>
+        <QuickChip on={status === "needs_checking"} tone="warn" onClick={() => { setStatus(status === "needs_checking" ? "" : "needs_checking"); setPage(1); }}>Need checking · {needCount}</QuickChip>
+        {MATCH_GROUPS.map((g) => (
+          <QuickChip key={g.id} on={match === g.id} dot={g.dot} onClick={() => { setMatch(match === g.id ? "all" : g.id); setPage(1); }}>
+            {g.title} · {counts[g.id] ?? 0}
+          </QuickChip>
+        ))}
       </div>
-      <div className="p-margin flex items-start gap-space-lg">
-        <aside className={`${filtersOpen ? "fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-y-auto rounded-t-xl shadow-2xl" : "hidden"} lg:flex lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:w-[280px] lg:shrink-0 lg:rounded-xl lg:shadow-sm w-full bg-surface-container-lowest border border-outline-variant/40 p-space-md flex-col`}>
-          <div className="lg:hidden flex justify-end mb-2">
-            <PartsButton variant="secondary" onClick={() => setFiltersOpen(false)}>Close</PartsButton>
-          </div>
-          <FullDatabaseFilterPanel
-            draft={draft}
-            onDraft={(value) => { setDraft(value); setPage(1); }}
-            make={make}
-            model={model}
-            year={year}
-            makes={makesQuery.data?.makes ?? []}
-            models={make ? (modelsQuery.data?.models ?? []) : []}
-            years={model ? (yearsQuery.data?.years ?? []) : []}
-            onMake={(value) => { setMake(value); setModel(""); setYear(""); setVariant(""); setPage(1); }}
-            onModel={(value) => { setModel(value); setYear(""); setPage(1); }}
-            onYear={(value) => { setYear(value); setPage(1); }}
-            match={match}
-            counts={counts}
-            onMatch={(value) => { setMatch(value); setPage(1); setFiltersOpen(false); }}
-            assembly={assembly}
-            areas={areas}
-            onAssembly={(value) => { setAssembly(value); setPage(1); }}
-            brands={brands}
-            brandChoices={brandChoices}
-            onToggleBrand={(name) => { setBrands((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name]); setPage(1); }}
-            status={status}
-            statusCounts={statusCounts}
-            onStatus={(value) => { setStatus(value); setPage(1); }}
-            onReset={reset}
-          />
-        </aside>
-        <div className="flex-1 flex flex-col gap-space-md min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono-sm text-mono-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-semibold text-on-surface">
-                INDEX: {indexFitments != null ? indexFitments.toLocaleString() : "—"} FITMENTS
-              </span>
-              <span className="rounded-full bg-secondary-container px-2 py-0.5 font-semibold text-on-secondary-fixed">{schemaLabel}</span>
-            </div>
-            <span className="text-on-surface-variant flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              REPO CACHE HOT ({latencyMs ?? "—"}ms)
-            </span>
-          </div>
-          <FullDatabaseSummaryBar title={title} total={search.data?.total ?? 0} chips={chips} onRemove={removeChip} indexLabel={indexLabel} />
-          {search.isLoading ? <PartsLoading /> : null}
-          {search.isError ? <PartsError message="Could not load the catalogue. Nothing was changed." onRetry={() => { void search.refetch(); }} /> : null}
-          {q && (search.data?.total ?? 0) === 0 && !search.isLoading ? (
-            <div className="w-full p-space-xl rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-center flex flex-col items-center gap-2">
-              <h3 className="font-headline-md font-semibold">Nothing matches &apos;{q}&apos;.</h3>
-              <div className="flex gap-2">
-                <button type="button" className="px-4 h-9 rounded-xl border border-outline-variant/60" onClick={reset}>Reset filters</button>
-                <button type="button" className="px-4 h-9 rounded-xl bg-primary-container text-on-primary font-semibold disabled:opacity-40" disabled={!owner} title={owner ? undefined : "Only the owner can change parts."} onClick={onAddPart}>Add a part</button>
-              </div>
-            </div>
+      <div className="flex items-center gap-2 lg:hidden">
+        <Btn icon="tune" onClick={() => setFiltersOpen(true)}>Filter{activeFilterCount ? ` · ${activeFilterCount}` : ""}</Btn>
+      </div>
+      {chips.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map((chip) => (
+            <button key={chip.id} type="button" onClick={() => removeChip(chip.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--pdb-tint)] px-4 text-[13px] font-semibold text-[var(--pdb-accent)]" aria-label={`Remove filter ${chip.label}`}>
+              {chip.label}<PIcon name="close" className="text-[16px]" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex items-start gap-6">
+        <aside className="pdb-glass sticky top-24 hidden max-h-[calc(100vh-7rem)] w-[280px] shrink-0 overflow-y-auto rounded-[24px] p-5 lg:block">{filterPanel}</aside>
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {search.isLoading ? <LoadingTiles count={4} /> : null}
+          {search.isError ? <CouldNotLoad onRetry={() => { void search.refetch(); }} /> : null}
+          {search.data && !search.isLoading && (search.data.total ?? 0) === 0 ? (
+            q || activeFilterCount ? (
+              <NoMatch text={q ? `Nothing matches '${q}'.` : "Nothing matches these filters."} onClear={reset}
+                clearLabel={q && activeFilterCount ? "Clear search and filters" : q ? "Clear search" : "Clear filters"}
+                extra={owner ? <Btn kind="primary" icon="add" onClick={onAddPart}>Add a part</Btn> : null} />
+            ) : (
+              <Empty title="No parts on file yet." action={owner ? <Btn kind="primary" icon="add" onClick={onAddPart}>Add a part</Btn> : null} />
+            )
           ) : null}
-          {search.data && !search.isLoading ? (
+          {search.data && !search.isLoading && (search.data.total ?? 0) > 0 ? (
             <FullDatabaseGroupedTable
               match={match}
               parts={parts}
@@ -325,74 +299,93 @@ export function FullDatabaseTab({
               onPage={setPage}
               onView={setOpenId}
               onEdit={(row) => onEditPart(row.groupId)}
-              onDelete={(row) => { void removePart(row); }}
-              onNewFamily={() => setFamilyEditor("new")}
-              onAddCar={() => setFamilyEditor("add")}
-              onRemoveCar={() => setFamilyEditor("remove")}
+              onDelete={(row) => setConfirm({ kind: "part", row })}
+              onNewFamily={() => { setFamilyPick(""); setFamilyEditor("new"); }}
+              onAddCar={(family) => { setFamilyPick(String(family.id)); setFamilyEditor("add"); }}
               onAddUniversal={() => { setUniversalEditId(""); setUniversalEditor("add"); }}
               onEditUniversal={(row) => { setUniversalEditId(row.id); setUniversalEditor("edit"); }}
-              onDeleteUniversal={(row) => { void removeUniversal(row); }}
+              onDeleteUniversal={(row) => setConfirm({ kind: "size", row })}
               onViewUniversal={setViewUniversal}
               onAddEngine={onAddPart}
             />
           ) : null}
-          {search.data && !search.isLoading ? (
-            <div className="w-full p-space-md rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shadow-sm">
-              <div className="flex items-start gap-2 text-secondary font-body-sm text-body-sm">
-                <span className="material-symbols-outlined text-primary text-[20px]">verified_user</span>
-                <span><strong className="font-semibold text-on-surface">Catalog notice:</strong> Master catalog dataset is stripped of customer pricing and sensitive trade terms. Zero PII stored.</span>
-              </div>
-              <div className="flex items-center gap-2 font-mono-sm text-mono-sm shrink-0">
-                <span className="text-secondary">SYSTEM ROLE:</span>
-                <span className="px-2 py-0.5 rounded bg-surface-container font-bold text-primary">{owner ? "OWNER_RW" : "STAFF"}</span>
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
-      {familyEditor ? (
-        <div className="fixed inset-0 z-50 bg-black/30 flex items-end sm:items-center justify-center p-4" onClick={() => setFamilyEditor("")}>
-          <div className="w-full max-w-xl max-h-[80vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <SisterFamiliesSection owner={owner} editorOnly onDismiss={() => { setFamilyEditor(""); void client.invalidateQueries({ queryKey: ["catalog-master"] }); }} />
+
+      {filtersOpen ? (
+        <Sheet label="Filter" onClose={() => setFiltersOpen(false)} width={420} footer={<Btn kind="primary" className="w-full" onClick={() => setFiltersOpen(false)}>Show results</Btn>}>
+          <div className="flex flex-col gap-4">
+            <h2 className="pdb-head text-[22px] font-bold">Filter</h2>
+            {filterPanel}
           </div>
-        </div>
+        </Sheet>
+      ) : null}
+      {familyEditor ? (
+        <Dialog title="Car family" onClose={() => setFamilyEditor("")} width={640}>
+          <SisterFamiliesSection owner={owner} familyId={familyPick} onDismiss={() => { setFamilyEditor(""); void client.invalidateQueries({ queryKey: ["catalog-master"] }); }} />
+        </Dialog>
       ) : null}
       {universalEditor ? (
-        <div className="fixed inset-0 z-50 bg-black/30 flex items-end sm:items-center justify-center p-4" onClick={() => setUniversalEditor("")}>
-          <div className="w-full max-w-xl" onClick={(event) => event.stopPropagation()}>
-            <UniversalPartsSection owner={owner} editorOnly startId={universalEditId} onDismiss={() => { setUniversalEditor(""); setUniversalEditId(""); void client.invalidateQueries({ queryKey: ["catalog-master"] }); }} />
-          </div>
-        </div>
+        <Dialog title={universalEditor === "edit" ? "Edit a size-based part" : "Add a size-based part"} onClose={() => setUniversalEditor("")} width={600}>
+          <UniversalPartsSection owner={owner} editorOnly startId={universalEditId} onDismiss={() => { setUniversalEditor(""); setUniversalEditId(""); void client.invalidateQueries({ queryKey: ["catalog-master"] }); }} />
+        </Dialog>
       ) : null}
       {openId ? (
-        <FullDatabaseDrawer
+        <PartSheet
           partId={openId}
+          owner={owner}
           onClose={() => setOpenId("")}
-          onAddCar={() => {
-            const row = indexRows.find((item) => item.partId === openId);
-            onEditPart(row?.groupId ?? null);
-          }}
-          onEdit={() => {
-            const row = indexRows.find((item) => item.partId === openId);
-            onEditPart(row?.groupId ?? null);
+          onAddCar={() => onEditPart(indexRows.find((item) => item.partId === openId)?.groupId ?? null)}
+          onEdit={(detail) => onEditPart(detail.groupId ?? indexRows.find((item) => item.partId === openId)?.groupId ?? null)}
+          onSeeGroup={(detail) => {
+            setOpenId("");
+            const code = detail.groupCode || detail.indexGroupCode || detail.number || "";
+            setDraft(code);
+            setQ(code);
+            setPage(1);
           }}
         />
       ) : null}
       {viewUniversal ? (
-        <div className="fixed inset-0 z-50 bg-black/30 flex items-end sm:items-center justify-center p-4" onClick={() => setViewUniversal(null)}>
-          <div className="w-full max-w-md rounded-xl bg-surface-container-lowest border border-outline-variant/40 p-space-lg flex flex-col gap-2" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-mono-sm text-primary font-bold">{viewUniversal.number || "No number"}</p>
-                <h2 className="font-headline-md font-bold text-on-surface">{viewUniversal.name || "Part"}</h2>
-              </div>
-              <PartsButton variant="secondary" onClick={() => setViewUniversal(null)}>Close</PartsButton>
-            </div>
-            <p className="font-body-sm text-secondary">{viewUniversal.brand || "No brand"} · {viewUniversal.fits || "No size on file"}</p>
-            {viewUniversal.source ? <a className="text-primary font-body-sm hover:underline" href={viewUniversal.source} target="_blank" rel="noreferrer">{viewUniversal.source}</a> : <p className="font-body-sm text-secondary">No source link yet.</p>}
+        <Dialog title={viewUniversal.name || "Size-based part"} onClose={() => setViewUniversal(null)} width={480} footer={<Btn onClick={() => setViewUniversal(null)}>Close</Btn>}>
+          <div className="flex flex-col gap-3">
+            <p className="pdb-num text-[17px] font-semibold">{viewUniversal.number || "No number"}</p>
+            <p className="text-[14px] text-[var(--pdb-muted)]">{viewUniversal.brand || "No brand"}</p>
+            <div><Chip tone="violet">Fits cars with {viewUniversal.fits || "—"}</Chip></div>
+            {viewUniversal.source ? (
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[var(--pdb-accent)]" href={viewUniversal.source} target="_blank" rel="noreferrer">Open the source<PIcon name="open_in_new" className="text-[16px]" /></a>
+            ) : <p className="text-[14px] text-[var(--pdb-muted)]">No source link yet.</p>}
           </div>
-        </div>
+        </Dialog>
+      ) : null}
+      {confirm ? (
+        <ConfirmDanger
+          title={confirm.kind === "part" ? `Remove ${confirm.row.name || "this part"} from the catalogue?` : `Delete ${confirm.row.name || "this size-based part"}?`}
+          body={confirm.kind === "part" ? "It stops showing in Find parts. Its history is kept." : "It stops matching cars by size."}
+          confirmLabel={confirm.kind === "part" ? "Remove" : "Delete"}
+          busy={removing}
+          onConfirm={() => { void doRemove(); }}
+          onClose={() => setConfirm(null)}
+        />
       ) : null}
     </div>
+  );
+}
+
+function QuickChip({ on, tone, dot, onClick, children }: { on: boolean; tone?: "warn"; dot?: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold transition ${
+        on
+          ? tone === "warn" ? "border-[#fcd34d] bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]" : "border-transparent bg-gradient-to-r from-[#6d4aff] to-[#8127cf] text-[#ffffff]"
+          : "border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)] hover:text-[var(--pdb-text)]"
+      }`}
+    >
+      {dot ? <span className="h-2.5 w-2.5 rounded-full" style={{ background: dot }} /> : null}
+      {children}
+    </button>
   );
 }

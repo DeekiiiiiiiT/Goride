@@ -1,7 +1,5 @@
-// Stitch: dominion-redesign/parts_import_ledger_drawer
-import { useEffect } from "react";
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+// Stitch: Add parts screen 24 (Bulk upload: undo import dialog).
+import { Btn, Chip, Dialog } from "../kit/pdbKit";
 
 export function ImportUndoDialog({
   open,
@@ -28,73 +26,45 @@ export function ImportUndoDialog({
   onConfirm: () => void;
   confirming?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !confirming) onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, confirming, onCancel]);
-
   if (!open) return null;
   const parts = partsCount ?? 0;
   const fits = fitsCount ?? 0;
-  const chipLabel = [fileName ?? "import file", fileDateLabel].filter(Boolean).join(" · ");
+  const chipLabel = [fileName ?? "Import file", fileDateLabel].filter(Boolean).join(" · ");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-      <div className="bg-surface-container-lowest rounded-2xl p-6 max-w-md w-full space-y-3 shadow-xl">
-        <div className="flex items-start gap-2">
-          <MaterialIcon name="warning" className="text-[22px] text-[#b45309] shrink-0 mt-0.5" />
+    <Dialog
+      title={`Undo this ${areaName} import?`}
+      onClose={onCancel}
+      busy={confirming}
+      width={480}
+      testId="import-undo-dialog"
+      footer={
+        <>
+          <Btn onClick={onCancel} disabled={confirming}>
+            Keep it
+          </Btn>
+          <Btn kind="dangerSolid" icon="undo" busy={confirming} onClick={onConfirm}>
+            {confirming ? "Undoing…" : "Undo import"}
+          </Btn>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-[15px] text-[var(--pdb-muted)]">
+        {chipLabel ? (
           <div>
-            <h3 className="text-lg font-semibold">Undo this {areaName} import?</h3>
-            {chipLabel ? (
-              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-surface-container-low px-3 py-1 text-[11px] font-mono text-on-surface-variant">
-                {chipLabel}
-              </p>
-            ) : null}
+            <Chip icon="description">{chipLabel}</Chip>
           </div>
-        </div>
-        <p className="text-sm text-on-surface-variant">
+        ) : null}
+        <p>
           {parts} parts and {fits} fits will be removed. Parts used in service logs are kept.
         </p>
-        <ul className="text-sm space-y-1 text-on-surface-variant">
-          <li className="flex items-center gap-2">
-            <MaterialIcon name="check" className="text-[16px] text-[#006e31]" />
-            Zero historical logs will be orphaned
-          </li>
-          {previousBatchCode ? (
-            <li className="flex items-center gap-2">
-              <MaterialIcon name="check" className="text-[16px] text-[#006e31]" />
-              Fitment graph will revert to {previousBatchCode} state
-            </li>
-          ) : null}
-        </ul>
+        {previousBatchCode ? <p>Car matches go back to how they were after import {previousBatchCode}.</p> : null}
         {errorMessage ? (
-          <p className="text-sm text-error font-semibold" role="alert">
+          <p role="alert" className="rounded-[16px] bg-[var(--pdb-danger-bg)] p-3 font-semibold text-[var(--pdb-danger)]">
             {errorMessage}
           </p>
         ) : null}
-        <div className="flex gap-2 justify-end pt-2">
-          <PartsButton variant="secondary" onClick={onCancel} disabled={confirming}>
-            Cancel
-          </PartsButton>
-          <PartsButton variant="danger" confirm disabled={confirming} onClick={onConfirm} className="inline-flex items-center gap-2">
-            {confirming ? (
-              <>
-                <MaterialIcon name="progress_activity" className="text-[16px] animate-spin" />
-                Undoing…
-              </>
-            ) : (
-              <>
-                <MaterialIcon name="delete_sweep" className="text-[18px]" />
-                Undo import
-              </>
-            )}
-          </PartsButton>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

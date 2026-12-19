@@ -1,26 +1,29 @@
-export const CATALOG_SECTION_TABS = ["Find parts", "Full database", "Add parts", "Trusted sources"] as const;
+export const CATALOG_SECTION_TABS = ["Find parts", "All parts", "Add parts", "Problems", "Trusted sources"] as const;
 
 export type CatalogSectionTab = (typeof CATALOG_SECTION_TABS)[number];
-export type CatalogTab = CatalogSectionTab | "Advanced";
+/** "Raw tables" sits under All parts (⋯ menu); it has no tab of its own. */
+export type CatalogTab = CatalogSectionTab | "Raw tables";
 
 export type CatalogMatch = "all" | "oem" | "sister" | "engine" | "aftermarket" | "universal";
 
 const TAB_TO_QUERY: Record<CatalogTab, string | null> = {
   "Find parts": null,
-  "Full database": "database",
+  "All parts": "database",
   "Add parts": "add-parts",
+  Problems: "problems",
   "Trusted sources": "trusted-sources",
-  Advanced: "advanced",
+  "Raw tables": "raw-tables",
 };
 
 const LEGACY_DATABASE = new Set(["vehicle", "sisters", "universal", "database", "verify"]);
 
 export function readCatalogTab(search = window.location.search): CatalogTab {
   const value = new URLSearchParams(search).get("tab");
-  if (value && LEGACY_DATABASE.has(value)) return "Full database";
+  if (value && LEGACY_DATABASE.has(value)) return "All parts";
   if (value === "import" || value === "add-parts") return "Add parts";
   if (value === "trusted-sources") return "Trusted sources";
-  if (value === "advanced") return "Advanced";
+  if (value === "problems" || value === "advanced") return "Problems";
+  if (value === "raw-tables") return "Raw tables";
   return "Find parts";
 }
 
@@ -55,6 +58,9 @@ export function readCatalogFilters(search = window.location.search) {
 
 type SearchPatch = {
   tab?: CatalogTab;
+  /** Find parts screen: home | make | model | car | part. */
+  fp?: string | null;
+  area?: string | null;
   variant?: string | null;
   car?: string | null;
   part?: string | null;
@@ -72,7 +78,7 @@ type SearchPatch = {
   p?: string | null;
 };
 
-const PATCH_KEYS = ["variant", "car", "part", "pos", "side", "q", "match", "brand", "assembly", "status", "make", "model", "year", "p"] as const;
+const PATCH_KEYS = ["fp", "area", "variant", "car", "part", "pos", "side", "q", "match", "brand", "assembly", "status", "make", "model", "year", "p"] as const;
 
 /** One writer for the parts-catalog address so tab changes and Find parts deep links do not wipe each other. */
 export function writeCatalogSearch(patch: SearchPatch, mode: "push" | "replace") {
@@ -136,4 +142,12 @@ export function goDominionPage(page: string, extraParams?: Record<string, string
   }
   window.history.pushState({ page }, "", `${url.pathname}${url.search}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** Add parts → catalogue page flow with this car locked ("Add a part to this car"). */
+export function writeAddPartsForCar(variantId: string) {
+  writeCatalogSearch({ tab: "Add parts", car: null, part: null, pos: null, side: null }, "push");
+  const params = new URLSearchParams(window.location.search);
+  params.set("vehiclesPreselectVehicleId", variantId);
+  window.history.replaceState({ page: "parts-catalog" }, "", `${window.location.pathname}?${params.toString()}`);
 }

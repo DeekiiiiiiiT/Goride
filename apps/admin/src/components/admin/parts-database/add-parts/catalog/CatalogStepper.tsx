@@ -1,7 +1,7 @@
 import { DStepper } from "./dominionKit";
 
-const STEPS = ["The page", "Cars", "Parts", "Review"];
-const EXTEND_STEPS = ["Look up part", "Catalogue link", "Which cars", "Review"];
+const STEPS = ["The page", "Cars", "Parts", "Check and save"];
+const EXTEND_STEPS = ["Find the part", "The page", "Cars", "Check and save"];
 
 export function CatalogStepper({
   step,

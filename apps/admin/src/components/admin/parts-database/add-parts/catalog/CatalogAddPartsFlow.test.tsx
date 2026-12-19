@@ -674,7 +674,7 @@ describe("The part-number guide (#14)", () => {
       />,
     );
     expect(await screen.findByText("Where to find the part number")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(screen.queryByText("Where to find the part number")).toBeNull();
   });
 });
@@ -1045,6 +1045,9 @@ describe("The whole flow", () => {
     wrap(<CatalogAddPartsFlow owner onHome={onHome} onFindParts={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Save \d+ parts? to \d+ cars?$/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Undo save/ }));
+    expect(api.undoSelfServePart).not.toHaveBeenCalled();
+    const dialog = await screen.findByTestId("pdb-confirm");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Undo save/ }));
     await waitFor(() => expect(api.undoSelfServePart).toHaveBeenCalledWith("batch-1"));
     await waitFor(() => expect(onHome).toHaveBeenCalled());
   });

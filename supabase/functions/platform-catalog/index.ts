@@ -19,6 +19,7 @@ import { registerSavedPageRowAnswerRoutes } from "../_fleet-server/saved_page_ro
 import { readSortWithGemini } from "../_fleet-server/saved_page_sort_ai.ts";
 import { registerPartPictureInternalRoutes } from "../_fleet-server/part_picture_routes.ts";
 import { registerPartPictureAdminRoutes } from "../_fleet-server/part_picture_admin_routes.ts";
+import { registerPartDrawingRoutes } from "../_fleet-server/part_drawing_routes.ts";
 import { withPrivacyGuard } from "../_fleet-server/research_privacy.ts";
 import { registerVehicleCatalogWriteRoutes } from "../_fleet-server/vehicle_catalog_write_routes.ts";
 
@@ -388,6 +389,8 @@ try {
   registerPartPictureInternalRoutes(app, writer);
   // Dominion part pictures (§3.5): staff read; owner for the templates, the bulk remake and the settings.
   registerPartPictureAdminRoutes(app, writer);
+  // Catalogue drawings on the Dominion part page: staff only, never sent to Fleet or Plug.
+  registerPartDrawingRoutes(app, writer);
   registerVehicleCatalogWriteRoutes(app, writer);
 } catch (err) {
   console.error("catalog master writes not mounted", err instanceof Error ? err.message : err);

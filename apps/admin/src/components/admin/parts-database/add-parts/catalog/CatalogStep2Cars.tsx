@@ -92,6 +92,7 @@ export function CatalogStep2Cars({
   setFramePreTickDone,
   preselectLoading,
   preselectError,
+  hideNext = false,
 }: {
   draft: CatalogPageDraft;
   setDraft: Dispatch<SetStateAction<CatalogPageDraft>>;
@@ -103,6 +104,8 @@ export function CatalogStep2Cars({
   preselectLoading?: boolean;
   /** That car could not be loaded, so nothing was added. */
   preselectError?: string;
+  /** F-18: the fluid flow has its own single save button, so this step shows no "Next". */
+  hideNext?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [onlyPageYears, setOnlyPageYears] = useState(false);
@@ -235,12 +238,12 @@ export function CatalogStep2Cars({
     ? "Tick at least one car."
     : pageYearsError || catalogCarYearsProblem(draft);
 
-  const nextBtn = (
+  const nextBtn = hideNext ? null : (
     <div className="flex flex-col items-end gap-1">
       <PartsButton variant="primary" onClick={onNext} disabled={Boolean(nextBlocker)}>
         Next: the parts <MaterialIcon name="arrow_forward" className="text-[18px]" />
       </PartsButton>
-      {nextBlocker ? <p className="text-[13px] text-error">{nextBlocker}</p> : null}
+      {nextBlocker ? <p className="text-[13px] text-[var(--pdb-danger)]">{nextBlocker}</p> : null}
     </div>
   );
 
@@ -251,13 +254,13 @@ export function CatalogStep2Cars({
       : `${from}–${to}`;
 
   return (
-    <div className="flex flex-col gap-space-md max-w-[1120px]">
-      <p className="catalog-step-mobile-label font-body-sm text-on-surface-variant sm:hidden">Step 2 of 4 · Cars</p>
+    <div className="flex flex-col gap-4 max-w-[1120px]">
+      <p className="catalog-step-mobile-label text-[14px] text-[var(--pdb-muted)] sm:hidden">Step 2 of 4 · Cars</p>
       {preselectLoading ? (
         <p className={`${D_TINT} p-4 text-[14px] ${D_MUTED}`}>Loading that car…</p>
       ) : null}
       {preselectError ? (
-        <p role="alert" className="rounded-xl border border-[#f3c0bf] bg-[#fdecec] p-4 text-[14px] text-[#a83836] dark:border-[#7f1d1d] dark:bg-[#450a0a]">
+        <p role="alert" className="rounded-xl border border-[#f3c0bf] bg-[var(--pdb-danger-bg)] p-4 text-[14px] text-[var(--pdb-danger)] ">
           {preselectError}
         </p>
       ) : null}
@@ -265,19 +268,19 @@ export function CatalogStep2Cars({
         title="Which cars is this page for?"
         hint="The page you pasted carries a frame code. We found the versions with that code — tick the ones the page lists."
       />
-      <div className="grid grid-cols-1 gap-space-md lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex flex-col gap-space-md">
-          <section className="rounded-xl border border-[#e6e7ee] bg-white p-4 dark:border-[#1e293b] dark:bg-[#111a2e]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex flex-col gap-4">
+          <section className="rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 ">
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <p className={`mb-2 text-[14px] font-semibold ${D_TXT}`}>Years on the page</p>
                 <div className="flex items-center gap-2">
-                  <label className="flex flex-col gap-1 text-[12px] text-[#5d5f68] dark:text-[#94a3b8]">
+                  <label className="flex flex-col gap-1 text-[12px] text-[var(--pdb-muted)] ">
                     From
                     <input
                       aria-label="Page year from"
                       inputMode="numeric"
-                      className="h-10 w-[92px] rounded-lg border border-[#c5c6d0] bg-white px-2 text-[14px] dark:bg-[#0b1220] dark:border-[#1e293b]"
+                      className="h-10 w-[92px] rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-2 text-[14px] "
                       placeholder="e.g. 2016"
                       value={from ?? ""}
                       onChange={(e) => {
@@ -286,13 +289,13 @@ export function CatalogStep2Cars({
                       }}
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-[12px] text-[#5d5f68] dark:text-[#94a3b8]">
+                  <label className="flex flex-col gap-1 text-[12px] text-[var(--pdb-muted)] ">
                     To
                     <input
                       aria-label="Page year to"
                       inputMode="numeric"
                       disabled={stillMade}
-                      className="h-10 w-[92px] rounded-lg border border-[#c5c6d0] bg-white px-2 text-[14px] disabled:opacity-50 dark:bg-[#0b1220] dark:border-[#1e293b]"
+                      className="h-10 w-[92px] rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-2 text-[14px] disabled:opacity-50 "
                       placeholder={stillMade ? "now" : "e.g. 2020"}
                       value={stillMade ? "" : (to ?? "")}
                       onChange={(e) => {
@@ -301,7 +304,7 @@ export function CatalogStep2Cars({
                       }}
                     />
                   </label>
-                  <label className="flex min-h-[40px] items-center gap-2 text-[13px] text-[#30323b] dark:text-[#e2e8f0]">
+                  <label className="flex min-h-[40px] items-center gap-2 text-[13px] text-[var(--pdb-text)] ">
                     <input
                       type="checkbox"
                       checked={stillMade}
@@ -313,12 +316,12 @@ export function CatalogStep2Cars({
               </div>
               <p className={`ml-auto text-[13px] ${D_MUTED}`}>This page covers {pageYearsLabel}.</p>
             </div>
-            {pageYearsError ? <p className="mt-2 text-[13px] text-error">{pageYearsError}</p> : null}
+            {pageYearsError ? <p className="mt-2 text-[13px] text-[var(--pdb-danger)]">{pageYearsError}</p> : null}
             {codes.length ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className={`text-[13px] ${D_MUTED}`}>Frame codes:</span>
                 {codes.map((c) => (
-                  <span key={c} className="rounded-md bg-[#f3f4fb] px-2 py-1 font-mono text-[12px] text-[#30323b] dark:bg-[#0b1220] dark:text-[#e2e8f0]">
+                  <span key={c} className="rounded-md bg-[var(--pdb-raised)] px-2 py-1 text-[12px] text-[var(--pdb-text)] ">
                     {c}
                   </span>
                 ))}
@@ -328,8 +331,8 @@ export function CatalogStep2Cars({
           </section>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#e6e7ee] bg-white px-3 dark:border-[#1e293b] dark:bg-[#111a2e]">
-              <MaterialIcon name="search" className="text-[20px] text-[#5d5f68]" />
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 ">
+              <MaterialIcon name="search" className="text-[20px] text-[var(--pdb-muted)]" />
               <input
                 aria-label="Search for a car"
                 className="min-w-0 flex-1 bg-transparent text-[14px] outline-none"
@@ -353,7 +356,7 @@ export function CatalogStep2Cars({
           {search.isLoading ? (
             <p className={`${D_TINT} p-4 text-[14px] ${D_MUTED}`}>Looking for the versions on this page…</p>
           ) : search.isError ? (
-            <p className="rounded-xl border border-[#f3c0bf] bg-[#fdecec] p-4 text-[14px] text-[#a83836]">
+            <p className="rounded-xl border border-[#f3c0bf] bg-[var(--pdb-danger-bg)] p-4 text-[14px] text-[var(--pdb-danger)]">
               Could not read the car list. Check the link, or search for the car by name.
             </p>
           ) : groups.length === 0 ? (
@@ -361,23 +364,23 @@ export function CatalogStep2Cars({
               No versions came from this page yet. Paste the link again on the first step, or search for the car by name or frame code.
             </p>
           ) : (
-            <div className="flex flex-col gap-space-md">
+            <div className="flex flex-col gap-4">
               <p className={`text-[14px] ${D_MUTED}`}>{groups.reduce((n, g) => n + g.rows.length, 0)} versions found.</p>
               {groups.map((g) => {
                 const allIn = g.rows.every((v) => selectedIds.has(v.id));
                 return (
-                  <section key={g.label} className="overflow-hidden rounded-xl border border-[#e6e7ee] bg-white dark:border-[#1e293b] dark:bg-[#111a2e]">
-                    <div className="flex flex-wrap items-center gap-2 border-b border-[#e6e7ee] px-4 py-3 dark:border-[#1e293b]">
+                  <section key={g.label} className="overflow-hidden rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] ">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-[var(--pdb-border)] px-4 py-3 ">
                       <p className={`text-[15px] font-semibold ${D_TXT}`}>{g.label}</p>
                       <span className={`text-[13px] ${D_MUTED}`}>{g.rows.length} versions</span>
                       <div className="ml-auto flex items-center gap-2">
-                        <label className="flex min-h-[36px] items-center gap-2 text-[13px] text-[#30323b] dark:text-[#e2e8f0]">
+                        <label className="flex min-h-[36px] items-center gap-2 text-[13px] text-[var(--pdb-text)] ">
                           <input type="checkbox" checked={allIn} onChange={() => toggleGroup(g.rows)} />
                           Tick all {g.label.split(" ").pop()}
                         </label>
                       </div>
                     </div>
-                    <ul className="divide-y divide-[#e6e7ee] dark:divide-[#1e293b]">
+                    <ul className="divide-y divide-[var(--pdb-border)] ">
                       {g.rows.map((v) => {
                         const on = selectedIds.has(v.id);
                         const note = outsidePageNote(v, from, to, stillMade);
@@ -398,13 +401,13 @@ export function CatalogStep2Cars({
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className={`text-[14px] font-medium ${D_TXT}`}>{years}</span>
-                                <span className="rounded-md bg-[#f3f4fb] px-2 py-0.5 font-mono text-[12px] text-[#30323b] dark:bg-[#0b1220] dark:text-[#e2e8f0]">
+                                <span className="rounded-md bg-[var(--pdb-raised)] px-2 py-0.5 text-[12px] text-[var(--pdb-text)] ">
                                   {v.chassis_code ?? "—"}
                                 </span>
                                 <span className={`text-[13px] ${D_MUTED}`}>{vehicleDiffLabel(v)}</span>
                               </div>
                               {note ? (
-                                <p className="mt-1 inline-flex rounded-full bg-[#fff4dc] px-2 py-0.5 text-[12px] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]">
+                                <p className="mt-1 inline-flex rounded-full bg-[var(--pdb-warn-bg)] px-2 py-0.5 text-[12px] text-[var(--pdb-warn)] ">
                                   {note}
                                 </p>
                               ) : null}
@@ -420,14 +423,14 @@ export function CatalogStep2Cars({
           )}
         </div>
 
-        <aside className="flex h-fit flex-col gap-3 rounded-xl border border-[#e6e7ee] bg-white p-4 dark:border-[#1e293b] dark:bg-[#111a2e]">
+        <aside className="flex h-fit flex-col gap-3 rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 ">
           <p className={`text-[15px] font-semibold ${D_TXT}`}>Selected · {draft.vehicleListings.length} cars</p>
           {draft.vehicleListings.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {draft.vehicleListings.map((l) => (
-                <li key={l.vehicleId} className="rounded-xl bg-[#f3f4fb] p-3 dark:bg-[#0b1220]">
+                <li key={l.vehicleId} className="rounded-xl bg-[var(--pdb-raised)] p-3 ">
                   <div className="flex items-start gap-2">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#dbe1ff] text-[12px] font-semibold text-[#0153dc]">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[12px] font-semibold text-[var(--pdb-accent)]">
                       {makerInitial(l.make ?? l.label ?? "")}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -440,7 +443,7 @@ export function CatalogStep2Cars({
                     <button
                       type="button"
                       aria-label={`Remove ${l.label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#5d5f68] hover:bg-white dark:hover:bg-[#111a2e]"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--pdb-muted)] hover:bg-white "
                       onClick={() => removeListing(l.vehicleId)}
                     >
                       <MaterialIcon name="close" className="text-[18px]" />
@@ -450,7 +453,7 @@ export function CatalogStep2Cars({
                     <input
                       aria-label={`${l.label} year from`}
                       inputMode="numeric"
-                      className="h-9 w-[76px] rounded-md border border-[#c5c6d0] bg-white px-2 text-[13px] dark:bg-[#111a2e] dark:border-[#1e293b]"
+                      className="h-9 w-[76px] rounded-md border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-2 text-[13px] "
                       value={l.yearFrom ?? ""}
                       onChange={(e) => {
                         const n = Number.parseInt(e.target.value, 10);
@@ -461,7 +464,7 @@ export function CatalogStep2Cars({
                     <input
                       aria-label={`${l.label} year to`}
                       inputMode="numeric"
-                      className="h-9 w-[76px] rounded-md border border-[#c5c6d0] bg-white px-2 text-[13px] dark:bg-[#111a2e] dark:border-[#1e293b]"
+                      className="h-9 w-[76px] rounded-md border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-2 text-[13px] "
                       value={l.yearTo ?? ""}
                       onChange={(e) => {
                         const n = Number.parseInt(e.target.value, 10);
@@ -480,9 +483,9 @@ export function CatalogStep2Cars({
               <MaterialIcon name="delete_sweep" className="text-[18px]" /> Clear all
             </PartsButton>
           ) : null}
-          {carError ? <p className="text-[13px] text-error">{carError}</p> : null}
+          {carError ? <p className="text-[13px] text-[var(--pdb-danger)]">{carError}</p> : null}
           {sisters.data?.length ? (
-            <div className="rounded-xl border border-[#e6e7ee] p-3 dark:border-[#1e293b]">
+            <div className="rounded-xl border border-[var(--pdb-border)] p-3 ">
               <p className={`text-[14px] font-semibold ${D_TXT}`}>{sisters.data.length} sister cars</p>
               <p className={`mt-1 text-[13px] ${D_MUTED}`}>
                 These are built on the same car. Add the matching versions?

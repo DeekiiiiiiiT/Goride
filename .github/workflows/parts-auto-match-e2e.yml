@@ -70,8 +70,6 @@ jobs:
               supabase/migrations/20261106121300_parts_for_vehicle_universal.sql|\
               supabase/tests/parts_auto_match_checks.sql|\
               e2e/parts-auto-match-stitch.spec.ts|\
-              e2e/add-a-part-stitch.spec.ts|\
-              e2e/add-a-part-done.spec.ts|\
               e2e/partsAutoMatchMocks.ts|\
               playwright.config.ts|\
               .github/workflows/parts-auto-match-e2e.yml)

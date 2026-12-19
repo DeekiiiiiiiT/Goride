@@ -68,6 +68,7 @@ sql_paths = [
   "../e2e/fixtures/mm_f01_http_seed.sql",
   "./seeds/testcopy_driver_plug.sql",
   "./seeds/testcopy_fleet_company.sql",
+  "./seeds/testcopy_parts.sql",
 ]
 
 [db.network_restrictions]

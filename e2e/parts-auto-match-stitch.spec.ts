@@ -27,7 +27,10 @@ import {
 
 const repo = process.cwd();
 const dominionStitchDir = join(repo, "docs", "stitch", "dominion-redesign", "html");
-const dominionShotsDir = join(repo, "docs", "stitch", "dominion-redesign", "screenshots");
+/** Pictures go to test-results on a computer; only CI (or SAVE_STITCH_SHOTS=1) writes the committed copies. */
+const dominionShotsDir = process.env.CI || process.env.SAVE_STITCH_SHOTS === "1"
+  ? join(repo, "docs", "stitch", "dominion-redesign", "screenshots")
+  : join(repo, "test-results", "stitch-shots", "dominion-redesign");
 const fleetStitchDir = join(repo, "docs", "stitch", "roam-fleet-app", "html");
 const fleetShotsDir = join(repo, "docs", "stitch", "roam-fleet-app", "screenshots");
 
@@ -490,49 +493,27 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
     );
   });
 
-  test("AM-S4 find parts why it matches results row", async ({ page }) => {
-    await page.goto(
-      `/?page=parts-catalog&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}&pos=front`,
-    );
-    await expect(page.getByText("Made for your car", { exact: false })).toBeVisible({ timeout: 35_000 });
+  // 19 Dec 2026: the old results row (AM-S4) and part drawer (AM-S2) were replaced by the Parts database
+  // revamp (docs/plans/dominion-parts-revamp.md): the part page and the part sheet. Same fake data, new screens.
+  test("AM-S4 part page shows the number and why it fits", async ({ page }) => {
+    await page.goto(`/?page=parts-catalog&fp=part&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}`);
+    await expect(page.getByTestId("fp-part-page")).toBeVisible({ timeout: 35_000 });
     await expect(page.getByText("D0051M-01-J").first()).toBeVisible();
-    await expect(page.getByText("Inspect fit").first()).toBeVisible();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".find-parts-flow, .find-parts-screen-root").first());
-    await page.getByRole("button", { name: "Inspect fit" }).first().click();
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S4-app.png"), fullPage: true });
-    await assertStitchLabelParity(
-      page,
-      "AM-S4-find-parts-why-matches.html",
-      dominionStitchDir,
-      ".find-parts-flow, .find-parts-screen-root",
-    );
-    await assertEveryControlDoesSomething(page, page.locator(".find-parts-screen-root").first());
+    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.getByTestId("fp-part-page"));
+    await page.getByTestId("fp-number-row").filter({ hasText: "D0051M-01-J" }).first().getByRole("button", { name: "Details" }).click();
+    await expect(page.getByTestId("part-sheet")).toBeVisible();
+    await expect(page.getByTestId("part-sheet-why")).toBeVisible();
   });
 
-  test("AM-S2 part drawer cross-references", async ({ page }) => {
+  test("AM-S2 part sheet shows other numbers for the same part", async ({ page }) => {
     await page.goto("/?page=parts-catalog&tab=database");
-    await expect(page.getByText(/Full database|Master catalog/i).first()).toBeVisible({ timeout: 35_000 });
-    await page.getByText("D0051M-01-J").first().waitFor({ timeout: 20_000 });
-    await page.getByRole("button", { name: "View details" }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: /MK Kashiyama D0051M-01-J/i })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("3 MATCHED")).toBeVisible();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".parts-database-stitch").first());
-    await page.getByRole("button", { name: /Add a car|Add car/i }).first().click({ timeout: 5_000 }).catch(() => undefined);
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S2-app.png"), fullPage: true });
-    const drawer = page.locator(".find-parts-sheet").first();
-    await assertStitchLabelParity(
-      page,
-      "AM-S2-part-cross-references-drawer.html",
-      dominionStitchDir,
-      ".find-parts-sheet",
-    );
-    // "Add a car" opens the Edit a part dialog; close it so it can't cover the drawer's controls.
-    const addCarDialog = page.getByRole("dialog", { name: /Edit a part|Add a part/i });
-    if (await addCarDialog.isVisible().catch(() => false)) {
-      await addCarDialog.getByRole("button", { name: /^Close$/ }).first().click();
-      await expect(addCarDialog).toBeHidden();
-    }
-    await assertEveryControlDoesSomething(page, drawer);
+    await expect(page.getByTestId("all-parts")).toBeVisible({ timeout: 35_000 });
+    await page.getByTestId("all-parts-row").filter({ hasText: "D0051M-01-J" }).first().click();
+    const sheet = page.getByTestId("part-sheet");
+    await expect(sheet).toBeVisible({ timeout: 15_000 });
+    await expect(sheet.getByText("D0051M-01-J").first()).toBeVisible();
+    await expect(sheet.getByText("Other numbers for the same part")).toBeVisible();
+    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, sheet);
   });
 });
 
@@ -587,36 +568,10 @@ test.describe("Dominion AM screen states (light)", () => {
   });
 
   test("AM-S2 loading empty error", async ({ page }) => {
-    await captureDominionScreenState(
-      page,
-      "AM-S2",
-      "loading",
-      async () => {
-        await page.goto("/?page=parts-catalog&tab=database");
-        await page.getByRole("button", { name: "View details" }).first().click();
-      },
-      page.getByRole("heading", { level: 1 }),
-      "loading",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S2",
-      "empty",
-      async () => { await page.goto("/?page=parts-catalog&tab=database"); },
-      page.getByText(/Full database|Master catalog/i).first(),
-      "empty",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S2",
-      "error",
-      async () => {
-        await page.goto("/?page=parts-catalog&tab=database");
-        await page.getByRole("button", { name: "View details" }).first().click();
-      },
-      page.getByText(/Full database|Master catalog|error/i).first(),
-      "error",
-    );
+    const open = async () => { await page.goto("/?page=parts-catalog&tab=database"); };
+    await captureDominionScreenState(page, "AM-S2", "loading", open, page.getByTestId("all-parts"), "loading");
+    await captureDominionScreenState(page, "AM-S2", "empty", open, page.getByTestId("pdb-empty"), "empty");
+    await captureDominionScreenState(page, "AM-S2", "error", open, page.getByTestId("pdb-error"), "error");
   });
 
   test("AM-S3 loading empty error", async ({ page }) => {
@@ -647,36 +602,10 @@ test.describe("Dominion AM screen states (light)", () => {
   });
 
   test("AM-S4 loading empty error", async ({ page }) => {
-    await captureDominionScreenState(
-      page,
-      "AM-S4",
-      "loading",
-      async () => {
-        await page.goto(`/?page=parts-catalog&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}&pos=front`);
-      },
-      page.getByText("Made for your car", { exact: false }),
-      "loading",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S4",
-      "empty",
-      async () => {
-        await page.goto(`/?page=parts-catalog&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}&pos=front`);
-      },
-      page.getByRole("heading", { name: /We don't have/i }),
-      "empty",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S4",
-      "error",
-      async () => {
-        await page.goto(`/?page=parts-catalog&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}&pos=front`);
-      },
-      page.getByText("Could not load parts").first(),
-      "error",
-    );
+    const open = async () => { await page.goto(`/?page=parts-catalog&fp=part&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}`); };
+    await captureDominionScreenState(page, "AM-S4", "loading", open, page.getByTestId("fp-part-page"), "loading");
+    await captureDominionScreenState(page, "AM-S4", "empty", open, page.getByTestId("pdb-empty"), "empty");
+    await captureDominionScreenState(page, "AM-S4", "error", open, page.getByTestId("pdb-error"), "error");
   });
 
   test("AM-S5 loading empty error", async ({ page }) => {
@@ -772,9 +701,9 @@ dominionDescribe("flagOff", "Dominion auto-match flag off", () => {
 
 dominionDescribe("allChecking", "Dominion find parts all-checking", () => {
   test("AM-S4 rows show needs checking", async ({ page }) => {
-    await page.goto(`/?page=parts-catalog&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}&pos=front`);
-    await expect(page.getByText("Made for your car", { exact: false })).toBeVisible({ timeout: 35_000 });
-    await expect(page.getByText(/needs checking|Needs checking/i).first()).toBeVisible();
+    await page.goto(`/?page=parts-catalog&fp=part&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}`);
+    await expect(page.getByTestId("fp-part-page")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByText("Needs checking").first()).toBeVisible();
   });
 });
 

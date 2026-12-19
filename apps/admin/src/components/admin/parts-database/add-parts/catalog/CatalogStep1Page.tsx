@@ -7,14 +7,7 @@ import { fetchSelfServeLinkHints } from "../addPartsApi";
 import { useAuth } from "../../../../auth/AuthContext";
 import { researchApi } from "../../../../../services/researchEngineService";
 import { MakerLogo } from "../../../vehicle-catalog/MakerLogo";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../../../../ui/alert-dialog";
+import { Dialog } from "../../kit/pdbKit";
 import {
   D_MUTED,
   D_TINT,
@@ -250,7 +243,7 @@ export function CatalogStep1Page({
 
   function answerRow(icon: string, label: ReactNode, onChange: () => void) {
     return (
-      <div className="flex items-center gap-3 rounded-lg bg-white px-3 py-2.5 dark:bg-[#111a2e]">
+      <div className="flex items-center gap-3 rounded-lg bg-[var(--pdb-solid)] px-3 py-2.5 ">
         <DIconTile name={icon} size="sm" />
         <div className="min-w-0 flex-1">
           <div className={`flex flex-wrap items-center gap-2 text-[15px] ${D_TXT}`}>{label}</div>
@@ -270,10 +263,10 @@ export function CatalogStep1Page({
         hint="The catalogue page that shows the part numbers — e.g. a Partsouq, Amayama or Megazip diagram, or the part maker's own website."
       />
       <div className={`${D_TINT} flex items-center gap-2 p-2`}>
-        <MaterialIcon name="link" className="ml-2 text-[20px] text-[#5d5f68]" />
+        <MaterialIcon name="link" className="ml-2 text-[20px] text-[var(--pdb-muted)]" />
         <input
           aria-label="Catalogue page link"
-          className={`h-11 min-w-0 flex-1 rounded-lg border bg-white px-3 text-[14px] dark:bg-[#111a2e] ${urlError ? "border-error ring-2 ring-error/20" : "border-[#e6e7ee] dark:border-[#1e293b]"}`}
+          className={`h-11 min-w-0 flex-1 rounded-lg border bg-[var(--pdb-solid)] px-3 text-[14px]  ${urlError ? "border-[var(--pdb-danger-border)] ring-2 ring-error/20" : "border-[var(--pdb-border)] "}`}
           placeholder="https://…"
           value={draft.evidenceUrl}
           onChange={(e) => void applyUrl(e.target.value)}
@@ -291,7 +284,7 @@ export function CatalogStep1Page({
           <MaterialIcon name="content_paste" className="text-[18px]" /> Paste
         </PartsButton>
       </div>
-      {urlError ? <p className="mt-2 text-error font-body-sm">{urlError}</p> : null}
+      {urlError ? <p className="mt-2 text-[var(--pdb-danger)] text-[14px]">{urlError}</p> : null}
       {loading ? <p className={`mt-2 text-[14px] ${D_MUTED}`}>Reading your link…</p> : null}
       <PartsButton
         variant="secondary"
@@ -361,19 +354,19 @@ export function CatalogStep1Page({
                     key={m}
                     type="button"
                     onClick={() => void pickMaker(m)}
-                    className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 dark:bg-[#111a2e] ${
-                      on ? "border-[#0153dc] ring-2 ring-[#0153dc]/20" : "border-[#c5c6d0] hover:border-[#0153dc]"
+                    className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border bg-[var(--pdb-solid)] p-2  ${
+                      on ? "border-[var(--pdb-primary)] ring-2 ring-[var(--pdb-primary)]/20" : "border-[var(--pdb-border)] hover:border-[var(--pdb-primary)]"
                     }`}
                   >
                     <MakerLogo make={m} className="h-6 w-6" />
-                    <span className={`text-[13px] font-medium ${on ? "text-[#0153dc]" : D_TXT}`}>{m}</span>
+                    <span className={`text-[13px] font-medium ${on ? "text-[var(--pdb-accent)]" : D_TXT}`}>{m}</span>
                   </button>
                 );
               })}
-              <div className="flex min-h-[44px] flex-col justify-center gap-1 rounded-xl border border-[#c5c6d0] bg-white p-2 dark:bg-[#111a2e]">
+              <div className="flex min-h-[44px] flex-col justify-center gap-1 rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 ">
                 <input
                   aria-label="Other maker"
-                  className="h-7 rounded-md border border-[#e6e7ee] px-1 text-[12px] dark:border-[#1e293b] dark:bg-[#0b1220]"
+                  className="h-7 rounded-md border border-[var(--pdb-border)] px-1 text-[12px] "
                   placeholder="Type the maker"
                   value={COMMON_MAKERS.includes(maker) ? "" : maker}
                   onChange={(e) => void pickMaker(e.target.value)}
@@ -398,8 +391,8 @@ export function CatalogStep1Page({
                   key={String(c.key)}
                   type="button"
                   onClick={() => chooseKind(c.key)}
-                  className={`flex min-h-[44px] items-center gap-3 rounded-xl border bg-white p-4 text-left transition-all dark:bg-[#111a2e] ${
-                    on ? "border-[#0153dc] ring-2 ring-[#0153dc]/20" : "border-[#c5c6d0] hover:border-[#0153dc] dark:border-[#1e293b]"
+                  className={`flex min-h-[44px] items-center gap-3 rounded-xl border bg-[var(--pdb-solid)] p-4 text-left transition-all  ${
+                    on ? "border-[var(--pdb-primary)] ring-2 ring-[var(--pdb-primary)]/20" : "border-[var(--pdb-border)] hover:border-[var(--pdb-primary)] "
                   }`}
                 >
                   <DIconTile name={c.icon} tone={on ? "blue" : "grey"} />
@@ -407,20 +400,20 @@ export function CatalogStep1Page({
                     <p className={`text-[15px] font-semibold ${D_TXT}`}>{c.title}</p>
                     <p className={`text-[13px] ${D_MUTED}`}>{c.sub}</p>
                   </div>
-                  {on ? <MaterialIcon name="check_circle" className="text-[22px] text-[#0153dc]" /> : null}
+                  {on ? <MaterialIcon name="check_circle" className="text-[22px] text-[var(--pdb-accent)]" /> : null}
                 </button>
               );
             })}
           </div>
           {draft.partKind === "aftermarket" ? (
-            <div className="flex flex-col gap-2 rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
+            <div className="flex flex-col gap-2 rounded-xl bg-[var(--pdb-raised)] p-4 ">
               <label className={`text-[14px] font-semibold ${D_TXT}`} htmlFor="catalog-brand">
                 Brand
               </label>
               <input
                 id="catalog-brand"
                 aria-label="Brand"
-                className="h-11 rounded-lg border border-[#c5c6d0] bg-white px-3 text-[14px] dark:bg-[#111a2e] dark:border-[#1e293b]"
+                className="h-11 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 text-[14px] "
                 placeholder="Search or type the brand (e.g. Brembo, Denso)"
                 value={draft.brandDefault}
                 onChange={(e) => setDraft({ ...draft, brandDefault: e.target.value })}
@@ -433,8 +426,8 @@ export function CatalogStep1Page({
                     onClick={() => setDraft({ ...draft, brandDefault: b })}
                     className={`min-h-[32px] rounded-full border px-3 text-[13px] ${
                       draft.brandDefault.toLowerCase() === b.toLowerCase()
-                        ? "border-[#0153dc] bg-[#dbe1ff] text-[#0153dc] font-semibold"
-                        : "border-[#c5c6d0] bg-white text-[#30323b] dark:bg-[#111a2e] dark:text-[#e2e8f0]"
+                        ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)] text-[var(--pdb-accent)] font-semibold"
+                        : "border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-text)]  "
                     }`}
                   >
                     {b}
@@ -447,8 +440,8 @@ export function CatalogStep1Page({
       ) : null}
 
       {draft.evidenceUrl && hints && !trusted ? (
-        <div className="mt-6 flex flex-col gap-3 rounded-xl border border-[#f5d28a] bg-[#fff4dc] p-4 dark:border-[#78350f] dark:bg-[#451a03] sm:flex-row sm:items-center">
-          <p className="flex items-start gap-2 text-[14px] text-[#8a5a00] dark:text-[#fbbf24]">
+        <div className="mt-6 flex flex-col gap-3 rounded-xl border border-[var(--pdb-warn)]/30 bg-[var(--pdb-warn-bg)] p-4 sm:flex-row sm:items-center">
+          <p className="flex items-start gap-2 text-[14px] text-[var(--pdb-warn)] ">
             <MaterialIcon name="warning" className="text-[20px]" />
             This site isn&apos;t on the trusted list, so these fits will save as Needs checking.
           </p>
@@ -469,54 +462,57 @@ export function CatalogStep1Page({
             <PartsButton variant="primary" onClick={onNext} disabled={Boolean(blocker)}>
               Next: the cars <MaterialIcon name="arrow_forward" className="text-[18px]" />
             </PartsButton>
-            {blocker ? <p className="text-[13px] text-error">{blocker}</p> : null}
+            {blocker ? <p className="text-[13px] text-[var(--pdb-danger)]">{blocker}</p> : null}
           </div>
         }
       />
 
       <PartNumberGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
 
-      <AlertDialog open={trustOpen} onOpenChange={(next) => { if (!next) setTrustOpen(false); }}>
-        <AlertDialogContent className="max-w-[480px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Trust this site?</AlertDialogTitle>
-            <AlertDialogDescription>Nothing you typed is lost.</AlertDialogDescription>
-          </AlertDialogHeader>
+      {trustOpen ? (
+        <Dialog
+          title="Trust this site?"
+          onClose={() => { if (!trustBusy) setTrustOpen(false); }}
+          busy={trustBusy}
+          width={480}
+          testId="trust-site-dialog"
+          footer={<>
+            <PartsButton variant="secondary" onClick={() => setTrustOpen(false)} disabled={trustBusy}>
+              Cancel
+            </PartsButton>
+            <PartsButton variant="primary" onClick={() => void confirmTrustSite()} disabled={trustBusy}>
+              {trustBusy ? "Adding…" : "Trust this site"}
+            </PartsButton>
+          </>}
+        >
+          <p className={`mb-4 text-[14px] ${D_MUTED}`}>Nothing you typed is lost.</p>
           <dl className="flex flex-col gap-2 text-[14px]">
             <div className="flex items-center justify-between gap-3">
               <dt className={D_MUTED}>Site</dt>
-              <dd className="font-semibold text-[#30323b] dark:text-[#e2e8f0]">{siteDomain || "—"}</dd>
+              <dd className="font-semibold text-[var(--pdb-text)] ">{siteDomain || "—"}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className={D_MUTED}>{draft.partKind === "aftermarket" ? "Brand" : "Maker"}</dt>
-              <dd className="flex items-center gap-2 font-semibold text-[#30323b] dark:text-[#e2e8f0]">
+              <dd className="flex items-center gap-2 font-semibold text-[var(--pdb-text)] ">
                 {maker ? <MakerLogo make={draft.partKind === "aftermarket" ? draft.brandDefault : maker} className="h-5 w-5" /> : null}
                 {(draft.partKind === "aftermarket" ? draft.brandDefault.trim() : maker) || "—"}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className={D_MUTED}>Trust it as</dt>
-              <dd className="rounded-full bg-[#dbe1ff] px-3 py-1 text-[13px] font-semibold text-[#0153dc]">
+              <dd className="rounded-full bg-[var(--pdb-tint)] px-3 py-1 text-[13px] font-semibold text-[var(--pdb-accent)]">
                 {draft.partKind === "aftermarket" ? "Part maker's own site" : "Car-maker catalogue"}
               </dd>
             </div>
           </dl>
-          <p className="rounded-xl bg-[#f3f4fb] p-3 text-[13px] text-[#5d5f68] dark:bg-[#0b1220] dark:text-[#94a3b8]">
+          <p className="mt-4 rounded-xl bg-[var(--pdb-raised)] p-3 text-[13px] text-[var(--pdb-muted)] ">
             Verified means we trust this site to confirm a part for {maker || "this maker"}. Reference sites can suggest a
             number but never confirm one.
           </p>
           <p className={`text-[13px] ${D_MUTED}`}>Only the platform owner can change trusted sites.</p>
-          {trustError ? <p className="text-[13px] text-error">{trustError}</p> : null}
-          <AlertDialogFooter>
-            <PartsButton variant="secondary" onClick={() => setTrustOpen(false)}>
-              Cancel
-            </PartsButton>
-            <PartsButton variant="primary" onClick={() => void confirmTrustSite()} disabled={trustBusy}>
-              {trustBusy ? "Adding…" : "Trust this site"}
-            </PartsButton>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          {trustError ? <p role="alert" className="mt-3 text-[13px] text-[var(--pdb-danger)]">{trustError}</p> : null}
+        </Dialog>
+      ) : null}
     </div>
   );
 }

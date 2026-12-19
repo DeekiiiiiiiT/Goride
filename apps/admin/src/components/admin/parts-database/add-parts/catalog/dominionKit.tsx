@@ -5,12 +5,12 @@
  */
 import type { ReactNode } from "react";
 
-export const D_TXT = "text-[#30323b] dark:text-[#e2e8f0]";
-export const D_MUTED = "text-[#5d5f68] dark:text-[#94a3b8]";
+export const D_TXT = "text-[var(--pdb-text)] ";
+export const D_MUTED = "text-[var(--pdb-muted)] ";
 export const D_CARD =
-  "rounded-2xl bg-white border border-[#e6e7ee] shadow-[0_4px_16px_rgba(1,83,220,0.04)] dark:bg-[#111a2e] dark:border-[#1e293b] dark:shadow-none";
-export const D_TINT = "rounded-xl bg-[#f3f4fb] dark:bg-[#0b1220]";
-export const D_MONO = "font-['JetBrains_Mono',ui-monospace,monospace] tabular-nums";
+  "rounded-[24px] bg-[var(--pdb-solid)] border border-[var(--pdb-border)] shadow-[var(--pdb-shadow)]";
+export const D_TINT = "rounded-xl bg-[var(--pdb-raised)] ";
+export const D_MONO = "pdb-num tabular-nums";
 
 export function DIcon({ name, className = "", filled }: { name: string; className?: string; filled?: boolean }) {
   const px = /text-\[(\d+)px\]/.exec(className)?.[1];
@@ -30,8 +30,8 @@ export function DIconTile({ name, tone = "blue", size = "md" }: { name: string; 
   const icon = size === "sm" ? "text-[18px]" : "text-[24px]";
   const colour =
     tone === "blue"
-      ? "bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/40 dark:text-[#93b4ff]"
-      : "bg-[#eef0f6] text-[#30323b] dark:bg-[#1e293b] dark:text-[#e2e8f0]";
+      ? "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]  "
+      : "bg-[var(--pdb-raised)] text-[var(--pdb-text)]  ";
   return (
     <span className={`inline-flex shrink-0 items-center justify-center ${box} ${colour}`}>
       <DIcon name={name} className={icon} />
@@ -62,21 +62,21 @@ export function DStepper({
             disabled={!done || !onJump}
             onClick={() => onJump?.(n)}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-              active ? "bg-[#dbe1ff] dark:bg-[#1e3a8a]/40" : done ? "hover:bg-[#f3f4fb] dark:hover:bg-[#0b1220]" : ""
+              active ? "bg-[var(--pdb-tint)] " : done ? "hover:bg-[var(--pdb-raised)] " : ""
             }`}
           >
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${
                 done
-                  ? "bg-[#e6f4ea] text-[#006e31] dark:bg-[#14532d] dark:text-[#4ade80]"
+                  ? "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]  "
                   : active
-                    ? "bg-[#0153dc] text-white"
-                    : "bg-[#eef0f6] text-[#5d5f68] dark:bg-[#1e293b] dark:text-[#94a3b8]"
+                    ? "bg-[var(--pdb-primary)] text-white"
+                    : "bg-[var(--pdb-raised)] text-[var(--pdb-muted)]  "
               }`}
             >
               {done ? <DIcon name="check" className="text-[18px]" /> : n}
             </span>
-            <span className={`text-[14px] font-semibold ${active ? "text-[#0153dc] dark:text-[#93b4ff]" : done ? D_TXT : D_MUTED}`}>
+            <span className={`text-[14px] font-semibold ${active ? "text-[var(--pdb-accent)] " : done ? D_TXT : D_MUTED}`}>
               {label}
             </span>
           </button>
@@ -91,8 +91,8 @@ export function DQuestion({ title, hint, actions }: { title: string; hint?: Reac
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-start">
       <div className="flex flex-col gap-1.5">
-        <h2 className={`flex items-center gap-2.5 text-[22px] font-semibold tracking-tight ${D_TXT}`}>
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#0153dc]" />
+        <h2 className={`pdb-head flex items-center gap-2.5 text-[22px] font-bold tracking-tight ${D_TXT}`}>
+          <span className="h-3 w-3 shrink-0 rounded-full bg-gradient-to-br from-[#6d4aff] to-[#8127cf]" />
           {title}
         </h2>
         {hint ? <div className={`text-[15px] leading-relaxed ${D_MUTED}`}>{hint}</div> : null}
@@ -104,7 +104,7 @@ export function DQuestion({ title, hint, actions }: { title: string; hint?: Reac
 
 export function DCode({ children }: { children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-md bg-[#eef0f6] px-2 py-0.5 text-[12px] font-medium ${D_MONO} ${D_MUTED} dark:bg-[#1e293b]`}>
+    <span className={`inline-flex items-center rounded-md bg-[var(--pdb-raised)] px-2 py-0.5 text-[12px] font-medium ${D_MONO} ${D_MUTED} `}>
       {children}
     </span>
   );
@@ -112,11 +112,11 @@ export function DCode({ children }: { children: ReactNode }) {
 
 export function DPill({ tone, children, icon }: { tone: "green" | "amber" | "blue" | "grey" | "red"; children: ReactNode; icon?: string }) {
   const cls = {
-    green: "bg-[#e6f4ea] text-[#006e31] dark:bg-[#14532d]/60 dark:text-[#4ade80]",
-    amber: "bg-[#fff4dc] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]",
-    blue: "bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]",
-    grey: "bg-[#eef0f6] text-[#5d5f68] dark:bg-[#1e293b] dark:text-[#94a3b8]",
-    red: "bg-[#fdecec] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]",
+    green: "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]  ",
+    amber: "bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]  ",
+    blue: "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]  ",
+    grey: "bg-[var(--pdb-raised)] text-[var(--pdb-muted)]  ",
+    red: "bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]  ",
   }[tone];
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${cls}`}>
@@ -129,7 +129,7 @@ export function DPill({ tone, children, icon }: { tone: "green" | "amber" | "blu
 /** Bottom bar of a step: back on the left, the main action on the right. */
 export function DFooter({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e7ee] pt-6 dark:border-[#1e293b]">
+    <div className="sticky bottom-0 z-10 -mx-5 mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-5 pb-4 pt-4 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6">
       <div>{left}</div>
       <div className="flex flex-wrap gap-2">{right}</div>
     </div>
@@ -152,7 +152,7 @@ export function DSourceStrip({
     <div className={`${D_CARD} mb-6 flex flex-col gap-3 p-4`}>
       <div className="flex flex-wrap items-center gap-3">
         <span className={`${D_TINT} inline-flex min-w-0 items-center gap-2 px-3 py-2`}>
-          <DIcon name="link" className="text-[18px] text-[#0153dc]" />
+          <DIcon name="link" className="text-[18px] text-[var(--pdb-accent)]" />
           <span className={`truncate text-[14px] font-medium ${D_TXT}`}>{source}</span>
         </span>
         {onChangeLink ? (
@@ -170,7 +170,7 @@ export function DSourceStrip({
         {cars.map((c) => (
           <span
             key={c}
-            className={`inline-flex items-center gap-1.5 rounded-full border border-[#e6e7ee] bg-[#f3f4fb] px-3 py-1 text-[13px] font-medium dark:border-[#1e293b] dark:bg-[#0b1220] ${D_TXT}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-raised)] px-3 py-1 text-[13px] font-medium   ${D_TXT}`}
           >
             {c}
           </span>

@@ -1,34 +1,11 @@
-// Stitch: dominion-redesign/parts_import_pick_area
+// Stitch: Add parts screen 16 (Bulk upload: choose an area).
 import type { ImportAreaSummary, ImportSpecialTemplate } from "./partsImportApi";
 import { materialIconForArea } from "./importAreaIcons";
-import { MaterialIcon } from "./MaterialIcon";
+import { Blob, Btn, Chip, CouldNotLoad, Empty, LoadingTiles, PIcon, areaWorld } from "../kit/pdbKit";
 
 function formatImportDate(iso: string | null) {
   if (!iso) return null;
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
-
-function areaStatusChip(area: ImportAreaSummary) {
-  if (area.needsChecking > 0) {
-    return (
-      <span className="px-2 py-0.5 rounded-full bg-[#fef3c7] font-mono-sm text-mono-sm font-semibold text-[#b45309] flex items-center gap-1 shrink-0">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#b45309]" />
-        Needs checking {area.needsChecking}
-      </span>
-    );
-  }
-  if (area.partsOnFile > 0) {
-    return (
-      <span className="px-2 py-0.5 rounded-full bg-surface-container font-mono-sm text-mono-sm font-medium text-secondary shrink-0">
-        Synchronized
-      </span>
-    );
-  }
-  return (
-    <span className="px-2 py-0.5 rounded-full bg-surface-container font-mono-sm text-mono-sm font-medium text-outline shrink-0">
-      Empty
-    </span>
-  );
 }
 
 function specialAsArea(t: ImportSpecialTemplate): ImportAreaSummary {
@@ -48,109 +25,101 @@ function specialAsArea(t: ImportSpecialTemplate): ImportAreaSummary {
   };
 }
 
+const CARD =
+  "group flex min-h-[48px] flex-col gap-4 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-5 text-left shadow-[var(--pdb-shadow)] transition hover:border-[var(--pdb-primary)] active:scale-[0.99]";
+
 export function ImportAreaPicker({
   areas,
   specialTemplates = [],
   onPick,
   onOpenLedger,
+  loading,
+  error,
+  onRetry,
 }: {
   areas: ImportAreaSummary[];
   specialTemplates?: ImportSpecialTemplate[];
   onPick: (area: ImportAreaSummary) => void;
   onOpenLedger: () => void;
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-headline-lg text-headline-lg font-semibold text-on-surface">Which area are you importing?</h2>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Each area has its own template and checks. Pick one to start.
-          </p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-1">
+          <h2 className="pdb-head text-[22px] font-bold text-[var(--pdb-text)]">Which area are you importing?</h2>
+          <p className="text-[15px] text-[var(--pdb-muted)]">Each area has its own template and checks. Pick one to start.</p>
         </div>
-        <button
-          type="button"
-          className="group flex items-center gap-1.5 px-space-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-primary font-label-md text-label-md font-semibold hover:bg-primary hover:text-on-primary transition-all shadow-xs shrink-0"
-          onClick={onOpenLedger}
-        >
-          <MaterialIcon name="history" className="text-[18px]" />
-          Import ledger
-          <span className="group-hover:translate-x-0.5 transition-transform">→</span>
-        </button>
+        <Btn icon="history" onClick={onOpenLedger}>
+          Import history
+        </Btn>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-        {areas.map((area) => {
-          const lastDate = formatImportDate(area.lastImportAt);
-          const typesLine = (area.partTypes ?? []).length ? (area.partTypes ?? []).join(" · ") : "—";
-          return (
-            <button
-              key={area.id}
-              type="button"
-              className="group relative flex flex-col justify-between text-left p-space-lg bg-surface-container-lowest rounded-xl shadow-xs hover:shadow-md transition-all"
-              onClick={() => onPick(area)}
-            >
-              <div className="flex flex-col gap-space-md">
+      {loading ? (
+        <LoadingTiles count={4} />
+      ) : error && onRetry ? (
+        <CouldNotLoad onRetry={onRetry} />
+      ) : areas.length === 0 ? (
+        <Empty title="No areas to import into yet." />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {areas.map((area) => {
+            const lastDate = formatImportDate(area.lastImportAt);
+            const typesLine = (area.partTypes ?? []).length ? (area.partTypes ?? []).join(" · ") : "No part types yet";
+            const world = areaWorld(area.name, materialIconForArea(area.iconKey, area.name));
+            return (
+              <button key={area.id} type="button" className={CARD} onClick={() => onPick(area)}>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
-                    <MaterialIcon name={materialIconForArea(area.iconKey, area.name)} className="text-[22px]" />
-                  </div>
-                  {areaStatusChip(area)}
+                  <Blob from={world.from} to={world.to} icon={world.icon} size={48} />
+                  {area.needsChecking > 0 ? (
+                    <Chip tone="warn" icon="schedule">Needs checking {area.needsChecking}</Chip>
+                  ) : area.partsOnFile === 0 ? (
+                    <Chip>No parts yet</Chip>
+                  ) : null}
                 </div>
-                <div>
-                  <h3 className="font-headline-md text-headline-md font-semibold text-on-surface group-hover:text-primary transition-colors">
-                    {area.name}
-                  </h3>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mt-1">{typesLine}</p>
+                <div className="flex flex-col gap-1">
+                  <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)] group-hover:text-[var(--pdb-accent)]">{area.name}</h3>
+                  <p className="line-clamp-2 text-[14px] text-[var(--pdb-muted)]">{typesLine}</p>
                 </div>
-              </div>
-              <div className="flex flex-col gap-2 pt-space-lg mt-space-sm bg-gradient-to-t from-surface-container-low/40 to-transparent -mx-space-lg -mb-space-lg p-space-lg rounded-b-xl">
-                <div className="flex items-center justify-between font-mono-sm text-mono-sm text-on-surface-variant">
-                  <span className={area.partsOnFile ? "font-semibold text-on-surface" : "font-medium text-outline"}>
+                <div className="mt-auto flex flex-col gap-1 border-t border-[var(--pdb-border)] pt-3 text-[14px]">
+                  <span className={area.partsOnFile ? "font-semibold text-[var(--pdb-text)]" : "text-[var(--pdb-muted)]"}>
                     {area.partsOnFile} parts · {area.fitsOnFile} fits
                   </span>
-                  <span className="text-outline">{lastDate ?? (area.lastImportAt ? "—" : "None")}</span>
+                  <span className="text-[var(--pdb-muted)]">{lastDate ? `Last import ${lastDate}` : "Nothing imported yet"}</span>
                 </div>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono-sm text-mono-sm text-outline">
-                    {area.lastImportAt ? "Last import" : "Nothing imported yet"}
-                  </span>
-                  <span className="font-label-md text-label-md font-semibold text-primary flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
-                    Start <span>→</span>
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-[var(--pdb-accent)]">
+                  Start <PIcon name="arrow_forward" className="text-[18px]" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {specialTemplates.length ? (
-        <div className="space-y-3">
-          <div>
-            <h3 className="font-headline-md text-headline-md font-semibold text-on-surface">Auto-match data</h3>
-            <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Factory numbers, cross-references, and shared platform links use the same import ledger and undo window.
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">Auto-match data</h3>
+            <p className="text-[14px] text-[var(--pdb-muted)]">
+              Factory numbers, cross-references and shared platform links. They show in Import history and can be undone the same way.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {specialTemplates.map((t) => {
               const card = specialAsArea(t);
               return (
-                <button
-                  key={t.importKind}
-                  type="button"
-                  className="group flex flex-col gap-2 text-left p-space-lg rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-primary hover:shadow-md transition-all"
-                  onClick={() => onPick(card)}
-                >
-                  <div className="flex items-center gap-2">
-                    <MaterialIcon name={t.iconKey} className="text-[22px] text-primary" />
-                    <span className="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary">
-                      {t.name}
+                <button key={t.importKind} type="button" className={CARD} onClick={() => onPick(card)}>
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
+                      <PIcon name={t.iconKey} className="text-[22px]" />
                     </span>
-                  </div>
-                  <span className="font-mono-sm text-mono-sm text-outline">Template · {t.importKind}</span>
-                  <span className="font-label-md text-label-md font-semibold text-primary">Start →</span>
+                    <span className="pdb-head text-[16px] font-bold text-[var(--pdb-text)] group-hover:text-[var(--pdb-accent)]">{t.name}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-[var(--pdb-accent)]">
+                    Start <PIcon name="arrow_forward" className="text-[18px]" />
+                  </span>
                 </button>
               );
             })}
@@ -158,17 +127,11 @@ export function ImportAreaPicker({
         </div>
       ) : null}
 
-      <div className="flex gap-space-md p-space-lg rounded-xl bg-surface-container-low border border-outline-variant/40">
-        <MaterialIcon name="info" className="text-[22px] text-primary shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <span className="font-label-md text-label-md font-bold text-on-surface tracking-wide block">
-            Dominion Master Integrity
-          </span>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Imports are isolated by functional area to enforce schema strictness. All rows are validated against car IDs
-            and OEM patterns prior to live commit. Zero customer data or prices stored.
-          </p>
-        </div>
+      <div className="flex gap-3 rounded-[24px] bg-[var(--pdb-raised)] p-4 md:p-5">
+        <PIcon name="info" className="mt-0.5 shrink-0 text-[22px] text-[var(--pdb-accent)]" />
+        <p className="text-[14px] text-[var(--pdb-muted)]">
+          Every row is checked against the car list before anything is saved. No prices or customer details are stored.
+        </p>
       </div>
     </div>
   );

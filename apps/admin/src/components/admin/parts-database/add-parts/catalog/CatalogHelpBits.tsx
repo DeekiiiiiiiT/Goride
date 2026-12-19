@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { PartsButton } from "../../PartsButton";
 import { MaterialIcon } from "../../import/MaterialIcon";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../../../../ui/alert-dialog";
+import { Dialog } from "../../kit/pdbKit";
 
 export const WHERE_ON_CAR_HELP =
   "Front / Rear — which axle. Left / Right — which side, looking from the driver's seat. No.1 / No.2 — the number the catalogue gives parts that come in a set, like handbrake cables.";
@@ -29,7 +22,7 @@ export function WhereOnCarHelpPopover() {
       {open ? (
         <div
           role="dialog"
-          className="absolute z-20 left-0 top-full mt-1 w-[min(320px,90vw)] rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-3 shadow-lg text-body-sm text-on-surface"
+          className="absolute z-20 left-0 top-full mt-1 w-[min(320px,90vw)] rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-3 shadow-lg text-body-sm text-[var(--pdb-text)]"
         >
           {WHERE_ON_CAR_HELP}
           <PartsButton variant="secondary" className="mt-2 !h-8" onClick={() => setOpen(false)}>
@@ -59,39 +52,34 @@ export function PartNumberGuideBody() {
         {PART_NUMBER_GUIDE_STEPS.map((step, i) => (
           <li
             key={step}
-            className="flex items-start gap-2 rounded-xl bg-surface-container-lowest px-3 py-2 text-[14px] text-[#30323b] dark:bg-[#111a2e] dark:text-[#e2e8f0]"
+            className="flex items-start gap-2 rounded-xl bg-[var(--pdb-solid)] px-3 py-2 text-[14px] text-[var(--pdb-text)] "
           >
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#dbe1ff] text-[12px] font-semibold text-[#0153dc]">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[12px] font-semibold text-[var(--pdb-accent)]">
               {i + 1}
             </span>
             <span>{step}</span>
           </li>
         ))}
       </ol>
-      <p className="text-[13px] text-[#5d5f68] dark:text-[#94a3b8]">{PART_NUMBER_GUIDE_PASTE_LINE}</p>
+      <p className="text-[13px] text-[var(--pdb-muted)] ">{PART_NUMBER_GUIDE_PASTE_LINE}</p>
     </div>
   );
 }
 
 /** The guide as an in-place dialog (Step 1's "How to find the part number"). */
 export function PartNumberGuideDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
   return (
-    <AlertDialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <AlertDialogContent className="max-w-[640px]">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Where to find the part number</AlertDialogTitle>
-          <AlertDialogDescription>
-            The catalogue page shows it beside the part on the picture.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <PartNumberGuideBody />
-        <AlertDialogFooter>
-          <PartsButton variant="secondary" onClick={onClose}>
-            Close
-          </PartsButton>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Dialog
+      title="Where to find the part number"
+      onClose={onClose}
+      width={640}
+      testId="part-number-guide"
+      footer={<PartsButton variant="primary" onClick={onClose}>Got it</PartsButton>}
+    >
+      <p className="mb-4 text-[14px] text-[var(--pdb-muted)]">The catalogue page shows it beside the part on the picture.</p>
+      <PartNumberGuideBody />
+    </Dialog>
   );
 }
 
@@ -100,16 +88,16 @@ export function PartNumberGuidePanel({ open, onClose }: { open: boolean; onClose
   if (!open) return null;
   return (
     <section
-      className="rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]"
+      className="rounded-xl bg-[var(--pdb-raised)] p-4 "
       aria-label="Where to find the part number"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-[16px] font-semibold text-[#30323b] dark:text-[#e2e8f0]">
-          <MaterialIcon name="menu_book" className="text-[20px] text-[#0153dc]" />
+        <p className="flex items-center gap-2 text-[16px] font-semibold text-[var(--pdb-text)] ">
+          <MaterialIcon name="menu_book" className="text-[20px] text-[var(--pdb-accent)]" />
           Where to find the part number
         </p>
-        <PartsButton variant="secondary" className="!h-9" onClick={onClose}>
-          Close
+        <PartsButton variant="secondary" onClick={onClose}>
+          Got it
         </PartsButton>
       </div>
       <PartNumberGuideBody />

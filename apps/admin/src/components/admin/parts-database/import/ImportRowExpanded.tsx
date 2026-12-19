@@ -1,4 +1,4 @@
-// Stitch: dominion-redesign/parts_import_check_results
+// Stitch: Add parts screen 20 (Bulk upload: row details). F-20: dead buttons and the fake override box removed.
 import { PartsButton } from "../PartsButton";
 
 export function ImportRowExpanded({
@@ -9,31 +9,23 @@ export function ImportRowExpanded({
   onCheckRow?: () => void;
 }) {
   const code = issues[0]?.code;
-  if (code === "DISAMBIGUATION_REQ") {
-    return (
-      <div className="p-3 bg-surface-container-low text-xs space-y-1">
-        <p className="font-semibold">DISAMBIGUATION REQUIRED: FIELD [VEHICLE]</p>
-        <p>{issues[0]?.message}</p>
-        <label className="block mt-2">
-          Manual override UUID
-          <input className="w-full mt-1 rounded border border-outline-variant px-2 py-1 font-mono text-xs" placeholder="vehicle_catalog id" />
-        </label>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <PartsButton variant="secondary" className="text-xs min-h-[32px] h-8" onClick={onCheckRow}>Check row</PartsButton>
-          <PartsButton variant="secondary" className="text-xs min-h-[32px] h-8">Use this one</PartsButton>
-          <PartsButton variant="secondary" className="text-xs min-h-[32px] h-8">Fix inline</PartsButton>
-        </div>
-      </div>
-    );
-  }
-  if (code === "DIFFERS_FROM_CONFIRMED") {
-    return <p className="p-3 text-xs bg-surface-container-low">Differs from confirmed catalog record — fit only</p>;
-  }
+  const message =
+    code === "DIFFERS_FROM_CONFIRMED"
+      ? "This differs from a confirmed part, so only the car match is added."
+      : code === "DISAMBIGUATION_REQ"
+        ? `More than one car matches this row. ${issues[0]?.message ?? ""}`.trim()
+        : issues[0]?.message ?? "No extra detail.";
   return (
-    <div className="p-3 bg-surface-container-low text-xs space-y-1">
-      <p className="font-semibold">Diagnostic note</p>
-      <p>{issues[0]?.message ?? "No extra detail"}</p>
-      <PartsButton variant="secondary" className="text-xs min-h-[32px] h-8">Dismiss inspector</PartsButton>
+    <div className="flex flex-col gap-3 rounded-[16px] bg-[var(--pdb-raised)] p-4 text-[14px] text-[var(--pdb-text)]">
+      <p>{message}</p>
+      {issues.length > 1 ? (
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] text-[var(--pdb-muted)]">
+          {issues.slice(1).map((it, i) => <li key={i}>{it.message ?? it.code}</li>)}
+        </ul>
+      ) : null}
+      {onCheckRow ? (
+        <div><PartsButton variant="secondary" onClick={onCheckRow}>Check row again</PartsButton></div>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,165 @@
+/* Parts database look: theme dominion-aurora (docs/app-pack/themes/dominion-aurora/tokens.css), scoped to .pdb.
+   Light is the default; html.dark switches every colour. Pages use these variables only. */
+.pdb {
+  --pdb-canvas: #f4f1ff;
+  --pdb-surface: rgba(255, 255, 255, 0.8);
+  --pdb-solid: #ffffff;
+  --pdb-raised: #f6f2ff;
+  --pdb-border: #e2ddf8;
+  --pdb-control: #7f72b8;
+  --pdb-text: #1a1837;
+  --pdb-muted: #484556;
+  --pdb-faint: #797588;
+  --pdb-primary: #6d4aff;
+  --pdb-on-primary: #ffffff;
+  --pdb-accent: #5427e6;
+  --pdb-tint: #ede9fe;
+  --pdb-ok: #047857;
+  --pdb-ok-bg: #dcfce7;
+  --pdb-warn: #b45309;
+  --pdb-warn-bg: #fff3d6;
+  --pdb-slate: #475569;
+  --pdb-slate-bg: #f1f5f9;
+  --pdb-danger: #be123c;
+  --pdb-danger-border: #e11d48;
+  --pdb-danger-bg: #fff1f2;
+  --pdb-overlay: rgba(26, 24, 55, 0.45);
+  --pdb-disabled: #a49fb8;
+  --pdb-shadow: 0 20px 40px -12px rgba(109, 74, 255, 0.18);
+  --pdb-shadow-raised: 0 12px 28px -6px rgba(109, 74, 255, 0.45);
+  --pdb-hero: linear-gradient(135deg, #f4f1ff 0%, #fcf8ff 50%, #fff4ec 100%);
+  --pdb-glow-a: rgba(124, 92, 255, 0.14);
+  --pdb-glow-b: rgba(255, 122, 89, 0.1);
+  --pdb-glow-c: rgba(34, 211, 238, 0.1);
+  color-scheme: light;
+  color: var(--pdb-text);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+}
+.dark .pdb {
+  --pdb-canvas: #120f26;
+  --pdb-surface: rgba(32, 28, 64, 0.82);
+  --pdb-solid: #1c1838;
+  --pdb-raised: #262150;
+  --pdb-border: #363064;
+  --pdb-control: #8a7fd0;
+  --pdb-text: #f4f1ff;
+  --pdb-muted: #bdb6df;
+  --pdb-faint: #948cc0;
+  --pdb-primary: #a48bff;
+  --pdb-on-primary: #150d3d;
+  --pdb-accent: #c4b5fd;
+  --pdb-tint: #2e2766;
+  --pdb-ok: #4ade80;
+  --pdb-ok-bg: rgba(74, 222, 128, 0.14);
+  --pdb-warn: #fbbf24;
+  --pdb-warn-bg: rgba(251, 191, 36, 0.14);
+  --pdb-slate: #cbd5e1;
+  --pdb-slate-bg: rgba(203, 213, 225, 0.12);
+  --pdb-danger: #fb7185;
+  --pdb-danger-border: #fb7185;
+  --pdb-danger-bg: rgba(251, 113, 133, 0.1);
+  --pdb-overlay: rgba(6, 4, 18, 0.65);
+  --pdb-disabled: #6b6496;
+  --pdb-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.45);
+  --pdb-shadow-raised: 0 12px 28px -6px rgba(164, 139, 255, 0.35);
+  --pdb-hero: linear-gradient(135deg, #120f26 0%, #181235 50%, #241431 100%);
+  --pdb-glow-a: rgba(124, 92, 255, 0.18);
+  --pdb-glow-b: rgba(255, 122, 89, 0.08);
+  --pdb-glow-c: rgba(34, 211, 238, 0.08);
+  color-scheme: dark;
+}
+.pdb-head {
+  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+}
+.pdb-num {
+  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.pdb-glass {
+  background: var(--pdb-surface);
+  border: 1px solid var(--pdb-border);
+  box-shadow: var(--pdb-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.pdb-skel {
+  background: linear-gradient(90deg, var(--pdb-raised) 0%, var(--pdb-border) 50%, var(--pdb-raised) 100%);
+  background-size: 200% 100%;
+  animation: pdb-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes pdb-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdb-skel { animation: none; }
+}
+.pdb :focus-visible {
+  outline: 2px solid var(--pdb-primary);
+  outline-offset: 2px;
+}
+
+/* Old PartsButton / .parts-btn inside the Parts database take the new look (one button style everywhere). */
+.pdb .parts-btn,
+.dark .pdb .parts-btn {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 16px;
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 0.5rem;
+}
+@media (max-width: 767px) {
+  .pdb .parts-btn { min-height: 48px; }
+}
+.pdb .parts-btn--primary,
+.dark .pdb .parts-btn--primary {
+  background: linear-gradient(90deg, #6d4aff, #5427e6 50%, #8127cf) !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  box-shadow: var(--pdb-shadow-raised);
+}
+.pdb .parts-btn--primary:not(:disabled):hover { filter: brightness(1.1); }
+.pdb .parts-btn--secondary,
+.dark .pdb .parts-btn--secondary {
+  background: var(--pdb-solid) !important;
+  color: var(--pdb-accent) !important;
+  border: 1.5px solid var(--pdb-control) !important;
+}
+.pdb .parts-btn--secondary:not(:disabled):hover,
+.dark .pdb .parts-btn--secondary:not(:disabled):hover { background: var(--pdb-raised) !important; }
+.pdb .parts-btn--danger,
+.dark .pdb .parts-btn--danger {
+  background: var(--pdb-solid) !important;
+  color: var(--pdb-danger) !important;
+  border: 1.5px solid var(--pdb-danger-border) !important;
+}
+.pdb .parts-btn--danger:not(:disabled):hover { background: var(--pdb-danger-bg) !important; }
+.pdb .parts-btn--danger-confirm,
+.dark .pdb .parts-btn--danger-confirm {
+  background: #be123c !important;
+  border: 0 !important;
+  color: #ffffff !important;
+}
+.pdb .parts-btn--icon,
+.dark .pdb .parts-btn--icon {
+  min-height: 44px;
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9999px;
+  background: var(--pdb-solid);
+  color: var(--pdb-text);
+  border: 1px solid var(--pdb-border);
+}
+.pdb .parts-btn:disabled {
+  opacity: 1;
+  background: var(--pdb-raised) !important;
+  color: var(--pdb-disabled) !important;
+  border-color: var(--pdb-border) !important;
+  box-shadow: none;
+}
