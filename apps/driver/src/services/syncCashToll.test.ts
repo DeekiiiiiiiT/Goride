@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { syncCashToll, isPermanentTollSyncError } from './syncCashToll';
+import { PhotoMissingError } from './offline/outboxRules';
 import type { OfflineAction } from '../types/offline';
 
 const baseAction = (overrides?: Partial<OfflineAction>): Extract<OfflineAction, { type: 'SUBMIT_CASH_TOLL' }> => ({
@@ -73,7 +74,7 @@ describe('syncCashToll', () => {
     expect(outcome2).toBe('retry');
   });
 
-  it('missing photo is permanent and sends nothing', async () => {
+  it('missing photo → Needs a look (take it again), sends nothing', async () => {
     const submit = vi.fn();
     const { offlineBlobStore } = await import('./offlineBlobStore');
     vi.spyOn(offlineBlobStore, 'get').mockResolvedValue(null);
@@ -84,12 +85,12 @@ describe('syncCashToll', () => {
         submitDriverCash: submit,
         removeBlob: vi.fn(),
       }),
-    ).rejects.toMatchObject({ code: 'MISSING_RECEIPT_PHONE', permanent: true });
+    ).rejects.toBeInstanceOf(PhotoMissingError);
     expect(submit).not.toHaveBeenCalled();
     expect(isPermanentTollSyncError({ code: 'MISSING_RECEIPT_PHONE', permanent: true })).toBe(true);
   });
 
-  it('missing receiptBlobKey is permanent', async () => {
+  it('missing receiptBlobKey → Needs a look', async () => {
     const submit = vi.fn();
     await expect(
       syncCashToll(
@@ -100,7 +101,7 @@ describe('syncCashToll', () => {
         removeBlob: vi.fn(),
         },
       ),
-    ).rejects.toMatchObject({ code: 'MISSING_RECEIPT_PHONE', permanent: true });
+    ).rejects.toBeInstanceOf(PhotoMissingError);
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -116,5 +117,27 @@ describe('syncCashToll', () => {
 
     expect(err).toMatchObject({ code: 'NO_VEHICLE', status: 400, permanent: true });
     expect(isPermanentTollSyncError(err)).toBe(true);
+  });
+});
+
+describe('syncCashToll P1.1', () => {
+  it('sends the car at capture and capture time; a held toll comes back as review', async () => {
+    const { offlineBlobStore } = await import('./offlineBlobStore');
+    vi.spyOn(offlineBlobStore, 'get').mockResolvedValue(new Blob(['x'], { type: 'image/jpeg' }));
+    let sent: Record<string, unknown> = {};
+    const out = await syncCashToll(
+      baseAction({ payload: { ...baseAction().payload, vehicleId: 'car-1', capturedAt: '2026-12-17T17:00:00.000Z' } } as never),
+      {
+        uploadReceipt: async () => 'https://cdn/r.jpg',
+        submitDriverCash: async (b) => {
+          sent = b;
+          return { ok: true, review: true };
+        },
+        removeBlob: vi.fn(),
+      },
+    );
+    expect(out).toBe('review');
+    expect(sent.vehicle_id).toBe('car-1');
+    expect(sent.captured_at).toBe('2026-12-17T17:00:00.000Z');
   });
 });

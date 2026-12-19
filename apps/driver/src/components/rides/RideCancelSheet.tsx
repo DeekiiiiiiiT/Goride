@@ -1,5 +1,6 @@
 import React from 'react';
-import { cn } from '@roam/ui';
+import { AlertTriangle } from 'lucide-react';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
 import { RIDE_CANCEL_REASONS } from './rideCancelReasons';
 
 type Props = {
@@ -11,58 +12,57 @@ type Props = {
   onConfirm: () => void;
 };
 
-export function RideCancelSheet({
-  open,
-  cancelReason,
-  advancing,
-  onReasonChange,
-  onClose,
-  onConfirm,
-}: Props) {
-  if (!open) return null;
-
+/** The one "Cancel this ride?" sheet for en route, arrived and on trip (Stitch cancel_this_ride_safe_stop_sheet). */
+export function RideCancelSheet({ open, cancelReason, advancing, onReasonChange, onClose, onConfirm }: Props) {
   return (
-    <div className="fixed inset-0 z-[220] flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm sm:items-center">
-      <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
-        role="dialog"
-        aria-labelledby="cancel-ride-title"
-      >
-        <h3 id="cancel-ride-title" className="text-base font-semibold text-red-700 dark:text-red-400">
-          Cancel this ride?
-        </h3>
-        <select
-          value={cancelReason}
-          onChange={(e) => onReasonChange(e.target.value)}
-          className="mt-3 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
-        >
-          {RIDE_CANCEL_REASONS.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-        <div className="mt-4 flex gap-2">
-          <button
-            type="button"
-            className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-medium dark:border-slate-700"
-            onClick={onClose}
-          >
+    <CockpitSheet
+      open={open}
+      onOpenChange={(o) => (!o ? onClose() : undefined)}
+      title="Cancel this ride?"
+      dismissible={!advancing}
+      layer={230}
+      footer={
+        <>
+          <button type="button" className="ck-btn ck-btn-secondary w-full" disabled={advancing} onClick={onClose}>
             Keep ride
           </button>
           <button
             type="button"
             disabled={advancing}
-            className={cn(
-              'flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white',
-              advancing && 'opacity-60',
-            )}
             onClick={onConfirm}
+            className="ck-btn ck-btn-danger w-full gap-2"
           >
-            Confirm cancel
+            <AlertTriangle className="h-5 w-5" aria-hidden />
+            {advancing ? 'Cancelling…' : 'Confirm cancel'}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div role="radiogroup" aria-label="Reason" className="divide-y divide-[var(--ck-glass-border)]">
+        {RIDE_CANCEL_REASONS.map((r) => {
+          const on = cancelReason === r.value;
+          return (
+            <button
+              key={r.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onReasonChange(r.value)}
+              className="flex min-h-14 w-full items-center gap-4 text-left text-[16px] ck-text"
+            >
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                  on ? 'border-[var(--ck-primary)]' : 'border-[var(--ck-raised-border)]'
+                }`}
+                aria-hidden
+              >
+                {on ? <span className="h-3 w-3 rounded-full bg-[var(--ck-primary)]" /> : null}
+              </span>
+              {r.label}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </CockpitSheet>
   );
 }

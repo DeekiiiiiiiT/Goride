@@ -129,6 +129,22 @@ import { registerFuelJaaAccountRoutes } from "./fuel_jaa_account_routes.ts";
 import { registerTelematicsRoutes } from "./telematics_routes.ts";
 import { buildRefusedFillReview, captureIdOf, pickActiveCardForFill } from "./fuel_offline_fill.ts";
 import {
+  fuelGasCardHashFields,
+  fuelSplitHashFields,
+  offlineReceiptMiddleware,
+  supabaseReceiptStore,
+} from "./driver_offline_receipts.ts";
+import {
+  holdingRowFor,
+  intakeFromBody,
+  isPendingSplitIntent,
+  mayWriteHoldingRow,
+  pendingSplitReply,
+  splitJobId,
+  supabaseSplitIntakeStore,
+} from "./fuel_split_intake.ts";
+import { enqueueFuelPhotoRead } from "./fuel_photo_reader_routes.ts";
+import {
   normalizeStatementWeeks,
   registerRoamStatementWeeks,
   statementWeeksOfImport,
@@ -237,8 +253,96 @@ app.post(`${BASE_PATH}/fuel/ensure-posted-entries`, requirePermission("fuel.view
   }
 });
 
+// Driver offline P0.5 (docs/driver-offline-plan.md 4.5, 5.1): a phone Gas Card or Gas Card + Cash
+// fill sent with its item key is booked once; a re-send gets the first answer back; changed
+// content under the same key is refused (KEY_REUSED). No key = exactly as before.
+const rbacUserIdOf = (c: Context) => String((c.get("rbacUser") as RbacUser | undefined)?.userId || "");
+const isPhoneFill = (rec: Record<string, unknown> | undefined) => !!rec && !!captureIdOf(rec);
+const fuelGasCardReceipt = offlineReceiptMiddleware({
+  operation: "fuel_gas_card",
+  store: supabaseReceiptStore(getServiceClient()),
+  userIdOf: rbacUserIdOf,
+  orgIdOf: (c) => getOrgId(c) || null,
+  applies: (body) => isPhoneFill(body),
+  hashFieldsOf: fuelGasCardHashFields,
+  resultOf: (reply) => {
+    const data = (reply.data || {}) as Record<string, unknown>;
+    return {
+      entryId: String(data.id || reply.repeatSaveOf || ""),
+      ...(reply.needsLook ? { needsLook: true } : {}),
+      ...(reply.gateHeld ? { gateHeld: true } : {}),
+    };
+  },
+  replay: async (c, row) => {
+    const id = String(row.result.entryId || "");
+    const key = row.result.needsLook ? `transaction:${id}` : `fuel_entry:${id}`;
+    const stored = id ? await kv.get(key) : null;
+    const mine = stored && typeof stored === "object"
+      ? filterByOrg([stored as Record<string, unknown>], c, { endpoint: "/fuel-entries#replay" })[0]
+      : null;
+    return c.json({
+      success: true,
+      data: mine || { id },
+      repeatSaveOf: id,
+      ...(row.result.needsLook ? { needsLook: true } : {}),
+      ...(row.result.gateHeld ? { gateHeld: true } : {}),
+    });
+  },
+});
+const splitIntakeStore = supabaseSplitIntakeStore(getServiceClient());
+const fuelSplitReceipt = offlineReceiptMiddleware({
+  operation: "fuel_split",
+  store: supabaseReceiptStore(getServiceClient()),
+  userIdOf: rbacUserIdOf,
+  orgIdOf: (c) => getOrgId(c) || null,
+  applies: (body) => isPhoneFill(body.cashTransaction as Record<string, unknown> | undefined),
+  hashFieldsOf: fuelSplitHashFields,
+  resultOf: (reply) => {
+    const data = (reply.data || {}) as Record<string, unknown>;
+    return {
+      fillGroupId: String(data.fillGroupId || (data.metadata as Record<string, unknown> | undefined)?.fillGroupId || ""),
+      ...(data.cashTransactionId ? { cashTransactionId: String(data.cashTransactionId) } : {}),
+      ...(data.cardFuelEntryId ? { cardFuelEntryId: String(data.cardFuelEntryId) } : {}),
+      ...(reply.waitingForPhotoRead ? { waitingForPhotoRead: true } : {}),
+      ...(reply.needsLook ? { needsLook: true, reviewId: String(data.id || "") } : {}),
+    };
+  },
+  replay: async (c, row) => {
+    const groupId = String(row.result.fillGroupId || "");
+    if (row.result.waitingForPhotoRead && groupId) {
+      // It may have been read and created since: answer with how it stands now.
+      const intake = await splitIntakeStore.get(groupId).catch(() => null);
+      if (intake && intake.user_id === rbacUserIdOf(c)) return c.json(pendingSplitReply(intake));
+    }
+    return c.json({
+      success: true,
+      data: {
+        fillGroupId: groupId,
+        ...(row.result.cashTransactionId ? { cashTransactionId: row.result.cashTransactionId } : {}),
+        ...(row.result.cardFuelEntryId ? { cardFuelEntryId: row.result.cardFuelEntryId } : {}),
+        ...(row.result.reviewId ? { id: row.result.reviewId } : {}),
+      },
+      ...(row.result.waitingForPhotoRead ? { waitingForPhotoRead: true } : {}),
+      ...(row.result.needsLook ? { needsLook: true } : {}),
+      idempotent: true,
+    });
+  },
+});
+
+/** Driver ids the signed-in driver may log a fill for (sign-in id + linked driver records). */
+async function splitCallerDriverIds(userId: string): Promise<string[]> {
+  const ids = new Set<string>([userId]);
+  try {
+    const { data } = await getServiceClient().from("fleet_drivers").select("id").eq("user_id", userId).limit(5);
+    for (const d of (data || []) as Array<Record<string, unknown>>) if (d.id) ids.add(String(d.id));
+  } catch {
+    // The sign-in id alone is still checked.
+  }
+  return [...ids];
+}
+
 /** Atomic Gas Card + Cash split fill (idempotent on fillGroupId). */
-app.post(`${BASE_PATH}/fuel/split-fill`, async (c) => {
+app.post(`${BASE_PATH}/fuel/split-fill`, fuelSplitReceipt, async (c) => {
   // Fuel offline-first S9: a phone split fill (captureId) we would refuse for good is kept as a
   // Needs a look row in the Review Queue instead, so nothing the driver sent is lost.
   const keepRefusedSplit = async (body: Record<string, unknown>, code: string, reason: string) => {
@@ -294,6 +398,31 @@ app.post(`${BASE_PATH}/fuel/split-fill`, async (c) => {
           console.warn("[fuel-offline] split card attach failed", (e as Error)?.message);
         }
       }
+    }
+    // Driver offline P0.5: saved on the phone with no pump numbers. Keep it as a pending intake;
+    // the photo reader reads the pump photo and only then creates both halves.
+    if (isDriverPhone && rbacSplitUser && isPendingSplitIntent(body)) {
+      const intake = intakeFromBody(body, {
+        userId: rbacSplitUser.userId,
+        organizationId: getOrgId(c),
+        driverIds: await splitCallerDriverIds(rbacSplitUser.userId),
+      });
+      if ("error" in intake) return await keepRefusedSplit(body, "SPLIT_INTAKE_INVALID", intake.error);
+      const stored = await splitIntakeStore.put(intake);
+      if (stored.user_id !== rbacSplitUser.userId) {
+        return await keepRefusedSplit(body, "SPLIT_INTAKE_OTHER_USER", "This fill was already sent by someone else");
+      }
+      // Shown at once as a J$0 "reading the pump photo" cash part (driver's list + Fleet), so nobody
+      // logs it again while it waits. Never over a finished cash part or a row Fleet decided.
+      if (stored.status === "waiting_photo_read") {
+        const holding = holdingRowFor(stored, { nowIso: new Date().toISOString() });
+        const shown = await kv.get(`transaction:${String(holding.id)}`) as Record<string, unknown> | null;
+        if (!shown) await kv.set(`transaction:${String(holding.id)}`, holding);
+        else if (!mayWriteHoldingRow(shown)) console.log(`[SplitFill] ${stored.id} already has its cash part`);
+      }
+      // Throws on failure, so the phone keeps the fill and sends it again (the put is a no-op then).
+      if (stored.status === "waiting_photo_read") await enqueueFuelPhotoRead(splitJobId(stored.id), stored.organization_id);
+      return c.json(pendingSplitReply(stored));
     }
     const result = await persistSplitFill(c, body);
     if (!result.ok) {
@@ -3689,7 +3818,7 @@ app.post(
   },
 );
 
-app.post(`${BASE_PATH}/fuel-entries`, async (c: Context) => {
+app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => {
   // Drivers submit Gas Card / cash fuel from the Driver app. ROLE_PERMISSIONS.driver is
   // intentionally [] — they never use fleet RBAC. Aug 26 gate of fuel.create_entry broke
   // Play Store fuel logging (upload 200 → POST fuel-entries 403 Forbidden).

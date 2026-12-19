@@ -2,3 +2,6 @@
 af3b478a79516d7f65820e4656b8e6be083bbe65:scripts/r2-migration.test.ts:aws-access-token:183
 af3b478a79516d7f65820e4656b8e6be083bbe65:scripts/r2-migration.test.ts:generic-api-key:60
 af3b478a79516d7f65820e4656b8e6be083bbe65:scripts/r2-migration.test.ts:generic-api-key:463
+# Fake phone item keys (made-up UUIDs) in driver offline tests, 19 Dec 2026
+945e84fbb1f8e4fe77b5677aeb3c5635237ee6af:apps/driver/src/services/syncReports.test.ts:generic-api-key:6
+9cf2da525b143bd5138f9cdfdcc0d65436d13505:supabase/functions/_fleet-server/driver_offline_receipts.test.ts:generic-api-key:15

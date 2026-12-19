@@ -89,6 +89,7 @@ export function normalizeFleetCorePathname(pathname: string): string {
   if (
     pathname === "/fleet-core/health" ||
     pathname === "/fleet-core/ready" ||
+    pathname === "/fleet-core/ping" ||
     pathname === "/fleet-core/v1/extraction-status"
   ) {
     return pathname.slice("/fleet-core".length) || "/";
@@ -119,6 +120,7 @@ function maintenanceExempt(path: string): boolean {
     path.includes("/platform-feature-flags") ||
     path.includes("/health") ||
     path.includes("/ready") ||
+    path === "/ping" ||
     path.includes("/internal/")
   );
 }
@@ -243,6 +245,13 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
   // 6. Health / ready
   app.get("/health", (c) => c.json({ service: slug, status: "ok" }));
   app.get("/ready", (c) => c.json({ service: slug, status: "ready" }));
+  // Roam Driver signal probe (driver offline plan 4.3): no database, no user data, 204.
+  if (pathStyle === "fleet-core") {
+    app.get("/ping", (c) => {
+      c.header("Cache-Control", "no-store");
+      return c.body(null, 204);
+    });
+  }
 
   // 7. Internal-call gate for /internal/* (parent-level; domain may also check).
   //    Accepts a NEW secret key (`sb_secret_…`) or the fleet/rides cron secret. The legacy

@@ -32,16 +32,16 @@ export function PickupArrivalCountdown({ waitTimeStartedAt, dwellSeconds = DEFAU
   if (remaining == null) return null;
   if (remaining <= 0) {
     return (
-      <p className="mb-3 text-center text-xs font-medium text-emerald-700 dark:text-emerald-400">
+      <p className="text-center text-xs font-medium ck-accent">
         Confirming arrival…
       </p>
     );
   }
 
   return (
-    <p className="mb-3 text-center text-xs text-slate-600 dark:text-slate-400">
+    <p className="text-center text-xs ck-muted">
       Auto-arrival in{' '}
-      <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+      <span className="ck-num font-semibold ck-accent">
         {remaining}s
       </span>
       {remaining <= 5 ? ' — tap I&apos;ve arrived if needed' : null}

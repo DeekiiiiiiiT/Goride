@@ -1,0 +1,81 @@
+/* Sign out with items saved on this phone (plan 4.10). Uses the .ro tokens (light + dark). */
+
+.sosw-body {
+  margin: 0 0 20px;
+  color: var(--ro-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sosw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sosw-chip {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--ro-secondary-border);
+  border-radius: 999px;
+  background: var(--ro-raised);
+  color: var(--ro-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sosw-chip--look {
+  border-color: var(--ro-error-border);
+  background: var(--ro-error-bg);
+  color: var(--ro-error-text);
+}
+
+.sosw-chip--good {
+  border-color: var(--ro-accent);
+  background: var(--ro-success-bg);
+  color: var(--ro-success-text);
+}
+
+/* Offline is warm amber, never red (plan build note 1). */
+.sosw-chip--offline {
+  border-color: transparent;
+  background: var(--ro-warm-bg);
+  color: var(--ro-warm-text);
+}
+
+.sosw-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.sosw-dot--waiting {
+  background: var(--ro-accent);
+}
+
+.sosw-dot--look {
+  background: var(--ro-error-border);
+}
+
+.sosw-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sosw-actions .ro-textbtn {
+  color: var(--ro-muted);
+}
+
+.sosw-quiet {
+  margin: 4px 0 0;
+  color: var(--ro-helper);
+  font-size: 14px;
+  text-align: center;
+}

@@ -1,5 +1,6 @@
 import type { OfflineAction } from '../types/offline';
 import { offlineBlobStore } from './offlineBlobStore';
+import { PhotoMissingError } from './offline/outboxRules';
 
 export type TollSyncError = Error & {
   status?: number;
@@ -10,7 +11,7 @@ export type TollSyncError = Error & {
 export function tollSyncPermanentMessage(code?: string, fallback?: string): string {
   switch (code) {
     case 'MISSING_RECEIPT_PHONE':
-      return 'The receipt photo is missing on this phone. Delete this toll and add it again.';
+      return 'The photo is missing from this phone. Take it again.';
     case 'NO_VEHICLE':
       return "This toll couldn't be sent: no vehicle is assigned to you. Ask your fleet manager.";
     case 'DRIVER_NOT_FOUND':
@@ -18,9 +19,9 @@ export function tollSyncPermanentMessage(code?: string, fallback?: string): stri
     case 'TOLLS_V2_OFF':
       return "This toll couldn't be sent: your fleet isn't taking toll receipts right now. It stays on this phone. Ask your fleet manager.";
     case 'RECEIPT_REQUIRED':
-      return "This toll couldn't be sent: receipt photo didn't upload. Delete this toll and add it again.";
+      return "This toll couldn't be sent: the receipt photo didn't upload. It stays on this phone and tries again.";
     default:
-      return fallback || "This toll couldn't be sent. Delete it and add it again.";
+      return fallback || "This toll couldn't be sent. It stays on this phone. Ask your fleet manager.";
   }
 }
 
@@ -46,7 +47,7 @@ export type SyncCashTollDeps = {
   submitDriverCash: (
     body: Record<string, unknown>,
   ) => Promise<
-    | { ok: true }
+    | { ok: true; review?: boolean }
     | { ok: false; status: number; code?: string }
   >;
   removeBlob: (key?: string) => Promise<void>;
@@ -55,18 +56,15 @@ export type SyncCashTollDeps = {
 export async function syncCashToll(
   action: Extract<OfflineAction, { type: 'SUBMIT_CASH_TOLL' }>,
   deps: SyncCashTollDeps,
-): Promise<'done' | 'retry'> {
+): Promise<'done' | 'review' | 'retry'> {
   const { payload } = action;
   const submissionId = action.id;
 
+  // A lost photo is one of the two driver-fix cases (Needs a look → take it again); never deleted.
   const blobKey = payload.receiptBlobKey?.trim();
-  if (!blobKey) {
-    throw makePermanentError(tollSyncPermanentMessage('MISSING_RECEIPT_PHONE'), 'MISSING_RECEIPT_PHONE');
-  }
+  if (!blobKey) throw new PhotoMissingError();
   const blob = await offlineBlobStore.get(blobKey);
-  if (!blob) {
-    throw makePermanentError(tollSyncPermanentMessage('MISSING_RECEIPT_PHONE'), 'MISSING_RECEIPT_PHONE');
-  }
+  if (!blob) throw new PhotoMissingError();
 
   const file = new File(
     [blob],
@@ -88,11 +86,13 @@ export async function syncCashToll(
     lane: payload.lane,
     collector: payload.collector,
     vehicle_class: payload.vehicleClass,
+    ...(payload.vehicleId ? { vehicle_id: payload.vehicleId } : {}),
+    ...(payload.capturedAt ? { captured_at: payload.capturedAt } : {}),
   });
 
   if (result.ok) {
     await deps.removeBlob(payload.receiptBlobKey);
-    return 'done';
+    return result.review ? 'review' : 'done';
   }
 
   // The fleet is not on the new toll system: say so plainly. The receipt is never sent anywhere else (the old

@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DollarSign, Loader2 } from 'lucide-react';
+import { Car, CheckCircle2, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@roam/ui';
-import { Input } from '@roam/ui';
-import { Label } from '@roam/ui';
 import type { ManualTripInput } from '../../utils/tripFactory';
 import { CLOSED_WEEK_TRIP_MESSAGE, isClosedWeekSaveError } from '../../utils/closedWeekTrip';
 import type { RoutePoint, TripStop } from '../../types/tripSession';
@@ -28,6 +25,10 @@ export type TripFareInitialData = {
   resolutionMethod?: 'instant' | 'background' | 'manual' | 'pending';
   geocodeError?: string;
   isOffline?: boolean;
+  /** P1.3: fixed at Start (older drafts get one when saved). */
+  tripId?: string;
+  startedAt?: string;
+  vehicleId?: string | null;
 };
 
 type TripFareDialogProps = {
@@ -35,6 +36,8 @@ type TripFareDialogProps = {
   onClose: () => void;
   initialData?: TripFareInitialData;
   defaultVehicleId?: string;
+  /** "Toyota Roomy · 5179KZ" (saved copy) — a read-out row only. */
+  carLabel?: string | null;
   onSubmit: (data: ManualTripInput) => Promise<void>;
 };
 
@@ -44,6 +47,7 @@ export function TripFareDialog({
   onClose,
   initialData,
   defaultVehicleId,
+  carLabel = null,
   onSubmit,
 }: TripFareDialogProps) {
   const [amount, setAmount] = useState('');
@@ -55,6 +59,16 @@ export function TripFareDialog({
     setAmount('');
     setLoading(false);
   }, [open, initialData]);
+
+  // Escape = the X: the launcher asks "Discard this trip?" while the draft is unsaved.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, loading, onClose]);
 
   const handleSave = async () => {
     if (!initialData) {
@@ -106,73 +120,94 @@ export function TripFareDialog({
 
   const parsed = parseFloat(amount) || 0;
 
+  const clock = (hhmm?: string) => {
+    if (!hhmm) return '';
+    const [h, m] = hhmm.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  };
+
+  // Stitch enter_fare_received_fare_sheet. Plain portal, no Radix (prevents the grey-screen freeze).
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center safe-x p-4 sm:items-center" role="presentation">
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50 touch-manipulation"
-        aria-label="Close"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-[100] flex flex-col justify-end" role="presentation">
+      <button type="button" tabIndex={-1} className="absolute inset-0 bg-black/55 backdrop-blur-sm" aria-label="Close" onClick={() => !loading && onClose()} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="trip-fare-title"
-        className="relative z-[101] flex w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl"
+        className="ck-canvas relative mx-auto w-full max-w-lg rounded-t-3xl border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
       >
-        <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-          <h2 id="trip-fare-title" className="text-lg font-semibold text-slate-900 dark:text-white">
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--ck-raised-border)]" aria-hidden />
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <h2 id="trip-fare-title" className="ck-head text-[26px] font-bold ck-text">
             Enter fare received
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {initialData?.duration
-              ? `Trip length: ${initialData.duration} min`
-              : 'Save this trip to your log'}
-            {initialData?.time && initialData?.endTime
-              ? ` · ${initialData.time}–${initialData.endTime}`
-              : ''}
+          <button type="button" onClick={onClose} disabled={loading} aria-label="Close" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full ck-text">
+            <X className="h-6 w-6" aria-hidden />
+          </button>
+        </div>
+
+        <label className="mt-3 block">
+          <span className="text-[14px] font-medium ck-muted">Fare received</span>
+          <span className="ck-glass mt-2 flex h-16 items-center gap-2 rounded-2xl px-4 focus-within:border-[var(--ck-mint)]">
+            <span className="ck-num text-[20px] ck-muted" aria-hidden>
+              J$
+            </span>
+            <input
+              id="trip-fare-amount"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              autoFocus
+              placeholder="0.00"
+              className="ck-num min-w-0 flex-1 bg-transparent text-[26px] font-bold ck-text outline-none placeholder:text-[var(--ck-helper)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && parsed > 0 && !loading) void handleSave();
+              }}
+            />
+          </span>
+        </label>
+        {saveError ? (
+          <p className="mt-2 text-sm font-medium ck-gold" role="alert">
+            {saveError}
           </p>
-        </div>
+        ) : null}
 
-        <div className="px-5 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="trip-fare-amount">Fare amount</Label>
-            <div className="relative">
-              <DollarSign className="absolute left-3 top-2.5 h-5 w-5 text-emerald-600" />
-              <Input
-                id="trip-fare-amount"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                autoFocus
-                placeholder="0.00"
-                className="btn-touch h-12 pl-10 text-lg font-semibold"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </div>
-            {saveError ? (
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-200" role="alert">
-                {saveError}
-              </p>
-            ) : null}
-          </div>
-        </div>
+        <ul className="ck-glass mt-4 divide-y divide-[var(--ck-glass-border)]">
+          {initialData?.time ? (
+            <li className="flex min-h-12 items-center justify-between px-4 text-[15px] ck-text">
+              Started {clock(initialData.time)}
+              <Clock className="h-5 w-5 ck-accent" aria-hidden />
+            </li>
+          ) : null}
+          {initialData?.endTime ? (
+            <li className="flex min-h-12 items-center justify-between px-4 text-[15px] ck-text">
+              Ended {clock(initialData.endTime)}
+              <CheckCircle2 className="h-5 w-5 ck-accent" aria-hidden />
+            </li>
+          ) : null}
+          {carLabel ? (
+            <li className="flex min-h-12 items-center justify-between px-4 text-[15px] ck-text">
+              {carLabel}
+              <Car className="h-5 w-5 ck-muted" aria-hidden />
+            </li>
+          ) : null}
+        </ul>
 
-        <div className="flex gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-700">
-          <Button type="button" variant="outline" className="btn-touch flex-1" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            className="btn-touch flex-1 bg-indigo-600 hover:bg-indigo-700"
-            disabled={loading || parsed <= 0}
-            onClick={() => void handleSave()}
-          >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Save trip'}
-          </Button>
-        </div>
+        <span className="sr-only" aria-live="polite">
+          {loading ? 'Saving trip' : ''}
+        </span>
+        <button
+          type="button"
+          className="ck-btn ck-btn-primary mt-5 w-full"
+          disabled={loading || parsed <= 0}
+          onClick={() => void handleSave()}
+        >
+          {loading ? 'Saving…' : 'Save trip'}
+        </button>
       </div>
     </div>,
     document.body,

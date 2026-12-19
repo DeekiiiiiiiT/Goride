@@ -28,6 +28,7 @@ import {
   ThemeIconButton,
   Wordmark,
 } from '../opening/OpeningKit';
+import { NeedsSignalNote, useNeedsSignal, useQuickSignalRecheck } from '../offline/NeedsSignal';
 import { SocialButtons } from '../opening/SocialButtons';
 import { OpenInboxButton } from '../opening/OpenInboxButton';
 
@@ -62,6 +63,10 @@ export function friendlySignInError(raw: string): { field: 'password' | 'general
   if (/too many|rate limit/i.test(raw)) {
     return { field: 'general', message: 'Too many tries. Wait a minute, then try again.' };
   }
+  // P1.6: the app refused it because there is no signal (nothing was sent).
+  if (/needs signal/i.test(raw)) {
+    return { field: 'general', message: 'Needs signal to sign in. Try again when you have signal.' };
+  }
   if (/network|fetch|offline/i.test(raw)) {
     return { field: 'general', message: "We couldn't reach Roam. Check your connection and try again." };
   }
@@ -75,9 +80,22 @@ function initialView(): View {
   return 'welcome';
 }
 
-export function DriverLoginPage() {
-  const [view, setView] = useState<View>(initialView);
-  const [email, setEmail] = useState(() => (initialView() === 'forgot' ? lastResetEmail() : ''));
+export interface DriverLoginPageProps {
+  /**
+   * P0.3 "Sign in again" from the sending lock: open on the sign-in form with the driver's email,
+   * and Back returns to the app (nothing on the phone is wiped).
+   */
+  signInAgain?: { email?: string; onBack: () => void };
+}
+
+export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
+  const [view, setView] = useState<View>(() => (signInAgain ? 'login' : initialView()));
+  // G3-01/02: signing in and reset links need signal; what was typed stays on screen.
+  const needsSignal = useNeedsSignal();
+  useQuickSignalRecheck(needsSignal);
+  const [email, setEmail] = useState(() =>
+    signInAgain?.email ?? (initialView() === 'forgot' ? lastResetEmail() : ''),
+  );
   const [password, setPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -211,11 +229,14 @@ export function DriverLoginPage() {
     return (
       <OpeningPage
         busy={signingIn}
-        nav={<BackButton onClick={() => go('welcome')} />}
+        nav={<BackButton onClick={() => (signInAgain ? signInAgain.onBack() : go('welcome'))} />}
         actions={
-          <PrimaryButton type="submit" form="driver-signin" loading={signingIn} loadingText="Signing in…">
-            Sign in
-          </PrimaryButton>
+          <>
+            {needsSignal ? <NeedsSignalNote className="mb-2 flex justify-center" text="Needs signal to sign in" /> : null}
+            <PrimaryButton type="submit" form="driver-signin" loading={signingIn} loadingText="Signing in…" disabled={needsSignal}>
+              Sign in
+            </PrimaryButton>
+          </>
         }
       >
         <Heading title="Welcome back" subtitle="Sign in to see your trips and earnings." />
@@ -292,9 +313,12 @@ export function DriverLoginPage() {
         busy={sending}
         nav={<BackButton onClick={() => go('login')} />}
         actions={
-          <PrimaryButton type="submit" form="driver-forgot" loading={sending} loadingText="Sending…">
-            Send reset link
-          </PrimaryButton>
+          <>
+            {needsSignal ? <NeedsSignalNote className="mb-2 flex justify-center" text="Needs signal to send a reset link" /> : null}
+            <PrimaryButton type="submit" form="driver-forgot" loading={sending} loadingText="Sending…" disabled={needsSignal}>
+              Send reset link
+            </PrimaryButton>
+          </>
         }
       >
         <div style={{ marginBottom: 20 }}>

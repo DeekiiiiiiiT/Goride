@@ -38,6 +38,10 @@ Testing, QA and screen checks by agents run on the local test copy, never on liv
 - Links: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183.
 - Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Passwords are only in `%USERPROFILE%\.roam-testcopy\logins.json`: read them from there, never copy them into the repo, chat or reports.
 - Never rebuild, reset or restart the test copy while another session may be using it; if it's broken, stop and say so.
+- **Known gap, to fix later (18 Dec):** there is only ONE test copy for all sessions (one fake database, one set of apps on 5180–5183, same logins and fake company), and nothing shows who is using it. Whoever starts it decides whose build those ports show, and one session's checks can change another's fake data. Fixes, cheapest first:
+  1. **"Who's using it" note:** `pnpm testcopy` writes a note (which session/copy started it, when); every session reads it before rebuilding, resetting or running checks, and waits or tells the owner if it's someone else's; `testcopy:stop` clears it. Plus one rule line here.
+  2. **A fake company per session:** each session gets its own fake company + test logins in the same database, so checks can't touch each other's data (seed + logins file change). Apps stay shared.
+  3. **A full test copy per session:** own database + apps on own ports. Full separation, but several GB of memory each and minutes to start.
 - If the fake data doesn't match how live works, that's a test-copy gap: check live read-only, then fix the seed (`supabase/tests/testcopy_fleet_company_checks.sql`), not the app.
 
 ## GitHub and Vercel

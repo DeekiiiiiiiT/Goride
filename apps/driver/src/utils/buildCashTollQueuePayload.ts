@@ -15,6 +15,9 @@ export type BuildCashTollQueueInput = {
   receiptFileName: string;
   receiptMimeType: string;
   listDateLabel: string;
+  vehicleId?: string;
+  vehiclePlate?: string;
+  capturedAt?: string;
 };
 
 /** Full offline queue payload for a cash toll (photo blob must already be stored). */
@@ -33,5 +36,8 @@ export function buildCashTollQueuePayload(input: BuildCashTollQueueInput): Submi
     receiptBlobKey: input.receiptBlobKey,
     receiptFileName: input.receiptFileName,
     receiptMimeType: input.receiptMimeType,
+    ...(input.vehicleId ? { vehicleId: input.vehicleId } : {}),
+    ...(input.vehiclePlate ? { vehiclePlate: input.vehiclePlate } : {}),
+    ...(input.capturedAt ? { capturedAt: input.capturedAt } : {}),
   };
 }

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-primary": "#ffffff",
+            "surface": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-low": "#f3f2ff",
+            "on-tertiary-fixed": "#23005c",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#464555",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-container": "#004666",
+            "on-error-container": "#93000a",
+            "outline": "#777587",
+            "primary-container": "#4f46e5",
+            "secondary-container": "#39b8fd",
+            "on-error": "#ffffff",
+            "background": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591",
+            "on-primary-fixed": "#0f0069",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "inverse-surface": "#2a2f47",
+            "surface-container-high": "#e5e7ff",
+            "on-surface": "#151a31",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-highest": "#dde1ff",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-bright": "#fbf8ff",
+            "inverse-on-surface": "#f0efff",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#e2dfff",
+            "primary": "#3525cd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container": "#ececff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "page-heading": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "chip-label": ["Inter"],
+            "section-title": ["Plus Jakarta Sans"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "topbar-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "page-heading": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "chip-label": ["13px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "section-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "topbar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "800" }],
+            "small-print": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-background min-h-screen flex justify-center antialiased">
+<!-- 390px Mobile Frame -->
+<div class="w-full max-w-[390px] min-h-screen bg-background relative shadow-2xl overflow-x-hidden flex flex-col">
+<!-- Subtle Top Ambient Wash -->
+<div class="pointer-events-none absolute top-0 left-0 right-0 h-72 bg-gradient-to-b from-primary-fixed/40 via-secondary-fixed/20 to-transparent"></div>
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md flex justify-between items-center w-full px-4 h-16 shadow-sm">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-topbar-title text-topbar-title text-on-surface">Driver</h1>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-r from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-chip-label text-chip-label shadow-sm">
+          MB
+        </div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 flex-1 px-margin pt-space-md pb-28 flex flex-col gap-gutter">
+<!-- 1. Driver Header Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.22)] flex flex-col gap-space-md">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3.5">
+<div class="w-16 h-16 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-section-title text-section-title shrink-0 shadow-md">
+              AC
+            </div>
+<div class="flex flex-col">
+<h2 class="font-metric-lg text-metric-lg text-on-surface tracking-tight leading-tight">Andre Campbell</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Island Movers · Driver</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-chip-label text-chip-label shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+            Active
+          </span>
+</div>
+<!-- Plate & Vehicle Box -->
+<div class="bg-surface-container-low rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant/60 font-body-md-semibold text-body-md-semibold text-on-surface tracking-wide">
+              5179KZ
+            </span>
+<span class="font-body-md text-body-md text-on-surface-variant">Toyota Roomy 2019</span>
+</div>
+</div>
+<!-- Action Row -->
+<div class="flex items-center gap-2.5">
+<button class="flex-1 h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">chat_bubble_outline</span>
+            Message driver
+          </button>
+<button aria-label="More options" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all duration-200 shrink-0" type="button">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+</section>
+<!-- 2. Pill Tab Row -->
+<nav aria-label="Driver sections" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="px-4 py-2 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label shrink-0 shadow-sm active:scale-95 transition-all duration-200" type="button">
+          Overview
+        </button>
+<button class="px-3.5 py-2 rounded-full text-on-surface-variant font-chip-label text-chip-label shrink-0 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Financial
+        </button>
+<button class="px-3.5 py-2 rounded-full text-on-surface-variant font-chip-label text-chip-label shrink-0 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Activity
+        </button>
+<button class="px-3.5 py-2 rounded-full text-on-surface-variant font-chip-label text-chip-label shrink-0 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Quality
+        </button>
+<button class="px-3.5 py-2 rounded-full text-on-surface-variant font-chip-label text-chip-label shrink-0 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Wallet
+        </button>
+<button class="px-3.5 py-2 rounded-full text-on-surface-variant font-chip-label text-chip-label shrink-0 hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Profile
+        </button>
+</nav>
+<!-- 3. Today Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.22)] flex flex-col gap-space-sm">
+<span class="font-chip-label text-chip-label text-on-surface-variant">Today</span>
+<div class="font-metric-lg text-metric-lg text-on-surface">J$4,820.00</div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">6 trips completed</div>
+<p class="font-small-print text-small-print text-on-surface-variant">Last trip ended at 2:04 PM</p>
+</section>
+<!-- 4. Items on this phone Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.22)] flex flex-col gap-space-md">
+<!-- Header -->
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-full bg-tertiary-fixed/70 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">smartphone</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-card-title text-card-title text-on-surface">Items on this phone</h3>
+<p class="font-small-print text-small-print text-on-surface-variant mt-0.5">Saved work that has not reached Fleet yet.</p>
+</div>
+</div>
+<!-- Three Count Rows -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Waiting to send</span>
+<span class="font-metric-md text-metric-md text-tertiary">2</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Needs a look</span>
+<span class="font-metric-md text-metric-md text-error">1</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Oldest waiting</span>
+<span class="font-metric-md text-metric-md text-on-surface">2 days</span>
+</div>
+</div>
+<hr class="border-outline-variant/40"/>
+<!-- Metadata Rows -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Last seen on this phone</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Today, 2:10 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Device</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Android phone</span>
+</div>
+</div>
+<!-- Soft Inner Note -->
+<div class="bg-tertiary-fixed/40 rounded-xl p-3.5 text-on-tertiary-fixed-variant font-small-print text-small-print">
+          Saved items stay on Andre’s phone after he signs out. Only Andre can send them.
+        </div>
+<!-- Full-width Secondary Button -->
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Open items on this phone
+        </button>
+</section>
+<!-- 5. Small Phone report Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.22)] flex flex-col gap-space-sm">
+<h3 class="font-card-title text-card-title text-on-surface">Phone report</h3>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Last report</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Today, 2:10 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Reported by</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Roam Driver</span>
+</div>
+</section>
+</main>
+<!-- Floating BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-2 pb-3 pointer-events-none">
+<div class="pointer-events-auto bg-surface-container-lowest rounded-xl mx-2 shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-chip-label text-chip-label mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-chip-label text-chip-label mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-chip-label text-chip-label mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-chip-label text-chip-label mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Power } from 'lucide-react';
+import { ArrowRight, Power } from 'lucide-react';
 
 type Props = {
   online: boolean;
@@ -7,7 +7,7 @@ type Props = {
   goingOnline?: boolean;
   disabled?: boolean;
   className?: string;
-  variant?: 'default' | 'premium';
+  variant?: 'default' | 'premium' | 'cockpit';
   dense?: boolean;
 };
 
@@ -37,9 +37,13 @@ export function OnlineGaugeSlider({
   const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
 
-  const isPremium = variant === 'premium';
-  const thumbSize = isPremium ? (dense ? 44 : PREMIUM_THUMB_SIZE) : THUMB_SIZE;
-  const premiumTrackClass = isPremium
+  const isCockpit = variant === 'cockpit';
+  // Cockpit ignition rail (Stitch home_today_instrument_cluster) reuses the premium drag logic.
+  const isPremium = variant === 'premium' || isCockpit;
+  const thumbSize = isCockpit ? 56 : isPremium ? (dense ? 44 : PREMIUM_THUMB_SIZE) : THUMB_SIZE;
+  const premiumTrackClass = isCockpit
+    ? 'ck-rail flex h-16 items-center overflow-hidden rounded-full px-1'
+    : isPremium
     ? dense
       ? 'driver-home-slider-track flex h-14 items-center overflow-hidden rounded-full px-2'
       : 'driver-home-slider-track flex h-16 items-center overflow-hidden rounded-full px-2'
@@ -162,6 +166,20 @@ export function OnlineGaugeSlider({
             <span>Online</span>
           </span>
         </>
+      ) : isCockpit ? (
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-0 top-1/2 h-[2px] -translate-y-1/2 bg-gradient-to-r from-[var(--ck-mint)] to-transparent opacity-60"
+            style={{ width: displayOffset + thumbSize / 2 + 20, transition: dragging ? 'none' : 'width 0.2s ease-out' }}
+          />
+          <span
+            className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-center text-[15px] font-medium tracking-wide ck-text"
+            style={{ left: thumbSize + 8 }}
+          >
+            {goingOnline ? 'Going online…' : visuallyOnline ? 'Slide to go offline' : 'Slide to go online'}
+          </span>
+        </>
       ) : (
         <>
           <div
@@ -206,7 +224,11 @@ export function OnlineGaugeSlider({
       )}
       <div
         className={
-          isPremium
+          isCockpit
+            ? `absolute z-10 flex items-center justify-center rounded-full transition-colors ${
+                draggingOffline ? 'ck-rail-knob ck-rail-knob--stop' : 'ck-rail-knob'
+              }`
+            : isPremium
             ? `absolute z-10 flex items-center justify-center rounded-full shadow-lg transition-colors ${
                 draggingOffline
                   ? 'bg-red-600 text-white'
@@ -222,16 +244,31 @@ export function OnlineGaugeSlider({
           width: thumbSize,
           height: isPremium ? thumbSize : thumbSize - 8,
           ...(isPremium
-            ? { top: '50%', marginTop: -(thumbSize / 2), left: 8 }
+            ? { top: '50%', marginTop: -(thumbSize / 2), left: isCockpit ? 4 : 8 }
             : {}),
           transform: `translateX(${displayOffset}px)`,
           transition: dragging ? 'none' : 'transform 0.2s ease-out',
         }}
       >
-        <Power className={isPremium ? 'h-6 w-6 shrink-0' : 'h-4 w-4 shrink-0'} aria-hidden />
+        {isCockpit && !visuallyOnline ? (
+          <ArrowRight className="h-6 w-6 shrink-0" aria-hidden />
+        ) : (
+          <Power className={isPremium ? 'h-6 w-6 shrink-0' : 'h-4 w-4 shrink-0'} aria-hidden />
+        )}
       </div>
     </div>
   );
+
+  if (isCockpit) {
+    return (
+      <div className={`${className} ${goOnlineDisabled ? 'opacity-60' : ''}`}>
+        {trackNode}
+        <span className="sr-only" aria-live="polite">
+          {status}
+        </span>
+      </div>
+    );
+  }
 
   if (isPremium) {
     return (

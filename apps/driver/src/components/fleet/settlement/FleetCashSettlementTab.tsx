@@ -1,41 +1,32 @@
 /**
  * Fleet Settlement → Cash Settlement tab.
  * Outstanding = Fleet call amount (after driver share) — same SSOT as roamfleet Cash Wallet.
- * Week cards: Cash Received / Cash returned / Paid To You.
+ * Newest week = gauge card; other weeks = compact cards; Details = Settlement breakdown sheet (Cockpit).
  */
 
-import React, { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Card, CardContent } from '@roam/ui';
-import { Badge } from '@roam/ui';
-import { Button } from '@roam/ui';
-import { Progress } from '@roam/ui';
+import React, { useState } from 'react';
 import { format } from 'date-fns';
-import {
-  Eye,
-  Wallet,
-  Banknote,
-  Fuel,
-  Receipt,
-  Scale,
-  X,
-} from 'lucide-react';
-import { cn } from '@roam/ui';
+import { ArrowUp, Banknote, Check, ChevronRight, Scale, Wallet } from 'lucide-react';
+import { ArcGauge } from '../../cockpit/ArcGauge';
+import { CockpitEmpty } from '../../cockpit/CockpitState';
+import { CockpitSheet } from '../../cockpit/CockpitSheet';
+import { InfoTip } from '../../cockpit/InfoTip';
+import { jmd } from '../../cockpit/money';
+import { weekRange } from '../../cockpit/weekRange';
 import type { PayoutPeriodRow } from '../../../types/driverPayoutPeriod';
 import {
   buildWalletCallOutstandingByMonday,
   type WalletCallOutstanding,
 } from '../../../utils/walletCallOutstanding';
 
+/** What the tab shows; built from the server rows and saved whole on the phone (driver offline L1). */
+export type CashSettlementView = { recent: WeekCardModel[]; olderOpen: WeekCardModel[] };
+
 type FleetCashSettlementTabProps = {
-  periodRows: PayoutPeriodRow[];
+  view: CashSettlementView;
 };
 
-function plainAmount(n: number) {
-  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-type WeekCardModel = {
+export type WeekCardModel = {
   row: PayoutPeriodRow;
   call: WalletCallOutstanding;
   /** Amount the driver still owes the fleet (0 when cleared or fleet owes). */
@@ -82,6 +73,10 @@ function isOpenCashPosition(week: WeekCardModel): boolean {
  * Last N weeks always, plus any older weeks that are not fully settled
  * (driver still owes or fleet owes the driver).
  */
+export function buildCashSettlementView(periodRows: PayoutPeriodRow[]): CashSettlementView {
+  return selectVisibleCashWeeks(buildWeekCards(periodRows));
+}
+
 function selectVisibleCashWeeks(all: WeekCardModel[]): {
   recent: WeekCardModel[];
   olderOpen: WeekCardModel[];
@@ -94,453 +89,265 @@ function selectVisibleCashWeeks(all: WeekCardModel[]): {
   return { recent, olderOpen };
 }
 
-function statusBadgeClass(status: WeekCardModel['statusLabel']) {
-  return cn(
-    status === 'Cleared' &&
-      'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
-    status === 'Cash owed' &&
-      'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
-    status === 'Cash with you' &&
-      'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-    status === 'Fleet owes you' &&
-      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
-  );
-}
+const CHIP_TONE: Record<WeekCardModel['statusLabel'], 'mint' | 'gold' | 'danger'> = {
+  Cleared: 'mint',
+  'Cash owed': 'danger',
+  'Cash with you': 'gold',
+  'Fleet owes you': 'mint',
+};
 
-function CashWeekCard({
-  week,
-  onDetails,
-}: {
-  week: WeekCardModel;
-  onDetails: (week: WeekCardModel) => void;
-}) {
-  const { passengerCash, cashReturned, settlementPaid } = week.call.breakdown;
-  const clearedPct =
-    week.outstanding < 0.005
-      ? 100
-      : Math.max(
-          0,
-          Math.min(
-            100,
-            (1 - week.outstanding / Math.max(week.outstanding + week.paid, 0.01)) * 100,
-          ),
-        );
-
+function StatusChip({ status }: { status: WeekCardModel['statusLabel'] }) {
+  const tone = CHIP_TONE[status];
+  const color = tone === 'mint' ? 'var(--ck-mint)' : tone === 'gold' ? 'var(--ck-gold)' : 'var(--ck-danger)';
   return (
-    <Card
-      className={cn(
-        'transition-all hover:shadow-md dark:bg-slate-900/60 dark:border-slate-800',
-        (week.outstanding > 0.005 || week.statusLabel === 'Fleet owes you') &&
-          'border-amber-200 bg-amber-50/30 dark:border-amber-500/20 dark:bg-amber-500/5',
-      )}
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[13px] font-semibold"
+      style={{
+        color,
+        borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
+        background: `color-mix(in srgb, ${color} 12%, transparent)`,
+      }}
     >
-      <CardContent className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-slate-900 dark:text-white">
-                {format(week.row.periodStart, 'MMM d')} -{' '}
-                {format(week.row.periodEnd, 'MMM d, yyyy')}
-              </h3>
-              <Badge
-                variant={week.outstanding < 0.005 ? 'default' : 'secondary'}
-                className={statusBadgeClass(week.statusLabel)}
-              >
-                {week.statusLabel}
-              </Badge>
-            </div>
-          </div>
-
-          <div className="min-w-[110px] space-y-0.5">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Outstanding
-            </p>
-            <p
-              className={cn(
-                'text-xl font-bold tabular-nums',
-                week.outstanding > 0.005
-                  ? 'text-red-600 dark:text-red-400'
-                  : week.statusLabel === 'Fleet owes you'
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              {week.statusLabel === 'Fleet owes you'
-                ? `$${plainAmount(week.call.callAmount)}`
-                : week.outstanding < 0.005
-                  ? '$0.00'
-                  : `$${plainAmount(week.outstanding)}`}
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {week.call.callLabel}
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 gap-1.5 text-xs border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-            onClick={() => onDetails(week)}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            Details
-          </Button>
-        </div>
-
-        {/* Same three cash fields as Fleet Cash Wallet week strip */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-6">
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Cash Received
-            </p>
-            <p className="text-base font-semibold tabular-nums text-slate-800 dark:text-slate-200 sm:text-lg">
-              ${plainAmount(passengerCash)}
-            </p>
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Cash returned
-            </p>
-            <p
-              className={cn(
-                'text-base font-semibold tabular-nums sm:text-lg',
-                cashReturned > 0.005
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              ${plainAmount(cashReturned)}
-            </p>
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Paid To You
-            </p>
-            <p
-              className={cn(
-                'text-base font-semibold tabular-nums sm:text-lg',
-                settlementPaid > 0.005
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              ${plainAmount(settlementPaid)}
-            </p>
-          </div>
-        </div>
-
-        {(week.paid > 0.005 || week.outstanding > 0.005 || passengerCash > 0.005) && (
-          <div>
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Cash position cleared</span>
-              <span className="font-medium text-slate-700 dark:text-slate-300">
-                {Math.round(clearedPct)}%
-                <span className="font-normal text-slate-400">
-                  {' '}
-                  · ${plainAmount(week.outstanding)} still owed
-                </span>
-              </span>
-            </div>
-            <Progress
-              value={clearedPct}
-              className="h-2"
-              indicatorClassName="bg-gradient-to-r from-emerald-400 to-emerald-600"
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {status === 'Cleared' ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
+      {status}
+    </span>
   );
 }
 
-export function FleetCashSettlementTab({ periodRows }: FleetCashSettlementTabProps) {
-  const { recent, olderOpen } = useMemo(
-    () => selectVisibleCashWeeks(buildWeekCards(periodRows)),
-    [periodRows],
+/** The amount a week card leads with: what the fleet owes you, else what is still to hand back. */
+function headlineAmount(week: WeekCardModel): number {
+  return week.statusLabel === 'Fleet owes you' ? week.call.callAmount : week.outstanding < 0.005 ? 0 : week.outstanding;
+}
+
+/** A moved week says where its cash went ("Moved to week of Dec 7"): the chip alone can't. */
+function movedNote(week: WeekCardModel): string | null {
+  return /^Moved/.test(week.call.callLabel) ? week.call.callLabel : null;
+}
+
+function clearedPercent(week: WeekCardModel): number {
+  return week.outstanding < 0.005
+    ? 100
+    : Math.max(0, Math.min(100, (1 - week.outstanding / Math.max(week.outstanding + week.paid, 0.01)) * 100));
+}
+
+function gaugeWord(week: WeekCardModel): string {
+  if (week.statusLabel === 'Fleet owes you') return 'Owed to you';
+  if (week.statusLabel === 'Cleared') return 'Cleared';
+  return 'To hand back';
+}
+
+/** Newest week: the gauge read-out (Stitch: Fleet Settlement cash balance). */
+function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (week: WeekCardModel) => void }) {
+  const { passengerCash, cashReturned, settlementPaid } = week.call.breakdown;
+  const pct = clearedPercent(week);
+  const amount = jmd(headlineAmount(week));
+  const word = gaugeWord(week);
+  const moved = movedNote(week);
+  const rows = [
+    { icon: Banknote, label: 'Cash received', value: passengerCash, color: 'var(--ck-mint)' },
+    { icon: ArrowUp, label: 'Cash returned', value: cashReturned, color: 'var(--ck-mint)' },
+    { icon: Wallet, label: 'Paid to you', value: settlementPaid, color: 'var(--ck-gold)' },
+  ];
+  return (
+    <section className="ck-glass p-5" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
+        <StatusChip status={week.statusLabel} />
+      </div>
+      <ArcGauge
+        className="mx-auto mt-2 w-full max-w-[260px]"
+        value={pct / 100}
+        label={word}
+        readout={amount}
+        sub={week.statusLabel === 'Cleared' ? undefined : `${Math.round(pct)}% cleared`}
+        ariaLabel={`${word} ${amount}, ${Math.round(pct)}% cleared`}
+      />
+      {moved ? <p className="-mt-2 mb-2 text-center text-[13px] ck-muted">{moved}</p> : null}
+      <ul className="divide-y divide-[var(--ck-glass-border)] border-y border-[var(--ck-glass-border)]">
+        {rows.map(({ icon: Icon, label, value, color }) => (
+          <li key={label} className="flex min-h-12 items-center justify-between gap-3">
+            <span className="flex items-center gap-3 text-[15px] ck-muted">
+              <Icon className="h-5 w-5 shrink-0" style={{ color }} aria-hidden />
+              {label}
+            </span>
+            <span className="ck-num text-[15px] font-semibold ck-text">{jmd(value)}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary mt-4 w-full">
+        Details
+      </button>
+    </section>
   );
+}
+
+/** Every other week: dates, chip, the amount, Details, and cash received. */
+function CashWeekCard({ week, onDetails }: { week: WeekCardModel; onDetails: (week: WeekCardModel) => void }) {
+  const moved = movedNote(week);
+  return (
+    <section className="ck-glass p-5" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
+        <StatusChip status={week.statusLabel} />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="ck-num truncate text-[26px] font-bold ck-text">{jmd(headlineAmount(week))}</p>
+          {moved ? <p className="text-[13px] ck-muted">{moved}</p> : null}
+        </div>
+        <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary shrink-0 !min-h-12 px-5">
+          Details
+        </button>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--ck-glass-border)] pt-3 text-[15px]">
+        <span className="ck-muted">Cash received</span>
+        <span className="ck-num ck-text">{jmd(week.call.breakdown.passengerCash)}</span>
+      </div>
+    </section>
+  );
+}
+
+function BreakdownRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <li className="flex min-h-12 items-center justify-between gap-3 py-2">
+      <span className={strong ? 'font-bold ck-text' : 'ck-muted'}>{label}</span>
+      <span className={`ck-num shrink-0 ${strong ? 'font-bold ck-accent' : 'font-semibold ck-text'}`}>{value}</span>
+    </li>
+  );
+}
+
+function bigLabel(week: WeekCardModel): string {
+  switch (week.statusLabel) {
+    case 'Cash with you':
+      return 'Still with you';
+    case 'Cash owed':
+      return 'Still owed';
+    case 'Fleet owes you':
+      return 'Fleet owes you';
+    default:
+      return 'Cleared';
+  }
+}
+
+/** Settlement breakdown bottom sheet (Stitch: settlement breakdown balance panel). */
+function CashBreakdownSheet({ week, onClose }: { week: WeekCardModel | null; onClose: () => void }) {
+  // Keep the last week while the sheet slides away.
+  const [shown, setShown] = useState<WeekCardModel | null>(week);
+  if (week && week !== shown) setShown(week);
+  const w = week ?? shown;
+  const b = w?.call.breakdown;
+  return (
+    <CockpitSheet
+      open={week !== null}
+      onOpenChange={(o) => (!o ? onClose() : undefined)}
+      title="Settlement breakdown"
+      tall
+      footer={
+        <button type="button" onClick={onClose} className="ck-btn ck-btn-primary w-full">
+          Close
+        </button>
+      }
+    >
+      {w && b ? (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 text-[14px] ck-muted">{weekRange(w.row.periodStart, w.row.periodEnd)}</p>
+            <StatusChip status={w.statusLabel} />
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] ck-muted">{bigLabel(w)}</p>
+              <p className="ck-num truncate text-[32px] font-extrabold leading-tight ck-accent">{jmd(headlineAmount(w))}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[13px] ck-muted">Paid to you</p>
+              <p className="ck-num text-[18px] font-bold ck-text">{jmd(b.settlementPaid)}</p>
+            </div>
+          </div>
+          <ul className="ck-glass divide-y divide-[var(--ck-glass-border)] px-4 text-[15px]">
+            <BreakdownRow label="Cash received" value={jmd(b.passengerCash)} />
+            {b.personalToll > 0.005 && <BreakdownRow label="Personal toll charged" value={jmd(b.personalToll)} />}
+            <BreakdownRow label="Cash returned" value={jmd(b.cashReturned)} />
+            {b.fuelCredit > 0.005 && <BreakdownRow label="Fuel credit" value={jmd(b.fuelCredit)} />}
+            {b.cashTollCredit > 0.005 && <BreakdownRow label="Cash toll credit" value={jmd(b.cashTollCredit)} />}
+            {b.cashWrittenOff > 0.005 && <BreakdownRow label="Written off" value={jmd(b.cashWrittenOff)} />}
+            {b.carriedIn > 0.005 && <BreakdownRow label="Carried in from earlier weeks" value={jmd(b.carriedIn)} />}
+            {Math.abs(b.corrections) > 0.005 && (
+              <BreakdownRow
+                label={b.corrections > 0 ? 'Corrections in your favour' : 'Corrections you owe'}
+                value={jmd(Math.abs(b.corrections))}
+              />
+            )}
+            <BreakdownRow label="Paid to you" value={jmd(b.settlementPaid)} />
+            <BreakdownRow label="Driver share applied" value={jmd(b.netPayoutApplied)} />
+            <li className="flex min-h-14 items-center justify-between gap-3 py-2">
+              <span>
+                <span className="flex items-center gap-1 font-bold ck-text">
+                  Outstanding
+                  <InfoTip
+                    label="About outstanding"
+                    text="Outstanding is after fuel, tolls and your driver share, not the full cash received."
+                  />
+                </span>
+                <span className="block text-[13px] ck-muted">{w.call.callLabel}</span>
+              </span>
+              <span className="ck-num shrink-0 font-bold ck-accent">{jmd(w.outstanding)}</span>
+            </li>
+          </ul>
+        </div>
+      ) : null}
+    </CockpitSheet>
+  );
+}
+
+export function FleetCashSettlementTab({ view }: FleetCashSettlementTabProps) {
+  const { recent, olderOpen } = view;
   const [selected, setSelected] = useState<WeekCardModel | null>(null);
+  const [showOlder, setShowOlder] = useState(false);
+  const [hero, ...rest] = recent;
+
+  if (recent.length === 0 && olderOpen.length === 0) {
+    return <CockpitEmpty title="No cash settlement weeks yet" icon={Scale} />;
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4">
-        {recent.map((week) => (
-          <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
-        ))}
-
-        {recent.length === 0 && olderOpen.length === 0 && (
-          <div className="py-12 text-center text-slate-500 dark:text-slate-400">
-            No cash settlement weeks yet.
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      {hero ? <CashHeroCard week={hero} onDetails={setSelected} /> : null}
+      {rest.map((week) => (
+        <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
+      ))}
 
       {olderOpen.length > 0 && (
-        <div className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <>
+          <button
+            type="button"
+            aria-expanded={showOlder}
+            aria-controls="older-open-periods"
+            onClick={() => setShowOlder((v) => !v)}
+            className="ck-glass flex min-h-14 items-center justify-between gap-3 px-5 text-left font-semibold ck-text"
+          >
+            <span className="flex items-center gap-2">
               Older open periods
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Weeks outside the last {RECENT_PERIOD_LIMIT} that still need settling — you owe the
-              fleet, or the fleet owes you.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-4">
-            {olderOpen.map((week) => (
-              <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
-            ))}
-          </div>
-        </div>
+              <span className="ck-num rounded-full bg-[var(--ck-chip-active-bg)] px-2 py-0.5 text-[13px] ck-accent">
+                {olderOpen.length}
+              </span>
+            </span>
+            <ChevronRight
+              className={`h-5 w-5 ck-muted transition-transform ${showOlder ? 'rotate-90' : ''}`}
+              aria-hidden
+            />
+          </button>
+          {showOlder ? (
+            <div id="older-open-periods" className="flex flex-col gap-4">
+              {olderOpen.map((week) => (
+                <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
+              ))}
+            </div>
+          ) : null}
+        </>
       )}
 
-      {selected &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-end justify-center safe-x p-4 sm:items-center"
-            role="presentation"
-          >
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/50 touch-manipulation"
-              aria-label="Close"
-              onClick={() => setSelected(null)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="cash-week-details-title"
-              className="relative z-[101] flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl"
-            >
-              <div className="shrink-0 border-b border-slate-200 bg-slate-50/50 px-5 pb-4 pt-5 dark:border-slate-700 dark:bg-slate-900/50">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
-                      <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-300" />
-                    </div>
-                    <div>
-                      <h2
-                        id="cash-week-details-title"
-                        className="text-base font-semibold text-slate-900 dark:text-white"
-                      >
-                        {format(selected.row.periodStart, 'MMM d')} -{' '}
-                        {format(selected.row.periodEnd, 'MMM d, yyyy')}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Settlement breakdown
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    aria-label="Close details"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div
-                    className={cn(
-                      'rounded-lg border bg-white p-2.5 text-center dark:bg-slate-950',
-                      selected.outstanding > 0.005
-                        ? 'border-red-100 dark:border-red-500/30'
-                        : 'border-emerald-100 dark:border-emerald-500/30',
-                    )}
-                  >
-                    <p className="mb-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      Outstanding
-                    </p>
-                    <p
-                      className={cn(
-                        'font-mono text-sm font-bold',
-                        selected.outstanding > 0.005
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-emerald-600 dark:text-emerald-400',
-                      )}
-                    >
-                      ${plainAmount(selected.outstanding)}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-100 bg-white p-2.5 text-center dark:border-emerald-500/30 dark:bg-slate-950">
-                    <p className="mb-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      Paid To You
-                    </p>
-                    <p className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                      ${plainAmount(selected.call.breakdown.settlementPaid)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="space-y-5 px-5 py-5">
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-700">
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <Banknote className="h-3.5 w-3.5 text-slate-400" />
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            Cash Received
-                          </span>
-                        </div>
-                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                          ${plainAmount(selected.call.breakdown.passengerCash)}
-                        </span>
-                      </div>
-                      {selected.call.breakdown.personalToll > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2.5">
-                            <Receipt className="h-3.5 w-3.5 text-slate-400" />
-                            <span className="text-sm text-slate-700 dark:text-slate-300">
-                              Personal toll charged
-                            </span>
-                          </div>
-                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                            ${plainAmount(selected.call.breakdown.personalToll)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <Banknote className="h-3.5 w-3.5 text-emerald-500" />
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            Cash returned
-                          </span>
-                        </div>
-                        <span className="font-mono text-sm font-semibold text-emerald-600">
-                          ${plainAmount(selected.call.breakdown.cashReturned)}
-                        </span>
-                      </div>
-                      {selected.call.breakdown.fuelCredit > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2.5">
-                            <Fuel className="h-3.5 w-3.5 text-teal-500" />
-                            <span className="text-sm text-slate-700 dark:text-slate-300">
-                              Fuel credit
-                            </span>
-                          </div>
-                          <span className="font-mono text-sm font-semibold text-emerald-600">
-                            ${plainAmount(selected.call.breakdown.fuelCredit)}
-                          </span>
-                        </div>
-                      )}
-                      {selected.call.breakdown.cashTollCredit > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2.5">
-                            <Receipt className="h-3.5 w-3.5 text-amber-500" />
-                            <span className="text-sm text-slate-700 dark:text-slate-300">
-                              Cash toll credit
-                            </span>
-                          </div>
-                          <span className="font-mono text-sm font-semibold text-emerald-600">
-                            ${plainAmount(selected.call.breakdown.cashTollCredit)}
-                          </span>
-                        </div>
-                      )}
-                      {selected.call.breakdown.cashWrittenOff > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            Written off
-                          </span>
-                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                            ${plainAmount(selected.call.breakdown.cashWrittenOff)}
-                          </span>
-                        </div>
-                      )}
-                      {selected.call.breakdown.carriedIn > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            Carried in from earlier weeks
-                          </span>
-                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                            ${plainAmount(selected.call.breakdown.carriedIn)}
-                          </span>
-                        </div>
-                      )}
-                      {Math.abs(selected.call.breakdown.corrections) > 0.005 && (
-                        <div className="flex items-center justify-between px-4 py-2.5">
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            {selected.call.breakdown.corrections > 0 ? 'Corrections in your favour' : 'Corrections you owe'}
-                          </span>
-                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                            ${plainAmount(Math.abs(selected.call.breakdown.corrections))}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <span className="text-sm text-slate-700 dark:text-slate-300">
-                          Paid To You
-                        </span>
-                        <span className="font-mono text-sm font-semibold text-emerald-600">
-                          ${plainAmount(selected.call.breakdown.settlementPaid)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <Scale className="h-3.5 w-3.5 text-indigo-500" />
-                          <span className="text-sm text-slate-700 dark:text-slate-300">
-                            Driver share applied
-                          </span>
-                        </div>
-                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                          ${plainAmount(selected.call.breakdown.netPayoutApplied)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="border-t bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
-                      Outstanding is after fuel, tolls, and your driver share — not the full
-                      cash received total.
-                    </div>
-                  </div>
-
-                  <div
-                    className={cn(
-                      'flex items-center justify-between rounded-lg border-2 p-4',
-                      selected.outstanding > 0.005
-                        ? 'border-red-200 bg-red-50/50 dark:border-red-500/30 dark:bg-red-500/10'
-                        : 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
-                    )}
-                  >
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Outstanding
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">{selected.call.callLabel}</p>
-                    </div>
-                    <p
-                      className={cn(
-                        'font-mono text-xl font-bold',
-                        selected.outstanding > 0.005
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-emerald-600 dark:text-emerald-400',
-                      )}
-                    >
-                      ${plainAmount(selected.outstanding)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center justify-between border-t border-slate-200 bg-slate-50/50 px-5 py-3 dark:border-slate-700 dark:bg-slate-900/50">
-                <Badge className={cn('text-xs', statusBadgeClass(selected.statusLabel))}>
-                  {selected.statusLabel}
-                </Badge>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs"
-                  onClick={() => setSelected(null)}
-                >
-                  Close
-                </Button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      <CashBreakdownSheet week={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

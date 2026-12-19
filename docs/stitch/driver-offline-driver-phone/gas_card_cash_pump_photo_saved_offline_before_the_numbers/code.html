@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver - Gas Card + Cash</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#061611",
+            "on-surface-variant": "#bccabe",
+            "surface-container": "#13231d",
+            "on-primary": "#003921",
+            "tertiary-container": "#4ea27d",
+            "secondary-container": "#26a476",
+            "tertiary": "#83d7ae",
+            "primary-container": "#00a86b",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-fixed": "#002114",
+            "surface-container-high": "#1d2d27",
+            "surface-bright": "#2c3d36",
+            "on-secondary-container": "#003120",
+            "on-secondary-fixed": "#002114",
+            "surface-dim": "#061611",
+            "inverse-surface": "#d4e7de",
+            "tertiary-fixed": "#9ff4ca",
+            "on-background": "#d4e7de",
+            "on-primary-container": "#00331d",
+            "inverse-primary": "#006d43",
+            "outline": "#869489",
+            "surface-variant": "#283832",
+            "on-tertiary-fixed-variant": "#005237",
+            "primary-fixed": "#78fbb6",
+            "error": "#ffb4ab",
+            "on-secondary-fixed-variant": "#005137",
+            "tertiary-fixed-dim": "#83d7ae",
+            "secondary": "#68dba9",
+            "on-tertiary-container": "#003321",
+            "on-error": "#690005",
+            "secondary-fixed": "#85f8c4",
+            "on-surface": "#d4e7de",
+            "surface-container-low": "#0f1f19",
+            "inverse-on-surface": "#24342e",
+            "on-secondary": "#003825",
+            "surface-container-highest": "#283832",
+            "primary-fixed-dim": "#59de9b",
+            "on-primary-fixed": "#002111",
+            "surface-tint": "#59de9b",
+            "error-container": "#93000a",
+            "outline-variant": "#3d4a41",
+            "surface-container-lowest": "#03110c",
+            "background": "#061611",
+            "on-tertiary": "#003825",
+            "primary": "#59de9b",
+            "secondary-fixed-dim": "#68dba9",
+            "on-primary-fixed-variant": "#005232"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Manrope"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "helper": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen flex flex-col bg-surface relative">
+<!-- Top Bar -->
+<header class="flex items-center gap-4 px-6 pt-4 pb-3 bg-surface">
+<button aria-label="Go back" class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center border border-outline-variant text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">Gas Card + Cash</h1>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step 3 of 3</span>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-6 pb-40 flex flex-col gap-4">
+<!-- Header Row: Offline Chip & Last Updated -->
+<div class="flex items-center justify-between pt-1">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/30 border border-outline-variant text-error">
+<span class="material-symbols-outlined text-[16px]">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<span class="font-helper text-helper text-on-surface-variant">Last updated Today, 2:05 PM</span>
+</div>
+<!-- Summary Card -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant">
+<span class="font-label-md text-label-md text-on-surface tracking-wide">5179KZ</span>
+</div>
+<span class="font-body-lg text-body-lg text-on-surface font-medium">Toyota Roomy 2019</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container/20 text-secondary-fixed">
+<span class="material-symbols-outlined text-[16px]">payments</span>
+<span class="font-label-sm text-label-sm">Gas Card + Cash</span>
+</div>
+<span class="font-helper text-helper text-on-surface-variant">One fill, two payments.</span>
+</div>
+</section>
+<!-- Pump Photo Placeholder -->
+<section class="relative w-full h-56 rounded-xl bg-inverse-surface flex flex-col items-center justify-center gap-2 p-5 overflow-hidden">
+<div class="w-12 h-12 rounded-full bg-surface/10 flex items-center justify-center text-inverse-on-surface">
+<span class="material-symbols-outlined text-[28px]">photo_camera</span>
+</div>
+<span class="font-label-md text-label-md text-inverse-on-surface">Pump photo saved</span>
+<button class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+<span>Retake</span>
+</button>
+</section>
+<!-- Mint-tinted Info Row -->
+<div class="flex items-start gap-3 p-4 rounded-xl bg-primary-container/15 border border-primary/30 text-secondary-fixed">
+<span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5">info</span>
+<p class="font-body-md text-body-md text-on-surface">We'll read the total and litres when you have signal.</p>
+</div>
+<!-- Quiet Helper Row -->
+<p class="font-helper text-helper text-on-surface-variant px-1">
+        The card half comes from your card statement. The cash part is worked out after the pump photo is read.
+      </p>
+</main>
+<!-- Sticky Bottom Bar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] bg-surface/95 backdrop-blur-md px-6 pt-3 pb-6 flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+        Save
+      </button>
+<button class="w-full h-[52px] rounded-xl bg-surface-container border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+        Change how I paid
+      </button>
+</footer>
+</div>
+</body></html>

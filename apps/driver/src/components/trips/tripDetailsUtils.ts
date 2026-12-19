@@ -1,6 +1,6 @@
 import { differenceInSeconds, format } from 'date-fns';
 import type { FareBreakdown, RideRequestRow } from '@roam/types/rides';
-import { formatMoneyMinor } from '@roam/types/rides';
+import { tripMoney } from '../cockpit/money';
 import type { RoutePoint } from '../../types/tripSession';
 
 export function tripWhen(trip: RideRequestRow): Date {
@@ -78,8 +78,8 @@ export function buildFareLines(trip: RideRequestRow): FareLine[] {
   if (breakdown) {
     if (breakdown.base_minor > 0) {
       lines.push({
-        label: 'Base Fare',
-        amount: formatMoneyMinor(breakdown.base_minor, currency),
+        label: 'Base fare',
+        amount: tripMoney(breakdown.base_minor, currency),
       });
     }
     if (breakdown.distance_component_minor > 0) {
@@ -88,7 +88,7 @@ export function buildFareLines(trip: RideRequestRow): FareLine[] {
       const distLabel = dist != null ? ` (${formatDistanceLabel(dist)})` : '';
       lines.push({
         label: `Distance${distLabel}`,
-        amount: formatMoneyMinor(breakdown.distance_component_minor, currency),
+        amount: tripMoney(breakdown.distance_component_minor, currency),
       });
     }
     if (breakdown.time_component_minor > 0) {
@@ -97,27 +97,27 @@ export function buildFareLines(trip: RideRequestRow): FareLine[] {
       const durLabel = dur != null ? ` (${formatDurationLabel(dur)})` : '';
       lines.push({
         label: `Time${durLabel}`,
-        amount: formatMoneyMinor(breakdown.time_component_minor, currency),
+        amount: tripMoney(breakdown.time_component_minor, currency),
       });
     }
     if (breakdown.booking_fee_minor > 0) {
       lines.push({
-        label: 'Booking Fee',
-        amount: formatMoneyMinor(breakdown.booking_fee_minor, currency),
+        label: 'Booking fee',
+        amount: tripMoney(breakdown.booking_fee_minor, currency),
       });
     }
     const tolls = trip.actual_tolls_minor ?? breakdown.estimated_tolls_minor ?? 0;
     if (tolls > 0) {
       lines.push({
         label: 'Tolls',
-        amount: formatMoneyMinor(tolls, currency),
+        amount: tripMoney(tolls, currency),
       });
     }
     if (breakdown.surge_multiplier > 1 && breakdown.after_surge_minor > breakdown.subtotal_before_surge_minor) {
       const surgeDelta = breakdown.after_surge_minor - breakdown.subtotal_before_surge_minor;
       lines.push({
         label: `Surge (${breakdown.surge_multiplier}×)`,
-        amount: formatMoneyMinor(surgeDelta, currency),
+        amount: tripMoney(surgeDelta, currency),
       });
     }
   }
@@ -127,5 +127,5 @@ export function buildFareLines(trip: RideRequestRow): FareLine[] {
 
 export function tripTotalEarnings(trip: RideRequestRow): string {
   const minor = trip.fare_final_minor ?? trip.fare_estimate_minor;
-  return formatMoneyMinor(minor, trip.currency);
+  return tripMoney(minor, trip.currency);
 }

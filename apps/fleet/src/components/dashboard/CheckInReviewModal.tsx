@@ -30,7 +30,7 @@ export function CheckInReviewModal({ isOpen, onClose, checkIn, driverName, onRev
         }
     };
 
-    const difference = checkIn.aiReading ? Math.abs(checkIn.odometer - checkIn.aiReading) : 0;
+    const difference = checkIn.aiReading && checkIn.odometer != null ? Math.abs(checkIn.odometer - checkIn.aiReading) : 0;
     const isSignificantDiff = difference > 100;
 
     return (
@@ -103,7 +103,7 @@ export function CheckInReviewModal({ isOpen, onClose, checkIn, driverName, onRev
                                     Manual Entry
                                 </span>
                                 <div className={`text-3xl font-bold mt-2 ${isSignificantDiff ? 'text-red-900' : 'text-slate-900'}`}>
-                                    {checkIn.odometer.toLocaleString()} <span className="text-sm font-normal text-slate-500">km</span>
+                                    {checkIn.odometer != null ? checkIn.odometer.toLocaleString() : "—"} <span className="text-sm font-normal text-slate-500">km</span>
                                 </div>
                             </div>
                              <div className="p-5 bg-white rounded-xl border border-slate-200">

@@ -13,6 +13,26 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  Banknote,
+  Camera,
+  Check,
+  CheckCircle2,
+  CloudOff,
+  CreditCard,
+  Fuel,
+  Gauge,
+  History,
+  MapPin,
+  RefreshCw,
+  Search,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import { CockpitSheet } from '../../cockpit/CockpitSheet';
+import { InfoTip } from '../../cockpit/InfoTip';
+import { CancelButton, StepHeader, VehicleChip } from '../expenses/ExpenseStepParts';
+import { Chip } from '../expenses/ExpenseListParts';
 import { withTimeout } from '@roam/fuel-core/phoneOutbox';
 import { api } from '../../../services/api';
 import { fuelService } from '../../../services/fuelService';
@@ -36,16 +56,19 @@ import {
 } from './fuelPhotoFill';
 import {
   cancelFuelPhotoDraft,
+  flushFuelPhotoDraft,
+  FUEL_DRAFT_REF,
   getDraftPhoto,
   loadFuelPhotoDraft,
   putDraftPhoto,
-  releaseFuelPhotoDraft,
   saveFuelPhotoDraft,
 } from './fuelPhotoDraftStore';
+import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
 import { reportFuelStep } from './fuelPhotoReport';
 import { calculateDistance } from '../../../utils/geoUtils';
 import type { FuelProximityStation } from '../../../utils/fuelProximity';
 import { offlineStorage } from '../../../services/offlineStorage';
+import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 
 const PHOTO_MAX_SIZE = 1600;
 const READ_LIMIT_MS = 15_000;
@@ -53,7 +76,6 @@ const READ_LIMIT_MS = 15_000;
 const PUMP_READ_LIMIT_MS = 30_000;
 const GPS_LIMIT_MS = 20_000;
 const CARD_LIMIT_MS = 10_000;
-const CARD_CACHE_KEY = 'roam:driver:gas-card-id';
 
 interface Props {
   user: { id: string; email?: string; user_metadata?: { name?: string } } | null;
@@ -61,10 +83,17 @@ interface Props {
   /** Last known odometer for this car (from tank status), for "Last fill … · +… km". */
   lastOdometer?: number;
   splitEnabled: boolean;
+  /**
+   * P0.5: false = this phone has never had the company's answer on Gas Card + Cash (no signal
+   * since sign-in). The choice is shown as "Needs signal to check split payment".
+   */
+  splitKnown?: boolean;
   /** Verified stations (loaded when logging opens), for "Where did you fuel?". */
   stations?: FuelProximityStation[];
   onDone: () => void;
   onCancel: () => void;
+  /** Back arrow on step 1 (and on "Finish your fill"): leaves; the draft stays on the phone. */
+  onBack?: () => void;
 }
 
 function formatKm(n?: number) {
@@ -103,15 +132,21 @@ function usePreview(blob: Blob | null): string | null {
   return url;
 }
 
-export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, stations, onDone, onCancel }: Props) {
+export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerProp, splitEnabled, splitKnown = true, stations, onDone, onCancel, onBack }: Props) {
   const { isOnline, addToQueue, processQueue } = useOffline();
 
-  // A draft left by a closed app or a screen kill is offered first (screen 11).
-  const [resumable] = useState<FuelPhotoDraft | null>(() => loadFuelPhotoDraft());
-  const [showResume, setShowResume] = useState<boolean>(() => !!resumable);
-  const [draft, setDraft] = useState<FuelPhotoDraft>(() => resumable ?? newFuelPhotoDraft(crypto.randomUUID(), Date.now()));
+  // A draft left by a closed app, a screen kill or a flat battery is offered first (screen 11).
+  // It is read from this driver's phone store before anything is shown.
+  const [loaded, setLoaded] = useState(false);
+  const [resumable, setResumable] = useState<FuelPhotoDraft | null>(null);
+  const [showResume, setShowResume] = useState(false);
+  const [draft, setDraft] = useState<FuelPhotoDraft>(() => newFuelPhotoDraft(crypto.randomUUID(), Date.now()));
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const [savedLastOdometer, setSavedLastOdometer] = useState<number | undefined>(undefined);
+  /** Bumped when a new fill starts in place of a resumed one, so its location is taken again. */
+  const [gpsRun, setGpsRun] = useState(0);
+  const lastOdometer = lastOdometerProp ?? savedLastOdometer;
 
   const [odoPhoto, setOdoPhoto] = useState<Blob | null>(null);
   const [pumpPhoto, setPumpPhoto] = useState<Blob | null>(null);
@@ -125,30 +160,38 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   const [pumpReadFailed, setPumpReadFailed] = useState(false);
   /** Which pump photo was last sent to the reader, so a photo is read once per signal. */
   const pumpReadFor = useRef<Blob | null>(null);
-  const [cardId, setCardId] = useState<string | undefined>(() => {
-    try {
-      return localStorage.getItem(CARD_CACHE_KEY) || undefined;
-    } catch {
-      return undefined;
-    }
-  });
+  /** Gas Card: the card found for this driver's car (saved on the phone for no-signal fills). */
+  const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  /** Two quick taps on Save make one item (the state update is not there yet on the second). */
+  const savingRef = useRef(false);
   /** Screen 12 — asked once after Save; the fill is already on the waiting list. */
   const [stationAsk, setStationAsk] = useState<{ itemId: string; options: StationOption[] } | null>(null);
   const [stationPick, setStationPick] = useState<string | null>(null);
+  /** Done, Skip and closing the sheet all finish the ask: only the first one counts. */
+  const stationDoneRef = useRef(false);
+  const finishOnce = async (choice: StationOption | 'elsewhere' | null) => {
+    if (stationDoneRef.current) return;
+    stationDoneRef.current = true;
+    await finishStationAsk(choice);
+  };
 
   /** Put the tapped station on the waiting fill (if it hasn't left yet), then send. */
-  const finishStationAsk = (choice: StationOption | 'elsewhere' | null) => {
+  const finishStationAsk = async (choice: StationOption | 'elsewhere' | null) => {
     if (stationAsk && choice) {
-      const item = offlineStorage.getQueue().find((q) => q.id === stationAsk.itemId);
-      if (item) {
-        const claim = choice === 'elsewhere'
-          ? { stationId: null, leftStation: true, minutesAgo: 0 }
-          : { stationId: choice.id, stationName: choice.name, leftStation: true, minutesAgo: 0 };
-        const payload: any = { ...(item.payload as object) };
-        if (payload.transaction) payload.transaction = { ...payload.transaction, metadata: { ...(payload.transaction.metadata || {}), driverClaim: claim } };
-        if (payload.fuelEntry) payload.fuelEntry = { ...payload.fuelEntry, metadata: { ...(payload.fuelEntry.metadata || {}), driverClaim: claim } };
-        offlineStorage.updateAction(item.id, { payload } as never);
+      try {
+        const item = (await offlineStorage.getQueue()).find((q) => q.id === stationAsk.itemId);
+        if (item) {
+          const claim = choice === 'elsewhere'
+            ? { stationId: null, leftStation: true, minutesAgo: 0 }
+            : { stationId: choice.id, stationName: choice.name, leftStation: true, minutesAgo: 0 };
+          const payload: any = { ...(item.payload as object) };
+          if (payload.transaction) payload.transaction = { ...payload.transaction, metadata: { ...(payload.transaction.metadata || {}), driverClaim: claim } };
+          if (payload.fuelEntry) payload.fuelEntry = { ...payload.fuelEntry, metadata: { ...(payload.fuelEntry.metadata || {}), driverClaim: claim } };
+          await offlineStorage.updateAction(item.id, { payload } as never);
+        }
+      } catch {
+        /* the fill is saved; the station answer is optional */
       }
     }
     setStationAsk(null);
@@ -156,24 +199,47 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     onDone();
   };
 
+  /** Set once the fill is saved or cancelled: nothing may write its draft back after that. */
+  const closedRef = useRef(false);
+
   /** Change the draft and keep it on the phone at once. */
   const update = (patch: Partial<FuelPhotoDraft>) => {
-    setDraft((prev) => saveFuelPhotoDraft({ ...prev, ...patch }));
+    setDraft((prev) => (closedRef.current ? { ...prev, ...patch } : saveFuelPhotoDraft({ ...prev, ...patch })));
   };
 
-  // Photos of a resumed draft come back from the file database.
+  // Opening: the saved draft (and its photos) from this driver's phone store, the saved Gas Card,
+  // and the car's last odometer when the screen had none. All on the phone, no network.
   useEffect(() => {
     let live = true;
     (async () => {
-      if (draft.hasOdometerPhoto) {
-        const b = await getDraftPhoto(draft.captureId, 'odometer');
-        if (live) setOdoPhoto(b);
+      const saved = await loadFuelPhotoDraft();
+      if (!live) return;
+      if (saved) {
+        setResumable(saved);
+        setShowResume(true);
+        setDraft(saved);
+        draftRef.current = saved;
+        setKmText(formatKm(saved.odometerKm));
+        setTotalText(saved.total ? formatMoney(saved.total) : '');
+        setLitersText(saved.liters ? String(saved.liters) : '');
+        if (saved.hasOdometerPhoto) {
+          const b = await getDraftPhoto(saved.captureId, 'odometer');
+          if (live) setOdoPhoto(b);
+        }
+        if (saved.hasPumpPhoto) {
+          const b = await getDraftPhoto(saved.captureId, 'pump');
+          if (live) setPumpPhoto(b);
+        }
+        reportFuelStep('resume', 'draft resumed after the flow closed', { step: saved.step });
       }
-      if (draft.hasPumpPhoto) {
-        const b = await getDraftPhoto(draft.captureId, 'pump');
-        if (live) setPumpPhoto(b);
+      if (live) setLoaded(true);
+      const card = await loadGasCardId();
+      if (live && card) setCardId((now) => now ?? card);
+      if (lastOdometerProp == null) {
+        const vehicleId = resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId;
+        const km = vehicleId ? await loadLastOdometer(String(vehicleId)) : undefined;
+        if (live && km) setSavedLastOdometer(km);
       }
-      if (resumable) reportFuelStep('resume', 'draft resumed after the flow closed', { step: resumable.step });
     })();
     return () => {
       live = false;
@@ -191,23 +257,26 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline, pumpPhoto]);
 
-  // A photo taken just before Android closed the app (camera process death).
+  // A photo taken just before Android closed the app (camera process death). Waits for the saved
+  // draft, so the photo joins the fill it was taken for.
   useEffect(() => {
+    if (!loaded) return;
     void consumeRestoredPhoto('fuel').then((file) => {
       if (!file) return;
       const d = draftRef.current;
       void attachPhoto(d.hasOdometerPhoto ? 'pump' : 'odometer', file);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loaded]);
 
-  // FO-03: location starts now, has a limit, never blocks.
+  // FO-03: location starts once the saved draft is read, has a limit, never blocks. A fill that
+  // already has its captured point keeps it (never a newer point, plan J1 step 9).
   useEffect(() => {
-    if (draft.location) return;
+    if (!loaded || draftRef.current.location) return;
     let live = true;
     withTimeout(readDriverGeolocationFix(), GPS_LIMIT_MS, 'Location')
       .then((fix) => {
-        if (!live) return;
+        if (!live || draftRef.current.location) return;
         if (fix.lat != null && fix.lng != null) {
           const fixAt = new Date(fix.timestamp ?? Date.now()).toISOString();
           update({
@@ -226,7 +295,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         }
       })
       .catch((e) => {
-        if (!live) return;
+        if (!live || draftRef.current.location) return;
         update({ locationMissingReason: 'Location took too long' });
         reportFuelStep('gps', e instanceof Error ? e.message : String(e));
       });
@@ -234,7 +303,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loaded, gpsRun]);
 
   // FO-12: know the Gas Card when we can, never wait for it.
   useEffect(() => {
@@ -255,11 +324,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         });
         if (card?.id) {
           setCardId(card.id);
-          try {
-            localStorage.setItem(CARD_CACHE_KEY, card.id);
-          } catch {
-            /* ignore */
-          }
+          void saveGasCardId(card.id);
         }
       })
       .catch((e) => reportFuelStep('gas_card_lookup', e instanceof Error ? e.message : String(e)));
@@ -275,6 +340,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     try {
       await putDraftPhoto(d.captureId, kind, file);
     } catch (e) {
+      if (e instanceof PhotoStorageFullError) {
+        toast.error(PHOTO_STORAGE_FULL_MESSAGE);
+        return;
+      }
       reportFuelStep('camera', 'photo could not be stored', { error: e instanceof Error ? e.message : String(e) });
       toast.error("Couldn't keep that photo. Take it again.");
       return;
@@ -366,14 +435,21 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   };
 
   const cancelFill = async () => {
+    closedRef.current = true;
     await cancelFuelPhotoDraft(draftRef.current.captureId);
     onCancel();
   };
 
   const startFresh = async () => {
+    closedRef.current = true;
     await cancelFuelPhotoDraft(draftRef.current.captureId);
+    closedRef.current = false;
     const fresh = newFuelPhotoDraft(crypto.randomUUID(), Date.now());
-    setDraft(saveFuelPhotoDraft(fresh));
+    const kept = saveFuelPhotoDraft(fresh);
+    draftRef.current = kept;
+    setDraft(kept);
+    setResumable(null);
+    setGpsRun((n) => n + 1);
     setOdoPhoto(null);
     setPumpPhoto(null);
     setKmText('');
@@ -394,9 +470,13 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   };
 
   const save = async () => {
-    if (saving || !canSave(draft)) return;
+    if (savingRef.current || !canSave(draftRef.current)) return;
+    savingRef.current = true;
     setSaving(true);
     try {
+      // Every draft change is on the phone before the item is made from it.
+      await flushFuelPhotoDraft();
+      const draft = draftRef.current;
       const { driverId, driverName } = resolveCanonicalDriverIdentity(driverRecord, {
         id: user?.id,
         name: user?.user_metadata?.name,
@@ -415,8 +495,15 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         vehiclePlate: driverRecord?.assignedVehiclePlate || vehicleId,
         cardId: draft.payment === 'gas_card' ? cardId : undefined,
       });
-      const created = addToQueue(action);
-      releaseFuelPhotoDraft();
+      // P0.5: the item id is the capture id (the key the server sees, so a re-send is booked once),
+      // and the draft goes in the same phone-store step: an app kill leaves the item or the draft.
+      const capturedMs = Date.parse(draft.capturedAt);
+      closedRef.current = true;
+      const created = await addToQueue(action, {
+        id: draft.captureId,
+        capturedAt: Number.isFinite(capturedMs) ? capturedMs : undefined,
+        releaseDraft: { ...FUEL_DRAFT_REF },
+      });
       toast.success('Saved on this phone');
       if (question.options.length) {
         setStationAsk({ itemId: created.id, options: question.options });
@@ -425,14 +512,15 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       void processQueue(false);
       onDone();
     } catch (e) {
+      closedRef.current = false;
       reportFuelStep('save', e instanceof Error ? e.message : String(e));
       toast.error("Couldn't save. Your photos are still here — tap Save again.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
-  const plate = driverRecord?.assignedVehiclePlate || resolveVehicleIdForDriver(driverRecord, [], user?.id) || '';
   const carName = driverRecord?.assignedVehicleName || '';
   const kmDelta = useMemo(() => {
     const km = draft.odometerSource === 'photo' ? parseNumber(kmText) : undefined;
@@ -441,474 +529,422 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   const price = draft.totalSource === 'photo' ? pricePerLitre(parseNumber(totalText), parseNumber(litersText)) : undefined;
 
   // ---------------------------------------------------------------- screens
-  // Look: Stitch driver screens (docs/fuel-log-offline-first-audit.md section 9 Keep/Drop).
+  // Look: Cockpit (Stitch P2: finish_your_fill_draft_read_out, fuel_odometer_capture, fuel_how_did_you_pay,
+  // fuel_gas_card_sheet, fuel_pump_or_receipt_photo, where_did_you_fuel_station_sheet).
 
-  const driverName = String(driverRecord?.name || driverRecord?.driverName || user?.user_metadata?.name || '');
-  const C = {
-    page: 'min-h-full bg-[#f1f5f9] px-4 pb-8 pt-4 dark:bg-[#0b1220]',
-    card: 'rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900',
-    green: 'bg-[#006948]',
-    ink: 'text-[#131b2e] dark:text-slate-50',
-    soft: 'text-[#3d4a42] dark:text-slate-400',
-    tag: 'rounded-full bg-[#eaedff] px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-[#3d4a42] dark:bg-slate-800 dark:text-slate-300',
-  };
-  const Icon = ({ name, className = '', fill = false }: { name: string; className?: string; fill?: boolean }) => (
-    <span className={`material-symbols-outlined ${className}`} style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">
-      {name}
+  const vehicle = <VehicleChip name={carName} plate={driverRecord?.assignedVehiclePlate || ''} />;
+
+  const signalChip = !isOnline ? (
+    <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ck-gold)_55%,transparent)] px-3.5 text-[14px] ck-gold" role="status">
+      <CloudOff className="h-4 w-4" aria-hidden /> No signal — saving on this phone
     </span>
-  );
-
-  const header = (title: string, step?: string) => (
-    <div className="mb-4 flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className={`text-[22px] font-semibold leading-7 tracking-[-0.015em] ${C.ink}`}>{title}</h2>
-        {plate ? (
-          <span className="inline-flex shrink-0 items-center rounded-[6px] bg-[#e2e8f0] px-2 py-0.5 text-[11px] font-bold tracking-wider text-[#131b2e] dark:bg-slate-800 dark:text-slate-100">
-            {plate}
-          </span>
-        ) : null}
-      </div>
-      {step || carName || driverName ? (
-        <div className={`flex items-center gap-2 text-[13px] font-medium ${C.soft}`}>
-          {step ? <span className="font-semibold text-[#006948] dark:text-emerald-400">{step}</span> : null}
-          {step && (carName || driverName) ? <span>•</span> : null}
-          <span className="truncate">{[carName, driverName].filter(Boolean).join(' · ')}</span>
-        </div>
-      ) : null}
-    </div>
-  );
-
-  const signalPill = !isOnline ? (
-    <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#fffbeb] px-3 py-1.5 text-[13px] font-semibold text-[#b45309] dark:bg-amber-950/40 dark:text-amber-300">
-      <Icon name="cloud_off" className="text-[18px]" /> No signal — saving on this phone
-    </div>
   ) : null;
 
-  const cancelButton = (
-    <button
-      type="button"
-      onClick={() => void cancelFill()}
-      className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-white text-[15px] font-semibold text-[#ba1a1a] shadow-sm active:bg-[#ffdad6]/50 dark:bg-slate-900 dark:text-red-400"
-    >
-      <Icon name="close" className="text-[20px]" /> Cancel this fill
-    </button>
-  );
+  const cancelButton = <CancelButton label="Cancel this fill" onClick={() => void cancelFill()} />;
 
   const secondary = (label: string, onClick: () => void) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-white text-[15px] font-semibold shadow-sm ring-1 ring-[#bccac0] dark:bg-slate-900 ${C.ink}`}
-    >
+    <button type="button" onClick={onClick} className="ck-btn ck-btn-secondary w-full">
       {label}
     </button>
   );
 
-  const primary = (label: string, onClick: () => void, enabled: boolean, icon = 'arrow_forward') => (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!enabled}
-      className={`mt-6 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl ${C.green} text-[15px] font-semibold text-white shadow-md disabled:bg-[#006948]/40 disabled:shadow-none`}
-    >
-      {label} {icon ? <Icon name={icon} className="text-[20px]" /> : null}
+  const primary = (label: React.ReactNode, onClick: () => void, enabled: boolean) => (
+    <button type="button" onClick={onClick} disabled={!enabled} className="ck-btn ck-btn-primary w-full">
+      {label}
     </button>
   );
 
-  const photoButton = (kind: 'odometer' | 'pump', helper: string) => (
-    <button
-      type="button"
-      onClick={() => void takePhoto(kind)}
-      className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#006948] bg-white px-4 py-10 text-center dark:bg-slate-900"
-    >
-      <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#85f8c4] text-[#005137]">
-        <Icon name="photo_camera" className="text-[34px]" />
-      </span>
-      <span className={`text-[16px] font-semibold ${C.ink}`}>Take a photo</span>
-      <span className={`text-[14px] ${C.soft}`}>{helper}</span>
-    </button>
-  );
+  const buttons = (...items: React.ReactNode[]) => <div className="mt-6 space-y-3">{items}</div>;
 
-  const photoTile = (url: string | null, kind: 'odometer' | 'pump', alt: string) => (
-    <div className="relative h-44 w-full overflow-hidden rounded-xl bg-[#eaedff] shadow-sm dark:bg-slate-800">
-      {url ? <img src={url} alt={alt} className="h-full w-full object-cover" /> : null}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+  /** Big photo box: tap to take the photo; with a photo, the picture and a Retake button. */
+  const photoBox = (kind: 'odometer' | 'pump', url: string | null, has: boolean, label: string, tall: boolean) =>
+    has ? (
+      <div className={`relative w-full overflow-hidden rounded-3xl border border-[var(--ck-glass-border)] bg-[var(--ck-raised)] ${tall ? 'h-72' : 'h-52'}`}>
+        {url ? <img src={url} alt={label} className="h-full w-full object-cover" /> : null}
+        <button
+          type="button"
+          onClick={() => void takePhoto(kind)}
+          className="ck-btn ck-btn-secondary !min-h-12 absolute bottom-3 right-3 px-4"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden /> Retake
+        </button>
+      </div>
+    ) : (
       <button
         type="button"
         onClick={() => void takePhoto(kind)}
-        className="absolute bottom-2.5 right-2.5 inline-flex h-11 items-center gap-1.5 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#131b2e] shadow-md active:scale-95"
+        className={`ck-glass flex w-full flex-col items-center justify-center gap-4 hover:bg-[var(--ck-raised)] ${tall ? 'min-h-[320px]' : 'min-h-[220px]'}`}
       >
-        <Icon name="sync" className="text-[18px]" /> Retake
+        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text">
+          <Camera className="h-7 w-7" aria-hidden />
+        </span>
+        <span className="text-[18px] ck-text">{label}</span>
+      </button>
+    );
+
+  /** One read-out row: label left, value (or "From photo") right. */
+  const readRow = (label: string, value: string, fallback: string, tip?: string) => (
+    <div className="ck-glass flex min-h-[64px] items-center justify-between gap-3 px-5 py-3">
+      <span className="text-[14px] ck-muted">{label}</span>
+      <span className="flex min-w-0 items-center gap-1">
+        <span className={`truncate ${value ? 'ck-num text-[20px] font-bold ck-text' : 'text-[17px] ck-text'}`}>{value || fallback}</span>
+        {tip ? <InfoTip label={`About ${label.toLowerCase()}`} text={tip} /> : null}
+      </span>
+    </div>
+  );
+
+  /** "200,412 km · From photo · Retake" card at the top of steps 2–3. */
+  const odometerSummary = (
+    <div className="ck-glass mb-4 flex items-center gap-4 p-4">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-accent">
+        {odoUrl ? <img src={odoUrl} alt="Odometer" className="h-full w-full object-cover" /> : <Gauge className="h-6 w-6" aria-hidden />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="ck-num truncate text-[20px] font-bold ck-text">
+          {draft.odometerKm && draft.odometerSource === 'photo' ? `${formatKm(draft.odometerKm)} km` : 'Odometer'}
+        </p>
+        <span className="mt-1 inline-flex">
+          <Chip tone="mint" icon={Check}>
+            {draft.odometerKm && draft.odometerSource === 'photo' ? 'From photo' : 'Saved'}
+          </Chip>
+        </span>
+      </div>
+      <button type="button" onClick={() => void takePhoto('odometer')} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
+        Retake
       </button>
     </div>
   );
 
-  const tick = (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ecfdf5] text-[#059669]">
-      <Icon name="check" className="text-[18px] font-bold" />
-    </span>
-  );
+  const stepNumber = (step: FuelPhotoDraft['step']) => (step === 'odometer' ? 1 : step === 'pay' ? 2 : 3);
 
-  /** Small white box (pump screen, two side by side). Shows what was read; never typed. */
-  const numberBox = (label: string, value: string, unit: string, readFromPhoto: boolean) => (
-    <div className="flex flex-col justify-between rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-      <span className={`mb-1.5 text-[13px] font-medium ${C.soft}`}>{label}</span>
-      <span className="flex items-center gap-2 pt-1">
-        <span
-          className={`min-w-0 flex-1 tabular-nums ${value ? `text-[26px] font-semibold leading-8 tracking-[-0.02em] ${C.ink}` : 'text-[16px] font-normal text-slate-400'}`}
-        >
-          {value || 'From the photo'}
-        </span>
-        {readFromPhoto && value ? tick : unit && value ? <span className={`text-[15px] ${C.soft}`}>{unit}</span> : null}
-      </span>
-    </div>
-  );
+  // Reading the saved draft from the phone (no network): a blank page for a moment, never a spinner.
+  if (!loaded) return <div className="min-h-[60vh]" aria-busy="true" />;
 
-  /** Wide box inside a white card (odometer). Shows what was read; never typed. */
-  const wideBox = (label: string, value: string, unit: string, readFromPhoto: boolean, helper: React.ReactNode) => (
-    <div className={C.card}>
-      <span className={`mb-3 block text-[16px] font-semibold ${C.ink}`}>{label}</span>
-      <span className="flex h-[72px] items-center gap-3 rounded-xl bg-[#f2f3ff] px-5 dark:bg-slate-800">
-        <span
-          className={`min-w-0 flex-1 tabular-nums ${value ? `text-[30px] font-bold leading-9 tracking-[-0.02em] ${C.ink}` : 'text-[18px] font-medium text-slate-400'}`}
-        >
-          {value || 'From the photo'}
-        </span>
-        {readFromPhoto && value ? tick : null}
-        {value ? <span className={`text-[16px] ${C.soft}`}>{unit}</span> : null}
-      </span>
-      {helper}
-    </div>
-  );
-
-  const helperLine = (text: string, icon = 'auto_fix_high') => (
-    <p className={`mt-3 flex items-start gap-1.5 text-[14px] leading-5 ${C.soft}`}>
-      <Icon name={icon} className="mt-0.5 shrink-0 text-[18px] text-[#006948]" /> {text}
-    </p>
-  );
-
-  const odometerSummary = (sub: string) => (
-    <div className={`${C.card} mb-4`}>
-      <div className="flex items-center gap-4">
-        {odoUrl ? (
-          <img src={odoUrl} alt="Odometer" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-        ) : (
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#eaedff] text-[#3d4a42]">
-            <Icon name="speed" className="text-[26px]" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className={`text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums ${C.ink}`}>
-            {draft.odometerKm ? (
-              <>
-                {formatKm(draft.odometerKm)} <span className={`text-[15px] font-normal ${C.soft}`}>km</span>
-              </>
-            ) : (
-              <span className="text-[18px]">Odometer photo</span>
-            )}
-          </p>
-          <p className={`text-[14px] ${C.soft}`}>{sub}</p>
-        </div>
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ecfdf5] text-[#059669]">
-          <Icon name="check" className="text-[18px]" />
-        </span>
-      </div>
-    </div>
-  );
-
-  // Screen 12 — where did you fuel? (after Save; optional)
-  if (stationAsk) {
-    const picked = stationAsk.options.find((o) => o.id === stationPick) || null;
-    const row = (on: boolean) =>
-      `flex min-h-[64px] w-full items-center gap-3 rounded-xl p-4 text-left shadow-sm ${on ? 'bg-[#ecfdf5] ring-2 ring-[#006948] dark:bg-emerald-950/30' : 'bg-white dark:bg-slate-900'}`;
-    const dot = (on: boolean) => (
-      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#006948] bg-[#006948]' : 'border-[#bccac0]'}`}>
-        {on ? <Icon name="check" className="text-[16px] text-white" /> : null}
-      </span>
-    );
-    return (
-      <div className={C.page}>
-        <div className="mb-4">
-          <h2 className={`text-[22px] font-semibold leading-7 tracking-[-0.015em] ${C.ink}`}>Where did you fuel?</h2>
-          <p className={`mt-1 text-[14px] ${C.soft}`}>One tap helps your fleet. You can skip it.</p>
-        </div>
-        <div className="space-y-3">
-          {stationAsk.options.map((o) => {
-            const on = stationPick === o.id;
-            return (
-              <button key={o.id} type="button" onClick={() => setStationPick(o.id)} className={row(on)}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaedff] text-[#006948] dark:bg-slate-800">
-                  <Icon name="local_gas_station" className="text-[22px]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-[16px] font-semibold ${C.ink}`}>{o.name}</span>
-                  {distanceLabel(o.distanceM) ? <span className={`block text-[13px] ${C.soft}`}>{distanceLabel(o.distanceM)}</span> : null}
-                </span>
-                {dot(on)}
-              </button>
-            );
-          })}
-          <button type="button" onClick={() => setStationPick('elsewhere')} className={row(stationPick === 'elsewhere')}>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaedff] text-[#3d4a42] dark:bg-slate-800">
-              <Icon name="search" className="text-[22px]" />
+  const screen = (() => {
+    // Pick up where you left off
+    if (showResume && resumable) {
+      const n = resumable.hasOdometerPhoto ? stepNumber(resumable.step) : 1;
+      return (
+        <div>
+          <StepHeader title="Finish your fill" step={`Step ${n} of 3`} onBack={onBack}>
+            <span className="inline-flex items-center gap-2 text-[15px] ck-muted">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--ck-mint)]" aria-hidden />
+              Draft · {timeOf(resumable.capturedAt)}
             </span>
-            <span className={`flex-1 text-[16px] font-semibold ${C.ink}`}>Somewhere else</span>
-            {dot(stationPick === 'elsewhere')}
-          </button>
-        </div>
-        {primary('Done', () => finishStationAsk(stationPick === 'elsewhere' ? 'elsewhere' : picked), !!stationPick, 'check_circle')}
-        {secondary('Skip', () => finishStationAsk(null))}
-      </div>
-    );
-  }
-
-  // Screen 11 — pick up where you left off
-  if (showResume && resumable) {
-    return (
-      <div className={C.page}>
-        <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#f2f3ff] p-3 dark:bg-slate-900">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#3d4a42] dark:bg-slate-800">
-            <Icon name="directions_car" className="text-[22px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            {driverName ? <p className={`truncate text-[15px] font-medium ${C.ink}`}>{driverName}</p> : null}
-            {carName ? <p className={`truncate text-[14px] ${C.soft}`}>{carName}</p> : null}
-          </div>
-          {plate ? <span className="rounded-[6px] bg-[#dae2fd] px-2.5 py-1 text-[13px] font-bold tracking-wider text-[#131b2e]">{plate}</span> : null}
-        </div>
-        <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-md dark:bg-slate-900">
-          <div className="absolute inset-y-0 left-0 w-1.5 bg-[#006948]" />
-          <p className={`text-[22px] font-semibold leading-7 tracking-[-0.015em] ${C.ink}`}>Finish your fill from {timeOf(resumable.capturedAt)}</p>
-          <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#f2f3ff] p-3 dark:bg-slate-800">
-            {odoUrl ? (
-              <img src={odoUrl} alt="Odometer" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
-            ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white text-[#3d4a42]">
-                <Icon name="speed" className="text-[24px]" />
+          </StepHeader>
+          <div className="ck-glass p-5">
+            <div className="flex items-center gap-4">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-muted">
+                {odoUrl ? <img src={odoUrl} alt="Odometer" className="h-full w-full object-cover" /> : <Gauge className="h-7 w-7" aria-hidden />}
               </span>
-            )}
-            <div>
-              {resumable.odometerKm ? (
-                <p className={`flex items-center gap-1.5 text-[20px] font-semibold tabular-nums ${C.ink}`}>
-                  {formatKm(resumable.odometerKm)} km
-                  {resumable.hasOdometerPhoto ? <Icon name="check_circle" className="text-[20px] text-[#006948]" /> : null}
-                </p>
-              ) : null}
-              <p className="text-[15px] font-medium text-[#006948] dark:text-emerald-400">
-                {resumable.hasOdometerPhoto ? 'Odometer done' : 'Odometer photo next'}
-              </p>
-            </div>
-          </div>
-          <p className={`mt-3 flex items-center gap-2 text-[15px] ${C.soft}`}>
-            <Icon name="arrow_circle_right" className="text-[20px] text-[#984300]" />
-            {!resumable.hasOdometerPhoto
-              ? 'Next: the odometer photo.'
-              : resumable.step === 'gascard'
-                ? 'Next: save your Gas Card fill.'
-                : resumable.step === 'pump'
-                  ? resumable.hasPumpPhoto ? 'Next: check the numbers and save.' : 'Next: the pump photo.'
-                  : 'Next: how you paid and the pump photo.'}
-          </p>
-          {primary('Continue', () => setShowResume(false), true)}
-          <button
-            type="button"
-            onClick={() => void startFresh()}
-            className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#ffdad6] text-[15px] font-semibold text-[#ba1a1a]"
-          >
-            <Icon name="close" className="text-[20px]" /> Cancel this fill
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Screens 2–4 — odometer
-  if (draft.step === 'odometer') {
-    const readFromPhoto = draft.odometerSource === 'photo';
-    return (
-      <div className={C.page}>
-        {header('Odometer', 'Step 1 of 3')}
-        {signalPill}
-        {draft.hasOdometerPhoto ? photoTile(odoUrl, 'odometer', 'Odometer') : photoButton('odometer', 'Get the whole odometer in the picture.')}
-        <div className="mt-4">
-          {wideBox(
-            'Kilometres',
-            readFromPhoto ? kmText : '',
-            'km',
-            readFromPhoto,
-            <>
-              {helperLine(
-                readFromPhoto && kmText
-                  ? 'Read from your photo.'
-                  : !draft.hasOdometerPhoto
-                    ? 'Take the photo. We read the kilometres from it.'
-                    : !isOnline
-                      ? "We'll read it from the photo when you're back online."
-                      : "We'll read it from the photo.",
-                readFromPhoto && kmText ? 'auto_fix_high' : 'info',
-              )}
-              {lastOdometer && lastOdometer > 0 ? (
-                <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#f2f3ff] p-4 dark:bg-slate-800/60">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eaedff] text-[#3d4a42] dark:bg-slate-700">
-                    <Icon name="history" className="text-[22px]" />
-                  </span>
-                  <div className="flex-1">
-                    <p className={`text-[13px] font-medium ${C.soft}`}>Last fill</p>
-                    <p className={`text-[16px] font-semibold tabular-nums ${C.ink}`}>{formatKm(lastOdometer)} km</p>
-                  </div>
-                  {kmDelta != null ? (
-                    <span className={`text-[16px] font-semibold tabular-nums ${kmDelta < 0 ? 'text-[#ba1a1a]' : 'text-[#006948]'}`}>
-                      {kmDelta > 0 ? '+' : ''}
-                      {formatKm(kmDelta)} km
-                    </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[16px] font-semibold ck-text">Odometer photo</p>
+                  {resumable.hasOdometerPhoto ? (
+                    <Chip tone="mint" icon={CheckCircle2}>
+                      Saved
+                    </Chip>
                   ) : null}
                 </div>
-              ) : null}
-            </>,
-          )}
-        </div>
-        {primary('Next', () => update({ step: 'pay' }), canLeaveOdometerStep(draft))}
-        {cancelButton}
-      </div>
-    );
-  }
-
-  // Screen 5 — how did you pay? (not made in Stitch; built in the same style)
-  if (draft.step === 'pay') {
-    const options: Array<{ id: FuelPhotoPayment; title: string; helper: string; icon: string }> = [
-      { id: 'rideshare_cash', title: 'Cash', helper: 'I paid with cash from fares', icon: 'payments' },
-      { id: 'gas_card', title: 'Gas Card', helper: 'Company fuel card', icon: 'credit_card' },
-      ...(splitEnabled
-        ? [{ id: 'gas_card_and_cash' as const, title: 'Gas Card + Cash', helper: 'Part on the card, part in cash', icon: 'call_split' }]
-        : []),
-    ];
-    return (
-      <div className={C.page}>
-        {header('How did you pay?', 'Step 2 of 3')}
-        {signalPill}
-        {odometerSummary('Odometer done')}
-        <div className="space-y-3">
-          {options.map((o) => {
-            const on = draft.payment === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => choosePayment(o.id)}
-                className={`flex min-h-[72px] w-full items-center gap-4 rounded-xl p-4 text-left shadow-sm ${on ? 'bg-[#ecfdf5] ring-2 ring-[#006948] dark:bg-emerald-950/30' : 'bg-white dark:bg-slate-900'}`}
-              >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${on ? 'bg-[#85f8c4] text-[#005137]' : 'bg-[#eaedff] text-[#3d4a42] dark:bg-slate-800 dark:text-slate-200'}`}>
-                  <Icon name={o.icon} className="text-[22px]" />
-                </span>
-                <span className="flex-1">
-                  <span className={`block text-[16px] font-semibold ${C.ink}`}>{o.title}</span>
-                  <span className={`block text-[14px] ${C.soft}`}>{o.helper}</span>
-                </span>
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#006948]' : 'border-[#bccac0]'}`}>
-                  {on ? <span className="h-3 w-3 rounded-full bg-[#006948]" /> : null}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {primary('Next', goNextFromPay, !!draft.payment)}
-        {secondary('Back to the odometer', () => update({ step: 'odometer' }))}
-        {cancelButton}
-      </div>
-    );
-  }
-
-  // Screen 13 — Gas Card, ready to save
-  if (draft.step === 'gascard') {
-    return (
-      <div className={C.page}>
-        {header('Gas Card fill', 'Step 3 of 3')}
-        {signalPill}
-        <div className={`${C.card} mb-4`}>
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#eaedff] text-[#3d4a42]">
-              {odoUrl ? <img src={odoUrl} alt="Odometer" className="h-full w-full object-cover" /> : <Icon name="speed" className="text-[26px]" />}
-            </span>
-            <div>
-              <p className={`text-[30px] font-bold leading-9 tracking-[-0.02em] tabular-nums ${C.ink}`}>
-                {draft.odometerKm ? (
-                  <>
-                    {formatKm(draft.odometerKm)} <span className={`text-[15px] font-normal ${C.soft}`}>km</span>
-                  </>
-                ) : (
-                  <span className="text-[18px] font-semibold">Odometer photo</span>
-                )}
-              </p>
-              {carName ? <p className={`text-[14px] ${C.soft}`}>{carName} odometer</p> : null}
+                {resumable.odometerKm ? (
+                  <p className="ck-num mt-1 text-[24px] font-bold ck-text">{formatKm(resumable.odometerKm)} km</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--ck-glass-border)] pt-5" aria-label={`Step ${n} of 3`} role="img">
+              {[1, 2, 3].map((i) => (
+                <span key={i} className={`h-1.5 rounded-full ${i <= n ? 'bg-[var(--ck-mint)]' : 'bg-[var(--ck-track)]'}`} />
+              ))}
             </div>
           </div>
-          <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#dce1ff] px-3 py-1.5 text-[14px] font-medium text-[#001551]">
-            <Icon name="credit_card" className="text-[18px]" /> Paid with Gas Card
-          </span>
+          {buttons(
+            <React.Fragment key="c">{primary('Continue', () => setShowResume(false), true)}</React.Fragment>,
+            <CancelButton key="x" label="Cancel this fill" onClick={() => void startFresh()} />,
+          )}
         </div>
-        <div className="mb-4 flex items-start gap-3 rounded-2xl bg-[#f2f3ff] p-4 dark:bg-slate-900/60">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dce1ff] text-[#1d4ed8]">
-            <Icon name="receipt_long" className="text-[20px]" />
-          </span>
-          <div>
-            <p className={`text-[15px] font-semibold ${C.ink}`}>No pump photo needed</p>
-            <p className={`text-[14px] ${C.soft}`}>The amount comes from the card statement.</p>
+      );
+    }
+
+    // Step 1 — odometer
+    if (draft.step === 'odometer') {
+      const readFromPhoto = draft.odometerSource === 'photo';
+      return (
+        <div>
+          <StepHeader title="Odometer" step="Step 1 of 3" onBack={onBack}>
+            {vehicle}
+            {signalChip}
+          </StepHeader>
+          {photoBox('odometer', odoUrl, draft.hasOdometerPhoto, 'Odometer photo', true)}
+          <div className="mt-4 space-y-3">
+            {readRow(
+              'Kilometres',
+              readFromPhoto ? kmText : '',
+              'From photo',
+              draft.hasOdometerPhoto && !isOnline
+                ? "We'll read the kilometres from the photo when you're back online."
+                : 'We read the kilometres from the photo. You never type them.',
+            )}
+            {lastOdometer && lastOdometer > 0 ? (
+              <div className="flex min-h-12 items-center justify-between gap-3 px-1 text-[14px]">
+                <span className="inline-flex items-center gap-2 ck-muted">
+                  <History className="h-4 w-4" aria-hidden /> Last fill {formatKm(lastOdometer)} km
+                </span>
+                {kmDelta != null ? (
+                  <span className={`ck-num font-semibold ${kmDelta < 0 ? 'text-[var(--ck-danger)]' : 'ck-accent'}`}>
+                    {kmDelta > 0 ? '+' : ''}
+                    {formatKm(kmDelta)} km
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
+          {buttons(
+            draft.hasOdometerPhoto ? (
+              <React.Fragment key="n">{primary('Next', () => update({ step: 'pay' }), canLeaveOdometerStep(draft))}</React.Fragment>
+            ) : (
+              <React.Fragment key="t">
+                {primary(
+                  <>
+                    <Camera className="h-5 w-5" aria-hidden /> Take odometer photo
+                  </>,
+                  () => void takePhoto('odometer'),
+                  true,
+                )}
+              </React.Fragment>
+            ),
+            <React.Fragment key="x">{cancelButton}</React.Fragment>,
+          )}
         </div>
-        {primary(saving ? 'Saving…' : 'Save', () => void save(), canSave(draft) && !saving, 'check_circle')}
-        {secondary('Change how I paid', () => update({ step: 'pay' }))}
-        {cancelButton}
+      );
+    }
+
+    // Step 2 — how did you pay?
+    if (draft.step === 'pay') {
+      const options: Array<{ id: FuelPhotoPayment; title: string; icon: LucideIcon }> = [
+        { id: 'rideshare_cash', title: 'Cash', icon: Banknote },
+        { id: 'gas_card', title: 'Gas Card', icon: CreditCard },
+        ...(splitEnabled ? [{ id: 'gas_card_and_cash' as const, title: 'Gas Card + Cash', icon: Wallet }] : []),
+      ];
+      // P0.5: never answered on this phone (no signal since sign-in) — shown, not hidden, but not chosen.
+      const splitNeedsSignal = !splitEnabled && !splitKnown;
+      return (
+        <div>
+          <StepHeader title="How did you pay?" step="Step 2 of 3" onBack={() => update({ step: 'odometer' })}>
+            {signalChip}
+          </StepHeader>
+          {odometerSummary}
+          <div className="space-y-3" role="radiogroup" aria-label="How did you pay?">
+            {options.map((o) => {
+              const on = draft.payment === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => choosePayment(o.id)}
+                  className={`ck-glass flex min-h-[72px] w-full items-center gap-4 px-4 py-3 text-left ${on ? '!border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'hover:bg-[var(--ck-raised)]'}`}
+                >
+                  <span
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${on ? 'border-[color-mix(in_srgb,var(--ck-mint)_45%,transparent)] ck-accent' : 'border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text'}`}
+                  >
+                    <o.icon className="h-6 w-6" aria-hidden />
+                  </span>
+                  <span className="flex-1 text-[18px] font-semibold ck-text">{o.title}</span>
+                  {on ? (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ck-mint)] text-[var(--ck-on-primary)]">
+                      <Check className="h-4 w-4" aria-hidden />
+                    </span>
+                  ) : (
+                    <span className="h-7 w-7 shrink-0 rounded-full border-2 border-[var(--ck-raised-border)]" aria-hidden />
+                  )}
+                </button>
+              );
+            })}
+            {splitNeedsSignal ? (
+              <div aria-disabled="true" className="ck-glass flex min-h-[72px] w-full items-center gap-4 px-4 py-3 opacity-60">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text">
+                  <Wallet className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-[18px] font-semibold ck-text">Gas Card + Cash</span>
+                  <span className="flex items-center gap-1 text-[13px] ck-muted">
+                    <CloudOff className="h-4 w-4" aria-hidden /> Needs signal to check split payment
+                  </span>
+                </span>
+              </div>
+            ) : null}
+          </div>
+          {buttons(
+            <React.Fragment key="b">{secondary('Back to odometer', () => update({ step: 'odometer' }))}</React.Fragment>,
+            <React.Fragment key="n">{primary('Next', goNextFromPay, !!draft.payment)}</React.Fragment>,
+            <React.Fragment key="x">{cancelButton}</React.Fragment>,
+          )}
+        </div>
+      );
+    }
+
+    // Step 3 — Gas Card, ready to save
+    if (draft.step === 'gascard') {
+      return (
+        <div>
+          <StepHeader title="Gas Card fill" step="Step 3 of 3" onBack={() => update({ step: 'pay' })}>
+            {signalChip}
+          </StepHeader>
+          {odometerSummary}
+          <div className="ck-glass p-5">
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--ck-mint)_45%,transparent)] bg-[var(--ck-chip-active-bg)] ck-accent">
+                <CreditCard className="h-6 w-6" aria-hidden />
+              </span>
+              <p className="flex flex-1 items-center gap-1 text-[18px] font-semibold ck-text">
+                Paid with Gas Card
+                <InfoTip label="About Gas Card fills" text="No pump photo needed. The amount and litres come from the card statement." />
+              </p>
+            </div>
+            <div className="mt-4 space-y-3">
+              {['Amount', 'Litres'].map((l) => (
+                <div key={l} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[var(--ck-raised-border)] px-4">
+                  <span className="text-[15px] ck-muted">{l}</span>
+                  <span className="text-[16px] ck-text">From statement</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {buttons(
+            <React.Fragment key="c">{secondary('Change how I paid', () => update({ step: 'pay' }))}</React.Fragment>,
+            <React.Fragment key="s">{primary(saving ? 'Saving…' : 'Save fill', () => void save(), canSave(draft) && !saving)}</React.Fragment>,
+            <React.Fragment key="x">{cancelButton}</React.Fragment>,
+          )}
+        </div>
+      );
+    }
+
+    // Step 3 — pump or receipt (Cash, Gas Card + Cash)
+    const readFromPhoto = draft.totalSource === 'photo';
+    const isSplit = draft.payment === 'gas_card_and_cash';
+    const photoTip = 'We read the total and litres from the pump or receipt photo. You never type them.';
+    return (
+      <div>
+        <StepHeader title="Pump or receipt" step="Step 3 of 3" onBack={() => update({ step: 'pay' })}>
+          {signalChip}
+        </StepHeader>
+        {odometerSummary}
+        {photoBox('pump', pumpUrl, draft.hasPumpPhoto, 'Pump photo', false)}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {[
+            { label: 'Total (J$)', value: readFromPhoto && totalText ? `J$${totalText}` : '' },
+            { label: 'Litres', value: readFromPhoto && litersText ? `${litersText} L` : '' },
+          ].map((b) => (
+            <div key={b.label} className="ck-glass min-w-0 p-4">
+              <p className="flex min-h-6 items-center justify-between gap-1 text-[14px] ck-muted">
+                {b.label}
+                {b.value ? <Check className="h-5 w-5 shrink-0 ck-accent" aria-label="Read from your photo" /> : <InfoTip label={`About ${b.label.toLowerCase()}`} text={photoTip} />}
+              </p>
+              <p className={`mt-2 ${b.value ? 'ck-num text-[20px] font-bold ck-text [overflow-wrap:anywhere]' : 'text-[17px] ck-text'}`}>
+                {b.value || 'From photo'}
+              </p>
+            </div>
+          ))}
+        </div>
+        {isSplit ? <div className="mt-3">{readRow('Cash part', '', 'From statement')}</div> : null}
+        {price ? (
+          <p className="ck-num mt-3 inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--ck-raised-border)] px-3.5 text-[14px] ck-muted">
+            <Fuel className="h-4 w-4" aria-hidden /> J${formatMoney(price)} a litre
+          </p>
+        ) : null}
+        {draft.hasPumpPhoto && !readFromPhoto && pumpReadFailed && isOnline ? (
+          <p className="mt-3 text-[14px] ck-muted" role="status">
+            We'll read it after you save. Retake it if the pump screen is blurry.
+          </p>
+        ) : null}
+        {buttons(
+          <React.Fragment key="c">{secondary('Change how I paid', () => update({ step: 'pay' }))}</React.Fragment>,
+          draft.hasPumpPhoto ? (
+            <React.Fragment key="s">{primary(saving ? 'Saving…' : 'Save fill', () => void save(), canSave(draft) && !saving)}</React.Fragment>
+          ) : (
+            <React.Fragment key="t">
+              {primary(
+                <>
+                  <Camera className="h-5 w-5" aria-hidden /> Take photo
+                </>,
+                () => void takePhoto('pump'),
+                true,
+              )}
+            </React.Fragment>
+          ),
+          <React.Fragment key="x">{cancelButton}</React.Fragment>,
+        )}
       </div>
     );
-  }
+  })();
 
-  // Screens 6–7 / 14 — pump or receipt (Cash, Gas Card + Cash)
-  const readFromPhoto = draft.totalSource === 'photo';
-  const isSplit = draft.payment === 'gas_card_and_cash';
-  return (
-    <div className={C.page}>
-      {header('Pump or receipt', 'Step 3 of 3')}
-      {signalPill}
-      {draft.hasPumpPhoto ? photoTile(pumpUrl, 'pump', 'Pump or receipt') : photoButton('pump', 'The pump screen or the receipt. Total and litres must show.')}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        {numberBox('Total (J$)', readFromPhoto ? totalText : '', '', readFromPhoto)}
-        {numberBox('Litres', readFromPhoto ? litersText : '', 'L', readFromPhoto)}
-      </div>
-      {helperLine(
-        readFromPhoto && (totalText || litersText)
-          ? isSplit && !canSave(draft)
-            ? "We couldn't read both numbers. Retake the photo so the total and litres show clearly."
-            : 'Read from your photo.'
-          : isSplit
-            ? !isOnline
-              ? 'Gas Card + Cash needs signal to read the total and litres. Save when you have signal.'
-              : draft.hasPumpPhoto
-                ? pumpReadFailed
-                  ? "We couldn't read the total and litres. Retake the photo so the pump screen is clear."
-                  : 'Reading the total and litres…'
-                : 'Gas Card + Cash needs the total and litres read from the pump photo.'
-            : "We'll read them from the photo.",
-        readFromPhoto && (totalText || litersText) ? 'auto_fix_high' : 'info',
-      )}
-      {isSplit ? (
-        <div className="mt-3 flex items-start gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-900">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ffdbca] text-[#984300]">
-            <Icon name="payments" className="text-[20px]" />
+  // Where did you fuel? — asked once after Save (the fill is already on the phone); optional.
+  const picked = stationAsk ? stationAsk.options.find((o) => o.id === stationPick) || null : null;
+  const stationRow = (on: boolean) =>
+    `flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
+      on ? 'border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'border-[var(--ck-raised-border)] bg-[var(--ck-raised)]'
+    }`;
+  const stationSheet = (
+    <CockpitSheet
+      open={!!stationAsk}
+      onOpenChange={(open) => {
+        if (!open) void finishOnce(null);
+      }}
+      title="Where did you fuel?"
+      footer={
+        <>
+          <button type="button" onClick={() => void finishOnce(null)} className="ck-btn ck-btn-secondary w-full">
+            Skip
+          </button>
+          <button
+            type="button"
+            disabled={!stationPick}
+            onClick={() => void finishOnce(stationPick === 'elsewhere' ? 'elsewhere' : picked)}
+            className="ck-btn ck-btn-primary w-full"
+          >
+            Done
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3 pt-1" role="radiogroup" aria-label="Where did you fuel?">
+        {(stationAsk?.options || []).map((o) => {
+          const on = stationPick === o.id;
+          return (
+            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => setStationPick(o.id)} className={stationRow(on)}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] ck-accent">
+                <MapPin className="h-5 w-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-semibold ck-text">{o.name}</span>
+                {distanceLabel(o.distanceM) ? <span className="block text-[13px] ck-accent">{distanceLabel(o.distanceM)}</span> : null}
+              </span>
+              {on ? <CheckCircle2 className="h-6 w-6 shrink-0 ck-accent" aria-hidden /> : null}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={stationPick === 'elsewhere'}
+          onClick={() => setStationPick('elsewhere')}
+          className={stationRow(stationPick === 'elsewhere')}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] ck-muted">
+            <Search className="h-5 w-5" aria-hidden />
           </span>
-          <div>
-            <p className={`text-[15px] font-semibold ${C.ink}`}>Cash part</p>
-            <p className={`text-[14px] ${C.soft}`}>Worked out from the card statement. You don't type it.</p>
-          </div>
-        </div>
-      ) : null}
-      {price ? (
-        <div className={`mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-[#f2f3ff] px-3 py-2 text-[16px] font-semibold tabular-nums dark:bg-slate-900 ${C.soft}`}>
-          <Icon name="local_gas_station" className="text-[18px]" /> J${formatMoney(price)} a litre
-        </div>
-      ) : null}
-      {primary(saving ? 'Saving…' : 'Save', () => void save(), canSave(draft) && !saving, 'check_circle')}
-      {secondary('Change how I paid', () => update({ step: 'pay' }))}
-      {cancelButton}
+          <span className="flex-1 text-[16px] font-semibold ck-text">Somewhere else</span>
+          {stationPick === 'elsewhere' ? <CheckCircle2 className="h-6 w-6 shrink-0 ck-accent" aria-hidden /> : null}
+        </button>
+      </div>
+    </CockpitSheet>
+  );
+
+  return (
+    <div className="w-full min-w-0 pb-8">
+      {screen}
+      {stationSheet}
     </div>
   );
 }

@@ -15,6 +15,7 @@
  * Logins: private file %USERPROFILE%\.roam-testcopy\logins.json (never in the repo).
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,7 +93,16 @@ function ownerKeysFromEnvLocal() {
 /** The local database's cron key, so its pg_cron calls are accepted by the served functions. */
 function localCronSecretLine() {
   try {
-    const v = localSql("select value from private.fleet_ops_secrets where name = 'fleet_cron_secret'");
+    let v = localSql("select value from private.fleet_ops_secrets where name = 'fleet_cron_secret'");
+    if (v.length < 8) {
+      // A fresh test copy has none: make a local-only one, so cron-run routes (the fuel photo
+      // reader, drains) can be started on this computer. Never a real secret.
+      const made = `testcopy-cron-${randomBytes(16).toString('hex')}`;
+      localSql(
+        `insert into private.fleet_ops_secrets (name, value, updated_at) values ('fleet_cron_secret', '${made}', now()) on conflict (name) do nothing`,
+      );
+      v = localSql("select value from private.fleet_ops_secrets where name = 'fleet_cron_secret'");
+    }
     return v.length >= 8 ? [`FLEET_CRON_SECRET=${v}`] : [];
   } catch {
     return [];

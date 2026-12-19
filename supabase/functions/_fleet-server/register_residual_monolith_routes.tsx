@@ -24,6 +24,7 @@ import {
   undoOrgStampRun,
 } from "./fleet_org_stamp.ts";
 import { findRepeatFuelSave, isSameFuelSaveResent } from "./fuel_tx_repeat_save.ts";
+import { fuelCashHashFields, offlineReceiptMiddleware, supabaseReceiptStore } from "./driver_offline_receipts.ts";
 import {
   captureIdOf,
   fillPhotoKey,
@@ -1616,6 +1617,58 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return stamped as T;
       };
 
+      // P1.3: a manual trip saved on the driver's phone (trip id = item key, captured car + start).
+      const { readIdempotencyKey } = await import("./driver_offline_receipts.ts");
+      const tripMod = await import("./driver_manual_trip.ts");
+      const tripKey = isInternalProjection ? null : readIdempotencyKey(c.req.header("Idempotency-Key"));
+      if (tripKey !== null && tripMod.isPhoneTrip(processedTrips, tripKey)) {
+        const phoneTrip = processedTrips[0] as Record<string, unknown>;
+        const stored = await kv.get(`trip:${phoneTrip.id}`) as Record<string, unknown> | null;
+        const holdTrip = async (reason: "VEHICLE_NOT_YOURS_AT_CAPTURE" | "CLOSED_WEEK") => {
+          const { getServiceClient } = await import("./service_client.ts");
+          const { supabaseWorkReviewStore } = await import("./driver_work_review.ts");
+          const { acceptedForReviewBody } = await import("./driver_offline_receipts.ts");
+          const holder = c.get("rbacUser") as RbacUser | undefined;
+          const row = await supabaseWorkReviewStore(getServiceClient()).hold({
+            organizationId: writeOrgId ?? null,
+            userId: String(holder?.userId || phoneTrip.driverId),
+            driverId: String(phoneTrip.driverId),
+            clientItemId: String(phoneTrip.id),
+            workType: "manual_trip",
+            vehicleId: phoneTrip.vehicleId ? String(phoneTrip.vehicleId) : null,
+            capturedAt: String(phoneTrip.capturedAt),
+            reason,
+            destination: "driver_work_review",
+            payload: { ...phoneTrip, organizationId: writeOrgId ?? phoneTrip.organizationId ?? null },
+          });
+          return c.json(acceptedForReviewBody({ reviewId: row.id, reason }));
+        };
+        if (stored) {
+          // The same trip sent again (lost reply). Saving it again completes anything the first
+          // try left undone; a week closed since then keeps the first booking as it is.
+          const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");
+          if (await appLoggedWriteBlock(phoneTrip, stored)) {
+            return c.json({ success: true, replay: true, count: 0 });
+          }
+        } else {
+          const { expandDriverIdVariants } = await import("./driver_vehicle_assignment.ts");
+          const holder = c.get("rbacUser") as RbacUser | undefined;
+          const ids = [
+            ...(await expandDriverIdVariants(String(phoneTrip.driverId))),
+            ...(holder?.userId ? await expandDriverIdVariants(String(holder.userId)) : []),
+          ];
+          const vehicleId = phoneTrip.vehicleId && phoneTrip.vehicleId !== "unknown" ? String(phoneTrip.vehicleId) : null;
+          // The car must be this company's car; another company's car is held, never booked (same as tolls).
+          const { recordBelongsToOrg } = await import("../_shared/orgRecordScope.ts");
+          const loaded = vehicleId ? (await kv.get(`vehicle:${vehicleId}`)) as Record<string, unknown> | null : null;
+          const vehicle = loaded && recordBelongsToOrg(loaded, writeOrgId) ? loaded : null;
+          const gate = tripMod.gatePhoneTripCar({ vehicleId, vehicle, driverIds: ids, capturedAt: String(phoneTrip.capturedAt) });
+          if (gate.kind === "hold") return await holdTrip("VEHICLE_NOT_YOURS_AT_CAPTURE");
+          const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");
+          if (await appLoggedWriteBlock(phoneTrip, null)) return await holdTrip("CLOSED_WEEK");
+        }
+      }
+
       // Create keys for each trip
       // Assuming each trip has a unique 'id' field
       const keys = processedTrips.map((t: any) => `trip:${t.id}`);
@@ -2977,7 +3030,44 @@ export function registerResidualMonolithRoutes(app: Hono) {
     return true;
   }
 
-  app.post("/make-server-37f42386/transactions", requireAuth({ requireOrg: true }), async (c) => {
+  // Driver offline P0.4: a phone fuel fill sent with its item key is booked once; a re-send gets
+  // the first result back (docs/driver-offline-plan.md 4.5). No key = exactly as before.
+  const fuelCashReceipt = offlineReceiptMiddleware({
+    operation: "fuel_cash",
+    store: supabaseReceiptStore(supabase),
+    userIdOf: (c) => String((c.get("rbacUser") as RbacUser | undefined)?.userId || ""),
+    orgIdOf: (c) => getOrgId(c) || null,
+    applies: (body) => {
+      const cat = String(body.category || "").trim();
+      return cat === "Fuel" || cat === "Fuel Reimbursement";
+    },
+    hashFieldsOf: fuelCashHashFields,
+    resultOf: (reply) => {
+      const data = (reply.data || reply.transaction || {}) as Record<string, unknown>;
+      return {
+        transactionId: String(data.id || reply.repeatSaveOf || ""),
+        ...(reply.held ? { held: true } : {}),
+        ...(reply.waitingForPhotoRead ? { waitingForPhotoRead: true } : {}),
+      };
+    },
+    replay: async (c, row) => {
+      const txId = String(row.result.transactionId || "");
+      const stored = txId ? await kv.get(`transaction:${txId}`) : null;
+      const data = stored && typeof stored === "object" && !otherTenantRecord(stored, getOrgId(c))
+        ? stored
+        : { id: txId };
+      return c.json({
+        success: true,
+        data,
+        repeatSaveOf: txId,
+        ...(row.status === "accepted_review"
+          ? { acceptedForReview: true, reviewReason: row.review_reason, reviewId: row.result.reviewId ?? null }
+          : {}),
+      });
+    },
+  });
+
+  app.post("/make-server-37f42386/transactions", requireAuth({ requireOrg: true }), fuelCashReceipt, async (c) => {
     try {
       const transaction = await c.req.json();
       // Tolls live only in the new toll system (driver cash receipts, tag statements and Uber files in Week
@@ -9636,6 +9726,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (vehicleId) q = q.eq("vehicle_id", vehicleId);
       if (driverId) q = q.or(`driver_id.eq.${driverId},payload_json->>driverId.eq.${driverId}`);
       if (weekStart) q = q.or(`week_start.eq.${weekStart},payload_json->>weekStart.eq.${weekStart}`);
+      // P1.2: hand-overs from a phone whose odometer Fleet still has to type from the photo.
+      if (c.req.query("odometerPending") === "1") q = q.eq("payload_json->>odometerPending", "true");
 
       const orgId = getOrgId(c);
       if (orgId) {
@@ -9663,8 +9755,20 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.post("/make-server-37f42386/check-ins", requireAuth(), async (c) => {
     try {
       let checkIn = await c.req.json();
-      if (!checkIn.driverId || !checkIn.weekStart || !checkIn.odometer) {
+      // P1.2: a hand-over saved on the phone may arrive with the odometer still to be read from its photo.
+      const handoverMod = await import("./driver_handover.ts");
+      const phoneKey = String(c.req.header("Idempotency-Key") || "").trim();
+      const phoneHandover = handoverMod.isPhoneHandover(checkIn, phoneKey);
+      if (handoverMod.handoverMissingFields(checkIn)) {
           return c.json({ error: "Missing required fields" }, 400);
+      }
+      if (phoneHandover) {
+          // The same item sent again (lost reply): the first hand-over, nothing done twice.
+          const existing = await kv.get(`checkin:${checkIn.id}`);
+          if (existing && belongsToOrg(existing as Record<string, unknown>, c)) {
+              return c.json({ success: true, replay: true, data: existing });
+          }
+          checkIn = handoverMod.phoneHandoverRecord(checkIn);
       }
 
       // Validation for Manual Override
@@ -9718,7 +9822,39 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }
       }
       const custodyOk = await assertVehicleCustodyForCheckIn(String(checkIn.vehicleId));
-      if (!custodyOk.ok) {
+      if (phoneHandover) {
+        // Captured car + captured time decide; a car that wasn't his then is held for Fleet, never refused.
+        const { expandDriverIdVariants } = await import("./driver_vehicle_assignment.ts");
+        const holder = c.get("rbacUser") as RbacUser | undefined;
+        const ids = [
+          ...(await expandDriverIdVariants(String(checkIn.driverId))),
+          ...(holder?.userId ? await expandDriverIdVariants(String(holder.userId)) : []),
+        ];
+        const gate = handoverMod.gatePhoneHandover({
+          vehicle: custodyOk.ok ? custodyOk.vehicle : ((await kv.get(`vehicle:${checkIn.vehicleId}`)) as Record<string, unknown> | null),
+          driverIds: ids,
+          capturedAt: String(checkIn.capturedAt),
+          custodyOk: custodyOk.ok,
+        });
+        if (gate.kind === "hold") {
+          const { getServiceClient } = await import("./service_client.ts");
+          const { supabaseWorkReviewStore } = await import("./driver_work_review.ts");
+          const { acceptedForReviewBody } = await import("./driver_offline_receipts.ts");
+          const row = await supabaseWorkReviewStore(getServiceClient()).hold({
+            organizationId: getOrgId(c) ?? null,
+            userId: String(holder?.userId || checkIn.driverId),
+            driverId: String(checkIn.driverId),
+            clientItemId: String(checkIn.id),
+            workType: "handover",
+            vehicleId: String(checkIn.vehicleId),
+            capturedAt: String(checkIn.capturedAt),
+            reason: gate.reason,
+            destination: "driver_work_review",
+            payload: checkIn,
+          });
+          return c.json(acceptedForReviewBody({ reviewId: row.id, reason: gate.reason }));
+        }
+      } else if (!custodyOk.ok) {
         return c.json({ error: custodyOk.error }, custodyOk.status);
       }
       const rbacUser = c.get("rbacUser") as RbacUser | undefined;
@@ -9744,15 +9880,39 @@ export function registerResidualMonolithRoutes(app: Hono) {
         timestamp: checkIn.timestamp || new Date().toISOString(),
         source: checkIn.source || "Vehicle Handover",
       }, c);
+      // P1.2: the kit result inside the hand-over is saved with it (one kit check, linked to this hand-over).
+      const handoverKit = phoneHandover ? handoverMod.readHandoverKit(checkIn) : null;
+      if (handoverKit) {
+        const { getServiceClient } = await import("./service_client.ts");
+        const kitUser = c.get("rbacUser") as RbacUser | undefined;
+        const { data: kitRes, error: kitErr } = await getServiceClient().rpc("driver_kit_check_put", {
+          p_organization_id: getOrgId(c),
+          p_vehicle_id: String(checkIn.vehicleId),
+          p_driver_id: String(checkIn.driverId),
+          p_user_id: kitUser?.userId ?? null,
+          p_client_key: handoverKit.clientKey,
+          p_handover_id: String(checkIn.id),
+          p_checked_at: String(checkIn.capturedAt),
+          p_all_present: handoverKit.allPresent,
+          p_missing_item_ids: handoverKit.missingItemIds,
+          p_note: handoverKit.note,
+        });
+        // No kit list on the car is not a reason to lose the hand-over; anything else is retried.
+        if (kitErr) throw new Error(kitErr.message || "kit check failed");
+        stamped.kitCheckId = (kitRes as { check_id?: string } | null)?.check_id ?? null;
+      }
+
       await kv.set(key, stamped);
 
-      try {
-        await projectFromCheckIn(
-          stamped,
-          getOrgId(c),
-        );
-      } catch (projErr) {
-        console.error("[check-ins] odometer ledger projection failed:", projErr);
+      if (!stamped.odometerPending) {
+        try {
+          await projectFromCheckIn(
+            stamped,
+            getOrgId(c),
+          );
+        } catch (projErr) {
+          console.error("[check-ins] odometer ledger projection failed:", projErr);
+        }
       }
 
       // Handover proof completes custody (handed_over → in_custody)
@@ -9773,7 +9933,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   app.post("/make-server-37f42386/check-ins/review", requireAuth(), async (c) => {
     try {
-      const { checkInId, status, managerNotes } = await c.req.json();
+      const reviewBody = await c.req.json();
+      const { checkInId, status, managerNotes } = reviewBody;
       
       if (!checkInId || !status) {
           return c.json({ error: "Missing checkInId or status" }, 400);
@@ -9786,6 +9947,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Check-in not found" }, 404);
       }
 
+      // P1.2: a phone hand-over sent with "number to follow" gets its number from Fleet here.
+      const typedOdo = Number(reviewBody?.odometer);
+      if (checkIn.odometerPending === true && status === 'approved') {
+          if (!Number.isFinite(typedOdo) || typedOdo <= 0) {
+              return c.json({ error: "Type the odometer from the photo first", code: "ODOMETER_REQUIRED" }, 400);
+          }
+          checkIn.odometer = typedOdo;
+          checkIn.odometerPending = false;
+          checkIn.method = 'manual_override';
+          checkIn.manualReadingReason = checkIn.manualReadingReason || 'Typed by fleet from the hand-over photo';
+      }
+
       // Update status
       checkIn.reviewStatus = status; // 'approved' | 'rejected'
       checkIn.verified = (status === 'approved');
@@ -9793,6 +9966,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
       checkIn.reviewedAt = new Date().toISOString();
 
       await kv.set(key, stampOrg(checkIn, c));
+      if (status === 'approved' && Number.isFinite(typedOdo) && typedOdo > 0 && checkIn.odometer === typedOdo) {
+          try {
+              await projectFromCheckIn(checkIn, getOrgId(c));
+          } catch (projErr) {
+              console.error("[check-ins/review] odometer ledger projection failed:", projErr);
+          }
+      }
       return c.json({ success: true, data: checkIn });
     } catch (e: any) {
       return c.json({ error: e.message }, 500);

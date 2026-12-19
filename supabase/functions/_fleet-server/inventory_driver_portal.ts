@@ -5,6 +5,24 @@ import type { Context } from "npm:hono@4.3.11";
 import { resolveDriverVehicleAssignment } from "./driver_vehicle_assignment.ts";
 import { invDb } from "./inventory_db.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
+import { expandDriverIdVariants } from "./driver_vehicle_assignment.ts";
+import { kitCheckClientKey, readKitCheckBody, saveKitCheck, type KitPutResult } from "./driver_kit_check.ts";
+import { supabaseWorkReviewStore } from "./driver_work_review.ts";
+import * as kv from "./kv_store.tsx";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
+import { gateNewReport, gateReportUpdate, isPhoneReport, isUniqueRace } from "./driver_reports_offline.ts";
+import { acceptedForReviewBody } from "./driver_offline_receipts.ts";
+
+/** P1.4: the car a phone item names, only if it is in this company. */
+async function orgVehicle(org: string, vehicleId: string): Promise<Record<string, unknown> | null> {
+  const v = (await kv.get(`vehicle:${vehicleId}`)) as Record<string, unknown> | null;
+  return v && recordBelongsToOrg(v, org) ? v : null;
+}
+
+async function driverIdsFor(c: InvCtx): Promise<string[]> {
+  const id = driverId(c);
+  return id ? await expandDriverIdVariants(id) : [];
+}
 
 type InvCtx = Context<{ Variables: { rbacUser?: RbacUser } }>;
 
@@ -365,10 +383,24 @@ export async function handleDriverReportPost(c: InvCtx, org: string, idem: strin
   }
 
   const hint = (body.vehicleId ?? body.vehicle_id ?? c.req.query("vehicle_id")) as string | undefined;
-  const assignment = await resolveDriverVehicleAssignment(driverId(c), {
-    organizationId: org,
-    hintVehicleId: hint ?? null,
-  });
+  // P1.4: a report saved on the phone stays on the car it was saved for (never moved to his
+  // car now); a car that wasn't his then still gets the report, and the driver is told the fleet
+  // will check it.
+  const phone = isPhoneReport(idem, body);
+  let heldReason: "VEHICLE_NOT_YOURS_AT_CAPTURE" | null = null;
+  let assignment: { vehicleId: string | null };
+  if (phone && hint) {
+    const vehicle = await orgVehicle(org, String(hint));
+    if (!vehicle) return c.json({ error: "Car not found" }, 404);
+    const gate = gateNewReport({ vehicleId: String(hint), vehicle, driverIds: await driverIdsFor(c), capturedAt: String(body.capturedAt) });
+    if (gate.kind === "hold") heldReason = "VEHICLE_NOT_YOURS_AT_CAPTURE";
+    assignment = { vehicleId: String(hint) };
+  } else {
+    assignment = await resolveDriverVehicleAssignment(driverId(c), {
+      organizationId: org,
+      hintVehicleId: hint ?? null,
+    });
+  }
   if (!assignment.vehicleId) {
     return c.json({ error: "No vehicle assigned" }, 409);
   }
@@ -409,24 +441,53 @@ export async function handleDriverReportPost(c: InvCtx, org: string, idem: strin
   }
 
   const noteText = body.notes != null ? String(body.notes).trim() : "";
-  const { data: inserted, error } = await db()
-    .from("fleet_inv_driver_report")
-    .insert({
-      organization_id: org,
-      report_no: reportNo,
-      vehicle_id: assignment.vehicleId,
-      kit_line_id: resolvedKitLineId,
-      item_id: resolvedItemId,
-      issue: mapIssue(body.issueType ?? body.issue ?? itemLabel),
-      note: noteText || itemLabel,
-      photo_paths: Array.isArray(body.photoUrls) ? body.photoUrls.map(String) : [],
-      client_key: idem,
-      status: "sent",
-    })
-    .select("*")
-    .single();
+  // P1.4: two tries of one item at once → the second finds the first; two reports at once that
+  // drew the same number → the later one takes the next number.
+  let inserted: Record<string, unknown> | null = null;
+  let error: { message: string } | null = null;
+  let tryNo = reportNo;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await db()
+      .from("fleet_inv_driver_report")
+      .insert({
+        organization_id: org,
+        report_no: tryNo,
+        vehicle_id: assignment.vehicleId,
+        kit_line_id: resolvedKitLineId,
+        item_id: resolvedItemId,
+        issue: mapIssue(body.issueType ?? body.issue ?? itemLabel),
+        note: noteText || itemLabel,
+        photo_paths: Array.isArray(body.photoUrls) ? body.photoUrls.map(String) : [],
+        client_key: idem,
+        status: "sent",
+        ...(heldReason ? { review_reason: heldReason } : {}),
+      })
+      .select("*")
+      .single();
+    if (!res.error) {
+      inserted = res.data as Record<string, unknown>;
+      error = null;
+      break;
+    }
+    error = res.error;
+    if (!isUniqueRace(res.error)) break;
+    const again = await db()
+      .from("fleet_inv_driver_report")
+      .select("*")
+      .eq("organization_id", org)
+      .eq("client_key", idem)
+      .maybeSingle();
+    if (again.data) {
+      return c.json({ stub: false, idempotencyKey: idem, report: again.data }, 200);
+    }
+    tryNo = await nextReportNo(org);
+  }
 
-  if (error) return c.json({ error: error.message }, 500);
+  if (error || !inserted) return c.json({ error: error?.message ?? "Couldn't save the report" }, 500);
+
+  if (heldReason) {
+    return c.json(acceptedForReviewBody({ reviewId: String(inserted.id), reason: heldReason, data: { report: inserted } }), 202);
+  }
 
   return c.json({
     stub: false,
@@ -444,6 +505,62 @@ export async function handleDriverKitCheckPost(c: InvCtx, org: string, idem: str
   const vehicleId = String(body.vehicleId ?? body.vehicle_id ?? "");
   if (!vehicleId) {
     return c.json({ error: "vehicleId required" }, 400);
+  }
+
+  // P1.2: a check from the phone (captured time + item key) is a real saved record.
+  const clientKey = kitCheckClientKey(idem);
+  const userId = driverId(c);
+  if (clientKey && userId && (body.checkedAt != null || body.capturedAt != null || body.allPresent === true)) {
+    const parsed = readKitCheckBody(body, new Date().toISOString());
+    if ("error" in parsed) return c.json({ error: parsed.error }, 400);
+    const { getServiceClient } = await import("./service_client.ts");
+    const svc = getServiceClient();
+    const reviews = supabaseWorkReviewStore(svc);
+    const driverIds = await expandDriverIdVariants(userId);
+    const out = await saveKitCheck({
+      organizationId: org,
+      userId,
+      clientKey,
+      driverIds: driverIds.length ? driverIds : [userId],
+      loadVehicle: async (id) => {
+        const v = await kv.get(`vehicle:${id}`);
+        return v && typeof v === "object" && recordBelongsToOrg(v as Record<string, unknown>, org)
+          ? (v as Record<string, unknown>)
+          : null;
+      },
+      put: async (input) => {
+        const { data, error } = await svc.rpc("driver_kit_check_put", {
+          p_organization_id: org,
+          p_vehicle_id: input.vehicleId,
+          p_driver_id: input.driverId,
+          p_user_id: userId,
+          p_client_key: input.clientKey,
+          p_handover_id: input.handoverId,
+          p_checked_at: input.checkedAt,
+          p_all_present: input.allPresent,
+          p_missing_item_ids: input.missingItemIds,
+          p_note: input.note,
+        });
+        if (error) throw new Error(error.message || "kit check failed");
+        return data as KitPutResult;
+      },
+      hold: async (input) => {
+        const row = await reviews.hold({
+          organizationId: org,
+          userId,
+          driverId: input.driverId,
+          clientItemId: clientKey,
+          workType: "kit_check",
+          vehicleId: input.vehicleId,
+          capturedAt: input.capturedAt,
+          reason: input.reason,
+          destination: "driver_work_review",
+          payload: input.payload,
+        });
+        return { id: row.id };
+      },
+    }, parsed);
+    return c.json(out.body, out.status);
   }
 
   const { error } = await db()
@@ -472,6 +589,83 @@ const DRIVER_UPDATE_KINDS = new Set([
   "urgent_safety_item",
 ]);
 
+/**
+ * P1.4: an update saved on the phone. Saved once per key (one transaction with the report patch);
+ * a closed report or a car that wasn't his then is held for Fleet, the report left as it is.
+ */
+async function phoneReportUpdate(c: InvCtx, org: string, pathReportId: string, key: string, kind: string, body: Record<string, unknown>) {
+  const note = body.note != null ? String(body.note) : null;
+  const photoPaths = Array.isArray(body.photoPaths ?? body.photo_paths)
+    ? ((body.photoPaths ?? body.photo_paths) as unknown[]).map(String).filter(Boolean)
+    : [];
+  if (kind === "got_replacement" && photoPaths.length === 0) {
+    return c.json({ error: "Photo required for replacement updates" }, 400);
+  }
+  let { data: report, error: loadErr } = await db()
+    .from("fleet_inv_driver_report")
+    .select("*")
+    .eq("organization_id", org)
+    .eq("id", pathReportId)
+    .maybeSingle();
+  if (!loadErr && !report) {
+    // A report saved on the same phone: the update names it by that report's key.
+    ({ data: report, error: loadErr } = await db()
+      .from("fleet_inv_driver_report")
+      .select("*")
+      .eq("organization_id", org)
+      .eq("client_key", pathReportId)
+      .maybeSingle());
+  }
+  if (loadErr) return c.json({ error: loadErr.message }, 500);
+  if (!report) return c.json({ error: "Not found" }, 404);
+  const reportId = String(report.id);
+
+  // The same item again (lost reply): the first answer, nothing changed twice.
+  const { data: done } = await db()
+    .from("fleet_inv_driver_report_update")
+    .select("*")
+    .eq("organization_id", org)
+    .eq("report_id", reportId)
+    .eq("client_key", key)
+    .maybeSingle();
+  if (done) return c.json({ stub: false, idempotencyKey: key, replay: true, update: done, report }, 200);
+
+  const vehicle = report.vehicle_id ? await orgVehicle(org, String(report.vehicle_id)) : null;
+  const gate = gateReportUpdate({
+    reportStatus: String(report.status ?? ""),
+    vehicle,
+    driverIds: await driverIdsFor(c),
+    capturedAt: String(body.capturedAt),
+  });
+  if (gate.kind === "hold") {
+    const row = await supabaseWorkReviewStore(db()).hold({
+      organizationId: org,
+      userId: String(driverId(c)),
+      driverId: String(driverId(c)),
+      clientItemId: key,
+      workType: "report_update",
+      vehicleId: report.vehicle_id ? String(report.vehicle_id) : null,
+      capturedAt: String(body.capturedAt),
+      reason: gate.reason,
+      destination: "driver_work_review",
+      payload: { reportId, reportNo: report.report_no, kind, note, photoPaths, capturedAt: body.capturedAt },
+    });
+    return c.json(acceptedForReviewBody({ reviewId: row.id, reason: gate.reason }), 202);
+  }
+
+  const { data: put, error: putErr } = await db().rpc("driver_report_update_put", {
+    p_organization_id: org,
+    p_report_id: reportId,
+    p_client_key: key,
+    p_kind: kind,
+    p_note: note,
+    p_photo_paths: photoPaths,
+  });
+  if (putErr) return c.json({ error: putErr.message }, 500);
+  const res = (put ?? {}) as { update?: unknown; report?: unknown; replay?: boolean };
+  return c.json({ stub: false, idempotencyKey: key, replay: res.replay === true, update: res.update, report: res.report }, 202);
+}
+
 export async function handleDriverReportUpdatePost(
   c: InvCtx,
   org: string,
@@ -486,6 +680,10 @@ export async function handleDriverReportUpdatePost(
 
   const byRoleRaw = String(body.by_role ?? body.byRole ?? "").toLowerCase();
   const isFleetUpdate = byRoleRaw === "fleet" || body.fleet === true;
+
+  if (!isFleetUpdate && isPhoneReport(idem, body)) {
+    return await phoneReportUpdate(c, org, reportId, idem, kind, body);
+  }
 
   let report: Record<string, unknown> | null = null;
   if (isFleetUpdate) {

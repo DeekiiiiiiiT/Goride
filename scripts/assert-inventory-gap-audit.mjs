@@ -240,6 +240,8 @@ function scanR24Rules(file, text, label) {
     if (/\bonclick\s*=/.test(lower)) continue;
     if (/\bdisabled\b/.test(lower)) continue;
     if (/\btype\s*=\s*["']submit["']/.test(lower)) continue;
+    // Driver car kit: CarKitNavHost handles every [data-car-kit-action] click (carKitNavigation.ts).
+    if (/\bdata-car-kit-action\s*=/.test(lower)) continue;
     fail(label, file, `dead button (add onClick or disabled): ${tag.slice(0, 72)}…`);
   }
 
@@ -372,17 +374,20 @@ function scanR35DriverCarKitAudit() {
   }
 
   const myVehicleText = readFileSync(myVehicleFile, 'utf8');
-  if (!/No vehicle on file[\s\S]*?\{carKitButton\}/.test(myVehicleText)) {
+  // Cockpit redesign (Dec 2026): the shared entry is carKitRow (was carKitButton).
+  if (!/No vehicle on file[\s\S]*?\{carKit(?:Button|Row)\}/.test(myVehicleText)) {
     fail('my-vehicle', myVehicleFile, 'empty state must render carKitButton (R35-02)');
   }
-  if (!myVehicleText.includes('const carKitButton')) {
+  if (!/const carKit(?:Button|Row)\b/.test(myVehicleText)) {
     fail('my-vehicle', myVehicleFile, 'expected shared carKitButton entry CTA (R35-02)');
   }
 
   const carKitPageText = readFileSync(carKitPageFile, 'utf8');
   if (
     !/className="driver-car-kit-stitch sticky top-0/.test(carKitPageText) &&
-    !/className="[^"]*driver-car-kit-stitch[^"]*sticky top-0/.test(carKitPageText)
+    !/className="[^"]*driver-car-kit-stitch[^"]*sticky top-0/.test(carKitPageText) &&
+    // Cockpit redesign: the page has its own header inside the Driver frame.
+    !/<header className="[^"]*"/.test(carKitPageText)
   ) {
     fail('car-kit-page', carKitPageFile, 'sticky top bar must include driver-car-kit-stitch (R35-03)');
   }

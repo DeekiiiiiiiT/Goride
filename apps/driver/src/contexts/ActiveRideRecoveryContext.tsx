@@ -11,6 +11,7 @@ import {
   readPersistedActiveRideSnapshot,
 } from '../utils/driverActiveRideSession';
 import { ROAM_EXIT_TRIP_UI_EVENT, ROAM_RECONNECTED_EVENT } from '../utils/networkReconnect';
+import { loadActiveRide } from '../services/offline/rideSavedCopy';
 
 type ActiveRideRecoveryContextValue = {
   activeRide: RideRequestRow | null;
@@ -28,14 +29,23 @@ const ActiveRideRecoveryContext = createContext<ActiveRideRecoveryContextValue>(
   refreshActiveRide: async () => {},
 });
 
+async function savedActiveRide(): Promise<RideRequestRow | null> {
+  const saved = await loadActiveRide();
+  const ride = saved?.ride ?? null;
+  if (!ride || !isDriverActiveRideStatus(ride.status) || isActiveTripUiSuppressed()) return null;
+  return ride;
+}
+
 async function fetchActiveRideFromServer(): Promise<RideRequestRow | null> {
   // Single active-ride call per recovery (was two — burned launch traffic on every boot).
   let serverRide: RideRequestRow | null = null;
+  let serverFailed = false;
   try {
     const { ride } = await ridesDriverActiveRide();
     serverRide = ride ?? null;
   } catch {
     /* fall through to cache */
+    serverFailed = true;
   }
 
   if (
@@ -80,6 +90,12 @@ async function fetchActiveRideFromServer(): Promise<RideRequestRow | null> {
     return snapshot;
   }
 
+  // Driver offline L5 (G2-19): no answer at all → the ride saved on this phone (12 hours), read-only.
+  if (serverFailed) {
+    const saved = await savedActiveRide();
+    if (saved) return saved;
+  }
+
   persistActiveRideId(null);
   persistActiveRideSnapshot(null);
   return null;
@@ -102,25 +118,31 @@ export function ActiveRideRecoveryProvider({ children }: { children: React.React
 
   useEffect(() => {
     let cancelled = false;
+    let answered = false;
+
+    // P0.3: the saved trip is on screen at once; the server check runs behind it (plan 4.2).
+    try {
+      const snapshot = readPersistedActiveRideSnapshot();
+      if (snapshot && isDriverActiveRideStatus(snapshot.status) && !isActiveTripUiSuppressed()) {
+        setActiveRideState(snapshot);
+      } else if (!snapshot) {
+        // The app was closed: the ride saved on this phone shows until the server answers.
+        void savedActiveRide().then((ride) => {
+          if (ride && !cancelled && !answered) setActiveRideState((cur) => cur ?? ride);
+        });
+      }
+    } catch (e) {
+      console.warn('saved active ride could not be read', e);
+    }
+    setRecoveryLoaded(true);
 
     void (async () => {
       try {
-        const snapshot = readPersistedActiveRideSnapshot();
-        if (
-          snapshot &&
-          isDriverActiveRideStatus(snapshot.status) &&
-          !isActiveTripUiSuppressed() &&
-          !cancelled
-        ) {
-          setActiveRideState(snapshot);
-        }
-
         const ride = await fetchActiveRideFromServer();
+        answered = true;
         if (!cancelled) setActiveRideState(ride);
       } catch (e) {
         console.warn('active ride recovery failed', e);
-      } finally {
-        if (!cancelled) setRecoveryLoaded(true);
       }
     })();
 

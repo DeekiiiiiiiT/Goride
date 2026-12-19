@@ -3197,12 +3197,68 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         const driverId = String(rbacUser?.userId ?? "").trim();
         if (!driverId) return c.json({ error: "Unauthorized" }, 401);
 
-        const { resolveDriverVehicleAssignment } = await import("./driver_vehicle_assignment.ts");
+        const { resolveDriverVehicleAssignment, expandDriverIdVariants } = await import("./driver_vehicle_assignment.ts");
         const hintVehicleId = body.vehicleId != null ? String(body.vehicleId).trim() : undefined;
-        const resolved = await resolveDriverVehicleAssignment(driverId, {
-          organizationId: orgId,
-          hintVehicleId: hintVehicleId || undefined,
-        });
+
+        // P1.4: a report saved on the phone — its key is the record id, so a re-send finds it.
+        const { readIdempotencyKey } = await import("./driver_offline_receipts.ts");
+        const { isPhoneReport, gateNewReport, isUniqueRace } = await import("./driver_reports_offline.ts");
+        const phoneKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+        const phone = isPhoneReport(phoneKey, body);
+        let heldReason: "VEHICLE_NOT_YOURS_AT_CAPTURE" | null = null;
+        if (phone) {
+          const { data: already } = await supabase
+            .from("maintenance_records")
+            .select("*")
+            .eq("organization_id", orgId)
+            .eq("id", phoneKey as string)
+            .maybeSingle();
+          if (already) {
+            const pj = (already.payload_json ?? {}) as Record<string, unknown>;
+            if (pj.heldReason) {
+              const { acceptedForReviewBody } = await import("./driver_offline_receipts.ts");
+              return c.json(acceptedForReviewBody({ reviewId: String(already.id), reason: "VEHICLE_NOT_YOURS_AT_CAPTURE", data: already }));
+            }
+            // The first try may have stopped before its work order: finish it now, once.
+            const workOrderId = pj.workOrderId
+              ? String(pj.workOrderId)
+              : await ensureDriverRequestWorkOrder(supabase, {
+                id: String(already.id),
+                orgId,
+                vehicleId: String(already.vehicle_id),
+                performed_at_date: String(already.performed_at_date ?? todayIso()),
+                performed_at_miles: Number(already.performed_at_miles ?? 0),
+                notes: String(already.notes ?? ""),
+                payload_json: pj,
+              });
+            return c.json({ success: true, replay: true, data: already, workOrderId });
+          }
+        }
+
+        let resolved: { vehicleId: string | null; vehicle?: Record<string, unknown> | null };
+        if (phone && hintVehicleId) {
+          // The car it was saved for, never his car now; a car that wasn't his then is still
+          // recorded for that car and the fleet checks it.
+          const kvMod = await import("./kv_store.tsx");
+          const { recordBelongsToOrg } = await import("../_shared/orgRecordScope.ts");
+          const vehicle = (await kvMod.get(`vehicle:${hintVehicleId}`)) as Record<string, unknown> | null;
+          if (!vehicle || !recordBelongsToOrg(vehicle, orgId)) {
+            return c.json({ error: "Car not found", code: "CAR_NOT_FOUND" }, 404);
+          }
+          const gate = gateNewReport({
+            vehicleId: hintVehicleId,
+            vehicle,
+            driverIds: await expandDriverIdVariants(driverId),
+            capturedAt: String(body.capturedAt),
+          });
+          if (gate.kind === "hold") heldReason = "VEHICLE_NOT_YOURS_AT_CAPTURE";
+          resolved = { vehicleId: hintVehicleId, vehicle };
+        } else {
+          resolved = await resolveDriverVehicleAssignment(driverId, {
+            organizationId: orgId,
+            hintVehicleId: hintVehicleId || undefined,
+          });
+        }
         const vehicleId = resolved.vehicleId;
         if (!vehicleId) {
           return c.json({
@@ -3225,8 +3281,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           }, 400);
         }
 
-        const id = crypto.randomUUID();
-        const performed_at_date = String(body.date ?? todayIso()).slice(0, 10);
+        const id = phone ? (phoneKey as string) : crypto.randomUUID();
+        const performed_at_date = String(body.date ?? (phone ? String(body.capturedAt) : todayIso())).slice(0, 10);
         const performed_at_miles = Number(body.odometer ?? body.odo ?? 0);
         const serviceType = body.type != null ? String(body.type) : "Maintenance";
         const description = body.description != null ? String(body.description) : "";
@@ -3247,6 +3303,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           vehicleId,
           id,
           status: "Requested",
+          ...(phone ? { capturedAt: String(body.capturedAt), savedOnPhone: true } : {}),
+          ...(heldReason ? { heldReason } : {}),
         };
 
         const rowInsert = {
@@ -3273,47 +3331,29 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           .insert(rowInsert)
           .select()
           .single();
+        if (insErr && phone && isUniqueRace(insErr)) {
+          // A second try raced the first: the first one's record.
+          const { data: first } = await supabase.from("maintenance_records").select("*").eq("id", id).maybeSingle();
+          return c.json({ success: true, replay: true, data: first });
+        }
         if (insErr) throw insErr;
 
-        // Phase 6: open a draft work order so fleet completes via garage job card
-        let workOrderId: string | null = null;
-        try {
-          const woId = crypto.randomUUID();
-          const { error: woErr } = await supabase.from("maintenance_work_orders").insert({
-            id: woId,
-            organization_id: orgId,
-            vehicle_id: vehicleId,
-            status: "draft",
-            performed_at_date,
-            odometer: performed_at_miles,
-            provider: "Driver Request",
-            currency: "JMD",
-            log_mode: "quick_job",
-            package_complete: false,
-            notes,
-            maintenance_record_id: id,
-            source: "driver_request",
-            payload_json: {
-              ...payload_json,
-              workOrderId: woId,
-            },
-            updated_at: new Date().toISOString(),
-          });
-          if (!woErr) {
-            workOrderId = woId;
-            await supabase
-              .from("maintenance_records")
-              .update({
-                payload_json: { ...payload_json, workOrderId: woId },
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", id);
-          } else {
-            console.error("[maintenance-requests] draft WO:", woErr.message);
-          }
-        } catch (woCreateErr: unknown) {
-          console.error("[maintenance-requests] draft WO:", woCreateErr);
+        if (heldReason) {
+          // Recorded for the car it was saved for; no work order until the fleet looks at it.
+          const { acceptedForReviewBody } = await import("./driver_offline_receipts.ts");
+          return c.json(acceptedForReviewBody({ reviewId: id, reason: heldReason, data: inserted }));
         }
+
+        // Phase 6: open a draft work order so fleet completes via garage job card
+        const workOrderId = await ensureDriverRequestWorkOrder(supabase, {
+          id,
+          orgId,
+          vehicleId,
+          performed_at_date,
+          performed_at_miles,
+          notes,
+          payload_json,
+        });
 
         // Never post Requested rows to the ledger
         return c.json({ success: true, data: inserted, workOrderId });
@@ -5958,4 +5998,63 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
       }
     },
   );
+}
+
+/**
+ * The draft work order for a driver request (Phase 6), made once: an existing one for the record
+ * is returned, so a re-sent phone report never opens a second job card.
+ */
+// deno-lint-ignore no-explicit-any
+async function ensureDriverRequestWorkOrder(supabase: any, r: {
+  id: string;
+  orgId: string;
+  vehicleId: string;
+  performed_at_date: string;
+  performed_at_miles: number;
+  notes: string;
+  payload_json: Record<string, unknown>;
+}): Promise<string | null> {
+  try {
+    const { data: existing } = await supabase
+      .from("maintenance_work_orders")
+      .select("id")
+      .eq("organization_id", r.orgId)
+      .eq("maintenance_record_id", r.id)
+      .limit(1)
+      .maybeSingle();
+    let woId: string | null = existing?.id ? String(existing.id) : null;
+    if (!woId) {
+      const newId = crypto.randomUUID();
+      const { error: woErr } = await supabase.from("maintenance_work_orders").insert({
+        id: newId,
+        organization_id: r.orgId,
+        vehicle_id: r.vehicleId,
+        status: "draft",
+        performed_at_date: r.performed_at_date,
+        odometer: r.performed_at_miles,
+        provider: "Driver Request",
+        currency: "JMD",
+        log_mode: "quick_job",
+        package_complete: false,
+        notes: r.notes,
+        maintenance_record_id: r.id,
+        source: "driver_request",
+        payload_json: { ...r.payload_json, workOrderId: newId },
+        updated_at: new Date().toISOString(),
+      });
+      if (woErr) {
+        console.error("[maintenance-requests] draft WO:", woErr.message);
+        return null;
+      }
+      woId = newId;
+    }
+    await supabase
+      .from("maintenance_records")
+      .update({ payload_json: { ...r.payload_json, workOrderId: woId }, updated_at: new Date().toISOString() })
+      .eq("id", r.id);
+    return woId;
+  } catch (woCreateErr: unknown) {
+    console.error("[maintenance-requests] draft WO:", woCreateErr);
+    return null;
+  }
 }

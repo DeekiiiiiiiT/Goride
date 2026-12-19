@@ -21,11 +21,21 @@ function draft(extra: Partial<FuelPhotoDraft> = {}): FuelPhotoDraft {
 }
 
 describe('Gas Card + Cash in the new flow', () => {
-  it('needs the pump total and litres read from the photo (the cash part comes from the statement)', () => {
-    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true }))).toBe(false);
+  it('saves with the pump photo alone; the numbers never block Save (P0.5)', () => {
+    expect(canSave(draft({ payment: 'gas_card_and_cash' }))).toBe(false);
+    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true }))).toBe(true);
     expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, totalSource: 'photo' }))).toBe(true);
-    // Drivers never type numbers (12 Dec owner): typed ones don't count.
-    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, totalSource: 'typed' }))).toBe(false);
+  });
+
+  it('with no reading (or half of one) the split goes as "read it from the photo": total and litres 0', () => {
+    for (const extra of [{}, { total: 6000, totalSource: 'photo' as const }, { total: 6000, liters: 28.05, totalSource: 'typed' as const }]) {
+      const p = buildFuelPhotoQueueAction(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, ...extra }), ctx).payload as any;
+      expect(p.cashTransaction.metadata.splitPumpTotal).toBe(0);
+      expect(p.cashTransaction.metadata.fuelVolume).toBe(0);
+      expect(p.cardFuelEntry.metadata.splitPumpTotal).toBe(0);
+      expect(p.cashTransaction.metadata.captureId).toBe(CAPTURE);
+      expect(p.receiptBlobKey).toBe(`fuel-photo-pump-${CAPTURE}`);
+    }
   });
 
   it('builds one split item: cash half J$0 waiting for the statement, card half anchored', () => {

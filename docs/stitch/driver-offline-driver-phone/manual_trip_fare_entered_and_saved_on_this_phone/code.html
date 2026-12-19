@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver - Enter fare received</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#003825",
+            "surface-container": "#13231d",
+            "secondary-fixed": "#85f8c4",
+            "primary-fixed": "#78fbb6",
+            "surface-container-low": "#0f1f19",
+            "inverse-primary": "#006d43",
+            "secondary-fixed-dim": "#68dba9",
+            "on-error-container": "#ffdad6",
+            "on-secondary-container": "#003120",
+            "error-container": "#93000a",
+            "surface-bright": "#2c3d36",
+            "surface-tint": "#59de9b",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed": "#9ff4ca",
+            "surface-container-high": "#1d2d27",
+            "surface-container-highest": "#283832",
+            "on-tertiary-container": "#003321",
+            "primary": "#59de9b",
+            "error": "#ffb4ab",
+            "on-secondary": "#003825",
+            "on-surface": "#d4e7de",
+            "on-error": "#690005",
+            "tertiary-container": "#4ea27d",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-surface-variant": "#bccabe",
+            "outline": "#869489",
+            "on-primary-fixed-variant": "#005232",
+            "inverse-surface": "#d4e7de",
+            "on-secondary-fixed": "#002114",
+            "inverse-on-surface": "#24342e",
+            "tertiary": "#83d7ae",
+            "surface-container-lowest": "#03110c",
+            "on-secondary-fixed-variant": "#005137",
+            "on-background": "#d4e7de",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-primary-container": "#00331d",
+            "secondary-container": "#26a476",
+            "background": "#061611",
+            "surface-variant": "#283832",
+            "primary-container": "#00a86b",
+            "surface": "#061611",
+            "outline-variant": "#3d4a41",
+            "surface-dim": "#061611",
+            "on-primary": "#003921",
+            "secondary": "#68dba9",
+            "primary-fixed-dim": "#59de9b",
+            "on-primary-fixed": "#002111"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["DM Sans"],
+            "label-md": ["DM Sans"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "helper": ["DM Sans"],
+            "body-lg": ["DM Sans"],
+            "headline-lg": ["Manrope"],
+            "label-lg": ["DM Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background flex flex-col justify-between relative">
+<div>
+<header class="flex items-center justify-between h-16 px-6 w-full bg-surface">
+<button aria-label="Go back" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Enter fare received</h1>
+<div class="w-12 h-12 flex items-center justify-end">
+<span class="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-primary-container/20 border border-primary/40 font-label-sm text-label-sm text-secondary-fixed tabular-nums">1</span>
+</div>
+</header>
+<main class="px-6 pt-4 pb-8 space-y-6">
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary mt-0.5">route</span>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Start point (GPS) → End point (GPS)</p>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/60">
+<span class="font-body-md text-body-md text-on-surface-variant">Thu 17 Dec, 2:05–2:27 PM</span>
+<span class="font-label-sm text-label-sm text-secondary-fixed tabular-nums">4.2 km</span>
+</div>
+</section>
+<section class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface" for="fare-input">Fare received (J$)</label>
+<div class="h-[52px] bg-surface-container-high border border-outline rounded-xl px-4 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="font-label-lg text-label-lg text-on-surface-variant">J$</span>
+<input class="bg-transparent border-0 p-0 font-metric-lg text-metric-lg text-on-surface tabular-nums focus:ring-0 w-44" id="fare-input" readonly="" type="text" value="1,250.00"/>
+</div>
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant">The fare is saved as work you did.</p>
+</section>
+<section class="space-y-3 pt-1">
+<div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-primary-container/20 border border-primary/30 text-secondary-fixed">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-md text-label-md">Saved on this phone</span>
+</div>
+<div class="flex flex-col items-start gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-highest border border-outline-variant text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-error text-base">schedule</span>
+<span>Waiting to send</span>
+</span>
+<p class="font-helper text-helper text-on-surface-variant">It will go when you have signal.</p>
+</div>
+</section>
+</main>
+</div>
+<footer class="sticky bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm px-6 pt-3 pb-6 space-y-3 border-t border-outline-variant/50">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+        Done
+      </button>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-highest active:scale-95 transition-all duration-150" type="button">
+        View my items
+      </button>
+</footer>
+</div>
+</body></html>

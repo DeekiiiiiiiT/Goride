@@ -1,6 +1,6 @@
 import React from 'react';
 import { Loader2, WifiOff } from 'lucide-react';
-import { useOffline } from '../providers/OfflineProvider';
+import { useSignalStatus } from '../../services/offline/signal';
 
 type Props = {
   reconnecting?: boolean;
@@ -8,9 +8,9 @@ type Props = {
 
 /** Slim banner for active-trip screens when network is down or resyncing. */
 export function ConnectionStatusBanner({ reconnecting = false }: Props) {
-  const { isOnline } = useOffline();
+  const status = useSignalStatus();
 
-  if (isOnline && !reconnecting) return null;
+  if (status === 'online' && !reconnecting) return null;
 
   return (
     <div
@@ -23,10 +23,15 @@ export function ConnectionStatusBanner({ reconnecting = false }: Props) {
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
           Reconnecting…
         </>
+      ) : status === 'slow' ? (
+        <>
+          <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Slow signal — your trip is still active. Ride buttons may take a few seconds.
+        </>
       ) : (
         <>
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          You&apos;re offline — your trip is still active. We&apos;ll sync when connection returns.
+          Offline — your trip is still active. Ride buttons need signal; nothing changes until you have it.
         </>
       )}
     </div>

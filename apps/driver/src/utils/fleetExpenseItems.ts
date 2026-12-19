@@ -169,7 +169,7 @@ export function buildEarningsWeeksFromPeriods(input: {
         type: 'fuel',
         total: fuelTotal,
         count: fuelCount,
-        note: leftover > 0.005 ? `Includes ${leftover.toFixed(2)} leftover fuel you can dispute` : undefined,
+        note: leftover > 0.005 ? `Includes J$${leftover.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} leftover fuel you can dispute` : undefined,
       },
       { type: 'toll', total: tollTotal, count: tollCount },
       { type: 'maintenance', total: maintMisc.maintenance.total, count: maintMisc.maintenance.count },

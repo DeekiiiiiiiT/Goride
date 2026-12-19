@@ -1,4 +1,6 @@
 import type { RideRequestRow } from '@roam/types/rides';
+import { saveActiveRide } from '../services/offline/rideSavedCopy';
+import { signalMonitor } from '../services/offline/signal';
 
 export {
   DRIVER_ACTIVE_RIDE_STATUSES,
@@ -65,6 +67,9 @@ export function persistActiveRideSnapshot(ride: RideRequestRow | null): void {
   } catch {
     /* ignore */
   }
+  // Driver offline L5 (G2-19): the 12-hour copy that outlives closing the app. Only what the app
+  // learned with signal is saved, so an offline replay never makes the copy look newer.
+  if (signalMonitor.getState().status !== 'offline') void saveActiveRide(ride);
 }
 
 function sanitizeRideRow(ride: RideRequestRow): RideRequestRow {

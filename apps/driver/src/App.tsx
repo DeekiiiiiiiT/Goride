@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DriverProvider, useDriver } from './contexts/DriverContext';
@@ -14,11 +14,12 @@ import { ActiveRideRecoveryProvider, useActiveRideRecovery } from './contexts/Ac
 import { BrowserRouter } from 'react-router-dom';
 import { AuthRecoveryGate, TestCopyBar, isPasswordRecoveryUrl } from '@roam/auth-client';
 import { DriverAdminPortal } from './admin/DriverAdminPortal';
-import { DriverLoadingScreen, NoConnectionScreen } from './components/opening/OpeningStatusScreens';
+import { DriverLoadingScreen, NoConnectionScreen, OpenOnceWithSignalScreen } from './components/opening/OpeningStatusScreens';
+import { SignInAgainScreen } from './components/offline/SignInAgain';
 import { Toaster } from 'sonner';
 import { AccountDeletedNotice } from '@roam/ui';
-
-const SPLASH_MIN_MS = 2000;
+import { registerSignOutCleanup } from './services/offline/signOutWipe';
+import { signalMonitor, useSignalStatus } from './services/offline/signal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,38 +31,38 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-/** Online/offline for the opening screens (the signed-in shell has its own banner). */
-function useBrowserOnline(): [boolean, () => void] {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  return [online, () => setOnline(navigator.onLine)];
-}
+// 4.10: sign-out wipes the in-memory copies too (the next driver never sees them).
+registerSignOutCleanup(() => queryClient.clear());
 
 function AuthenticatedDriverRouteInner() {
-  const { profile, loading } = useDriver();
+  const { profile, loading, needsSignal, noSavedCopy } = useDriver();
+  const { sendLocked } = useAuth();
   const { recoveryLoaded } = useActiveRideRecovery();
+
+  // P0.3 (plan 4.2): the saved copy opens at once; these screens only show when there is none.
+  if (!profile && sendLocked && noSavedCopy) {
+    // Refused sign-in and nothing of this driver on the phone: there is nothing to keep open.
+    return <DriverLoginPage />;
+  }
+  if (!profile && needsSignal) {
+    return <OpenOnceWithSignalScreen onRetry={askSignal} />;
+  }
 
   if (loading || !recoveryLoaded) {
     return <DriverLoadingScreen />;
   }
 
-  // One setup flow for every new driver (email, Google or Apple).
+  // One setup flow for every new driver (email, Google or Apple). Only after the server really
+  // answered "no profile": a failed read keeps `loading` and never lands here.
   if (profile === null || !profile.onboardingComplete) {
     return <DriverSetupFlow />;
   }
 
   return <DriverShell />;
 }
+
+/** Try again: one real check of the server; true = signal is back. */
+const askSignal = () => signalMonitor.checkNow().then((s) => s !== 'offline');
 
 function AuthenticatedDriverRoute() {
   return (
@@ -72,26 +73,31 @@ function AuthenticatedDriverRoute() {
 }
 
 function AppContent() {
-  const { user, loading } = useAuth();
-  const [splashMinElapsed, setSplashMinElapsed] = useState(false);
-  const [online, recheckOnline] = useBrowserOnline();
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSplashMinElapsed(true), SPLASH_MIN_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const { user, loading, signInAgainOpen } = useAuth();
+  const signal = useSignalStatus();
+  // P1.6: once the sign-in form is on screen, losing signal must not throw away what was typed;
+  // the form itself says "Needs signal to sign in".
+  const loginShown = useRef(false);
+  if (user) loginShown.current = false;
 
   // Signed-out opening screens can't do anything offline: say so instead of spinning.
-  if (!online && !user && !loading) {
-    return <NoConnectionScreen onRetry={recheckOnline} />;
+  if (signal === 'offline' && !user && !loading && !loginShown.current) {
+    return <NoConnectionScreen onRetry={askSignal} />;
   }
 
-  if (loading || !splashMinElapsed) {
+  // P0.3: no 2-second splash and no server wait: `loading` is only the phone reading its own copy.
+  if (loading) {
     return <DriverLoadingScreen />;
   }
 
   if (!user) {
+    loginShown.current = true;
     return <DriverLoginPage />;
+  }
+
+  // "Sign in again" from the sending lock: the sign-in screen over the app, nothing wiped.
+  if (signInAgainOpen) {
+    return <SignInAgainScreen />;
   }
 
   return (
@@ -136,7 +142,7 @@ export default function App() {
                 <OfflineProvider>
                   <AppErrorBoundary>
                     <AppContent />
-                    <Toaster position="top-center" />
+                    <Toaster position="top-center" className="ck-toaster" />
                     <AccountDeletedNotice />
                   </AppErrorBoundary>
                 </OfflineProvider>

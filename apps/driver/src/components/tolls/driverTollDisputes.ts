@@ -3,7 +3,8 @@
  * Reads GET /toll/v2/driver/disputes (the server finds the driver from the sign-in; never sent by the app) and
  * marks one sent with POST /toll/v2/driver/disputes/:id/sent. Every figure comes from the dispute row.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { DAYS, jamaicaDay, useSavedBlock, useSavedBlockOrg, type SavedBlock } from '../../hooks/useSavedBlock';
 import { supabase } from '../../utils/supabase/client';
 import { publicAnonKey } from '../../utils/supabase/info';
 import { API_ENDPOINTS } from '../../services/apiConfig';
@@ -31,6 +32,8 @@ export type DriverTollDispute = {
   bearerIfNotSent?: { bearer: string; amountMinor: number } | null;
   /** The message to copy, filled in by the server. */
   text?: string | null;
+  /** Phone only (saved copy): the deadline has passed by this phone's clock; the server hasn't confirmed. */
+  windowEndedLocal?: boolean;
 };
 
 export type DriverTollDisputes = { enabled: boolean; disputes: DriverTollDispute[] };
@@ -85,13 +88,51 @@ export async function markDriverTollDisputeSent(d: Pick<DriverTollDispute, 'id' 
 
 export const DRIVER_TOLL_DISPUTES_KEY = ['driver-toll-disputes'] as const;
 
-export function useDriverTollDisputes(enabled = true) {
-  return useQuery({
-    queryKey: DRIVER_TOLL_DISPUTES_KEY,
-    queryFn: fetchDriverTollDisputes,
+/** Fired after a dispute is marked sent: every open copy of the list reads again. */
+export const DRIVER_TOLL_DISPUTES_REFRESH = 'roam-driver-toll-disputes-refresh';
+
+/**
+ * Driver offline L3 (plan G2-07): the disputes list is one saved block on this phone. The menu entry,
+ * the Home card and the page share one server read (React Query keeps it for a minute).
+ */
+export function useDriverTollDisputes(enabled = true): SavedBlock<DriverTollDisputes> {
+  const queryClient = useQueryClient();
+  const org = useSavedBlockOrg();
+  return useSavedBlock<DriverTollDisputes>({
+    screen: 'toll-disputes',
+    org,
+    maxAgeMs: 7 * DAYS,
     enabled,
-    staleTime: 60_000,
-    retry: false,
+    refreshEvents: [DRIVER_TOLL_DISPUTES_REFRESH],
+    fetcher: () =>
+      queryClient.fetchQuery({
+        queryKey: DRIVER_TOLL_DISPUTES_KEY,
+        queryFn: fetchDriverTollDisputes,
+        staleTime: 60_000,
+        retry: false,
+      }),
+  });
+}
+
+/** Whole Jamaica days from `now` to the deadline's Jamaica day (0 = the deadline is today). */
+function jamaicaDaysUntil(deadlineIso: string, now: number): number {
+  const a = Date.parse(`${jamaicaDay(now)}T00:00:00Z`);
+  const b = Date.parse(`${jamaicaDay(Date.parse(deadlineIso))}T00:00:00Z`);
+  return Math.round((b - a) / DAYS);
+}
+
+/**
+ * Plan G2-07: a saved list's days-left are counted again on the phone. A deadline that has passed by
+ * the phone's clock is "Window ended — connect to confirm", never "Time is up" (only the server says that).
+ * A fresh server answer is shown as it came.
+ */
+export function disputesAsOfNow(list: DriverTollDispute[], saved: boolean, now = Date.now()): DriverTollDispute[] {
+  if (!saved) return list;
+  return list.map((d) => {
+    if (d.state !== 'to_send' || d.windowClosed || !d.deadline || Number.isNaN(Date.parse(d.deadline))) return d;
+    if (now >= Date.parse(d.deadline)) return { ...d, windowEndedLocal: true, red: true, daysLeft: undefined };
+    const daysLeft = Math.max(0, jamaicaDaysUntil(d.deadline, now));
+    return { ...d, daysLeft, red: daysLeft <= 2 };
   });
 }
 
@@ -150,7 +191,7 @@ export function tripPill(d: DriverTollDispute): string | null {
 }
 
 export function daysLeftLine(d: DriverTollDispute): string | null {
-  if (d.state !== 'to_send' || d.daysLeft == null) return null;
+  if (d.state !== 'to_send' || d.daysLeft == null || d.windowEndedLocal) return null;
   return d.windowDays ? `${d.daysLeft} of ${d.windowDays} days left` : `${d.daysLeft} days left`;
 }
 
@@ -176,7 +217,7 @@ export function consequence(d: DriverTollDispute): { tone: 'driver' | 'fleet'; t
 
 /** Home card numbers, from the rows. */
 export function homeSummary(list: DriverTollDispute[]) {
-  const toSend = list.filter((d) => d.state === 'to_send' && !d.windowClosed);
+  const toSend = list.filter((d) => d.state === 'to_send' && !d.windowClosed && !d.windowEndedLocal);
   const sent = list.filter((d) => d.state === 'sent');
   const minDays = toSend.reduce<number | null>((m, d) => (d.daysLeft == null ? m : m == null ? d.daysLeft : Math.min(m, d.daysLeft)), null);
   return {

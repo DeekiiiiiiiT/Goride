@@ -3,6 +3,7 @@ import { WeeklyCheckIn } from '../types/check-in';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '../utils/supabase/info';
 import { supabase } from '../utils/supabase/client';
 import { api } from '../services/api';
+import { loadHandoverState, saveHandoverState } from '../services/offline/handoverSavedCopies';
 
 const CHECK_IN_POST_MS = 45_000;
 const STATUS_REFRESH_MS = 15_000;
@@ -37,6 +38,8 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
   const [vehicleLabel, setVehicleLabel] = useState<string | null>(null);
   const [lastCheckIn, setLastCheckIn] = useState<WeeklyCheckIn | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // True only once the server has answered. With no signal the car state is unknown, not "no car".
+  const [custodyKnown, setCustodyKnown] = useState(false);
 
   const getWeekStart = () => {
     const now = new Date();
@@ -45,6 +48,22 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
     const monday = new Date(now.setDate(diff));
     monday.setHours(0, 0, 0, 0);
     return monday.toISOString().split('T')[0];
+  };
+
+  /** P1.2: no answer from the server → the last saved answer, never "no hand-over". */
+  const applySavedAnswer = async () => {
+    const saved = await loadHandoverState();
+    if (!saved) {
+      setNeedsCheckIn(false);
+      setEligible(false);
+      return;
+    }
+    setNeedsCheckIn(saved.needsCheckIn);
+    setEligible(saved.eligible);
+    setCustodyStatus(saved.custodyStatus);
+    setCustodyKnown(true);
+    setVehicleId(saved.vehicleId);
+    setVehicleLabel(saved.vehicleLabel);
   };
 
   const checkStatus = async () => {
@@ -73,16 +92,23 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
       );
       if (!response.ok) {
         console.error('Vehicle handover eligibility request failed', response.status);
-        setNeedsCheckIn(false);
-        setEligible(false);
+        await applySavedAnswer();
         return;
       }
       const data = await response.json();
       setNeedsCheckIn(Boolean(data.needsCheckIn));
       setEligible(Boolean(data.eligible));
       setCustodyStatus((data.custodyStatus as VehicleCustodyStatus) || 'none');
+      setCustodyKnown(true);
       setVehicleId(data.vehicleId ?? null);
       setVehicleLabel(data.vehicleLabel ?? null);
+      void saveHandoverState({
+        needsCheckIn: Boolean(data.needsCheckIn),
+        eligible: Boolean(data.eligible),
+        custodyStatus: (data.custodyStatus as VehicleCustodyStatus) || 'none',
+        vehicleId: data.vehicleId ?? null,
+        vehicleLabel: data.vehicleLabel ?? null,
+      });
 
       // Keep lastCheckIn hydrated when handover already done
       if (!data.needsCheckIn && data.reason === 'handover_complete') {
@@ -90,8 +116,7 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
       }
     } catch (e) {
       console.error('Error checking handover status:', e);
-      setNeedsCheckIn(false);
-      setEligible(false);
+      await applySavedAnswer();
     } finally {
       setIsLoading(false);
     }
@@ -169,10 +194,18 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
     void checkStatus();
   };
 
+  /** The hand-over is saved on this phone: stop asking for it (the saved copy too). */
+  const markSavedOnPhone = () => {
+    setNeedsCheckIn(false);
+    void saveHandoverState({ needsCheckIn: false, eligible, custodyStatus, vehicleId, vehicleLabel });
+  };
+
   return {
+    markSavedOnPhone,
     needsCheckIn,
     eligible,
     custodyStatus,
+    custodyKnown,
     vehicleId,
     vehicleLabel,
     lastCheckIn,

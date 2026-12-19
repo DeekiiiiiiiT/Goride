@@ -227,6 +227,14 @@ export function MaintenanceRequestsTab({
                         <span>{row.service_type || "Service"} · Priority</span>
                         <MChip tone={/high|urgent/i.test(priority) ? "amber" : "neutral"}>{priority}</MChip>
                       </div>
+                      {pj.heldReason === "VEHICLE_NOT_YOURS_AT_CAPTURE" ? (
+                        <span
+                          className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-semibold leading-5 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
+                          data-testid="request-needs-check"
+                        >
+                          Check this: saved on the driver's phone for a car that wasn't theirs then
+                        </span>
+                      ) : null}
                       <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{row.notes || "No note from the driver."}</p>
                       {photoUrl ? (
                         <button type="button" className={cn(btn.secondary, "h-11")} onClick={() => setPhoto(photoUrl)}>

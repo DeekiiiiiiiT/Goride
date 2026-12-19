@@ -1,0 +1,176 @@
+ROAM DRIVER — EARNINGS AND FLEET SETTLEMENT — COCKPIT — PHONE APP (390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Pick Stitch "App" (phone) when you make the new project. Phone only: 390px wide, dark first.
+- Start a brand-new Stitch project and use this line: "this is a completely new look, do not copy any older style".
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, concept, app frame, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Each block is complete on its own. Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+- Opening and offline screens are already designed; reuse them and do not redraw them here.
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver's money cockpit is a pair of trip computers: Roam trip earnings and the fleet's weekly cash and earnings statement. This is the COCKPIT redesign: the phone is the driver's futuristic car dashboard, with emerald and mint gauges on glass. Every screen is 390px wide and tall enough to show everything with no inner scrolling; draw only the screens asked for in this message. Each screen is one dark-mode frame; daylight colours stay in BRAND IDENTITY for the builder. No people, faces, hands, drivers or passengers anywhere. No car photos, no logos except the flowing-R Roam Driver mark. Every picture spot is a plain light-grey rounded box with an outline icon. Jamaica only, J$ money, real-looking sample data that adds up.
+
+CONCEPT: COCKPIT
+The phone is the driver's futuristic car dashboard. Every screen is a cockpit instrument: smoked emerald glass with emerald and mint light lines, fine arc gauges, segmented bars and crisp tabular read-outs in dark mode; the same cockpit in daylight uses pale frosted mint-white glass with deep emerald arcs and ink numerals, never a plain inversion. Home is the glowing instrument cluster, trips are a route read-out and full-screen HUD, money pages are trip computers, fuel and tolls are refuel gauges, the car is a status panel, the kit is the glovebox, service is the maintenance log panel, and Profile and Settings are the driver's seat settings. Every SCREEN names the gauge, read-out or panel it becomes. No average dashboard cards.
+
+APP FRAME — THE SAME IN EVERY FILE:
+- Top bar 64px tall on every main page, drawn as a slim glass light rail: a 48×48px round Menu button (three-line hamburger, accessible name "Open menu") at left; the wordmark "Roam Driver" centred in 20px Manrope ExtraBold; at right a 48×48px round theme button (sun/moon outline) followed by a 48×48px saved-items button (phone outline, an amber count badge only when items wait, or a cloud-off icon in a warm circle when offline). No bell and no avatar in the top bar.
+- Bottom bar: one floating, full-width rounded 72px glass bar, 16px side margin, 8px above the safe area, drawn the same on every main page: four equal items 56px tall, outline icon above a 13px label — Home, Earnings, Trips, Profile. The selected item sits in a soft emerald pill with a mint icon and a clear text label; a tiny mint arc marks it as the active gauge. The bar never moves, changes order or changes shape.
+- Full-screen form steps and bottom sheets keep the same 64px top area with a 48×48px secondary Back button at top-left (or the sheet title) and hide the bottom bar so the sticky primary button has room. Menus slide in from the left; other bottom sheets rise from the bottom with 24px top corners. Modals use 20px corners.
+- Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
+- Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
+
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Emerald stays the main colour everywhere, now carried as emitted light and luminous gauges.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On dark glass or brand panels, use the white mark and white wordmark directly with no tile.
+- NO PEOPLE ANYWHERE: no humans, faces, hands, drivers or passengers in any photo, illustration or icon. The Welcome background is a soft emerald illustration of an empty Jamaican road at sunrise: layered green hills, a road curving to the horizon with a warm gold dashed centre line, a glowing mint route line and a small mint map pin near the horizon, two palm silhouettes. Nobody visible, no cars up close, no stickers, no signs, no text. It sits under a deep emerald gradient overlay and must read as a calm background.
+- The only logo anywhere is the Roam Driver mark described above (the flowing "R" road ribbon). Never draw a star, circle-with-spokes, steering wheel or anything resembling another company's logo. No other brands, stickers, plates, flags or place names from other countries: Jamaica or neutral only.
+- Look: "COCKPIT emerald". Dark glass instrument panels on a deep emerald cockpit, thin emerald and mint light rails, fine concentric arc gauges, 4–6px segment bars, crisp tabular numerals with a soft mint glow, spare dark space between instruments. Glass has a subtle inner top highlight (rgba(133,248,196,0.16)) and a 1px #1f3b31 edge. A warm sunrise glow #ffb45c is only a tiny warning/hero accent. No ordinary white admin cards, no boxes inside boxes, no stock car illustrations, no 3D chrome.
+- Kept Driver colours (use in every screen):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — a small warm accent or warning glow only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE — THE COCKPIT IN DAYLIGHT:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of the cluster.
+- Instrument glass: rgba(255,255,255,0.82) frosted white with a 1px #b7d9c9 border and an inner top highlight rgba(255,255,255,0.9). Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.10). Bottom sheet: #ffffff. Raised inner panel: #e8f8ef.
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Gauge arc track: #cfe9dc; filled arc: #006948 to #00a86b; tick marks #79bba0; gauge numerals and titles: #0a2a20; active glow: a soft emerald #00a86b at 12% opacity.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE — THE COCKPIT AT NIGHT (the app opens in this mode; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Instrument glass: #0b2019 at 90% with a 1px #1f3b31 border and an inner top highlight rgba(133,248,196,0.14). Raised glass and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Gauge arc track: #173e31; filled arc: #00a86b to #85f8c4; tick marks #2e6f58; gauge numerals and titles: #f1fbf6; active glow: #00a86b at 24% opacity plus a soft mint halo #85f8c4 at 10%. Never a solid neon slab.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Phone side margins 24px. Glass panels 16px corner radius with 20px padding. Fields and buttons 14px corner radius. Chips fully rounded. Bottom sheets have 24px top corners.
+- Phone buttons are 52px tall and full width; inputs are 52px tall; every tap target is at least 48px (icon-only controls 48x48px with a 44px minimum hit area). Back is a secondary 48x48px rounded button with a left arrow, never red.
+- Typography: Manrope for headings, gauge numerals and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Phone: screen title 28px ExtraBold, line-height 1.15; section heading 22px Bold; body 16px, line-height 1.5; field label 15px SemiBold; helper 13px; primary button 17px Bold. Gauge numerals 34–48px ExtraBold in Manrope, tabular. Use tabular figures for money, km, time and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Gauge kit: every filled arc is 3px thick with rounded caps, on a darker 3px track; every segment bar is 4–6px high with 4px gaps. Tick marks are short and faint. The arc length must match the number shown. Never use a fake needle, fake digits or a gauge with no value. Put a tiny (i) icon only where the builder notes say.
+- Sticky bottom bar on form steps: a full-width 52px primary button pinned 16px above the bottom safe area (34px), with a soft fade of the page colour behind it so the content stays readable. One primary action per screen.
+- Bottom sheets: 55% dark scrim over the dimmed page, sheet surface #ffffff (light) / #0b2019 (dark), 24px top corners, a 36x4px muted drag handle, 24px padding, title 20px Bold, close X in a 48x48px tap area. Picker rows are 56px tall.
+- Fields: visible label above; 52px input; optional leading icon. Helper text below in 13px only when it is a field rule. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error phrase sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; the whole row is at least 48px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = glass fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 48px tap height, no underline. Outside links are underlined.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions.
+- Errors and notices: field errors sit under their field; a general error is a soft red rounded glass box with an alert-circle icon and a short phrase directly above the primary button, with the field border also red. Info/success notices are mint/emerald glass rows with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. No version numbers, build labels or internal codes on any screen.
+- Icons: simple rounded line icons, 20–24px. Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No jargon, no internal names, no codes.
+
+
+DESIGN PRINCIPLES (only what changes the drawing):
+- One job per screen, one main action. Put the primary action at the thumb end (sticky bottom on forms and HUDs). Back is secondary and never red.
+- Little text: titles, labels, numbers, chips and buttons only. No explanatory sentences, no helper lines, no sub-titles baked into the screen. If a rule truly needs words, draw a small (i) icon and keep its tooltip words in FOR CLAUDE.
+- Every screen is a cockpit instrument, not a generic card page: name and draw the gauge, read-out, light rail or glass panel the content becomes.
+- Phone-first: bottom sheets for choices, full-screen steps for long forms, cards for items, swipe for start-trip sliders. No tables or desktop toolbars.
+- Keep one main action per screen and move secondary choices behind a tap or sheet. Keep typed work on every error. Disabled controls explain why nearby.
+- Dark mode is the main theme for every screen. Light mode is the same cockpit in daylight. Emerald is the main colour in both; warm gold is only a small accent.
+- One view per screen. No fake stats, no empty decorative gauges, no extra screens beyond the ones asked for.
+- Every screen is tall enough to show all its content; no inner scrolling on the page. Bottom sheets show all their visible rows without inner scrolling in the picture.
+
+
+SCREEN 1: EARNINGS — TRIP COMPUTER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame; bottom bar Earnings selected. Title "Earnings" 28px ExtraBold; 48×48px refresh button at right (accessible name "Refresh earnings"); date read-out "Mon 14 – Sun 20 Dec 2026".
+- Big trip-computer panel: a 270° arc gauge filled 78% in mint-emerald behind the label "Roam trip earnings", tabular "J$28,420.00" 38px ExtraBold, small "34 trips".
+- Three-segment read-out rail under the gauge: a mint segment for "Roam cash J$12,180.00", an emerald segment for "Digital J$16,240.00", a faint track for "Debt J$0.00". Segments add to J$28,420.00.
+- Two compact glass read-out cells side by side: "Cash in hand" with "J$12,180.00" 24px bold and a small banknote icon; "Card trips" with "J$16,240.00" and a card icon. Each cell has a chevron; left cell opens Fleet Settlement — Cash settlement.
+- "Activity" panel: row "This week" / "34 trips", read-out "+J$28,420.00" in mint; text button "Fleet Settlement" with chevron-right. No subtitles, no helper sentences, no "Independent" wording.
+
+SCREEN 2: FLEET SETTLEMENT — CASH BALANCE READ-OUT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame with secondary Back at left (returns to Earnings), Menu absent at left; wordmark centre; theme and saved-items right; bottom bar Earnings selected. Title "Fleet Settlement" 28px ExtraBold.
+- Two-tab glass capsule: "Cash settlement" selected with check and mint arc underline; "Weekly earnings" quiet.
+- Week balance panel: date "Mon 14 – Sun 20 Dec 2026"; amber chip "Cash with you"; a 180° semi-arc gauge with 65% fill, "J$10,020.00" 34px ExtraBold at centre and label "To hand back". Three tiny read-out rows with icons: "Cash received J$28,420.00", "Cash returned J$6,000.00", "Paid to you J$1,000.00". A 6px segmented bar 65% lit; secondary outlined "Details" 48px.
+- Second compact week strip: "Mon 7 – Sun 13 Dec 2026", chip "Cleared" with check, "J$0.00", quiet row "Cash received J$39,780.00" and "Details". A quiet "Older open periods" row with chevron-right.
+- No subtitles, no explanatory sentence, no all-caps labels.
+
+END OF FIRST PASTE
+
+SCREEN 3: SETTLEMENT BREAKDOWN — BALANCE PANEL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The cash read-out stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Settlement breakdown" 22px Bold with a small (i) icon; date read-out "Mon 14 – Sun 20 Dec 2026".
+- Main read-out: small label "Still with you", "J$10,020.00" 32px ExtraBold in mint, right read-out "Paid to you J$1,000.00".
+- Ledger rows label left / tabular amount right, hairline between groups: "Cash received J$28,420.00", "Cash returned J$6,000.00", "Paid to you J$1,000.00", "Driver share applied J$11,400.00"; bold "Outstanding J$10,020.00". Amounts add to J$10,020.00.
+- Sticky bottom: primary "Close" 52px. No explanatory paragraph; the (i) words live in FOR CLAUDE. Escape and scrim close when idle.
+
+SCREEN 4: FLEET SETTLEMENT — WEEKLY EARNINGS TRIP COMPUTER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
+- Glass app frame with Back at left (returns to Earnings), wordmark centre, theme and saved-items right; bottom bar Earnings selected. Title "Fleet Settlement" 28px ExtraBold.
+- Two-tab capsule with "Weekly earnings" selected in mint and "Cash settlement" quiet.
+- First week read-out card: date "Mon 14 – Sun 20 Dec 2026"; three columns with small labels "Earned", "Deductions", "Net" and bold tabular numbers J$28,420.00, J$17,020.00, J$11,400.00; a 4-segment bar showing gross split into net (mint) and deductions (amber); secondary outlined "Details" 48px.
+- Second week row: "Mon 7 – Sun 13 Dec 2026", "Earned J$39,780.00", "Deductions J$0.00", "Net J$39,780.00", "Details". Hairlines only; no helper sentence, no "$" alone, no empty page.
+
+SCREEN 5: EARNINGS WEEK BREAKDOWN — DEDUCTION PANEL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The weekly read-out stays behind a 55% dark scrim.
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Week breakdown" 22px Bold; date read-out "Mon 14 – Sun 20 Dec 2026".
+- Summary read-out: "Earned J$28,420.00", "Net J$11,400.00" in mint 28px ExtraBold, small chip "Deductions J$17,020.00".
+- Deduction gauge, a horizontal segmented bar: Fuel J$8,600.00, Tolls J$1,600.00, Maintenance J$3,000.00, Other J$3,820.00, each with an icon tile; hairline; bold "Total deductions J$17,020.00". The four amounts add to J$17,020.00 and J$28,420.00 − J$17,020.00 = J$11,400.00.
+- Sticky bottom: primary "Close" 52px. No helper paragraph; Escape/scrim close when idle.
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN COUNT AND TIME
+- This file has 5 screen blocks at phone 390. The redesign totals 82 new blocks across 9 sections; opening (33) and offline (34) are already designed. At about 100–150 screens a day, the new work is about 0.5–0.8 of a Stitch day.
+
+REUSE — DO NOT REDRAW
+- Offline screen 27 (Earnings read-only saved copy) and offline shared states 29–34 are already designed; reuse. Opening loading/no-connection gates are unchanged; no extra screen.
+
+CHANGED IN THIS REVISION — ADDED / REMOVED / MERGED
+| Change | Screen / behaviour | Code file affected |
+| --- | --- | --- |
+| **Added** | Small (i) on Settlement breakdown; its explanation is now a tooltip instead of an on-screen paragraph | `components/fleet/settlement/FleetCashSettlementTab.tsx` |
+| **Added** | Direct text link "Fleet Settlement" from the trip-computer panel to the cash read-out | `components/independent/IndependentEarningsPage.tsx`; `DriverShell.tsx` route callback |
+| **Removed** | Subtitles, explanatory rows and helper sentences on the money screens | `IndependentEarningsPage.tsx`; `FleetSettlementPage.tsx`; `FleetCashSettlementTab.tsx`; `FleetEarningsSettlementTab.tsx` |
+| **Merged** | None — Cash settlement (what is still owed) and Weekly earnings (what is left after costs) are different trip computers and both stay; each is cross-linked, not duplicated | `FleetSettlementPage.tsx` tabs |
+
+TOOLTIP COPY
+- Settlement breakdown (i): "Outstanding is after cash returned, money paid to you and your driver share. Fuel and toll deductions are in Weekly earnings." | `FleetCashSettlementTab.tsx`.
+
+SCREEN → CODE FILE TABLE
+| Screen | Current file(s) it replaces / feeds |
+| --- | --- |
+| 1 Earnings | `components/independent/IndependentEarningsPage.tsx`; `DriverShell.tsx` refresh event |
+| 2 Fleet Settlement — Cash | `components/fleet/FleetSettlementPage.tsx`; `components/fleet/settlement/FleetCashSettlementTab.tsx` |
+| 3 Settlement breakdown | `FleetCashSettlementTab.tsx` breakdown dialog |
+| 4 Fleet Settlement — Weekly earnings | `FleetSettlementPage.tsx`; `components/fleet/settlement/FleetEarningsSettlementTab.tsx` |
+| 5 Earnings week breakdown | `FleetEarningsSettlementTab.tsx` detail dialog |
+
+INTERACTIONS AND BUILD NOTES
+- Two jobs, two labels: Earnings = passenger fares (Roam cash, Digital, Debt); Fleet Settlement = weekly cash owed back and weekly earnings after deductions. Keep "Roam trip earnings" and "Weekly earnings"; link the cash read-out cell to Cash settlement. The two detail sheets stay separate read-outs.
+- Read-only: no pay, return-cash or edit buttons. Totals are server totals; never re-add client-side and never show a made-up zero after a failed read. A failed read gets shared Screen 7 of section 01; no "weeks yet" on failure. Empty: "No trip earnings yet" / "No settled weeks yet".
+- Loading: shared skeleton in the shape of the big arc/balance card. Failed: "Couldn't load your earnings" / "Couldn't load your settlement" + Try again. Keep existing loaded cards visible on background refresh.
+- Refresh on Earnings uses `roam-driver-earnings-refresh`. Saved blocks show the offline copy note(s) from the offline file. All money uses J$ only. Dates weekday-checked: Mon 14, Sun 20, Mon 7, Sun 13 December 2026.
+- Gauge semantics: arc fill is backed by the numeric value and a text label; decorative ticks are aria-hidden. Do not derive arc percent from a different number than shown.
+- Week detail sheets: move focus to the heading, trap focus, close on Escape and scrim when idle, return focus to Details. 48px targets and named close buttons. Tooltip (i) is a 48px button; opens a labelled popover and returns focus.
+- Accessibility: one h1; all buttons 48px; status chips have word + icon + colour; the (i) tooltip copy is available to screen readers; no hover-only content.
+
+OUT OF SCOPE
+- Independent-only Tax Center and Insurance Center are hidden for fleet drivers; do not draw them.

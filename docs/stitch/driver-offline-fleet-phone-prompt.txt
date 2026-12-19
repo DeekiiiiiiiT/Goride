@@ -1,0 +1,217 @@
+ROAM FLEET — DRIVER WORK NEEDING REVIEW — PHONE (APP, 390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Do not reuse an older Roam Fleet project.
+1) First paste everything from "FIRST PASTE" down to "END OF FIRST PASTE" (brand, rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, from SCREEN 3 onward. Each block stands alone.
+3) Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet is the app a Jamaican fleet owner and manager uses every day to run their cars, drivers and money. This set designs the NEW and CHANGED phone-browser screens for driver work saved on a phone that a business rule held back: the Fleet review list and item detail, the reasons and decisions, the cash-toll review list inside Toll Reconciliation, report updates needing review, and the phone-items summary on a driver. It uses the newest Roam Fleet look: an airy colour-washed canvas, white 24px cards, a Roam dusk gradient, bold friendly type and generous white space. This is a completely new look; do not copy any older Fleet screen, colour, font or style. Light mode only. Each screen is 390px wide and tall enough to show everything with no inner scrolling. Draw only the screens asked for. Phone parts only: cards, bottom sheets, full-screen steps and a sticky bottom action — never a squeezed desktop table. There are no tablet drawings.
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 300px from periwinkle #e0e7ff on the left through sky #e0f2fe to blush #fce7f3 on the right, fading to the canvas. Soft blurred glows: violet #8b5cf6 at 10% top right, cyan #22d3ee at 8% lower left.
+- Cards: pure white, 24px corners, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25). 20px padding on phones. 16px between cards. Inner panels #f5f6fe with 16px corners.
+- Primary: the Roam dusk gradient from electric indigo #4f46e5 to bright sky #0ea5e9, used for main buttons, selected tabs and key numbers, with a soft glow. Headings #0b1026; body #475569; small print #64748b; lines #e9ecf5.
+- Status colours: emerald #059669 for added/good; amber #d97706 for waiting or needs review; rose #e11d48 for not added/kept closed; primary blue for Fleet owes. Every chip has a word and a small dot or icon. Never colour alone.
+- Type: Plus Jakarta Sans for headings and every number/amount (tabular figures); Inter for body. Page title 20px extra bold in the top bar; big page title in content 28px extra bold; section title 20px bold; card title 17px bold; body 15px; small print 13px, never below 12px. No monospace or typewriter font.
+- Driver colours: Andre Campbell — indigo #6366f1 to sky #38bdf8; Everton Grant — orange #f97316 to yellow #facc15; Samuel Reid — violet #8b5cf6 to pink #ec4899; Nadia Whyte — teal #14b8a6 to cyan #22d3ee. Use a gradient circle avatar with white initials. No people, faces or hands.
+- Phone frame: white top bar 64px tall with hairline #e9ecf5 bottom border. At left the page title in 20px extra bold ink, never a menu button; at right two 44px round bell icon buttons with small red count badges, then a 40px round Roam dusk gradient avatar "MB" with a tiny caret. A floating white bottom bar 20px rounded sits 12px above the bottom safe edge, four items Dashboard, Drivers, Vehicles, More, each 56px tall with a rounded icon over a 13px label. Selected item: Roam dusk gradient pill with white icon and label. Drivers is selected for review pages; More is selected for Toll Reconciliation/Maintenance pages.
+- Page content: 20px side padding, one column, on the colour-washed canvas. Buttons 52px tall, 14px corners, full width. Secondary white with 1.5px #d7dbe8 border; danger outline rose; final confirm solid rose #e11d48. Never two primary buttons in one view; one primary at the bottom.
+- Chips: fully rounded, 13px semibold, dot/icon + word, never wrap. Waiting/review: amber #b45309 on #fef3c7. Added/reopened: emerald #047857 on #d1fae5. Not added/kept closed: rose #be123c on #ffe4e6. Neutral: slate #334155 on #f1f5f9.
+- Fields: 52px tall, 14px corners, 1.5px #d7dbe8 border, visible label above in 14px semibold ink, 3px soft indigo focus ring. Textareas 140px tall. Error under the field with icon and words, never colour alone.
+- Bottom sheets: 28px top corners, grab handle, 20px padding, title 20px bold, X in a 48px tap area, 55% dim ink scrim. Long detail is a full-screen page with a sticky bottom action, not a cramped modal. 
+- Photo spots are always plain light-grey #eef0f5 rounded boxes with a small outline image/camera icon and a short label. Never generate a photo of people, receipts, cars, faces or hands. If a type has no photo, the same neutral box says "No photo".
+- Icons: Material Symbols Rounded outline, 20–24px, often in a 40px soft-tinted circle. No other brand logos. Jamaica only. Money always J$ with commas and two decimals; dates like "Thu 17 Dec, 2:05 PM"; weeks like "Dec 7 – Dec 13, 2026".
+- Sample fleet: Roam Jamaica Ltd, owner Marcia Bennett ("MB"). Today is Thursday 17 December 2026. Drivers: Andre Campbell (AC), Everton Grant (EG), Samuel Reid (SR). Cars: Toyota Roomy 2019 · 5179KZ; Toyota Axio 2019 · 1505LM; Toyota Probox 2018 · 2841GH.
+
+
+DESIGN PRINCIPLES (only what changes the drawing)
+
+- One item, one card. A manager on a phone sees the three things that decide it: the driver and car, when it was captured, and why Fleet must decide. The photo spot is the fourth thing.
+- One primary action at the bottom. "Don’t add" is a secondary full-width button inside the same sticky bottom area, above the bottom bar; it opens the reason sheet. No delete, bin or remove anywhere.
+- The work is never deleted. "Don’t add" and "Keep closed" keep the item, its photo and the required reason in history. "Add to the open week" keeps the original date and writes a note. "Add to the car he used" never uses the current car. "Add anyway" affects one item only. "Reopen…" reopens one report with its update.
+- A missing read never becomes 0 or "All clear". The empty state is a true empty list. No internal fields, codes, table names, IDs or raw errors on screen.
+- The same driver, car, date, amount and reason appear identically on the list, the detail and the driver’s phone. Every photo spot is a light-grey placeholder with an outline icon, never a generated image.
+
+
+SCREEN 1: DRIVER WORK NEEDING REVIEW — PHONE LIST (390 wide, loaded)
+Same Roam Fleet phone frame, canvas, colours, cards and style as above. Top bar title "Driver work" 20px; bottom bar Drivers selected; no menu button.
+
+Page heading in content: "Needs review" 28px extra bold; under it one quiet line "Work saved on a driver’s phone that Fleet must decide." At right a small 44px round info button.
+
+A short horizontal strip of three summary cards, 12px apart, each 16px padding, 16px corners:
+- "5" "Items"
+- "3" "Drivers"
+- "4 days" "Oldest"
+
+A horizontally scrollable pill row inside its own track: "All 5" selected gradient; "Trips 2"; "Hand-overs 1"; "Kit 2". Below, a 52px search box with magnifier and placeholder "Search driver or plate" and a 52px square filter button with sliders icon and a small indigo dot.
+
+Grouped list:
+- Section heading "Saved trips · 2". Two cards:
+  1. AC avatar, "Andre Campbell" bold, "Island Movers" muted; "Toyota Roomy 2019 · 5179KZ"; "Sat 12 Dec, 7:03 AM"; amber chip "Closed pay week"; a 56px light-grey photo spot with route icon and "No photo"; full-width secondary "Open".
+  2. AC avatar; "Toyota Roomy 2019 · 5179KZ"; "Sun 13 Dec, 8:20 AM"; amber chip "Closed pay week"; 56px photo spot "No photo"; "Open".
+- Section "Hand-overs · 1": one card EG avatar, "Everton Grant", "Island Movers"; "Toyota Axio 2019 · 1505LM"; "Tue 15 Dec, 5:40 PM"; amber chip "Car not his at capture"; 56px light-grey photo spot with clipboard icon and "Odometer"; "Open".
+- Section "Kit checks · 2": one card SR avatar "Samuel Reid"; "Toyota Axio 2019 · 1505LM"; "Wed 16 Dec, 8:10 AM"; amber chip "Feature was off"; 56px photo spot "No photo"; "Open". One card AC avatar; "Toyota Roomy 2019 · 5179KZ"; "Thu 17 Dec, 8:35 AM"; amber chip "Feature was off"; 56px "No photo"; "Open".
+
+A quiet note above the bottom bar: "Nothing is deleted here." No delete, bin or remove.
+
+
+SCREEN 2: SAVED TRIP DETAIL — CLOSED PAY WEEK (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Top bar: 44px round back button at left, title "Saved trip" 20px; bottom bar Drivers selected.
+
+Content heading: "Saved trip" 28px extra bold; under it "Andre Campbell · Toyota Roomy 2019 · 5179KZ"; amber chip "Closed pay week".
+
+Card 1 "What the driver saved": AC avatar "Andre Campbell"; plate box 5179KZ + "Toyota Roomy 2019"; a 2-column detail grid — "Captured" "Sat 12 Dec, 7:03 AM"; "Pickup" "Old Harbour"; "Drop-off" "Half Way Tree"; "Fare" "J$1,250.00"; "Distance" "14.8 km". A 64px light-grey photo spot with a route outline icon and "No photo" at the top right. No editable fields.
+
+Card 2 "What happened" with an amber left edge: "This was for the week that is now closed." Body "It has not been posted into Dec 7 – Dec 13, 2026."
+
+Card 3 "If you add it": "It goes into Mon 14 – Sun 20 Dec, 2026. The row keeps 12 Dec as its date and records: Late item from the week of Dec 7 – Dec 13, added by Marcia Bennett on 17 Dec."
+
+Sticky bottom action bar: full-width primary gradient "Add to the open week" with a calendar-plus icon; full-width secondary "Don’t add" below it. Under the primary, a quiet 13px line "Adds once to the open week." No second primary. No delete.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3: HAND-OVER DETAIL — CAR NOT HIS AT CAPTURE (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Vehicle hand-over"; Drivers selected.
+
+Content heading "Vehicle hand-over" 28px; "Everton Grant · captured for Toyota Axio 2019 · 1505LM"; amber chip "Car not his at capture".
+
+Card "Driver and car": EG avatar "Everton Grant", "Island Movers"; plate 1505LM + "Toyota Axio 2019"; "Captured Tue 15 Dec, 5:40 PM"; separated by a faint line, "Current car on his profile" plate 2841GH + "Toyota Probox 2018".
+
+A 180px light-grey photo spot with camera outline icon and label "Odometer photo on the driver’s phone".
+
+Card "What the driver saved": "Odometer photo — saved on the phone"; "Kit check — all 7 items there"; "Captured location — Portmore"; "Staff note — none".
+
+Warm explanation panel: "This will not move to his current car." Body "The hand-over is for 1505LM, the car he used at capture. 1505LM is still in this company, so it can be added to that car only."
+
+Sticky bottom: primary gradient "Add to the car he used" with a car-plus icon; secondary full-width "Don’t add". Quiet line "Adds to 1505LM · Toyota Axio 2019." No delete.
+
+
+SCREEN 4: KIT CHECK DETAIL — FEATURE WAS TURNED OFF (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Kit check"; Drivers selected.
+
+Content heading "Kit check" 28px; "Samuel Reid · Toyota Axio 2019 · 1505LM"; amber chip "Feature was off".
+
+Card "Driver and car": SR avatar "Samuel Reid", "Island Movers"; plate 1505LM + "Toyota Axio 2019"; "Captured Wed 16 Dec, 8:10 AM"; small 64px light-grey photo spot with clipboard icon and "No photo".
+
+Card "What he found": quiet line "2 items missing or broken"; two rows with small amber alert chips: "Warning triangle — missing"; "Hi-vis vest — broken"; a note row "Note" "Vest zip is broken. Triangle is not in the boot." A 13px helper "This is the check the driver saved on his phone."
+
+Warm explanation panel: title "The kit-check feature is switched off for this fleet." Body "Samuel still saved the check at the car. Fleet can add this one check or leave it out; the company setting is not changed."
+
+Sticky bottom: primary gradient "Add anyway" with check-plus icon; secondary full-width "Don’t add". Quiet line "Applies to this one check only." No delete.
+
+
+SCREEN 5: REPORT DETAIL — UPDATES NEEDING REVIEW ON A CLOSED REPORT (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Report"; bottom bar Vehicles selected.
+
+Content heading "Brakes grinding · 5179KZ" 28px; "Reported by Andre Campbell · Toyota Roomy 2019"; neutral rose-tinted chip "Closed" with a lock icon.
+
+Card "Report": "Reported Sun 13 Dec, 9:20 AM"; "Closed Mon 14 Dec, 4:05 PM"; "Fleet reply" "Brake pads replaced and road-tested." Quiet 13px helper "The report is closed. A new driver update is waiting for a decision."
+
+Section heading "Updates needing review" 20px bold with count pill "1". Update card with amber left edge:
+- AC avatar, "Andre Campbell" bold, "Thu 17 Dec, 9:10 AM" muted; amber chip "Report was already closed".
+- Body "I got a replacement — brake pads fitted at Island Auto Care."
+- A 96px light-grey photo spot with camera icon and "Photo on the driver’s phone"; beside/below it "The photo stays with the update. It is not deleted."
+- Below, two full-width buttons: primary gradient "Reopen the report with this update"; secondary "Keep closed". Under the primary quiet "Applies this update and opens the report again."
+
+No other primary. No delete.
+
+
+SCREEN 6: DON’T ADD — REASON BOTTOM SHEET (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Background: the earlier saved-trip detail dimmed behind a soft blurred ink scrim.
+
+Bottom sheet: 28px top corners, grab handle, warm-tinted 48px icon circle with dash-in-circle icon at left, title "Don’t add this item?" 20px bold, X at top right. Body: "It stays in the history with your reason. Nothing is deleted."
+
+Soft lavender summary panel: "Saved trip · Andre Campbell" bold; "Toyota Roomy 2019 · 5179KZ · J$1,250.00" muted; amber chip "Closed pay week".
+
+Field label "Reason (required)" 14px semibold; 140px textarea with placeholder "Tell us why this shouldn’t be added." Helper "This reason stays with the item and the driver can see it the next time he opens the app."
+
+Buttons stacked full width: secondary "Cancel"; solid rose "Don’t add item" with a dash icon. Quiet line above: "This keeps the item, its photo and this reason." No bin or delete icon.
+
+
+SCREEN 7: TOLL RECONCILIATION — DRIVER CASH TOLLS NEEDING REVIEW (390 wide)
+Same Roam Fleet phone frame, canvas, cards and style as the earlier screens in this project. Top bar: back button, title "Toll Reconciliation" 20px; bottom bar More selected. 
+
+Content heading "Driver cash tolls" 28px extra bold; a quiet line "Cash tolls saved on drivers’ phones that need a decision." A pill tab strip: "This week", "Tag use", "Driver cash" selected gradient with dark count pill "1". A 52px date pill "Dec 14 – Dec 20, 2026" with calendar icon sits below the tab strip, aligned left.
+
+Summary cards: "1" "Driver toll needing review"; "J$350.00" "Cash toll waiting"; "2 days" "Oldest". 
+
+One white toll card, 20px padding:
+- AC avatar "Andre Campbell", "Island Movers" muted; plate box 5179KZ + "Toyota Roomy 2019"; "Captured Tue 15 Dec, 2:04 PM"; "J$350.00" big right aligned; amber chip "Car not his at capture"; 64px light-grey photo spot with receipt outline icon and "Receipt"; full-width secondary "Open".
+
+Quiet line under the card: "No toll money is posted until Fleet chooses an action." No delete.
+
+
+SCREEN 8: DRIVER DETAIL — ITEMS ON THIS PHONE (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Top bar back button, title "Driver"; bottom bar Drivers selected.
+
+Driver header card: 64px AC gradient avatar "AC"; "Andre Campbell" 24px extra bold; "Island Movers · Driver" muted; emerald chip "Active"; plate 5179KZ + "Toyota Roomy 2019"; a secondary "Message driver" and a 44px round "⋯" button. No people photo.
+
+Pill tab row: "Overview" selected gradient; "Financial", "Activity", "Quality", "Wallet", "Profile" as quiet scrollable text tabs. 
+
+Today card: label "Today"; big "J$4,820.00"; "6 trips completed"; quiet "Last trip ended at 2:04 PM".
+
+New card "Items on this phone": 44px soft amber circle with phone outline icon; line "Saved work that has not reached Fleet yet." Three rows with big right-aligned counts: "Waiting to send" "2" in amber; "Needs a look" "1" in rose; "Oldest waiting" "2 days". Divider; "Last seen on this phone" "Today, 2:10 PM"; "Device" "Android phone". A soft amber inner note: "Saved items stay on Andre’s phone after he signs out. Only Andre can send them." Full-width secondary "Open items on this phone".
+
+A small "Phone report" card: "Last report" "Today, 2:10 PM"; "Reported by" "Roam Driver". No message content.
+
+
+SCREEN 9: DRIVER WORK NEEDING REVIEW — TRUE EMPTY STATE (390 wide)
+Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Top bar "Driver work", bottom bar Drivers selected.
+
+Content: a large white card 48px padding, 28px corners, with a 64px soft mint circle and a check-in-shield outline icon. Title "No driver work needs review" 22px bold. Body "When saved work from a driver’s phone needs a Fleet decision, it will appear here." A quiet line "Nothing is waiting right now." A secondary button "Back to Drivers". No chips, no zeros as numbers, no list headers.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN COUNT AND TIME
+9 phone screens in this file. At about 100–150 screens a day, this is about 0.07–0.09 of a Stitch day. This file is phone 390 only; no tablet drawing is in it.
+
+ROAM FLEET REUSE MAP — DO NOT REDRAW
+- docs/stitch/fleet-dashboard-phone-prompt.txt: the whole Fleet phone frame, top bar, floating bottom bar, canvas, brand identity, buttons, chips, cards, inputs, sheets and dialogs. Reuse them; do not redraw the Dashboard.
+- docs/stitch/fuel-review-and-logs-fleet-prompt.txt: the Review Queue and logs are already designed. The new business reasons are a wording-only change in the existing status/reason cell: add the amber chips “Closed pay week”, “Car not his at capture”, “Feature was off”. The row layout does not change; no new Review Queue drawing is in this file. Fuel still uses the existing Review Queue, not the new generic list.
+- docs/stitch/toll-week-fleet-prompt.txt: Toll Health/Toll Reconciliation is already designed. SCREEN 7 draws only the new “Driver cash” tab and its list inside the existing phone screen; reuse the existing top bar and reconciliation shell.
+- docs/stitch/maintenance-rebuild-fleet-prompt.txt and docs/stitch/service-work-orders-fleet-prompt.txt: Maintenance Hub, Requests, Work Orders and their detail frames are already designed. SCREEN 5 adds only the new “Updates needing review” section inside the existing report/request detail; do not redraw the rest.
+- docs/stitch/service-papers-fleet-prompt.txt: Papers to check and the paper review flow are already designed. A service paper held for Fleet review is a “Needs review” chip in that existing list; no new screen is drawn here.
+- docs/stitch/fleet-inventory-asset-management-fleet-prompt.txt and docs/stitch/fleet-inventory-missing-screens-fleet-prompt.txt: Inventory tabs, Alerts and the “Update reported item — fleet side” drawer are already designed. The existing Driver reports place gets the new chips; no full new Inventory screen is drawn here. SCREEN 1–4 are the one new list for types with no review place.
+- docs/stitch/toll-disputes-fleet-prompt.txt: driver toll disputes are already designed and unchanged; do not draw them.
+- The driver phone-items summary in SCREEN 8 is a new card inside the existing Driver detail phone page drawn in the driver-section Fleet prompts. Draw only the changed card area and the top of the page; do not redraw the whole driver profile.
+
+WORDING NOTES FOR EXISTING SCREENS (no new drawing)
+- Fuel Review Queue: use the same amber status cell and add “Closed pay week”, “Car not his at capture” or “Feature was off”. Do not use “Needs a look” for a business reason. Fuel keeps its existing Review Queue flow.
+- Service paper “Papers to check”: held service paper gets the neutral/amber “Needs review” chip; “Not accepted” stays a separate Fleet decision.
+- Driver reports / maintenance requests: a new report held because the feature was off or the car was not his at capture shows “Needs review” in the existing list, not “Sent” as a clean report.
+- On the driver’s phone the same outcome reads “Sent — your fleet will check it”; Fleet sees “Needs review”.
+- A phone outbox chip on the existing Fuel Review Queue or driver row shows “Waiting to send 2 · Needs a look 1” — counts in words, never just a colour dot.
+
+INTERACTION AND SERVER NOTES
+- SCREEN 1 is the one new Fleet list, grouped Saved trips / Hand-overs / Kit checks. Tapping any card opens SCREEN 2, 3, 4 or the existing report/service-paper detail. Search filters driver name or plate; tabs filter group; changing a filter goes to page 1. Back restores filter, search, page and scroll. 
+- SCREEN 2 “Add to the open week” posts to the current open week, preserves the original captured date on the row and writes the late-item note with original week and actor. The closed week is untouched. “Don’t add” opens SCREEN 6 and requires a reason. Nothing is deleted.
+- SCREEN 3 “Add to the car he used” is enabled only when the captured car is in the acting company. If not, the button is disabled with the exact reason “That car is not in this company”. Never post to the driver’s current car. “Don’t add” opens SCREEN 6 with a reason.
+- SCREEN 4 “Add anyway” overrides the feature switch for this one item and records the override; “Don’t add” needs a reason. It never turns the company setting on.
+- SCREEN 5 “Reopen the report with this update” reopens one report and applies the stored update; “Keep closed” needs a reason. No new driver screen is added; the driver sees “Added”, “Not added — [plain reason]” or “Kept closed — [plain reason]” in his existing list next time he is online.
+- SCREEN 6 is shared by “Don’t add” and “Keep closed”. For Keep closed change the title to “Keep this report closed?”, keep the required reason field and change the final button to “Keep closed”. The background is the relevant detail. Reasons are required, plain words, 240 characters max. No default reason. Do not provide silent “Don’t add”.
+- Every action needs signal, has its own stop-sending-twice key and records actor/action/reason/time/result in history. A repeated tap or lost reply returns the first result. A different action after resolution is not allowed. The item, photos and reason remain in history; no Delete/Remove/Clear anywhere.
+- Phone outbox summary (SCREEN 8): every report has driver name, waiting count, Needs-a-look count, oldest item time and last seen time. Counts are visible after the driver signs out. No item content is sent. “Open items on this phone” opens SCREEN 1 with the search prefilled to Andre.
+- SCREEN 7 rows open the same decision pattern as SCREEN 2–4 as appropriate to their reason. No toll money is posted until an action. Cash-toll held work is not a live toll charge; it sits in review. Keep the existing Toll Reconciliation date context and filters.
+- No action is queued offline. “Add…” is primary only on its detail; screen-level “Don’t add” is secondary. Red is only the final confirmed Don’t add/Keep closed button; no retraction/delete.
+- Accessibility: one h1 per page; cards are semantic buttons when tappable; labels above fields; focus ring visible; focus moves into bottom sheet and returns to opener; Escape closes unless busy; status is text + icon; body contrast 4.5:1; targets 44px+; 200% text grows without clipping; bottom bar never covers the sticky action; loading uses placeholders of the same card height; a failed read keeps old cards and shows Try again, never 0; empty is only true empty.
+
+SCREEN → PLAN AREA
+| Screen | Plan area |
+|---|---|
+| 1 | 4.4 review places, 4.11 actions, 8.4 review row |
+| 2 | 4.11 closed pay week → Add to open week |
+| 3 | 4.11 car not his at capture → Add to car he used |
+| 4 | 4.11 feature off → Add anyway |
+| 5 | 4.4/4.11 report closed → Reopen/Keep closed |
+| 6 | 4.11 Don’t add reason |
+| 7 | 4.4 Toll Reconciliation review list; 8.4 review row |
+| 8 | 4.10 phone report includes driver/counts |
+| 9 | 4.4 true empty state |

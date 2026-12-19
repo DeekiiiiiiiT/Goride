@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver - Storage Full</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#83d7ae",
+            "error": "#ffb4ab",
+            "on-error": "#690005",
+            "on-tertiary-fixed": "#002114",
+            "on-secondary-fixed": "#002114",
+            "secondary-container": "#26a476",
+            "secondary-fixed-dim": "#68dba9",
+            "primary-fixed-dim": "#59de9b",
+            "background": "#061611",
+            "on-tertiary-fixed-variant": "#005237",
+            "surface-container-highest": "#283832",
+            "on-secondary-container": "#003120",
+            "surface": "#061611",
+            "on-secondary": "#003825",
+            "primary-container": "#00a86b",
+            "on-tertiary-container": "#003321",
+            "on-primary-container": "#00331d",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-dim": "#061611",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-background": "#d4e7de",
+            "outline-variant": "#3d4a41",
+            "surface-tint": "#59de9b",
+            "on-error-container": "#ffdad6",
+            "inverse-on-surface": "#24342e",
+            "surface-variant": "#283832",
+            "surface-container-lowest": "#03110c",
+            "inverse-primary": "#006d43",
+            "surface-container": "#13231d",
+            "surface-container-low": "#0f1f19",
+            "on-surface-variant": "#bccabe",
+            "outline": "#869489",
+            "secondary": "#68dba9",
+            "on-primary-fixed": "#002111",
+            "inverse-surface": "#d4e7de",
+            "primary": "#59de9b",
+            "surface-bright": "#2c3d36",
+            "on-surface": "#d4e7de",
+            "tertiary-fixed": "#9ff4ca",
+            "tertiary-container": "#4ea27d",
+            "on-primary-fixed-variant": "#005232",
+            "error-container": "#93000a",
+            "on-primary": "#003921",
+            "on-tertiary": "#003825",
+            "primary-fixed": "#78fbb6",
+            "secondary-fixed": "#85f8c4",
+            "surface-container-high": "#1d2d27"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "label-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "helper": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "headline-md": ["Manrope"],
+            "label-sm": ["DM Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface flex justify-center min-h-screen antialiased">
+<!-- Mobile Viewport Container (390px) -->
+<div class="relative w-full max-w-[390px] min-h-screen bg-surface overflow-hidden flex flex-col">
+<!-- Background Dimmed Screen: Pump or receipt photo step -->
+<div aria-hidden="true" class="flex-1 flex flex-col opacity-40 pointer-events-none select-none">
+<!-- Task Top Bar -->
+<header class="h-16 px-6 flex items-center justify-between bg-surface">
+<button class="w-12 h-12 -ml-3 flex items-center justify-center rounded-xl text-on-surface" data-icon="arrow_back">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Pump or receipt photo</h1>
+<div class="w-12 h-12"></div>
+</header>
+<!-- Step Indicator & Content -->
+<main class="px-6 pt-2 flex flex-col gap-6">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step 2 of 3</span>
+<div class="flex gap-1.5">
+<span class="w-6 h-1.5 rounded-full bg-primary-container"></span>
+<span class="w-6 h-1.5 rounded-full bg-primary"></span>
+<span class="w-6 h-1.5 rounded-full bg-surface-container-highest"></span>
+</div>
+</div>
+<!-- Photo Tile Placeholder Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col items-center justify-center gap-3 h-56">
+<div class="w-14 h-14 rounded-full bg-surface-container-high border border-outline flex items-center justify-center text-primary" data-icon="photo_camera">
+<span class="material-symbols-outlined">photo_camera</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface">Tap to capture receipt</p>
+<p class="font-helper text-helper text-on-surface-variant text-center">Ensure total amount and date are clearly visible</p>
+</div>
+</main>
+</div>
+<!-- Soft Dark Scrim -->
+<div class="absolute inset-0 bg-surface-container-lowest/70 backdrop-blur-[2px] z-10"></div>
+<!-- Foreground Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-20 mt-auto w-full bg-surface-container-low border-t border-outline-variant rounded-t-xl px-6 pt-3 pb-8 flex flex-col" role="dialog">
+<!-- Centered Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-6"></div>
+<!-- Storage Outline Icon in Warm-Neutral/Amber-Tinted Circle -->
+<div class="w-12 h-12 rounded-full bg-error-container/25 border border-error/30 flex items-center justify-center text-error mb-4" data-icon="sd_storage">
+<span class="material-symbols-outlined">sd_storage</span>
+</div>
+<!-- Title -->
+<h2 class="font-headline-md text-headline-md text-on-surface mb-2" id="sheet-title">
+        Storage for photos is full
+      </h2>
+<!-- Body Text -->
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-2">
+        Phone storage for waiting photos is full. Connect to send, or free space in the phone settings.
+      </p>
+<!-- Quiet Muted Line -->
+<p class="font-helper text-helper text-outline mb-6">
+        Your waiting items are not deleted.
+      </p>
+<!-- Stacked Full-Width Buttons -->
+<div class="flex flex-col gap-3">
+<!-- 1. Primary Emerald Button -->
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          Send now
+        </button>
+<!-- 2. Secondary Outlined/Tonal Button -->
+<button class="w-full h-[52px] rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-highest active:scale-95 transition-all duration-150" type="button">
+          Open phone settings
+        </button>
+<!-- 3. Quiet Text Button -->
+<button class="w-full h-12 rounded-xl text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+          Back
+        </button>
+</div>
+</section>
+</div>
+</body></html>

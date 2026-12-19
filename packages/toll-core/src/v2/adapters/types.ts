@@ -140,6 +140,8 @@ export interface DriverCashSubmission {
   lane?: string;
   collector?: string;
   vehicleClass?: string;
+  /** Extra facts kept on the evidence (e.g. a Fleet decision on a held phone toll). */
+  evidenceExtra?: Record<string, unknown>;
 }
 
 export interface DriverCashReceiptResult {

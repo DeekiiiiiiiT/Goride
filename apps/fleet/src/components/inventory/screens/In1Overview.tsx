@@ -172,7 +172,17 @@ export function In1Overview() {
 
               {driverReports.map((a) => (
                 <ActionRow key={strField(a, 'id', '')} testId="overview-driver-report" tone="rose" icon="campaign"
-                  title={strField(a, 'title', 'Driver report')} sub={strField(a, 'note', '')}>
+                  title={
+                    <>
+                      {strField(a, 'title', 'Driver report')}
+                      {strField(a, 'review_reason', '') === 'VEHICLE_NOT_YOURS_AT_CAPTURE' ? (
+                        <span className="ml-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900" data-testid="report-needs-check">
+                          Check this: saved on the driver's phone for a car that wasn't theirs then
+                        </span>
+                      ) : null}
+                    </>
+                  }
+                  sub={strField(a, 'note', '')}>
                   <button type="button" onClick={() => shell.openGap('driver-report-update', { reportId: strField(a, 'report_id', '') })} className={ROW_BTN}>Open record</button>
                 </ActionRow>
               ))}

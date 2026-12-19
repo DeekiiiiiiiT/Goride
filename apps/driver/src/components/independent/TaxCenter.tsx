@@ -1,79 +1,38 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { AlertCircle, FileText } from 'lucide-react';
 import { cn } from '@roam/ui';
-import { useIndependentEarnings } from '../../hooks/useIndependentEarnings';
-import { api } from '../../services/api';
-import type { FinancialTransaction } from '../../types/data';
+import { useSavedTaxSummary } from '../../hooks/useSavedProfileBits';
+import { hasFigures, SavedCopyNote } from '../offline/SavedCopyNote';
 
 const cardClass =
   'rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:border-slate-700 dark:bg-slate-900';
 
-function formatUsd(amount: number) {
-  return amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-}
-
-function categorizeExpense(tx: FinancialTransaction): 'fuel' | 'tolls' | 'maintenance' | 'other' {
-  const cat = String(tx.category || '').toLowerCase();
-  if (cat.includes('fuel') || cat.includes('gas')) return 'fuel';
-  if (cat.includes('toll')) return 'tolls';
-  if (cat.includes('maint') || cat.includes('repair') || cat.includes('service')) return 'maintenance';
-  return 'other';
+/** Driver offline L5 (G2-15): amounts in the server's currency — a JMD amount is never shown as US$. */
+function formatMoney(amount: number, currency: string) {
+  if (currency === 'JMD') {
+    return `J$${amount.toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  try {
+    return new Intl.NumberFormat('en-JM', { style: 'currency', currency }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
 }
 
 export function TaxCenter() {
   const year = new Date().getFullYear();
-  const { data: earnings, loading: earningsLoading } = useIndependentEarnings('all');
-  const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
-  const [txLoading, setTxLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      setTxLoading(true);
-      try {
-        const txs = await api.getTransactions();
-        if (!cancelled) setTransactions(Array.isArray(txs) ? txs : []);
-      } catch (e) {
-        console.error('[TaxCenter] Failed to load transactions', e);
-        if (!cancelled) setTransactions([]);
-      } finally {
-        if (!cancelled) setTxLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const yearExpenses = useMemo(() => {
-    const yearPrefix = String(year);
-    return transactions.filter((tx) => {
-      const type = String(tx.type || '').toLowerCase();
-      const isExpense = type === 'expense' || Number(tx.amount) < 0;
-      if (!isExpense) return false;
-      const dateStr = String(tx.date || '');
-      return dateStr.startsWith(yearPrefix);
-    });
-  }, [transactions, year]);
-
-  const deductions = useMemo(() => {
-    const buckets = { fuel: 0, tolls: 0, maintenance: 0, other: 0 };
-    for (const tx of yearExpenses) {
-      const amount = Math.abs(Number(tx.amount) || 0);
-      buckets[categorizeExpense(tx)] += amount;
-    }
-    return buckets;
-  }, [yearExpenses]);
-
-  const totalDeductions = deductions.fuel + deductions.tolls + deductions.maintenance + deductions.other;
-  // Earnings API has no calendar-year period — show lifetime Roam trip income as the available figure.
-  const totalIncome = (earnings?.total_minor ?? 0) / 100;
-  const loading = earningsLoading || txLoading;
+  // One saved summary for the year (30 days) — never the transaction list itself.
+  const block = useSavedTaxSummary(year);
+  const s = block.data;
+  const loading = block.state === 'loading';
+  const known = hasFigures(block) && s;
+  const money = (n: number) => (known ? formatMoney(n, s.currency) : '—');
+  const totalDeductions = s ? s.fuel + s.tolls + s.maintenance + s.other : 0;
 
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">Tax Center</h1>
+      <SavedCopyNote blocks={[block]} />
 
       <div
         className={cn(
@@ -96,15 +55,15 @@ export function TaxCenter() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">Roam trip income</p>
-            <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-white">
-              {loading ? '—' : formatUsd(totalIncome)}
+            <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-white" data-testid="tax-income">
+              {money((s?.incomeMinor ?? 0) / 100)}
             </p>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">All-time in Roam</p>
           </div>
           <div>
             <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">{year} expenses logged</p>
-            <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-white">
-              {loading ? '—' : formatUsd(totalDeductions)}
+            <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-white" data-testid="tax-expenses">
+              {money(totalDeductions)}
             </p>
           </div>
         </div>
@@ -115,10 +74,10 @@ export function TaxCenter() {
           Expense categories ({year})
         </h2>
         <div className={cn(cardClass, 'divide-y divide-slate-100 overflow-hidden dark:divide-slate-800')}>
-          <DeductionRow label="Fuel" amount={formatUsd(deductions.fuel)} />
-          <DeductionRow label="Tolls" amount={formatUsd(deductions.tolls)} />
-          <DeductionRow label="Maintenance" amount={formatUsd(deductions.maintenance)} />
-          <DeductionRow label="Other" amount={formatUsd(deductions.other)} />
+          <DeductionRow label="Fuel" amount={money(s?.fuel ?? 0)} />
+          <DeductionRow label="Tolls" amount={money(s?.tolls ?? 0)} />
+          <DeductionRow label="Maintenance" amount={money(s?.maintenance ?? 0)} />
+          <DeductionRow label="Other" amount={money(s?.other ?? 0)} />
         </div>
       </section>
 

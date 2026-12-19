@@ -121,6 +121,7 @@ function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string })
   };
 }
 import { WorkforceInvitePanel, WorkforcePendingInvitesButton } from '../workforce/WorkforceInvitePanel';
+import { HeldDriverWorkCard } from './HeldDriverWorkCard';
 import { FuelOnPhoneChip, useFuelPhoneOutbox } from '../fuel/phone-fills/FuelPhoneWaitingCard';
 /* Pop-ups on this page (Stitch drivers_list_* dialogs): a centred card on tablet/desktop,
    a sheet from the bottom on a phone (ResponsiveDialog switches by itself). */
@@ -1338,6 +1339,8 @@ export function DriversPage({
           <CouriersPage embedded />
         </>
       ) : (
+        <>
+        {can('drivers.view') ? <HeldDriverWorkCard nameFor={(id) => safeRoster.find((d) => d.id === id || (d as { userId?: string }).userId === id)?.name} /> : null}
         <DriversListView
           headerActions={headerActions}
           onAddDriver={can('drivers.create') ? () => setIsAddModalOpen(true) : undefined}
@@ -1422,6 +1425,7 @@ export function DriversPage({
           onPrev={handlePrevPage}
           onNext={handleNextPage}
         />
+        </>
       )}
 
       <AddDriverModal

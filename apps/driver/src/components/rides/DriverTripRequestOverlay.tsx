@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isDriverActiveRideStatus } from '@roam/types/rides';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
@@ -8,7 +8,9 @@ import { TripRequestOverlay } from './TripRequestOverlay';
 export function DriverTripRequestOverlay() {
   const { online, offers, activeRide, accept, decline } = useRideDispatchContext();
   const showActiveRide = activeRide && isDriverActiveRideStatus(activeRide.status);
-  const primaryOffer = online && !showActiveRide && offers.length > 0 ? offers[0] : null;
+  // Expired request: the driver taps Go to Home; that offer id stays hidden until a new one arrives.
+  const [dismissedId, setDismissedId] = useState<string | null>(null);
+  const primaryOffer = online && !showActiveRide ? (offers.find((o) => o.id !== dismissedId) ?? null) : null;
 
   useEffect(() => {
     if (!primaryOffer) return;
@@ -30,6 +32,7 @@ export function DriverTripRequestOverlay() {
       queueHint={queueHint}
       onAccept={accept}
       onDecline={decline}
+      onDismiss={() => setDismissedId(primaryOffer.id)}
     />,
     document.body,
   );

@@ -3,7 +3,11 @@ export interface WeeklyCheckIn {
     driverId: string;
     vehicleId: string;
     timestamp: string; // ISO Date
-    odometer: number;
+    /** null = saved on the phone with no reading; the fleet types it from the photo (odometerPending). */
+    odometer: number | null;
+    odometerPending?: boolean;
+    capturedAt?: string;
+    kitCheckId?: string | null;
     photoUrl?: string;
     verified: boolean;
     weekStart: string; // The Monday date string this check-in belongs to

@@ -1,0 +1,125 @@
+/**
+ * Driver offline P1.2+ — Fleet's choices on held driver work that has no other review place
+ * (plan 4.4 / 4.11 / 8.4): hand-overs and kit checks now, saved trips later.
+ *
+ * Same shape as the held cash toll: check the action is allowed for the reason, "Don't add" needs a
+ * reason, a repeated tap with the same key returns the first answer, nothing is deleted. Posting is
+ * done by the work type's own `post` (the captured car, never the driver's current car).
+ */
+import {
+  actionsAllowedFor,
+  type ReviewAction,
+  type ResolveResult,
+  type WorkReviewRow,
+  type WorkReviewStore,
+  type WorkType,
+} from "./driver_work_review.ts";
+
+type Rec = Record<string, unknown>;
+
+export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "manual_trip", "report_update"];
+
+export type PostHeldWork = (
+  row: WorkReviewRow,
+  action: ReviewAction,
+) => Promise<{ ok: true; recordType: string; recordId: string | null } | { ok: false; status: number; code: string }>;
+
+export interface DecideWorkDeps {
+  store: WorkReviewStore;
+  post: Partial<Record<WorkType, PostHeldWork>>;
+}
+
+export interface DecideWorkInput {
+  organizationId: string;
+  reviewId: string;
+  action: unknown;
+  reason: unknown;
+  actorUserId: string;
+  idempotencyKey: string;
+}
+
+export type DecideWorkResult = { status: 200 | 400 | 404 | 409 | 500; body: Rec };
+
+function s(v: unknown): string {
+  return v == null ? "" : String(v).trim();
+}
+
+export async function decideHeldWork(deps: DecideWorkDeps, input: DecideWorkInput): Promise<DecideWorkResult> {
+  const row = await deps.store.get(input.organizationId, input.reviewId);
+  if (!row || row.destination !== "driver_work_review" || !FLEET_REVIEW_WORK_TYPES.includes(row.work_type)) {
+    return { status: 404, body: { code: "NOT_FOUND" } };
+  }
+  const action = s(input.action) as ReviewAction;
+  const reason = s(input.reason);
+
+  const resolve = (recordType: string | null, recordId: string | null): Promise<ResolveResult> =>
+    deps.store.resolve({
+      reviewId: row.id,
+      organizationId: input.organizationId,
+      action,
+      reason: reason || null,
+      actorUserId: input.actorUserId,
+      idempotencyKey: input.idempotencyKey,
+      resultRecordType: recordType,
+      resultRecordId: recordId,
+    });
+  const answer = (r: ResolveResult): DecideWorkResult =>
+    r.ok
+      ? { status: 200, body: { success: true, action: r.action, replay: r.replay, recordType: r.resultRecordType, recordId: r.resultRecordId } }
+      : { status: r.code === "NOT_FOUND" ? 404 : 409, body: { code: r.code } };
+
+  if (row.status !== "needs_review") return answer(await resolve(null, null));
+  if (!actionsAllowedFor(row).includes(action)) {
+    return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: actionsAllowedFor(row) } };
+  }
+  if (action === "dont_add" || action === "keep_closed") {
+    if (!reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
+    return answer(await resolve(null, null));
+  }
+  const post = deps.post[row.work_type];
+  if (!post) return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: ["dont_add"] } };
+  const posted = await post(row, action);
+  if (!posted.ok) return { status: posted.status as 400 | 404 | 409 | 500, body: { code: posted.code } };
+  return answer(await resolve(posted.recordType, posted.recordId));
+}
+
+/** What the Fleet list shows for one held item (no raw payload dump). */
+export function heldWorkSummary(row: WorkReviewRow): Rec {
+  const p = row.payload_json || {};
+  if (row.work_type === "handover") {
+    const kit = (p.kit ?? null) as Rec | null;
+    return {
+      odometer: typeof p.odometer === "number" ? p.odometer : null,
+      odometerPending: p.odometerPending === true,
+      photoUrl: s(p.photoUrl) || null,
+      kitAllPresent: kit ? kit.allPresent === true : null,
+      kitMissingCount: kit && Array.isArray(kit.missingItemIds) ? kit.missingItemIds.length : 0,
+    };
+  }
+  if (row.work_type === "manual_trip") {
+    const amount = Number(p.amount);
+    return {
+      amount: Number.isFinite(amount) ? amount : null,
+      pickup: s(p.pickupLocation) || null,
+      dropoff: s(p.dropoffLocation) || null,
+      distanceKm: Number.isFinite(Number(p.distance)) ? Number(p.distance) : null,
+      startedAt: s(p.capturedAt) || s(p.date) || null,
+    };
+  }
+  if (row.work_type === "report_update") {
+    return {
+      reportNo: s(p.reportNo) || null,
+      updateKind: s(p.kind) || null,
+      note: s(p.note) || null,
+      photoUrl: Array.isArray(p.photoPaths) && p.photoPaths.length ? String(p.photoPaths[0]) : null,
+    };
+  }
+  if (row.work_type === "kit_check") {
+    return {
+      allPresent: p.allPresent === true,
+      missingItemIds: Array.isArray(p.missingItemIds) ? p.missingItemIds : [],
+      note: s(p.note) || null,
+    };
+  }
+  return {};
+}

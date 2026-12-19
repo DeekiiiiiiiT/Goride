@@ -327,3 +327,176 @@ Deno.test("driver cash: validate occurred_at and amount_minor", async () => {
     if (!v.ok) assertEquals(v.field, "amount_minor");
   }
 });
+
+// ——— Driver offline P1.1: phone tolls use the car at capture; refusals are held for Fleet ———
+import { cashTollHashFields, type DriverCashPhoneDeps } from "./toll_v2_import_controller.ts";
+import { driverHadVehicleAt } from "./driver_work_review.ts";
+
+function phoneDeps(over: Partial<DriverCashPhoneDeps> & { held?: unknown[] } = {}): DriverCashPhoneDeps {
+  const held = over.held ?? [];
+  return {
+    clientItemId: "11111111-1111-4111-8111-111111111111",
+    loadVehicle: async (id) => (id === "car-1" ? { id: "car-1", currentDriverId: "drv-1" } : null),
+    driverIdVariants: async (d) => [d],
+    hold: async (input) => {
+      held.push(input);
+      return { id: "review-1" };
+    },
+    ...over,
+  };
+}
+const phoneBody = (over: Partial<DriverCashBody> = {}): DriverCashBody => ({
+  submission_id: "11111111-1111-4111-8111-111111111111",
+  receipt_url: "https://x/r.jpg",
+  occurred_at: "2026-12-17T12:00:00-05:00",
+  captured_at: "2026-12-17T17:01:00.000Z",
+  amount_minor: 37000,
+  plaza_name: "Spanish Town",
+  vehicle_id: "car-1",
+  ...over,
+});
+
+Deno.test("P1.1 phone toll: posts to the car at capture, not the car now", async () => {
+  let rows: unknown[] = [];
+  const r = await handleDriverCash({
+    ...baseDeps({ sysImport: async (_c, _k, rr) => { rows = rr; return { data: { report: [{ id: "ch-1", status: "new" }] }, error: null }; } }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-NOW",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody(),
+    phone: phoneDeps(),
+  });
+  assertEquals(r.status, 200);
+  assertEquals(JSON.stringify(rows).includes("car-1"), true);
+  assertEquals(JSON.stringify(rows).includes("car-NOW"), false);
+});
+
+Deno.test("P1.1 phone toll: car not his at capture → held for Fleet, nothing posted", async () => {
+  const held: unknown[] = [];
+  let posted = false;
+  const r = await handleDriverCash({
+    ...baseDeps({ sysImport: async () => { posted = true; return { data: null, error: null }; } }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-OTHER",
+    body: phoneBody(),
+    phone: phoneDeps({ held }),
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.body.acceptedForReview, true);
+  assertEquals(r.body.reviewReason, "VEHICLE_NOT_YOURS_AT_CAPTURE");
+  assertEquals(posted, false);
+  assertEquals((held[0] as { vehicleId: string }).vehicleId, "car-1");
+});
+
+Deno.test("P1.1 phone toll: tolls off → held (MODULE_DISABLED); old app still gets 409", async () => {
+  const held: unknown[] = [];
+  const r = await handleDriverCash({
+    ...baseDeps({ checkEnabled: async () => false }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody(),
+    phone: phoneDeps({ held }),
+  });
+  assertEquals(r.body.reviewReason, "MODULE_DISABLED");
+  const old = await handleDriverCash({
+    ...baseDeps({ checkEnabled: async () => false }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody({ vehicle_id: undefined }),
+    phone: phoneDeps(),
+  });
+  assertEquals(old.status, 409);
+});
+
+Deno.test("P1.1 phone toll: closed week → held (CLOSED_WEEK)", async () => {
+  const r = await handleDriverCash({
+    ...baseDeps({ sysImport: async () => ({ data: null, error: { code: "P0001", message: "WEEK_SEALED", details: "" } }) }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody(),
+    phone: phoneDeps(),
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.body.reviewReason, "CLOSED_WEEK");
+});
+
+Deno.test("P1.1 hash ignores the receipt URL (new on each upload try)", () => {
+  assertEquals(
+    JSON.stringify(cashTollHashFields(phoneBody({ receipt_url: "a" }) as Record<string, unknown>)),
+    JSON.stringify(cashTollHashFields(phoneBody({ receipt_url: "b" }) as Record<string, unknown>)),
+  );
+});
+
+Deno.test("P1.1 driverHadVehicleAt uses the car's history at that time", () => {
+  const car = {
+    currentDriverId: "drv-2",
+    driverAssignmentHistory: [
+      { driverId: "drv-1", assignedAt: "2026-12-01T00:00:00Z", unassignedAt: "2026-12-17T18:00:00Z" },
+      { driverId: "drv-2", assignedAt: "2026-12-17T18:00:00Z" },
+    ],
+  };
+  assertEquals(driverHadVehicleAt(car, ["drv-1"], "2026-12-17T12:00:00-05:00"), true);
+  assertEquals(driverHadVehicleAt(car, ["drv-1"], "2026-12-17T14:00:00-05:00"), false);
+  assertEquals(driverHadVehicleAt(car, ["drv-2"], "2026-12-17T14:00:00-05:00"), true);
+  assertEquals(driverHadVehicleAt({ currentDriverId: "drv-1" }, ["drv-1"], "2026-12-17T12:00:00Z"), true);
+  assertEquals(driverHadVehicleAt(null, ["drv-1"], "2026-12-17T12:00:00Z"), false);
+});
+
+// ——— Phone checklist (18 Dec): the driver never types the amount ———
+Deno.test("no amount: read from the receipt photo, then posted with that amount", async () => {
+  let rows: Record<string, unknown>[] = [];
+  const r = await handleDriverCash({
+    ...baseDeps({ sysImport: async (_c, _k, rr) => { rows = rr as Record<string, unknown>[]; return { data: { report: [{ id: "ch-1", status: "new" }] }, error: null }; } }),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody({ amount_minor: 0 }),
+    phone: phoneDeps({ readAmount: async () => 37000 }),
+  });
+  assertEquals(r.status, 200);
+  assertEquals(rows[0].amount_minor, 37000);
+});
+
+Deno.test("no amount and the photo can't be read → held for Fleet (AMOUNT_NOT_READ), nothing posted", async () => {
+  const held: unknown[] = [];
+  let posted = false;
+  for (const readAmount of [async () => null, async () => { throw new Error("reader down"); }, undefined]) {
+    const r = await handleDriverCash({
+      ...baseDeps({ sysImport: async () => { posted = true; return { data: null, error: null }; } }),
+      getUserId: () => "u1",
+      getVehicleId: async () => "car-1",
+      resolvePlaza: async () => "p1",
+      resolveDriverId: async () => "drv-1",
+      body: phoneBody({ amount_minor: undefined }),
+      phone: phoneDeps({ held, readAmount }),
+    });
+    assertEquals(r.status, 200);
+    assertEquals(r.body.reviewReason, "AMOUNT_NOT_READ");
+  }
+  assertEquals(posted, false);
+  assertEquals(held.length, 3);
+});
+
+Deno.test("no amount from an old app (no captured car) is still refused", async () => {
+  const r = await handleDriverCash({
+    ...baseDeps(),
+    getUserId: () => "u1",
+    getVehicleId: async () => "car-1",
+    resolvePlaza: async () => "p1",
+    resolveDriverId: async () => "drv-1",
+    body: phoneBody({ amount_minor: 0, vehicle_id: undefined }),
+    phone: phoneDeps(),
+  });
+  assertEquals(r.status, 400);
+  assertEquals((r.body.current_state as { field?: string }).field, "amount_minor");
+});

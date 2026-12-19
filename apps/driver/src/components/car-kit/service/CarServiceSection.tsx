@@ -10,19 +10,19 @@ import type { DriverCarService } from "../../../types/maintenance";
 import { CHIP_LABEL, stoppedAtText, telHref } from "./carServiceModel";
 import { DOT_CLASS, statusRow, type MyPaper } from "./servicePapersModel";
 import { cardLine, type DriverWorkOrder } from "../../../services/serviceWorkOrdersApi";
+import { NO_SAVED_COPY } from "../../offline/SavedCopyNote";
+import { Ban, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Phone, ScanLine, TriangleAlert } from "lucide-react";
+import { InfoTip } from "../../cockpit/InfoTip";
+import { Chip } from "../../fleet/expenses/ExpenseListParts";
 
 const WO_TONE = {
-  green: "border-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100",
-  amber: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100",
-  blue: "border-blue-200 bg-[#eff6ff] dark:bg-blue-950/50 text-slate-900 dark:text-white",
-  grey: "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white",
+  green: "border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] text-[var(--ck-accent)]",
+  amber: "border-[var(--ck-gold)] bg-transparent text-[var(--ck-gold)]",
+  blue: "border-[var(--ck-raised-border)] bg-[var(--ck-glass)] text-[var(--ck-text)]",
+  grey: "border-[var(--ck-raised-border)] bg-[var(--ck-glass)] text-[var(--ck-text)]",
 } as const;
 
-const CHIP_CLASS = {
-  overdue: "bg-red-100 text-red-800 dark:text-red-300",
-  soon: "bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-100",
-  next_visit: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200",
-} as const;
+const CHIP_TONE = { overdue: "danger", soon: "gold", next_visit: "neutral" } as const;
 
 export function CarServiceSection({
   service,
@@ -34,9 +34,12 @@ export function CarServiceSection({
   latestPaper,
   workOrder = null,
   onOpenWorkOrder,
+  unknown = false,
 }: {
   service: DriverCarService | null;
   loading: boolean;
+  /** Driver offline L4: no server answer and no saved copy — never "Nothing due right now". */
+  unknown?: boolean;
   fleetSupportPhone?: string | null;
   onReport: () => void;
   /** Scan service papers (D1): both added lines sit above "Report a car problem". */
@@ -55,24 +58,24 @@ export function CarServiceSection({
   const due = service?.due ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pt-3 text-slate-900 dark:text-white" data-testid="car-service-section">
+    <div className="flex w-full flex-col gap-4 px-4 pt-1 text-[var(--ck-text)]" data-testid="car-service-section">
       {stopped ? (
-        <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4" role="alert" data-testid="dnd-banner">
+        <div className="rounded-3xl border border-[var(--ck-danger-border)] p-5" role="alert" data-testid="dnd-banner">
           <div className="flex items-start gap-3">
-            <span className="material-symbols-outlined text-[28px] text-red-700 dark:text-red-300">block</span>
+            <Ban className="h-7 w-7 shrink-0 text-[var(--ck-danger)]" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-[18px] font-semibold text-red-900 dark:text-red-200">Don't drive this car</p>
-              {service?.doNotDriveReason ? <p className="mt-1 text-[15px] text-red-900 dark:text-red-200">{service.doNotDriveReason}</p> : null}
-              {stoppedAt ? <p className="mt-1 text-[13px] text-red-800/80 dark:text-red-300/80">Stopped at {stoppedAt}</p> : null}
-              <p className="mt-1 text-[13px] text-red-800/80 dark:text-red-300/80">The fleet will tell you when the car is cleared.</p>
+              <p className="text-[18px] font-semibold text-[var(--ck-danger)]">Don't drive this car</p>
+              {service?.doNotDriveReason ? <p className="mt-1 text-[15px] text-[var(--ck-danger)]">{service.doNotDriveReason}</p> : null}
+              {stoppedAt ? <p className="mt-1 text-[13px] text-[var(--ck-danger)]/80">Stopped at {stoppedAt}</p> : null}
+              <p className="mt-1 text-[13px] text-[var(--ck-danger)]/80">The fleet will tell you when the car is cleared.</p>
             </div>
           </div>
           {tel ? (
             <a
               href={tel}
-              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-[16px] font-semibold text-white"
+              className="ck-btn ck-btn-danger mt-3 w-full gap-2"
             >
-              <span className="material-symbols-outlined text-[20px]">call</span>
+              <Phone className="h-5 w-5" aria-hidden />
               Call the fleet
             </a>
           ) : null}
@@ -83,89 +86,81 @@ export function CarServiceSection({
         <button
           type="button"
           onClick={onOpenWorkOrder}
-          className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl border p-4 text-left shadow-sm ${WO_TONE[wo.tone]}`}
+          className={`flex min-h-[64px] w-full items-center gap-3 rounded-3xl border p-4 text-left ${WO_TONE[wo.tone]}`}
           data-testid="wo-card"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/70 dark:bg-white/10">
-            <span className="material-symbols-outlined text-[24px]">assignment</span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ck-glass)]">
+            <ClipboardList className="h-6 w-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold">{wo.title}</span>
             <span className="block text-[14px] opacity-80">{wo.line}</span>
           </span>
-          <span className="material-symbols-outlined text-[22px]">chevron_right</span>
+          <ChevronRight className="h-5 w-5" aria-hidden />
         </button>
       ) : null}
 
-      <section className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm" data-testid="service-card">
-        <h2 className="flex items-center gap-2 text-[17px] font-semibold text-slate-900 dark:text-white">
-          <span className="material-symbols-outlined text-[20px]">build</span>
-          Service coming up
-        </h2>
+      <section className="ck-glass rounded-3xl px-5 py-4" data-testid="service-card">
+        <div className="flex items-center gap-1">
+          <h2 className="text-[18px] font-semibold ck-text">Service coming up</h2>
+          {onScanPapers ? (
+            <InfoTip label="About service papers" text="Paid for a repair? Scan the bill and send it to the fleet." />
+          ) : null}
+        </div>
         {loading && !service ? (
-          <p className="mt-3 text-[14px] text-slate-500 dark:text-slate-400">Loading…</p>
+          <p className="mt-3 text-[15px] ck-muted" role="status">Loading…</p>
+        ) : unknown && !service ? (
+          <p className="mt-3 text-[15px] ck-muted">{NO_SAVED_COPY}</p>
         ) : due.length ? (
-          <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+          <ul className="mt-1 divide-y divide-[var(--ck-raised-border)]">
             {due.map((d) => (
-              <li key={`${d.name}-${d.chip}`} className="flex items-center gap-3 py-2.5">
+              <li key={`${d.name}-${d.chip}`} className="flex min-h-[52px] items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-medium text-slate-900 dark:text-white">{d.name}</p>
-                  <p className="text-[13px] text-slate-600 dark:text-slate-300">{d.line}</p>
+                  <p className="text-[16px] ck-text">{d.name}</p>
+                  {d.line ? <p className="text-[13px] ck-muted">{d.line}</p> : null}
                 </div>
-                <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${CHIP_CLASS[d.chip]}`}>{CHIP_LABEL[d.chip]}</span>
+                <Chip tone={CHIP_TONE[d.chip]}>{CHIP_LABEL[d.chip]}</Chip>
               </li>
             ))}
           </ul>
         ) : (
-          <div className="mt-3 flex flex-col items-center gap-1 py-2 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-              <span className="material-symbols-outlined text-[28px]">check</span>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)] ck-accent">
+              <Check className="h-6 w-6" aria-hidden />
             </span>
-            <p className="text-[16px] font-semibold text-slate-900 dark:text-white">Nothing due right now</p>
-            {service?.nextLine ? <p className="text-[13px] text-slate-600 dark:text-slate-300">{service.nextLine}</p> : null}
+            <div className="min-w-0">
+              <p className="text-[16px] font-semibold ck-text">Nothing due right now</p>
+              {service?.nextLine ? <p className="text-[13px] ck-muted">{service.nextLine}</p> : null}
+            </div>
           </div>
         )}
         {service?.workOrder?.garage ? (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#eff6ff] dark:bg-blue-950/50 px-3 py-2 text-[14px] text-[#1d4ed8] dark:text-blue-300">
-            <span className="material-symbols-outlined text-[18px]">event</span>
+          <div className="mt-3 flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--ck-raised-border)] px-4 text-[15px] ck-text">
+            <CalendarDays className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
             {service.workOrder.stage === "garage" ? `At ${service.workOrder.garage}` : `Booked: ${service.workOrder.garage}`}
           </div>
         ) : null}
-        {onScanPapers ? (
-          <>
-            <button
-              type="button"
-              onClick={onScanPapers}
-              className="mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white"
-              data-testid="scan-papers"
-            >
-              <span className="material-symbols-outlined text-[20px]">photo_camera</span>
-              Scan service papers
-            </button>
-            <p className="mt-2 text-center text-[14px] text-slate-600 dark:text-slate-300">Paid for a repair? Photograph the bill and send it to the fleet.</p>
-            {latestPaper ? (
-              <button
-                type="button"
-                onClick={onOpenPapers}
-                className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-left"
-                data-testid="paper-status-row"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaedff] dark:bg-slate-800">
-                  <span className="material-symbols-outlined text-[20px]">description</span>
-                </span>
-                <span className={`h-2 w-2 rounded-full ${DOT_CLASS[latestPaper.chip]}`} aria-hidden />
-                <span className="flex-1 text-[14px] text-slate-800 dark:text-slate-100">{statusRow(latestPaper)}</span>
-                <span className="material-symbols-outlined text-[20px] text-slate-600 dark:text-slate-300">chevron_right</span>
-              </button>
-            ) : null}
-          </>
+        {onScanPapers && latestPaper ? (
+          <button
+            type="button"
+            onClick={onOpenPapers}
+            className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-[var(--ck-raised-border)] px-4 text-left"
+            data-testid="paper-status-row"
+          >
+            <FileText className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+            <span className={`h-2 w-2 shrink-0 rounded-full ${DOT_CLASS[latestPaper.chip]}`} aria-hidden />
+            <span className="flex-1 text-[15px] ck-text">{statusRow(latestPaper)}</span>
+            <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
+          </button>
         ) : null}
-        <button
-          type="button"
-          onClick={onReport}
-          className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-[15px] font-semibold text-slate-900 dark:text-white"
-          data-testid="report-problem"
-        >
+        {onScanPapers ? (
+          <button type="button" onClick={onScanPapers} className="ck-btn ck-btn-secondary mt-4 w-full gap-2" data-testid="scan-papers">
+            <ScanLine className="h-5 w-5" aria-hidden />
+            Scan service papers
+          </button>
+        ) : null}
+        <button type="button" onClick={onReport} className="ck-btn ck-btn-secondary mt-3 w-full gap-2" data-testid="report-problem">
+          <TriangleAlert className="h-5 w-5 ck-gold" aria-hidden />
           Report a car problem
         </button>
       </section>

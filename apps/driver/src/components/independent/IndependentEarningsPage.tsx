@@ -1,67 +1,108 @@
-import React, { useEffect, useMemo } from 'react';
-import {
-  Banknote,
-  BarChart3,
-  Calendar,
-  CheckCircle2,
-  CreditCard,
-  Loader2,
-} from 'lucide-react';
-import { formatMoneyMinor, formatMoneyMinorPlain } from '@roam/types/rides';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Banknote, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import { sumCashInHandFromTrips } from '@roam/types/cashInHand';
-import { useIndependentEarnings } from '../../hooks/useIndependentEarnings';
+import { useSavedEarnings } from '../../hooks/useIndependentEarnings';
 import { useIndependentTrips } from '../../hooks/useIndependentTrips';
-import { useDriverWallets } from '../../hooks/useDriverWallets';
+import { useSavedWallets } from '../../hooks/useDriverWallets';
+import { DAYS } from '../../hooks/useSavedBlock';
+import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
 import { CASH_SETTLEMENT_ENABLED } from '../../lib/cashSettlementFlags';
+import { ArcGauge } from '../cockpit/ArcGauge';
+import { InfoTip } from '../cockpit/InfoTip';
+import { Skeleton } from '../cockpit/CockpitState';
+import { tripMoney } from '../cockpit/money';
 
-function WalletChip({
+const DASH = '—';
+
+/** One wallet in the split read-out under the gauge (dot, label, amount). */
+function SplitLabel({
+  dot,
   label,
   amount,
   loading,
-  variant = 'default',
+  tone = 'text',
+  align = 'start',
 }: {
+  dot: string;
   label: string;
   amount: string;
   loading: boolean;
-  variant?: 'default' | 'debt';
+  tone?: 'text' | 'gold';
+  align?: 'start' | 'end';
 }) {
   return (
-    <div
-      className={`rounded-2xl border px-3 py-3 ${
-        variant === 'debt'
-          ? 'border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20'
-          : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
-      }`}
-    >
-      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
+    <div className={`min-w-0 ${align === 'end' ? 'text-right' : ''}`}>
+      <p className={`flex items-center gap-1.5 text-[13px] ck-muted ${align === 'end' ? 'justify-end' : ''}`}>
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dot }} aria-hidden />
+        {label}
+      </p>
       {loading ? (
-        <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
+        <Skeleton className="mt-1.5 h-4 w-20" />
       ) : (
-        <p
-          className={`mt-1 text-sm font-bold tabular-nums ${
-            variant === 'debt' ? 'text-amber-800 dark:text-amber-300' : 'text-slate-900 dark:text-white'
-          }`}
-        >
-          {amount}
-        </p>
+        <p className={`ck-num mt-0.5 truncate text-[15px] font-semibold ${tone === 'gold' ? 'ck-gold' : 'ck-text'}`}>{amount}</p>
       )}
     </div>
   );
 }
 
-export function IndependentEarningsPage() {
+/** Cash in hand / Card trips tile. */
+function FigureTile({
+  icon: Icon,
+  label,
+  amount,
+  loading,
+  tip,
+}: {
+  icon: typeof Banknote;
+  label: string;
+  amount: string;
+  loading: boolean;
+  tip?: string;
+}) {
+  return (
+    <div className="ck-glass min-w-0 p-4">
+      <div className="flex min-h-6 items-center justify-between">
+        <Icon className="h-6 w-6 ck-accent" aria-hidden />
+        {tip ? <InfoTip label={`About ${label.toLowerCase()}`} text={tip} /> : null}
+      </div>
+      <p className="mt-3 text-[13px] ck-muted">{label}</p>
+      {loading ? (
+        <Skeleton className="mt-2 h-6 w-28" />
+      ) : (
+        <p className="ck-num mt-0.5 truncate text-[20px] font-bold ck-text">{amount}</p>
+      )}
+    </div>
+  );
+}
+
+type Props = {
+  /** Fleet drivers only: opens Fleet Settlement from the Activity card. */
+  onOpenFleetSettlement?: () => void;
+};
+
+export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
   const { isFleetDriver } = useDriver();
-  const { data: allData, loading: allLoading, error } = useIndependentEarnings('all');
-  const { data: weekData, loading: weekLoading } = useIndependentEarnings('week');
+  // L1 (plan G2-03): every figure is a server total with its own saved copy. With no signal the
+  // saved copy shows at once; a block with no copy shows a dash, never a zero.
+  const all = useSavedEarnings('all', { screen: 'earnings-summary', maxAgeMs: 7 * DAYS });
+  const week = useSavedEarnings('week', { screen: 'earnings-summary', maxAgeMs: 7 * DAYS });
+  const walletsBlock = useSavedWallets();
+  const allData = hasFigures(all) ? all.data : null;
+  const weekData = hasFigures(week) ? week.data : null;
+  const wallets = hasFigures(walletsBlock) ? walletsBlock.data : null;
+  const allLoading = all.state === 'loading';
+  const weekLoading = week.state === 'loading';
+  const walletsLoading = walletsBlock.state === 'loading';
   const { trips, loading: tripsLoading, loadAll } = useIndependentTrips();
+  const [reloading, setReloading] = useState(false);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
-  const { wallets, loading: walletsLoading } = useDriverWallets();
 
   const currency = allData?.currency ?? weekData?.currency ?? wallets?.currency ?? 'JMD';
+  const money = (minor: number) => tripMoney(minor, currency);
   const totalMinor =
     allData?.total_minor ?? (allData?.cash_minor ?? 0) + (allData?.digital_minor ?? 0);
   const cashFareMinor = allData?.cash_minor ?? 0;
@@ -71,162 +112,169 @@ export function IndependentEarningsPage() {
     [trips],
   );
   const apiCashInHandMinor = allData?.cash_in_hand_minor ?? 0;
-  const cashInHandMinor = Math.max(apiCashInHandMinor, cashInHandFromTrips);
+  // The trip list is only added in on a fresh server answer; a saved copy shows the server's own
+  // total (plan G2-03: no adding up a trimmed list offline).
+  const cashInHandMinor =
+    all.state === 'live' ? Math.max(apiCashInHandMinor, cashInHandFromTrips) : apiCashInHandMinor;
   const weekTotalMinor =
     weekData?.total_minor ?? (weekData?.cash_minor ?? 0) + (weekData?.digital_minor ?? 0);
   const weekTrips = weekData?.trip_count ?? 0;
+  const allTrips = allData?.trip_count ?? 0;
 
-  const totalLabel = formatMoneyMinor(totalMinor, currency);
-  const cashInHandLabel = formatMoneyMinor(cashInHandMinor, currency);
-  const weekLabel = formatMoneyMinor(weekTotalMinor, currency);
+  // No figures for a block (no saved copy / too old) → a dash, never a made-up zero.
+  const totalLabel = allData ? money(totalMinor) : DASH;
+  const cashInHandLabel = allData ? money(cashInHandMinor) : DASH;
+  const weekLabel = weekData ? `+${money(weekTotalMinor)}` : DASH;
+  const tripWord = (n: number) => `${n} ${n === 1 ? 'trip' : 'trips'}`;
+  const gaugeLabel = isFleetDriver ? 'Roam trip earnings' : 'Total earnings';
 
   const digitalBal = wallets?.digital.balance_minor ?? 0;
   const debtOwed = wallets?.debt.arrears_minor ?? 0;
-  const debtDisplay =
-    debtOwed > 0 ? `-${formatMoneyMinorPlain(debtOwed)}` : formatMoneyMinorPlain(0);
+  const debtDisplay = !wallets ? DASH : debtOwed > 0 ? `−${money(debtOwed)}` : money(0);
+  const cashInHandLoading =
+    allLoading || (all.state === 'live' && cashInHandMinor === 0 && tripsLoading && trips.length === 0);
+
+  // The split bar: each wallet's share of the three amounts. Nothing to split → the bare track.
+  const split = [
+    { key: 'cash', value: allData ? Math.max(0, cashFareMinor) : 0, color: 'var(--ck-mint)' },
+    { key: 'digital', value: wallets ? Math.max(0, digitalBal) : 0, color: '#00a86b' },
+    { key: 'debt', value: wallets ? Math.max(0, debtOwed) : 0, color: 'var(--ck-gold)' },
+  ];
+  const splitSum = split.reduce((s, p) => s + p.value, 0);
+
+  const reload = async () => {
+    if (reloading) return;
+    setReloading(true);
+    try {
+      await Promise.all([all.refresh(), week.refresh(), walletsBlock.refresh(), loadAll()]);
+    } finally {
+      setReloading(false);
+    }
+  };
 
   return (
-    <div className="space-y-8 pb-4">
-      {error && (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">
-          {error.includes('payment_method') && error.includes('does not exist')
-            ? 'Database update required. Run apply_ride_payment_and_completion.sql in Supabase, then redeploy the rides edge function.'
-            : error}
-        </div>
-      )}
+    <div className="flex flex-col gap-4 pb-4">
+      <header className="flex items-start justify-between gap-3">
+        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Earnings</h1>
+        <button
+          type="button"
+          onClick={() => void reload()}
+          disabled={reloading}
+          className="ck-glass flex h-12 w-12 shrink-0 items-center justify-center ck-text disabled:opacity-60"
+          aria-label={reloading ? 'Refreshing' : 'Refresh'}
+        >
+          <RefreshCw className={`h-5 w-5 ${reloading ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
+        </button>
+      </header>
 
-      <section className="flex items-end justify-between gap-4">
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-            {isFleetDriver ? 'Roam trip earnings' : 'Total earnings'}
-          </p>
-          {allLoading && !allData ? (
-            <Loader2 className="h-9 w-9 animate-spin text-emerald-600" />
-          ) : (
-            <h2 className="text-[30px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white tabular-nums">
-              {totalLabel}
-            </h2>
-          )}
-          {!isFleetDriver && (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Trip revenue from all completed trips
-            </p>
-          )}
-        </div>
-        <div className="rounded-xl bg-emerald-500/10 p-2.5">
-          <BarChart3 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
-        </div>
-      </section>
+      {/* Plan 6.1: Offline / Last updated / no saved copy — never a raw server error. */}
+      <SavedCopyNote blocks={[all, week, walletsBlock]} align="start" />
 
-      {CASH_SETTLEMENT_ENABLED && (
-        <section className="space-y-3">
-          {!isFleetDriver && (
-            <div className="flex items-center justify-between px-0.5">
-              <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">Roam trip wallets</p>
-                <p className="text-xs text-slate-500">Cash, digital change fund & debt</p>
-              </div>
-            </div>
-          )}
-          <div className="grid grid-cols-3 gap-2">
-            <WalletChip
-              label={isFleetDriver ? 'Roam cash' : 'Cash'}
-              amount={formatMoneyMinorPlain(cashFareMinor)}
-              loading={allLoading && !allData}
-            />
-            <WalletChip
-              label="Digital"
-              amount={formatMoneyMinorPlain(digitalBal)}
-              loading={walletsLoading && !wallets}
-            />
-            <WalletChip
-              label="Debt"
-              amount={debtDisplay}
-              loading={walletsLoading && !wallets}
-              variant={debtOwed > 0 ? 'debt' : 'default'}
-            />
+      <section className="ck-glass p-5" aria-label={gaugeLabel}>
+        {allLoading ? (
+          <div className="mx-auto flex w-full max-w-[260px] flex-col items-center gap-3 py-10" aria-hidden>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-4 w-16" />
           </div>
-          {debtOwed > 0 && (
-            <p className="text-xs text-amber-800 dark:text-amber-300">
-              You owe {formatMoneyMinorPlain(debtOwed)} in rider change — card trip earnings and
-              wallet top-ups credit your Digital wallet and auto-repay.
-            </p>
-          )}
-        </section>
-      )}
+        ) : (
+          <ArcGauge
+            className="mx-auto w-full max-w-[280px]"
+            value={allData ? (totalMinor > 0 ? 1 : 0) : null}
+            label={gaugeLabel}
+            readout={totalLabel}
+            sub={allData ? tripWord(allTrips) : undefined}
+            ariaLabel={`${gaugeLabel} ${totalLabel}${allData ? `, ${tripWord(allTrips)}` : ''}`}
+          />
+        )}
 
-      <div className="space-y-4">
-        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Banknote className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+        {CASH_SETTLEMENT_ENABLED && (
+          <div className="mt-2">
+            <div className="flex h-2 w-full gap-1 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
+              {splitSum > 0
+                ? split
+                    .filter((p) => p.value > 0)
+                    .map((p) => (
+                      <span key={p.key} className="h-full rounded-full" style={{ width: `${(p.value / splitSum) * 100}%`, background: p.color }} />
+                    ))
+                : null}
             </div>
-            <div className="flex-1 space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Cash in hand</p>
-              {(allLoading && !allData) || (cashInHandMinor === 0 && tripsLoading && trips.length === 0) ? (
-                <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
-              ) : (
-                <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-                  {cashInHandLabel}
-                </p>
-              )}
-              {!isFleetDriver && (
-                <p className="flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-                  Physical cash you collected — amounts entered at settlement
-                </p>
-              )}
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <SplitLabel
+                dot="var(--ck-mint)"
+                label={isFleetDriver ? 'Roam cash' : 'Cash'}
+                amount={allData ? money(cashFareMinor) : DASH}
+                loading={allLoading}
+              />
+              <SplitLabel
+                dot="#00a86b"
+                label="Digital"
+                amount={wallets ? money(digitalBal) : DASH}
+                loading={walletsLoading}
+              />
+              <SplitLabel
+                dot={debtOwed > 0 ? 'var(--ck-gold)' : 'var(--ck-track)'}
+                label="Debt"
+                amount={debtDisplay}
+                loading={walletsLoading}
+                tone={debtOwed > 0 ? 'gold' : 'text'}
+                align="end"
+              />
             </div>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-950/40">
-              <CreditCard className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden />
-            </div>
-            <div className="flex-1 space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Card trips</p>
-              {allLoading && !allData ? (
-                <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
-              ) : (
-                <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-                  {formatMoneyMinor(cardTripEarningsMinor, currency)}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section>
-        <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Activity</h3>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-100/80 p-4 dark:border-slate-700 dark:bg-slate-800/50">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-700">
-                <Calendar className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden />
-              </div>
-              <div>
-                <p className="font-semibold text-slate-900 dark:text-white">This week</p>
-                {weekLoading && !weekData ? (
-                  <Loader2 className="mt-1 h-4 w-4 animate-spin text-slate-400" />
-                ) : (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {weekTrips} {weekTrips === 1 ? 'trip' : 'trips'} completed
-                  </p>
-                )}
-              </div>
-            </div>
-            {weekLoading && !weekData ? (
-              <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
-            ) : (
-              <p className="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                +{weekLabel}
+            {debtOwed > 0 && (
+              <p className="mt-3 text-[13px] ck-gold">
+                You owe {money(debtOwed)} in rider change. Card trips and top-ups pay it back.
               </p>
             )}
           </div>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <FigureTile
+          icon={Banknote}
+          label="Cash in hand"
+          amount={cashInHandLabel}
+          loading={cashInHandLoading}
+          tip={isFleetDriver ? undefined : 'Cash you collected, as entered when each trip ended.'}
+        />
+        <FigureTile
+          icon={CreditCard}
+          label="Card trips"
+          amount={allData ? money(cardTripEarningsMinor) : DASH}
+          loading={allLoading}
+        />
+      </div>
+
+      <section className="ck-glass px-5 py-4" aria-labelledby="earnings-activity">
+        <h2 id="earnings-activity" className="ck-head text-[20px] font-bold ck-text">
+          Activity
+        </h2>
+        <div className="flex min-h-[56px] items-center justify-between gap-3 py-2">
+          <div className="min-w-0">
+            <p className="font-semibold ck-text">This week</p>
+            {weekLoading ? (
+              <Skeleton className="mt-1.5 h-3.5 w-16" />
+            ) : (
+              <p className="text-[13px] ck-muted">{weekData ? tripWord(weekTrips) : DASH}</p>
+            )}
+          </div>
+          {weekLoading ? (
+            <Skeleton className="h-5 w-24" />
+          ) : (
+            <p className="ck-num shrink-0 text-[18px] font-bold ck-accent">{weekLabel}</p>
+          )}
         </div>
+        {isFleetDriver && onOpenFleetSettlement ? (
+          <button
+            type="button"
+            onClick={onOpenFleetSettlement}
+            className="-mx-2 flex min-h-[56px] w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-xl border-t border-[var(--ck-glass-border)] px-2 text-left font-semibold ck-text hover:bg-[var(--ck-raised)]"
+          >
+            Fleet Settlement
+            <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
+          </button>
+        ) : null}
       </section>
     </div>
   );

@@ -1,15 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { Loader2, MapPin, MessageCircle, ShieldCheck, Star, User } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ArrowRight, Check, MapPin } from 'lucide-react';
 import { buildDelegatedRiderListItems, isOpenDelegatedBooking } from '@roam/types/delegatedRide';
 import type { RideRequestRow } from '@roam/types/rides';
 import type { RoutePoint } from '../../types/tripSession';
 import { LeafletMap } from '../maps/LeafletMap';
 import { RiderPinEntry } from './RiderPinEntry';
 import { SwipeToStart } from './SwipeToStart';
-import { GracePeriodCountdown, isGracePeriodActive } from './GracePeriodCountdown';
-import { RideChatUnreadDot } from '@roam/ride-chat';
+import { GracePeriodCountdown } from './GracePeriodCountdown';
 import { DriverRideChatWrap } from './DriverRideChatWrap';
 import { DelegatedRidersPanel } from './DelegatedRidersPanel';
+import { RideCancelSheet } from './RideCancelSheet';
+import { RIDE_CANCEL_REASONS } from './rideCancelReasons';
+import { HudCancelButton, HudContactRow, HudMap, HudNote, HudPage, HudTitle } from './RideHud';
+import { InfoTip } from '../cockpit/InfoTip';
 
 type WaitTimeInfo = {
   wait_time_charge_enabled?: boolean;
@@ -39,10 +42,14 @@ function shortAddress(address: string | null | undefined): string {
 export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInfo }: Props) {
   const [advancing, setAdvancing] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [pinState, setPinState] = useState({ complete: false, submitting: false });
+  const onPinState = useCallback((st: { complete: boolean; submitting: boolean }) => setPinState(st), []);
+  // Arrived had no way out before: Cancel ride opens the same sheet as en route and on trip.
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState<string>(RIDE_CANCEL_REASONS[0].value);
+  const [cancelling, setCancelling] = useState(false);
   const pinRequired = Boolean(ride.pin_verification_pending) && !ride.pin_verified_at;
-  const graceActive = isGracePeriodActive(waitTimeInfo, ride.wait_time_started_at);
   const delegated = isOpenDelegatedBooking(ride);
-  const riderName = ride.guest_passenger_name?.trim() || 'Rider';
   const riderItems = useMemo(
     () => (delegated ? buildDelegatedRiderListItems(ride) : []),
     [delegated, ride],
@@ -63,7 +70,12 @@ export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInf
       await onAdvance('on_trip', undefined, pin);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'PIN verification failed';
-      setPinError(msg.includes('mismatch') ? 'Incorrect PIN. Ask the rider to check their app.' : msg);
+      // Server: 'PIN verification failed: pin_mismatch'; shared client fallback: 'Incorrect PIN…'. Never show codes.
+      setPinError(
+        /mismatch|incorrect pin|invalid_format/i.test(msg)
+          ? 'Wrong PIN. Ask the passenger to check their app.'
+          : "Couldn't check the PIN. Try again.",
+      );
       throw e;
     }
   };
@@ -77,105 +89,87 @@ export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInf
     }
   };
 
+  const runCancel = async () => {
+    setCancelling(true);
+    try {
+      await onAdvance('cancelled', cancelReason);
+      setCancelOpen(false);
+    } finally {
+      setCancelling(false);
+    }
+  };
+  const busy = advancing || cancelling || pinState.submitting;
+  const pickup = shortAddress(ride.pickup_address);
+
   return (
     <DriverRideChatWrap ride={ride}>
       {(openChat, { unreadCount }) => (
-    <div className="flex h-full min-h-0 flex-col bg-[#f7f9fb] dark:bg-slate-950">
-      <div className="relative h-[36vh] min-h-[180px] shrink-0">
-        <div className="en-route-map-tiles absolute inset-0">
-          <LeafletMap
-            height="100%"
-            routeColor="#00C4B4"
-            route={mapRoute}
-            endMarker={{ lat: ride.pickup_lat, lon: ride.pickup_lng }}
-          />
-        </div>
-        <div className="en-route-map-gradient pointer-events-none absolute inset-0" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4">
-          <div className="rounded-full bg-emerald-600/90 px-5 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm">
-            Arrived at pickup
-          </div>
-        </div>
-      </div>
+        <HudPage
+          footer={
+            pinRequired ? (
+              <button
+                type="submit"
+                form="rider-pin-form"
+                disabled={!pinState.complete || busy}
+                className="ck-btn ck-btn-primary w-full gap-2"
+              >
+                {pinState.submitting ? 'Checking PIN…' : 'Verify PIN and start trip'}
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </button>
+            ) : (
+              <>
+                <SwipeToStart label="Slide to start trip" disabled={busy} onComplete={() => void handleStartWithoutPin()} />
+                <span className="sr-only" aria-live="polite">
+                  {advancing ? 'Starting trip' : ''}
+                </span>
+              </>
+            )
+          }
+        >
+          <HudTitle title="You're at the pickup" chip="Arrived" chipIcon={Check} />
+          {trackingError ? <HudNote>{trackingError}</HudNote> : null}
 
-      <div className="relative z-10 -mt-8 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-[32px] bg-white px-5 pb-6 pt-8 shadow-[0_-10px_30px_rgba(0,0,0,0.06)] dark:bg-slate-900">
-        <div className="mx-auto mb-6 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden />
+          {pinRequired ? null : (
+            <HudMap label={`Pickup map: ${pickup}`}>
+              <LeafletMap height="100%" routeColor="#85f8c4" route={mapRoute} endMarker={{ lat: ride.pickup_lat, lon: ride.pickup_lng }} />
+            </HudMap>
+          )}
 
-        {trackingError ? (
-          <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-            {trackingError}
-          </p>
-        ) : null}
+          {delegated ? <DelegatedRidersPanel riders={riderItems} /> : null}
 
-        {delegated ? <DelegatedRidersPanel riders={riderItems} /> : null}
-
-        <div className="mb-4 flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-950/50">
-            <User className="h-7 w-7 text-blue-700 dark:text-blue-300" aria-hidden />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-              {delegated ? riderName : 'Passenger'}
-            </h2>
-            <div className="flex items-center gap-1 text-sm text-slate-500">
-              <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-              {shortAddress(ride.pickup_address)}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={openChat}
-            className="relative flex shrink-0 flex-col items-center gap-1 rounded-2xl bg-slate-100 px-3 py-2 transition-transform active:scale-95 dark:bg-slate-800"
-            aria-label={unreadCount > 0 ? `Message passenger, ${unreadCount} unread` : 'Message passenger'}
-          >
-            <span className="relative inline-flex">
-              <MessageCircle className="h-5 w-5 text-[#004ac6]" aria-hidden />
-              <RideChatUnreadDot show={unreadCount > 0} className="-right-1 -top-1" />
+          <div className="ck-glass flex items-center gap-4 p-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-glass-border)] bg-[var(--ck-raised)] ck-accent" aria-hidden>
+              <MapPin className="h-6 w-6" />
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Message</span>
-          </button>
-        </div>
+            <p className="min-w-0 text-[18px] font-semibold leading-snug ck-text">{pickup}</p>
+          </div>
 
-        {pinRequired ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-800 dark:bg-emerald-950/30">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-              <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
-                Enter the rider&apos;s PIN to start the trip
-              </p>
-            </div>
-            <RiderPinEntry onSubmit={handlePinSubmit} error={pinError} />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex items-center gap-1 text-sm text-slate-500">
-              <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
-              Ready to start trip
-            </div>
-            <SwipeToStart
-              label="Swipe to start trip"
-              disabled={advancing}
-              onComplete={() => void handleStartWithoutPin()}
-            />
-            {advancing ? (
-              <p className="flex items-center justify-center gap-2 text-sm text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                Starting…
-              </p>
-            ) : null}
-          </div>
-        )}
+          {pinRequired ? (
+            <section className="ck-glass p-4" aria-labelledby="rider-pin-title">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 id="rider-pin-title" className="ck-head text-[20px] font-semibold ck-text">
+                  Enter the 4-digit PIN
+                </h2>
+                <InfoTip label="About the PIN" text="Ask the passenger for the 4-digit PIN shown in their app." />
+              </div>
+              <RiderPinEntry formId="rider-pin-form" onSubmit={handlePinSubmit} error={pinError} disabled={cancelling} onStateChange={onPinState} />
+            </section>
+          ) : null}
 
-        {graceActive ? (
-          <div className="mt-6">
-            <GracePeriodCountdown
-              waitTimeInfo={waitTimeInfo}
-              graceStartedAt={ride.wait_time_started_at}
-            />
-          </div>
-        ) : null}
-      </div>
-    </div>
+          <GracePeriodCountdown waitTimeInfo={waitTimeInfo} graceStartedAt={ride.wait_time_started_at} />
+
+          <HudContactRow onMessage={openChat} unreadCount={unreadCount} phone={delegated ? ride.guest_passenger_phone : null} />
+          <HudCancelButton onClick={() => setCancelOpen(true)} disabled={busy} />
+
+          <RideCancelSheet
+            open={cancelOpen}
+            cancelReason={cancelReason}
+            advancing={cancelling}
+            onReasonChange={setCancelReason}
+            onClose={() => setCancelOpen(false)}
+            onConfirm={() => void runCancel()}
+          />
+        </HudPage>
       )}
     </DriverRideChatWrap>
   );

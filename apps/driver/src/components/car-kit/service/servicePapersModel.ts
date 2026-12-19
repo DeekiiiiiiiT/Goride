@@ -52,23 +52,23 @@ export const CHIP_WORDS: Record<PaperChip, string> = {
 
 /** Green Logged; amber checking / needs a page; red Not accepted; grey Sent, Waiting for signal, Same bill. */
 export const CHIP_CLASS: Record<PaperChip, string> = {
-  sent: 'bg-slate-100 text-slate-700',
-  checking: 'bg-amber-100 text-amber-900',
-  logged: 'bg-emerald-100 text-emerald-800',
-  needs_page: 'bg-amber-100 text-amber-900',
-  rejected: 'bg-red-100 text-red-800',
-  joined: 'bg-slate-100 text-slate-700',
-  waiting_signal: 'bg-slate-100 text-slate-700',
+  sent: 'border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-[var(--ck-text)]',
+  checking: 'border border-[var(--ck-gold)] bg-transparent text-[var(--ck-gold)]',
+  logged: 'border border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] text-[var(--ck-accent)]',
+  needs_page: 'border border-[var(--ck-gold)] bg-transparent text-[var(--ck-gold)]',
+  rejected: 'border border-[var(--ck-danger-border)] bg-transparent text-[var(--ck-danger)]',
+  joined: 'border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-[var(--ck-text)]',
+  waiting_signal: 'border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-[var(--ck-text)]',
 };
 
 export const DOT_CLASS: Record<PaperChip, string> = {
-  sent: 'bg-slate-400',
-  checking: 'bg-amber-500',
-  logged: 'bg-emerald-600',
-  needs_page: 'bg-amber-500',
-  rejected: 'bg-red-600',
-  joined: 'bg-slate-400',
-  waiting_signal: 'bg-slate-400',
+  sent: 'bg-[var(--ck-raised-border)]',
+  checking: 'bg-[var(--ck-gold)]',
+  logged: 'bg-[var(--ck-primary)]',
+  needs_page: 'bg-[var(--ck-gold)]',
+  rejected: 'bg-[var(--ck-danger)]',
+  joined: 'bg-[var(--ck-raised-border)]',
+  waiting_signal: 'bg-[var(--ck-raised-border)]',
 };
 
 export function shortDay(iso: string | null | undefined): string {

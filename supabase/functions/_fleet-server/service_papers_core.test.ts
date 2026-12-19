@@ -2,8 +2,11 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   canDriverFixPaid,
   driverStatus,
+  pageFileKey,
   pageUrlBelongs,
+  paperFlags,
   paybackAmountFor,
+  readCapturedAt,
   readCreateBody,
   readPaid,
 } from "./service_papers_core.ts";
@@ -224,4 +227,27 @@ Deno.test("rejected cleanup deletes only that paper's own photo keys", async () 
     null,
   ], cap);
   if (keys.length !== 2) throw new Error(JSON.stringify(keys));
+});
+
+// ── P1.5 offline sends ──
+Deno.test("P1.5 scan time: kept as sent; a time from the future or junk is dropped", () => {
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  assertEquals(readCapturedAt("2026-12-17T09:30:00.000Z", now), "2026-12-17T09:30:00.000Z");
+  assertEquals(readCapturedAt("2026-12-17T12:04:00Z", now), "2026-12-17T12:04:00.000Z");
+  assertEquals(readCapturedAt("2026-12-17T13:00:00Z", now), null);
+  assertEquals(readCapturedAt("not a time", now), null);
+  assertEquals(readCapturedAt(undefined, now), null);
+});
+
+Deno.test("P1.5 page file key: the same page re-sent has the same key", () => {
+  assertEquals(pageFileKey("https://x/file?k=evidence%2Forg%2Fmaintenance_invoice%2Fcap-page2.jpg"), "evidence/org/maintenance_invoice/cap-page2.jpg");
+  assertEquals(pageFileKey("https://x/file"), null);
+  assertEquals(pageFileKey("not a link"), null);
+  assertEquals(pageFileKey(null), null);
+});
+
+Deno.test("P1.5 a new read keeps 'scanned for a car he didn't have then' until Fleet picks the car", () => {
+  const read = parsePaperRead(SHOP());
+  assert(paperFlags(read, { flagged: ["car_not_his_at_capture"] }, null, null).includes("car_not_his_at_capture"));
+  assert(!paperFlags(read, { flagged: [] }, null, null).includes("car_not_his_at_capture"));
 });

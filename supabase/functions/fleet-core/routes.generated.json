@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-16T16:21:46.454Z",
-  "routeCount": 844,
+  "generatedAt": "2026-12-19T07:59:07.335Z",
+  "routeCount": 846,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -408,6 +408,7 @@
     "GET /make-server-37f42386/workforce/invites",
     "GET /make-server-37f42386/workforce/invites/mine",
     "GET /make-server-37f42386/workforce/join-requests",
+    "GET /ping",
     "GET /ready",
     "GET /v1/extraction-status",
     "PATCH ${ADMIN}/parts/:id/${segment}/:refId",
@@ -506,6 +507,7 @@
     "POST ${BASE}/uber/webhook",
     "POST ${BASE}/worker/nightly",
     "POST ${BASE}/worker/tick",
+    "POST ${PREFIX}/:id/actions",
     "POST ${PREFIX}/:trackerId/connect",
     "POST ${PREFIX}/:trackerId/move",
     "POST ${PREFIX}/:trackerId/take-off",

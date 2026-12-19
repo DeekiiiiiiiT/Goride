@@ -1,15 +1,17 @@
 /**
- * One fill — Needs a look (Stitch driver screen 10; docs/fuel-log-offline-first-audit.md S10).
+ * One fill — Needs a look, Cockpit look (Stitch P2: fuel_needs_a_look_sensor_retry_sheet; audit S10).
  * The driver can only retake the pump photo — drivers never type fuel numbers (owner, 12 Dec 2026).
  * Nothing here deletes the fill (FO-18); the fleet approves or rejects it.
  */
 import React, { useState } from 'react';
-import { Camera, Eye } from 'lucide-react';
+import { AlertCircle, Camera, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Sheet, SheetContent, SheetTitle } from '@roam/ui';
 import { api } from '../../../services/api';
 import { uploadEvidenceFile } from '../../../services/uploadEvidence';
 import { captureNativePhoto } from '../../../utils/nativePhotoCapture';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../../offline/NeedsSignal';
+import { CockpitSheet } from '../../cockpit/CockpitSheet';
+import { InfoTip } from '../../cockpit/InfoTip';
 
 export interface NeedsLookFill {
   id: string;
@@ -22,7 +24,7 @@ export interface NeedsLookFill {
 
 export function FuelNeedsLookSheet({
   fill,
-  isOnline,
+  isOnline: _isOnline,
   onClose,
   onSaved,
 }: {
@@ -33,13 +35,12 @@ export function FuelNeedsLookSheet({
 }) {
   const [busy, setBusy] = useState(false);
 
+  // G3-14: a retake asked for by the fleet goes to the photo reader: online only.
+  const needsSignal = useNeedsSignal();
   if (!fill) return null;
 
   const retake = async () => {
-    if (!isOnline) {
-      toast.message('This needs signal. Try again when you have signal.');
-      return;
-    }
+    if (needsSignal) return;
     const file = await captureNativePhoto('fuel', { maxSize: 1600 });
     if (!file) return;
     setBusy(true);
@@ -56,55 +57,52 @@ export function FuelNeedsLookSheet({
       toast.success("New photo sent. We'll read it again.");
       onSaved();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not send the photo');
+      toast.error(actionErrorText(e, 'Could not send the photo'));
     } finally {
       setBusy(false);
     }
   };
 
-  const dayLabel = fill.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayLabel = fill.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const given = (fill.reason || "").trim();
+  const why = given ? (/[.!?]$/.test(given) ? given : `${given}.`) : "We couldn't read the total from the pump photo.";
+  const reason = `${why} Your fleet will check it. A clear photo of the pump screen helps.`;
+  const row = (label: string, value: string) => (
+    <div className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[var(--ck-raised-border)] px-4">
+      <span className="text-[15px] ck-muted">{label}</span>
+      <span className="ck-num text-[16px] font-semibold ck-text">{value}</span>
+    </div>
+  );
 
   return (
-    <Sheet open onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <SheetContent side="bottom" className="rounded-t-2xl p-0">
-        <div className="p-5">
-          <div className="mb-3 pr-10">
-            <SheetTitle className="text-lg font-bold">Fuel · {dayLabel}</SheetTitle>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">
-            <Eye className="h-3.5 w-3.5" /> Needs a look
-          </span>
-          <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
-            {fill.reason || "We couldn't read the total from the pump photo."} Your fleet will check it.
-          </p>
-
-          <div className="mt-4 divide-y rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-            {fill.odometer ? (
-              <div className="flex justify-between px-4 py-3 text-sm">
-                <span className="text-slate-500">Odometer</span>
-                <span className="font-semibold tabular-nums">{fill.odometer.toLocaleString('en-US')} km</span>
-              </div>
-            ) : null}
-            <div className="flex justify-between px-4 py-3 text-sm">
-              <span className="text-slate-500">Paid with</span>
-              <span className="font-semibold">{fill.paidWith}</span>
-            </div>
-          </div>
-
-          <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
-            Take a clear photo of the pump screen so the total and litres show. We&apos;ll read it again.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => void retake()}
-            disabled={busy}
-            className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-base font-bold text-white disabled:opacity-50"
-          >
-            <Camera className="h-4 w-4" /> {busy ? 'Sending…' : 'Retake pump photo'}
+    <CockpitSheet
+      open
+      onOpenChange={(open) => (!open && !busy ? onClose() : undefined)}
+      dismissible={!busy}
+      title={`Fuel · ${dayLabel}`}
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={busy} className="ck-btn ck-btn-secondary w-full">
+            Close
           </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+          <button type="button" onClick={() => void retake()} disabled={busy || needsSignal} className="ck-btn ck-btn-primary w-full">
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
+            {busy ? 'Sending…' : 'Retake pump photo'}
+          </button>
+          {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
+        </>
+      }
+    >
+      <div className="flex items-center gap-1">
+        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--ck-danger-border)] px-3 text-[14px] font-medium text-[var(--ck-danger)]">
+          <AlertCircle className="h-4 w-4" aria-hidden /> Needs a look
+        </span>
+        <InfoTip label="Why this fill needs a look" text={reason} />
+      </div>
+      <div className="mt-4 space-y-3">
+        {fill.odometer ? row('Odometer', `${fill.odometer.toLocaleString('en-US')} km`) : null}
+        {row('Paid with', fill.paidWith)}
+      </div>
+    </CockpitSheet>
   );
 }

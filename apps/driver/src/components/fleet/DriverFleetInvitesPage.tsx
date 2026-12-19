@@ -1,25 +1,38 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Building2, Mail } from 'lucide-react';
+import React, { useState } from 'react';
+import { Ban, Building2, CircleCheck, Mail, Tag, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, cn } from '@roam/ui';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
+import { CockpitEmpty, CockpitLoadingRows } from '../cockpit/CockpitState';
+import { InfoTip } from '../cockpit/InfoTip';
+import { jmd } from '../cockpit/money';
+import { Chip } from './expenses/ExpenseListParts';
+import { CK_INPUT, StepHeader } from './expenses/ExpenseStepParts';
 import type { WorkforceInviteMineDto } from '@roam/types';
 import {
   acceptFleetInviteById,
   declineFleetInviteById,
-  loadMyFleetInvites,
   leaveDriverFleet,
   previewLeaveFleet,
 } from '../../lib/driverRoamTagService';
+import { useSavedInvites } from '../../hooks/useSavedProfileBits';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
+import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 
 type Props = {
   onBack: () => void;
 };
 
 export function DriverFleetInvitesPage({ onBack }: Props) {
-  const { refreshProfile, isFleetDriver } = useDriver();
-  const [invites, setInvites] = useState<WorkforceInviteMineDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { refreshProfile, isFleetDriver, fleet, profile } = useDriver();
+  const fleetName = fleet?.name || profile?.fleetName || null;
+  const [leaving, setLeaving] = useState(false);
+  // G3-04: accept / decline / leave need signal. null = the list couldn't be loaded (never a fake empty list).
+  const needsSignal = useNeedsSignal();
+  // Driver offline L5 (G2-17): the list is a saved copy (14 days, max 20); actions stay greyed offline.
+  const block = useSavedInvites();
+  const invites: WorkforceInviteMineDto[] | null = block.data?.invites ?? null;
+  const loading = block.state === 'loading';
   const [actingId, setActingId] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveName, setLeaveName] = useState('');
@@ -29,30 +42,22 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     | null
   >(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    const rows = await loadMyFleetInvites();
-    setInvites(rows);
-    setLoading(false);
-    return rows;
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = block.refresh;
 
   const startLeave = async () => {
     setLeaveOpen(true);
     setLeaveName('');
     setLeaveReport(null);
-    const preview = await previewLeaveFleet();
+    const preview = await previewLeaveFleet().catch(() => ({ ok: false as const }));
     if (!preview.ok) setLeaveReport({ failed: true });
     else setLeaveReport({ failed: false, displayName: preview.displayName, blockers: preview.blockers });
   };
 
   const leaveThisFleet = async () => {
     if (!leaveReport || leaveReport.failed) return;
-    const result = await leaveDriverFleet(leaveName);
+    setLeaving(true);
+    const result = await leaveDriverFleet(leaveName).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't leave the fleet. Try again.") }));
+    setLeaving(false);
     if (result.ok) {
       toast.success('You left the fleet');
       setLeaveOpen(false);
@@ -64,7 +69,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
   const onAccept = async (id: string) => {
     setActingId(id);
-    const result = await acceptFleetInviteById(id);
+    const result = await acceptFleetInviteById(id).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't join. Try again.") }));
     setActingId(null);
     if (result.ok) {
       toast.success('Joined fleet');
@@ -77,7 +82,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
 
   const onDecline = async (id: string) => {
     setActingId(id);
-    const result = await declineFleetInviteById(id);
+    const result = await declineFleetInviteById(id).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e, "Couldn't decline. Try again.") }));
     setActingId(null);
     if (result.ok) {
       toast.success('Invite declined');
@@ -87,130 +92,166 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     }
   };
 
+  const blockers = leaveReport && !leaveReport.failed ? leaveReport.blockers : [];
+  const nameOk =
+    !!leaveReport &&
+    !leaveReport.failed &&
+    (blockers.length === 0 || leaveName.trim().toLowerCase() === leaveReport.displayName.trim().toLowerCase());
+  const leaveTitle = fleetName ? `Leave ${fleetName}?` : 'Leave this fleet?';
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-slate-900"
-          aria-label="Back"
-        >
-          <ArrowLeft className="h-5 w-5 text-slate-700 dark:text-slate-200" />
-        </button>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Fleet invites</h1>
-      </div>
+    <div className="flex flex-col gap-5 pb-4">
+      <StepHeader title="Fleet invites" onBack={onBack} />
 
       {isFleetDriver ? (
-        <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-950/40">
-              <Building2 className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-            </div>
-            <div>
-              <p className="font-semibold text-slate-900 dark:text-white">You’re in a fleet</p>
-              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                This fleet can see your name, photo, phone, email, trips, and earnings. Your login stays yours. You can leave anytime.
-              </p>
-              <button
-                type="button"
-                className="mt-3 text-sm font-semibold text-rose-600"
-                onClick={() => void startLeave()}
-              >
-                Leave fleet
-              </button>
-              {leaveOpen && (
-                <div className="mt-3 space-y-2 text-sm">
-                  <p>
-                    {leaveReport?.failed
-                      ? "We couldn't confirm what's still open. Try again."
-                      : leaveReport && !leaveReport.failed && leaveReport.blockers.length
-                        ? 'Something is still open. Type your name to leave. Your Roam login stays.'
-                        : 'Leave this fleet? Your Roam login stays. Past weeks stay on the fleet’s history.'}
-                  </p>
-                  {leaveReport && !leaveReport.failed && leaveReport.blockers.map((b) => (
-                    <p key={b.label}>
-                      {b.label}{typeof b.amount === 'number' ? ` — J$${b.amount.toFixed(2)}` : ''}
-                    </p>
-                  ))}
-                  {leaveReport && !leaveReport.failed && leaveReport.blockers.length > 0 && (
-                    <input
-                      className="w-full rounded-md border px-3 py-2"
-                      placeholder={`Type ${leaveReport.displayName}`}
-                      value={leaveName}
-                      onChange={(e) => setLeaveName(e.target.value)}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    className="text-sm font-semibold text-rose-600"
-                    disabled={
-                      !leaveReport ||
-                      leaveReport.failed ||
-                      (leaveReport.failed === false &&
-                        leaveReport.blockers.length > 0 &&
-                        leaveName.trim().toLowerCase() !== leaveReport.displayName.trim().toLowerCase())
-                    }
-                    onClick={() => void leaveThisFleet()}
-                  >
-                    Confirm leave
-                  </button>
-                </div>
-              )}
-            </div>
+        <section className="ck-glass -mt-2 rounded-3xl p-5" aria-label="Your fleet">
+          <div className="flex items-center justify-between gap-3">
+            <Chip tone="mint" icon={Building2}>You're in a fleet</Chip>
+            <InfoTip
+              label="What your fleet can see"
+              text="Your fleet sees your name, photo, phone, email, trips and earnings. Your Roam login stays yours, and you can leave anytime."
+            />
           </div>
-        </div>
+          {fleetName ? <p className="ck-head mt-3 text-[24px] font-bold ck-text">{fleetName}</p> : null}
+          <button type="button" className="ck-btn ck-btn-secondary mt-4 w-full" disabled={needsSignal} onClick={() => void startLeave()}>
+            Leave fleet
+          </button>
+          {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" /> : null}
+        </section>
       ) : null}
 
-      {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
-      ) : invites.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
-            <Mail className="h-7 w-7 text-slate-400" />
+      {invites !== null ? <SavedCopyNote blocks={[block]} /> : null}
+
+      <section aria-label="Invites for you" className="space-y-3">
+        <h2 className="text-[20px] font-semibold ck-text">Invites for you</h2>
+        {loading ? (
+          <div role="status" aria-label="Loading">
+            <CockpitLoadingRows rows={2} />
           </div>
-          <p className="text-base font-medium text-slate-900 dark:text-white">No pending invites</p>
-          <p className="max-w-xs text-sm text-slate-500">
-            When a fleet invites you by Roam Tag, it will show up here.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {invites.map((inv) => (
-            <div
-              key={inv.id}
-              className={cn(
-                'rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm',
-                'dark:border-slate-800 dark:bg-slate-900',
-              )}
-            >
-              <p className="text-base font-semibold text-slate-900 dark:text-white">
-                {inv.organization_name || 'A fleet'}
-              </p>
-              <p className="mt-0.5 text-sm text-slate-500">Invited you to join as a driver</p>
-              <div className="mt-3 flex gap-2">
-                <Button
+        ) : invites === null ? (
+          <div className="py-10" data-testid="invites-not-loaded">
+            <SavedCopyNote blocks={[block]} />
+          </div>
+        ) : invites.length === 0 ? (
+          <CockpitEmpty title="No pending invites" icon={Mail} />
+        ) : (
+          invites.map((inv) => (
+            <div key={inv.id} className="ck-glass rounded-3xl p-5">
+              <p className="text-[20px] font-semibold ck-text">{inv.organization_name || 'A fleet'}</p>
+              <div className="mt-2">
+                <Chip tone="neutral" icon={Tag}>Roam Tag invite</Chip>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
                   type="button"
-                  variant="outline"
-                  className="flex-1"
-                  disabled={actingId === inv.id}
+                  className="ck-btn ck-btn-primary w-full"
+                  disabled={needsSignal || actingId === inv.id}
+                  onClick={() => void onAccept(inv.id)}
+                >
+                  {actingId === inv.id ? 'Working…' : 'Accept invite'}
+                </button>
+                <button
+                  type="button"
+                  className="ck-btn ck-btn-secondary w-full"
+                  disabled={needsSignal || actingId === inv.id}
                   onClick={() => void onDecline(inv.id)}
                 >
                   Decline
-                </Button>
-                <Button
-                  type="button"
-                  className="flex-1 bg-[#004ac6] hover:bg-[#003da3]"
-                  disabled={actingId === inv.id}
-                  onClick={() => void onAccept(inv.id)}
-                >
-                  {actingId === inv.id ? 'Working…' : 'Accept'}
-                </Button>
+                </button>
               </div>
+              {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" /> : null}
             </div>
-          ))}
+          ))
+        )}
+      </section>
+
+      <CockpitSheet
+        open={leaveOpen}
+        onOpenChange={(o) => (!o ? setLeaveOpen(false) : undefined)}
+        title={leaveTitle}
+        tall
+        dismissible={!leaving}
+        footer={
+          <>
+            <button type="button" className="ck-btn ck-btn-secondary w-full" disabled={leaving} onClick={() => setLeaveOpen(false)}>
+              Keep me in this fleet
+            </button>
+            {leaveReport?.failed ? (
+              <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => void startLeave()}>
+                Try again
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ck-btn ck-btn-danger w-full"
+                disabled={needsSignal || !nameOk || leaving}
+                onClick={() => void leaveThisFleet()}
+              >
+                {leaving ? 'Leaving…' : 'Leave fleet'}
+              </button>
+            )}
+            {leaveReport && !leaveReport.failed && blockers.length > 0 && !nameOk ? (
+              <p className="text-center text-[14px] ck-muted">Enter your name.</p>
+            ) : null}
+          </>
+        }
+      >
+        <div className="space-y-5">
+          {!leaveReport ? (
+            <div role="status" aria-label="Checking">
+              <CockpitLoadingRows rows={2} />
+            </div>
+          ) : leaveReport.failed ? (
+            <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+              We couldn't confirm what's still open. Try again.
+            </p>
+          ) : (
+            <>
+              {blockers.length ? (
+                <div className="rounded-3xl border border-[var(--ck-gold)] p-4" data-testid="leave-blockers">
+                  <p className="flex items-center gap-2 text-[16px] font-medium ck-gold">
+                    <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
+                    Still open
+                  </p>
+                  <ul className="mt-2 divide-y divide-[var(--ck-raised-border)]">
+                    {blockers.map((b) => (
+                      <li key={b.label} className="flex min-h-12 items-center justify-between gap-3 py-2 text-[15px] ck-text">
+                        <span>{b.label}</span>
+                        {typeof b.amount === 'number' ? <span className="ck-num ck-gold">{jmd(b.amount)}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <ul className="divide-y divide-[var(--ck-raised-border)] rounded-3xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-4">
+                <li className="flex min-h-14 items-center gap-3 text-[16px] ck-text">
+                  <Ban className="h-5 w-5 shrink-0 text-[var(--ck-danger)]" aria-hidden />
+                  Fleet access ends
+                </li>
+                <li className="flex min-h-14 items-center gap-3 text-[16px] ck-text">
+                  <CircleCheck className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+                  Roam account stays
+                </li>
+              </ul>
+              {blockers.length ? (
+                <div className="space-y-2">
+                  <label htmlFor="leave-name" className="block text-[16px] font-medium ck-text">
+                    Type your name to confirm
+                  </label>
+                  <input
+                    id="leave-name"
+                    className={CK_INPUT}
+                    placeholder={leaveReport.displayName}
+                    value={leaveName}
+                    autoComplete="off"
+                    onChange={(e) => setLeaveName(e.target.value)}
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
-      )}
+      </CockpitSheet>
     </div>
   );
 }

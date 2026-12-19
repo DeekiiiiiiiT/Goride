@@ -1,11 +1,6 @@
 import React from 'react';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@roam/ui';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
+import { InfoTip } from '../cockpit/InfoTip';
 import { NavigationPreferenceOptions } from './NavigationPreferenceOptions';
 
 type Props = {
@@ -14,22 +9,25 @@ type Props = {
   variant?: 'independent' | 'fleet';
 };
 
-export function NavigationPreferenceSheet({
-  open,
-  onOpenChange,
-  variant = 'independent',
-}: Props) {
+export function NavigationPreferenceSheet({ open, onOpenChange, variant = 'independent' }: Props) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="mb-6 text-left">
-          <SheetTitle>Navigation</SheetTitle>
-          <SheetDescription>
-            Choose your default navigation app for turn-by-turn directions.
-          </SheetDescription>
-        </SheetHeader>
+    <CockpitSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Navigation"
+      footer={
+        <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => onOpenChange(false)}>
+          Done
+        </button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex items-center gap-1 text-[15px] ck-muted">
+          Opens directions in
+          <InfoTip label="About navigation" text="Trips open turn-by-turn directions in the app you pick here. It's saved on this phone." />
+        </div>
         <NavigationPreferenceOptions variant={variant} />
-      </SheetContent>
-    </Sheet>
+      </div>
+    </CockpitSheet>
   );
 }

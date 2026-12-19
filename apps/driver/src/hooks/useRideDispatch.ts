@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { actionErrorText } from '../components/offline/NeedsSignal';
+import { signalMonitor } from '../services/offline/signal';
+import { NEEDS_SIGNAL_MESSAGE, NeedsSignalError } from '../services/offline/signalState';
+
+/** Driver offline L5 (G2-19): no ride is moved on, cancelled or settled from a saved copy. */
+function refuseWithoutSignal(): void {
+  if (signalMonitor.getState().status !== 'offline') return;
+  toast.error(NEEDS_SIGNAL_MESSAGE);
+  throw new NeedsSignalError();
+}
 import { toast } from 'sonner';
 import { supabase } from '../utils/supabase/client';
 import type { DriverOfferWithRide, DriverTransitionBody, RideRequestRow, CashSettlementResponse } from '@roam/types/rides';
@@ -427,7 +437,7 @@ export function useRideDispatch() {
         locationFailureStreak.current = 0;
         return true;
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : 'Could not go online';
+        const message = actionErrorText(e, 'Could not go online');
         let display = message;
         try {
           const parsed = JSON.parse(message) as { error?: string; message?: string };
@@ -755,7 +765,7 @@ export function useRideDispatch() {
         knownOfferIds.current.clear();
         toast.success('Ride assigned — head to pickup');
       } catch (e: unknown) {
-        toast.error(e instanceof Error ? e.message : 'Could not accept');
+        toast.error(actionErrorText(e, 'Could not accept'));
       }
     },
     [syncActiveRide],
@@ -772,7 +782,7 @@ export function useRideDispatch() {
         toast.message('Offer declined');
         await refreshOffers();
       } catch (e: unknown) {
-        toast.error(e instanceof Error ? e.message : 'Could not decline');
+        toast.error(actionErrorText(e, 'Could not decline'));
       }
     },
     [refreshOffers],
@@ -784,6 +794,7 @@ export function useRideDispatch() {
     verificationPin?: string,
   ) => {
     if (!activeRide) return;
+    refuseWithoutSignal();
     try {
       const body: DriverTransitionBody = { status, reason };
       if (verificationPin) {
@@ -840,7 +851,7 @@ export function useRideDispatch() {
         const result = await pollActiveRide(activeRide.id);
         if (result === 'terminal') return;
       }
-      toast.error(e instanceof Error ? e.message : 'Transition failed');
+      toast.error(actionErrorText(e, 'Transition failed'));
       throw e;
     }
   }, [activeRide, syncActiveRide, pollActiveRide]);
@@ -848,6 +859,7 @@ export function useRideDispatch() {
   const submitCashSettlement = useCallback(
     async (cashReceivedMinor: number, idempotencyKey: string) => {
       if (!activeRide) return undefined;
+      refuseWithoutSignal();
       try {
         const result = await ridesDriverCashSettlement(activeRide.id, {
           cash_received_minor: cashReceivedMinor,
@@ -867,7 +879,7 @@ export function useRideDispatch() {
               ? 'You are not assigned to this trip.'
               : raw.includes('invalid_status')
                 ? 'Trip is not awaiting cash settlement.'
-                : raw || 'Could not confirm payment';
+                : actionErrorText(e, 'Could not confirm payment');
         toast.error(friendly);
         throw e;
       }
@@ -879,6 +891,7 @@ export function useRideDispatch() {
     if (!activeRide || !isAwaitingCashSettlement(activeRide)) return;
     const pending = readCashSettlementPending();
     if (!pending || pending.rideId !== activeRide.id) return;
+    if (signalMonitor.getState().status === 'offline') return;
     void submitCashSettlement(pending.cashReceivedMinor, pending.idempotencyKey).catch(() => {
       // user can retry manually
     });
@@ -897,7 +910,7 @@ export function useRideDispatch() {
         toast.message('Enter the cash amount received');
         return true;
       } catch (e: unknown) {
-        toast.error(e instanceof Error ? e.message : 'Could not open cash settlement');
+        toast.error(actionErrorText(e, 'Could not open cash settlement'));
         return false;
       }
     },

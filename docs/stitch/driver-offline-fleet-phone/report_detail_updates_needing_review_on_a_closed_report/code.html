@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Report Detail</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary": "#571ac0",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-low": "#f3f2ff",
+            "background": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#004666",
+            "inverse-surface": "#2a2f47",
+            "surface-container-highest": "#dde1ff",
+            "on-surface-variant": "#464555",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-container": "#4f46e5",
+            "surface-tint": "#4d44e3",
+            "surface-dim": "#d4d8f7",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "secondary": "#006591",
+            "on-error-container": "#93000a",
+            "on-background": "#151a31",
+            "outline-variant": "#c7c4d8",
+            "secondary-container": "#39b8fd",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "error": "#ba1a1a",
+            "on-surface": "#151a31",
+            "surface-container": "#ececff",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "primary": "#3525cd",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-high": "#e5e7ff",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "chip-label": [
+              "Inter"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "topbar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "page-heading": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "metric-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "chip-label": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "section-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "topbar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "800"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "page-heading": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "600"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-wash {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(224, 231, 255, 0.95) 0%, transparent 52%),
+        radial-gradient(circle at 52% 6%, rgba(224, 242, 254, 0.9) 0%, transparent 50%),
+        radial-gradient(circle at 90% 12%, rgba(252, 231, 243, 0.85) 0%, transparent 48%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.22);
+    }
+    .roam-amber-accent {
+      border-left: 4px solid #d97706;
+    }
+    .roam-amber-chip {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col roam-wash">
+<header class="sticky top-0 z-40 bg-surface-container-lowest dark:bg-inverse-surface flex justify-between items-center w-full px-4 h-16 shadow-sm">
+<div class="flex items-center gap-2">
+<button aria-label="Back" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-topbar-title text-topbar-title text-on-surface dark:text-inverse-on-surface tracking-tight">Report</h1>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Notifications" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-small-print text-small-print flex items-center justify-center leading-none">2</span>
+</button>
+<button aria-label="Alerts" class="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">notifications_active</span>
+<span class="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error font-small-print text-small-print flex items-center justify-center leading-none">1</span>
+</button>
+<button aria-label="Account menu" class="flex items-center gap-0.5 pl-1 pr-1.5 py-1 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="w-10 h-10 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label flex items-center justify-center shadow-sm">MB</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+</div>
+</header>
+<main class="flex-1 px-5 pt-5 pb-28 flex flex-col gap-5">
+<section class="flex flex-col gap-2">
+<h2 class="font-page-heading text-page-heading text-on-surface">Brakes grinding · 5179KZ</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Reported by Andre Campbell · Toyota Roomy 2019</p>
+<div class="pt-1">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-error-container text-on-error-container font-chip-label text-chip-label">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">lock</span>
+<span>Closed</span>
+</span>
+</div>
+</section>
+<section class="bg-surface-container-lowest rounded-xl p-space-lg border border-outline-variant/40 roam-card-shadow flex flex-col gap-space-md">
+<h3 class="font-card-title text-card-title text-on-surface">Report</h3>
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/40">
+<span class="font-small-print text-small-print text-on-surface-variant">Reported</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Sun 13 Dec, 9:20 AM</span>
+</div>
+<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/40">
+<span class="font-small-print text-small-print text-on-surface-variant">Closed</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Mon 14 Dec, 4:05 PM</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-small-print text-small-print text-on-surface-variant">Fleet reply</span>
+<p class="font-body-md text-body-md text-on-surface">Brake pads replaced and road-tested.</p>
+</div>
+</div>
+<p class="font-small-print text-small-print text-on-surface-variant">
+          The report is closed. A new driver update is waiting for a decision.
+        </p>
+</section>
+<section class="flex flex-col gap-3">
+<div class="flex items-center gap-2.5">
+<h3 class="font-section-title text-section-title text-on-surface">Updates needing review</h3>
+<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-surface-container-high text-primary font-chip-label text-chip-label">1</span>
+</div>
+<article class="bg-surface-container-lowest rounded-xl p-space-lg border border-outline-variant/40 roam-card-shadow roam-amber-accent flex flex-col gap-space-md">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-chip-label text-chip-label flex items-center justify-center shrink-0">
+              AC
+            </div>
+<div class="flex flex-col">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Andre Campbell</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Thu 17 Dec, 9:10 AM</span>
+</div>
+</div>
+<div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full roam-amber-chip font-chip-label text-chip-label">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span>Report was already closed</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+            I got a replacement — brake pads fitted at Island Auto Care.
+          </p>
+<div class="flex flex-col gap-2">
+<div class="h-24 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined">photo_camera</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Photo on the driver’s phone</span>
+</div>
+<p class="font-small-print text-small-print text-on-surface-variant">
+              The photo stays with the update. It is not deleted.
+            </p>
+</div>
+<div class="flex flex-col gap-2.5 pt-1">
+<button class="w-full h-[52px] rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold shadow-md active:scale-95 transition-all duration-200 px-4" type="button">
+              Reopen the report with this update
+            </button>
+<p class="font-small-print text-small-print text-on-surface-variant text-center">
+              Applies this update and opens the report again.
+            </p>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-200 px-4 mt-0.5" type="button">
+              Keep closed
+            </button>
+</div>
+</article>
+</section>
+</main>
+<nav aria-label="Bottom Navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-4 pb-3">
+<div class="bg-surface-container-lowest dark:bg-inverse-surface rounded-xl shadow-lg dark:shadow-none flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-chip-label text-chip-label mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-chip-label text-chip-label mt-0.5">Drivers</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary dark:text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-chip-label text-chip-label mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-chip-label text-chip-label mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

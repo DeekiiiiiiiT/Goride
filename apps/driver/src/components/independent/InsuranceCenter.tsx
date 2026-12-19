@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { getDocStatus, useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
+import { SavedCopyNote } from '../offline/SavedCopyNote';
 
 const cardClass =
   'rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:border-slate-700 dark:bg-slate-900';
@@ -13,7 +14,7 @@ export function InsuranceCenter() {
   const { user } = useAuth();
   const { profile } = useDriver();
   const { driverRecord } = useCurrentDriver();
-  const { vehicle, loading } = useDriverProfileExtras(driverRecord, user);
+  const { vehicle, loading, known, block } = useDriverProfileExtras(driverRecord, user);
 
   const expiry =
     (vehicle?.insuranceExpiry as string | undefined) ||
@@ -27,11 +28,14 @@ export function InsuranceCenter() {
     undefined;
 
   const hasPolicy = Boolean(expiry || provider);
+  // Driver offline L5 (G2-16): with no car answer and no saved copy, never claim "No policy on file".
+  const unknown = !loading && !hasPolicy && !known;
   const status = getDocStatus(expiry);
 
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">Insurance</h1>
+      <SavedCopyNote blocks={[block]} />
 
       <div
         className={cn(
@@ -59,11 +63,13 @@ export function InsuranceCenter() {
                   </p>
                 )}
               </>
+            ) : unknown ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">—</p>
             ) : (
               <p className="text-sm text-slate-500 dark:text-slate-400">No policy on file</p>
             )}
           </div>
-          {loading ? null : hasPolicy && status.status === 'valid' ? (
+          {loading || unknown ? null : hasPolicy && status.status === 'valid' ? (
             <CheckCircle className="h-6 w-6 shrink-0 text-emerald-500" />
           ) : (
             <AlertCircle className="h-6 w-6 shrink-0 text-amber-500" />

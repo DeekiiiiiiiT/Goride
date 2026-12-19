@@ -18,6 +18,7 @@ import {
   PHOTO_READ_WAITING,
   type PhotoReadResult,
 } from "./fuel_offline_fill.ts";
+import { intakeIdOfJob, runSplitIntakeJob, type SplitIntakeJobDeps } from "./fuel_split_intake.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -38,6 +39,11 @@ export interface PhotoReaderDeps {
   priceCheck?: (fill: Rec) => Promise<string | null>;
   /** Clean fills approve themselves (fuel_auto_approve.ts). Optional: tests may leave it out. */
   autoApprove?: (fill: Rec) => Promise<"approved" | "kept" | "skipped">;
+  /**
+   * Driver offline P0.5: pending Gas Card + Cash intakes (job id "split:<id>"). The reader reads
+   * the pump photo and only then creates both halves. Optional: without it such jobs are left.
+   */
+  splitIntake?: Omit<SplitIntakeJobDeps, "openPhoto" | "readPump" | "now">;
 }
 
 export interface PhotoReaderRun {
@@ -57,6 +63,33 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
   out.claimed = due.length;
 
   for (const job of due) {
+    const intakeId = intakeIdOfJob(job.transaction_id);
+    if (intakeId) {
+      if (!deps.splitIntake) {
+        // Not wired in this run: try again later rather than dropping the fill.
+        await deps.finish(job.transaction_id, null, "split reader not available", new Date(deps.now().getTime() + 30 * 60_000).toISOString());
+        out.retry++;
+        continue;
+      }
+      try {
+        const r = await runSplitIntakeJob(intakeId, job.attempts, {
+          ...deps.splitIntake,
+          openPhoto: deps.openPhoto,
+          readPump: deps.readPump,
+          now: deps.now,
+        });
+        await deps.finish(job.transaction_id, r.outcome, r.error, r.retryAt);
+        if (r.outcome === "read") out.read++;
+        else if (r.outcome === "needs_look") out.needsLook++;
+        else if (r.outcome === "gone") out.gone++;
+        else out.retry++;
+      } catch (e) {
+        // The intake table or the review save failed: the job comes back in 15 minutes (claim).
+        console.warn("[photo-read] split intake failed", job.transaction_id, e instanceof Error ? e.message : e);
+        out.retry++;
+      }
+      continue;
+    }
     const nowIso = deps.now().toISOString();
     const fill = await deps.loadFill(job.transaction_id);
     const status = String((fill?.metadata as Rec | undefined)?.photoReadStatus ?? "");

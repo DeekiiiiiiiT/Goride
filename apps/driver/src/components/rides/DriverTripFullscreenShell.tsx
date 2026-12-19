@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConnectionStatusBanner } from '../layout/ConnectionStatusBanner';
 import { ROAM_RECONNECTED_EVENT } from '../../utils/networkReconnect';
+import { RideActionsLock, RideOfflineNote } from './RideOfflineNote';
 
 type Props = {
   show: boolean;
@@ -52,7 +53,10 @@ export function DriverTripFullscreenShell({
       aria-label={ariaLabel}
     >
       <ConnectionStatusBanner reconnecting={reconnecting} />
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <RideOfflineNote />
+      <div className="flex min-h-0 flex-1 flex-col">
+        <RideActionsLock>{children}</RideActionsLock>
+      </div>
     </div>,
     document.body,
   );

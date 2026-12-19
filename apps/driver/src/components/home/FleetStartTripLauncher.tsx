@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, X } from 'lucide-react';
+import { CircleStop, PlayCircle, ReceiptText } from 'lucide-react';
+import { CockpitConfirm } from '../cockpit/CockpitConfirm';
+import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
+import { InfoTip } from '../cockpit/InfoTip';
 import { toast } from 'sonner';
 import { TripTimer, PENDING_FARE_STORAGE_KEY } from '../trips/TripTimer';
 import { TripFareDialog, type TripFareInitialData } from '../trips/TripFareDialog';
-import { PendingCatalogRequestsDrawer } from '../vehicles/PendingCatalogRequestsDrawer';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriver } from '../../contexts/DriverContext';
@@ -14,8 +16,7 @@ import {
   resolveTripIdentity,
   withTripVehicle,
 } from '../../utils/tripFactory';
-import { api } from '../../services/api';
-import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
+import { useOffline } from '../providers/OfflineProvider';
 
 const TIMER_STORAGE_KEY = 'current_trip_session';
 
@@ -26,8 +27,7 @@ function hasActiveTimerSession(): boolean {
     if (!raw) return false;
     const session = JSON.parse(raw) as { isActive?: boolean; status?: string; startTime?: number };
     if (!session.startTime) return false;
-    const ageHours = (Date.now() - session.startTime) / (1000 * 60 * 60);
-    if (ageHours > 12) return false;
+    // P1.3: an old trip still opens (the timer says it is old); it is never dropped silently.
     return session.isActive === true || (!!session.status && session.status !== 'IDLE');
   } catch {
     return false;
@@ -69,9 +69,10 @@ export function FleetStartTripLauncher() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [fareDialogOpen, setFareDialogOpen] = useState(false);
-  const [pendingDrawerOpen, setPendingDrawerOpen] = useState(false);
   const [tripInitialData, setTripInitialData] = useState<TripFareInitialData | undefined>(undefined);
   const [activeSession, setActiveSession] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const { addToQueue, isOnline } = useOffline();
 
   // Recovery: reopen live timer sheet and/or unsaved fare draft after restart.
   useEffect(() => {
@@ -98,6 +99,17 @@ export function FleetStartTripLauncher() {
     setSheetOpen(false);
   };
 
+  // The car on the Start Trip sheet: the saved copy My Vehicle keeps (no server read from here).
+  const { vehicle } = useDriverProfileExtras(driverRecord, user, { savedOnly: true });
+  const carLabel = vehicle
+    ? [
+        [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' '),
+        (vehicle.licensePlate as string | undefined) || (vehicle.plateNumber as string | undefined),
+      ]
+        .filter(Boolean)
+        .join(' · ') || null
+    : null;
+
   const defaultVehicleId =
     driverRecord?.assignedVehicleId || driverRecord?.vehicleId || driverRecord?.vehicle;
 
@@ -115,6 +127,9 @@ export function FleetStartTripLauncher() {
     totalWaitTime?: number;
     distance?: number;
     isOffline?: boolean;
+    tripId: string;
+    startedAt: string;
+    vehicleId: string | null;
   }) => {
     setTripInitialData({
       date: data.startDate,
@@ -133,6 +148,9 @@ export function FleetStartTripLauncher() {
       resolutionMethod: (data as { resolutionMethod?: TripFareInitialData['resolutionMethod'] })
         .resolutionMethod,
       geocodeError: (data as { geocodeError?: string }).geocodeError,
+      tripId: data.tripId,
+      startedAt: data.startedAt,
+      vehicleId: data.vehicleId,
     });
     setFareDialogOpen(true);
   };
@@ -141,10 +159,17 @@ export function FleetStartTripLauncher() {
   const handleFareClose = () => {
     const stillPending = !!localStorage.getItem(PENDING_FARE_STORAGE_KEY);
     if (stillPending) {
-      const discard = window.confirm("Discard this trip? It won't be saved.");
-      if (!discard) return;
-      clearPendingFareTrip();
+      setDiscardOpen(true);
+      return;
     }
+    setTripInitialData(undefined);
+    setFareDialogOpen(false);
+    setActiveSession(false);
+  };
+
+  const confirmDiscard = () => {
+    clearPendingFareTrip();
+    setDiscardOpen(false);
     setTripInitialData(undefined);
     setFareDialogOpen(false);
     setActiveSession(false);
@@ -157,15 +182,27 @@ export function FleetStartTripLauncher() {
     }
     try {
       const identity = resolveTripIdentity(user, driverRecord);
-      const trip = createManualTrip(
-        withTripVehicle(data, identity.vehicleId),
-        identity.driverId,
-        identity.driverName,
+      // P1.3: the id and car fixed at Start; an older draft without one gets its id now, once.
+      const tripId = tripInitialData?.tripId || crypto.randomUUID();
+      const startedAt = tripInitialData?.startedAt || new Date(`${data.date}T${data.time}:00`).toISOString();
+      const vehicleId = tripInitialData?.vehicleId || identity.vehicleId;
+      const trip = {
+        // The car the trip started with wins over today's car in the fare form.
+        ...createManualTrip(
+          tripInitialData?.vehicleId ? { ...data, vehicleId: tripInitialData.vehicleId } : withTripVehicle(data, vehicleId),
+          identity.driverId,
+          identity.driverName,
+        ),
+        id: tripId,
+        capturedAt: startedAt,
+      };
+      await addToQueue(
+        { type: 'SUBMIT_MANUAL_TRIP', payload: { trip: trip as unknown as Record<string, unknown> } },
+        { id: tripId, capturedAt: new Date(startedAt).getTime() },
       );
-      await api.saveTrips([trip]);
       clearPendingFareTrip();
-      toast.success('Trip Logged Successfully', {
-        description: `$${data.amount} on ${data.date}`,
+      toast.success('Saved on this phone', {
+        description: isOnline ? 'Your trip is sending now.' : 'Your trip will go when you have signal.',
       });
       setTripInitialData(undefined);
       setFareDialogOpen(false);
@@ -174,11 +211,7 @@ export function FleetStartTripLauncher() {
     } catch (e: unknown) {
       const err = e as Error;
       console.error('Failed to save manual trip', err);
-      const handled = showCatalogGateToastIfApplicable(err, {
-        actionLabel: 'View pending requests',
-        onAction: () => setPendingDrawerOpen(true),
-      });
-      if (!handled) toast.error(err.message || 'Failed to save trip');
+      toast.error(err.message || "Couldn't save the trip on this phone. Try again.");
       throw err;
     }
   };
@@ -189,53 +222,41 @@ export function FleetStartTripLauncher() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setSheetOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        aria-label={activeSession ? 'Return to trip in progress' : 'Start a manual trip'}
-        title="Offline / walk-up trips — counted in Fleet Settlement, not Roam Earnings"
-      >
-        {activeSession ? (
-          <>
-            <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-            Trip in progress
-          </>
-        ) : (
-          <>
-            <Play className="h-3.5 w-3.5 text-[#006d43] dark:text-[#59de9b]" aria-hidden />
-            Start Trip
-          </>
-        )}
-      </button>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          className="ck-btn ck-btn-secondary min-w-0 flex-1 justify-start gap-2.5 px-4"
+          aria-label={activeSession ? 'Return to trip in progress' : 'Start a manual trip'}
+        >
+          {activeSession ? (
+            <>
+              <span className="relative flex h-2.5 w-2.5" aria-hidden>
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              </span>
+              Trip in progress
+            </>
+          ) : (
+            <>
+              <PlayCircle className="h-[22px] w-[22px] ck-accent" aria-hidden />
+              Start Trip
+            </>
+          )}
+        </button>
+        {!activeSession ? (
+          <InfoTip
+            label="About Start Trip"
+            text="For walk-up trips you take yourself. Goes to Fleet Settlement, not Roam trip earnings."
+          />
+        ) : null}
+      </div>
 
       {sheetOpen &&
         createPortal(
-          /* z-[42]: above the bottom nav (z-40) but BELOW TripActionPortal (z-[45])
-             so the floating Stop/Cancel/Complete controls stay tappable. */
-          <div className="fixed inset-0 z-[42] flex flex-col bg-[#f7f9fb] dark:bg-slate-950">
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top,0px))] dark:border-slate-800 dark:bg-slate-900">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">Start Trip</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Offline / walk-up — Fleet Settlement only, not Roam Earnings
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeSheet}
-                className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
-              <TripTimer onComplete={handleTimerComplete} />
-            </div>
+          /* Above the bottom nav (z-40). Idle: the Start Trip bottom sheet; running: the full-screen timer. */
+          <div className="fixed inset-0 z-[42] flex flex-col">
+            <TripTimer onComplete={handleTimerComplete} vehicleId={defaultVehicleId ?? null} carLabel={carLabel} onClose={closeSheet} />
           </div>,
           document.body,
         )}
@@ -245,13 +266,21 @@ export function FleetStartTripLauncher() {
         onClose={handleFareClose}
         initialData={tripInitialData}
         defaultVehicleId={defaultVehicleId}
+        carLabel={carLabel}
         onSubmit={handleManualTripSubmit}
       />
 
-      <PendingCatalogRequestsDrawer
-        open={pendingDrawerOpen}
-        onOpenChange={setPendingDrawerOpen}
-        onOpenVehicle={undefined}
+      <CockpitConfirm
+        open={discardOpen}
+        title="Discard this trip?"
+        rows={[
+          { icon: ReceiptText, label: 'Fare not saved', tone: 'danger' },
+          { icon: CircleStop, label: 'Manual trip ends' },
+        ]}
+        confirmLabel="Discard trip"
+        keepLabel="Keep trip"
+        onConfirm={confirmDiscard}
+        onKeep={() => setDiscardOpen(false)}
       />
     </>
   );

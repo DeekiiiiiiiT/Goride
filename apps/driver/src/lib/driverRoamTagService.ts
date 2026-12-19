@@ -65,6 +65,21 @@ export async function loadMyFleetInvites(): Promise<WorkforceInviteMineDto[]> {
   return invites.filter((i) => i.service_line === 'rideshare');
 }
 
+/** Same list, but null when it couldn't be loaded (so the screen never shows a fake "No pending invites"). */
+export async function loadMyFleetInvitesOrNull(): Promise<WorkforceInviteMineDto[] | null> {
+  try {
+    const headers = await authHeaders();
+    if (!headers) return null;
+    const res = await fetch(`${BASE}/workforce/invites/mine`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data || !Array.isArray(data.invites)) return null;
+    return (data.invites as WorkforceInviteMineDto[]).filter((i) => i.service_line === 'rideshare');
+  } catch {
+    return null;
+  }
+}
+
 export async function acceptFleetInviteById(
   inviteId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {

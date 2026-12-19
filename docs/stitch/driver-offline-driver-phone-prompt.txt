@@ -1,0 +1,508 @@
+ROAM DRIVER — OFFLINE WORK AND SAVED COPIES — PHONE (APP, 390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Do not reuse an older Roam Driver project.
+1) First paste everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, from SCREEN 3 onward. Each block stands alone.
+3) Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Driver is the phone app a Jamaican fleet driver uses to log fuel, cash tolls, vehicle hand-overs, car-kit checks, manual trips, car problems and service papers, and to see his own trips, money and documents. This set designs the NEW and CHANGED phone screens for when the phone has no signal, a weak signal or an expired sign-in: the saved-work list, sign-out and delete-account safeguards, offline forms, read-only saved copies and the shared states. It is a completely new look for this work, in the brand-new Roam Driver style of the opening screens: emerald, mint and warm Caribbean light, with generous space, bold simple words and calm cards. Do not copy the old slate fuel screens or create tablet or desktop drawings. Every screen is 390px wide and tall enough to show everything with no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+
+- Product name: "Roam Driver". The only mark is the flowing "R" road ribbon ending in a navigation arrow. Colour version: white R with a mint #85f8c4 arrow. Brand tile: 40px rounded square with an emerald gradient #006948 to #00a86b and the white mark. Never draw a star, steering wheel, people, faces or hands. No other brand logos or country names; Jamaica or neutral only.
+- Main theme: the app opens in DARK mode. Every pasted screen is one dark-mode frame. Light-mode tokens are for the builder.
+- Dark mode: page #04130e with a soft #0a2e21 glow at the top; cards/sheets #0b2019; raised surfaces and inputs #102a21; hairline #1f3b31; input border #4f7a68. Main text #f1fbf6; muted #a9c5ba; helper #8aad9f. Primary button solid #00a86b with deep ink #002017. Secondary button #102a21 with 1.5px #4f7a68 border and #eaf8f1 text. Focus: 2px #85f8c4 border with a 3px #85f8c4 ring, separated by a 2px dark gap.
+- Light mode (builder reference): page #f3faf6 with a soft mint wash #e8f8ef to #fbfdfc; cards #ffffff; border #dcebe4; text #0a2a20; muted #4b665d; primary #006948; secondary border #6b8f82; warm surface #fff7ec with #8a4b00 text; error #b42318 on #fef2f0; success #05603a on #e7f9ef.
+- Kept Driver colours: deep emerald #006948, emerald #059669, splash green #006d43, accent #00a86b, mint #85f8c4; sunrise gold #ffb45c only as a tiny warm accent on a hero; warm cream #fff7ec.
+- Type: Manrope ExtraBold for page titles and big amounts; Manrope Bold for section headings; DM Sans for body, labels and buttons. Phone title 28px, line-height 1.15; section 22px; body 16px; field label 15px semibold; helper 13px; primary button 17px bold. Use tabular figures for money, km and counts. Never monospace.
+- Shape: 8px spacing grid, 24px side margins, cards 16px corners with 20px padding, fields/buttons 14px corners, chips fully rounded, bottom sheets 24px top corners. Phone buttons 52px high; icon buttons 48×48; every tap target at least 44px. Sticky bottom primary action 16px above the safe area with a soft fade behind it.
+- Top bar: 64px tall, #04130e fading into the page, a 48px round menu button at left, the wordmark "Roam Driver" at 20px Manrope ExtraBold in the middle, and at the right the one 48px shared status button with the amber count badge. No search bar and no dark banner. Bottom nav: four 56px items — Home, Earnings, Trips, Profile — with a rounded icon above a 13px label. The selected item is a soft emerald pill with a mint icon and white label. The bottom nav respects the safe area.
+- Cards: #0b2019 with 1px #1f3b31, 20px padding, 16px corners; no heavy shadow. Inner panels #102a21 with 12px corners.
+- Buttons look like buttons: primary solid #00a86b with #002017 text; secondary #102a21 with visible #4f7a68 border and #eaf8f1 text; quiet in-app button is mint text, 48px tall, never underlined; destructive text/border is error #ff8a7a. Back is a secondary 48×48 round button, never red. Never two primary buttons on one screen.
+- Status chips are fully rounded and always have an icon and words, never colour alone:
+  - Waiting to send — warm amber surface #2a1d0c, text #ffd28f, clock/phone icon (light: #fff4dd / #8a4b00).
+  - Sent — success surface #052e22, text #85f8c4, paper-plane/check icon (light: #e7f9ef / #05603a).
+  - Sent — your fleet will check it — mint fill #0d3528 with #85f8c4 text and a 1px #00a86b border, an eye-in-a-building icon (light: #e6fbf2 / #006948).
+  - Needs a look — error surface #2b0f0c, text #ff8a7a, alert-circle icon (light: #fef2f0 / #b42318).
+  - Offline — warm surface #2a1d0c, text #ffd28f, cloud-off icon. "Last updated Today, 2:05 PM" is a quiet 13px #a9c5ba line, in the same header row as the page title. No banner pushes content down.
+- Fields: visible label above, 52px tall input/select, 1.5px #4f7a68 border, placeholder #8aad9f. Focus is visible. A field error sits under that field with an alert icon and words. Never clear typed text.
+- Bottom sheets: 55% dark scrim over the dimmed page, #0b2019, 24px top corners, a 36×4px grab handle, 24px padding, title 20px bold, a 48×48 close X. Short phone actions stack full width; the main action sits in the sticky bottom bar.
+- Photo places are always plain light-grey #e7ecea rounded boxes (never generated photos, never people, faces or hands) with a small outline camera icon and a short label. A plain photo tile has 12px corners and a small secondary "Retake" button. Keep every picture spot a neutral placeholder; do not ask Stitch to draw a real photo.
+- Icons: simple rounded line icons, 20–24px, semantic icons with text. No internal codes, file names, status dots, version labels or technical words on any pasted screen.
+- Sample driver for every screen: Andre Campbell, fleet Island Movers, car Toyota Roomy 2019, plate 5179KZ. Today is Thursday 17 December 2026. Money always uses J$, for example J$4,820.00 and J$350.00. Dates are plain: "Thu 17 Dec, 2:05 PM". The signed-in phone belongs to Andre. Other drivers use different cars and money; never show another driver’s data to Andre.
+
+
+DESIGN PRINCIPLES (only what changes the drawing)
+
+- The driver is at the car with one hand free. One job per screen, one main button at the bottom, short cards, no dense tables. Phone parts only: bottom sheets, full-screen steps and a sticky bottom action.
+- No signal never looks like a failure or a new-driver problem. The app opens from the saved copy and says "Offline" in the existing header row. Saving happens on the phone and is always visible as "Saved on this phone". "Waiting to send" is not an error and the driver never has to wait for a server spinner.
+- There are four honest outcomes on the phone: Waiting to send, Sent, Sent — your fleet will check it, and Needs a look. "Needs a look" is used only for the two things the driver can fix: a photo missing from this phone, or a saved item that changed after its first send. A closed week, a car that was not his at capture, a closed report or a switched-off feature goes to Fleet for review and shows "Sent — your fleet will check it".
+- The driver never deletes, removes or clears saved work. There is no Delete, Remove or Clear button on Items on this phone, on a Needs a look detail or in the sign-out dialog. Signing out keeps waiting and Needs-a-look items hidden under that driver’s lock. The same driver signing in again can send them; another driver sees nothing.
+- "Sent — your fleet will check it" is calm and reassuring: a small note under the chip says "Your fleet will look at it. You don’t need to do anything." No "ask your fleet to reopen", no "start again", no "failed".
+- A sign-in problem stops sending only. The driver can still save on this phone. The message is exactly "Sign in again to send. You can still save — your items stay on this phone."
+- Group 2 is read-only. A saved copy always shows "Offline" and "Last updated …" in the header row. A failed read never becomes 0, "No trips", "No reports" or "All clear". Use the exact fallback words: "No saved copy on this phone. Connect to see this."; "This saved copy is too old. Connect to see the latest."; "Slow signal — showing the saved copy"; "Needs signal — nothing was changed. Your details are still here. Try again."; "Phone storage for waiting photos is full. Connect to send, or free space in the phone settings."; "Couldn't save on this phone. Your photo is still here. Try again."
+- Nothing jumps. Background refresh keeps the old card in place, with a small "Updating…" at most. Banners never push content down. Touch targets stay 48px; focus rings are visible; status has words and icons.
+- Never mention internal fields, IDs, servers, databases, upload, sync or raw errors. A toast is never the only place an important state appears.
+
+
+SCREEN 1: HOME — OPENED WITH NO SIGNAL (390 wide, dark, tall enough for everything)
+Same Roam Driver phone frame, dark emerald colours, cards and style as above.
+
+Top bar: 48px round menu button at left; centred "Roam Driver" wordmark; at right a 48px shared status button with a cloud-off/phone icon and a small amber count badge "2".
+
+In the header row below the top bar: page title "Home" at 28px ExtraBold; at the right, in the same row, a warm Offline chip (cloud-off icon + "Offline") and under it, right-aligned, "Last updated Today, 2:05 PM" in 13px muted. There is no banner and no spinner. The whole content below stays in place.
+
+Today / Work week pill switch, white/raised surface: "Today" selected in a soft emerald pill; "Work week" quiet.
+
+Two short number cards side by side, 12px apart, #0b2019, 16px corners:
+- "Today's Earnings" small muted label; big "J$4,820.00" in mint Manrope ExtraBold; helper "6 trips" with a small check icon.
+- "Rating" small muted label; big "4.92" in main text; helper "Last 30 days" muted. A small star outline icon sits in the corner.
+
+One full-width short card: "Accepted" label; "6" big; helper "Today" muted. No spinning loader.
+
+A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ in a small rounded plate box, and a chevron.
+
+Primary full-width button "Start Trip" with a play icon. Under it one quiet line "Offline / walk-up — Fleet Settlement only, not Roam Earnings." no link styling.
+
+Floating bottom nav: Home selected (soft emerald pill, mint home icon), Earnings, Trips, Profile. The saved-work count badge sits on the top bar, not on the nav.
+
+
+SCREEN 2: HOME — WITH SIGNAL, 2 WAITING TO SEND (390 wide, dark, normal screen)
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide, tall enough for everything.
+
+Top bar: 48px round menu button at left; centred "Roam Driver" wordmark; at right the 48px shared status button with a phone/arrow icon and an amber count badge "2" (2 waiting to send). Its accessible label is "2 items on this phone, 2 waiting to send".
+
+Header row: page title "Home" at 28px ExtraBold; at the right an emerald "Online" chip with a small wifi icon, and under it, right-aligned, "Last updated Today, 2:10 PM" in 13px muted. There is no Offline chip, no banner and no spinner.
+
+Today / Work week pill switch, raised surface: "Today" selected in a soft emerald pill; "Work week" quiet.
+
+Two short number cards side by side, 12px apart, #0b2019, 16px corners:
+- "Today's Earnings" small muted label; big "J$4,820.00" in mint Manrope ExtraBold; helper "6 trips" with a small check icon.
+- "Rating" small muted label; big "4.92" in main text; helper "Last 30 days" muted. A small star outline icon sits in the corner.
+
+One full-width short card: "Accepted" label; "6" big; helper "Today" muted.
+
+A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ in a small rounded plate box, and a chevron.
+
+Primary full-width button "Start Trip" with a play icon. Under it one quiet line "Offline / walk-up — Fleet Settlement only, not Roam Earnings."
+
+Floating bottom nav: Home selected (soft emerald pill, mint home icon), Earnings, Trips, Profile.
+
+END OF FIRST PASTE
+
+
+SCREEN 3: OPENING — NO SAVED COPY, NO SIGNAL
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide, no top nav bar and no bottom nav; a calm full-page state.
+
+At the top, the small Roam Driver brand tile and wordmark, left aligned with 24px margin.
+
+A large 72px soft mint-tinted circle centred, with a cloud-off outline icon. Under it, centred title at 28px ExtraBold: "Open once with signal". Body at 16px, 45–65 characters per line: "Needs signal — open once with signal to save your account on this phone." A quiet line below: "Your account is not set up on this phone yet." No new-driver setup, no sign-in form, no "0".
+
+Primary full-width button near the bottom: "Try again". Under it a quiet secondary text button "Help". The screen has no spinner, no version label and no checkbox.
+
+
+SCREEN 4: SIGN IN AGAIN TO SEND — STILL SAVING
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. The earlier offline Home screen is dimmed very slightly behind a raised card near the top, while the header and bottom nav remain visible and usable. This is a state, not a full-screen block.
+
+Raised card #0b2019 with a warm gold left edge, 20px padding, 16px corners, under the top bar:
+- 44px soft warm circle with a key outline icon at left; title "Sign in again to send" 20px bold.
+- Body exactly: "Sign in again to send. You can still save — your items stay on this phone."
+- A quiet line with a small phone icon: "2 items are saved on this phone."
+- Primary button "Sign in again" and a secondary text button "Not now" beside it. The card stays compact so the Home cards below are still visible and saving buttons remain usable. No spinner, no red error, no automatic sign-out language.
+
+
+SCREEN 5: ITEMS ON THIS PHONE — ONE SHARED LIST
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: 48px back button at left, title "Items on this phone" 24px ExtraBold left aligned, shared indicator at right with badge "3". Under the title, a quiet line "Saved on this phone. They leave only when your fleet receives them."
+
+A summary row: an amber "Waiting to send" chip with count "2", a red "Needs a look" chip with count "1" and a neutral line "Safe to close the app".
+
+Primary full-width button "Send now" near the top.
+
+A list of five white/dark cards, 16px padding, 16px gap, newest first by captured time, each with a 44px soft-tinted icon circle at left, title and captured time in the middle, and one exact value at the right. Each row shows one plain status chip:
+1. Cash toll · Thu 17 Dec, 2:04 PM — chip "Sent" (emerald, paper-plane/check icon); value "J$350.00"; subline "Sent at 2:06 PM".
+2. Fuel · Thu 17 Dec, 2:02 PM — chip "Sending…" in amber with a small spinner; value "Amount coming" in muted; subline "Fuel · Cash" and "Last try 2:02 PM · no signal". A 3px mint progress bar sits at the bottom of this card. No button on this row.
+3. Vehicle hand-over · Thu 17 Dec, 1:55 PM — chip "Sent — your fleet will check it" (mint, building/eye icon); value "Kit checked"; subline "Your fleet will look at it. You don’t need to do anything."
+4. Kit check · Wed 16 Dec, 8:10 AM — chip "Waiting to send" (amber, phone icon); value "2 items"; subline "Last try 2:08 PM · no signal". No button on the row; the one Send now button above is the action.
+5. Service paper · Tue 15 Dec, 4:20 PM — chip "Needs a look" (error red, alert icon); value "3 pages"; subline "The photo is missing from this phone"; a small secondary "Open" button.
+
+At the bottom of the list, one quiet centred line: "Safe to close the app." No other controls.
+
+
+SCREEN 6: NEEDS A LOOK — PHOTO MISSING FROM THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button at left, title "Needs a look" 24px ExtraBold, no shared count. Page heading "Service paper · Tue 15 Dec" at 22px, then an error-tinted status chip "Needs a look" with alert icon.
+
+A photo panel: plain light-grey rounded box with an image-off outline icon and the words "Photo missing from this phone". Under it, body "The photo is missing from this phone. Take it again." in main text at 16px. A quiet line: "Your note and who paid the shop are still saved."
+
+A short detail card with two label/value rows: "Shop — Island Auto Care" and "Captured — Tue 15 Dec, 4:20 PM".
+
+Sticky bottom: primary "Take photo again" with a camera icon; secondary full-width "Keep the details". No Delete or Remove. A quiet line above the buttons: "Nothing is sent twice."
+
+
+SCREEN 7: NEEDS A LOOK — SAVED ITEM CHANGED AFTER FIRST SEND
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Needs a look" 24px ExtraBold. Page heading "Fuel · Wed 16 Dec" at 22px, error-tinted chip "Needs a look".
+
+An error-tinted inner panel with an alert icon and body exactly: "This saved item changed after it was first sent. It was not sent twice." Under it, quiet line "The first version is safe."
+
+A summary card: "Captured — Wed 16 Dec, 7:03 AM", plate box 5179KZ, "Toyota Roomy 2019"; a small read-only photo spot with a camera outline icon labelled "Odometer". A greyed read-only field-like row "Amount — J$3,500.00" with a small lock icon, and "Changed after send — not sent".
+
+Sticky bottom: primary "Save as a new item" with a plus icon; secondary full-width "Back to my items". No Delete, Remove or Clear. A quiet line: "The original stays where it is."
+
+
+SCREEN 8: SIGN OUT WITH ITEMS SAVED ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Background: the Profile page dimmed behind a 55% scrim; it shows the top bar and a profile card, no readable sensitive detail.
+
+Bottom sheet with grab handle, 24px top corners, title "Sign out?" 20px bold, 48px X at top right. Body exactly:
+"3 items are saved on this phone. They stay on this phone and will send the next time you sign in. If you have signal, you can send them first."
+
+Inside the sheet, a compact summary row: amber "Waiting to send 2", red "Needs a look 1", and a green "Signal is good" chip with a small wifi icon. Then three full-width stacked buttons, main last:
+- Primary "Send them first" (paper-plane icon).
+- Secondary "Sign out".
+- Quiet text button "Stay signed in".
+
+One quiet line at the bottom: "Signing out will not delete them." There is no remove, discard or delete button. The X closes the sheet and stays signed in.
+
+
+SCREEN 9: DELETE ACCOUNT REFUSED — ITEMS STILL UNSENT
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Background: Settings page dimmed behind a 55% scrim, showing the top bar and the "Account" row faintly.
+
+Centred bottom sheet, title "Can't delete account yet" 20px bold, 48px X. A 64px warm-tinted circle with a phone/alert icon. Body in 16px:
+"2 saved items have not reached your fleet yet. Send them first, then try again."
+
+A small summary card with two rows: "Waiting to send — 2" and "Oldest — Wed 16 Dec, 8:10 AM".
+
+Buttons stacked: primary "Back to my items"; secondary "Try again". No "Delete anyway", no skip, no remove. Quiet line: "Nothing has been deleted."
+
+
+SCREEN 10: CASH TOLL — EDITABLE REVIEW OFFLINE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Cash toll" at 24px, shared indicator with badge "1". Under it, the header row has an Offline chip (cloud-off) and "Last updated Today, 2:05 PM" at right.
+
+A large photo tile: plain light-grey rounded box with a receipt outline icon and label "Toll receipt"; a small secondary "Retake" button at bottom right. Under it, a quiet line "Photo saved on this phone."
+
+Form fields, one column:
+- Date "Thu 17 Dec" (calendar icon, filled).
+- Time "2:04 PM" (clock icon, filled).
+- Amount (J$) — filled, large tabular "350.00", with a visible "Required" helper in 13px.
+- Plaza (optional) — placeholder "e.g. Portmore Toll Plaza".
+A quiet helper under the fields with a small wand/info icon: "We'll read the rest when you have signal." No spinner.
+
+Sticky bottom: primary "Accept & Save"; secondary full-width "Re-scan". A quiet line "The amount stays as you typed it." No other primary.
+
+
+SCREEN 11: TOLL SAVED ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. The Toll list is behind a gentle dark scrim, with a success bottom sheet over it.
+
+Sheet: grab handle, 24px top corners, 64px mint circle with a check icon, title "Toll saved on this phone" 22px bold, body "Waiting to send. It will go when you have signal."
+
+A compact row inside the sheet: receipt outline icon, "Cash toll · Thu 17 Dec, 2:04 PM", "J$350.00", amber chip "Waiting to send". The row has no Delete. Primary "Done"; quiet "View my items".
+
+
+SCREEN 12: FUEL ODOMETER — PHOTO SAVED, NO SIGNAL, NO TYPING
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Odometer" 24px, step line "Step 1 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. A quiet car line above the photo: "Toyota Roomy · 5179KZ".
+
+A large photo tile with a light-grey rounded odometer placeholder and a camera outline icon, label "Odometer photo saved", and a small secondary "Retake" button. Do not draw a number box or keyboard. Under it a mint-tinted info row with an info icon and exactly: "We'll read the kilometres from the photo when you're back online."
+
+Sticky bottom: primary "Next"; quiet secondary text "Cancel this fill" in error red only as a text button. No spinner, no "Analyzing" screen.
+
+
+SCREEN 13: CASH PUMP PHOTO — SAVED OFFLINE, NUMBERS STILL WAITING
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Pump or receipt" 24px, step line "Step 3 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. The car line "Toyota Roomy · 5179KZ" sits under the step line.
+
+A large photo tile: light-grey pump-display placeholder with a camera outline icon, label "Pump photo saved", small secondary "Retake" button.
+
+Two short read-only value cards side by side, not inputs: "Total (J$)" with "From the photo" in muted, and "Litres" with "From the photo" in muted. No keyboard, no number box, no tick. Under them a mint-tinted info row with an info icon and exactly: "We'll read the total and litres when you have signal."
+
+Sticky bottom: primary "Save"; secondary "Cancel this fill". No spinner.
+
+
+SCREEN 14: GAS CARD + CASH PUMP PHOTO — SAVED OFFLINE BEFORE THE NUMBERS
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Gas Card + Cash" 24px, step line "Step 3 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM".
+
+At the top, a small summary card: car plate box 5179KZ, "Toyota Roomy 2019"; a chip "Gas Card + Cash" with a card-and-cash icon; and a line "One fill, two payments."
+
+A large light-grey pump-photo placeholder with a camera outline icon, label "Pump photo saved", small "Retake". Under it a mint info row: "We'll read the total and litres when you have signal." A quiet row below: "The card half comes from your card statement. The cash part is worked out after the pump photo is read." No amount entered by the driver.
+
+Sticky bottom: primary "Save"; secondary "Change how I paid". No spinner.
+
+
+SCREEN 15: VEHICLE HANDOVER — ODOMETER PHOTO SAVED OFFLINE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Vehicle Handover" 24px, step line "Step 1 of 5". Header row: Offline chip and "Last updated Today, 2:05 PM". A quiet line under it: "Toyota Roomy 2019 · 5179KZ".
+
+A large photo tile: light-grey dashboard/odometer placeholder with a camera outline icon, label "Odometer photo saved", small "Retake". Under it a mint info card with an info icon and exactly: "Photo saved. We'll read the odometer when you have signal." Under the info card, muted 13px: "You don't need to type a number."
+
+Sticky bottom: primary "Next"; secondary "Cancel this hand-over". No "Analyzing image" overlay and no spinner.
+
+
+SCREEN 16: VEHICLE HANDOVER — KIT STEP OFFLINE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Vehicle Handover" 24px, step line "Step 4 of 5". Header row: Offline chip and "Last updated Today, 2:05 PM". A small 5-step progress strip with 4 mint segments and one muted.
+
+Section heading "Kit check" 22px, then the question "Is everything in your kit?" 20px bold. A quiet line "The list came from this phone’s saved copy."
+
+Two large choice cards stacked, each 52px+:
+- "Yes, it's all there" — emerald check icon, selected with an emerald outline and soft mint inner panel.
+- "No — something's missing or broken" — alert-triangle icon, secondary card.
+
+Under them a compact summary card: "Required kit — 8 items" and "Also in this car — 3 items", with a small chevron. A quiet line "You can add a note on the next step if something is missing."
+
+Sticky bottom: primary "Continue"; quiet "Back". No spinner.
+
+
+SCREEN 17: VEHICLE HANDOVER SAVED ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. The kit-step page is behind a light scrim; a success bottom sheet is open.
+
+Sheet: grab handle, 64px mint circle with a check icon, title "Saved on this phone" 22px bold. Body "Your vehicle hand-over will go when you have signal."
+
+A summary card inside: "Toyota Roomy · 5179KZ", "Thu 17 Dec, 2:05 PM", amber chip "Waiting to send", and "Kit checked — all there" with a small check. Primary "Done". Quiet "View my items". No delete.
+
+
+SCREEN 18: MY VEHICLE — NEW VEHICLE HAND-OVER ROW
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: menu button, centered "Roam Driver". Page title "My Vehicle" 28px. Under it the car card: light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ, "Color — Silver", "Mileage — 200,412 km". No photo download.
+
+A new full-width card, separated by 16px: mint-tinted icon circle with a clipboard/check icon; title "Vehicle hand-over" 17px bold; subline "Photo, odometer and kit check"; at right a chevron. Under the subline an amber "Waiting to send" chip. Primary small "Start hand-over" button? The card itself opens it; put a secondary "Start hand-over" button in the card if there is no saved item. For this screen, show the row with chip "Saved on this phone" in mint and the button "Continue hand-over" secondary. 
+
+Below, the existing "My car kit" full-width secondary button. Bottom nav: Profile selected. No custom photos.
+
+
+SCREEN 19: CHECK MY KIT — THE QUESTION
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Check my kit" 24px, no count. A quiet car line "Toyota Roomy 2019 · 5179KZ". Section heading "Is everything in your kit?" 24px ExtraBold. Body muted: "A quick look now helps the fleet. You can save even with no signal."
+
+Two large stacked choice cards, 52px+:
+- "Yes, it's all there" with a check icon, secondary card.
+- "No — something's missing or broken" with alert-triangle icon, secondary card.
+
+Under the choices a small mint info row: "Saved on this phone. Your fleet will check it." No primary button yet; the choice is the action. No spinner. No "Needs a look".
+
+
+SCREEN 20: CHECK MY KIT — TICK MISSING ITEMS AND ADD A NOTE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Check my kit" 24px. A step line "Missing or broken" under the title. A quiet line "Toyota Roomy 2019 · 5179KZ".
+
+A list card with 5 rows, each 56px tall, checkbox at left, item name and one exact helper under the name:
+- "Hi-vis vest" — unchecked; helper "Reported before"
+- "Warning triangle" — ticked, with a soft mint row; helper "In this car"
+- "First-aid kit" — unchecked; helper "Reported before"
+- "Wheel brace" — unchecked; helper "In this car"
+- "Spare wheel" — ticked; helper "In this car"
+A row "Something else in the car" with a chevron below the list.
+
+Field label "Add a note (optional)" above a 52px textarea with placeholder "Tell the fleet what is wrong." A small helper "You can add a photo after saving if you want."
+
+Sticky bottom: primary "Save check"; quiet secondary "Back". No spinner.
+
+
+SCREEN 21: CHECK MY KIT SAVED
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. The kit list page is behind a gentle scrim. A success bottom sheet:
+
+Grab handle, 64px mint circle with check, title "Kit check saved on this phone" 22px bold. Body "It will go when you have signal. Your fleet will check it."
+
+A compact summary card: "Toyota Roomy · 5179KZ", "Thu 17 Dec, 2:12 PM", "2 items need reporting", amber chip "Waiting to send". Primary "Done". Quiet "View my items". No delete.
+
+
+SCREEN 22: CHECK MY KIT — NO KIT LIST SAVED
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Check my kit" 24px. Centre card with a large 64px soft warm circle and a cloud-off icon. Title "Needs signal to load your kit" 22px bold. Body "Connect once, then you can check the kit here." Primary "Try again". No list, no tick boxes, no "0 items".
+
+
+SCREEN 23: MANUAL TRIP IN PROGRESS — GPS ONLY, MAP NEEDS SIGNAL
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: menu button, centered "Roam Driver", shared indicator badge "1". A small header row with Offline chip and "Last updated Today, 2:05 PM". Page title "Trip in progress" 28px; a small amber "Saved on this phone" chip.
+
+A map card: a plain light-grey rounded 16:9 box with a small map outline icon, a soft mint route line and the words "Map needs signal" in the centre. Under the map, a quiet 13px line "Your route and timer are still running." No map tiles and no photo.
+
+A trip summary card: "Start point (GPS)" label in capital-ish sentence case and value "Start point (GPS)" in 16px bold; under it "Captured 2:05 PM"; a small edit-pencil text button "Add a place name". A second row "Stops — none yet"; "Est. distance — 4.2 km" with a small GPS icon.
+
+Buttons: primary full-width "Complete trip"; secondary full-width "Add a stop"; a quiet "Cancel trip" text button in error red. At the bottom a quiet line "Trip in progress stays saved if the app closes."
+
+
+SCREEN 24: MANUAL TRIP — OLD TRIP WARNING
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+The earlier Trip in progress screen is behind a soft scrim. A bottom sheet with grab handle, title "This trip is old" 20px bold, X close. An amber warning circle with a clock outline. Body exactly: "This trip is old. Finish or cancel it before starting another." A quiet line "The route and times are still saved on this phone."
+
+The sheet shows a compact summary: "Start point (GPS) · yesterday, 6:10 PM", "4.2 km recorded". Buttons stacked: primary "Finish this trip"; secondary "Cancel this trip" (danger red outline, because it discards the open trip after its own check). The X closes the sheet and keeps the trip open. No Remove saved item.
+
+
+SCREEN 25: MANUAL TRIP — FARE ENTERED AND SAVED ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "Enter fare received" 24px, shared indicator badge "1". Under it a small summary card: "Start point (GPS) → End point (GPS)", "Thu 17 Dec, 2:05–2:27 PM", "4.2 km".
+
+A money field with visible label "Fare received (J$)", a large 32px tabular value "1,250.00" in a 52px input with a J$ prefix, and a small green check icon at the right. Below it a quiet line "The fare is saved as work you did."
+
+A mint success strip with a check icon and exactly "Saved on this phone". Under it, amber chip "Waiting to send" and muted "It will go when you have signal."
+
+Sticky bottom: primary "Done"; secondary "View my items". The field remains visible but read-only; no Save again button. No delete.
+
+
+SCREEN 26: MY SERVICE PAPERS — WAITING ROWS STAY WHEN THE LIST COULDN'T LOAD
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "My service papers" 24px. Subtitle "What you sent and where it got to." at 15px muted. Header row: Offline chip + "Last updated Today, 2:05 PM".
+
+A warm not-error card with a cloud-off icon: title "Couldn't load your sent papers" 18px bold; body "Try again when you have signal. What is waiting on this phone is still here." Secondary "Try again".
+
+Under it, a section heading "Waiting on this phone" with count "1". One card: service paper icon, "Service paper · Thu 17 Dec, 2:10 PM", "3 pages · Island Auto Care", chip "Waiting to send" in amber, muted "Saved on this phone." No Delete. A second row is a sent paper from the saved copy: "Nov 28 · Jiffy Auto · 2 pages" with green chip "Logged"; the saved list can remain underneath a quiet "Showing saved papers" label. No zero.
+
+
+SCREEN 27: EARNINGS — READ-ONLY SAVED COPY
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: menu button, centered "Roam Driver", shared indicator no badge. Header row: page title "Earnings" 28px, at right Offline chip and "Last updated Today, 2:05 PM". Bottom nav: Earnings selected (soft emerald pill).
+
+A hero money card #0b2019: label "Total earnings" small muted; "J$148,620.00" 32px ExtraBold mint; helper "Roam trip earnings" muted; a quiet "Cash J$32,400 · Digital J$116,220" two-column row; no chart.
+
+A second card with two columns: "Cash in hand" "J$18,400.00"; "Debt" "J$0.00" only because this saved copy is a real zero. No error styling.
+
+Section "This week": a card with "N trips completed" text "14 trips completed" and "+J$28,340.00" on the right in emerald.
+
+At the bottom of the content, a full-width secondary button "Refresh earnings" shown disabled by low opacity, with a small line below "Needs signal". No spinner. The saved cards remain fully readable.
+
+
+SCREEN 28: TOLL DISPUTES — READ-ONLY SAVED COPY, ACTIONS NEED SIGNAL
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: back button, title "One toll" 24px, shared indicator no badge. Header row: Offline chip and "Last updated Today, 2:05 PM". Page title "Portmore Toll Plaza" 22px bold; plate box 5179KZ; chip "Not sent yet" in amber.
+
+A summary card: "Toll J$350.00 · Uber paid back J$0.00" in plain rows; "J$350.00 still owed"; "Send by 19 Dec" with a small clock icon; and a quiet line "This is a saved copy. Check the deadline when you're online."
+
+Steps card:
+1. "Copy the message" — a light grey message panel showing "The toll was J$350.00. Can you check this trip?" with a secondary "Copy text" button drawn disabled with low opacity and a small "Needs signal" below it.
+2. "Open Uber and paste it on this trip" — a secondary "Open Uber App" button drawn disabled with "Needs signal".
+3. "Mark as sent" — a primary button drawn disabled with "Needs signal". The button stays visible, not hidden.
+
+At the bottom, a quiet line "You can read this saved copy. Nothing changes while you're offline." No spinner, no error red, no delete.
+
+
+SCREEN 29: SHARED STATE — SLOW SIGNAL
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Use the earlier offline Home screen as the background, keeping all saved cards in place.
+
+In the existing header row, replace the Offline chip with a warm amber chip carrying a small signal-bars icon and the exact words "Slow signal — showing the saved copy". Under it, right aligned, "Last updated Today, 2:05 PM". A small quiet "Updating…" with three dots sits next to the shared indicator, never a full-page spinner. No banner pushes the cards down. The "Start Trip" button remains primary and usable. No "0" or empty card.
+
+
+SCREEN 30: SHARED STATE — NO SAVED COPY ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Top bar: menu, "Roam Driver", shared indicator. Header row: page title "Home" 28px, Offline chip and a quiet "Not saved yet" instead of a time. Content: a centred warm-neutral 72px circle with a cloud-off outline. Title "No saved copy on this phone" 22px bold. Body exactly: "No saved copy on this phone. Connect to see this." Primary "Try again". Use a neutral empty hint only; no number in the block.
+
+
+SCREEN 31: SHARED STATE — SAVED COPY TOO OLD
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
+
+Home header like the earlier offline Home screen, with the Offline chip and "Last updated 2 Dec, 2:05 PM". In the place where the numbers card sits, a warm card with a clock outline icon: title "This saved copy is too old" 20px bold; body exactly "This saved copy is too old. Connect to see the latest." Primary "Try again". No number in the card and no "0".
+
+
+SCREEN 32: SHARED STATE — GROUP 3 BUTTON TIMED OUT
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Use a ride-offer page behind a slight dim: top bar, heading "New request", a fare card "J$1,200.00" and pickup "Half Way Tree" and drop-off "New Kingston". The offer is paused and no timer ring is spinning.
+
+A centered modal card over the dim page, 24px corners, 20px padding: a 56px warm circle with a clock/alert icon; title "Needs signal" 22px bold; body exactly "Needs signal — nothing was changed. Your details are still here. Try again."; a quiet line "The request is still on screen." Primary "Try again"; secondary "Close". No spinner. Do not draw "Accept" again in the modal.
+
+
+SCREEN 33: SHARED STATE — PHONE STORAGE FOR WAITING PHOTOS IS FULL
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Use the Pump or receipt photo step behind a soft scrim, with the photo tile placeholder still visible.
+
+A warm bottom sheet with grab handle, title "Storage for photos is full" 20px bold. Body exactly: "Phone storage for waiting photos is full. Connect to send, or free space in the phone settings." A small storage outline icon in a warm circle. Buttons stacked: primary "Send now"; secondary "Open phone settings"; quiet "Back". No "delete waiting items" and no "Clear". A quiet line "Your waiting items are not deleted."
+
+
+SCREEN 34: SHARED STATE — COULDN'T SAVE ON THIS PHONE
+Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide. Use the Odometer photo step as the background, with the light-grey photo placeholder still on screen and no photo lost.
+
+An error-tinted card above the sticky action: alert-triangle icon, body exactly "Couldn't save on this phone. Your photo is still here. Try again." The primary "Save" button is enabled again at the bottom, not disabled. A quiet line "Nothing has left this phone." No spinner, no reset, no empty form.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN COUNT AND TIME
+34 screens in this phone file. At about 100–150 screens a day, this is about 0.25–0.35 of a Stitch day. No tablet or desktop screen is in this file.
+
+HEADER INDICATOR BUILD NOTE — the former four-state component sheet is not a pasted screen. The one shared 48px button has four states: no unsent items (cloud-check icon, no badge, accessible label "Items on this phone, none waiting"); 2 waiting (amber badge "2", phone/arrow icon, accessible label "2 items on this phone, 2 waiting to send"); 1 needs attention (amber badge "1", phone/alert icon, accessible label "1 item on this phone needs your attention"); offline with 2 unsent (cloud-off icon in a warm circle, amber badge "2", accessible label "Offline, 2 items on this phone"). The count is waiting + Needs a look only; Sent and Sent — your fleet will check it receipts are not counted. It never replaces the page header Offline chip and Last updated line. A tap opens Items on this phone.
+
+ROAM DRIVER REUSE MAP — DO NOT REDRAW
+- docs/stitch/app-opening-driver-phone-prompt.txt: opening, launch, loading, Welcome, Sign in, Forgot password, Set a new password, Become a driver, Create account, Check your email, first-time setup, Something went wrong and the old No connection screen. All are designed and unchanged EXCEPT the new no-saved-copy page and the sign-in-again sending state drawn here. Do not redraw the rest.
+- docs/stitch/fuel-log-offline-driver-prompt.txt: the fuel list, payment choice, Gas Card, station question, resume card and the old waiting list are already designed. The fuel list and payment choice are unchanged. The old waiting list is replaced by SCREEN 5 (Items on this phone). The old Needs-a-look fill is replaced by SCREEN 6/7 and the wording note below. Odometer and pump steps change because drivers do not type numbers: SCREEN 12, 13 and 14 supersede the old optional number-box versions.
+- docs/stitch/service-papers-driver-prompt.txt: scan pages, Who paid the shop, Sent/Saved, My service papers list and detail are already designed. The list’s Couldn’t load state changes: SCREEN 26 adds the waiting rows that must remain visible.
+- docs/stitch/service-work-orders-driver-prompt.txt: work-order steps and prices/final bill are already designed and unchanged. When held for review, the sent state uses the new chip “Sent — your fleet will check it” (wording note only; do not redraw).
+- docs/stitch/fleet-inventory-asset-management-driver-prompt.txt: My car kit, Report something else, Report sent, My reports, Weekly check-in kit step and their states are already designed. My car kit gains “Check my kit” (draw SCREEN 19–22); the kit step gains the offline state in SCREEN 16. My Vehicle gets the new hand-over row in SCREEN 18. The other screens are unchanged.
+- docs/stitch/maintenance-rebuild-driver-prompt.txt: Report a problem bottom sheet is already designed. Only its main button changes to “Save on this phone”; put that wording in the builder notes; do not redraw the sheet.
+- docs/stitch/toll-disputes-driver-prompt.txt: Home toll card, list, one toll and the sent states are already designed. The offline read-only one-toll state is SCREEN 28; the rest are unchanged.
+- Existing Roam Driver Home / Earnings / My Vehicle screens are the base for SCREEN 1, 18 and 27. Draw only these changed or offline states, not the whole app.
+
+WORDING NOTES FOR EXISTING SCREENS (no new drawing)
+- Old fuel “Needs a look” screens: the old business-refusal wording and the old typed number boxes are replaced by the plan. A fuel review outcome is now the calm chip “Fleet is checking”, not a driver error. The driver-facing “Needs a look” detail has only the two causes drawn in SCREEN 6 and 7.
+- Report a car problem (maintenance rebuild driver): change the primary button from “Send to the fleet” to “Save on this phone” and show “Saved on this phone” after tap. The sheet layout, categories, urgency and photo row do not change.
+- Fuel, toll, trip, hand-over, kit, report and service-paper business conflict: no red error. Server confirmation shows “Sent — your fleet will check it” with the quiet line “Your fleet will look at it. You don’t need to do anything.”
+- Sign-out on Profile: if no items are waiting, the existing sign-out confirmation stays. With items, use SCREEN 8. Never offer remove, discard or delete.
+- Cash toll and service paper / report flows: the old “Save to this phone” offline toast is replaced by the exact “Saved on this phone”.
+- A successful sent row uses the existing Sent receipt for 24 hours; a held one uses the new chip in SCREEN 5.
+
+INTERACTION NOTES (for the builder)
+- SCREEN 1 opens from the local owner snapshot before any network call; the “Offline” chip and “Last updated” line sit in the existing header row, not in a banner. The header indicator opens SCREEN 5. No spinner replaces saved content. No 0 on a failed read.
+- SCREEN 2 is the normal Home with signal and the amber 2-waiting indicator. The other indicator states are in the build note above; do not draw a separate component sheet. Tap target 48px; accessible name includes the count and state; the Offline icon remains separate from the page header Offline chip.
+- SCREEN 3 is shown only when there is no saved profile and no working connection. It is not No connection for a signed-out person, not DriverSetupFlow. Try again probes the connection; Help opens the existing help destination.
+- SCREEN 4 locks sending only. Every Group 1 Save still writes to the same owner. After the same driver signs in, the lock clears and the same keys send. “Not now” just dismisses the card; it can be reopened from the header indicator. A different account sees none of this driver’s items; “Use another account” never deletes them.
+- SCREEN 5: Send now is one action, starts a probe and a single sequential run; no parallel sends. A row shows Sending… only while one attempt runs; double-tap is disabled. “Sent” receipt disappears after 24 hours. “Sent — your fleet will check it” is the accepted-for-review result; no retry and no reopen request. Needs a look stops auto-retry. There is no Delete, Remove, Clear, bin or overflow action anywhere. Safe to close the app is always visible. Screen reader announces the status changes politely, and “Needs a look” assertively only when this list is open.
+- SCREEN 6 retake replaces the missing blob on the same item/key; non-photo fields stay. SCREEN 7 new item gets a new key; the original stays on the phone. Never show the old business-refusal “Needs a look” copy for a closed week, car reassignment, closed report or switched-off feature: those show the held chip and no driver action.
+- SCREEN 8: when signal exists, Send them first runs the queue and keeps whatever is not confirmed. Sign out always keeps waiting and Needs-a-look items and photos hidden and locked to the owner. It wipes read-only copies, unsaved drafts, active trip, preferences and memory. On sign-out, send the phone report with driver name, counts and oldest time when possible. The next driver sees nothing of the old work. Never show a remove choice.
+- SCREEN 9 is the delete-account refusal when any item is still unsent. Delete account needs signal; the app first tries to send every waiting and Needs-a-look item. If any cannot be sent, delete is refused and nothing is deleted. After all have arrived, account deletion may proceed and wipe the phone.
+- SCREEN 10 has no OCR wait: amount is required, plaza optional; date/time default to capture. OCR later fills blank fields but never overwrites typed values. Accept & Save writes one waiting item. Re-scan replaces only the photo before Save.
+- SCREEN 12–14: no typed fuel numbers; Save is enabled by the photo. The capture time and car are fixed. Gas Card + Cash has no total/litres requirement; server pending intake handles the reader. The old fuel prompt’s number boxes and “Read from your photo, change them” are removed.
+- SCREEN 15–17: the photo is stored before Next; no “Analyzing Image” screen offline. Odometer photo may be sent with no number and read by the server later. Kit result is part of the same hand-over item, not two independent queue items. Online, the existing confirm-reading path remains optional.
+- SCREEN 18 adds the My Vehicle hand-over entry, also when eligibility has never loaded. The server still checks custody at send. The entry must not turn into a removal or reset.
+- SCREEN 19–22: Check my kit is new on My car kit. No kit list = no ticking and no false “all present”. A check saves one item (standalone) or is part of hand-over. “No” selection and note are saved as missing item IDs; Save check only once. Screen 21 is the success sheet, not a new item.
+- SCREEN 23–25: home Start Trip uses the outbox. A trip ID is fixed at start. Stop/wait/resume/all stops keep working. Map tiles may say Map needs signal; GPS and timer continue. The route is capped at 300 points and the active trip remains recoverable for 24 hours. “This trip is old” opens at 24 hours; Finish opens the fare, Cancel only discards that local open trip after its confirmation. Fare Save writes the trip once; no second Save.
+- SCREEN 26: a failed /mine read must not hide local queued rows. Show local rows above the error; keep saved rows if present. Never show “Nothing sent yet” on failure.
+- SCREEN 27: all values are server totals saved as a summary; no sum from trimmed rows. Refresh earnings and any action needing a new read is disabled with “Needs signal”. Offline time is not an old duration. Currency JMD, no conversion.
+- SCREEN 28: this is the read-only saved copy for one toll. Copy text, Open Uber App and Mark as sent are disabled with “Needs signal”; no sheet opens. The deadline is recalculated locally; if it passed, use “Window ended — connect to confirm” rather than pretending the server confirmed Time is up.
+- SCREEN 29–34 are the ONE shared state kit for Roam Driver, not per-page redraws. Use these words and shapes everywhere. Timings: no loader before about 150ms; keep a shown loader at least 300ms. Over 3 seconds a quiet progress line or “Still trying…” only; stop at 8 seconds for a Group 3 action; no request over 4s stays in front of a saved screen. Real content fades 150–250ms; reduce motion removes sweeps. Status is words + icons. Touch targets 44px minimum (48px in this design). Body contrast 4.5:1; focus ring visible; 200% text grows without clipping; 320px still fits.
+- Accessibility: one page h1; visible labels above fields; error text linked under its field; dialogs move focus in and return it to the opener; escape closes unless busy; bottom-sheet title named; live region announces “Saved on this phone”, “Sent — your fleet will check it”, “Needs a look”; never colour alone. No hover-only controls.
+- No personal data in notification text or toasts; a toast names the item type only. No bank details, document photo, profile photo or route history is downloaded into a saved copy. The Background Check row says “Needs signal” offline, never “Valid”.
+
+SCREEN → PLAN AREA
+| Screen | Plan area |
+|---|---|
+| 1 | 4.2–4.3 Home saved copy; Offline/Last updated in header; 6 G2-01 |
+| 2 | 4.4 shared header count; 4.10 hidden saved-work count |
+| 3 | 4.2 no saved profile/no signal |
+| 4 | 4.2 real session-expired lock; saves continue |
+| 5 | 4.4 one waiting list; 4.6 labels; 4.10 no delete |
+| 6 | 4.4 Needs a look — photo lost |
+| 7 | 4.4 Needs a look — key reused with different content |
+| 8 | 4.10 sign-out dialog; saved work stays locked |
+| 9 | G3-18 account deletion refused |
+| 10–11 | 5.2 cash toll offline; 4.4/4.10 |
+| 12–14 | 5.1 fuel no signal, no typed numbers, split pending |
+| 15–17 | 5.3 hand-over offline; kit step |
+| 18 | 5.3 new My Vehicle entry |
+| 19–22 | 5.4 Check my kit |
+| 23–25 | 5.5 manual trip |
+| 26 | 5.7 service papers; 4.4 local queue above error |
+| 27 | G2-03 / 6.1 read-only Earnings |
+| 28 | G2-07 / 6.1 read-only Toll disputes |
+| 29–34 | 4.3, 4.4, 4.7, 4.8 and 10 shared state kit |

@@ -40,6 +40,17 @@ import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
 import { enrichRecordWithDriverVehicle } from "./driver_vehicle_assignment.ts";
 import { applyEvidenceResolution } from "./evidence_routes.ts";
 import { resolveTankCapacity } from "./fuel_logic.ts";
+import { persistSplitFill } from "./fuel_split_fill.ts";
+import {
+  finishRefusedSplitWithNumbers,
+  finishSplitWithNumbers,
+  isRefusedSplitRow,
+  isSplitHoldingRow,
+  mayWriteHoldingRow,
+  supabaseSplitIntakeStore,
+  type SplitIntakeJobDeps,
+  type SplitIntakeRow,
+} from "./fuel_split_intake.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -108,7 +119,55 @@ function productionDeps(): PhotoReaderDeps {
     now: () => new Date(),
     priceCheck: pumpPriceCheck,
     autoApprove: (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()),
+    splitIntake: splitIntakeDeps(db),
   };
+}
+
+/** The waiting-split pieces the reader and Fleet's "Save numbers" share. */
+export function splitIntakeDeps(db: ReturnType<typeof getServiceClient>): Omit<SplitIntakeJobDeps, "openPhoto" | "readPump" | "now"> {
+  return {
+    store: supabaseSplitIntakeStore(db),
+    persist: async (body, row) => {
+      const saved = await persistSplitFill(asDriverWhoSent(row), body as Parameters<typeof persistSplitFill>[1]);
+      if (!saved.ok) return saved;
+      return { ok: true, data: { cashTransactionId: saved.data.cashTransactionId, cardFuelEntryId: saved.data.cardFuelEntryId } };
+    },
+    getFill: async (id) => (await kv.get(`transaction:${id}`)) as Rec | null,
+    putHoldingRow: async (record) => {
+      const key = `transaction:${String(record.id)}`;
+      const existing = (await kv.get(key)) as Rec | null;
+      // Never over a finished cash part, and never over a row Fleet already decided.
+      if (!mayWriteHoldingRow(existing)) return;
+      if (existing && String(existing.status || "").toLowerCase() !== "pending") return;
+      await kv.set(key, record);
+    },
+  };
+}
+
+/**
+ * The split save reads the company and driver from the signed-in user. A pending intake is saved
+ * later by the reader, so it runs as the driver and company stored with the intake (checked when
+ * the phone sent it), never as anyone else.
+ */
+function asDriverWhoSent(row: SplitIntakeRow): Context {
+  const user = {
+    userId: row.user_id,
+    organizationId: row.organization_id,
+    resolvedRole: "driver",
+    rawRole: "driver",
+  } as unknown as RbacUser;
+  return { get: (key: string) => (key === "rbacUser" ? user : undefined) } as unknown as Context;
+}
+
+/** The split save stamps the company from the signed-in user: here, the kept fill's own company and driver. */
+function asCompanyOfFill(fill: Rec): Context {
+  const user = {
+    userId: String(fill.driverId || ""),
+    organizationId: String(fill.organizationId || ""),
+    resolvedRole: "driver",
+    rawRole: "driver",
+  } as unknown as RbacUser;
+  return { get: (key: string) => (key === "rbacUser" ? user : undefined) } as unknown as Context;
 }
 
 /**
@@ -307,6 +366,10 @@ export function registerFuelPhotoReaderRoutes(app: Hono<any>, BASE_PATH: string)
     if (!canDriverAddNumbers(fill, await callerDriverIds(rbacUser))) {
       return c.json({ error: "Forbidden", message: "Only the driver can add numbers to their own fill while it waits." }, 403);
     }
+    // A waiting Gas Card + Cash fill is read by its own split job; Fleet types its numbers if needed.
+    if (isSplitHoldingRow(fill) || isRefusedSplitRow(fill)) {
+      return c.json({ error: "Your fleet will check this fill. You don't need to do anything.", code: "SPLIT_WAITING" }, 409);
+    }
 
     const body = await c.req.json().catch(() => ({})) as Rec;
     const next = applyDriverNumbers(fill, {
@@ -336,6 +399,39 @@ export function registerFuelPhotoReaderRoutes(app: Hono<any>, BASE_PATH: string)
     const body = await c.req.json().catch(() => ({})) as Rec;
     const next = applyFleetNumbers(fill, { total: body.total, liters: body.liters }, String(rbacUser?.userId || ""), new Date().toISOString());
     if ("error" in next) return c.json({ error: next.error }, 400);
+    // Driver offline P0.5: a waiting Gas Card + Cash fill — the numbers make its card and cash parts.
+    if (isSplitHoldingRow(fill)) {
+      const intakeId = String((fill.metadata as Rec | undefined)?.splitIntakeId || "");
+      const m = next.metadata as Rec;
+      const done = await finishSplitWithNumbers(
+        intakeId,
+        { total: Math.abs(Number(next.amount)), liters: Number(m.fuelVolume), byUserId: String(rbacUser?.userId || ""), odometer: Number(body.odometer) || undefined },
+        { ...splitIntakeDeps(getServiceClient()), now: () => new Date() },
+      );
+      if (!done.ok) return c.json({ error: done.error, code: "SPLIT_NOT_MADE" }, done.status as 404 | 409 | 503);
+      const cash = await kv.get(`transaction:${done.cashTransactionId}`);
+      return c.json({ success: true, splitMade: true, cardFuelEntryId: done.cardFuelEntryId, data: cash });
+    }
+    // Older S9 row for a refused phone split: same — make both halves, then the kept row is Void.
+    if (isRefusedSplitRow(fill)) {
+      const m = next.metadata as Rec;
+      const done = await finishRefusedSplitWithNumbers(
+        fill,
+        { total: Math.abs(Number(next.amount)), liters: Number(m.fuelVolume), byUserId: String(rbacUser?.userId || ""), odometer: Number(body.odometer) || undefined },
+        {
+          persist: async (splitBody) => {
+            const saved = await persistSplitFill(asCompanyOfFill(fill), splitBody as Parameters<typeof persistSplitFill>[1]);
+            if (!saved.ok) return saved;
+            return { ok: true, data: { cashTransactionId: saved.data.cashTransactionId, cardFuelEntryId: saved.data.cardFuelEntryId } };
+          },
+          saveRow: (row) => kv.set(`transaction:${id}`, row),
+          now: () => new Date(),
+        },
+      );
+      if (!done.ok) return c.json({ error: done.error, code: "SPLIT_NOT_MADE" }, done.status as 409 | 503);
+      const cash = await kv.get(`transaction:${done.cashTransactionId}`);
+      return c.json({ success: true, splitMade: true, cardFuelEntryId: done.cardFuelEntryId, data: cash, replaced: id });
+    }
     await kv.set(`transaction:${id}`, next);
     return c.json({ success: true, data: next });
   });

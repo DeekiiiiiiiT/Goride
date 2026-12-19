@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Driver work — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#4d44e3",
+            "surface-container": "#ececff",
+            "primary-container": "#4f46e5",
+            "on-surface": "#151a31",
+            "tertiary": "#571ac0",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-low": "#f3f2ff",
+            "error-container": "#ffdad6",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "inverse-on-surface": "#f0efff",
+            "surface-bright": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-container": "#39b8fd",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface-variant": "#464555",
+            "outline": "#777587",
+            "surface-container-highest": "#dde1ff",
+            "inverse-primary": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "secondary": "#006591",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "primary-fixed": "#e2dfff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-high": "#e5e7ff",
+            "background": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary": "#3525cd",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "tertiary-container": "#6f3dd9",
+            "on-background": "#151a31"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "page-heading": ["Plus Jakarta Sans"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "chip-label": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "topbar-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "page-heading": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "chip-label": ["13px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "section-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "topbar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-canvas {
+      background-color: #fbf8ff;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(57, 184, 253, 0.08) 0px, transparent 45%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="ambient-canvas text-on-surface min-h-screen flex flex-col max-w-[390px] mx-auto relative">
+<header class="sticky top-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md flex justify-between items-center w-full px-4 h-16">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-topbar-title text-topbar-title text-on-surface">Driver work</h1>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary flex items-center justify-center font-chip-label text-chip-label">
+        MB
+      </div>
+</div>
+</header>
+<main class="flex-1 flex flex-col justify-center px-4 pb-24 pt-4">
+<section class="bg-surface-container-lowest rounded-[28px] p-12 border border-outline-variant/30 roam-card-shadow flex flex-col items-center text-center">
+<div class="w-16 h-16 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-[32px]" data-icon="verified_user">verified_user</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface mb-3">
+        No driver work needs review
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">
+        When saved work from a driver’s phone needs a Fleet decision, it will appear here.
+      </p>
+<p class="font-small-print text-small-print text-outline mb-8">
+        Nothing is waiting right now.
+      </p>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+        Back to Drivers
+      </button>
+</section>
+</main>
+<nav aria-label="Primary" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-4 pb-3">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#dashboard">
+<span class="material-symbols-outlined mb-0.5" data-icon="dashboard">dashboard</span>
+<span class="font-chip-label text-chip-label">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#drivers">
+<span class="material-symbols-outlined mb-0.5" data-icon="person">person</span>
+<span class="font-chip-label text-chip-label">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#vehicles">
+<span class="material-symbols-outlined mb-0.5" data-icon="directions_car">directions_car</span>
+<span class="font-chip-label text-chip-label">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#more">
+<span class="material-symbols-outlined mb-0.5" data-icon="more_horiz">more_horiz</span>
+<span class="font-chip-label text-chip-label">More</span>
+</a>
+</div>
+</nav>
+</body></html>

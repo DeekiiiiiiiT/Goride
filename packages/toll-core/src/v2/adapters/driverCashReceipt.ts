@@ -38,6 +38,7 @@ export function driverCashReceipt(submission: DriverCashSubmission): DriverCashR
       lane: submission.lane,
       collector: submission.collector,
       vehicleClass: submission.vehicleClass,
+      ...(submission.evidenceExtra ?? {}),
     },
   };
   rows.push(row);

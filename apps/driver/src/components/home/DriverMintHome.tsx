@@ -1,65 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { Car, ChevronRight, Mail } from 'lucide-react';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { DriverHomeDashboard } from './DriverHomeDashboard';
 import { FleetStartTripLauncher } from './FleetStartTripLauncher';
-import { loadMyFleetInvites } from '../../lib/driverRoamTagService';
+import { useSavedInvites } from '../../hooks/useSavedProfileBits';
 import type { VehicleCustodyStatus } from '../../hooks/useWeeklyCheckIn';
 import { TollDisputesHomeCard } from '../tolls/TollDisputesPage';
+import { HomeCarPanel } from './HomeCarPanel';
 
 type Props = {
   onOpenFleetInvites?: () => void;
   /** Toll disputes (UI2): opens "Tolls to dispute". */
   onOpenTollDisputes?: () => void;
   custodyStatus?: VehicleCustodyStatus;
+  /** False while the server hasn't answered (e.g. no signal): no car banner either way. */
+  custodyKnown?: boolean;
   assignedVehicleId?: string | null;
+  /** Opens My Vehicle (Home car panel). */
+  onOpenVehicle?: () => void;
 };
 
 export function DriverMintHome({
   onOpenFleetInvites,
   onOpenTollDisputes,
   custodyStatus = 'none',
+  custodyKnown = true,
   assignedVehicleId = null,
+  onOpenVehicle,
 }: Props) {
   const { activeRide } = useRideDispatchContext();
   const { isFleetDriver, profile } = useDriver();
-  const [pendingInviteCount, setPendingInviteCount] = useState(0);
+  // Driver offline L5: the count comes from the saved invites list (the same copy Fleet invites shows).
+  const invitesBlock = useSavedInvites(isFleetDriver);
+  const pendingInviteCount = isFleetDriver ? invitesBlock.data?.invites.length ?? 0 : 0;
   const enRouteToPickup =
     activeRide?.status === 'driver_assigned' || activeRide?.status === 'driver_en_route_pickup';
   const tripFlowActive = Boolean(activeRide) || enRouteToPickup;
 
-  useEffect(() => {
-    if (!isFleetDriver) return;
-    void loadMyFleetInvites().then((rows) => setPendingInviteCount(rows.length));
-  }, [isFleetDriver]);
-
   // handed_over is handled by the forced Vehicle Handover modal — no empty tap confirm.
-  const custodyBanner =
-    isFleetDriver && !tripFlowActive
+  const custodyLine =
+    isFleetDriver && !tripFlowActive && custodyKnown
       ? custodyStatus === 'assigned'
-        ? (
-            <div className="mx-6 mb-2 mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Vehicle assigned — waiting for hand-over
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Your fleet must mark the vehicle as handed over before Vehicle Handover proof is required.
-              </p>
-            </div>
-          )
+        ? 'Car assigned · waiting for hand-over'
         : !assignedVehicleId || custodyStatus === 'none'
-          ? (
-              <div className="mx-6 mb-2 mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Waiting for a vehicle assignment
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Your fleet hasn’t assigned a vehicle yet. The app stays fully usable until then.
-                </p>
-              </div>
-            )
+          ? 'No car assigned yet'
           : null
       : null;
+  const custodyBanner = custodyLine ? (
+    <div role="status" className="ck-glass mx-4 mt-2 flex min-h-12 items-center gap-3 px-3 py-2">
+      <Car className="h-5 w-5 shrink-0 ck-gold" aria-hidden />
+      <p className="text-sm font-medium ck-text">{custodyLine}</p>
+    </div>
+  ) : null;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -67,20 +60,23 @@ export function DriverMintHome({
         <button
           type="button"
           onClick={onOpenFleetInvites}
-          className="mx-6 mb-2 mt-2 rounded-2xl bg-[#004ac6] px-4 py-3 text-left text-white shadow-sm"
+          className="ck-glass mx-4 mt-2 flex min-h-14 items-center gap-3 px-3 py-2 text-left"
+          style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 55%, transparent)' }}
         >
-          <p className="text-sm font-semibold">
+          <Mail className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+          <span className="min-w-0 flex-1 text-sm font-semibold ck-text">
             {pendingInviteCount === 1
               ? '1 fleet invite waiting'
               : `${pendingInviteCount} fleet invites waiting`}
-          </p>
-          <p className="text-xs text-white/80">Tap to Accept or Decline</p>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
         </button>
       ) : null}
       {custodyBanner}
       {isFleetDriver && !tripFlowActive && onOpenTollDisputes ? <TollDisputesHomeCard onOpen={onOpenTollDisputes} /> : null}
       <DriverHomeDashboard
         tripFlowActive={tripFlowActive}
+        carSlot={isFleetDriver && !tripFlowActive ? <HomeCarPanel onOpen={onOpenVehicle} /> : null}
         startTripSlot={
           isFleetDriver && !tripFlowActive && profile?.manualStartTripEnabled !== false ? (
             <FleetStartTripLauncher />

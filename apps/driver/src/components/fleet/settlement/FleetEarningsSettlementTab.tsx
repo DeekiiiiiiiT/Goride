@@ -1,15 +1,14 @@
 /**
  * Fleet Settlement → Earnings tab (view-only).
- * Cards: Earned / Deductions / Net. Details: Fuel / Toll / Maintenance / Misc.
+ * Cards: Earned / Deductions / Net. Details: Week breakdown sheet — Fuel / Tolls / Maintenance / Other (Cockpit).
  */
 
-import React, { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Card, CardContent } from '@roam/ui';
-import { Button } from '@roam/ui';
-import { format } from 'date-fns';
-import { Eye, Fuel, Ticket, Wrench, Package, X } from 'lucide-react';
-import { cn } from '@roam/ui';
+import React, { useState } from 'react';
+import { Fuel, MoreHorizontal, Ticket, Wallet as WalletIcon, Wrench, type LucideIcon } from 'lucide-react';
+import { CockpitEmpty } from '../../cockpit/CockpitState';
+import { CockpitSheet } from '../../cockpit/CockpitSheet';
+import { jmd } from '../../cockpit/money';
+import { weekRange } from '../../cockpit/weekRange';
 import type { FinancialTransaction } from '../../../types/data';
 import type { DriverFinancialPeriodClient } from '../../../types/driverPayoutPeriod';
 import {
@@ -21,275 +20,216 @@ import {
 const RECENT_WEEK_LIMIT = 5;
 
 type FleetEarningsSettlementTabProps = {
-  periods: DriverFinancialPeriodClient[];
-  transactions: FinancialTransaction[];
+  /** Built from the server rows and saved whole on the phone (driver offline L1). */
+  weeks: FleetExpenseWeekGroup[];
 };
 
-function plainAmount(n: number) {
-  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The week cards for the Earnings tab. */
+export function buildEarningsSettlementWeeks(
+  periods: DriverFinancialPeriodClient[],
+  transactions: FinancialTransaction[],
+): FleetExpenseWeekGroup[] {
+  return buildEarningsWeeksFromPeriods({ periods, transactions, limit: RECENT_WEEK_LIMIT });
 }
 
-function typeIcon(type: FleetExpenseType) {
-  switch (type) {
-    case 'fuel':
-      return <Fuel className="h-4 w-4 text-teal-500" />;
-    case 'toll':
-      return <Ticket className="h-4 w-4 text-purple-500" />;
-    case 'maintenance':
-      return <Wrench className="h-4 w-4 text-blue-500" />;
-    case 'misc':
-      return <Package className="h-4 w-4 text-amber-500" />;
-  }
+const CATEGORY: Record<FleetExpenseType, { label: string; icon: LucideIcon; color: string }> = {
+  fuel: { label: 'Fuel', icon: Fuel, color: 'var(--ck-mint)' },
+  toll: { label: 'Tolls', icon: Ticket, color: '#00a86b' },
+  maintenance: { label: 'Maintenance', icon: Wrench, color: 'var(--ck-gold)' },
+  misc: { label: 'Other', icon: MoreHorizontal, color: 'var(--ck-helper)' },
+};
+
+function netClass(net: number) {
+  return net >= 0.005 ? 'ck-accent' : net < -0.005 ? 'text-[var(--ck-danger)]' : 'ck-muted';
 }
 
-function typeLabel(type: FleetExpenseType) {
-  switch (type) {
-    case 'fuel':
-      return 'Fuel';
-    case 'toll':
-      return 'Toll';
-    case 'maintenance':
-      return 'Maintenance';
-    case 'misc':
-      return 'Misc';
-  }
+function isThisWeek(week: FleetExpenseWeekGroup, now = Date.now()) {
+  const s = new Date(week.start).getTime();
+  const e = new Date(week.end).getTime();
+  return s <= now && now <= e;
 }
 
+/** Fuel / Tolls / Maintenance / Other as one bar, each its share of the week's deductions. */
+function DeductionBar({ week }: { week: FleetExpenseWeekGroup }) {
+  if (week.deductionsTotal <= 0.005) return null;
+  return (
+    <div className="flex h-2 w-full gap-1 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
+      {week.categories
+        .filter((c) => c.total > 0.005)
+        .map((c) => (
+          <span
+            key={c.type}
+            className="h-full rounded-full"
+            style={{ width: `${(c.total / week.deductionsTotal) * 100}%`, background: CATEGORY[c.type].color }}
+          />
+        ))}
+    </div>
+  );
+}
+
+function Figures({ week }: { week: FleetExpenseWeekGroup }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <div className="min-w-0">
+        <p className="text-[13px] ck-muted">Earned</p>
+        <p className={`ck-num truncate text-[15px] font-semibold ${week.earned > 0.005 ? 'ck-text' : 'ck-muted'}`}>{jmd(week.earned)}</p>
+      </div>
+      <div className="min-w-0">
+        <p className="text-[13px] ck-muted">Deductions</p>
+        <p className={`ck-num truncate text-[15px] font-semibold ${week.deductionsTotal > 0.005 ? 'ck-gold' : 'ck-muted'}`}>
+          {jmd(week.deductionsTotal)}
+        </p>
+      </div>
+      <div className="min-w-0 text-right">
+        <p className="text-[13px] ck-muted">Net</p>
+        <p className={`ck-num truncate text-[15px] font-bold ${netClass(week.net)}`}>{jmd(week.net)}</p>
+      </div>
+    </div>
+  );
+}
+
+function WeekNotes({ week }: { week: FleetExpenseWeekGroup }) {
+  return (
+    <>
+      {week.tipsWithheld > 0.005 ? (
+        <p className="text-[13px] ck-gold">Tips held by fleet (quota missed): {jmd(week.tipsWithheld)}</p>
+      ) : null}
+      {(week.notes || []).map((note) => (
+        <p key={note} className="text-[13px] ck-muted">
+          {note}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** One week (Stitch: weekly earnings trip computer). The newest week gets the bar and a full-width Details. */
 function EarningsWeekCard({
   week,
+  hero,
   onDetails,
 }: {
   week: FleetExpenseWeekGroup;
+  hero: boolean;
   onDetails: (week: FleetExpenseWeekGroup) => void;
 }) {
+  const dates = weekRange(week.start, week.end);
+  const current = isThisWeek(week);
   return (
-    <Card className="dark:border-slate-800 dark:bg-slate-900/60">
-      <CardContent className="space-y-3 p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-semibold text-slate-900 dark:text-white">
-            {format(week.start, 'MMM d')} - {format(week.end, 'MMM d, yyyy')}
-          </h3>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 gap-1.5 text-xs border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-            onClick={() => onDetails(week)}
-          >
-            <Eye className="h-3.5 w-3.5" />
+    <section className="ck-glass flex flex-col gap-3 p-5" aria-label={dates}>
+      <div className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--ck-glass-border)] pb-3">
+        <p className={`flex items-center gap-2 font-semibold ck-text ${hero ? 'text-[18px]' : 'text-[15px]'}`}>
+          {dates}
+          {current ? (
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--ck-mint)] shadow-[0_0_8px_var(--ck-mint)]" role="img" aria-label="This week" />
+          ) : null}
+        </p>
+        {!hero ? (
+          <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary shrink-0 !min-h-12 px-5">
             Details
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3">
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Earned
-            </p>
-            <p
-              className={cn(
-                'text-base font-semibold tabular-nums sm:text-lg',
-                week.earned > 0.005
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              ${plainAmount(week.earned)}
-            </p>
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Deductions
-            </p>
-            <p
-              className={cn(
-                'text-base font-semibold tabular-nums sm:text-lg',
-                week.deductionsTotal > 0.005
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              ${plainAmount(week.deductionsTotal)}
-            </p>
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Net
-            </p>
-            <p
-              className={cn(
-                'text-base font-bold tabular-nums sm:text-lg',
-                week.net >= 0.005
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : week.net < -0.005
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-400 dark:text-slate-500',
-              )}
-            >
-              ${plainAmount(week.net)}
-            </p>
-          </div>
-        </div>
-        {week.tipsWithheld > 0.005 ? (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
-            Tips held by fleet (quota missed): ${plainAmount(week.tipsWithheld)}
-          </p>
+          </button>
         ) : null}
-        {(week.notes || []).map((note) => (
-          <p key={note} className="text-xs text-slate-600 dark:text-slate-300">
-            {note}
-          </p>
-        ))}
-      </CardContent>
-    </Card>
+      </div>
+      <Figures week={week} />
+      {hero ? <DeductionBar week={week} /> : null}
+      <WeekNotes week={week} />
+      {hero ? (
+        <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary mt-1 w-full">
+          Details
+        </button>
+      ) : null}
+    </section>
   );
 }
 
-export function FleetEarningsSettlementTab({
-  periods,
-  transactions,
-}: FleetEarningsSettlementTabProps) {
-  const weeks = useMemo(
-    () =>
-      buildEarningsWeeksFromPeriods({
-        periods,
-        transactions,
-        limit: RECENT_WEEK_LIMIT,
-      }),
-    [periods, transactions],
+/** Week breakdown bottom sheet (Stitch: earnings week breakdown deduction panel). */
+function WeekBreakdownSheet({ week, onClose }: { week: FleetExpenseWeekGroup | null; onClose: () => void }) {
+  // Keep the last week while the sheet slides away.
+  const [shown, setShown] = useState<FleetExpenseWeekGroup | null>(week);
+  if (week && week !== shown) setShown(week);
+  const w = week ?? shown;
+  return (
+    <CockpitSheet
+      open={week !== null}
+      onOpenChange={(o) => (!o ? onClose() : undefined)}
+      title="Week breakdown"
+      tall
+      footer={
+        <button type="button" onClick={onClose} className="ck-btn ck-btn-primary w-full">
+          Close
+        </button>
+      }
+    >
+      {w ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-[15px] ck-muted">{weekRange(w.start, w.end)}</p>
+          <div className="ck-glass flex flex-col gap-2 p-4">
+            <div className="flex items-center justify-between gap-3 text-[15px]">
+              <span className="ck-muted">Earned</span>
+              <span className="ck-num font-semibold ck-text">{jmd(w.earned)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[15px] ck-muted">Net</span>
+              <span className={`ck-num truncate text-[32px] font-extrabold leading-tight ${netClass(w.net)}`}>{jmd(w.net)}</span>
+            </div>
+            <div className="flex justify-end">
+              <span
+                className="ck-num rounded-full border px-3 py-1 text-[13px] font-semibold ck-gold"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--ck-gold) 45%, transparent)',
+                  background: 'color-mix(in srgb, var(--ck-gold) 12%, transparent)',
+                }}
+              >
+                Deductions {jmd(w.deductionsTotal)}
+              </span>
+            </div>
+            <WeekNotes week={w} />
+          </div>
+          <DeductionBar week={w} />
+          <ul className="flex flex-col">
+            {w.categories.map((cat) => {
+              const { label, icon: Icon, color } = CATEGORY[cat.type];
+              return (
+                <li key={cat.type} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+                      <Icon className="h-5 w-5" style={{ color }} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[15px] ck-text">{label}</span>
+                      {cat.note ? <span className="block text-[13px] ck-muted">{cat.note}</span> : null}
+                    </span>
+                  </span>
+                  <span className={`ck-num shrink-0 text-[15px] font-semibold ${cat.total > 0.005 ? 'ck-text' : 'ck-muted'}`}>
+                    {jmd(cat.total)}
+                  </span>
+                </li>
+              );
+            })}
+            <li className="mt-1 flex min-h-12 items-center justify-between gap-3 border-t border-[var(--ck-glass-border)] pt-2">
+              <span className="font-bold ck-text">Total deductions</span>
+              <span className="ck-num font-bold ck-text">{jmd(w.deductionsTotal)}</span>
+            </li>
+          </ul>
+        </div>
+      ) : null}
+    </CockpitSheet>
   );
+}
+
+export function FleetEarningsSettlementTab({ weeks }: FleetEarningsSettlementTabProps) {
   const [selected, setSelected] = useState<FleetExpenseWeekGroup | null>(null);
 
+  if (weeks.length === 0) {
+    return <CockpitEmpty title="No weekly earnings yet" icon={WalletIcon} />;
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4">
-        {weeks.map((week) => (
-          <EarningsWeekCard key={week.weekKey} week={week} onDetails={setSelected} />
-        ))}
-      </div>
-
-      {selected &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-end justify-center safe-x p-4 sm:items-center"
-            role="presentation"
-          >
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/50 touch-manipulation"
-              aria-label="Close"
-              onClick={() => setSelected(null)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="earnings-week-details-title"
-              className="relative z-[101] flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl"
-            >
-              <div className="shrink-0 border-b border-slate-200 px-5 pb-4 pt-5 dark:border-slate-700">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <h2
-                      id="earnings-week-details-title"
-                      className="text-base font-semibold text-slate-900 dark:text-white"
-                    >
-                      {format(selected.start, 'MMM d')} -{' '}
-                      {format(selected.end, 'MMM d, yyyy')}
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    aria-label="Close details"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-lg border border-slate-200 bg-white p-2.5 text-center dark:border-slate-700 dark:bg-slate-950">
-                    <p className="mb-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      Earned
-                    </p>
-                    <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-                      ${plainAmount(selected.earned)}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-100 bg-white p-2.5 text-center dark:border-emerald-500/30 dark:bg-slate-950">
-                    <p className="mb-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      Net
-                    </p>
-                    <p
-                      className={cn(
-                        'font-mono text-sm font-bold',
-                        selected.net >= 0.005
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : selected.net < -0.005
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-400',
-                      )}
-                    >
-                      ${plainAmount(selected.net)}
-                    </p>
-                  </div>
-                </div>
-                {selected.tipsWithheld > 0.005 ? (
-                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                    Tips held by fleet (quota missed): ${plainAmount(selected.tipsWithheld)}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
-                  {selected.categories.map((cat) => (
-                    <li
-                      key={cat.type}
-                      className="flex items-center justify-between gap-3 px-3 py-2.5"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
-                          {typeIcon(cat.type)}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                            {typeLabel(cat.type)}
-                          </p>
-                          {cat.note ? (
-                            <p className="text-xs text-slate-500">{cat.note}</p>
-                          ) : null}
-                        </div>
-                      </div>
-                      <p
-                        className={cn(
-                          'shrink-0 font-mono text-sm font-semibold tabular-nums',
-                          cat.total > 0.005
-                            ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-400 dark:text-slate-500',
-                        )}
-                      >
-                        ${plainAmount(cat.total)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex shrink-0 items-center justify-end border-t border-slate-200 px-5 py-3 dark:border-slate-700">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs"
-                  onClick={() => setSelected(null)}
-                >
-                  Close
-                </Button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+    <div className="flex flex-col gap-4">
+      {weeks.map((week, i) => (
+        <EarningsWeekCard key={week.weekKey} week={week} hero={i === 0} onDetails={setSelected} />
+      ))}
+      <WeekBreakdownSheet week={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

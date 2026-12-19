@@ -21,6 +21,14 @@ Deno.test("RQ-01 approve: total kept in metadata.totalCost counts", () => {
   assertEquals(approveRefusal(fill({ amount: 0 }, { totalCost: 900 })), null);
 });
 
+Deno.test("P0.5 approve: a Gas Card + Cash fill still waiting for numbers is never approved", () => {
+  const r = approveRefusal(fill({ amount: 0 }, { splitWaitingForRead: true, photoReadStatus: "needs_look", awaitingCashStatement: true, fillGroupId: "g1" }));
+  assertEquals(r?.code, "SPLIT_WAITING");
+  // The older kept row for a refused phone split, even after numbers were typed on it.
+  const kept = approveRefusal(fill({ amount: -6000, odometer: 200800 }, { refusedKind: "split", photoReadStatus: "read", captureId: "c1", fuelVolume: 30 }));
+  assertEquals(kept?.code, "SPLIT_WAITING");
+});
+
 Deno.test("RQ-01 approve: split cash settled at 0 by the statement goes ahead", () => {
   assertEquals(approveRefusal(fill({ amount: 0 }, { splitReconciled: true, fillGroupId: "g1" })), null);
 });

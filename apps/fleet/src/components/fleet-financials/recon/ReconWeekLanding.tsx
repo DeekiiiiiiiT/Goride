@@ -12,6 +12,7 @@ import {
   type ReconWeekListEntry,
 } from '../../../services/reconApi';
 import { ReconCalculatorBanner } from './ReconCalculatorBanner';
+import { HeldDriverTollsCard } from './HeldDriverTollsCard';
 import { dayDots, formatDay, formatWeekRange, formatWeekTitle, sourceChip, stepNumberFor, type ChipTone } from './weekListFormat';
 import { cn } from '../../ui/utils';
 import { useIsMobile } from '../../ui/use-mobile';
@@ -288,6 +289,8 @@ export function ReconWeekLanding({
           </div>
         </div>
       ) : null}
+
+      {line === 'rideshare' ? <HeldDriverTollsCard /> : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
         <KpiTile label="Open weeks" accent="indigo" testId="recon-kpi-open">

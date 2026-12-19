@@ -6,13 +6,14 @@ import { WeeklyCheckIn } from '../types/check-in';
 export function useAdminCheckIn() {
     const [isReviewing, setIsReviewing] = useState(false);
 
-    const reviewCheckIn = async (checkInId: string, status: 'approved' | 'rejected', notes?: string) => {
+    /** `odometer`: typed by the fleet from the photo when the hand-over came with "number to follow". */
+    const reviewCheckIn = async (checkInId: string, status: 'approved' | 'rejected', notes?: string, odometer?: number) => {
         setIsReviewing(true);
         try {
             const response = await fetch(`${getSupabaseFunctionsBaseUrl()}/fleet-core/check-ins/review`, {
                 method: 'POST',
                 headers: await requireAuthHeaders(),
-                body: JSON.stringify({ checkInId, status, managerNotes: notes })
+                body: JSON.stringify({ checkInId, status, managerNotes: notes, ...(odometer != null ? { odometer } : {}) })
             });
             
             if (!response.ok) {

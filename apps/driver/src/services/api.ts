@@ -62,6 +62,11 @@ export interface PaginatedTripResponse {
 
 // Performance optimization: Reduced to 1 retry (2 total attempts)
 // Server already retries 2x, so total attempts = 2 server × 2 frontend = 4
+/** An HTTP error answer with its status, so a refusal (403/404) can be told apart from an outage. */
+export function httpError(message: string, response: Response): Error & { status: number } {
+  return Object.assign(new Error(message), { status: response.status });
+}
+
 export async function fetchWithRetry(url: string, options: RequestInit = {}, retries = 1, backoff = 500): Promise<Response> {
   try {
     const response = await fetch(url, options);
@@ -73,6 +78,8 @@ export async function fetchWithRetry(url: string, options: RequestInit = {}, ret
   } catch (err: any) {
     // Don't retry intentional aborts / timeouts
     if (err?.name === 'AbortError') throw err;
+    // P1.6: an online-only action that ran out of signal is never tried again behind the driver's back.
+    if (err?.code === 'NEEDS_SIGNAL') throw err;
     if (retries > 0) {
       // Wait before retrying
       await new Promise(resolve => setTimeout(resolve, backoff));
@@ -109,6 +116,60 @@ export async function throwIfCatalogGateBlocked(response: Response, fallbackMess
   err.status = response.status;
   err.details = body;
   throw err;
+}
+
+/** One row of the driver's own cash toll list (P1.1). */
+export interface MyCashToll {
+  id: string;
+  occurredAt: string;
+  amountMinor: number;
+  plaza: string | null;
+  receiptUrl: string | null;
+  state: 'logged' | 'added' | 'fleet_will_check' | 'not_added';
+  note: string | null;
+}
+
+/** The server's answer to a waiting item sent with its key (P0.4/P0.5). */
+export interface QueuedSendReply {
+  data?: Record<string, unknown>;
+  acceptedForReview?: boolean;
+  reviewReason?: string;
+  repeatSaveOf?: string;
+  needsLook?: boolean;
+  gateHeld?: boolean;
+  held?: boolean;
+  waitingForPhotoRead?: boolean;
+}
+
+/**
+ * One waiting item to the server with its `Idempotency-Key`. An error carries the server's
+ * status and code (401 = sign in again, 409 KEY_REUSED = Needs a look, others = try again).
+ */
+async function sendWithItemKey(url: string, body: unknown, itemKey: string): Promise<QueuedSendReply> {
+  const authHeaders = await getHeaders();
+  const response = await fetchWithRetry(url, {
+    method: 'POST',
+    headers: {
+      ...authHeaders,
+      apikey: publicAnonKey,
+      'Idempotency-Key': itemKey,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const raw = await response.text();
+    let code: string | undefined;
+    let message = raw;
+    try {
+      const j = JSON.parse(raw);
+      code = typeof j?.code === 'string' ? j.code : undefined;
+      message = typeof j?.error === 'string' ? j.error : typeof j?.message === 'string' ? j.message : raw;
+    } catch {
+      /* keep raw */
+    }
+    throw Object.assign(new Error(message || `Failed to send (${response.status})`), { status: response.status, code });
+  }
+  return ((await response.json()) ?? {}) as QueuedSendReply;
 }
 
 export const api = {
@@ -372,7 +433,7 @@ export const api = {
             apikey: publicAnonKey,
         }
     });
-    if (!response.ok) throw new Error("Failed to fetch driver metrics");
+    if (!response.ok) throw httpError("Failed to fetch driver metrics", response);
     const txt = await response.text();
     try { return JSON.parse(txt); } catch (e) { console.error(`getDriverMetrics JSON parse error, len=${txt.length}, snippet=${txt.slice(0, 200)}`); throw new Error(`Driver metrics response is not valid JSON (len=${txt.length})`); }
   },
@@ -610,7 +671,7 @@ export const api = {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/vehicles`, {
         headers: await getHeaders(null),
     });
-    if (!response.ok) throw new Error("Failed to fetch vehicles");
+    if (!response.ok) throw httpError("Failed to fetch vehicles", response);
     return response.json();
   },
 
@@ -819,7 +880,7 @@ export const api = {
           apikey: publicAnonKey,
         }
     });
-    if (!response.ok) throw new Error("Failed to fetch transactions");
+    if (!response.ok) throw httpError("Failed to fetch transactions", response);
     return response.json();
   },
 
@@ -837,6 +898,62 @@ export const api = {
       throw new Error((err as { error?: string }).error || 'Failed to fetch station gate evidence');
     }
     return response.json();
+  },
+
+  /** P1.1: my own cash tolls for one period (logged, waiting for Fleet, added, not added). */
+  async getMyCashTolls(from: string, to: string): Promise<MyCashToll[]> {
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.toll}/toll/v2/driver-cash/mine?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      { headers: await getHeaders() },
+    );
+    if (!response.ok) throw Object.assign(new Error('Could not load tolls'), { status: response.status });
+    const data = (await response.json().catch(() => ({}))) as { items?: MyCashToll[] };
+    return data.items ?? [];
+  },
+
+  /** P1.1: a phone toll with its item key; a business refusal comes back as acceptedForReview. */
+  /** P1.4: reports saved on the phone; item key = record id / client key / update key. */
+  async sendServiceReport(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetOps}/maintenance-requests`, body, itemKey);
+  },
+  async sendKitReport(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/inventory/driver/reports`, body, itemKey);
+  },
+  async sendKitReportUpdate(reportId: string, body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(
+      `${API_ENDPOINTS.fleetCore}/inventory/driver/reports/${encodeURIComponent(reportId)}/updates`,
+      body,
+      itemKey,
+    );
+  },
+
+  /** P1.3: a Start Trip trip saved on the phone; item key = trip id. */
+  async sendManualTrip(trip: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/trips`, [trip], itemKey);
+  },
+
+  /** P1.2: a Vehicle Handover saved on the phone; item key = check-in id. */
+  async sendHandover(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/check-ins`, body, itemKey);
+  },
+
+  /** P1.5: a service paper saved on the phone; item key = the paper's capture id. */
+  async sendServicePaper(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply & { id?: string; resent?: boolean }> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetOps}/service-papers`, body, itemKey);
+  },
+
+  /** P1.5: "Add another page" saved on the phone; item key = the page's client key. */
+  async sendServicePaperPage(paperId: string, body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetOps}/service-papers/${encodeURIComponent(paperId)}/pages`, body, itemKey);
+  },
+
+  /** P1.2: a kit check saved on the phone; item key = kit check key. */
+  async sendKitCheck(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/inventory/driver/kit-check`, body, itemKey);
+  },
+
+  async sendCashToll(body: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return await sendWithItemKey(`${API_ENDPOINTS.toll}/toll/v2/driver-cash`, body, itemKey);
   },
 
   async submitDriverCashTollV2(body: {
@@ -926,6 +1043,28 @@ export const api = {
     }
     const result = await response.json();
     return result.data || result;
+  },
+
+  /**
+   * Driver offline P0.4: send one waiting fill with its item key. The server books it once; a
+   * re-send gets the first result back. Returns the whole answer (Sent vs held for Fleet review).
+   * A refusal keeps its status and code (401 = sign in again, 409 KEY_REUSED = Needs a look).
+   */
+  async sendQueuedTransaction(transaction: Partial<FinancialTransaction>, itemKey: string): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.financial}/transactions`, transaction, itemKey);
+  },
+
+  /** P0.5: a waiting Gas Card fill, with its item key. */
+  async sendQueuedFuelEntry(entry: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.fuel}/fuel-entries`, entry, itemKey);
+  },
+
+  /** P0.5: a waiting Gas Card + Cash fill, with its item key (may be "waiting for the photo read"). */
+  async sendQueuedSplitFill(
+    body: { fillGroupId: string; cashTransaction: Record<string, unknown>; cardFuelEntry: Record<string, unknown> },
+    itemKey: string,
+  ): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.fuel}/fuel/split-fill`, body, itemKey);
   },
 
   async deleteTransaction(id: string) {

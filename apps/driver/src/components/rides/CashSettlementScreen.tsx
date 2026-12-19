@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Banknote, Loader2 } from 'lucide-react';
+import { Banknote, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import type { RideRequestRow } from '@roam/types/rides';
-import { CashCollectionCard } from './CashCollectionCard';
+import { resolveLockedFareMinor } from '@roam/types/cashSettlementDisplay';
+import { TripTollReceiptSection } from '@roam/toll-ui';
+import { tripMoney } from '../cockpit/money';
+import { placeName } from '../trips/TripHistoryCard';
 import {
   clearCashSettlementPending,
   readCashSettlementPending,
@@ -41,7 +44,7 @@ export function CashSettlementScreen({ ride, submitting, onSubmit }: Props) {
 
   const handleSubmit = async () => {
     if (parsedMinor == null) {
-      toast.error('Enter a valid cash amount');
+      toast.error('Enter the cash you received');
       return;
     }
     writeCashSettlementPending({
@@ -58,72 +61,94 @@ export function CashSettlementScreen({ ride, submitting, onSubmit }: Props) {
     }
   };
 
+  const currency = ride.currency ?? 'JMD';
+  const lockedMinor = resolveLockedFareMinor({ ...ride, status: 'awaiting_cash_settlement' }) ?? owedMinor;
+  const actualTollsMinor = Number(ride.actual_tolls_minor ?? 0);
+  const prefix = !currency || currency === 'JMD' ? 'J$' : currency;
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-slate-50 dark:bg-slate-950">
-      <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/50">
-            <Banknote className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white">Collect cash</h1>
-          </div>
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
-        <CashCollectionCard ride={{ ...ride, status: 'awaiting_cash_settlement' }} />
-
-        <label className="block space-y-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Total cash received from rider
+    <div className="ck-canvas flex h-full min-h-0 flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3 pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="ck-head text-[28px] font-extrabold leading-tight ck-text">Collect cash</h1>
+          <span
+            className="flex h-12 w-12 items-center justify-center rounded-xl border bg-[var(--ck-chip-active-bg)] ck-accent"
+            style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 45%, transparent)' }}
+            aria-hidden
+          >
+            <Banknote className="h-6 w-6" />
           </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="e.g. amount on the bill they gave you"
-            className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-2xl font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            disabled={submitting}
-          />
+        </div>
+
+        <section className="ck-glass overflow-hidden p-5 text-center" aria-label="Fare due">
+          <div className="relative mx-auto h-[92px] w-[240px]">
+            <svg viewBox="0 0 240 92" className="absolute inset-0 h-full w-full" aria-hidden>
+              <path d="M12 90 A108 108 0 0 1 228 90" fill="none" stroke="var(--ck-track)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M12 90 A108 108 0 0 1 196 26" fill="none" stroke="var(--ck-primary)" strokeWidth="4" strokeLinecap="round" />
+            </svg>
+            <div className="absolute inset-x-0 bottom-0">
+              <p className="text-[12px] font-semibold uppercase tracking-widest ck-muted">Fare due</p>
+              <p className="ck-num mt-1 text-[34px] font-extrabold leading-none ck-text">{tripMoney(lockedMinor, currency)}</p>
+            </div>
+          </div>
+          <div className="mt-5 border-t border-[var(--ck-glass-border)] pt-4">
+            <p className="flex items-center justify-center gap-2 text-[15px] ck-text">
+              <MapPin className="h-5 w-5 ck-accent" aria-hidden />
+              {placeName(ride.dropoff_address, 'Drop-off')}
+            </p>
+          </div>
+          {actualTollsMinor > 0 ? (
+            <div className="mt-3 text-left">
+              <TripTollReceiptSection
+                baseMinor={Number(ride.fare_estimate_minor ?? 0)}
+                actualTollsMinor={actualTollsMinor}
+                estimatedTollsMinor={Number(ride.fare_breakdown?.estimated_tolls_minor ?? 0)}
+                totalMinor={lockedMinor}
+                currency={currency}
+              />
+            </div>
+          ) : null}
+        </section>
+
+        <label className="block">
+          <span className="text-[15px] font-medium ck-text">Total cash received</span>
+          <span className="ck-glass mt-2 flex h-14 items-center gap-2 rounded-xl px-4 focus-within:border-[var(--ck-mint)]">
+            <span className="ck-num text-[20px] font-bold ck-accent" aria-hidden>
+              {prefix}
+            </span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="0.00"
+              className="ck-num min-w-0 flex-1 bg-transparent text-[22px] font-bold ck-text outline-none placeholder:text-[var(--ck-helper)]"
+              disabled={submitting}
+            />
+          </span>
         </label>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => setInput((owedMinor / 100).toFixed(2))}
-            className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
-          >
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" disabled={submitting} onClick={() => setInput((owedMinor / 100).toFixed(2))} className="ck-btn ck-btn-secondary text-[14px]">
             Full fare received
           </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => setInput('0')}
-            className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
-          >
+          <button type="button" disabled={submitting} onClick={() => setInput('0')} className="ck-btn ck-btn-secondary text-[14px]">
             No cash received
           </button>
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-slate-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800">
+      <div className="mx-auto w-full max-w-lg shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+        <span className="sr-only" aria-live="polite">
+          {submitting ? 'Confirming payment' : ''}
+        </span>
         <button
           type="button"
           disabled={submitting || parsedMinor == null}
           onClick={() => void handleSubmit()}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-base font-bold text-white disabled:opacity-50"
+          className="ck-btn ck-btn-primary w-full"
         >
-          {submitting ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-              Confirming payment…
-            </>
-          ) : (
-            'Confirm payment'
-          )}
+          {submitting ? 'Confirming payment…' : 'Confirm payment'}
         </button>
       </div>
     </div>

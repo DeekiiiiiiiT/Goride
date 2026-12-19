@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver — Home</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#0f1f19",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-primary": "#003921",
+            "tertiary": "#83d7ae",
+            "tertiary-fixed-dim": "#83d7ae",
+            "surface-container-high": "#1d2d27",
+            "primary": "#59de9b",
+            "surface": "#061611",
+            "secondary": "#68dba9",
+            "on-primary-container": "#00331d",
+            "surface-variant": "#283832",
+            "surface-tint": "#59de9b",
+            "on-primary-fixed": "#002111",
+            "surface-container-highest": "#283832",
+            "tertiary-container": "#4ea27d",
+            "tertiary-fixed": "#9ff4ca",
+            "on-secondary-fixed-variant": "#005137",
+            "outline-variant": "#3d4a41",
+            "error": "#ffb4ab",
+            "on-secondary-container": "#003120",
+            "error-container": "#93000a",
+            "inverse-primary": "#006d43",
+            "on-primary-fixed-variant": "#005232",
+            "surface-dim": "#061611",
+            "outline": "#869489",
+            "inverse-surface": "#d4e7de",
+            "on-background": "#d4e7de",
+            "on-tertiary-container": "#003321",
+            "inverse-on-surface": "#24342e",
+            "primary-container": "#00a86b",
+            "background": "#061611",
+            "on-tertiary-fixed": "#002114",
+            "on-surface": "#d4e7de",
+            "surface-container": "#13231d",
+            "on-tertiary": "#003825",
+            "primary-fixed": "#78fbb6",
+            "primary-fixed-dim": "#59de9b",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#690005",
+            "surface-bright": "#2c3d36",
+            "on-secondary-fixed": "#002114",
+            "on-secondary": "#003825",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-lowest": "#03110c",
+            "on-surface-variant": "#bccabe",
+            "on-error-container": "#ffdad6",
+            "secondary-container": "#26a476"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-sm": ["DM Sans"],
+            "helper": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "label-md": ["DM Sans"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["DM Sans"],
+            "label-lg": ["DM Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="relative w-[390px] min-h-screen mx-auto bg-surface bg-gradient-to-b from-primary-container/10 via-surface to-surface flex flex-col justify-between overflow-x-hidden">
+<!-- Top App Bar -->
+<header class="flex justify-between items-center h-16 px-6 w-full shrink-0">
+<button aria-label="Menu" class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight">Roam Driver</h1>
+<button aria-label="Offline queue status" class="relative w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">cloud_off</span>
+<span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm flex items-center justify-center leading-none">2</span>
+</button>
+</header><section aria-label="Session notice" class="mx-6 mt-2 mb-3 rounded-[16px] bg-[#0b2019] border border-[#1f3b31] border-l-4 border-l-[#ffb45c] p-[20px] shadow-lg flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<div class="w-[44px] h-[44px] rounded-full bg-[#2a1d0c] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px] text-[#ffd28f]">key</span>
+</div>
+<h2 class="font-['Manrope'] text-[20px] leading-[26px] font-bold text-[#f1fbf6]">Sign in again to send</h2>
+</div>
+<p class="font-['DM_Sans'] text-[15px] leading-[22px] text-[#a9c5ba]">Sign in again to send. You can still save — your items stay on this phone.</p>
+<div class="flex items-center gap-1.5 text-[#8aad9f]">
+<span class="material-symbols-outlined text-[16px]">smartphone</span>
+<span class="font-['DM_Sans'] text-[13px] leading-[18px]">2 items are saved on this phone.</span>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<button class="flex-1 h-[48px] rounded-[14px] bg-[#00a86b] text-[#002017] font-label-md text-[15px] font-bold flex items-center justify-center hover:bg-primary active:scale-[0.99] transition-all duration-150" type="button">Sign in again</button>
+<button class="h-[48px] px-4 rounded-[14px] text-[#85f8c4] font-label-md text-[15px] font-semibold flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">Not now</button>
+</div>
+</section>
+<!-- Main Content -->
+<main class="flex-1 px-6 pt-2 pb-28 flex flex-col gap-4 opacity-55">
+<!-- Page Title & Offline Status -->
+<section class="flex items-start justify-between gap-3">
+<h2 class="font-headline-lg text-headline-lg text-on-surface pt-0.5">Home</h2>
+<div class="flex flex-col items-end gap-1">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/40 text-on-error-container">
+<span class="material-symbols-outlined text-[16px]">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<p class="font-helper text-helper text-on-surface-variant text-right">Last updated Today, 2:05 PM</p>
+</div>
+</section>
+<!-- Today / Work week Pill Switch -->
+<section aria-label="Timeframe" class="bg-surface-container-low p-1 rounded-full grid grid-cols-2 gap-1 border border-outline-variant/60">
+<button class="py-2 px-4 rounded-full bg-primary-container/25 text-secondary-fixed font-label-md text-label-md transition-all duration-150" id="btn-today" onclick="setTimeframe('today')" type="button">
+          Today
+        </button>
+<button class="py-2 px-4 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all duration-150" id="btn-week" onclick="setTimeframe('week')" type="button">
+          Work week
+        </button>
+</section>
+<!-- Earnings & Rating Bento Row -->
+<section class="grid grid-cols-2 gap-3">
+<!-- Left Card: Earnings -->
+<div class="bg-surface-container rounded-xl border border-outline-variant p-5 flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="earnings-label">Today's Earnings</span>
+<div class="font-metric-lg text-metric-lg text-secondary-fixed tabular-nums tracking-tight" id="earnings-value">J$4,820.00</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+<span class="font-helper text-helper" id="trips-helper">6 trips</span>
+</div>
+</div>
+<!-- Right Card: Rating -->
+<div class="relative bg-surface-container rounded-xl border border-outline-variant p-5 flex flex-col justify-between gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Rating</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">star</span>
+</div>
+<div class="font-metric-lg text-metric-lg text-on-surface tabular-nums tracking-tight">4.92</div>
+<span class="font-helper text-helper text-on-surface-variant">Last 30 days</span>
+</div>
+</section>
+<!-- Accepted Trips Full-Width Card -->
+<section class="bg-surface-container rounded-xl border border-outline-variant p-5 flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Accepted</span>
+<span class="font-helper text-helper text-on-surface-variant" id="accepted-helper">Today</span>
+</div>
+<div class="font-metric-lg text-metric-lg text-on-surface tabular-nums" id="accepted-value">6</div>
+</section>
+<!-- Your Car Section -->
+<section class="flex flex-col gap-2 pt-1">
+<h3 class="font-label-md text-label-md text-on-surface-variant px-0.5">Your car</h3>
+<button class="w-full bg-surface-container rounded-xl border border-outline-variant p-4 flex items-center justify-between gap-3 hover:bg-surface-container-high active:scale-[0.99] transition-all duration-150 text-left" type="button">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-inverse-surface flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-inverse-on-surface">directions_car</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface">Toyota Roomy 2019</span>
+<span class="inline-flex self-start items-center px-2 py-0.5 rounded-lg bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-on-surface-variant tabular-nums">5179KZ</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[22px] text-on-surface-variant">chevron_right</span>
+</button>
+</section>
+<!-- Primary CTA & Quiet Disclaimer -->
+<section class="flex flex-col gap-2.5 pt-1">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.99] transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Start Trip</span>
+</button>
+<p class="font-helper text-helper text-on-surface-variant text-center px-2">
+          Offline / walk-up — Fleet Settlement only, not Roam Earnings.
+        </p>
+</section>
+</main>
+<!-- Floating Bottom Navigation Bar -->
+<nav aria-label="Primary Navigation" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-50 px-6 pb-4">
+<div class="bg-surface-container-low rounded-xl px-2 py-2 flex justify-around items-center">
+<a class="flex flex-col items-center justify-center bg-primary-container/20 text-secondary-fixed rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" href="#home">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-sm text-label-sm text-on-surface mt-0.5">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" href="#earnings">
+<span class="material-symbols-outlined text-[22px]">payments</span>
+<span class="font-label-sm text-label-sm mt-0.5">Earnings</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" href="#trips">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Trips</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" href="#profile">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm mt-0.5">Profile</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    function setTimeframe(mode) {
+      const btnToday = document.getElementById('btn-today');
+      const btnWeek = document.getElementById('btn-week');
+      const earningsLabel = document.getElementById('earnings-label');
+      const earningsValue = document.getElementById('earnings-value');
+      const tripsHelper = document.getElementById('trips-helper');
+      const acceptedHelper = document.getElementById('accepted-helper');
+      const acceptedValue = document.getElementById('accepted-value');
+
+      if (mode === 'today') {
+        btnToday.className = 'py-2 px-4 rounded-full bg-primary-container/25 text-secondary-fixed font-label-md text-label-md transition-all duration-150';
+        btnWeek.className = 'py-2 px-4 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all duration-150';
+        earningsLabel.textContent = "Today's Earnings";
+        earningsValue.textContent = "J$4,820.00";
+        tripsHelper.textContent = "6 trips";
+        acceptedHelper.textContent = "Today";
+        acceptedValue.textContent = "6";
+      } else {
+        btnWeek.className = 'py-2 px-4 rounded-full bg-primary-container/25 text-secondary-fixed font-label-md text-label-md transition-all duration-150';
+        btnToday.className = 'py-2 px-4 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all duration-150';
+        earningsLabel.textContent = "Work Week Earnings";
+        earningsValue.textContent = "J$28,450.00";
+        tripsHelper.textContent = "34 trips";
+        acceptedHelper.textContent = "Work week";
+        acceptedValue.textContent = "34";
+      }
+    }
+  </script>
+</body></html>

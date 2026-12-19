@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronRight, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronRight, Trash2, TriangleAlert } from 'lucide-react';
 import { DeleteAccountDialog } from '@roam/ui';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
 import { accountDeletionMailto } from '@roam/business-config/legalUrls';
@@ -7,49 +8,102 @@ import { NavigationSettingsRow } from './NavigationSettingsRow';
 import { NavigationPreferenceSheet } from './NavigationPreferenceSheet';
 import { supabase } from '../../utils/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';
+import { useDriver } from '../../contexts/DriverContext';
 import { appleCodeForAccountDeletion, usesNativeAppleSheet } from '../../utils/driverSocialAuth';
+import { useOffline } from '../providers/OfflineProvider';
+import { offlineStorage } from '../../services/offlineStorage';
+import { ItemsOnThisPhone } from '../offline/ItemsOnThisPhone';
+import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 
 async function accessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token ?? null;
 }
 
-export function DriverSettingsPage() {
+export function DriverSettingsPage({ onOpenProfile }: { onOpenProfile?: () => void } = {}) {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
+  const { profile, fleet, isFleetDriver } = useDriver();
+  const name =
+    profile?.displayName || [profile?.firstName, profile?.lastName].filter(Boolean).join(' ').trim() || user?.email || '';
+  const who = [name, isFleetDriver ? fleet?.name || profile?.fleetName : null].filter(Boolean).join(' · ');
+  // G3-18: delete needs signal, and every item saved on this phone must reach the fleet first —
+  // deleting would otherwise lose work the fleet has never seen.
+  const needsSignal = useNeedsSignal();
+  const { processQueue } = useOffline();
+  const [checking, setChecking] = useState(false);
+  const [unsent, setUnsent] = useState<{ waiting: number; needsLook: number } | null>(null);
+  const [itemsOpen, setItemsOpen] = useState(false);
+
+  const startDelete = async () => {
+    setChecking(true);
+    setUnsent(null);
+    try {
+      const before = await offlineStorage.counts();
+      if (before.waiting > 0) await processQueue(true);
+      const after = await offlineStorage.counts();
+      if (after.waiting + after.needsLook > 0) setUnsent(after);
+      else setDeleteOpen(true);
+    } catch {
+      setUnsent({ waiting: 1, needsLook: 0 });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold text-slate-900 dark:text-white">Settings</h1>
+    <div className="flex flex-col gap-5 pb-4">
+      <h1 className="ck-head min-h-12 text-[34px] font-bold leading-tight ck-text">Settings</h1>
 
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">App</h2>
+      <section aria-label="App">
+        <h2 className="mb-2 px-1 text-[16px] ck-muted">App</h2>
         <NavigationSettingsRow onClick={() => setNavigationOpen(true)} />
       </section>
 
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Account</h2>
+      <section aria-label="Account">
+        <h2 className="mb-2 px-1 text-[16px] ck-muted">Account</h2>
         <button
           type="button"
-          onClick={() => setDeleteOpen(true)}
-          className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
+          onClick={() => void startDelete()}
+          disabled={needsSignal || checking}
+          className="ck-glass flex min-h-20 w-full items-center gap-4 rounded-3xl px-4 py-3 text-left disabled:opacity-60"
           data-testid="driver-delete-account"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
-            <Trash2 className="h-4 w-4" aria-hidden />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-danger-border)] text-[var(--ck-danger)]">
+            <Trash2 className="h-5 w-5" aria-hidden />
           </span>
-          <span className="flex-1">
-            <span className="block text-sm font-semibold text-rose-700 dark:text-rose-300">Delete my account</span>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">Remove your sign-in and personal details</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[18px] font-semibold text-[var(--ck-danger)]">Delete my account</span>
+            {checking ? <span className="block text-[14px] ck-muted">Sending what is saved on this phone first…</span> : null}
+            {needsSignal ? <NeedsSignalNote className="mt-1" /> : null}
           </span>
-          <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden />
+          <ChevronRight className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
         </button>
+        {unsent ? (
+          <div className="mt-3 rounded-3xl border border-[var(--ck-gold)] p-4 text-[15px] ck-text" role="alert" data-testid="delete-blocked-unsent">
+            <p className="flex items-start gap-2 font-semibold ck-gold">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              {unsent.waiting + unsent.needsLook === 1 ? '1 item' : `${unsent.waiting + unsent.needsLook} items`} on this phone haven't reached your fleet yet.
+            </p>
+            <p className="mt-2 ck-muted">
+              Deleting now would lose them.
+              {unsent.needsLook > 0 ? ' Fix the ones marked "Needs a look" first.' : ' Try again when they have sent.'}
+            </p>
+            <button type="button" onClick={() => setItemsOpen(true)} className="ck-btn ck-btn-secondary mt-3 w-full">
+              See items on this phone
+            </button>
+          </div>
+        ) : null}
+        {itemsOpen ? createPortal(<ItemsOnThisPhone onClose={() => setItemsOpen(false)} />, document.body) : null}
       </section>
 
-      <p className="px-1 text-xs text-slate-500 dark:text-slate-400">
-        Set your Roam Tag and manage fleet invites from Profile.
-      </p>
+      {onOpenProfile ? (
+        <button type="button" onClick={onOpenProfile} className="flex min-h-14 w-full items-center justify-between px-5 text-left text-[17px] ck-text">
+          Open Profile
+          <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
+        </button>
+      ) : null}
 
       <NavigationPreferenceSheet
         open={navigationOpen}
@@ -64,6 +118,8 @@ export function DriverSettingsPage() {
         apiKey={publicAnonKey}
         getAccessToken={accessToken}
         onDeleted={signOut}
+        look="roam-driver"
+        who={who || undefined}
         extraGoes={['Your licence and address photos']}
         contactHref={accountDeletionMailto()}
         confirmWithApple={usesNativeAppleSheet() ? appleCodeForAccountDeletion : undefined}

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Driver - Sign Out</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#03110c",
+            "on-surface": "#d4e7de",
+            "secondary-fixed": "#85f8c4",
+            "on-tertiary-fixed": "#002114",
+            "on-primary-fixed-variant": "#005232",
+            "tertiary-fixed-dim": "#83d7ae",
+            "on-error": "#690005",
+            "error-container": "#93000a",
+            "primary-fixed": "#78fbb6",
+            "inverse-primary": "#006d43",
+            "secondary-container": "#26a476",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container": "#13231d",
+            "tertiary-container": "#4ea27d",
+            "error": "#ffb4ab",
+            "inverse-on-surface": "#24342e",
+            "outline-variant": "#3d4a41",
+            "tertiary": "#83d7ae",
+            "on-primary-container": "#00331d",
+            "on-error-container": "#ffdad6",
+            "primary-fixed-dim": "#59de9b",
+            "surface-bright": "#2c3d36",
+            "surface-variant": "#283832",
+            "on-surface-variant": "#bccabe",
+            "on-background": "#d4e7de",
+            "on-tertiary-fixed-variant": "#005237",
+            "on-tertiary-container": "#003321",
+            "tertiary-fixed": "#9ff4ca",
+            "surface-tint": "#59de9b",
+            "surface": "#061611",
+            "on-primary-fixed": "#002111",
+            "background": "#061611",
+            "on-tertiary": "#003825",
+            "on-secondary-fixed-variant": "#005137",
+            "on-secondary": "#003825",
+            "primary": "#59de9b",
+            "secondary": "#68dba9",
+            "surface-container-highest": "#283832",
+            "inverse-surface": "#d4e7de",
+            "primary-container": "#00a86b",
+            "outline": "#869489",
+            "on-primary": "#003921",
+            "surface-container-high": "#1d2d27",
+            "on-secondary-fixed": "#002114",
+            "on-secondary-container": "#003120",
+            "surface-dim": "#061611",
+            "surface-container-low": "#0f1f19"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Manrope"],
+            "body-md": ["DM Sans"],
+            "label-md": ["DM Sans"],
+            "headline-sm": ["Manrope"],
+            "helper": ["DM Sans"],
+            "label-lg": ["DM Sans"],
+            "metric-lg": ["Manrope"],
+            "label-sm": ["DM Sans"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["DM Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "helper": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface flex justify-center min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- 390px Mobile Viewport Container -->
+<div class="relative w-full max-w-[390px] min-h-screen bg-surface overflow-hidden flex flex-col">
+<!-- Background: Dimmed Profile Screen -->
+<div aria-hidden="true" class="flex-1 flex flex-col opacity-55 select-none pointer-events-none">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface flex justify-between items-center h-16 px-6 w-full">
+<button class="w-12 h-12 -ml-3 flex items-center justify-center rounded-xl text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="font-headline-md text-headline-md font-extrabold text-on-surface dark:text-on-surface tracking-tight">Roam Driver</span>
+<button class="w-12 h-12 -mr-3 flex items-center justify-center rounded-xl text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</header>
+<!-- Obscured Profile Content -->
+<main class="px-6 pt-4 space-y-4 blur-[2px]">
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex items-center gap-4">
+<div class="w-14 h-14 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">person</span>
+</div>
+<div class="flex-1 space-y-2">
+<div class="h-4 w-32 bg-surface-container-highest rounded-full"></div>
+<div class="h-3 w-24 bg-surface-container-high rounded-full"></div>
+</div>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="h-3 w-28 bg-surface-container-highest rounded-full"></div>
+<div class="h-10 w-full bg-surface-container-high rounded-lg"></div>
+<div class="h-10 w-full bg-surface-container-high rounded-lg"></div>
+</div>
+</main>
+</div>
+<!-- 55% Dark Scrim -->
+<div class="absolute inset-0 bg-surface-container-lowest/75 z-10"></div>
+<!-- Foreground Bottom Sheet -->
+<section aria-labelledby="signout-title" aria-modal="true" class="relative z-20 mt-auto w-full bg-surface-container-low border-t border-outline-variant rounded-t-3xl px-6 pt-3 pb-8 flex flex-col" role="dialog">
+<!-- Centered Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Header Row -->
+<div class="flex items-center justify-between mb-3">
+<h1 class="font-headline-md text-headline-md text-on-surface" id="signout-title">
+          Sign out?
+        </h1>
+<button aria-label="Close" class="w-12 h-12 -mr-2 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body Text -->
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-5">
+        3 items are saved on this phone. They stay on this phone and will send the next time you sign in. If you have signal, you can send them first.
+      </p>
+<!-- Compact Summary Row with Three Chips -->
+<div class="flex flex-wrap items-center gap-2 mb-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high border border-outline text-on-surface font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed"></span>
+          Waiting to send 2
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-error-container/40 border border-error/40 text-error font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+          Needs a look 1
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-container/25 border border-primary/40 text-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">wifi</span>
+          Signal is good
+        </span>
+</div>
+<!-- Three Full-Width Stacked Buttons -->
+<div class="flex flex-col gap-3 mb-4">
+<button class="w-full py-3.5 px-5 rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-2.5 hover:bg-secondary-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">send</span>
+<span>Send them first</span>
+</button>
+<button class="w-full py-3.5 px-5 rounded-xl bg-surface-container-high border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+          Sign out
+        </button>
+<button class="w-full py-3 px-5 rounded-xl text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface active:scale-95 transition-all duration-150" type="button">
+          Stay signed in
+        </button>
+</div>
+<!-- Quiet Centered Bottom Line -->
+<p class="font-helper text-helper text-outline text-center">
+        Signing out will not delete them.
+      </p>
+</section>
+</div>
+</body></html>

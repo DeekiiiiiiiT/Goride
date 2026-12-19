@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Odometer — Roam Driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#690005",
+            "surface": "#061611",
+            "on-primary": "#003921",
+            "surface-container": "#13231d",
+            "on-tertiary": "#003825",
+            "surface-container-high": "#1d2d27",
+            "on-tertiary-fixed-variant": "#005237",
+            "tertiary-fixed-dim": "#83d7ae",
+            "inverse-on-surface": "#24342e",
+            "tertiary": "#83d7ae",
+            "on-surface-variant": "#bccabe",
+            "on-primary-fixed-variant": "#005232",
+            "on-background": "#d4e7de",
+            "on-primary-container": "#00331d",
+            "primary": "#59de9b",
+            "surface-tint": "#59de9b",
+            "primary-fixed-dim": "#59de9b",
+            "on-secondary-fixed-variant": "#005137",
+            "on-secondary": "#003825",
+            "tertiary-container": "#4ea27d",
+            "inverse-primary": "#006d43",
+            "on-surface": "#d4e7de",
+            "surface-dim": "#061611",
+            "on-error-container": "#ffdad6",
+            "error-container": "#93000a",
+            "tertiary-fixed": "#9ff4ca",
+            "secondary-fixed": "#85f8c4",
+            "on-secondary-fixed": "#002114",
+            "surface-variant": "#283832",
+            "primary-fixed": "#78fbb6",
+            "secondary-container": "#26a476",
+            "surface-container-lowest": "#03110c",
+            "surface-container-highest": "#283832",
+            "error": "#ffb4ab",
+            "primary-container": "#00a86b",
+            "outline-variant": "#3d4a41",
+            "background": "#061611",
+            "outline": "#869489",
+            "inverse-surface": "#d4e7de",
+            "on-tertiary-container": "#003321",
+            "surface-container-low": "#0f1f19",
+            "surface-bright": "#2c3d36",
+            "on-primary-fixed": "#002111",
+            "on-tertiary-fixed": "#002114",
+            "secondary-fixed-dim": "#68dba9",
+            "on-secondary-container": "#003120",
+            "secondary": "#68dba9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "helper": [
+              "DM Sans"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ]
+          },
+          "fontSize": {
+            "helper": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="max-w-[390px] mx-auto min-h-screen flex flex-col bg-surface relative bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-surface-container-low via-surface to-surface">
+<!-- Top Bar -->
+<header class="h-16 px-6 flex items-center gap-4 shrink-0">
+<button aria-label="Go back" class="w-12 h-12 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md font-extrabold text-on-surface leading-tight">Odometer</h1>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step 1 of 3</span>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-6 pt-3 pb-40 flex flex-col gap-5">
+<!-- Header Row: Offline Chip & Last Updated -->
+<div class="flex items-center justify-between gap-2">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
+<span class="material-symbols-outlined text-base">cloud_off</span>
+<span class="font-label-sm text-label-sm">Offline</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Last updated Today, 2:05 PM</span>
+</div>
+<!-- Vehicle Line & Photo Tile -->
+<div class="flex flex-col gap-2.5">
+<p class="font-label-md text-label-md text-on-surface-variant">Toyota Roomy · 5179KZ</p>
+<!-- Large Light-Grey Odometer Photo Tile -->
+<div class="relative w-full h-64 rounded-xl bg-on-surface flex flex-col items-center justify-center gap-2.5 p-5 border border-outline-variant">
+<span class="material-symbols-outlined text-4xl text-surface">photo_camera</span>
+<span class="font-label-md text-label-md text-surface">Odometer photo saved</span>
+<!-- Small Secondary Retake Button -->
+<button class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-base">refresh</span>
+<span>Retake</span>
+</button>
+</div>
+</div>
+<!-- Mint-Tinted Info Row -->
+<div class="rounded-xl bg-primary-container/15 border border-primary/30 p-4 flex items-start gap-3">
+<span class="material-symbols-outlined text-primary shrink-0 mt-0.5">info</span>
+<p class="font-body-md text-body-md text-on-surface">We'll read the kilometres from the photo when you're back online.</p>
+</div>
+</main>
+<!-- Sticky Bottom Bar -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface/95 backdrop-blur-md px-6 pt-4 pb-6 flex flex-col gap-3 z-40">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+        Next
+      </button>
+<button class="w-full py-2 text-error font-label-md text-label-md text-center hover:opacity-80 active:scale-95 transition-all duration-150" type="button">
+        Cancel this fill
+      </button>
+</div>
+</div>
+</body></html>

@@ -1,46 +1,29 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   dispatchRoamOffline,
   dispatchRoamReconnected,
   dispatchResetErrorBoundary,
 } from '../utils/networkReconnect';
+import { useSignalStatus } from '../services/offline/signal';
 
-export function useNetworkStatus(delay = 2000) {
-  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+/**
+ * True only when the server really answers in time (P0.2, plan 4.3), not just when the phone
+ * says it has a network. "Slow" counts as not online: saves go on the phone at once and nothing
+ * waits on a spinner. `_delay` is kept for old callers; recovery is by probes now.
+ */
+export function useNetworkStatus(_delay = 2000): boolean {
+  const isOnline = useSignalStatus() === 'online';
   const wasOnlineRef = useRef(isOnline);
 
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    const handleOnline = () => {
-      timeoutId = setTimeout(() => {
-        setIsOnline(true);
-        if (!wasOnlineRef.current) {
-          dispatchRoamReconnected();
-          dispatchResetErrorBoundary();
-        }
-        wasOnlineRef.current = true;
-      }, delay);
-    };
-
-    const handleOffline = () => {
-      if (timeoutId) clearTimeout(timeoutId);
-      setIsOnline(false);
-      if (wasOnlineRef.current) {
-        dispatchRoamOffline();
-      }
-      wasOnlineRef.current = false;
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [delay]);
+    if (isOnline && !wasOnlineRef.current) {
+      dispatchRoamReconnected();
+      dispatchResetErrorBoundary();
+    } else if (!isOnline && wasOnlineRef.current) {
+      dispatchRoamOffline();
+    }
+    wasOnlineRef.current = isOnline;
+  }, [isOnline]);
 
   return isOnline;
 }
