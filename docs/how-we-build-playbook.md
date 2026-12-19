@@ -64,7 +64,7 @@ Start this after review round 1, not after the plan is closed. Seeing the screen
 6. For each screen the planner writes a short **Keep / Drop / Add** list in the plan: *Keep* what matches the plan, *Drop* what the design invented, *Add* what the plan needs but the design left out (built in the same style). **Anything kept that the plan's design section doesn't already list is written into that design section too**, so the plan stays the one spec the build follows (the Keep list must never quietly grow the spec).
 7. Only ask for a new design when the **layout** itself is wrong (a whole section missing, the screen can't be used). Wrong content is fixed by the Keep / Drop / Add list, not by redesigning.
 8. **Redesigns change the look only.** Every behaviour, data link, route, offline save and test id stays. The old design is deleted completely, and every screen gets a "removed / improved" list.
-9. **Done = every scenario passes.** Write the full scenario list first, run it with Playwright on the test copy at phone, tablet and desktop sizes, look at every screenshot, and report "N of M pass".
+9. **Done = every scenario passes.** Write the full scenario list first, run it with Playwright on the test copy at phone, tablet and desktop sizes, look at every screenshot, and report "N of M pass". Then a **side-by-side page** puts every app screen next to its Stitch drawing: Claude fixes every difference, and you check it by pasting a screen's code. Anything only a phone can prove (camera, app closed by Android, airplane mode, GPS) gets a **real-phone checklist** on a test build of the app.
 
 ## Step 5 — Build in layers, one at a time
 Build **Data → Server → Screens → Tests**, in that order. Finish and check each layer before starting the next.

@@ -20,6 +20,8 @@ How we design, build, test and ship screens in Roam. It is written so that any p
 - [Phase 6 — Build the shared kit first](#phase-6--build-the-shared-kit-first)
 - [Phase 7 — Build one section at a time](#phase-7--build-one-section-at-a-time)
 - [Phase 8 — Write the scenario list and run it](#phase-8--write-the-scenario-list-and-run-it)
+  - [8.5 The side-by-side check (app vs Stitch)](#85-the-side-by-side-check-app-vs-stitch)
+  - [8.6 The real-phone check](#86-the-real-phone-check)
 - [Phase 9 — Whole-app review and leftovers sweep](#phase-9--whole-app-review-and-leftovers-sweep)
 - [Phase 10 — Go live](#phase-10--go-live)
 - [Phase 11 — Close out](#phase-11--close-out)
@@ -273,7 +275,19 @@ Write it in the progress doc, numbered, **before** testing. For each section, co
 
   This is allowed **for screen checks only.** For money, data and sign-in proof, the main playbook's Step 6 rule ("nothing faked") still applies.
 - **Look at every screen.** Take a screenshot at each step and judge it as a brand-new user would. Text checks alone miss ugly or confusing screens.
-- **Write the checks once, so the owner can rerun them for free.** Use a `pnpm check:<section>` script, plus an optional side-by-side page that shows the app next to the Stitch drawing. The owner never hand-clicks.
+- **Write the checks once, so the owner can rerun them for free.** Every section gets two scripts in `package.json`:
+  - `pnpm check:<section>`: every scenario, at phone 393 and desktop 1440, nothing saved (see 8.2–8.3);
+  - `pnpm check:<section>:side-by-side`: the app next to the Stitch drawing (see 8.5).
+
+  The owner never hand-clicks. Hand checks in a browser cost credit; scripts are free to rerun.
+- **Build in an automatic look check.** Every scenario calls `expectGoodLook(page, …)` (`e2e/fleetMaintenanceCheckHelpers.ts`, `lookProblems`). It fails the step when it finds:
+  - a page wider than the screen;
+  - a button or icon button under 44px;
+  - a black button;
+  - ALL-CAPS labels or typewriter (mono) text;
+  - error text on screen.
+
+  Add theme rules to it, such as a bare `$` or underlined buttons. These are the mistakes a human misses after the 50th screen.
 
 ### 8.3 Fix and re-run
 - Fix each failure, then re-run that scenario.
@@ -285,7 +299,63 @@ Write it in the progress doc, numbered, **before** testing. For each section, co
 - List each scenario that can't run, with its reason. Example: "#35–36 independent driver: no Expenses menu by design."
 - **Delete all screenshots and the `test-results` folder.** Never commit images.
 
-**Gate 8:** every scenario passes, or is listed with a reason; the screenshots were looked at; the images are deleted; and the checklist rows are marked Checked.
+### 8.5 The side-by-side check (app vs Stitch)
+This proves the build matches the drawing. Scenarios prove it **works**; the side-by-side proves it **looks right**. You need both.
+
+1. **Write the script** `e2e/<app>-<section>-side-by-side.spec.ts`, using the shared page builder `e2e/fleetSideBySidePage.ts` (`registerSideBySide`).
+   - Point it at the Stitch export folders in Downloads. `STITCH_PHONE_DIR` / `STITCH_WEB_DIRS` override them.
+   - List one **shot** per drawn screen. Each shot has a key, a plain title, the Stitch folder name for phone and/or desktop, and a `go` step that opens that exact screen. The `go` step may open a tab, a filter sheet, Select mode or a pop-up, but it never saves anything.
+2. **What it makes:** `playwright-report/<section>-side-by-side/index.html`. It is one page showing, for every screen:
+   - a copy button with a short code (e.g. `V05-P` = screen 5, phone; `-D` = desktop);
+   - **left:** the app on the test copy, with whole pop-ups shot in full (`shootWholeDialog`, so scrolling boxes are opened out);
+   - **right:** the Stitch `screen.png`;
+   - the automatic look-check result (pass, or the list of problems);
+   - "Could not open on the test copy: …" when a screen can't be reached.
+
+   At the bottom, it lists every Stitch drawing that no shot covers, so a missed screen can't hide.
+3. **Claude looks first.** Open the page and go through every pair, comparing:
+   - layout and section order;
+   - colours and theme;
+   - button styles and sizes;
+   - wording, including missing or extra text;
+   - icons;
+   - empty space and alignment.
+
+   Data differs on purpose (test data vs Stitch's sample data), so don't compare the numbers.
+4. **Fix every difference** that isn't an agreed Keep / Drop / Add or design-rule fix. Re-run, and repeat until every pair matches.
+5. **Then the owner looks.** The owner opens the same page. When something is wrong, they press its code button, paste the code to Claude and say what's wrong (e.g. "V05-P: button should be full width"). Fix it, re-run, and send the page again.
+6. **Uncovered drawings:** every Stitch screen in the "not shown" list gets either a shot or a written reason (e.g. "needs a live ride; checked with a faked ride feed").
+
+### 8.6 The real-phone check
+Some things only a real phone can prove. A browser at phone size can't:
+- use the **real camera**;
+- show **Android closing the app** in the background;
+- **restart the phone**;
+- go into **airplane mode**;
+- get **real GPS**;
+- **fill up storage**;
+- show the **keyboard covering a field**;
+- handle **app links back from sign-in**;
+- show **native pop-ups** (permissions, Android backup);
+- show how it feels in the hand (scrolling, sheet swipes, safe areas around the notch).
+
+Do this check for any screen or feature that touches one of those, and before any phone-store release.
+
+1. **Write the checklist file** (`docs/<job>-phone-checklist.md`, like `docs/driver-offline-phone-checklist.md`), with numbered rows: **"Do this"** → **"It passes when"**. Use one short line each, with the exact button names. Only include what the browser checks couldn't prove; everything else stays in Playwright.
+2. **Test build, never the real app.** Build **Roam Driver TEST** with `node scripts/driver-phone-build.mjs`. It has its own app id (`co.roamenterprise.driver.testcopy`) and sits beside the real app without touching it. It only talks to the test copy, through `scripts/driver-phone-relay.mjs` (port 54398). Sign in with the test driver login from `logins.json`; the owner types it on the phone.
+3. **The owner's part** (one-time setup):
+   - plug the phone in by USB;
+   - turn on Developer options (tap "Build number" 7 times), then USB debugging;
+   - tap Allow.
+
+   Claude does everything else: starts the test copy and the relay, then installs with `node scripts/driver-phone-build.mjs --install`. That command also re-links USB after a phone restart.
+4. **"Signal off" means two switches.** Airplane mode doesn't cut the USB link, so for every "signal off" step the owner turns airplane mode on **and** Claude turns the relay off (`curl "http://127.0.0.1:54398/__ctl?signal=off"`). Reverse both for "signal on". `?loseReplies=N` fakes lost replies.
+5. **Go one step at a time.** Claude gives one row, and the owner says pass or fail (with a phone screenshot if anything looks wrong). Claude watches the result on the PC: what arrived in Fleet at 5181, and whether anything arrived twice.
+6. **Fix and re-test.** Each failure gets fixed in code **plus a Playwright check** where the browser can imitate it. Then re-test that row on the phone.
+7. **Report** "N of M phone checks pass", and give the reason for any row that couldn't be done. Example: "phone nearly full: filling storage over USB is impractical; the simulated full phone passes in Playwright."
+8. **Afterwards:** the test build stays on the phone for next time. Never bundle a store release from the test build; `build-android-aab.mjs` refuses while test-copy files are in the Android project.
+
+**Gate 8:** every scenario passes, or is listed with a reason; the side-by-side page matches for every drawn screen (Claude's look done, the owner's codes fixed); the real-phone checklist passes where the work touches phone-only things; the screenshots were looked at; the images are deleted; and the checklist rows are marked Checked.
 
 ---
 
@@ -332,7 +402,7 @@ Only when the owner says **"put it live"** (or "push"). Never ask "shall I put i
    - edge deploys show "Deployed Functions";
    - the apps load;
    - there are no new Sentry errors.
-9. **Phone apps** only change after a store build. Give the owner the exact commands:
+9. **Phone apps** only change after a store build. First, run the real-phone check (8.6) on the test build. Give the owner the exact commands:
    - Driver Android: `pnpm cap:driver:release`, then `pnpm cap:driver:aab`, run from `C:/Roam/Goride`.
    - Check Play's last version code first.
    - Keep the R8 keep rules in `proguard-rules.pro`.
@@ -392,6 +462,9 @@ Only when the owner says **"put it live"** (or "push"). Never ask "shall I put i
 | `$$` in `.replace()` printed `$` | Use split/join for literal text. |
 | A redesign built on unfinished work couldn't go live alone | Start from main unless the owner decides otherwise up front. |
 | A test run wrote into the shared test copy | Fake saves, or save offline. |
+| Airplane mode didn't cut the signal on a USB-linked phone | "Signal off" = airplane mode **and** relay off. |
+| Browser checks passed, but the phone crashed on open (R8 shrinking, Driver build 33) | Real-phone check before every store release. |
+| Scenarios passed, but screens looked nothing like Stitch | Side-by-side page for every drawn screen, looked at by Claude, then the owner. |
 | A merge undid deployed edge work that wasn't on main | Check every copy before merging. |
 
 ---
@@ -403,5 +476,7 @@ Only when the owner says **"put it live"** (or "push"). Never ask "shall I put i
 - **Drawings done:** *"Stitch export for [section] is at [folder]. Do Phase 5: check every drawing, write the checklist and the Keep / Drop / Add lists."*
 - **Build a section:** *"Build section [N] following Phases 7 and 8. Report N of M scenarios pass and what you removed or improved."*
 - **Finish:** *"All sections are checked. Do Phase 9 (review and leftovers), then tell me what's left before going live."*
+- **Side-by-side:** *"Write the side-by-side check for [section] (8.5), look at every pair yourself, fix the differences, then give me the page."*
+- **Real phone:** *"Write the real-phone checklist for [feature] (8.6), get the test build on my phone, then take me through it one step at a time."*
 - **Go live:** *"Put it live. Follow Phase 10 and tell me each step as done or not done."*
 - **Where are we:** *"Read the progress doc's 'Where we stopped' and the checklist, then tell me where we are."*
