@@ -373,7 +373,9 @@ export function CarPage({
             ) : null}
 
             {view === "search" ? (
-              hitIds && !tiles.some((t) => hitIds.has(t.id)) ? (
+              termHits.isFetching && hitIds && !tiles.some((t) => hitIds.has(t.id)) ? (
+                <LoadingTiles count={3} />
+              ) : hitIds && !tiles.some((t) => hitIds.has(t.id)) ? (
                 <Empty title={`No part on this car matches '${term}'.`} action={<Btn onClick={() => { setQ(""); setTerm(""); }}>Clear search</Btn>} />
               ) : (
                 areas
@@ -610,7 +612,7 @@ function ChapterSection({ chapter, count, onOpen, children }: { chapter: Chapter
             {chapter.name} <span className="font-semibold text-[var(--pdb-muted)]">· {count}</span>
           </span>
         </h3>
-        <Btn onClick={onOpen} aria-label={`Open ${chapter.name}`}>
+        <Btn onClick={onOpen} aria-label={`Open chapter ${chapter.name}`}>
           <span className="md:hidden">Open</span>
           <span className="hidden md:inline">Open chapter</span>
         </Btn>

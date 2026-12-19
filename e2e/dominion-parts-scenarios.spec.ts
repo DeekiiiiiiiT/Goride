@@ -122,7 +122,7 @@ test.describe("Find parts", () => {
 
   test("car page: open a chapter, then an area, then a part", async ({ page }, info) => {
     await open(page, `fp=car&make=Toyota&model=Roomy&car=${ROOMY}`);
-    await page.getByRole("button", { name: "Open Power train & chassis" }).click();
+    await page.getByRole("button", { name: "Open chapter Power train & chassis" }).click();
     await expect(page.getByTestId("fp-chapter")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Power train & chassis" })).toBeVisible();
     await expect(page.getByTestId("fp-area-card").filter({ hasText: "Brakes" })).toBeVisible();
