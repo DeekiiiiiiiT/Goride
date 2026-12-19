@@ -4,7 +4,9 @@
  * Saved on the phone as one item; it sends by itself. Works from the saved kit list with no signal.
  */
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Smartphone } from 'lucide-react';
+import { CircleCheck, Clock, Smartphone } from 'lucide-react';
+import { Chip } from '../fleet/expenses/ExpenseListParts';
+import { StepHeader, VehicleChip } from '../fleet/expenses/ExpenseStepParts';
 import type { DriverCarKitPayload } from '../../services/driverInventoryApi';
 import { loadKitList, saveKitList, type SavedKitItem } from '../../services/offline/handoverSavedCopies';
 import { useOffline } from '../providers/OfflineProvider';
@@ -84,38 +86,41 @@ export function CheckMyKit({
   };
 
   return (
-    <div className="min-h-[60vh] bg-white px-4 pb-44 pt-3 dark:bg-slate-950">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-3 flex min-h-[44px] items-center gap-1.5 rounded-lg pr-3 text-sm font-semibold text-slate-700 dark:text-slate-200"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden /> My car kit
-      </button>
-      <h2 className="mb-4 text-2xl font-bold text-slate-900 dark:text-slate-100">Check my kit</h2>
+    <div className="min-h-[60vh] px-4 pb-44 pt-4">
+      <StepHeader title="Check my kit" onBack={onBack}>
+        {label ? <VehicleChip plate={label} /> : null}
+      </StepHeader>
 
       {saved ? (
-        <div className="space-y-4 py-6 text-center" role="status" aria-live="polite">
-          <Smartphone className="mx-auto h-12 w-12 text-emerald-600 dark:text-emerald-400" aria-hidden />
-          <p className="text-xl font-bold text-slate-900 dark:text-slate-100">Kit check saved on this phone</p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {isOnline ? 'It is sending now.' : 'It will go when you have signal.'} Your fleet will check it.
-          </p>
+        <div className="ck-glass flex flex-col items-center rounded-3xl px-5 py-8 text-center" role="status" aria-live="polite">
+          <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent">
+            <Smartphone className="h-11 w-11" aria-hidden />
+          </span>
+          <p className="ck-head mt-5 text-[22px] font-bold ck-text">Kit check saved on this phone</p>
+          <div className="mt-3">
+            <Chip tone={isOnline ? 'mint' : 'gold'} icon={isOnline ? CircleCheck : Clock}>
+              {isOnline ? 'Sending now' : 'Sends when you have signal'}
+            </Chip>
+          </div>
         </div>
       ) : (
         <>
-          {error ? <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{error}</p> : null}
+          {error ? (
+            <p className="mb-4 rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+              {error}
+            </p>
+          ) : null}
           {kit?.state === 'no_kit' ? (
-            <p className="py-6 text-center text-sm text-slate-600 dark:text-slate-300">This car has no kit list yet.</p>
+            <p className="py-6 text-center text-[15px] ck-muted">This car has no kit list yet.</p>
           ) : (
-            <KitCheckPanel items={items} vehicleLabel={label} answer={answer} onChange={setAnswer} onRetryLoad={onRetryLoad} />
+            <KitCheckPanel items={items} vehicleLabel={null} answer={answer} onChange={setAnswer} onRetryLoad={onRetryLoad} />
           )}
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+      <div className="ck-canvas fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 border-t border-[var(--ck-glass-border)] px-4 py-3">
         {saved ? (
-          <button type="button" onClick={onBack} className="min-h-[52px] w-full rounded-xl bg-emerald-600 font-semibold text-white">
+          <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
             Done
           </button>
         ) : items !== null && kit?.state !== 'no_kit' ? (
@@ -123,7 +128,7 @@ export function CheckMyKit({
             type="button"
             disabled={!kitAnswerReady(answer) || saving}
             onClick={() => void save()}
-            className="min-h-[52px] w-full rounded-xl bg-emerald-600 font-semibold text-white disabled:opacity-50"
+            className="ck-btn ck-btn-primary w-full"
           >
             {saving ? 'Saving…' : 'Save kit check'}
           </button>

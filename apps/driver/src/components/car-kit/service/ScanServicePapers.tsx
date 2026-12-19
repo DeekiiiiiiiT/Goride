@@ -5,6 +5,11 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Camera, Check, ChevronRight, CircleAlert, CircleCheck, Clock, Gauge, LoaderCircle, Plus, Smartphone, Trash2, TriangleAlert } from 'lucide-react';
+import { Chip } from '../../fleet/expenses/ExpenseListParts';
+import { CancelButton, StepHeader, VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { InfoTip } from '../../cockpit/InfoTip';
+import { ChoiceRows, KIT_TEXTAREA } from '../KitSheetParts';
 import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { checkPhotoSharpness } from './photoSharpness';
@@ -35,12 +40,6 @@ import {
 type Shot = { key: string; file: File | null; url: string | null; preparing: boolean; failed: boolean; blurry?: boolean };
 
 const NOTE_MAX = 300;
-const ANSWER_ICON: Record<PaidAnswer, string> = {
-  fleet: 'local_shipping',
-  all: 'account_balance_wallet',
-  part: 'payments',
-  unsure: 'help',
-};
 
 function newShot(): Shot {
   return { key: crypto.randomUUID(), file: null, url: null, preparing: true, failed: false };
@@ -252,53 +251,38 @@ export function ScanServicePapers({
     onBack();
   };
 
-  const header = (title: string, back: () => void) => (
-    <div className="flex items-start gap-3">
-      <button type="button" onClick={back} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-900 dark:text-white">
-        <span className="material-symbols-outlined text-[24px]">arrow_back</span>
-      </button>
-      <h1 className="min-w-0 flex-1 pt-1 text-[30px] font-bold leading-tight text-slate-900 dark:text-white">{title}</h1>
-      {plate && title === pageTitle ? (
-        <span className="mt-2 rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-1 font-mono text-[14px] text-slate-900 dark:text-white">{plate}</span>
-      ) : null}
-    </div>
-  );
-
   // ------------------------------------------------------------------ D4 Sent to the fleet
   if (view === 'sent') {
     return (
-      <div className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col px-4 pb-6 pt-10 text-slate-900 dark:text-white" data-testid="paper-sent">
+      <div className="flex min-h-[70vh] w-full flex-col px-4 pb-6 pt-10 ck-text" data-testid="paper-sent">
         <div className="flex flex-col items-center text-center">
           <span
-            className={`flex h-20 w-20 items-center justify-center rounded-full shadow-md ${sentOffline ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200' : 'bg-[#006948] text-white'}`}
+            className={`flex h-24 w-24 items-center justify-center rounded-full border-2 ${
+              sentOffline ? 'border-[var(--ck-gold)] ck-gold' : 'border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent'
+            }`}
           >
-            <span className="material-symbols-outlined text-[40px]">{sentOffline ? 'cloud_off' : 'check'}</span>
+            {sentOffline ? <Smartphone className="h-11 w-11" aria-hidden /> : <CircleCheck className="h-12 w-12" aria-hidden />}
           </span>
-          <h1 className="mt-6 text-[26px] font-bold">{sentOffline ? 'Saved on this phone' : 'Sent to the fleet'}</h1>
-          <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">{workOrder ? `${readyPages.length === 1 ? '1 page' : `${readyPages.length} pages`}${workOrder.role === 'quote' ? ' · the shop\'s prices' : ' · the final bill'}` : sentSummary(readyPages.length, answer)}</p>
-        </div>
-        <div className={`mt-8 flex gap-3 rounded-2xl p-4 text-[15px] ${sentOffline ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100' : 'bg-[#eaedff] dark:bg-slate-800 text-slate-800 dark:text-slate-100'}`}>
-          <span className="material-symbols-outlined text-[22px]">{sentOffline ? 'cloud_off' : 'schedule'}</span>
-          <p>
-            {sentOffline
-              ? 'Saved on your phone. It will send when you have signal.'
-              : workOrder?.role === 'quote'
-                ? "The fleet will check the prices and tell you what the mechanic can do. Don't let work start until they answer."
-                : workOrder
-                  ? 'The fleet will check the bill against what they approved.'
-                  : "The fleet will check the papers and log the service. If you paid, they'll add it to your settlement."}
+          <h1 className="ck-head mt-5 text-[28px] font-bold">{sentOffline ? 'Saved on this phone' : 'Sent to the fleet'}</h1>
+          <p className="mt-1 text-[17px] ck-muted">
+            {workOrder
+              ? `${readyPages.length === 1 ? '1 page' : `${readyPages.length} pages`}${workOrder.role === 'quote' ? " · the shop's prices" : ' · the final bill'}`
+              : sentSummary(readyPages.length, answer)}
           </p>
+          <div className="mt-4">
+            {sentOffline ? (
+              <Chip tone="gold" icon={Smartphone}>Sends when you have signal</Chip>
+            ) : (
+              <Chip tone="gold" icon={Clock}>{workOrder?.role === 'quote' ? "Don't start work yet" : 'Fleet is checking'}</Chip>
+            )}
+          </div>
         </div>
-        <div className="mt-auto flex flex-col items-center gap-3 pt-10">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#006948] text-[16px] font-semibold text-white"
-          >
-            {workOrder ? 'Back to the work order' : 'Back to My car kit'}
-          </button>
-          <button type="button" onClick={onSeePapers} className="flex min-h-[52px] w-full items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-[16px] font-semibold text-slate-900 dark:text-white">
+        <div className="mt-auto flex flex-col gap-3 pt-10">
+          <button type="button" onClick={onSeePapers} className="ck-btn ck-btn-secondary w-full">
             See my papers
+          </button>
+          <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
+            {workOrder ? 'Back to the work order' : 'Back to My car kit'}
           </button>
         </div>
       </div>
@@ -323,50 +307,40 @@ export function ScanServicePapers({
 
   // ------------------------------------------------------------------ D2 Scan service papers
   const tile = (s: Shot, label: string, onRetake: () => void, onRemove: () => void, mileageTile = false) => (
-    <div key={s.key} className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm" data-testid={mileageTile ? 'paper-mileage-tile' : 'paper-page-tile'}>
-      <div className="relative flex h-[180px] items-center justify-center bg-slate-100 dark:bg-slate-800">
-        {s.preparing ? (
-          <p className="flex items-center gap-2 text-[15px] text-slate-600 dark:text-slate-300">
-            <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
-            Preparing…
-          </p>
-        ) : s.failed ? (
-          <p className="px-6 text-center text-[15px] text-red-700 dark:text-red-300">The photo didn't save on your phone. Try again.</p>
-        ) : s.url ? (
-          <img src={s.url} alt={label} className="h-full w-full object-cover" />
-        ) : null}
-        <span className={`absolute left-3 top-3 flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[13px] font-semibold text-white ${mileageTile ? 'bg-slate-900/80' : 'bg-slate-900'}`}>
-          {label}
-        </span>
+    <div key={s.key} className="ck-glass overflow-hidden rounded-3xl" data-testid={mileageTile ? 'paper-mileage-tile' : 'paper-page-tile'}>
+      <div className="flex items-center gap-4 p-3">
+        <div className="relative flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+          {s.preparing ? (
+            <LoaderCircle className="h-6 w-6 animate-spin ck-muted" aria-hidden />
+          ) : s.failed ? (
+            <CircleAlert className="h-6 w-6 text-[var(--ck-danger)]" aria-hidden />
+          ) : s.url ? (
+            <img src={s.url} alt={label} className="h-full w-full object-cover" />
+          ) : null}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-medium ck-text">{label}</p>
+          {s.preparing ? (
+            <p className="text-[14px] ck-muted">Preparing…</p>
+          ) : s.failed ? (
+            <p className="text-[14px] text-[var(--ck-danger)]">The photo didn't save on your phone. Try again.</p>
+          ) : null}
+        </div>
       </div>
       {!s.preparing && !s.failed && s.blurry ? (
-        <p
-          role="status"
-          className="flex items-start gap-2 border-b border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-[15px] text-amber-900 dark:text-amber-100"
-          data-testid="paper-blurry"
-        >
-          <span className="material-symbols-outlined mt-0.5 text-[20px]" aria-hidden>
-            blur_on
-          </span>
+        <p role="status" className="mx-3 mb-3 flex items-start gap-2 rounded-2xl border border-[var(--ck-gold)] px-4 py-3 text-[15px] ck-gold" data-testid="paper-blurry">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <span>{mileageTile ? 'This photo looks blurry — retake it?' : 'This page looks blurry — retake it?'} Hold the phone still, in good light.</span>
         </p>
       ) : null}
       {s.preparing ? null : (
-        <div className="grid grid-cols-2 gap-3 p-3">
-          <button
-            type="button"
-            onClick={onRetake}
-            className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl text-[15px] font-medium ${s.blurry ? 'bg-[#006948] text-white' : 'bg-[#eaedff] dark:bg-slate-800'}`}
-          >
-            <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+        <div className="grid grid-cols-2 gap-3 px-3 pb-3">
+          <button type="button" onClick={onRetake} className={`ck-btn !min-h-12 w-full gap-2 ${s.blurry ? 'ck-btn-primary' : 'ck-btn-secondary'}`}>
+            <Camera className="h-5 w-5" aria-hidden />
             Retake
           </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-red-700 bg-white dark:bg-slate-900 text-[15px] font-medium text-red-700 dark:text-red-300"
-          >
-            <span className="material-symbols-outlined text-[20px]">delete</span>
+          <button type="button" onClick={onRemove} className="ck-btn ck-btn-secondary !min-h-12 w-full gap-2 !text-[var(--ck-danger)]">
+            <Trash2 className="h-5 w-5" aria-hidden />
             Remove
           </button>
         </div>
@@ -375,22 +349,24 @@ export function ScanServicePapers({
   );
 
   if (restoring) {
-    return <div className="mx-auto h-[60vh] w-full max-w-lg" aria-busy="true" data-testid="scan-service-papers" />;
+    return <div className="h-[60vh] w-full" aria-busy="true" data-testid="scan-service-papers" />;
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900 dark:text-white" data-testid="scan-service-papers">
-      {header(pageTitle, onBack)}
+    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="scan-service-papers">
+      <StepHeader title={pageTitle} onBack={onBack}>
+        {plate ? <VehicleChip plate={plate} /> : null}
+      </StepHeader>
       {restored ? (
-        <p role="status" className="mt-3 rounded-xl bg-[#eaedff] dark:bg-slate-800 px-4 py-3 text-[15px]" data-testid="paper-restored">
-          We kept the pages you took before. Carry on, or tap Cancel to start again.
+        <p role="status" className="mb-4 rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-4 py-3 text-[15px]" data-testid="paper-restored">
+          We kept the pages you took before. Carry on, or cancel to start again.
         </p>
       ) : null}
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {pages.map((s, i) =>
           tile(
             s,
-            String(i + 1),
+            `Page ${i + 1}`,
             () => {
               retakeKey.current = s.key;
               pageInput.current?.click();
@@ -407,16 +383,17 @@ export function ScanServicePapers({
             retakeKey.current = null;
             pageInput.current?.click();
           }}
-          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#006948] dark:border-emerald-500 bg-white dark:bg-slate-900 text-[16px] font-semibold text-[#006948] dark:text-emerald-400"
+          className="ck-btn ck-btn-secondary w-full gap-2 border-dashed"
           data-testid="paper-add-page"
         >
-          {pages.length ? '＋ Add another page' : '＋ Take a photo of a page'}
+          <Plus className="h-5 w-5 ck-accent" aria-hidden />
+          {pages.length ? 'Add another page' : 'Take a photo of a page'}
         </button>
 
         {mileage ? (
           tile(
             mileage,
-            'Mileage',
+            'Odometer photo',
             () => mileageInput.current?.click(),
             () => {
               setMileage(null);
@@ -425,38 +402,30 @@ export function ScanServicePapers({
             true,
           )
         ) : (
-          <button
-            type="button"
-            onClick={() => mileageInput.current?.click()}
-            className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 px-4 py-3 text-left shadow-sm"
-          >
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaedff] dark:bg-slate-800">
-              <span className="material-symbols-outlined text-[22px]">speed</span>
-              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-amber-500" aria-hidden />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[16px] font-semibold">Photo of the mileage</span>
-              <span className="block text-[14px] text-slate-600 dark:text-slate-300">The number on the dashboard. It keeps the service history right.</span>
-            </span>
+          <button type="button" onClick={() => mileageInput.current?.click()} className="ck-btn ck-btn-secondary w-full gap-2">
+            <Gauge className="h-5 w-5 ck-accent" aria-hidden />
+            Add odometer photo (optional)
           </button>
         )}
 
-        <div className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <label htmlFor="paper-note" className="text-[16px] font-semibold">
-            {workOrder?.role === 'quote' ? 'Anything the mechanic said?' : 'Add a note for the fleet'}
+        <div className="space-y-2">
+          <label htmlFor="paper-note" className="block text-[16px] font-medium">
+            {workOrder?.role === 'quote' ? 'Anything the mechanic said? (optional)' : 'Note (optional)'}
           </label>
           <textarea
             id="paper-note"
             value={note}
             maxLength={NOTE_MAX}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. the mechanic said come back in 2 weeks"
+            placeholder="Add a note"
             rows={3}
-            className="mt-3 w-full rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-[15px] outline-none focus:border-[#006948]"
+            className={KIT_TEXTAREA}
           />
-          <p className="text-right text-[12px] text-slate-500 dark:text-slate-400">
-            {note.length}/{NOTE_MAX}
-          </p>
+          {note.length > NOTE_MAX - 50 ? (
+            <p className="text-right text-[13px] ck-muted">
+              {note.length}/{NOTE_MAX}
+            </p>
+          ) : null}
         </div>
 
         {woPays ? (
@@ -477,35 +446,65 @@ export function ScanServicePapers({
           <button
             type="button"
             onClick={() => setView('who')}
-            className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-left"
+            className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-4 text-left"
             data-testid="paper-answer-row"
           >
-            <span className="text-[15px] text-slate-600 dark:text-slate-300">Who paid the shop?</span>
-            <span className="min-w-0 flex-1 text-right text-[15px] font-semibold">{answerRow(answer, paidAmount)}</span>
-            <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] ck-muted">Who paid the shop?</span>
+              <span className="block text-[16px] font-medium">{answerRow(answer, paidAmount)}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
           </button>
         ) : null}
 
-        {sendError ? <p className="text-[14px] text-red-700 dark:text-red-300">{sendError}</p> : null}
-        {woMissing && readyPages.length ? (
-          <p className="text-center text-[14px] text-slate-600 dark:text-slate-300">Answer how you paid the shop, then send.</p>
+        {sendError ? (
+          <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+            {sendError}
+          </p>
         ) : null}
-        <button
-          type="button"
-          disabled={!canSend}
-          onClick={() => void send()}
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white disabled:opacity-40"
-          data-testid="paper-send"
-        >
-          {sending ? <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> : null}
-          Send to the fleet
+        {woMissing && readyPages.length ? <p className="text-center text-[14px] ck-muted">Answer how you paid the shop, then send.</p> : null}
+        <button type="button" disabled={!canSend} onClick={() => void send()} className="ck-btn ck-btn-primary w-full gap-2" data-testid="paper-send">
+          {sending ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : null}
+          Send to fleet
         </button>
-        <button type="button" onClick={() => void cancel()} className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold">
-          Cancel
-        </button>
+        <CancelButton label="Cancel scan" onClick={() => void cancel()} />
       </div>
       <input ref={pageInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onPagePicked(e.target.files?.[0])} />
       <input ref={mileageInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onMileagePicked(e.target.files?.[0])} />
+    </div>
+  );
+}
+
+const pill = (on: boolean) =>
+  `inline-flex min-h-12 items-center gap-2 rounded-full border px-5 text-[16px] ${
+    on ? 'border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] font-medium ck-accent' : 'border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text'
+  }`;
+
+function MethodChips({ method, onMethod }: { method: PaidMethod | null; onMethod: (m: PaidMethod) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {(Object.keys(METHOD_WORDS) as PaidMethod[]).map((m) => (
+        <button key={m} type="button" onClick={() => onMethod(m)} aria-pressed={method === m} className={pill(method === m)}>
+          {method === m ? <Check className="h-4 w-4" aria-hidden /> : null}
+          {METHOD_WORDS[m]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AmountBox({ id, value, onChange, bad, placeholder }: { id: string; value: string; onChange: (t: string) => void; bad: boolean; placeholder?: string }) {
+  return (
+    <div className={`flex min-h-14 items-center gap-3 rounded-2xl border bg-[var(--ck-raised)] px-4 ${bad ? 'border-[var(--ck-danger-border)]' : 'border-[var(--ck-raised-border)]'}`}>
+      <span className="text-[16px] ck-muted">J$</span>
+      <input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="ck-num min-w-0 flex-1 bg-transparent text-right text-[24px] font-semibold ck-text outline-none placeholder:text-[var(--ck-helper)]"
+      />
     </div>
   );
 }
@@ -530,51 +529,30 @@ function WorkOrderPaidBox({
 }) {
   const problem = paid === 'different' ? paidProblem('all', amountText) : null;
   const words = `J$${expected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const choice = (on: boolean) =>
-    `flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 px-3 text-[15px] font-semibold ${
-      on
-        ? 'border-[#006948] bg-[#006948] text-white dark:border-emerald-500 dark:bg-emerald-600'
-        : 'border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white'
-    }`;
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm" data-testid="wo-paid-box">
-      <p className="text-[16px] font-semibold">1. Did you pay the shop {words}?</p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" aria-pressed={paid === 'same'} onClick={() => onPaid('same')} className={choice(paid === 'same')}>
-          {paid === 'same' ? <span className="material-symbols-outlined text-[20px]">check</span> : null}
+    <div className="ck-glass space-y-4 rounded-3xl p-5" data-testid="wo-paid-box">
+      <p className="text-[16px] font-medium">Did you pay the shop {words}?</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={paid === 'same'} onClick={() => onPaid('same')} className={pill(paid === 'same')}>
+          {paid === 'same' ? <Check className="h-4 w-4" aria-hidden /> : null}
           Yes, {words}
         </button>
-        <button type="button" aria-pressed={paid === 'different'} onClick={() => onPaid('different')} className={choice(paid === 'different')}>
-          {paid === 'different' ? <span className="material-symbols-outlined text-[20px]">check</span> : null}
+        <button type="button" aria-pressed={paid === 'different'} onClick={() => onPaid('different')} className={pill(paid === 'different')}>
+          {paid === 'different' ? <Check className="h-4 w-4" aria-hidden /> : null}
           A different amount
         </button>
       </div>
       {paid === 'different' ? (
-        <div className="mt-3">
-          <label htmlFor="wo-paid" className="text-[15px] text-slate-600 dark:text-slate-300">
-            How much did you pay the shop? (J$)
+        <div className="space-y-2">
+          <label htmlFor="wo-paid" className="block text-[15px] ck-muted">
+            Amount paid
           </label>
-          <div className={`mt-2 flex min-h-[56px] items-center gap-3 rounded-xl border px-4 ${problem ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'}`}>
-            <span className="text-[15px] text-slate-600 dark:text-slate-300">J$</span>
-            <input
-              id="wo-paid"
-              inputMode="decimal"
-              value={amountText}
-              onChange={(e) => onAmount(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-right text-[24px] font-semibold outline-none"
-            />
-          </div>
-          {problem ? <p className="mt-2 text-[14px] text-red-700 dark:text-red-300">{problem}</p> : null}
+          <AmountBox id="wo-paid" value={amountText} onChange={onAmount} bad={!!problem} />
+          {problem ? <p className="text-[14px] text-[var(--ck-danger)]">{problem}</p> : null}
         </div>
       ) : null}
-      <p className="mt-5 text-[16px] font-semibold">2. How did you pay?</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {(Object.keys(METHOD_WORDS) as PaidMethod[]).map((m) => (
-          <button key={m} type="button" onClick={() => onMethod(m)} aria-pressed={method === m} className={choice(method === m)}>
-            {METHOD_WORDS[m]}
-          </button>
-        ))}
-      </div>
+      <p className="text-[16px] font-medium">How did you pay?</p>
+      <MethodChips method={method} onMethod={onMethod} />
     </div>
   );
 }
@@ -613,84 +591,60 @@ export function WhoPaidScreen({
     setShowPaidError(false);
     onDone();
   };
+  const options = (Object.keys(ANSWER_WORDS) as PaidAnswer[]).map((a) => ({ value: a, label: ANSWER_WORDS[a] }));
   return (
-      <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900 dark:text-white" data-testid="paper-who-paid">
-        <button type="button" onClick={() => onBack()} aria-label="Back" className="flex h-11 w-11 items-center justify-center">
-          <span className="material-symbols-outlined text-[24px]">arrow_back</span>
-        </button>
-        <h1 className="mt-2 text-[30px] font-bold leading-tight">Who paid the shop?</h1>
-        <p className="mt-2 text-[16px] text-slate-600 dark:text-slate-300">
-          The fleet always pays for repairs. Tell us if you paid any of it from your own pocket, so we can pay you back.
-        </p>
-        <div className="mt-5 flex flex-col gap-3" role="radiogroup">
-          {(Object.keys(ANSWER_WORDS) as PaidAnswer[]).map((a) => (
-            <div key={a}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={answer === a}
-                onClick={() => {
-                  onAnswer(a);
-                  setShowPaidError(false);
-                }}
-                className={`flex min-h-[56px] w-full items-center gap-4 rounded-2xl border px-4 text-left ${answer === a ? 'border-[#006948] dark:border-emerald-500 bg-[#e3f6ee] dark:bg-emerald-950/50' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'}`}
-              >
-                <span className={`material-symbols-outlined text-[24px] ${answer === a ? 'text-[#006948] dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}`}>{ANSWER_ICON[a]}</span>
-                <span className="flex-1 text-[16px] font-medium">{ANSWER_WORDS[a]}</span>
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${answer === a ? 'border-[#006948] dark:border-emerald-500' : 'border-slate-400 dark:border-slate-500'}`}>
-                  {answer === a ? <span className="h-3 w-3 rounded-full bg-[#006948]" /> : null}
-                </span>
-              </button>
-              {a === 'part' && answer === 'part' ? <p className="mt-2 px-6 text-[14px] text-slate-600 dark:text-slate-300">The rest was paid by the fleet.</p> : null}
-            </div>
-          ))}
-        </div>
-        {answer === 'all' || answer === 'part' ? (
-          <>
-            <div className="mt-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
-              <label htmlFor="paper-paid" className="text-[16px] font-semibold">
-                How much did you pay? (J$)
-              </label>
-              <div className={`mt-3 flex min-h-[56px] items-center gap-3 rounded-xl border px-4 ${showPaidError && problem ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'}`}>
-                <span className="text-[15px] text-slate-600 dark:text-slate-300">J$</span>
-                <input
-                  id="paper-paid"
-                  inputMode="decimal"
-                  value={amountText}
-                  onChange={(e) => {
-                    onAmount(e.target.value);
-                    setShowPaidError(false);
-                  }}
-                  placeholder="0.00"
-                  className="min-w-0 flex-1 bg-transparent text-right text-[24px] font-semibold outline-none"
-                />
-              </div>
-              {showPaidError && problem ? <p className="mt-2 text-[14px] text-red-700 dark:text-red-300">{problem}</p> : null}
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {(Object.keys(METHOD_WORDS) as PaidMethod[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => onMethod(m)}
-                  aria-pressed={method === m}
-                  className={`min-h-[44px] rounded-full border px-5 text-[15px] font-medium ${method === m ? 'border-[#006948] dark:border-emerald-500 bg-[#006948] text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'}`}
-                >
-                  {METHOD_WORDS[m]}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-        <div className="mt-8 flex flex-col gap-3">
-          {error ? <p className="text-[14px] text-red-700 dark:text-red-300">{error}</p> : null}
-          <button type="button" disabled={busy} onClick={done} className="min-h-[52px] rounded-xl bg-[#006948] text-[16px] font-semibold text-white disabled:opacity-50">
-            Done
-          </button>
-          <button type="button" onClick={() => onBack()} className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold">
-            Back
-          </button>
-        </div>
+    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="paper-who-paid">
+      <StepHeader title="Who paid the shop?" onBack={onBack} />
+      <div className="mb-3 flex items-center gap-1">
+        <p className="text-[16px] ck-muted">Pick one</p>
+        <InfoTip label="About who paid" text="The fleet pays for repairs. If you paid any of it yourself, they pay you back." />
       </div>
+      <ChoiceRows
+        label="Who paid the shop?"
+        options={options}
+        value={answer}
+        onChange={(a) => {
+          onAnswer(a);
+          setShowPaidError(false);
+        }}
+      />
+      {answer === 'all' || answer === 'part' ? (
+        <div className="mt-5 space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="paper-paid" className="block text-[16px] font-medium">
+              Amount paid
+            </label>
+            <AmountBox
+              id="paper-paid"
+              value={amountText}
+              placeholder="0.00"
+              bad={showPaidError && !!problem}
+              onChange={(t) => {
+                onAmount(t);
+                setShowPaidError(false);
+              }}
+            />
+            {showPaidError && problem ? <p className="text-[14px] text-[var(--ck-danger)]">{problem}</p> : null}
+          </div>
+          <div className="space-y-2">
+            <p className="text-[16px] font-medium">How did you pay?</p>
+            <MethodChips method={method} onMethod={onMethod} />
+          </div>
+        </div>
+      ) : null}
+      <div className="mt-8 flex flex-col gap-3">
+        {error ? (
+          <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="button" onClick={() => onBack()} className="ck-btn ck-btn-secondary w-full">
+          Back
+        </button>
+        <button type="button" disabled={busy} onClick={done} className="ck-btn ck-btn-primary w-full">
+          Done
+        </button>
+      </div>
+    </div>
   );
 }

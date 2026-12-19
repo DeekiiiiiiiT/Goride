@@ -120,7 +120,12 @@ async function expectLastUpdatedOnce(page: Page) {
   expect(new Set(texts).size).toBe(texts.length);
 }
 
-const homeTile = (page: Page) => page.locator('.driver-home-premium-card').filter({ hasText: /Today's Earnings|Work Week Earnings/ });
+/** Home's earnings gauge (Cockpit, section 01): its label, read-out and trip count are inside the gauge. */
+const homeTile = (page: Page) => page.getByRole('img', { name: /^(Today's earnings|Work week earnings)/ });
+/** Home's online-time gauge. */
+const onlineTile = (page: Page) => page.getByRole('img', { name: /^Online time/ });
+/** Home's loading word (replaces the old spinners). */
+const homeLoading = (page: Page) => page.getByRole('status').filter({ hasText: /^Loading$/ });
 
 async function openEarnings(page: Page) {
   await page.getByRole('button', { name: 'Earnings' }).last().click();
@@ -134,7 +139,7 @@ async function openSettlement(page: Page) {
 
 /** What the Cash Settlement tab shows once it has loaded (week cards or the real empty words). */
 async function settlementBody(page: Page): Promise<string> {
-  const loaded = page.getByText(/No cash settlement weeks yet\.|Outstanding/).first();
+  const loaded = page.getByText(/No cash settlement weeks yet|To hand back|Owed to you|Cleared/).first();
   await expect(loaded).toBeVisible({ timeout: 30_000 });
   const text = await page.getByTestId('fleet-settlement').innerText();
   return text
@@ -148,7 +153,7 @@ test.describe('L1 saved copies', () => {
   test('Home: opened with no signal shows the saved earnings, Offline, Last updated — no spinner, no 0', async ({ driver, net }, info) => {
     await fakeEarnings(driver, net);
     await expect(homeTile(driver)).toContainText(money(TODAY.total), { timeout: 30_000 });
-    await expect(driver.getByText('7 Trips')).toBeVisible();
+    await expect(homeTile(driver)).toContainText('7 trips');
     // Work week opened once online → it has its own saved copy too.
     await driver.getByRole('button', { name: /Work week/i }).first().click();
     await expect(homeTile(driver)).toContainText(money(WEEK.total), { timeout: 30_000 });
@@ -158,18 +163,18 @@ test.describe('L1 saved copies', () => {
 
     await reopenOffline(driver, net);
     await expect(homeTile(driver)).toContainText(money(TODAY.total), { timeout: 5_000 });
-    await expect(driver.getByText('7 Trips')).toBeVisible();
+    await expect(homeTile(driver)).toContainText('7 trips');
     await expectLastUpdatedOnce(driver);
-    // Online Time is live dispatch: it says Offline, not an old duration.
-    await expect(driver.locator('.driver-home-premium-card').filter({ hasText: 'Online Time' })).toContainText('Offline');
-    await expect(driver.locator('.driver-home-premium-card .animate-spin')).toHaveCount(0);
+    // Online time is live dispatch: it says no signal, not an old duration.
+    await expect(onlineTile(driver)).toContainText('no signal');
+    await expect(homeLoading(driver)).toHaveCount(0);
     await expect(driver.getByText('$0.00')).toHaveCount(0);
     await shot(driver, 'home offline with saved copy', info);
 
     // Work week has its own saved copy.
     await driver.getByRole('button', { name: /Work week/i }).first().click();
     await expect(homeTile(driver)).toContainText(money(WEEK.total));
-    await expect(driver.getByText('23 Trips')).toBeVisible();
+    await expect(homeTile(driver)).toContainText('23 trips');
   });
 
   test('Home: no saved copy and no signal says so with Try again — dashes, never 0.00', async ({ driver, net }, info) => {
@@ -184,7 +189,7 @@ test.describe('L1 saved copies', () => {
     await expect(note.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(homeTile(driver)).toContainText('—');
     await expect(homeTile(driver)).not.toContainText('0.00');
-    await expect(driver.locator('.driver-home-premium-card .animate-spin')).toHaveCount(0);
+    await expect(homeLoading(driver)).toHaveCount(0);
     await shot(driver, 'home offline no saved copy', info);
   });
 
@@ -197,10 +202,10 @@ test.describe('L1 saved copies', () => {
     await changeSnapshots(driver, ['home-earnings'], 'delete');
     await driver.reload();
     await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 30_000 });
-    await expect(driver.locator('.driver-home-premium-card .animate-spin').first()).toBeVisible();
+    await expect(homeLoading(driver)).toBeVisible();
     await net.off(driver);
     await expectOffline(driver);
-    await expect(driver.locator('.driver-home-premium-card .animate-spin')).toHaveCount(0, { timeout: 5_000 });
+    await expect(homeLoading(driver)).toHaveCount(0, { timeout: 5_000 });
     await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY);
     await shot(driver, 'home hung read then offline', info);
   });
@@ -254,8 +259,11 @@ test.describe('L1 saved copies', () => {
     for (const v of [ALL.total, ALL.digital, WEEK.total]) {
       await expect(driver.getByText(money(v)).first()).toBeVisible({ timeout: 5_000 });
     }
-    await expect(driver.getByText('23 trips completed')).toBeVisible();
-    await expect(driver.getByText(money(55500)).first()).toBeVisible();
+    await expect(driver.getByText('23 trips', { exact: true })).toBeVisible();
+    // The wallet split row (Digital) only shows when the VITE_CASH_SETTLEMENT switch is on.
+    if (await driver.getByText('Digital', { exact: true }).count()) {
+      await expect(driver.getByText(money(55500)).first()).toBeVisible();
+    }
     await expectLastUpdatedOnce(driver);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await expect(driver.getByText(/Failed|error/i)).toHaveCount(0);
@@ -273,7 +281,7 @@ test.describe('L1 saved copies', () => {
     await openEarnings(driver);
     await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
     await expect(driver.getByText(/0\.00/)).toHaveCount(0);
-    await expect(driver.getByText('0 trips completed')).toHaveCount(0);
+    await expect(driver.getByText('0 trips', { exact: true })).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'earnings offline no saved copy', info);
   });
@@ -294,12 +302,12 @@ test.describe('L1 saved copies', () => {
       await driver.getByRole('dialog').getByRole('button', { name: /Close/ }).first().click();
       await expect(driver.getByRole('dialog')).toHaveCount(0);
     }
-    await driver.getByTestId('fleet-settlement').getByRole('button', { name: 'Earnings', exact: true }).click();
+    await driver.getByTestId('fleet-settlement').getByRole('tab', { name: 'Weekly earnings' }).click();
     await expect(driver.getByText(/Earned|Net/).first()).toBeVisible();
     await shot(driver, 'settlement offline with saved copy', info);
   });
 
-  test('Fleet Settlement: no saved copy with no signal → the no-copy words, not "No cash settlement weeks yet."', async ({ driver, net }, info) => {
+  test('Fleet Settlement: no saved copy with no signal → the no-copy words, not "No cash settlement weeks yet"', async ({ driver, net }, info) => {
     await openSettlement(driver);
     await settlementBody(driver);
     await net.off();
@@ -308,7 +316,7 @@ test.describe('L1 saved copies', () => {
     await expectOffline(driver);
     await openSettlement(driver);
     await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
-    await expect(driver.getByText('No cash settlement weeks yet.')).toHaveCount(0);
+    await expect(driver.getByText('No cash settlement weeks yet')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'settlement offline no saved copy', info);
   });

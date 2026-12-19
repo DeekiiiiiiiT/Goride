@@ -57,7 +57,7 @@ test.describe('P1.6 Needs signal', () => {
   test('bank details offline: not shown, not saved on the phone, and nothing is kept to send later', async ({ driver, net }, info) => {
     await openProfile(driver);
     await driver.getByText('Personal Information').first().click();
-    const save = driver.getByRole('button', { name: 'Save Bank Information' });
+    const save = driver.getByRole('button', { name: 'Save bank details' });
     await expect(save).toBeVisible();
     const before = (await outbox(driver)).length;
     await net.off(driver);
@@ -72,18 +72,18 @@ test.describe('P1.6 Needs signal', () => {
   test('weak signal: a save that hangs stops at 8 s with "Needs signal — nothing was changed…", the button comes back', async ({ driver, net }, info) => {
     await openProfile(driver);
     await driver.getByText('Personal Information').first().click();
-    const save = driver.getByRole('button', { name: /Save Bank Information|Saving/ });
+    const save = driver.getByRole('button', { name: /Save bank details|Saving/ });
     await expect(save).toBeVisible();
     await driver.getByLabel('Name on Account').fill('Test Driver');
     await driver.getByLabel('Account Number').fill('000');
     net.hangRequests('POST', /fleet-core\/drivers$/, 20_000);
     const started = Date.now();
-    await driver.getByRole('button', { name: 'Save Bank Information' }).click();
+    await driver.getByRole('button', { name: 'Save bank details' }).click();
     await expect(driver.getByText(NEEDS_SIGNAL)).toBeVisible({ timeout: 12_000 });
     const took = Date.now() - started;
     expect(took).toBeGreaterThan(7_000);
     expect(took).toBeLessThan(11_500);
-    await expect(driver.getByRole('button', { name: 'Save Bank Information' })).toBeEnabled();
+    await expect(driver.getByRole('button', { name: 'Save bank details' })).toBeEnabled();
     await shot(driver, 'weak signal 8 s', info);
     // Never tried again behind the driver's back.
     expect(net.sent('POST', /fleet-core\/drivers$/).length).toBe(1);
@@ -128,8 +128,8 @@ test.describe('P1.6 Needs signal', () => {
     await driver.getByRole('button', { name: /theme|dark|light/i }).first().click();
     await menu(driver, 'Settings');
     await expect(driver.getByRole('heading', { name: 'Settings' })).toBeVisible();
-    await menu(driver, 'Manage expenses');
-    await expect(driver.getByRole('button', { name: /Log expenses/ })).toBeVisible();
+    await menu(driver, 'Expenses');
+    await expect(driver.getByRole('button', { name: 'Log expense', exact: true })).toBeVisible();
   });
 
   test('sign-in: signal drops on the form → typed email stays, "Needs signal to sign in", button greyed; signal back → can sign in', async ({ browser }, info) => {

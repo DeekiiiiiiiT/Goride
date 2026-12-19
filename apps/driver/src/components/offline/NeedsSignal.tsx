@@ -37,7 +37,7 @@ export function actionErrorText(e: unknown, fallback: string): string {
 /** Small calm line under (or inside) a greyed control. */
 export function NeedsSignalNote({ className = '', text = 'Needs signal' }: { className?: string; text?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-[13px] font-normal text-slate-600 dark:text-slate-300 ${className}`} data-testid="needs-signal">
+    <span className={`inline-flex items-center gap-1 text-[13px] font-normal text-[var(--ck-muted)] ${className}`} data-testid="needs-signal">
       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
         cloud_off
       </span>

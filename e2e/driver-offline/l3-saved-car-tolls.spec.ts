@@ -198,7 +198,7 @@ test.describe('L3 saved car, papers and tolls', () => {
 
   test('My Vehicle: no signal shows the same car, colour and mileage; no photo is saved', async ({ driver, net }, info) => {
     await openVehicle(driver);
-    await expect(driver.getByText('Mileage')).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByText('Odometer', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(driver.getByText(/km$/).first()).toBeVisible({ timeout: 30_000 });
     const online = await screenText(driver);
     const [saved] = await snapshots(driver, 'driver-vehicle');
@@ -207,7 +207,7 @@ test.describe('L3 saved car, papers and tolls', () => {
 
     await reopenOffline(driver, net);
     await openVehicle(driver);
-    await expect(driver.getByText('Mileage')).toBeVisible({ timeout: 5_000 });
+    await expect(driver.getByText('Odometer', { exact: true })).toBeVisible({ timeout: 5_000 });
     expect(await screenText(driver)).toBe(online);
     await expect(driver.getByText('No vehicle on file')).toHaveCount(0);
     await expectLastUpdatedOnce(driver);
@@ -216,7 +216,7 @@ test.describe('L3 saved car, papers and tolls', () => {
 
   test('My Vehicle: no saved copy and no signal → the no-copy words, never "No vehicle on file"', async ({ driver, net }, info) => {
     await openVehicle(driver);
-    await expect(driver.getByText('Mileage')).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByText('Odometer', { exact: true })).toBeVisible({ timeout: 30_000 });
     await net.off();
     await changeSnapshots(driver, ['driver-vehicle', 'vehicle-mileage'], 'delete');
     await driver.reload();
@@ -230,7 +230,7 @@ test.describe('L3 saved car, papers and tolls', () => {
 
   test('My Vehicle: a copy older than 30 days says it is too old', async ({ driver, net }) => {
     await openVehicle(driver);
-    await expect(driver.getByText('Mileage')).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByText('Odometer', { exact: true })).toBeVisible({ timeout: 30_000 });
     await net.off();
     await changeSnapshots(driver, ['driver-vehicle'], 'age');
     await driver.reload();
@@ -279,7 +279,7 @@ test.describe('L3 saved car, papers and tolls', () => {
 
   test('Signal back: My Vehicle reads again and the saved-copy note goes away', async ({ driver, net }) => {
     await openVehicle(driver);
-    await expect(driver.getByText('Mileage')).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByText('Odometer', { exact: true })).toBeVisible({ timeout: 30_000 });
     await reopenOffline(driver, net);
     await openVehicle(driver);
     await expectLastUpdatedOnce(driver);

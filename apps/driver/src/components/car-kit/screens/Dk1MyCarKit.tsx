@@ -1,145 +1,144 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). */
+// Section 06 (Stitch P2 my_car_kit_glovebox_panel): My car kit in the Cockpit look.
+import { CircleCheck, CirclePlus, ClipboardCheck, ChevronRight } from 'lucide-react';
 import type { DriverCarKitItem, DriverCarKitPayload } from '../../../services/driverInventoryApi';
-import {
-  carKitItemCounts,
-  carKitProgressOffset,
-  carKitSummaryTitle,
-  carKitVehicleLabel,
-} from '../carKitDisplay';
-import { Dk1KitItemRows } from '../Dk1KitItemRows';
+import { carKitItemCounts } from '../carKitDisplay';
+import { Dk1KitItemRows, KitRowStatus, kitItemIcon } from '../Dk1KitItemRows';
+import { InfoTip } from '../../cockpit/InfoTip';
+import { Chip } from '../../fleet/expenses/ExpenseListParts';
+
+const RING = 2 * Math.PI * 30;
+
+function KitRing({ present, total }: { present: number; total: number }) {
+  const share = total > 0 ? present / total : 0;
+  return (
+    <div className="relative h-24 w-24 shrink-0" role="img" aria-label={total > 0 ? `${present} of ${total} kit items in the car` : 'Kit not loaded'}>
+      <svg className="h-24 w-24 -rotate-90" viewBox="0 0 72 72" aria-hidden>
+        <circle cx="36" cy="36" r="30" fill="transparent" stroke="var(--ck-track)" strokeWidth="6" />
+        <circle
+          className="ck-arc-fill"
+          cx="36"
+          cy="36"
+          r="30"
+          fill="transparent"
+          stroke="var(--ck-mint)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={RING}
+          strokeDashoffset={RING * (1 - share)}
+        />
+      </svg>
+      <span className="ck-num absolute inset-0 flex items-center justify-center text-[26px] font-semibold ck-text">
+        {present}/{total || '—'}
+      </span>
+    </div>
+  );
+}
 
 export function Dk1MyCarKit({
   kit,
   onReportItem,
   onUpdateStatus,
   onOpenFixedReports,
+  onCheckKit,
 }: {
   kit?: DriverCarKitPayload | null;
   onReportItem?: (itemName: string | null) => void;
   onUpdateStatus?: (item: DriverCarKitItem) => void;
   onOpenFixedReports?: () => void;
+  /** "Check my kit" (P1.2: saves on the phone). */
+  onCheckKit?: () => void;
 }) {
-  const vehicleLabel = carKitVehicleLabel(kit);
   const fixedUnseen = kit?.fixedUnseenCount ?? 0;
   const { present, total, missing, reported } = carKitItemCounts(kit);
-  const progressOffset = carKitProgressOffset(present, total);
-  const summaryTitle = carKitSummaryTitle(kit);
-  const checkInLabel = kit?.lastCheckInAt
-    ? `Weekly check-in completed ${new Date(kit.lastCheckInAt).toLocaleDateString('en-JM', { day: 'numeric', month: 'short', year: 'numeric' })}`
-    : 'No weekly check-in recorded yet';
+  const outItems = (kit?.items ?? []).filter((i) => i.status === 'missing' || i.status === 'reported');
+  const out = missing + reported;
+  const title =
+    total <= 0
+      ? 'Kit loading'
+      : out === 0
+        ? 'Ready for the road'
+        : out === 1
+          ? `${outItems[0]?.name ?? 'One item'} missing`
+          : `${out} items missing`;
+  const checked = kit?.lastCheckInAt ? new Date(kit.lastCheckInAt) : null;
+  const checkedLabel =
+    checked && !Number.isNaN(checked.getTime())
+      ? `Checked ${checked.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '')}`
+      : 'Not checked yet';
+
   return (
-    <div className="driver-car-kit-stitch inventory-stitch-root">
-      <div className="inventory-stitch-main"><div className="flex flex-col w-full">
-      <div className="px-margin pt-space-xs pb-space-lg flex flex-col gap-space-md">
-      <div className="flex flex-col gap-space-xs">
-      <a className="inline-flex items-center gap-1.5 py-1 text-on-surface-variant hover:text-on-surface transition-colors self-start" href="#">
-      <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-      <span className="font-body-sm text-body-sm font-semibold">Back to Vehicle</span>
-      </a>
-      <div className="flex flex-wrap items-baseline justify-between gap-space-xs">
-      <h1 className="font-headline-md text-headline-md text-on-surface tracking-tight">My car kit</h1>
-      <div className="flex items-center gap-2">
-      <div className="bg-surface-container-lowest px-space-xs py-0.5 rounded-lg shadow-sm">
-      <span className="font-label-code text-label-code text-on-surface uppercase tracking-wider">{vehicleLabel}</span>
-      </div>
-      </div>
-      </div>
-
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
-      <div className="flex items-center gap-space-md">
-
-      <div className="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
-      <svg className="w-20 h-20 -rotate-90" viewBox="0 0 72 72">
-      <circle className="text-surface-container-high" cx="36" cy="36" fill="transparent" r="30" stroke="currentColor" stroke-width="6"></circle>
-      <circle className="text-primary" cx="36" cy="36" fill="transparent" r="30" stroke="currentColor" stroke-dasharray="188.5" stroke-dashoffset={progressOffset} stroke-linecap="round" stroke-width="6"></circle>
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-      <span className="font-label-plate text-label-plate text-on-surface leading-none">{present}<span className="text-on-surface-variant font-body-sm text-body-sm">/{total || '—'}</span></span>
-      </div>
-      </div>
-      <div className="flex flex-col min-w-0">
-      <span className="font-headline-sm text-headline-sm text-on-surface leading-tight">{summaryTitle}</span>
-      <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 leading-snug">
-                  {total > 0
-                    ? `Your car has ${present} of ${total} kit items. ${missing + reported} are not in the car — the fleet knows.`
-                    : 'No kit items loaded yet.'}
-                </p>
-      </div>
-      </div>
-      <div className="bg-surface-container-low rounded-lg px-space-sm py-2 flex items-center gap-2">
-      <span className="material-symbols-outlined text-primary text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant">{checkInLabel}</span>
-      </div>
-      </div>
+    <div className="driver-car-kit-stitch space-y-4 px-4 pb-4 pt-3">
+      <section className="ck-glass flex items-center gap-4 rounded-3xl p-5" aria-label="Kit summary">
+        <KitRing present={present} total={total} />
+        <div className="min-w-0 space-y-2">
+          <h2 className="ck-head text-[22px] font-bold leading-tight ck-text">{title}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Chip tone="neutral">{checkedLabel}</Chip>
+          </div>
+        </div>
+      </section>
 
       {fixedUnseen > 0 && onOpenFixedReports ? (
-      <button
-        type="button"
-        className="w-full text-left bg-primary-fixed text-on-primary-fixed rounded-xl px-space-md py-space-sm shadow-sm flex items-center gap-space-sm hover:opacity-95 transition-opacity"
-        onClick={onOpenFixedReports}
-      >
-      <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>
-      <span className="font-body-sm text-body-sm font-semibold">
-                {fixedUnseen} report{fixedUnseen === 1 ? '' : 's'} fixed by the fleet
-              </span>
-      <span className="material-symbols-outlined text-[18px] ml-auto">chevron_right</span>
-      </button>
+        <button
+          type="button"
+          data-car-kit-self
+          onClick={onOpenFixedReports}
+          className="flex min-h-[56px] w-full items-center gap-3 rounded-3xl border border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] px-5 text-left ck-accent"
+        >
+          <CircleCheck className="h-5 w-5 shrink-0" aria-hidden />
+          <span className="flex-1 text-[15px] font-semibold">
+            {fixedUnseen} report{fixedUnseen === 1 ? '' : 's'} fixed by the fleet
+          </span>
+          <ChevronRight className="h-5 w-5" aria-hidden />
+        </button>
       ) : null}
 
-      <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
-      <div className="px-space-md py-space-sm bg-surface-container-low flex items-center justify-between">
-      <span className="font-label-status text-label-status text-on-surface-variant uppercase tracking-wider">Required Inventory</span>
-      <span className="font-body-sm text-body-sm font-semibold text-primary">{total > 0 ? `${present}/${total} present` : '—'}</span>
-      </div>
+      <section className="ck-glass rounded-3xl px-5 py-4" aria-label="Required kit">
+        <div className="mb-1 flex items-center gap-1">
+          <h2 className="text-[18px] font-semibold ck-text">
+            Required{total > 0 ? ` · ${present} of ${total}` : ''}
+          </h2>
+          <InfoTip label="About the required kit" text="What your fleet keeps in this car. Tap an item to report a problem with it." />
+        </div>
+        {kit?.items?.length ? (
+          <Dk1KitItemRows items={kit.items} onReport={onReportItem} onUpdateStatus={onUpdateStatus} />
+        ) : (
+          <p className="py-4 text-[15px] ck-muted">No kit items for this car yet.</p>
+        )}
+      </section>
 
-      {kit?.items?.length ? (
-        <Dk1KitItemRows items={kit.items} onReport={onReportItem} onUpdateStatus={onUpdateStatus} />
-      ) : null}
-
-      {kit?.extras?.length ? (
-      <div className="flex flex-col gap-space-xs mt-1 px-space-md pb-space-sm">
-      <span className="font-label-status text-label-status text-on-surface-variant uppercase tracking-wider px-1">Also in this car</span>
-      {kit.extras.map((extra) => (
-      <div key={extra.id ?? extra.name} className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex items-center justify-between">
-      <div className="flex items-center gap-space-sm">
-      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center flex-shrink-0 text-on-surface">
-      <span className="material-symbols-outlined text-[20px]">layers</span>
-      </div>
-      <div className="flex flex-col">
-      <span className="font-body-md text-body-md font-semibold text-on-surface">{extra.name}</span>
-      {extra.description ? (
-      <span className="font-body-sm text-body-sm text-on-surface-variant">{extra.description}</span>
-      ) : null}
-      </div>
-      </div>
-      {extra.badge ? (
-      <span className="px-space-xs py-1 rounded-full bg-surface-container text-on-surface font-label-status text-label-status">{extra.badge}</span>
-      ) : null}
-      </div>
-      ))}
-      </div>
-      ) : null}
-
-      {!kit?.items?.length ? (
-      <div className="p-space-md text-center font-body-sm text-on-surface-variant">
-      No kit items loaded for this vehicle yet.
-      </div>
-      ) : null}
-      </div>
-
-      <button type="button" onClick={() => onReportItem?.(null)} className="w-full min-h-[52px] bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label-button text-label-button rounded-xl flex items-center justify-center gap-2 shadow-sm active:bg-surface-container transition-colors mt-2">
-      <span className="material-symbols-outlined text-[22px]">add</span>
-            Report something else
+      <section className="ck-glass rounded-3xl px-5 py-4" aria-label="Also in this car">
+        {kit?.extras?.length ? (
+          <>
+            <h2 className="mb-1 text-[18px] font-semibold ck-text">Also in this car</h2>
+            <ul className="divide-y divide-[var(--ck-raised-border)] border-b border-[var(--ck-raised-border)]">
+              {kit.extras.map((extra) => {
+                const Icon = kitItemIcon(extra.name);
+                return (
+                  <li key={extra.id ?? extra.name} className="flex min-h-[52px] items-center gap-3">
+                    <Icon className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[16px] ck-text">{extra.name}</p>
+                      {extra.description ? <p className="truncate text-[13px] ck-muted">{extra.description}</p> : null}
+                    </div>
+                    {extra.badge ? <Chip tone="neutral">{extra.badge}</Chip> : <KitRowStatus tone="in" label="In the car" />}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
+        <button type="button" className="flex min-h-[52px] w-full items-center gap-3 text-left" onClick={() => onReportItem?.(null)} data-car-kit-self>
+          <CirclePlus className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
+          <span className="text-[16px] ck-text">Report something else</span>
+        </button>
+        {onCheckKit && kit?.state !== 'no_kit' ? (
+          <button type="button" className="ck-btn ck-btn-primary mt-3 w-full gap-2" onClick={onCheckKit} data-car-kit-self>
+            <ClipboardCheck className="h-5 w-5" aria-hidden />
+            Check my kit
           </button>
-
-      <div className="flex items-center justify-center gap-2 text-center py-2 text-on-surface-variant font-body-sm text-body-sm">
-      <span className="material-symbols-outlined text-[18px]">support_agent</span>
-      <span>Need depot assistance? Call Fleet Support 24/7</span>
-      </div>
-      </div>
-      </div>
-      </div>
-      </div>
+        ) : null}
+      </section>
     </div>
   );
 }

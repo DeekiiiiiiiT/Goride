@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, Loader2, Scale, Wallet } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { api } from '../../services/api';
@@ -18,6 +18,7 @@ import {
 import type { FleetExpenseWeekGroup } from '../../utils/fleetExpenseItems';
 import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock';
 import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
+import { CockpitLoadingRows } from '../cockpit/CockpitState';
 
 /** Both tabs exactly as shown, so the saved copy never has to add anything up again. */
 type SettlementView = { cash: CashSettlementView; earnings: FleetExpenseWeekGroup[] };
@@ -95,58 +96,75 @@ export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
   const view = hasFigures(settlement) ? settlement.data : null;
 
   return (
-    <div className="space-y-6 pb-4" data-testid="fleet-settlement">
-      <div className="flex items-start gap-3">
+    <div className="flex flex-col gap-4 pb-4" data-testid="fleet-settlement">
+      <header className="flex items-center gap-2">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="mt-0.5 rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="-ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full ck-text hover:bg-[var(--ck-raised)]"
             aria-label="Back"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ArrowLeft className="h-6 w-6" aria-hidden />
           </button>
         )}
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Fleet Settlement</h1>
-        </div>
-      </div>
+        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Fleet Settlement</h1>
+      </header>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Fleet Settlement" className="ck-glass grid grid-cols-2 gap-1 p-1">
         {(
           [
-            { id: 'cash' as const, label: 'Cash Settlement', icon: Scale },
-            { id: 'earnings' as const, label: 'Earnings', icon: Wallet },
+            { id: 'cash' as const, label: 'Cash settlement' },
+            { id: 'earnings' as const, label: 'Weekly earnings' },
           ] as const
-        ).map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-              tab === id
-                ? 'bg-[#004ac6] text-white'
-                : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden />
-            {label}
-          </button>
-        ))}
+        ).map(({ id, label }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`settlement-tab-${id}`}
+              aria-selected={active}
+              aria-controls="settlement-panel"
+              tabIndex={active ? 0 : -1}
+              onClick={() => setTab(id)}
+              onKeyDown={(e) => {
+                // Standard tabs: left/right arrow moves to the other tab.
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const next = id === 'cash' ? 'earnings' : 'cash';
+                setTab(next);
+                document.getElementById(`settlement-tab-${next}`)?.focus();
+              }}
+              className={`relative flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold transition-colors ${
+                active ? 'bg-[var(--ck-chip-active-bg)] ck-accent' : 'ck-muted hover:text-[var(--ck-text)]'
+              }`}
+            >
+              {active ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
+              {label}
+              {active ? (
+                <span className="absolute bottom-1.5 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-[var(--ck-mint)]" aria-hidden />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       <SavedCopyNote blocks={[settlement]} align="start" className={view ? undefined : 'py-12'} />
 
-      {settlement.state === 'loading' ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-        </div>
-      ) : view ? (
-        <>
-          {tab === 'cash' && <FleetCashSettlementTab view={view.cash} />}
-          {tab === 'earnings' && <FleetEarningsSettlementTab weeks={view.earnings} />}
-        </>
-      ) : null}
+      <div role="tabpanel" id="settlement-panel" aria-labelledby={`settlement-tab-${tab}`}>
+        {settlement.state === 'loading' ? (
+          <div role="status" aria-label="Loading">
+            <CockpitLoadingRows rows={3} />
+          </div>
+        ) : view ? (
+          <>
+            {tab === 'cash' && <FleetCashSettlementTab view={view.cash} />}
+            {tab === 'earnings' && <FleetEarningsSettlementTab weeks={view.earnings} />}
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

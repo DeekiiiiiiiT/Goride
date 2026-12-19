@@ -11,10 +11,11 @@ interface Announcement {
   dismissible: boolean;
 }
 
+// COCKPIT light rail (Stitch home_announcement_light_rail): a thin tinted strip above the top bar.
 const STYLE_MAP = {
-  info: { bg: 'bg-blue-500', text: 'text-white', icon: Info },
-  warning: { bg: 'bg-amber-500', text: 'text-amber-950', icon: AlertTriangle },
-  critical: { bg: 'bg-red-600', text: 'text-white', icon: AlertCircle },
+  info: { tint: 'var(--ck-mint)', icon: Info },
+  warning: { tint: 'var(--ck-gold)', icon: AlertTriangle },
+  critical: { tint: 'var(--ck-danger)', icon: AlertCircle },
 };
 
 async function readAnnouncement(): Promise<{ announcement: Announcement | null }> {
@@ -55,7 +56,11 @@ export function AnnouncementBanner({ preview }: { preview?: boolean }) {
 
   return (
     <div
-      className={`${style.bg} ${style.text} relative`}
+      className="relative border-b ck-text"
+      style={{
+        background: `color-mix(in srgb, ${style.tint} 16%, var(--ck-canvas))`,
+        borderColor: `color-mix(in srgb, ${style.tint} 45%, transparent)`,
+      }}
       role="status"
       aria-label={offline ? `Offline — ${announcement.message}` : announcement.message}
       data-testid="announcement-banner"
@@ -65,16 +70,16 @@ export function AnnouncementBanner({ preview }: { preview?: boolean }) {
           PREVIEW — Visible to all users
         </div>
       )}
-      <div className="flex items-center gap-3 px-4 py-2.5 max-w-7xl mx-auto">
-        <IconComp className="w-4 h-4 shrink-0" />
-        <p className="text-sm flex-1">{announcement.message}</p>
+      <div className="mx-auto flex min-h-12 max-w-lg items-center gap-3 py-1 pl-4 pr-1 sm:max-w-2xl">
+        <IconComp className="h-[18px] w-[18px] shrink-0" style={{ color: style.tint }} aria-hidden />
+        <p className="flex-1 py-2 text-[13px] font-medium">{announcement.message}</p>
         {announcement.dismissible && (
           <button
             onClick={handleDismiss}
-            className="shrink-0 p-0.5 rounded hover:bg-black/10 transition-colors"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/10"
             aria-label="Dismiss announcement"
           >
-            <X className="w-4 h-4" />
+            <X className="h-5 w-5" aria-hidden />
           </button>
         )}
       </div>

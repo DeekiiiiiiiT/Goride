@@ -6,30 +6,26 @@ import { button, itemsOfType, menu, newest } from './phone';
 import { patchOutboxPayload } from './outboxEdit';
 
 export async function openLogExpenses(page: Page) {
-  await menu(page, 'Manage expenses');
-  await page.getByRole('button', { name: /Log expenses/ }).click();
-  await expect(page.getByText('Log New Expense')).toBeVisible();
+  await menu(page, 'Expenses');
+  await button(page, 'Log expense').click();
+  await expect(page.getByRole('heading', { name: 'Log expense' })).toBeVisible();
 }
 
 export type FuelPay = 'Cash' | 'Gas Card' | 'Gas Card + Cash';
-const PAY_BUTTON: Record<FuelPay, RegExp> = {
-  Cash: /I paid with cash/,
-  'Gas Card': /Company fuel card/,
-  'Gas Card + Cash': /Part on the card/,
-};
+
 
 /** Fuel: odometer photo → how paid → pump/receipt photo → Save. Returns at the expenses page. */
 export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: boolean } = {}) {
   await openLogExpenses(page);
   await page.getByText('Fuel', { exact: true }).click();
   await expect(page.getByText(/Step 1 of 3/)).toBeVisible();
-  await button(page, /Take a photo/).click();
-  await expect(page.getByText(/Odometer done|Retake/).first()).toBeVisible().catch(() => undefined);
+  await button(page, /Take odometer photo/).click();
+  await expect(page.getByText(/Retake/).first()).toBeVisible().catch(() => undefined);
   await button(page, /^Next/).click();
-  await page.getByRole('button', { name: PAY_BUTTON[how] }).click();
+  await page.getByRole('radio', { name: how, exact: true }).click();
   await button(page, /^Next/).click();
   await expect(page.getByText(/Step 3 of 3/)).toBeVisible();
-  const photoButton = page.getByRole('button', { name: /Take a photo/ }).filter({ visible: true });
+  const photoButton = page.getByRole('button', { name: /^Take photo$/ }).filter({ visible: true });
   if (await photoButton.count()) {
     await photoButton.first().click();
     await page.waitForTimeout(800);
@@ -44,7 +40,7 @@ export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: bool
 }
 
 /**
- * Cash toll: receipt photo → review → Accept & Save. The driver never types the amount (phone
+ * Cash toll: receipt photo → review → Accept and save. The driver never types the amount (phone
  * checklist, 18 Dec): the review shows it read from the photo, or says it is read after sending.
  * `readAmount` stands in for the receipt reader (the test copy has none): with it, the saved toll
  * carries that amount, as when the phone read the photo at the booth; without it, the toll goes
@@ -54,11 +50,11 @@ export async function logToll(page: Page, readAmount?: string) {
   const before = (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length;
   await openLogExpenses(page);
   await page.getByText('Tolls', { exact: true }).click();
-  await page.getByText('Take a Photo of Toll Receipt').click();
-  await expect(page.getByText('Review Toll Details')).toBeVisible();
+  await button(page, 'Take photo').click();
+  await expect(page.getByRole('heading', { name: 'Review toll details' })).toBeVisible();
   await expect(page.getByPlaceholder(/e\.g\. 370/)).toHaveCount(0);
-  await expect(page.getByTestId('toll-amount')).toContainText(/read from the receipt/i);
-  await button(page, 'Accept & Save').click();
+  await expect(page.getByTestId('toll-amount')).toContainText(/from the receipt photo|from receipt/i);
+  await button(page, 'Accept and save').click();
   await expect(page.getByText(/Toll saved/i).first()).toBeVisible();
   await expect.poll(async () => (await itemsOfType(page, 'SUBMIT_CASH_TOLL')).length).toBe(before + 1);
   if (readAmount) {
@@ -71,14 +67,14 @@ export async function logToll(page: Page, readAmount?: string) {
 export async function startTrip(page: Page) {
   await page.getByRole('button', { name: 'Home' }).last().click();
   await page.getByRole('button', { name: 'Start a manual trip' }).click();
-  await page.getByRole('button', { name: 'START TRIP' }).click();
-  await expect(page.getByText('TRIP IN PROGRESS').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Start trip', exact: true }).click();
+  await expect(page.getByText('Trip in progress').first()).toBeVisible();
 }
 
 
 /** Complete → fare → Save trip. */
 export async function finishTrip(page: Page, fare = '1300') {
-  await page.getByRole('button', { name: 'Complete', exact: true }).click();
+  await page.getByRole('button', { name: 'Complete trip', exact: true }).click();
   await page.locator('#trip-fare-amount').fill(fare);
   await page.getByRole('button', { name: 'Save trip' }).click();
 }
@@ -93,10 +89,10 @@ export function carBackInCustody(car = TC.ownCar) {
 
 /** Hand-over sheet: odometer photo → Next → kit all there → Finish. */
 export async function doHandover(page: Page, kit: 'all' | 'missing' = 'all') {
-  const sheet = page.getByRole('dialog').filter({ hasText: 'Vehicle Handover' });
+  const sheet = page.getByRole('dialog', { name: 'Vehicle hand-over' });
   await expect(sheet).toBeVisible({ timeout: 30_000 });
-  await sheet.getByRole('button', { name: /Take Photo/ }).click();
-  await expect(sheet.getByText(/Odometer photo saved/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Take odometer photo' }).last().click();
+  await expect(sheet.getByText('Photo saved', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Next' }).click();
   await expect(sheet.getByText(/Kit check/)).toBeVisible();
   if (kit === 'all') {
@@ -146,7 +142,7 @@ export async function scanPaperPages(
     await expect(tiles).toHaveCount(start + i + 1);
   }
   if (mileage) {
-    await page.getByText('Photo of the mileage').click();
+    await page.getByRole('button', { name: 'Add odometer photo (optional)' }).click();
     await expect(page.getByTestId('paper-mileage-tile')).toBeVisible();
   }
   await expect(page.getByText('Preparing…')).toHaveCount(0);

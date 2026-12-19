@@ -81,7 +81,7 @@ test.describe('P1.7 a week of journeys', () => {
     // Overnight the fleet asked for a hand-over; the phone saw it before the signal went.
     handOverCar();
     await driver.reload();
-    await expect(driver.getByRole('dialog').filter({ hasText: 'Vehicle Handover' })).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('dialog', { name: 'Vehicle hand-over' })).toBeVisible({ timeout: 30_000 });
 
     // Morning: the app is opened again in a dead spot.
     await net.off(driver);
@@ -98,7 +98,7 @@ test.describe('P1.7 a week of journeys', () => {
     expect(tripId).toBeTruthy();
     await driver.waitForTimeout(1500);
     await driver.reload();
-    await expect(driver.getByText('TRIP IN PROGRESS').first()).toBeVisible();
+    await expect(driver.getByText('Trip in progress').first()).toBeVisible();
     expect(await tripIdOnPhone(driver)).toBe(tripId);
     await finishTrip(driver, '1800');
     await expect(driver.getByText('Saved on this phone').first()).toBeVisible();

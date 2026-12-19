@@ -1,11 +1,11 @@
 // Driver offline P1.2: the Vehicle Handover saves on the phone (photo + kit) and sends later.
+// Section 05 (Stitch P2 vehicle_handover_*): full-screen Cockpit steps.
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@roam/ui';
-import { Input } from '@roam/ui';
-import { Label } from '@roam/ui';
-import { Textarea } from '@roam/ui';
-import { Camera, CheckCircle, AlertTriangle, ScanLine, Info, RefreshCw, Smartphone, Clock } from 'lucide-react';
+import { Camera, CheckCircle, AlertTriangle, Gauge, Info, Smartphone, Clock } from 'lucide-react';
+import { InfoTip } from '../cockpit/InfoTip';
+import { Chip } from './expenses/ExpenseListParts';
+import { CancelButton, CK_INPUT, Field, StepHeader, VehicleChip } from './expenses/ExpenseStepParts';
 import { api } from '../../services/api';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -369,7 +369,57 @@ export function WeeklyCheckInModal({
       })
     : '';
 
-  const renderContent = () => (
+  const vehicleChip = <VehicleChip name={vehicleLabel || undefined} />;
+  const photoRow = (label: string) => (
+    <div className="ck-glass flex items-center gap-4 rounded-3xl p-4">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+        {photoPreview ? (
+          <img src={photoPreview} alt="Odometer photo" className="h-full w-full object-cover" />
+        ) : (
+          <Gauge className="h-6 w-6 ck-accent" aria-hidden />
+        )}
+      </span>
+      <p className="min-w-0 flex-1 text-[17px] font-medium ck-text">{label}</p>
+      <button type="button" onClick={() => void openCheckInCamera()} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-5">
+        Retake
+      </button>
+    </div>
+  );
+  const errorBox = errorMsg ? (
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-[var(--ck-danger-border)] p-4 text-[15px] text-[var(--ck-danger)]">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+      {errorMsg}
+    </div>
+  ) : null;
+  const spinner = (
+    <div className="h-12 w-12 animate-spin rounded-full border-4 border-[var(--ck-track)] border-t-[var(--ck-mint)]" aria-hidden />
+  );
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  const canDismiss = !isForced && step !== 'ANALYZING' && step !== 'SUBMITTING' && !isLoading;
+  const kitReady = kitItems === 'none' || (draft ? kitAnswerReady(draft.kit) : false);
+  // Leaving on step 2 keeps the draft: opening the hand-over again carries on from it.
+  const closeIfAllowed = canDismiss ? onClose : undefined;
+
+  const header: { title: string; step?: string; onBack?: () => void } =
+    step === 'CAPTURE'
+      ? { title: 'Vehicle hand-over', step: 'Step 1 of 3', onBack: closeIfAllowed }
+      : step === 'ANALYZING'
+        ? { title: 'Reading the odometer', step: 'Step 2 of 3' }
+        : step === 'CONFIRM_AI'
+          ? { title: 'Check the reading', step: 'Step 2 of 3', onBack: closeIfAllowed }
+          : step === 'PHOTO_SAVED'
+            ? { title: 'Odometer photo', step: 'Step 2 of 3', onBack: closeIfAllowed }
+            : step === 'MANUAL_ENTRY'
+              ? { title: 'Enter the odometer', step: 'Step 2 of 3', onBack: () => setStep(scanResult ? 'CONFIRM_AI' : 'PHOTO_SAVED') }
+              : step === 'KIT_CHECK'
+                ? { title: 'Kit check', step: 'Step 3 of 3', onBack: captureKit ? undefined : () => setStep('PHOTO_SAVED') }
+                : step === 'SUBMITTING'
+                  ? { title: 'Saving' }
+                  : { title: 'Saved on this phone' };
+
+  const body = (
     <AnimatePresence mode="wait">
       <motion.div
         key={step}
@@ -377,103 +427,113 @@ export function WeeklyCheckInModal({
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -10 }}
         transition={{ duration: 0.2 }}
-        className="min-h-[300px]"
+        className="space-y-4"
       >
         {step === 'CAPTURE' && (
-          <div className="space-y-4 py-4">
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-              <ScanLine className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-              <p className="text-sm text-emerald-950 dark:text-emerald-100">
-                Confirm you received this vehicle with a clear photo of the odometer. It saves on this phone, even with no signal.
-              </p>
-            </div>
+          <>
             <button
               type="button"
-              className="w-full space-y-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center dark:border-slate-600 dark:bg-slate-800/50"
               onClick={() => void openCheckInCamera()}
+              aria-label="Take odometer photo"
+              className="ck-glass flex min-h-[240px] w-full flex-col items-center justify-center gap-4 rounded-3xl border-dashed"
             >
-              <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                <Camera className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+              <span className="flex h-20 w-20 items-center justify-center rounded-full border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+                <Gauge className="h-9 w-9 ck-accent" aria-hidden />
               </span>
-              <span className="block text-lg font-semibold text-slate-900 dark:text-slate-100">Take Photo</span>
-              <span className="block text-sm text-slate-500 dark:text-slate-400">Capture the dashboard with clear mileage</span>
-              <span className="mx-auto mt-2 flex min-h-[48px] max-w-xs items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white">
-                <Camera className="h-4 w-4" /> Open Camera
-              </span>
+              <span className="text-[19px] font-medium ck-text">Odometer photo</span>
             </button>
-            {errorMsg && (
-              <div className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
-                {errorMsg}
-              </div>
-            )}
-            {retryCount > 0 && <p className="text-center text-xs text-slate-400">Attempt {retryCount + 1}/3</p>}
-          </div>
+            <div className="ck-glass flex min-h-[56px] items-center gap-3 rounded-3xl px-5">
+              <Gauge className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+              <span className="flex-1 text-[17px] ck-text">Kilometres</span>
+              <span className="text-[15px] ck-muted">From photo</span>
+              <InfoTip
+                label="About the odometer photo"
+                text="It saves on this phone, even with no signal. The kilometres are read from the photo."
+              />
+            </div>
+            {errorBox}
+            {retryCount > 0 && <p className="text-center text-[13px] ck-muted">Attempt {retryCount + 1}/3</p>}
+          </>
         )}
 
         {step === 'ANALYZING' && (
-          <div className="flex flex-col items-center justify-center space-y-6 py-12 text-center">
-            {photoPreview && <img src={photoPreview} alt="" className="h-32 w-32 rounded-full object-cover opacity-80" />}
-            <div>
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Reading the odometer…</h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">The photo is already saved on this phone.</p>
-            </div>
-            <Button variant="ghost" className="min-h-[48px] w-full max-w-xs" onClick={handleCancelAnalyzing}>
-              Skip — read it later
-            </Button>
+          <div className="flex flex-col items-center gap-5 py-10 text-center" role="status" aria-label="Reading the odometer">
+            {photoPreview ? <img src={photoPreview} alt="" className="h-32 w-32 rounded-3xl object-cover opacity-80" /> : null}
+            {spinner}
+            <p className="text-[15px] ck-muted">The photo is already saved on this phone.</p>
           </div>
         )}
 
         {step === 'PHOTO_SAVED' && (
-          <div className="space-y-4 py-4">
-            {vehicleLabel ? <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{vehicleLabel}</p> : null}
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-              {photoPreview ? <img src={photoPreview} alt="Odometer photo" className="h-16 w-16 rounded-lg object-cover" /> : null}
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-slate-900 dark:text-slate-100">Odometer photo saved</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void openCheckInCamera()}
-                className="flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300"
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden /> Retake
-              </button>
+          <>
+            {photoRow('Photo saved')}
+            <div role="status" className="flex items-start gap-3 rounded-2xl border border-[var(--ck-raised-border)] p-4 text-[15px] ck-text">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 ck-gold" aria-hidden />
+              <p>
+                {draft?.readFailed
+                  ? 'We couldn’t read the odometer. Your fleet will read it from the photo.'
+                  : 'We’ll read the odometer when you have signal.'}
+              </p>
             </div>
-            <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" role="status">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              <div>
-                <p>
-                  {draft?.readFailed
-                    ? 'Photo saved. We couldn’t read the odometer, so your fleet will read it from the photo.'
-                    : 'Photo saved. We’ll read the odometer when you have signal.'}
-                </p>
-                <p className="mt-1">You don’t need to type a number.</p>
-              </div>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 'CONFIRM_AI' && (
-          <div className="space-y-6 py-4">
-            <div className="aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
-              {photoPreview && <img src={photoPreview} className="h-full w-full object-contain" alt="Odometer photo" />}
+          <>
+            <section className="ck-glass space-y-4 rounded-3xl p-4">
+              <div className="aspect-video w-full overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+                {photoPreview && <img src={photoPreview} className="h-full w-full object-contain" alt="Odometer photo" />}
+              </div>
+              <div className="rounded-2xl border border-[var(--ck-raised-border)] px-5 py-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[15px] ck-muted">Odometer reading</p>
+                  <Chip tone="neutral">From photo</Chip>
+                </div>
+                <p className="ck-head ck-num mt-2 text-[40px] font-bold leading-none ck-accent">
+                  {parseInt(odometer).toLocaleString()} km
+                </p>
+              </div>
+            </section>
+            <p className="text-[19px] font-medium ck-text">Is this right?</p>
+          </>
+        )}
+
+        {step === 'MANUAL_ENTRY' && (
+          <>
+            {photoRow('Photo saved')}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1">
+                <label htmlFor="manual-odo" className="text-[14px] font-medium ck-muted">
+                  Odometer (km)
+                </label>
+                <InfoTip label="About typed readings" text="Your fleet checks typed readings against the photo." />
+              </div>
+              <input
+                id="manual-odo"
+                type="number"
+                inputMode="numeric"
+                value={odometer}
+                onChange={(e) => setOdometer(e.target.value)}
+                placeholder="e.g. 45200"
+                className={CK_INPUT}
+              />
             </div>
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-6 dark:border-green-900 dark:bg-green-950/30">
-              <CheckCircle className="h-8 w-8 text-green-600" />
-              <p className="text-sm font-medium uppercase tracking-wide text-green-800 dark:text-green-200">Reading from the photo</p>
-              <p className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                {parseInt(odometer).toLocaleString()} <span className="text-lg font-normal text-slate-500">km</span>
-              </p>
-            </div>
-            <p className="text-center text-sm text-slate-500 dark:text-slate-400">Check it matches the dashboard.</p>
-          </div>
+            <Field label="Why is this different?" htmlFor="manual-reason">
+              <input
+                id="manual-reason"
+                value={manualReason}
+                onChange={(e) => setManualReason(e.target.value)}
+                placeholder="e.g. blurry, glare"
+                className={CK_INPUT}
+              />
+            </Field>
+          </>
         )}
 
         {step === 'KIT_CHECK' &&
           (captureKit ? (
-            <div className="driver-car-kit-stitch py-2">
-              {errorMsg && <p className="mb-3 text-sm text-red-700">{errorMsg}</p>}
+            <div className="driver-car-kit-stitch">
+              {errorBox}
               <Dk5KitStep
                 kit={carKitFlow.kit}
                 busy={kitBusy || isLoading}
@@ -483,199 +543,159 @@ export function WeeklyCheckInModal({
               />
             </div>
           ) : (
-            <div className="py-2">
-              {errorMsg && (
-                <div className="mb-3 flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                  <AlertTriangle className="h-5 w-5 shrink-0" />
-                  {errorMsg}
-                </div>
-              )}
+            <>
+              {errorBox}
               {kitItems === 'none' ? (
-                <p className="py-6 text-center text-sm text-slate-600 dark:text-slate-300">This car has no kit list. You can finish the hand-over.</p>
+                <p className="py-6 text-center text-[15px] ck-muted">This car has no kit list. You can finish the hand-over.</p>
               ) : (
                 <KitCheckPanel
                   items={kitItems}
-                  vehicleLabel={vehicleLabel}
+                  vehicleLabel={null}
                   answer={draft?.kit || emptyKitAnswer()}
                   onChange={setKitAnswer}
                   onRetryLoad={carKitFlow.reload}
                   inHandover
                 />
               )}
-            </div>
+            </>
           ))}
 
-        {step === 'MANUAL_ENTRY' && (
-          <div className="space-y-6 py-4">
-            <div className="grid gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="manual-odo">Odometer Reading (km)</Label>
-                <Input id="manual-odo" type="number" value={odometer} onChange={(e) => setOdometer(e.target.value)} placeholder="e.g. 45200" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="manual-reason">Why is the reading wrong?</Label>
-                <Textarea
-                  id="manual-reason"
-                  value={manualReason}
-                  onChange={(e) => setManualReason(e.target.value)}
-                  placeholder="e.g. blurry, glare"
-                  className="resize-none"
-                  rows={3}
-                />
-              </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Your fleet checks typed readings against the photo.</p>
-            </div>
-          </div>
-        )}
-
         {step === 'SUBMITTING' && (
-          <div className="flex flex-col items-center justify-center space-y-4 py-20">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
-            <p className="font-medium text-slate-900 dark:text-slate-100">Saving on this phone…</p>
+          <div className="flex flex-col items-center gap-4 py-16" role="status" aria-label="Saving on this phone">
+            {spinner}
+            <p className="text-[17px] font-medium ck-text">Saving on this phone…</p>
           </div>
         )}
 
         {step === 'SAVED' && savedSummary && (
-          <div className="space-y-4 py-6 text-center" role="status" aria-live="polite">
-            <Smartphone className="mx-auto h-12 w-12 text-emerald-600 dark:text-emerald-400" aria-hidden />
-            <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">Saved on this phone</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {isOnline ? 'Your vehicle hand-over is sending now.' : 'Your vehicle hand-over will go when you have signal.'}
+          <div className="space-y-4" role="status" aria-live="polite">
+            <p className="text-[15px] ck-muted">
+              {isOnline ? 'Your hand-over is sending now.' : 'Your hand-over will go when you have signal.'}
             </p>
-            <div className="space-y-2 rounded-xl border border-slate-200 p-4 text-left text-sm dark:border-slate-700">
-              {vehicleLabel ? <p className="font-semibold text-slate-900 dark:text-slate-100">{vehicleLabel}</p> : null}
-              <p className="text-slate-600 dark:text-slate-300">{savedTime}</p>
-              <p className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
-                <Clock className="h-4 w-4" aria-hidden /> Waiting to send
-              </p>
-              {savedSummary.kit ? (
-                <p className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                  <CheckCircle className="h-4 w-4 text-emerald-600" aria-hidden />
-                  {savedSummary.kit.allPresent
-                    ? 'Kit checked — all there'
-                    : `Kit checked — ${savedSummary.kit.missingItemIds.length} missing or broken`}
-                </p>
-              ) : null}
-            </div>
+            <section className="ck-glass space-y-3 rounded-3xl p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)]">
+                  <Smartphone className="h-6 w-6 ck-accent" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  {vehicleLabel ? <p className="truncate text-[17px] font-semibold ck-text">{vehicleLabel}</p> : null}
+                  <p className="text-[14px] ck-muted">{savedTime}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Chip tone="gold" icon={Clock}>
+                  Waiting to send
+                </Chip>
+                {savedSummary.kit ? (
+                  <Chip tone={savedSummary.kit.allPresent ? 'mint' : 'gold'} icon={CheckCircle}>
+                    {savedSummary.kit.allPresent
+                      ? 'Kit checked — all there'
+                      : `Kit checked — ${savedSummary.kit.missingItemIds.length} missing or broken`}
+                  </Chip>
+                ) : null}
+              </div>
+            </section>
           </div>
         )}
       </motion.div>
     </AnimatePresence>
   );
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  const footer = (
+    <>
+      {step === 'CAPTURE' && (
+        <>
+          <button type="button" className="ck-btn ck-btn-primary w-full gap-2" onClick={() => void openCheckInCamera()}>
+            <Camera className="h-5 w-5" aria-hidden /> Take odometer photo
+          </button>
+          {canDismiss && (
+            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={onClose}>
+              Not now
+            </button>
+          )}
+        </>
+      )}
 
-  const stepLabel =
-    step === 'CAPTURE'
-      ? 'Step 1 of 3: Odometer photo'
-      : step === 'ANALYZING' || step === 'CONFIRM_AI' || step === 'PHOTO_SAVED' || step === 'MANUAL_ENTRY'
-        ? 'Step 2 of 3: Reading'
-        : step === 'KIT_CHECK'
-          ? 'Step 3 of 3: Kit check'
-          : '';
+      {step === 'ANALYZING' && (
+        <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={handleCancelAnalyzing}>
+          Skip — read it later
+        </button>
+      )}
 
-  const canDismiss = !isForced && step !== 'ANALYZING' && step !== 'SUBMITTING' && !isLoading;
-  const kitReady = kitItems === 'none' || (draft ? kitAnswerReady(draft.kit) : false);
+      {step === 'PHOTO_SAVED' && (
+        <>
+          <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => void goToKit({})}>
+            Next
+          </button>
+          <CancelButton label="Cancel this hand-over" onClick={() => void cancelHandover()} />
+        </>
+      )}
+
+      {step === 'CONFIRM_AI' && (
+        <>
+          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => setStep('MANUAL_ENTRY')}>
+            No, it’s wrong
+          </button>
+          <button type="button" className="ck-btn ck-btn-primary w-full" onClick={handleConfirmAI}>
+            Yes, that’s right
+          </button>
+          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => void openCheckInCamera()}>
+            Retake photo
+          </button>
+        </>
+      )}
+
+      {step === 'MANUAL_ENTRY' && (
+        <>
+          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => draft && void readLater(draft, true)}>
+            Let my fleet read it from the photo
+          </button>
+          <button type="button" className="ck-btn ck-btn-primary w-full" onClick={handleManualSubmit} disabled={!odometer}>
+            Next
+          </button>
+        </>
+      )}
+
+      {step === 'KIT_CHECK' && !captureKit && (
+        kitItems === null ? (
+          <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => void finish(false)}>
+            Finish hand-over without the kit check
+          </button>
+        ) : (
+          <button type="button" className="ck-btn ck-btn-primary w-full" disabled={!kitReady} onClick={() => void finish(true)}>
+            Finish hand-over
+          </button>
+        )
+      )}
+
+      {step === 'SAVED' && (
+        <button type="button" className="ck-btn ck-btn-primary w-full" onClick={onClose}>
+          Done
+        </button>
+      )}
+    </>
+  );
 
   return createPortal(
     <motion.div
-      className="fixed inset-0 z-[100] flex items-end justify-center safe-x p-4 sm:items-center"
-      role="presentation"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vehicle hand-over"
+      className="ck-canvas fixed inset-0 z-[100] flex flex-col"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
     >
-      {canDismiss ? (
-        <button type="button" className="absolute inset-0 bg-black/50 touch-manipulation" aria-label="Close" onClick={onClose} />
-      ) : (
-        <div className="absolute inset-0 bg-black/50" aria-hidden />
-      )}
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="weekly-checkin-title"
-        className="relative z-[101] flex w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-2xl"
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-      >
-        <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-          <h2 id="weekly-checkin-title" className="text-lg font-semibold text-slate-900 dark:text-white">
-            Vehicle Handover
-          </h2>
-          {stepLabel && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{stepLabel}</p>}
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6">
+        <div className="mx-auto w-full max-w-md">
+          <StepHeader title={header.title} step={header.step} onBack={header.onBack}>
+            {step !== 'SUBMITTING' && step !== 'SAVED' ? vehicleChip : null}
+          </StepHeader>
+          {body}
         </div>
-
-        <div className="max-h-[min(70dvh,34rem)] overflow-y-auto px-5 py-2">{renderContent()}</div>
-
-        <div className="flex flex-col gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-700">
-          {step === 'CAPTURE' && canDismiss && (
-            <Button type="button" variant="ghost" className="btn-touch min-h-[48px]" onClick={onClose}>
-              Not now
-            </Button>
-          )}
-
-          {step === 'PHOTO_SAVED' && (
-            <>
-              <Button type="button" className="btn-touch min-h-[48px]" onClick={() => void goToKit({})}>
-                Next
-              </Button>
-              <Button type="button" variant="ghost" className="btn-touch min-h-[48px]" onClick={() => void cancelHandover()}>
-                Cancel this hand-over
-              </Button>
-            </>
-          )}
-
-          {step === 'CONFIRM_AI' && (
-            <>
-              <Button type="button" className="btn-touch min-h-[48px]" onClick={handleConfirmAI}>
-                Yes, that’s right
-              </Button>
-              <Button type="button" variant="outline" className="btn-touch min-h-[48px]" onClick={() => setStep('MANUAL_ENTRY')}>
-                No, it’s wrong
-              </Button>
-            </>
-          )}
-
-          {step === 'MANUAL_ENTRY' && (
-            <>
-              <Button type="button" className="btn-touch min-h-[48px]" onClick={handleManualSubmit} disabled={!odometer}>
-                Next
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="btn-touch min-h-[48px]"
-                onClick={() => draft && void readLater(draft, true)}
-              >
-                Let my fleet read it from the photo
-              </Button>
-            </>
-          )}
-
-          {step === 'KIT_CHECK' && !captureKit && (
-            <>
-              {kitItems === null ? (
-                <Button type="button" className="btn-touch min-h-[48px]" onClick={() => void finish(false)}>
-                  Finish hand-over without the kit check
-                </Button>
-              ) : (
-                <Button type="button" className="btn-touch min-h-[48px]" disabled={!kitReady} onClick={() => void finish(true)}>
-                  Finish hand-over
-                </Button>
-              )}
-              <Button type="button" variant="ghost" className="btn-touch min-h-[48px]" onClick={() => setStep('PHOTO_SAVED')}>
-                Back
-              </Button>
-            </>
-          )}
-
-          {step === 'SAVED' && (
-            <Button type="button" className="btn-touch min-h-[48px]" onClick={onClose}>
-              Done
-            </Button>
-          )}
-        </div>
-      </motion.div>
+      </div>
+      <div className="border-t border-[var(--ck-glass-border)] px-5 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-3">{footer}</div>
+      </div>
     </motion.div>,
     document.body,
   );

@@ -1,156 +1,180 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Calendar as CalendarIcon,
-  Loader2,
-  Search,
-} from 'lucide-react';
-import {
-  Button,
-  Calendar,
-  cn,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@roam/ui';
+import { CalendarDays, Route, Search, X } from 'lucide-react';
 import type { RideRequestRow } from '@roam/types/rides';
-import { DateRange } from 'react-day-picker';
-import { endOfDay, startOfDay, subDays } from 'date-fns';
 import { useSavedTrips } from '../../hooks/useIndependentTrips';
 import { hasFigures, SavedCopyNote } from '../offline/SavedCopyNote';
 import { useNeedsSignal } from '../offline/NeedsSignal';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
+import { useSignalStatus } from '../../services/offline/signal';
 import { TripDetailsSheet } from '../trips/TripDetailsSheet';
 import { TripHistoryCard } from '../trips/TripHistoryCard';
+import { TripDateSheet, presetRange, rangeLabel, type TripRange } from '../trips/TripDateSheet';
 import { tripWhen } from '../trips/tripDetailsUtils';
+import { CockpitEmpty, CockpitError, CockpitLoadingRows, CockpitLoadingWord, CockpitNoMatch } from '../cockpit/CockpitState';
 
+const PAGE = 20;
+
+/** Stitch section 02 screens 1–2: Trips route read-out, search + date dial, newest first. */
 export function IndependentTripsPage() {
   const { resumeCashSettlement } = useRideDispatchContext();
   // Driver offline L2 (plan G2-05): the last 8 weeks (max 100) of trips are one saved block;
   // search and the date filter work on that list on the phone, signal or not.
   const block = useSavedTrips();
   const needsSignal = useNeedsSignal();
+  const signal = useSignalStatus();
   const trips = useMemo(() => block.data?.trips ?? [], [block.data]);
   const total = block.data?.total ?? 0;
   const loading = block.state === 'loading';
   const hasList = hasFigures(block);
   const [searchTerm, setSearchTerm] = useState('');
-  const [date, setDate] = useState<DateRange | undefined>(undefined);
+  const [range, setRange] = useState<TripRange>(() => presetRange('last30'));
+  const [dateOpen, setDateOpen] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const [selectedTrip, setSelectedTrip] = useState<RideRequestRow | null>(null);
 
-  const filteredTrips = useMemo(() => {
-    const thirtyDaysAgo = startOfDay(subDays(new Date(), 30));
-    let filtered = trips.filter((t) => tripWhen(t) >= thirtyDaysAgo);
+  const isDefaultRange = range?.preset === 'last30';
+  const filtered = searchTerm.trim() !== '' || !isDefaultRange;
 
-    if (searchTerm) {
-      const lower = searchTerm.toLowerCase();
-      filtered = filtered.filter(
-        (t) =>
-          (t.pickup_address ?? '').toLowerCase().includes(lower) ||
-          (t.dropoff_address ?? '').toLowerCase().includes(lower) ||
-          t.status.toLowerCase().includes(lower),
-      );
-    }
-    if (date?.from) {
-      const from = startOfDay(date.from);
-      const to = date.to ? endOfDay(date.to) : endOfDay(date.from);
-      filtered = filtered.filter((t) => {
+  const filteredTrips = useMemo(() => {
+    let out = trips;
+    // A preset ("Last 30 days") is worked out now, not when the page opened: a trip after midnight still shows.
+    const r = range?.preset ? presetRange(range.preset) : range;
+    if (r) {
+      out = out.filter((t) => {
         const d = tripWhen(t);
-        return d >= from && d <= to;
+        return d >= r.from && d <= r.to;
       });
     }
-    return filtered;
-  }, [searchTerm, date, trips]);
+    const q = searchTerm.trim().toLowerCase();
+    if (q) {
+      out = out.filter(
+        (t) =>
+          (t.pickup_address ?? '').toLowerCase().includes(q) ||
+          (t.dropoff_address ?? '').toLowerCase().includes(q) ||
+          t.status.toLowerCase().replace(/_/g, ' ').includes(q),
+      );
+    }
+    return out;
+  }, [searchTerm, range, trips]);
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setRange(presetRange('last30'));
+    setShown(PAGE);
+  };
+
+  const failed = block.state === 'none' && block.refreshFailed && signal !== 'offline';
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden
-          />
-          <input
-            type="search"
-            placeholder="Search trips..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border-0 bg-white py-3 pl-11 pr-4 text-sm shadow-[0_4px_20px_rgba(0,0,0,0.05)] outline-none ring-0 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/40 dark:bg-slate-900 dark:text-white"
-          />
-        </div>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-[0_4px_20px_rgba(0,0,0,0.05)] transition-colors hover:bg-slate-50 active:scale-95 dark:bg-slate-900 dark:text-blue-400',
-                date?.from && 'ring-2 ring-blue-500/30',
-              )}
-              aria-label="Filter by date"
-            >
-              <CalendarIcon className="h-5 w-5" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="end">
-            <Calendar mode="range" selected={date} onSelect={setDate} initialFocus numberOfMonths={1} />
-            {date?.from && (
-              <div className="border-t border-slate-100 p-2 dark:border-slate-800">
-                <Button
-                  variant="ghost"
-                  className="h-8 w-full text-xs text-slate-500"
-                  onClick={() => setDate(undefined)}
-                >
-                  Clear filter
-                </Button>
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Trips</h1>
+        {loading ? (
+          <CockpitLoadingWord label="Loading your trips…" />
+        ) : (
+          <span className="text-[13px] ck-muted">{rangeLabel(range)}</span>
+        )}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">Trip history</h2>
-        <span className="text-sm text-slate-500 dark:text-slate-400">Showing last 30 days</span>
+      <div className="flex items-center gap-3">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search trips</span>
+          <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 ck-muted" aria-hidden />
+          <input
+            type="search"
+            placeholder="Pickup or drop-off"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setShown(PAGE);
+            }}
+            className="ck-glass h-12 w-full rounded-xl pl-12 pr-12 text-[15px] ck-text outline-none placeholder:text-[var(--ck-helper)] focus:border-[var(--ck-mint)] [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchTerm ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchTerm('');
+                setShown(PAGE);
+              }}
+              className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center ck-muted"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          ) : null}
+        </label>
+        <button
+          type="button"
+          aria-label="Filter by date"
+          onClick={() => setDateOpen(true)}
+          className={`ck-glass flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+            isDefaultRange ? 'ck-text' : 'ck-accent'
+          }`}
+          style={isDefaultRange ? undefined : { borderColor: 'var(--ck-mint)' }}
+        >
+          <CalendarDays className="h-5 w-5" aria-hidden />
+        </button>
       </div>
 
       <SavedCopyNote blocks={[block]} />
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        </div>
-      ) : !hasList ? null : filteredTrips.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-sm text-slate-500 dark:text-slate-400">No trips found for this period.</p>
-        </div>
+        <CockpitLoadingRows rows={4} />
+      ) : failed ? (
+        <CockpitError title="Couldn't load your trips" onRetry={() => void block.refresh()} retrying={block.refreshing} />
+      ) : !hasList ? null : trips.length === 0 ? (
+        <CockpitEmpty title="No trips yet" icon={Route} />
+      ) : filteredTrips.length === 0 ? (
+        filtered ? (
+          <CockpitNoMatch title="No trips match your search" onClear={clearFilters} />
+        ) : (
+          <CockpitEmpty
+            title="No trips in the last 30 days"
+            icon={Route}
+            action={{ label: 'All saved trips', onClick: () => setRange(null) }}
+          />
+        )
       ) : (
-        <div className="space-y-2.5">
-          {filteredTrips.map((trip, index) => (
-            <TripHistoryCard
-              key={trip.id}
-              trip={trip}
-              faded={index >= 3}
-              onClick={() => {
-                // Collecting cash needs signal; offline the trip opens read-only instead.
-                if (trip.status === 'awaiting_cash_settlement' && !needsSignal) {
-                  void resumeCashSettlement(trip.id);
-                  return;
-                }
-                setSelectedTrip(trip);
-              }}
-            />
-          ))}
-        </div>
+        <>
+          <div className="relative flex flex-col gap-3">
+            <span className="absolute bottom-8 left-[11px] top-8 w-0.5 bg-[var(--ck-track)]" aria-hidden />
+            {filteredTrips.slice(0, shown).map((trip) => (
+              <TripHistoryCard
+                key={trip.id}
+                trip={trip}
+                onClick={() => {
+                  // Collecting cash needs signal; offline the trip opens read-only instead.
+                  if (trip.status === 'awaiting_cash_settlement' && !needsSignal) {
+                    void resumeCashSettlement(trip.id);
+                    return;
+                  }
+                  setSelectedTrip(trip);
+                }}
+              />
+            ))}
+          </div>
+          {filteredTrips.length > shown ? (
+            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => setShown((n) => n + PAGE)}>
+              Show more
+            </button>
+          ) : (
+            <p className="py-4 text-center text-[13px] ck-helper">
+              {total > trips.length ? 'Your phone keeps the last 8 weeks' : 'No older trips'}
+            </p>
+          )}
+        </>
       )}
 
-      {!loading && filteredTrips.length > 0 && (
-        <div className="flex flex-col items-center py-8">
-          <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-            {total <= trips.length
-              ? "You've reached the end of your recent trips."
-              : 'Showing your most recent trips.'}
-          </p>
-        </div>
-      )}
+      <TripDateSheet
+        open={dateOpen}
+        onOpenChange={setDateOpen}
+        value={range}
+        onApply={(r) => {
+          setRange(r);
+          setShown(PAGE);
+        }}
+      />
 
       <TripDetailsSheet
         trip={selectedTrip}

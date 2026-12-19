@@ -1,19 +1,9 @@
+// Section 07: one card per document — icon tile, name, date line, status chip (Cockpit look).
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCheck, CloudOff, FileText, IdCard, Shield, Wrench } from 'lucide-react';
-import { cn } from '@roam/ui';
+import { CircleAlert, CircleCheck, CloudOff, FileText, TriangleAlert } from 'lucide-react';
 import type { DocStatus } from '../../hooks/useDriverProfileExtras';
 import type { ProfileDocumentItem } from './profileDocuments';
-
-const cardClass =
-  'rounded-[24px] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:bg-slate-900 dark:shadow-none dark:border dark:border-slate-800';
-
-const DOC_ICONS: Record<string, React.ReactNode> = {
-  license: <IdCard className="h-6 w-6 text-[#004ac6]" />,
-  insurance: <Shield className="h-6 w-6 text-[#004ac6]" />,
-  fitness: <Wrench className="h-6 w-6 text-[#004ac6]" />,
-  registration: <FileText className="h-6 w-6 text-[#004ac6]" />,
-  background: <ClipboardCheck className="h-6 w-6 text-[#004ac6]" />,
-};
+import { Chip } from '../fleet/expenses/ExpenseListParts';
 
 type Props = {
   documents: ProfileDocumentItem[];
@@ -21,62 +11,47 @@ type Props = {
 
 export function DriverProfileDocumentsList({ documents }: Props) {
   return (
-    <div className={cn(cardClass, 'divide-y divide-slate-100 overflow-hidden dark:divide-slate-800')}>
+    <ul className="space-y-3" aria-label="Documents">
       {documents.map((doc) => (
-        <DocumentRow
-          key={doc.id}
-          icon={DOC_ICONS[doc.id]}
-          label={doc.label}
-          status={doc.status}
-          subtitle={doc.subtitle}
-        />
+        <li key={doc.id}>
+          <DocumentRow label={doc.label} status={doc.status} subtitle={doc.subtitle} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-function DocumentRow({
-  icon,
-  label,
-  status,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  status: DocStatus;
-  subtitle: string;
-}) {
+const TILE: Record<DocStatus, string> = {
+  valid: 'border-[var(--ck-mint)] text-[var(--ck-mint)]',
+  warning: 'border-[var(--ck-gold)] text-[var(--ck-gold)]',
+  error: 'border-[var(--ck-danger-border)] text-[var(--ck-danger)]',
+  unknown: 'border-[var(--ck-raised-border)] ck-muted',
+};
+
+function StatusChip({ status }: { status: DocStatus }) {
+  if (status === 'valid') return <Chip tone="mint" icon={CircleCheck}>Valid</Chip>;
+  if (status === 'warning') return <Chip tone="gold" icon={TriangleAlert}>Renew soon</Chip>;
+  if (status === 'error') return <Chip tone="danger" icon={CircleAlert}>Needed</Chip>;
+  return <CloudOff className="h-5 w-5 shrink-0 ck-muted" aria-label="Needs signal" />;
+}
+
+function DocumentRow({ label, status, subtitle }: { label: string; status: DocStatus; subtitle: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 p-5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
-      <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/80 dark:bg-blue-950/40">
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="font-semibold text-slate-900 dark:text-white">{label}</p>
-          <p
-            className={cn(
-              'text-sm',
-              status === 'error'
-                ? 'text-red-600 dark:text-red-400'
-                : status === 'warning'
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-slate-500 dark:text-slate-400',
-            )}
-          >
-            {subtitle}
-          </p>
-        </div>
+    <div className="ck-glass flex min-h-20 items-center gap-4 rounded-3xl px-4 py-3">
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border bg-[var(--ck-raised)] ${TILE[status]}`}>
+        <FileText className="h-6 w-6" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[17px] font-semibold ck-text">{label}</p>
+        <p
+          className={`text-[15px] ${
+            status === 'error' ? 'text-[var(--ck-danger)]' : status === 'warning' ? 'ck-gold' : 'ck-muted'
+          }`}
+        >
+          {subtitle}
+        </p>
       </div>
-      {status === 'unknown' ? (
-        <CloudOff className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />
-      ) : status === 'valid' ? (
-        <CheckCircle2 className="h-6 w-6 shrink-0 fill-emerald-500 text-emerald-500" />
-      ) : status === 'warning' ? (
-        <AlertTriangle className="h-6 w-6 shrink-0 text-amber-500" />
-      ) : (
-        <AlertCircle className="h-6 w-6 shrink-0 text-red-500" />
-      )}
+      <StatusChip status={status} />
     </div>
   );
 }

@@ -137,14 +137,13 @@ async function openTrips(page: Page) {
 }
 
 async function openExpenseList(page: Page) {
-  await menu(page, 'Manage expenses');
-  await page.getByRole('button', { name: /View expenses/ }).click();
-  await expect(page.getByRole('heading', { name: 'Expenses' })).toBeVisible();
+  await menu(page, 'Expenses');
+  await expect(page.getByRole('heading', { name: 'Expenses', level: 1 })).toBeVisible();
 }
 
 /** Fuel and Tolls totals once they have loaded. */
 async function expenseTotals(page: Page): Promise<string[]> {
-  const boxes = [page.getByRole('button', { name: /^Fuel/ }).first(), page.getByRole('button', { name: /^Tolls/ }).first()];
+  const boxes = [page.getByRole('button', { name: /^Fuel J\$/ }).first(), page.getByRole('button', { name: /^Tolls J\$/ }).first()];
   const out: string[] = [];
   for (const b of boxes) {
     await expect(b).toContainText(/\$\d/, { timeout: 30_000 });
@@ -155,8 +154,8 @@ async function expenseTotals(page: Page): Promise<string[]> {
 
 /** The rows under a chosen Fuel / Tolls box, as text. */
 async function expenseRows(page: Page, which: 'Fuel' | 'Tolls'): Promise<string> {
-  await page.getByRole('button', { name: new RegExp(`^${which}`) }).first().click();
-  const done = page.getByText(/No fuel logs this period\.|No tolls this period\.|\$\d+\.\d\d/).last();
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: which, exact: true }).click();
+  const done = page.getByText(/No fuel this week|No tolls this week|\$\d+\.\d\d/).last();
   await expect(done).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Loading (fuel|toll) logs/)).toHaveCount(0);
   const body = await page.locator('main').innerText().catch(async () => page.locator('body').innerText());
@@ -184,16 +183,16 @@ test.describe('L2 saved lists', () => {
     for (const place of ['Half Way Tree Square', 'Liguanea Plaza', 'Portmore Mall']) {
       await expect(driver.getByText(place)).toBeVisible({ timeout: 5_000 });
     }
-    await expect(driver.getByText('Showing last 30 days')).toBeVisible();
+    await expect(driver.getByText('Last 30 days')).toBeVisible();
     await expectLastUpdatedOnce(driver);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
 
-    await driver.getByPlaceholder('Search trips...').fill('devon');
+    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('devon');
     await expect(driver.getByText('Liguanea Plaza')).toBeVisible();
     await expect(driver.getByText('Half Way Tree Square')).toHaveCount(0);
-    await driver.getByPlaceholder('Search trips...').fill('nowhere at all');
-    await expect(driver.getByText('No trips found for this period.')).toBeVisible();
-    await driver.getByPlaceholder('Search trips...').fill('');
+    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('nowhere at all');
+    await expect(driver.getByText('No trips match your search')).toBeVisible();
+    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('');
     await expect(driver.getByText('Half Way Tree Square')).toBeVisible();
     await shot(driver, 'trips offline with saved copy', info);
   });
@@ -207,14 +206,14 @@ test.describe('L2 saved lists', () => {
 
     await driver.getByText('Half Way Tree Square').click();
     const sheet = driver.getByRole('dialog');
-    await expect(sheet.getByText('Trip Details')).toBeVisible();
-    for (const t of ['Fare Breakdown', 'Total Earnings', 'Trip ID', 'Duration', 'Norman Manley Airport']) {
+    await expect(sheet.getByText('Trip details')).toBeVisible();
+    for (const t of ['Fare breakdown', 'Total fare', 'Trip #RM-', 'Norman Manley Airport']) {
       await expect(sheet.getByText(t).first()).toBeVisible();
     }
     await expect(sheet.getByText('Map needs signal')).toBeVisible();
     await expect(sheet.locator('.leaflet-container')).toHaveCount(0);
     await shot(driver, 'trip details offline', info);
-    await sheet.getByRole('button', { name: 'Close trip details' }).click();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(sheet).toHaveCount(0);
 
     // A trip waiting for cash opens read-only: "Enter cash received" is off and says why.
@@ -237,7 +236,7 @@ test.describe('L2 saved lists', () => {
     const note = driver.getByTestId('saved-copy-note');
     await expect(note).toContainText(NO_COPY, { timeout: 10_000 });
     await expect(note.getByRole('button', { name: 'Try again' })).toBeVisible();
-    await expect(driver.getByText('No trips found for this period.')).toHaveCount(0);
+    await expect(driver.getByText('No trips match your search')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'trips offline no saved copy', info);
   });
@@ -304,8 +303,8 @@ test.describe('L2 saved lists', () => {
     await openExpenseList(driver);
     await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
     await expect(driver.getByText('$0.00')).toHaveCount(0);
-    await driver.getByRole('button', { name: /^Tolls/ }).first().click();
-    await expect(driver.getByText('No tolls this period.')).toHaveCount(0);
+    await driver.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Tolls', exact: true }).click();
+    await expect(driver.getByText('No tolls this week')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'expenses offline no saved copy', info);
   });

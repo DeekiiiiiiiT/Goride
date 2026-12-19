@@ -142,7 +142,7 @@ export default function App() {
                 <OfflineProvider>
                   <AppErrorBoundary>
                     <AppContent />
-                    <Toaster position="top-center" />
+                    <Toaster position="top-center" className="ck-toaster" />
                     <AccountDeletedNotice />
                   </AppErrorBoundary>
                 </OfflineProvider>

@@ -15,8 +15,8 @@ export function CashSettlementResultSheet({ result, onDone }: Props) {
 
 export function CashSettlementResultSheetLoading() {
   return (
-    <div className="flex h-full items-center justify-center bg-slate-50 dark:bg-slate-950">
-      <Loader2 className="h-8 w-8 animate-spin text-emerald-600" aria-hidden />
+    <div className="ck-canvas flex h-full items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin ck-accent" aria-hidden />
     </div>
   );
 }

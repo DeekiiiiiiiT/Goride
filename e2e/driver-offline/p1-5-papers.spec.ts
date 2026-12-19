@@ -69,7 +69,7 @@ test.describe('P1.5 service papers', () => {
     await expect(driver.getByTestId('paper-page-tile')).toHaveCount(2);
     await expect(driver.getByTestId('paper-page-tile').first().locator('img')).toBeVisible();
     await shot(driver, 'pages back after reload', info);
-    await driver.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await driver.getByRole('button', { name: 'Cancel scan', exact: true }).click();
     await openScanPapers(driver);
     await expect(driver.getByTestId('paper-restored')).toHaveCount(0);
     await expect(driver.getByTestId('paper-page-tile')).toHaveCount(0);

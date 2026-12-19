@@ -42,7 +42,11 @@ function withoutPhoto(v: Record<string, unknown> | null): Record<string, unknown
  * block, kept 30 days, so no signal never turns into "No vehicle on file" or "Missing".
  * `known` is false when there is neither a server answer nor a saved copy.
  */
-export function useDriverProfileExtras(driverRecord: DriverLike, user: UserLike) {
+export function useDriverProfileExtras(
+  driverRecord: DriverLike,
+  user: UserLike,
+  opts: { savedOnly?: boolean } = {},
+) {
   const org = useSavedBlockOrg();
   // The fleet server refuses these reads for an independent driver: that refusal is an answer
   // ("nothing on file"), as before L3. A lost connection is not — the saved copy stays.
@@ -59,6 +63,8 @@ export function useDriverProfileExtras(driverRecord: DriverLike, user: UserLike)
   const block: SavedBlock<ProfileExtras> = useSavedBlock<ProfileExtras>({
     screen: 'driver-vehicle',
     org,
+    // Home's car panel shows the saved copy only: no vehicles/metrics read on every Home open.
+    liveRead: !opts.savedOnly,
     maxAgeMs: 30 * DAYS,
     enabled: Boolean(who),
     readAgainOn: [user?.id, driverRecord?.id, driverRecord?.vehicle, driverRecord?.driverId].join('|'),

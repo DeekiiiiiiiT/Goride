@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { AlertTriangle, ArrowLeft, Check, Loader2, Minus, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CircleAlert, Loader2, Lock, Minus, X } from "lucide-react";
 
 import { cn } from "./utils";
 
@@ -38,8 +38,10 @@ export type DeleteAccountDialogProps = {
   contactHref: string;
   /** Driver on iPhone: get a one-time Apple code so the server can cancel Apple's link. */
   confirmWithApple?: () => Promise<{ code: string; clientId: string } | null>;
-  /** Roam Fleet's new look (gradient buttons, soft rounded pop-up). Other apps leave it out. */
-  look?: "roam-fleet";
+  /** Roam Fleet's new look (gradient buttons, soft rounded pop-up); Roam Driver's Cockpit look (one screen, ck-* styles). */
+  look?: "roam-fleet" | "roam-driver";
+  /** Roam Driver: "Name · Fleet" shown on the confirm screen. */
+  who?: string;
 };
 
 type Step = "checking" | "check_failed" | "info" | "blocked" | "confirm";
@@ -182,6 +184,17 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
   const close = () => {
     if (!deleting) onOpenChange(false);
   };
+
+  if (props.look === "roam-driver") {
+    return (
+      <DriverLook
+        {...{ open, onOpenChange, close, step, check, word, setWord, deleting, error, needsApple, apple, wordOk, canPressDelete, runCheck, doDelete, askApple }}
+        extraGoes={props.extraGoes}
+        who={props.who}
+        contactHref={props.contactHref}
+      />
+    );
+  }
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
@@ -421,6 +434,232 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {deleting ? "Deleting…" : "Delete my account"}
               </button>
+            ) : null}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+/**
+ * Roam Driver (Cockpit, Stitch P2 delete_your_account_system_reset_confirm): one screen — what goes, what
+ * stays, type DELETE, then delete. Same checks and server calls as the other looks; the ck-* classes come
+ * from the Driver app's cockpit.css.
+ */
+function DriverLook(p: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  close: () => void;
+  step: Step;
+  check: DeleteAccountCheck | null;
+  word: string;
+  setWord: (w: string) => void;
+  deleting: boolean;
+  error: string | null;
+  needsApple: boolean;
+  apple: { code: string; clientId: string } | null;
+  wordOk: boolean;
+  canPressDelete: boolean;
+  runCheck: () => Promise<void>;
+  doDelete: () => Promise<void>;
+  askApple: () => Promise<void>;
+  extraGoes?: string[];
+  who?: string;
+  contactHref: string;
+}) {
+  const { step, deleting } = p;
+  const goes = ["Sign-in", "Name, phone, email, photo", "Settings and alerts", ...(p.extraGoes || [])];
+  const stays = ["Trips", "Pay", "Fuel", "Tolls"];
+  const initials = (p.who || "")
+    .split("·")[0]
+    .trim()
+    .split(/\s+/)
+    .map((n) => n[0] || "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <DialogPrimitive.Root open={p.open} onOpenChange={(o) => (o ? p.onOpenChange(true) : p.close())}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
+        <DialogPrimitive.Content
+          data-testid="delete-account-dialog"
+          onEscapeKeyDown={(e) => deleting && e.preventDefault()}
+          onPointerDownOutside={(e) => deleting && e.preventDefault()}
+          className="ck-canvas fixed inset-0 z-[101] flex h-[100dvh] w-full flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-[var(--ck-glass-border)]"
+          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+        >
+          <div className="flex justify-end px-3 pt-3">
+            <button
+              type="button"
+              onClick={p.close}
+              disabled={deleting}
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full ck-text disabled:opacity-40"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-5 pb-4">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-[var(--ck-danger-border)] text-[var(--ck-danger)]">
+                <AlertTriangle className="h-7 w-7" aria-hidden />
+              </span>
+              <DialogPrimitive.Title className="ck-head text-[28px] font-bold leading-tight ck-text">
+                {step === "blocked" ? "Hand over your company first" : "Delete your account?"}
+              </DialogPrimitive.Title>
+              {step === "info" ? (
+                <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--ck-danger-border)] px-3 text-[14px] font-medium text-[var(--ck-danger)]">
+                  <CircleAlert className="h-4 w-4" aria-hidden /> Can&apos;t be undone
+                </span>
+              ) : null}
+            </div>
+
+            {step === "checking" ? (
+              <div className="flex flex-col items-center gap-3 py-10 text-[15px] ck-muted" role="status">
+                <Loader2 className="h-6 w-6 animate-spin ck-accent" />
+                Checking your account…
+              </div>
+            ) : null}
+
+            {step === "check_failed" ? (
+              <p className="mt-6 rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-center text-[15px] text-[var(--ck-danger)]" role="alert">
+                {p.error}
+              </p>
+            ) : null}
+
+            {step === "blocked" ? (
+              <div className="mt-6 space-y-3 text-[15px] ck-text" role="alert">
+                <DialogPrimitive.Description>
+                  You own <strong>{p.check?.company?.name || "a company"}</strong>. Hand it to another staff member, or
+                  contact us to close it. Nothing has been changed.
+                </DialogPrimitive.Description>
+              </div>
+            ) : null}
+
+            {step === "info" || step === "confirm" ? (
+              <div className="mt-6 space-y-5">
+                <DialogPrimitive.Description className="text-center text-[15px] ck-muted">
+                  This deletes your Roam account in every Roam app.
+                </DialogPrimitive.Description>
+                <div className="grid grid-cols-2 gap-3">
+                  <section className="rounded-2xl border border-[var(--ck-raised-border)] p-4">
+                    <h3 className="mb-2 text-[15px] font-semibold text-[var(--ck-danger)]">Goes</h3>
+                    <ul className="space-y-2 text-[14px] ck-text">
+                      {goes.map((line) => (
+                        <li key={line} className="flex gap-2">
+                          <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ck-danger)]" aria-hidden />
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                  <section className="rounded-2xl border border-[var(--ck-raised-border)] p-4">
+                    <h3 className="mb-2 text-[15px] font-semibold ck-accent">Stays with your fleet</h3>
+                    <ul className="space-y-2 text-[14px] ck-text">
+                      {stays.map((line) => (
+                        <li key={line} className="flex gap-2">
+                          <Lock className="mt-0.5 h-4 w-4 shrink-0 ck-accent" aria-hidden />
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[13px] ck-muted">Kept by law. You won&apos;t see them.</p>
+                  </section>
+                </div>
+                {p.who ? (
+                  <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-[var(--ck-raised-border)] px-4">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--ck-mint)] text-[14px] font-bold ck-accent">
+                      {initials}
+                    </span>
+                    <span className="min-w-0 truncate text-[16px] ck-text">{p.who}</span>
+                  </div>
+                ) : null}
+                <label className="block">
+                  <span className="mb-2 block text-[15px] ck-muted">Type DELETE to confirm</span>
+                  <input
+                    value={p.word}
+                    onChange={(e) => p.setWord(e.target.value)}
+                    disabled={deleting}
+                    placeholder="DELETE"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="h-14 w-full rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-4 text-[17px] tracking-widest ck-text outline-none placeholder:text-[var(--ck-helper)] focus:border-[var(--ck-danger-border)]"
+                    data-testid="delete-account-word"
+                  />
+                </label>
+                {p.needsApple ? (
+                  <div className="space-y-3 rounded-2xl border border-[var(--ck-raised-border)] p-4 text-[15px] ck-text">
+                    <p>You signed in with Apple. Confirm with Apple so Roam is removed from your Apple ID too.</p>
+                    <button
+                      type="button"
+                      onClick={() => void p.askApple()}
+                      disabled={deleting || Boolean(p.apple)}
+                      className="ck-btn ck-btn-secondary w-full gap-2"
+                    >
+                      {p.apple ? <Check className="h-4 w-4" /> : null}
+                      {p.apple ? "Confirmed with Apple" : "Confirm with Apple"}
+                    </button>
+                  </div>
+                ) : null}
+                {p.error ? (
+                  <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+                    {p.error}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div
+            className="flex flex-col gap-3 border-t border-[var(--ck-glass-border)] px-5 pt-3"
+            style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+          >
+            {step === "checking" ? (
+              <button type="button" onClick={p.close} className="ck-btn ck-btn-secondary w-full">
+                Cancel
+              </button>
+            ) : null}
+            {step === "check_failed" ? (
+              <>
+                <button type="button" onClick={p.close} className="ck-btn ck-btn-secondary w-full">
+                  Close
+                </button>
+                <button type="button" onClick={() => void p.runCheck()} className="ck-btn ck-btn-primary w-full">
+                  Try again
+                </button>
+              </>
+            ) : null}
+            {step === "blocked" ? (
+              <>
+                <a href={p.contactHref} className="ck-btn ck-btn-secondary w-full">
+                  Contact us
+                </a>
+                <button type="button" onClick={p.close} className="ck-btn ck-btn-primary w-full">
+                  Close
+                </button>
+              </>
+            ) : null}
+            {step === "info" || step === "confirm" ? (
+              <>
+                <button type="button" onClick={p.close} disabled={deleting} className="ck-btn ck-btn-secondary w-full">
+                  Keep my account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void p.doDelete()}
+                  disabled={!p.canPressDelete}
+                  className="ck-btn ck-btn-danger w-full gap-2"
+                  data-testid="delete-account-confirm"
+                >
+                  {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {deleting ? "Deleting…" : "Delete my account"}
+                </button>
+                {!p.wordOk ? <p className="text-center text-[14px] ck-muted">Enter DELETE.</p> : null}
+              </>
             ) : null}
           </div>
         </DialogPrimitive.Content>

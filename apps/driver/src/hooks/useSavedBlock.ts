@@ -40,6 +40,8 @@ export interface SavedBlockOptions<T> {
   refreshEvents?: string[];
   /** Skip the block entirely (e.g. the screen is hidden). */
   enabled?: boolean;
+  /** False = show the saved copy only; no server read on open (refresh() still reads). Default true. */
+  liveRead?: boolean;
   /** Read again when this changes (e.g. the driver's ids arrived); the saved-copy key stays. */
   readAgainOn?: string;
   /** What goes on the phone (e.g. without photo links); the screen still shows the whole answer. */
@@ -121,10 +123,11 @@ export function useSavedBlock<T>(opts: SavedBlockOptions<T>): SavedBlock<T> {
   // Read on open, on a new key, and again whenever the signal comes back.
   const offline = signal === 'offline';
   const readAgainOn = opts.readAgainOn ?? '';
+  const liveRead = opts.liveRead !== false;
   useEffect(() => {
-    if (!key || offline) return;
+    if (!key || offline || !liveRead) return;
     void refresh();
-  }, [key, offline, refresh, readAgainOn]);
+  }, [key, offline, refresh, readAgainOn, liveRead]);
 
   // Plan 4.3: with no signal, a read that is still hanging is abandoned (its answer is ignored).
   useEffect(() => {

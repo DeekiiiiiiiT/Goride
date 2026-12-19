@@ -95,15 +95,15 @@ test.describe('Phone checklist 18 Dec: no typed amount on Maintenance / Other', 
       await openLogExpenses(driver);
       await driver.getByText(category === 'Other Expenses' ? 'Other' : category, { exact: true }).click();
       await expect(driver.getByPlaceholder('0.00')).toHaveCount(0);
-      await expect(driver.getByTestId('expense-amount')).toContainText(/You don.t need to type it/);
+      await expect(driver.getByTestId('expense-amount')).toContainText(/From the receipt photo/);
       const vendor = `E2E shop ${Date.now()}`;
       const vendorBox = driver.getByPlaceholder(/vendor|merchant|shop/i).filter({ visible: true });
       if (await vendorBox.count()) await vendorBox.first().fill(vendor);
-      await driver.getByRole('button', { name: /Take a photo of receipt/ }).click();
-      await expect(driver.getByTestId('expense-amount')).toContainText(/fleet reads it|read from the receipt/i, { timeout: 30_000 });
+      await driver.getByRole('button', { name: /^Take photo$/ }).click();
+      await expect(driver.getByTestId('expense-amount')).toContainText(/from the receipt photo|from receipt/i, { timeout: 30_000 });
       await shot(driver, `${category} no amount box`, info);
       const started = new Date(Date.now() - 60_000).toISOString();
-      await button(driver, /Save Expense/).click();
+      await button(driver, /Save expense/).click();
       await expect(driver.getByText(/Expense submitted for approval|Expense saved/).first()).toBeVisible({ timeout: 30_000 });
       const sql = `select id from fleet.transactions where category = ${q(category)} and created_at >= ${q(started)} order by created_at desc limit 1`;
       await expect.poll(() => one(sql), { timeout: 30_000 }).not.toBeNull();
@@ -129,7 +129,7 @@ test.describe('P1.2 hand-over', () => {
   test('offline: photo with no typing, kit step, saved; app reopened keeps it; signal back + lost reply → once, kit saved, custody done', async ({ driver, net }, info) => {
     handOverCar();
     await driver.reload();
-    await expect(driver.getByRole('dialog').filter({ hasText: 'Vehicle Handover' })).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('dialog', { name: 'Vehicle hand-over' })).toBeVisible({ timeout: 30_000 });
     await net.off(driver);
     await expectOffline(driver);
     await expect(driver.locator('input[type=number], input[inputmode=numeric]').filter({ visible: true })).toHaveCount(0);
@@ -150,7 +150,7 @@ test.describe('P1.2 hand-over', () => {
   test('car not his at the time → held; Fleet "Add to the car he used" books it once', async ({ driver, fleet, net }) => {
     handOverCar();
     await driver.reload();
-    await expect(driver.getByRole('dialog').filter({ hasText: 'Vehicle Handover' })).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('dialog', { name: 'Vehicle hand-over' })).toBeVisible({ timeout: 30_000 });
     await net.off(driver);
     await doHandover(driver, 'all');
     const h = await newest(driver, 'SUBMIT_HANDOVER');
@@ -173,7 +173,7 @@ test.describe('P1.3 Start Trip', () => {
     const id = await tripIdOnPhone(driver);
     expect(id).toBeTruthy();
     await driver.reload();
-    await expect(driver.getByText('TRIP IN PROGRESS').first()).toBeVisible();
+    await expect(driver.getByText('Trip in progress').first()).toBeVisible();
     expect(await tripIdOnPhone(driver)).toBe(id);
     await finishTrip(driver, '1300');
     await expect(driver.getByText('Saved on this phone').first()).toBeVisible();
@@ -208,13 +208,13 @@ test.describe('P1.3 Start Trip', () => {
     await net.off(driver);
     const before = (await outbox(driver)).length;
     await startTrip(driver);
-    await driver.getByRole('button', { name: 'Complete', exact: true }).click();
-    await driver.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
-    await driver.getByRole('button', { name: 'Keep the trip' }).click();
+    await driver.getByRole('button', { name: 'Complete trip', exact: true }).click();
+    await driver.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await driver.getByRole('button', { name: 'Keep trip' }).click();
     await expect(driver.getByText('Enter fare received')).toBeVisible();
-    await driver.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await driver.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await driver.getByRole('button', { name: 'Discard trip' }).click();
-    await expect(driver.getByRole('button', { name: 'Complete', exact: true })).toBeHidden();
+    await expect(driver.getByRole('button', { name: 'Complete trip', exact: true })).toBeHidden();
     expect((await outbox(driver)).length).toBe(before);
   });
 

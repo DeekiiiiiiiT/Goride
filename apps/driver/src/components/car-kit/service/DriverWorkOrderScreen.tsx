@@ -10,15 +10,17 @@
  *   cancelled → Cancelled, with the reason
  */
 import { useRef, useState } from 'react';
+import { Ban, Banknote, Camera, Check, CircleCheck, ClipboardCheck, Hourglass, Info, ReceiptText, Search, Store, Undo2, Wallet } from 'lucide-react';
+import { StepHeader, VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { useOffline } from '../../providers/OfflineProvider';
 import { queuePaperPage } from './queuePaperPage';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../../offline/NeedsSignal';
 import { jmd, serviceWorkOrdersApi, shortDay, shortWhen, type DriverWorkOrder } from '../../../services/serviceWorkOrdersApi';
 
-const GREEN_BTN = 'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white disabled:opacity-50';
-const PLAIN_BTN = 'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold text-slate-900 dark:text-white disabled:opacity-50';
-const CARD = 'rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm';
+const GREEN_BTN = 'ck-btn ck-btn-primary w-full gap-2';
+const PLAIN_BTN = 'ck-btn ck-btn-secondary w-full gap-2';
+const CARD = 'ck-glass rounded-3xl p-5';
 
 const STEPS = ['At the shop', 'Prices sent', 'Approved', 'Done'];
 
@@ -27,8 +29,8 @@ function Steps({ step }: { step: number }) {
     <ol className="flex items-center gap-1" aria-label="Where the work order is">
       {STEPS.map((s, i) => (
         <li key={s} className="flex flex-1 flex-col items-center gap-1 text-center">
-          <span className={`h-1.5 w-full rounded-full ${i <= step ? 'bg-[#006948] dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`} />
-          <span className={`text-[12px] ${i <= step ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{s}</span>
+          <span className={`h-2 w-full rounded-full ${i <= step ? 'bg-[var(--ck-mint)]' : 'bg-[var(--ck-track)]'}`} />
+          <span className={`text-[13px] ${i === step ? 'font-semibold ck-accent' : i < step ? 'ck-text' : 'ck-muted'}`}>{s}</span>
         </li>
       ))}
     </ol>
@@ -39,20 +41,20 @@ function JobsCard({ w }: { w: DriverWorkOrder }) {
   return (
     <section className={CARD} data-testid="wo-jobs">
       <h2 className="text-[17px] font-semibold">Jobs for the mechanic</h2>
-      <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+      <ul className="mt-3 divide-y divide-[var(--ck-raised-border)]">
         {w.jobs.map((j) => (
           <li key={j.name} className="py-2.5">
-            <p className="text-[16px] font-medium text-slate-900 dark:text-white">{j.name}</p>
+            <p className="text-[16px] font-medium text-[var(--ck-text)]">{j.name}</p>
           </li>
         ))}
       </ul>
       {w.inspection ? (
-        <p className="mt-3 flex gap-2 rounded-xl bg-[#eaedff] dark:bg-slate-800 p-3 text-[15px] text-slate-800 dark:text-slate-100">
-          <span className="material-symbols-outlined text-[20px]">search</span>
+        <p className="mt-3 flex gap-2 rounded-xl bg-[var(--ck-raised)] p-3 text-[15px] text-[var(--ck-text)]">
+          <Search className="h-5 w-5 shrink-0" aria-hidden />
           Ask the mechanic to check the whole car and price anything he finds.
         </p>
       ) : null}
-      {w.note ? <p className="mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-[15px] text-slate-800 dark:text-slate-100">“{w.note}”</p> : null}
+      {w.note ? <p className="mt-3 rounded-xl bg-[var(--ck-raised)] p-3 text-[15px] text-[var(--ck-text)]">“{w.note}”</p> : null}
     </section>
   );
 }
@@ -120,46 +122,39 @@ export function DriverWorkOrderScreen({
   const moneyWaiting = w.status === 'approved' && w.money && !w.money.receivedAt;
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 pb-8 pt-4 text-slate-900 dark:text-white" data-testid="driver-work-order">
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
-          <span className="material-symbols-outlined text-[24px]">arrow_back</span>
-        </button>
-        <h1 className="min-w-0 flex-1 pt-1 text-[28px] font-bold leading-tight">{title}</h1>
-        {w.plate ? <span className="mt-2 rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-1 font-mono text-[14px]">{w.plate}</span> : null}
-      </div>
-      <p className="mt-1 pl-14 text-[14px] text-slate-600 dark:text-slate-300">
-        {[w.shopName, w.sentAt ? `Sent ${shortWhen(w.sentAt)}` : null].filter(Boolean).join(' · ')}
-      </p>
+    <div className="w-full px-4 pb-8 pt-4 ck-text" data-testid="driver-work-order">
+      <StepHeader title={title} onBack={onBack}>
+        <VehicleChip name={w.shopName ?? undefined} plate={w.plate ?? undefined} />
+      </StepHeader>
 
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {w.step >= 0 ? <Steps step={w.step} /> : null}
 
         {/* ---------------- sent / at the shop */}
         {w.status === 'sent' || w.status === 'at_shop' ? (
           <>
             {w.newQuoteReason ? (
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-950 dark:text-amber-100" role="alert">
+              <div className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" role="alert">
                 <p className="text-[16px] font-semibold">The fleet wants a new quote</p>
                 <p className="mt-1 text-[15px]">{w.newQuoteReason}</p>
               </div>
             ) : null}
             <JobsCard w={w} />
-            <p className="flex gap-2 rounded-2xl bg-[#eaedff] dark:bg-slate-800 p-4 text-[15px] text-slate-800 dark:text-slate-100">
-              <span className="material-symbols-outlined text-[20px]">info</span>
+            <p className="flex gap-2 rounded-2xl bg-[var(--ck-raised)] p-4 text-[15px] text-[var(--ck-text)]">
+              <Info className="h-5 w-5 shrink-0" aria-hidden />
               Show this to the mechanic. Ask for the prices first — no work starts until the fleet says OK.
             </p>
             {w.status === 'sent' ? (
               <>
               <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.atShop(w.id))} data-testid="wo-at-shop">
-                <span className="material-symbols-outlined text-[20px]">storefront</span>
+                <Store className="h-5 w-5 shrink-0" aria-hidden />
                 I'm at the shop
               </button>
               {needsSignal ? <NeedsSignalNote className="justify-center" /> : null}
               </>
             ) : (
               <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('quote')} data-testid="wo-send-prices">
-                <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+                <Camera className="h-5 w-5 shrink-0" aria-hidden />
                 {w.newQuoteReason ? 'Send the new prices' : 'Send the prices'}
               </button>
             )}
@@ -170,22 +165,22 @@ export function DriverWorkOrderScreen({
         {w.status === 'quote_in' ? (
           <>
             <div className="flex flex-col items-center gap-2 py-4 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaedff] dark:bg-slate-800">
-                <span className="material-symbols-outlined text-[32px]">hourglass_top</span>
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--ck-gold)] ck-gold">
+                <Hourglass className="h-8 w-8 shrink-0" aria-hidden />
               </span>
               <p className="text-[17px] font-semibold">The fleet is checking the prices</p>
-              <p className="text-[15px] text-slate-600 dark:text-slate-300">Don't let the mechanic start yet. You'll see what to do here.</p>
+              <p className="text-[15px] text-[var(--ck-muted)]">Don't let the mechanic start yet. You'll see what to do here.</p>
             </div>
             {w.quoteSent?.pages.length ? (
               <section className={CARD}>
-                <p className="text-[14px] text-slate-600 dark:text-slate-300">Prices sent {shortWhen(w.quoteSent.at)}</p>
+                <p className="text-[14px] text-[var(--ck-muted)]">Prices sent {shortWhen(w.quoteSent.at)}</p>
                 <div className="mt-3 flex gap-2 overflow-x-auto">
                   {w.quoteSent.pages.map((p) => (
                     // A saved copy has no page photos (driver offline L4): the page shows as a plain tile.
                     p.url ? (
                       <img key={p.pageNo} src={p.url} alt={`Page ${p.pageNo}`} className="h-24 w-20 rounded-lg object-cover" />
                     ) : (
-                      <span key={p.pageNo} className="flex h-24 w-20 items-center justify-center rounded-lg bg-slate-100 text-[13px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span key={p.pageNo} className="flex h-24 w-20 items-center justify-center rounded-lg bg-[var(--ck-raised)] text-[13px] text-[var(--ck-muted)]">
                         Page {p.pageNo}
                       </span>
                     )
@@ -201,31 +196,31 @@ export function DriverWorkOrderScreen({
         {w.status === 'approved' ? (
           <>
             <section className={CARD} data-testid="wo-do-these">
-              <h2 className="text-[17px] font-semibold text-[#006948] dark:text-emerald-400">Do these</h2>
-              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+              <h2 className="text-[17px] font-semibold text-[var(--ck-accent)]">Do these</h2>
+              <ul className="mt-2 divide-y divide-[var(--ck-raised-border)]">
                 {w.doThese.map((l) => (
                   <li key={l.name} className="flex items-center justify-between gap-3 py-2.5 text-[16px]">
                     <span className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[20px] text-[#006948] dark:text-emerald-400">check_circle</span>
+                      <CircleCheck className="h-5 w-5 shrink-0 text-[var(--ck-accent)]" aria-hidden />
                       {l.name}
                     </span>
-                    <span className="font-mono text-[15px]">{jmd(l.amount)}</span>
+                    <span className="ck-num text-[15px]">{jmd(l.amount)}</span>
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 flex justify-between border-t border-slate-100 dark:border-slate-800 pt-3 text-[17px] font-semibold">
+              <div className="mt-2 flex justify-between border-t border-[var(--ck-raised-border)] pt-3 text-[17px] font-semibold">
                 <span>Total</span>
-                <span className="font-mono">{jmd(w.approvedTotal)}</span>
+                <span className="ck-num">{jmd(w.approvedTotal)}</span>
               </div>
             </section>
             {w.notThisTime.length ? (
               <section className={CARD}>
-                <h2 className="text-[17px] font-semibold text-slate-700 dark:text-slate-200">Not this time</h2>
-                <p className="mt-1 text-[14px] text-slate-600 dark:text-slate-300">Tell the mechanic not to do these.</p>
+                <h2 className="text-[17px] font-semibold text-[var(--ck-text)]">Not this time</h2>
+                <p className="mt-1 text-[14px] text-[var(--ck-muted)]">Tell the mechanic not to do these.</p>
                 <ul className="mt-2 space-y-1.5">
                   {w.notThisTime.map((n) => (
-                    <li key={n} className="flex items-center gap-2 text-[16px] text-slate-700 dark:text-slate-200">
-                      <span className="material-symbols-outlined text-[20px] text-slate-500 dark:text-slate-400">block</span>
+                    <li key={n} className="flex items-center gap-2 text-[16px] text-[var(--ck-text)]">
+                      <Ban className="h-5 w-5 shrink-0 text-[var(--ck-muted)]" aria-hidden />
                       {n}
                     </li>
                   ))}
@@ -233,13 +228,13 @@ export function DriverWorkOrderScreen({
               </section>
             ) : null}
             {w.paySentence && !(w.payMethod === 'money_to_driver' && w.money && !w.money.receivedAt) ? (
-              <p className="flex gap-2 rounded-2xl bg-[#e3f6ee] dark:bg-emerald-950/50 p-4 text-[16px] font-medium text-[#00452f] dark:text-emerald-300">
-                <span className="material-symbols-outlined text-[22px]">payments</span>
+              <p className="flex gap-2 rounded-2xl bg-[var(--ck-chip-active-bg)] p-4 text-[16px] font-medium text-[var(--ck-accent)]">
+                <Banknote className="h-5 w-5 shrink-0" aria-hidden />
                 {w.paySentence}
               </p>
             ) : null}
             {moneyWaiting ? (
-              <section className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-950 dark:text-amber-100" data-testid="wo-money">
+              <section className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" data-testid="wo-money">
                 {w.money?.sentAt ? (
                   <>
                     <p className="text-[16px] font-semibold">The fleet sent {jmd(w.money.amount)}</p>
@@ -279,9 +274,9 @@ export function DriverWorkOrderScreen({
               </section>
             ) : (
               <>
-                <p className="text-center text-[15px] text-slate-600 dark:text-slate-300">When the work is done, send the final bill.</p>
+                <p className="text-center text-[15px] text-[var(--ck-muted)]">When the work is done, send the final bill.</p>
                 <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('final')} data-testid="wo-send-final">
-                  <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+                  <ReceiptText className="h-5 w-5 shrink-0" aria-hidden />
                   Send the final bill
                 </button>
               </>
@@ -293,16 +288,16 @@ export function DriverWorkOrderScreen({
         {w.status === 'final_in' ? (
           <>
             {w.finalSent?.needsPage ? (
-              <section className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-950 dark:text-amber-100" role="alert">
+              <section className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" role="alert">
                 <p className="text-[16px] font-semibold">The fleet needs another page</p>
                 <p className="mt-1 text-[15px]">{w.finalSent.needsPage}</p>
                 <button type="button" className={`${GREEN_BTN} mt-3`} disabled={busy || !w.finalSent.captureId} onClick={() => input.current?.click()}>
-                  <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+                  <Camera className="h-5 w-5 shrink-0" aria-hidden />
                   Add a page
                 </button>
               </section>
             ) : w.askingAbout.length ? (
-              <section className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-950 dark:text-amber-100" role="alert">
+              <section className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" role="alert">
                 <p className="text-[16px] font-semibold">The fleet is asking about the bill</p>
                 <p className="mt-1 text-[15px]">These weren't approved or cost more than agreed. Ask the shop, then call the fleet:</p>
                 <ul className="mt-2 list-disc pl-5 text-[15px]">
@@ -313,14 +308,14 @@ export function DriverWorkOrderScreen({
               </section>
             ) : (
               <div className="flex flex-col items-center gap-2 py-4 text-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaedff] dark:bg-slate-800">
-                  <span className="material-symbols-outlined text-[32px]">fact_check</span>
+                <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--ck-gold)] ck-gold">
+                  <ClipboardCheck className="h-8 w-8 shrink-0" aria-hidden />
                 </span>
                 <p className="text-[17px] font-semibold">The fleet is checking the bill</p>
-                <p className="text-[15px] text-slate-600 dark:text-slate-300">Sent {shortWhen(w.finalSent?.at)}. Nothing else to do for now.</p>
+                <p className="text-[15px] text-[var(--ck-muted)]">Sent {shortWhen(w.finalSent?.at)}. Nothing else to do for now.</p>
               </div>
             )}
-            {w.paySentence ? <p className="rounded-2xl bg-white dark:bg-slate-900 p-4 text-[15px] text-slate-700 dark:text-slate-200 shadow-sm">{w.paySentence}</p> : null}
+            {w.paySentence ? <p className="rounded-2xl bg-[var(--ck-glass)] p-4 text-[15px] text-[var(--ck-text)] shadow-sm">{w.paySentence}</p> : null}
           </>
         ) : null}
 
@@ -328,29 +323,29 @@ export function DriverWorkOrderScreen({
         {w.status === 'done' ? (
           <>
             <div className="flex flex-col items-center gap-2 py-4 text-center">
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#006948] text-white shadow-md">
-                <span className="material-symbols-outlined text-[40px]">check</span>
+              <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent">
+                <Check className="h-10 w-10 shrink-0" aria-hidden />
               </span>
               <p className="text-[20px] font-bold">All finished</p>
-              <p className="text-[15px] text-slate-600 dark:text-slate-300">The fleet logged the service{w.doneAt ? ` on ${shortWhen(w.doneAt)}` : ''}.</p>
+              <p className="text-[15px] text-[var(--ck-muted)]">The fleet logged the service{w.doneAt ? ` on ${shortWhen(w.doneAt)}` : ''}.</p>
             </div>
             {w.owedToYou ? (
-              <p className="flex gap-2 rounded-2xl bg-[#e3f6ee] dark:bg-emerald-950/50 p-4 text-[16px] font-medium text-[#00452f] dark:text-emerald-300">
-                <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+              <p className="flex gap-2 rounded-2xl bg-[var(--ck-chip-active-bg)] p-4 text-[16px] font-medium text-[var(--ck-accent)]">
+                <Wallet className="h-5 w-5 shrink-0" aria-hidden />
                 {w.owedToYou.paid
                   ? `The fleet paid you back ${jmd(w.owedToYou.amount)}.`
                   : `The fleet pays you back ${jmd(w.owedToYou.amount)} ${w.owedToYou.dueKind === 'date' && w.owedToYou.dueDate ? `by ${shortDay(w.owedToYou.dueDate)}` : 'on your next settlement'}.`}
               </p>
             ) : null}
             {w.toReturn ? (
-              <p className="flex gap-2 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-[16px] text-amber-950 dark:text-amber-100">
-                <span className="material-symbols-outlined text-[22px]">undo</span>
+              <p className="flex gap-2 rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[16px] text-[var(--ck-gold)]">
+                <Undo2 className="h-5 w-5 shrink-0" aria-hidden />
                 The bill was less than the money sent. Give back {jmd(w.toReturn)} to the fleet.
               </p>
             ) : null}
             {w.takenFromSettlement ? (
-              <p className="flex gap-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 text-[16px] text-slate-800 dark:text-slate-100">
-                <span className="material-symbols-outlined text-[22px]">receipt_long</span>
+              <p className="flex gap-2 rounded-2xl bg-[var(--ck-raised)] p-4 text-[16px] text-[var(--ck-text)]">
+                <ReceiptText className="h-5 w-5 shrink-0" aria-hidden />
                 The {jmd(w.takenFromSettlement)} you had left over was taken off your settlement. Nothing to give back.
               </p>
             ) : null}
@@ -359,26 +354,34 @@ export function DriverWorkOrderScreen({
 
         {/* ---------------- cancelled */}
         {w.status === 'cancelled' ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
-            <p className="text-[16px] font-semibold">The fleet cancelled this work order</p>
-            {w.cancelReason ? <p className="mt-1 text-[15px] text-slate-700 dark:text-slate-200">{w.cancelReason}</p> : null}
-            <p className="mt-2 text-[14px] text-slate-600 dark:text-slate-300">Don't take the car to the shop for it.</p>
+          <div className="ck-glass rounded-3xl p-5">
+            <p className="flex items-center gap-2 text-[17px] font-semibold ck-gold">
+              <Ban className="h-5 w-5 shrink-0" aria-hidden />
+              Do not go to the shop.
+            </p>
+            <p className="mt-1 text-[15px] ck-muted">The fleet cancelled this work order.</p>
+            {w.cancelReason ? (
+              <div className="mt-4 border-t border-[var(--ck-raised-border)] pt-3">
+                <p className="text-[14px] ck-muted">Reason</p>
+                <p className="text-[16px] ck-text">{w.cancelReason}</p>
+              </div>
+            ) : null}
             {w.toReturn ? (
-              <p className="mt-3 flex gap-2 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-[16px] text-amber-950 dark:text-amber-100">
-                <span className="material-symbols-outlined text-[22px]">undo</span>
+              <p className="mt-3 flex gap-2 rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[16px] text-[var(--ck-gold)]">
+                <Undo2 className="h-5 w-5 shrink-0" aria-hidden />
                 Give back the {jmd(w.toReturn)} the fleet sent you.
               </p>
             ) : null}
             {w.takenFromSettlement ? (
-              <p className="mt-3 flex gap-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 text-[16px] text-slate-800 dark:text-slate-100">
-                <span className="material-symbols-outlined text-[22px]">receipt_long</span>
+              <p className="mt-3 flex gap-2 rounded-2xl bg-[var(--ck-raised)] p-4 text-[16px] text-[var(--ck-text)]">
+                <ReceiptText className="h-5 w-5 shrink-0" aria-hidden />
                 The {jmd(w.takenFromSettlement)} the fleet sent you was taken off your settlement. Nothing to give back.
               </p>
             ) : null}
           </div>
         ) : null}
 
-        {err ? <p className="text-[14px] text-red-700 dark:text-red-300" role="alert">{err}</p> : null}
+        {err ? <p className="text-[14px] text-[var(--ck-danger)]" role="alert">{err}</p> : null}
         <button type="button" onClick={onBack} className={PLAIN_BTN}>
           Back to My car kit
         </button>

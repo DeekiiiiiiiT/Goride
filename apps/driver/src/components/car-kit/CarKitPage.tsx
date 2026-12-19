@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { CarServiceSection } from './service/CarServiceSection';
 import { ReportProblemSheet } from './service/ReportProblemSheet';
 import { ScanServicePapers } from './service/ScanServicePapers';
@@ -193,6 +194,7 @@ export function CarKitPage({
               if (match) setActiveReport(match);
               else flow.openReportSheet(item.name);
             }}
+            onCheckKit={flow.kit?.state !== 'no_kit' ? () => setCheckingKit(true) : undefined}
           />
           </>
         );
@@ -238,29 +240,34 @@ export function CarKitPage({
     ) : null;
 
   return (
-    <div className="relative">
-      <div className="driver-car-kit-stitch sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-surface-container-high bg-surface/95 px-margin py-2 backdrop-blur-md">
-        <button
-          type="button"
-          className="font-body-sm text-body-sm font-semibold text-on-surface-variant hover:text-on-surface"
-          data-car-kit-action="back-vehicle"
-          onClick={() => onBack?.()}
-        >
-          ← Vehicle
-        </button>
-        <span className="font-label-button text-label-button text-on-surface">My car kit</span>
-        <button
-          type="button"
-          className="font-body-sm text-body-sm font-semibold text-secondary hover:text-primary"
-          data-car-kit-action="open-reports"
-          onClick={() => {
-            setPapersView(null);
-            flow.setScreen('dk4');
-          }}
-        >
-          My reports
-        </button>
-      </div>
+    <div className="relative w-full min-w-0 pb-8">
+      {papersScreen || checkingKit ? null : (
+        <header className="flex min-h-12 items-center gap-3 px-4 pt-2">
+          <button
+            type="button"
+            aria-label={flow.screen === 'dk4' ? 'Back to My car kit' : 'Back to My Vehicle'}
+            data-car-kit-action="back-vehicle"
+            onClick={() => (flow.screen === 'dk4' ? flow.setScreen('dk1') : onBack?.())}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+          <h1 className="ck-head min-w-0 flex-1 truncate text-[26px] font-bold ck-text">{flow.screen === 'dk4' ? 'My reports' : 'My car kit'}</h1>
+          {flow.screen === 'dk4' ? null : (
+            <button
+              type="button"
+              data-car-kit-action="open-reports"
+              className="inline-flex min-h-12 shrink-0 items-center rounded-full border border-[var(--ck-raised-border)] px-4 text-[14px] font-medium ck-accent"
+              onClick={() => {
+                setPapersView(null);
+                flow.setScreen('dk4');
+              }}
+            >
+              My reports
+            </button>
+          )}
+        </header>
+      )}
 
       {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.screen === 'dk4') && hasFigures(flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock) ? (
         <SavedCopyNote blocks={[flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock]} className="px-4 pt-3" />
@@ -277,17 +284,19 @@ export function CarKitPage({
         />
       ) : null}
 
-      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.showDk6) && flow.kit?.state !== 'no_kit' ? (
+      {!papersScreen && !checkingKit && flow.showDk6 && flow.kit?.state !== 'no_kit' ? (
         <div className="px-4 pt-3">
           <button
             type="button"
             onClick={() => setCheckingKit(true)}
-            className="min-h-[52px] w-full rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white shadow-sm"
+            className="ck-btn ck-btn-primary w-full"
           >
             Check my kit
           </button>
         </div>
       ) : null}
+
+      {papersScreen || checkingKit ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
 
       {/* Maintenance step 13: shown on My car kit whatever state the kit is in (also "Kit not configured"). */}
       {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.showDk6) ? (
@@ -308,22 +317,16 @@ export function CarKitPage({
         />
       ) : null}
 
-      {papersScreen || checkingKit ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
-
       {flow.screen === 'dk2' && !flow.showDk6 ? (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-inverse-surface/65 backdrop-blur-[2px]">
-          <CarKitNavHost onAction={handleNav}>
-            <Dk2ReportSheet
-              kit={flow.kit}
-              itemLabel={flow.reportItemLabel}
-              onClose={flow.closeReportSheet}
-              sending={flow.sending}
-              sendError={flow.sendErrorRef}
-              onSend={(payload) => void flow.submitReport(payload)}
-              offline={!isOnline}
-            />
-          </CarKitNavHost>
-        </div>
+          <Dk2ReportSheet
+            kit={flow.kit}
+            itemLabel={flow.reportItemLabel}
+            onClose={flow.closeReportSheet}
+            sending={flow.sending}
+            sendError={flow.sendErrorRef}
+            onSend={(payload) => void flow.submitReport(payload)}
+            offline={!isOnline}
+          />
       ) : null}
 
       {activeReport ? (

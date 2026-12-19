@@ -78,7 +78,7 @@ export function GracePeriodCountdown({ waitTimeInfo, graceStartedAt }: Props) {
 
   return (
     <p
-      className="mb-4 text-center text-sm font-semibold tabular-nums tracking-wide text-slate-700 dark:text-slate-200"
+      className="ck-num text-center text-sm font-semibold tracking-wide ck-text"
       aria-live="polite"
     >
       Grace Period {formatGraceClock(remainingSecs)}

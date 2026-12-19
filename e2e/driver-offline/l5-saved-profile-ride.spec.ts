@@ -137,9 +137,9 @@ async function fakeRide(page: Page, net: Net) {
 test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () => {
   test('Profile: no signal shows the saved basics; bank details are not on the phone; changes need signal', async ({ driver, net }, info) => {
     await openProfile(driver);
-    await expect(driver.getByText(/Rating/).first()).toBeVisible();
+    await expect(driver.getByText(/rating$/i).first()).toBeVisible();
     await driver.waitForLoadState('networkidle');
-    const rating = (await driver.getByText(/ Rating$/).first().innerText()).trim();
+    const rating = (await driver.getByText(/ rating$/i).first().innerText()).trim();
     expect((await snapshots(driver, 'roam-tag')).length).toBe(1);
     const saved = JSON.stringify(await snapshots(driver, 'current-driver'));
     expect(saved).not.toMatch(/bankInfo|accountNumber|dateOfBirth/);
@@ -176,12 +176,12 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await driver.reload();
     await home(driver);
     await openProfile(driver);
-    await expect(driver.getByText('1 pending')).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByText('1 waiting')).toBeVisible({ timeout: 30_000 });
 
     await reopenOffline(driver, net);
     await expect(driver.getByText('1 fleet invite waiting').or(driver.getByText(/fleet invite/)).first()).toBeVisible({ timeout: 10_000 });
     await openProfile(driver);
-    await expect(driver.getByText('1 pending')).toBeVisible();
+    await expect(driver.getByText('1 waiting')).toBeVisible();
     await button(driver, 'Fleet invites').click();
     await expect(driver.getByText('Portmore Cab Co')).toBeVisible();
     await expect(driver.getByRole('button', { name: 'Accept' })).toBeDisabled();

@@ -170,7 +170,7 @@ async function screenText(page: Page): Promise<string> {
 }
 
 async function kitLoaded(page: Page) {
-  await expect(page.getByText(/Required Inventory|Kit not configured|No kit/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Required ·|No kit list yet/).first()).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('L4 saved kit, reports and service', () => {

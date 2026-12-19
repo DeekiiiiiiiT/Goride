@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 
 type Props = {
+  /** The form id the sticky "Verify PIN and start trip" button submits. */
+  formId: string;
   onSubmit: (pin: string) => Promise<void>;
   error?: string | null;
   disabled?: boolean;
+  /** Tells the page when all 4 digits are in, and while it is checking. */
+  onStateChange?: (s: { complete: boolean; submitting: boolean }) => void;
 };
 
-/** Inline 4-digit PIN entry for arrived-at-pickup. */
-export function RiderPinEntry({ onSubmit, error, disabled = false }: Props) {
+/** Stitch enter_rider_s_pin_ignition_keypad_hud: four big boxes; the phone's number pad types. */
+export function RiderPinEntry({ formId, onSubmit, error, disabled = false, onStateChange }: Props) {
   const [pin, setPin] = useState(['', '', '', '']);
   const [submitting, setSubmitting] = useState(false);
   const inputRefs = [
@@ -23,22 +26,26 @@ export function RiderPinEntry({ onSubmit, error, disabled = false }: Props) {
     return () => clearTimeout(t);
   }, []);
 
+  const complete = pin.every((d) => d !== '');
+  useEffect(() => {
+    onStateChange?.({ complete, submitting });
+  }, [complete, submitting, onStateChange]);
+
   const handleInputChange = useCallback(
     (index: number, value: string) => {
-      if (!/^\d?$/.test(value)) return;
+      const digit = value.replace(/\D/g, '').slice(-1);
+      if (value !== '' && digit === '') return;
       const next = [...pin];
-      next[index] = value;
+      next[index] = digit;
       setPin(next);
-      if (value && index < 3) inputRefs[index + 1].current?.focus();
+      if (digit && index < 3) inputRefs[index + 1].current?.focus();
     },
     [pin],
   );
 
   const handleKeyDown = useCallback(
     (index: number, e: React.KeyboardEvent) => {
-      if (e.key === 'Backspace' && !pin[index] && index > 0) {
-        inputRefs[index - 1].current?.focus();
-      }
+      if (e.key === 'Backspace' && !pin[index] && index > 0) inputRefs[index - 1].current?.focus();
     },
     [pin],
   );
@@ -52,60 +59,44 @@ export function RiderPinEntry({ onSubmit, error, disabled = false }: Props) {
     }
   }, []);
 
-  const pinComplete = pin.every((d) => d !== '');
-
-  const handleSubmit = async () => {
-    const pinString = pin.join('');
-    if (pinString.length !== 4 || disabled) return;
-    setSubmitting(true);
-    try {
-      await onSubmit(pinString);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="space-y-4">
-      <p className="text-center text-sm text-slate-600 dark:text-slate-300">
-        Ask the rider for their 4-digit PIN (same code shown on their app).
-      </p>
-      <div className="flex justify-center gap-3">
+    <form
+      id={formId}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const code = pin.join('');
+        if (code.length !== 4 || disabled || submitting) return;
+        setSubmitting(true);
+        void onSubmit(code)
+          .catch(() => undefined)
+          .finally(() => setSubmitting(false));
+      }}
+    >
+      <div className="flex justify-between gap-3">
         {pin.map((digit, i) => (
           <input
             key={i}
             ref={inputRefs[i]}
             type="text"
             inputMode="numeric"
+            autoComplete="one-time-code"
             maxLength={1}
             value={digit}
             onChange={(e) => handleInputChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             onPaste={handlePaste}
             disabled={disabled || submitting}
-            className="h-14 w-14 rounded-xl border-2 border-slate-200 bg-white text-center text-2xl font-bold text-slate-900 outline-none transition-colors focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#2DD4BF]/25 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white input-touch touch-manipulation"
+            aria-invalid={Boolean(error)}
+            className="ck-num h-16 w-full min-w-0 rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-center text-[28px] font-bold ck-text outline-none transition-colors focus:border-[var(--ck-mint)] focus:shadow-[0_0_14px_rgba(133,248,196,0.35)] disabled:opacity-50 touch-manipulation"
             aria-label={`PIN digit ${i + 1}`}
           />
         ))}
       </div>
       {error ? (
-        <p className="text-center text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
+        <p role="alert" className="mt-3 text-center text-sm font-medium text-[var(--ck-danger)]">
+          {error}
+        </p>
       ) : null}
-      <button
-        type="button"
-        disabled={!pinComplete || submitting || disabled}
-        onClick={() => void handleSubmit()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2DD4BF] py-4 text-lg font-bold text-slate-900 shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50 btn-touch touch-manipulation"
-      >
-        {submitting ? (
-          <>
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            Verifying…
-          </>
-        ) : (
-          'Verify PIN & start trip'
-        )}
-      </button>
-    </div>
+    </form>
   );
 }

@@ -1,36 +1,12 @@
+// Section 07 (Stitch P2 profile_seat_memory / profile_choose_roam_tag / personal_information_seat_settings_sheet):
+// Profile in the Cockpit look. Same data and save rules as before (saved copies, needs-signal, locked tag).
 import React, { useCallback, useEffect, useMemo, useState, useId } from 'react';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { toast } from 'sonner';
-import {
-  AtSign,
-  BadgeCheck,
-  Building2,
-  Car,
-  ChevronRight,
-  Copy,
-  FileText,
-  Loader2,
-  Star,
-  User,
-} from 'lucide-react';
-import {
-  Button,
-  cn,
-  Input,
-  Label,
-  Separator,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@roam/ui';
-import {
-  formatDriverRoamTagDisplay,
-  normalizeDriverRoamTagName,
-  validateDriverRoamTagName,
-} from '@roam/types';
+import { Building2, ChevronRight, CircleCheck, Clock, Copy, Star, User } from 'lucide-react';
+import { formatDriverRoamTagDisplay, normalizeDriverRoamTagName, validateDriverRoamTagName } from '@roam/types';
 import { useAuth } from '../../contexts/AuthContext';
+import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { api } from '../../services/api';
@@ -38,16 +14,30 @@ import { claimDriverRoamTag } from '../../lib/driverRoamTagService';
 import { buildProfileDocuments, documentsSummary } from './profileDocuments';
 import { useSavedInvites, useSavedRoamTag } from '../../hooks/useSavedProfileBits';
 import { SavedCopyNote } from '../offline/SavedCopyNote';
+import { InfoTip } from '../cockpit/InfoTip';
+import { Skeleton } from '../cockpit/CockpitState';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
+import { Chip } from '../fleet/expenses/ExpenseListParts';
+import { CK_INPUT } from '../fleet/expenses/ExpenseStepParts';
 
 type Props = {
   onNavigate: (page: string) => void;
 };
 
-const cardClass =
-  'rounded-[24px] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:bg-slate-900 dark:shadow-none dark:border dark:border-slate-800';
+function Row({ label, value, onClick, icon: Icon, children }: { label: string; value?: string; onClick: () => void; icon?: typeof User; children?: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left">
+      {Icon ? <Icon className="h-5 w-5 shrink-0 ck-muted" aria-hidden /> : null}
+      <span className="shrink-0 text-[17px] ck-text">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[15px] ck-muted">{children ?? value}</span>
+      <ChevronRight className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
+    </button>
+  );
+}
 
 export function IndependentProfilePage({ onNavigate }: Props) {
   const { user } = useAuth();
+  const { fleet, profile, isFleetDriver } = useDriver();
   const { driverRecord, loading: driverLoading } = useCurrentDriver();
   const { vehicle, metrics, loading: extrasLoading, known: vehicleKnown, block: extrasBlock } = useDriverProfileExtras(driverRecord, user);
   const [personalOpen, setPersonalOpen] = useState(false);
@@ -128,6 +118,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   const rating = String(metrics?.ratingLast500 ?? driverRecord?.rating ?? '5.0');
   const statusLabel = (driverRecord?.status as string) || 'Active';
   const isActive = statusLabel.toLowerCase() === 'active';
+  const fleetName = isFleetDriver ? fleet?.name || profile?.fleetName || null : null;
 
   // Same rules as Documents (L3): offline, nothing the phone can't know is shown as Valid or Missing.
   const documents = useMemo(
@@ -136,235 +127,150 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   );
   const docSummary = documentsSummary(documents);
 
-  const vehicleTitle = vehicle
-    ? `${vehicle.year ?? ''} ${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() || 'Assigned vehicle'
+  const plate = (vehicle?.licensePlate ?? vehicle?.plateNumber) as string | undefined;
+  const vehicleLine = vehicle
+    ? [`${vehicle.make ?? ''} ${vehicle.model ?? ''} ${vehicle.year ?? ''}`.trim(), plate].filter(Boolean).join(' · ') || 'Assigned vehicle'
     : vehicleKnown
       ? 'No vehicle assigned'
-      : 'Vehicle';
-  const vehicleSubtitle = vehicle
-    ? `${vehicle.color ?? '—'} • ${vehicle.licensePlate ?? vehicle.plateNumber ?? '—'}`
-    : vehicleKnown
-      ? 'Add your vehicle details'
-      : 'Connect to see your vehicle';
+      : 'Needs signal';
 
   const loading = driverLoading || extrasLoading;
+  const tagText = roamTagDraft.replace(/^@+/, '');
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 pb-4">
+      <h1 className="ck-head min-h-12 text-[34px] font-bold leading-tight ck-text">Profile</h1>
       <SavedCopyNote blocks={[extrasBlock, tagBlock]} />
-      <section className={cn(cardClass, 'px-4 py-5 text-center')}>
+
+      <section className="ck-glass rounded-3xl p-5" aria-label="Driver">
         {loading ? (
-          <div className="flex items-center justify-center py-4">
-            <Loader2 className="h-8 w-8 animate-spin text-[#004ac6]" />
+          <div className="flex items-center gap-4" role="status" aria-label="Loading">
+            <Skeleton className="h-16 w-16 !rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-5 w-28" />
+            </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center">
-            <div className="relative mb-3">
-              <div className="flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-full border-2 border-white bg-slate-100 text-base font-bold text-[#004ac6] shadow-sm dark:border-slate-800 dark:bg-slate-800">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+          <>
+            <div className="flex items-center gap-4">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] text-[22px] font-bold ck-accent">
+                {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}
+              </span>
+              <div className="min-w-0">
+                <p className="ck-head truncate text-[24px] font-bold leading-tight ck-text">{name}</p>
+                {fleetName ? (
+                  <span className="mt-1 inline-flex min-h-8 max-w-full items-center gap-2 rounded-full border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-3 text-[14px] ck-text">
+                    <Building2 className="h-4 w-4 shrink-0 ck-accent" aria-hidden />
+                    <span className="truncate">{fleetName}</span>
+                  </span>
                 ) : (
-                  initials
+                  <p className="text-[14px] ck-muted">ID: {idShort}</p>
                 )}
               </div>
-              {isActive && (
-                <div
-                  className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white dark:border-slate-900"
-                  aria-hidden
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Chip tone="neutral" icon={Star}>{rating} rating</Chip>
+              <Chip tone={isActive ? 'mint' : 'gold'} icon={isActive ? CircleCheck : Clock}>
+                {statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}
+              </Chip>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="ck-glass rounded-3xl p-5" aria-label="Roam Tag">
+        {roamTagLoading ? (
+          <div role="status" aria-label="Loading your Roam Tag" className="space-y-2">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-7 w-48" />
+          </div>
+        ) : roamTagLocked ? (
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1">
+                <h2 className="text-[15px] ck-muted">Roam Tag</h2>
+                <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. It can't be changed." />
+              </div>
+              <p className="truncate text-[24px] font-bold ck-accent">@{tagText}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Copy Roam Tag"
+              onClick={() => void copyRoamTag()}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
+            >
+              <Copy className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center gap-1">
+              <h2 className="text-[20px] font-semibold ck-text">Choose your Roam Tag</h2>
+              <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. 3–24 letters, numbers or _. You can't change it later." />
+            </div>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[16px] ck-muted">@</span>
+              <input
+                value={tagText}
+                readOnly={tagUnknown}
+                aria-label="Roam Tag"
+                onChange={(e) =>
+                  setRoamTagDraft(
+                    e.target.value
+                      .replace(/^@+/, '')
+                      .toLowerCase()
+                      .replace(/[^a-z0-9_]/g, ''),
+                  )
+                }
+                placeholder="your_tag"
+                className={`${CK_INPUT} pl-9`}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </div>
+            {tagUnknown ? (
+              <p className="text-[14px] ck-muted" data-testid="roam-tag-unknown">
+                Connect to see your Roam Tag.
+              </p>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="ck-btn ck-btn-primary w-full"
+                  disabled={roamTagSaving || needsSignal || !normalizeDriverRoamTagName(roamTagDraft)}
+                  onClick={() => void saveRoamTag()}
                 >
-                  <BadgeCheck className="h-3 w-3" />
-                </div>
-              )}
-            </div>
-            <h1 className="max-w-full px-1 text-sm font-bold leading-snug tracking-wide text-slate-900 dark:text-white">
-              {name.toUpperCase()}
-            </h1>
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">ID: {idShort}</p>
-            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-                {statusLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
-                {rating} Rating
-              </span>
-            </div>
+                  {roamTagSaving ? 'Saving…' : 'Save Roam Tag'}
+                </button>
+                {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
+              </>
+            )}
           </div>
         )}
       </section>
 
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Roam Tag</h2>
-        <div className={cn(cardClass, 'space-y-3 p-5')}>
-          {roamTagLoading ? (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading your Roam Tag…
-            </div>
-          ) : (
-            <>
-          <div className="flex items-center gap-1">
-            <AtSign className="h-4 w-4 shrink-0 text-slate-400" />
-            <Input
-              value={roamTagDraft.replace(/^@+/, '')}
-              readOnly={roamTagLocked || tagUnknown}
-              aria-label="Roam Tag"
-              onChange={(e) =>
-                setRoamTagDraft(
-                  e.target.value
-                    .replace(/^@+/, '')
-                    .toLowerCase()
-                    .replace(/[^a-z0-9_]/g, ''),
-                )
-              }
-              placeholder="your_tag"
-              className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            {roamTagLocked ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 shrink-0 text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                aria-label="Copy Roam Tag"
-                onClick={() => void copyRoamTag()}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            ) : null}
-          </div>
-          {tagUnknown ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400" data-testid="roam-tag-unknown">
-              Connect to see your Roam Tag.
-            </p>
-          ) : null}
-          {!roamTagLocked && !tagUnknown ? (
-            <>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Choose a unique @tag so fleets can invite you. You can’t change it later.
-              </p>
-              <Button
-                type="button"
-                className="w-full bg-[#004ac6] hover:bg-[#003da3]"
-                disabled={roamTagSaving || needsSignal || !normalizeDriverRoamTagName(roamTagDraft)}
-                onClick={() => void saveRoamTag()}
-              >
-                {roamTagSaving ? 'Saving…' : 'Save Roam Tag'}
-              </Button>
-              {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
-            </>
-          ) : null}
-            </>
-          )}
+      <section aria-label="Fleet">
+        <h2 className="mb-2 px-1 text-[16px] ck-muted">Fleet</h2>
+        <div className="ck-glass divide-y divide-[var(--ck-raised-border)] overflow-hidden rounded-3xl">
+          <Row label="Fleet invites" onClick={() => onNavigate('fleet-invites')}>
+            {pendingInviteCount > 0 ? (
+              <Chip tone="gold" icon={Clock}>{pendingInviteCount} waiting</Chip>
+            ) : (
+              'No requests waiting'
+            )}
+          </Row>
+          <Row label="Documents" value={loading ? '' : docSummary} onClick={() => onNavigate('documents')} />
+          <Row label="My Vehicle" value={loading ? '' : vehicleLine} onClick={() => onNavigate('vehicle')} />
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Fleet</h2>
-        <button
-          type="button"
-          onClick={() => onNavigate('fleet-invites')}
-          className={cn(
-            cardClass,
-            'flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50 active:scale-[0.99] dark:hover:bg-slate-800/80',
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100/80 dark:bg-indigo-950/40">
-              <Building2 className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-slate-900 dark:text-white">Fleet invites</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {pendingInviteCount > 0
-                  ? `${pendingInviteCount} pending`
-                  : 'Accept or decline fleet invites'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {pendingInviteCount > 0 ? (
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#004ac6] px-1.5 text-[11px] font-semibold text-white">
-                {pendingInviteCount}
-              </span>
-            ) : null}
-            <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
-          </div>
-        </button>
-      </section>
-
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Documents</h2>
-        <button
-          type="button"
-          onClick={() => onNavigate('documents')}
-          className={cn(
-            cardClass,
-            'flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50 active:scale-[0.99] dark:hover:bg-slate-800/80',
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/80 dark:bg-blue-950/40">
-              <FileText className="h-6 w-6 text-[#004ac6]" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-slate-900 dark:text-white">Documents</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{docSummary}</p>
-            </div>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
-        </button>
-      </section>
-
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Vehicle</h2>
-        <button
-          type="button"
-          onClick={() => onNavigate('vehicle')}
-          className={cn(
-            cardClass,
-            'flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50 active:scale-[0.99] dark:hover:bg-slate-800/80',
-          )}
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-              {vehicle?.image ? (
-                <img src={String(vehicle.image)} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <Car className="h-7 w-7 text-slate-300" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-slate-900 dark:text-white">{vehicleTitle}</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{vehicleSubtitle}</p>
-            </div>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
-        </button>
-      </section>
-
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-semibold text-slate-900 dark:text-white">Settings</h2>
-        <button
-          type="button"
-          onClick={() => setPersonalOpen(true)}
-          className={cn(
-            cardClass,
-            'flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-50 active:scale-[0.99] dark:hover:bg-slate-800/80',
-          )}
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
-              <User className="h-6 w-6 text-slate-500" />
-            </div>
-            <p className="font-semibold text-slate-900 dark:text-white">Personal Information</p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
-        </button>
+      <section aria-label="Account">
+        <h2 className="mb-2 px-1 text-[16px] ck-muted">Account</h2>
+        <div className="ck-glass overflow-hidden rounded-3xl">
+          <Row label="Personal information" icon={User} onClick={() => setPersonalOpen(true)} />
+        </div>
       </section>
 
       <PersonalInfoSheet
@@ -419,103 +325,103 @@ function PersonalInfoSheet({
     setIsSaving(true);
     try {
       await api.saveDriver({ ...driverRecord, bankInfo });
-      toast.success('Bank information saved');
+      toast.success('Bank details saved');
       setHasSavedBankInfo(true);
     } catch (e) {
-      toast.error(actionErrorText(e, 'Failed to save bank information'));
+      toast.error(actionErrorText(e, "Couldn't save your bank details. Try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
+  const requestChange = (
+    <button
+      type="button"
+      className="ck-btn ck-btn-secondary w-full"
+      disabled={needsSignal}
+      onClick={() => toast.message('Change requests are reviewed by support')}
+    >
+      Request change
+    </button>
+  );
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="mb-6 text-left">
-          <SheetTitle>Personal Information</SheetTitle>
-          <SheetDescription>Manage your personal details and contact info.</SheetDescription>
-        </SheetHeader>
-        <div className="space-y-6">
-          <Field label="Full Name" value={name} />
-          <Field label="Email Address" value={email} />
-          <Field label="Phone Number" value={phone} />
-          <Field label="Driver ID" value={driverId} mono />
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={needsSignal}
-            onClick={() => toast.message('Change requests are reviewed by support')}
-          >
-            Request Change
-          </Button>
-          {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
-          <Separator />
-          <h4 className="font-semibold text-slate-900 dark:text-white">Bank Account Information</h4>
+    <CockpitSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Personal information"
+      tall
+      dismissible={!isSaving}
+      footer={
+        <>
+          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => onOpenChange(false)}>
+            Close
+          </button>
           {needsSignal ? (
-            <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="bank-not-saved">
+            <NeedsSignalNote className="flex justify-center" />
+          ) : hasSavedBankInfo ? (
+            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => toast.message('Contact support to update bank details')}>
+              Change bank details
+            </button>
+          ) : (
+            <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => void saveBankInfo()} disabled={isSaving || needsSignal}>
+              {isSaving ? 'Saving…' : 'Save bank details'}
+            </button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-[15px] ck-muted">Your details</p>
+            <InfoTip label="About your details" text="Your fleet or Roam support changes these. Tap Request change." />
+          </div>
+          <dl className="divide-y divide-[var(--ck-raised-border)] rounded-3xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+            {[
+              ['Full name', name],
+              ['Email', email],
+              ['Phone', phone],
+              ['Driver ID', driverId],
+            ].map(([k, v]) => (
+              <div key={k} className="flex min-h-14 items-center justify-between gap-4 px-5">
+                <dt className="shrink-0 text-[15px] ck-muted">{k}</dt>
+                <dd className="min-w-0 truncate text-right text-[16px] ck-text">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3">{requestChange}</div>
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="text-[20px] font-semibold ck-text">Bank account</h3>
+          {needsSignal ? (
+            <p className="text-[15px] ck-muted" data-testid="bank-not-saved">
               Bank details are not saved on this phone. Connect to see or change them.
             </p>
           ) : (
-          <>
-          <EditableField
-            label="Name on Account"
-            value={bankInfo.accountName}
-            onChange={(v) => setBankInfo((p) => ({ ...p, accountName: v }))}
-            readOnly={hasSavedBankInfo}
-          />
-          <EditableField
-            label="Bank Name"
-            value={bankInfo.bankName}
-            onChange={(v) => setBankInfo((p) => ({ ...p, bankName: v }))}
-            readOnly={hasSavedBankInfo}
-          />
-          <EditableField
-            label="Branch"
-            value={bankInfo.branch}
-            onChange={(v) => setBankInfo((p) => ({ ...p, branch: v }))}
-            readOnly={hasSavedBankInfo}
-          />
-          <EditableField
-            label="Account Number"
-            value={bankInfo.accountNumber}
-            onChange={(v) => setBankInfo((p) => ({ ...p, accountNumber: v }))}
-            readOnly={hasSavedBankInfo}
-          />
-          {hasSavedBankInfo ? (
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => toast.message('Contact support to update bank details')}
-            >
-              Request Change
-            </Button>
-          ) : (
-            <Button className="w-full bg-[#004ac6] hover:bg-[#003ea8]" onClick={() => void saveBankInfo()} disabled={isSaving || needsSignal}>
-              {isSaving ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving…
-                </>
-              ) : (
-                'Save Bank Information'
-              )}
-            </Button>
-          )}
-          {!hasSavedBankInfo && needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
-          </>
+            <>
+              <EditableField
+                label="Name on account"
+                placeholder="As it appears at the bank"
+                value={bankInfo.accountName}
+                onChange={(v) => setBankInfo((p) => ({ ...p, accountName: v }))}
+                readOnly={hasSavedBankInfo}
+              />
+              <EditableField label="Bank name" value={bankInfo.bankName} onChange={(v) => setBankInfo((p) => ({ ...p, bankName: v }))} readOnly={hasSavedBankInfo} />
+              <EditableField label="Branch" value={bankInfo.branch} onChange={(v) => setBankInfo((p) => ({ ...p, branch: v }))} readOnly={hasSavedBankInfo} />
+              <EditableField
+                label="Account number"
+                value={bankInfo.accountNumber}
+                inputMode="numeric"
+                onChange={(v) => setBankInfo((p) => ({ ...p, accountNumber: v }))}
+                readOnly={hasSavedBankInfo}
+              />
+            </>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <Input value={value} readOnly className={cn('bg-slate-50 dark:bg-slate-900', mono && 'font-mono')} />
-    </div>
+      </div>
+    </CockpitSheet>
   );
 }
 
@@ -524,22 +430,30 @@ function EditableField({
   value,
   onChange,
   readOnly,
+  placeholder,
+  inputMode,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   readOnly?: boolean;
+  placeholder?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
 }) {
   const id = useId();
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
+      <label htmlFor={id} className="block text-[15px] ck-muted">
+        {label}
+      </label>
+      <input
         id={id}
         value={value}
+        placeholder={placeholder}
+        inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
-        className={readOnly ? 'bg-slate-50 dark:bg-slate-900' : undefined}
+        className={`${CK_INPUT} ${readOnly ? 'opacity-80' : ''}`}
       />
     </div>
   );

@@ -79,7 +79,9 @@ export const button = (page: Page, name: string | RegExp) => page.getByRole('but
 /** Open the side menu and pick an entry. */
 export async function menu(page: Page, entry: string) {
   await page.getByRole('button', { name: /menu/i }).first().click();
-  await page.getByRole('button', { name: entry }).or(page.getByRole('link', { name: entry })).filter({ visible: true }).first().click();
+  // Inside the open menu only: Home's car panel is also named "My Vehicle: …".
+  const panel = page.getByRole('dialog', { name: 'Menu' });
+  await panel.getByRole('button', { name: entry, exact: true }).or(panel.getByRole('link', { name: entry, exact: true })).filter({ visible: true }).first().click();
 }
 
 export async function openCarKit(page: Page) {

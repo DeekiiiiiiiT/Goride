@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@roam/ui';
 import type { DriverEarningsPeriod } from '@roam/types/rides';
 
@@ -10,29 +11,33 @@ type Props = {
   className?: string;
 };
 
+/** Cockpit segmented capsule: Today / Work week (Stitch home_*_instrument_cluster). */
 export function DriverHomePeriodToggle({ period, onPeriodChange, className }: Props) {
   return (
-    <div className={cn('mb-3 flex flex-col items-center', className)}>
-      <div className="flex w-full max-w-[15rem] rounded-full bg-slate-200/80 p-1 dark:bg-white/10">
-        {(['today', 'week'] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPeriodChange(p)}
-            className={cn(
-              'flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors',
-              period === p
-                ? 'bg-[#006d43] text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
-            )}
-          >
-            {p === 'today' ? 'Today' : 'Work week'}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-center text-[10px] text-slate-400 dark:text-slate-500">
-        {period === 'week' ? 'Mon 4:00 AM – Mon 4:00 AM (Jamaica)' : 'Today (Jamaica)'}
-      </p>
+    <div className={cn('ck-segment', className)} role="group" aria-label="Period">
+      {(['today', 'week'] as const).map((p) => (
+        <button key={p} type="button" aria-pressed={period === p} onClick={() => onPeriodChange(p)}>
+          {period === p ? <Check className="h-4 w-4" aria-hidden /> : null}
+          {p === 'today' ? 'Today' : 'Work week'}
+        </button>
+      ))}
     </div>
   );
+}
+
+/** "Mon 14 – Sun 20 Dec 2026" for the Jamaica work week that starts on `mondayIso` (YYYY-MM-DD). */
+export function workWeekRangeLabel(mondayIso: string): string {
+  const [y, m, d] = mondayIso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const start = new Date(Date.UTC(y, m - 1, d));
+  const end = new Date(Date.UTC(y, m - 1, d + 6));
+  const day = (dt: Date) => {
+    const wd = dt.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+    return `${wd} ${dt.getUTCDate()}`;
+  };
+  const month = (dt: Date) => dt.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const tail = `${month(end)} ${end.getUTCFullYear()}`;
+  return month(start) === month(end)
+    ? `${day(start)} – ${day(end)} ${tail}`
+    : `${day(start)} ${month(start)} – ${day(end)} ${tail}`;
 }

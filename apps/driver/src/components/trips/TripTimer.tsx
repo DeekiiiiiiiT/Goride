@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Square, Timer, Clock, MapPin, Loader2, Navigation, X } from 'lucide-react';
-import { Button } from '@roam/ui';
-import { Card, CardContent } from '@roam/ui';
+import { Car, Flag, MapPin, Play, Plus, Timer, X, XCircle } from 'lucide-react';
+import { InfoTip } from '../cockpit/InfoTip';
 import { TripSession, RoutePoint, TripStatus, TripStop } from '../../types/tripSession';
 import { getCurrentPosition, reverseGeocode, createStop, calculatePathDistance } from '../../utils/locationService';
 import { useTripTracker } from '../../hooks/useTripTracker';
 import { LeafletMap } from '../maps/LeafletMap';
-import { StopList } from './StopList';
 import { toast } from 'sonner';
 import { useOffline } from '../providers/OfflineProvider';
-import { TripActionPortal } from './TripActionPortal';
 import { CancelTripDialog } from './CancelTripDialog';
 interface TripTimerProps {
   onComplete: (data: {
@@ -33,6 +30,10 @@ interface TripTimerProps {
   }) => void;
   /** The driver's car when the trip starts (saved with the trip). */
   vehicleId?: string | null;
+  /** "Toyota Roomy 2019 · 5179KZ" for the Start Trip sheet (saved copy; hidden when unknown). */
+  carLabel?: string | null;
+  /** Closes the Start Trip sheet (only before the trip starts). */
+  onClose?: () => void;
 }
 
 const STORAGE_KEY = 'current_trip_session';
@@ -69,7 +70,7 @@ const getOrdinal = (n: number) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 
-export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null }: TripTimerProps) {
+export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabel = null, onClose }: TripTimerProps) {
   // P1.3: the trip id and car are fixed at Start and survive an app kill (saved in the session).
   const tripIdRef = useRef<string | null>(null);
   const tripVehicleRef = useRef<string | null>(null);
@@ -504,153 +505,200 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null }: TripT
     }
   };
 
+  // Start Trip sheet: focus moves into it and Escape closes it (only before the trip starts).
+  // (useEffect sits above the early return so hook order never changes.)
+  const startSheetRef = useRef<HTMLElement>(null);
+  const showStartSheet = !isActive;
+  useEffect(() => {
+    if (!showStartSheet) return;
+    startSheetRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // defaultPrevented: the (i) tooltip already used this Escape to close itself.
+      if (e.key === 'Escape' && !e.defaultPrevented && !isStarting) onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showStartSheet, isStarting, onClose]);
+
   if (!isActive) {
+    // Stitch start_trip_manual_trip_sheet: a bottom sheet over Home.
     return (
-      <div className="mt-auto w-full shrink-0 pb-1">
-        <Button
-          type="button"
-          onClick={() => void startTrip()}
-          disabled={isStarting}
-          className="btn-touch w-full h-14 sm:h-16 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-xl shadow-indigo-500/20 rounded-2xl border-0 transition-all active:scale-[0.99] touch-manipulation"
+      <div className="flex h-full flex-col justify-end bg-black/55 backdrop-blur-sm">
+        <button type="button" aria-label="Close" tabIndex={-1} className="min-h-0 flex-1" onClick={onClose} />
+        <section
+          ref={startSheetRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="start-trip-title"
+          className="ck-canvas mx-auto w-full max-w-lg rounded-t-3xl outline-none border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-3"
         >
-          {isStarting ? (
-            <div className="flex items-center gap-2 text-lg font-bold">
-              <Loader2 className="h-6 w-6 animate-spin" /> 
-              <span>Starting Engine...</span>
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--ck-raised-border)]" aria-hidden />
+          <div className="mt-2 flex justify-end">
+            <button type="button" onClick={onClose} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-full ck-text">
+              <X className="h-6 w-6" aria-hidden />
+            </button>
+          </div>
+          <div className="flex items-center gap-4">
+            <span
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border bg-[var(--ck-chip-active-bg)] ck-accent shadow-[0_0_20px_rgba(0,168,107,0.25)]"
+              style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 45%, transparent)' }}
+              aria-hidden
+            >
+              <Flag className="h-7 w-7" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="start-trip-title" className="ck-head text-[28px] font-extrabold leading-tight ck-text">
+                Start Trip
+              </h2>
+              <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--ck-glass-border)] pl-3 text-[13px] ck-text">
+                <Flag className="h-4 w-4 ck-accent" aria-hidden />
+                Manual trip
+                <InfoTip label="About manual trips" text="For walk-up trips you take yourself. Goes to Fleet Settlement, not Roam trip earnings." />
+              </span>
             </div>
-          ) : (
-            <div className="flex items-center justify-center gap-3 text-xl font-bold tracking-wide">
-              <span>START TRIP</span>
+          </div>
+          <div className="ck-glass mt-5 p-4">
+            {carLabel ? (
+              <div className="flex items-center gap-3 border-b border-[var(--ck-glass-border)] pb-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--ck-glass-border)] bg-[var(--ck-raised)] ck-accent" aria-hidden>
+                  <Car className="h-5 w-5" />
+                </span>
+                <span className="text-[16px] ck-text">{carLabel}</span>
+              </div>
+            ) : null}
+            <div className={`flex items-center justify-between text-[15px] ck-text ${carLabel ? 'pt-3' : ''}`}>
+              <span className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 ck-accent" aria-hidden />0 stops
+              </span>
+              <span className="flex items-center gap-2">
+                <Timer className="h-5 w-5 ck-accent" aria-hidden />
+                Timer ready
+              </span>
             </div>
-          )}
-        </Button>
+          </div>
+          <button type="button" onClick={() => void startTrip()} disabled={isStarting} className="ck-btn ck-btn-primary mt-5 w-full">
+            {isStarting ? 'Starting…' : 'Start trip'}
+          </button>
+        </section>
       </div>
     );
   }
 
-  return (
-    <>
-    <Card className="bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800">
-      <CardContent className="p-4 flex flex-col gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-            <div className={`h-12 w-12 shrink-0 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center animate-pulse shadow-sm ${tripStatus === 'WAITING' ? (waitSeconds > 120 ? 'text-red-600' : 'text-emerald-600') : 'text-blue-600'}`}>
-              <Clock className="h-6 w-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className={`text-xs font-semibold uppercase tracking-wider mb-0.5 ${tripStatus === 'WAITING' ? (waitSeconds > 120 ? 'text-red-600' : 'text-emerald-600') : 'text-blue-600'}`}>
-                  {tripStatus === 'WAITING' ? (waitSeconds > 120 ? 'Wait Limit Exceeded' : 'Waiting at Stop') : 'Trip in Progress'}
-              </div>
-              
-              {tripStatus === 'WAITING' ? (
-                  <div className={`text-3xl font-mono font-bold leading-none mb-1 ${waitSeconds > 120 ? 'text-red-600' : 'text-emerald-600'}`}>
-                      {formatElapsedTime(waitSeconds)}
-                  </div>
-              ) : (
-                  <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white leading-none mb-1">
-                    {formatElapsedTime(elapsedSeconds)}
-                  </div>
-              )}
-              
-              {tripStatus === 'WAITING' && (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      Total Trip: {formatElapsedTime(elapsedSeconds)}
-                  </div>
-              )}
+  // Stitch manual_trip_in_progress_timing_hud. Waiting / wait limit change only the dial words.
+  const waiting = tripStatus === 'WAITING';
+  const overLimit = waiting && waitSeconds > 120;
+  const dialSeconds = waiting ? waitSeconds : elapsedSeconds;
+  const dialWord = waiting ? (overLimit ? 'Wait limit passed' : 'Waiting at stop') : 'Trip in progress';
+  const dialColor = overLimit ? 'var(--ck-danger)' : waiting ? 'var(--ck-gold)' : 'var(--ck-mint)';
+  // One lap of the dial = 1 hour of trip (or 2 minutes of waiting, the wait limit).
+  const lap = waiting ? Math.min(1, waitSeconds / 120) : (elapsedSeconds % 3600) / 3600;
+  const R = 92;
+  const C = 2 * Math.PI * R;
+  const lastStop = stops.length > 0 ? stops[stops.length - 1] : null;
 
-              {tripStatus !== 'WAITING' && startLocation && (
-                <div className="flex items-center gap-1 text-xs text-blue-800 dark:text-blue-300 min-w-0 mt-1">
-                  <MapPin className="h-3 w-3 shrink-0" />
-                  <span className="truncate" title={startLocation}>{startLocation.split(',')[0]}</span>
-                </div>
-              )}
+  return (
+    <div className="ck-canvas flex h-full min-h-0 flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top,0px))]">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--ck-glass-border)] px-4 text-[14px] ck-text">
+            <Flag className="h-4 w-4 ck-accent" aria-hidden />
+            Manual trip
+          </span>
+          {startTime ? (
+            <span className="text-[13px] ck-muted">
+              Started {new Date(startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col items-center py-2">
+          <div className="relative h-56 w-56">
+            <svg viewBox="0 0 200 200" className="h-full w-full -rotate-[225deg]" aria-hidden>
+              <circle cx="100" cy="100" r={R} fill="none" stroke="var(--ck-track)" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${C * 0.75} ${C}`} />
+              <circle
+                cx="100"
+                cy="100"
+                r={R}
+                fill="none"
+                stroke={dialColor}
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray={`${C * 0.75 * lap} ${C}`}
+                style={{ filter: 'drop-shadow(0 0 6px rgba(133,248,196,0.45))' }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center" role="timer" aria-live="off">
+              <span className="ck-num text-[40px] font-extrabold leading-none" style={{ color: waiting ? dialColor : undefined }}>
+                <span className={waiting ? '' : 'ck-text'}>{formatElapsedTime(dialSeconds)}</span>
+              </span>
+              <span className="mt-2 text-[14px] ck-muted">{dialWord}</span>
+              {waiting ? <span className="ck-num mt-1 text-[12px] ck-helper">Trip {formatElapsedTime(elapsedSeconds)}</span> : null}
             </div>
           </div>
+        </div>
 
-        <StopList stops={stops} />
-      </CardContent>
-    </Card>
+        <div role="img" aria-label="Live route map" className="ck-glass h-36 shrink-0 overflow-hidden rounded-2xl">
+          <LeafletMap
+            route={route}
+            currentLocation={currentLocation ?? null}
+            startMarker={startCoords}
+            height="100%"
+            routeColor="#85f8c4"
+          />
+        </div>
 
-    <TripActionPortal inert={cancelDialogOpen}>
+        {lastStop ? (
+          <div className="ck-glass flex min-h-14 items-center gap-3 px-4 py-3">
+            <MapPin className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[15px] ck-text">
+              {getOrdinal(stops.length)} stop: {lastStop.location.split(',')[0]}
+            </span>
+            {lastStop.isOverThreshold ? <span className="shrink-0 text-xs font-semibold text-[var(--ck-danger)]">Long stop</span> : null}
+          </div>
+        ) : null}
+      </div>
+
       <div
-        className="flex flex-col gap-2 rounded-2xl border border-blue-200 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-blue-800 dark:bg-slate-900/95"
+        className="mx-auto w-full max-w-lg shrink-0 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-2"
         role="toolbar"
         aria-label="Trip controls"
+        aria-hidden={cancelDialogOpen}
       >
-        {tripStatus === 'DRIVING' && (
-          <Button
-            type="button"
-            onClick={() => void handleArriveAtStop()}
-            disabled={isArriving}
-            className="btn-touch h-12 w-full bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm font-bold touch-manipulation"
-          >
-            {isArriving ? (
-              <>
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
-                <span>Getting location…</span>
-              </>
-            ) : (
-              <>
-                <MapPin className="h-5 w-5 shrink-0" />
-                <span>{getOrdinal(stops.length + 1)} Stop</span>
-              </>
-            )}
-          </Button>
-        )}
-
-        {tripStatus === 'WAITING' && (
-          <Button
-            type="button"
-            onClick={() => void handleResumeTrip()}
-            className="btn-touch h-12 w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2 shadow-sm font-bold touch-manipulation"
-          >
-            <Play className="h-5 w-5 shrink-0" />
-            <span>Resume Trip</span>
-          </Button>
-        )}
-
-        <div className="grid grid-cols-2 gap-2">
-          <Button
+        <div className="grid grid-cols-2 gap-3">
+          <button
             type="button"
             onClick={cancelTrip}
             disabled={cancelDialogOpen}
-            variant="outline"
-            className="btn-touch h-12 w-full border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 dark:border-red-900 dark:hover:bg-red-950/50 gap-2 font-semibold touch-manipulation"
-            title="Cancel Trip"
+            className="ck-btn gap-2 border bg-transparent font-semibold text-[var(--ck-danger)]"
+            style={{ borderColor: 'color-mix(in srgb, var(--ck-danger) 45%, transparent)' }}
           >
-            <X className="h-5 w-5 shrink-0" />
-            <span>Cancel</span>
-          </Button>
-
-          <Button
-            type="button"
-            onClick={() => void stopTrip()}
-            variant="destructive"
-            className="btn-touch h-12 w-full gap-2 shadow-sm font-bold touch-manipulation"
-            disabled={isStopping || cancelDialogOpen}
-          >
-            {isStopping ? (
-              <>
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
-                <span>Finalizing...</span>
-              </>
-            ) : (
-              <>
-                <Square className="h-5 w-5 shrink-0 fill-current" />
-                <span>Complete</span>
-              </>
-            )}
-          </Button>
+            <XCircle className="h-5 w-5" aria-hidden />
+            Cancel trip
+          </button>
+          {waiting ? (
+            <button type="button" onClick={() => void handleResumeTrip()} className="ck-btn ck-btn-secondary gap-2">
+              <Play className="h-5 w-5 ck-accent" aria-hidden />
+              Resume trip
+            </button>
+          ) : (
+            <button type="button" onClick={() => void handleArriveAtStop()} disabled={isArriving} className="ck-btn ck-btn-secondary gap-2">
+              <Plus className="h-5 w-5 ck-accent" aria-hidden />
+              {isArriving ? 'Finding you…' : 'Add stop'}
+            </button>
+          )}
         </div>
+        <button
+          type="button"
+          onClick={() => void stopTrip()}
+          disabled={isStopping || cancelDialogOpen}
+          className="ck-btn ck-btn-primary w-full"
+        >
+          {isStopping ? 'Finishing…' : 'Complete trip'}
+        </button>
       </div>
-    </TripActionPortal>
 
-    <div className="h-44 shrink-0" aria-hidden />
-
-    <CancelTripDialog
-      open={cancelDialogOpen}
-      onGoBack={dismissCancelDialog}
-      onConfirm={confirmCancelTrip}
-    />
-    </>
+      <CancelTripDialog open={cancelDialogOpen} onGoBack={dismissCancelDialog} onConfirm={confirmCancelTrip} />
+    </div>
   );
 }

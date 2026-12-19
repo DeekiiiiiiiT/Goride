@@ -47,12 +47,12 @@ test.describe('L6 nearly full phone', () => {
     await phoneFree(driver, 2 * MB);
     await openLogExpenses(driver);
     await driver.getByText('Tolls', { exact: true }).click();
-    await driver.getByText('Take a Photo of Toll Receipt').click();
-    await expect(driver.getByText('Review Toll Details')).toBeVisible();
-    await driver.getByRole('button', { name: 'Accept & Save' }).filter({ visible: true }).first().click();
+    await driver.getByRole('button', { name: 'Take photo', exact: true }).click();
+    await expect(driver.getByRole('heading', { name: 'Review toll details' })).toBeVisible();
+    await driver.getByRole('button', { name: 'Accept and save' }).filter({ visible: true }).first().click();
     await expect(driver.getByText(FULL).first()).toBeVisible();
     // The driver stays on the form; nothing is lost.
-    await expect(driver.getByText('Review Toll Details')).toBeVisible();
+    await expect(driver.getByRole('heading', { name: 'Review toll details' })).toBeVisible();
     await shot(driver, 'toll refused on a full phone', info);
     const after = await itemsOfType(driver, 'SUBMIT_CASH_TOLL');
     expect(after.map((r) => r.id)).toEqual(first.map((r) => r.id));
@@ -69,15 +69,15 @@ test.describe('L6 nearly full phone', () => {
     test('hand-over photo refused on a full phone: driver told, stays on the photo step, nothing half saved', async ({ driver, net }, info) => {
       handOverCar();
       await driver.reload();
-      const sheet = driver.getByRole('dialog').filter({ hasText: 'Vehicle Handover' });
+      const sheet = driver.getByRole('dialog', { name: 'Vehicle hand-over' });
       await expect(sheet).toBeVisible({ timeout: 30_000 });
       await net.off(driver);
       await expectOffline(driver);
       await phoneFree(driver, 2 * MB);
-      await sheet.getByRole('button', { name: /Take Photo/ }).click();
+      await sheet.getByRole('button', { name: 'Take odometer photo' }).last().click();
       await expect(driver.getByText(FULL).first()).toBeVisible();
-      await expect(sheet.getByText(/Odometer photo saved/)).toHaveCount(0);
-      await expect(sheet.getByRole('button', { name: /Take Photo/ })).toBeVisible();
+      await expect(sheet.getByText('Photo saved', { exact: true })).toHaveCount(0);
+      await expect(sheet.getByRole('button', { name: 'Take odometer photo' }).last()).toBeVisible();
       await shot(driver, 'hand-over refused on a full phone', info);
       expect(await itemsOfType(driver, 'SUBMIT_HANDOVER')).toHaveLength(0);
     });

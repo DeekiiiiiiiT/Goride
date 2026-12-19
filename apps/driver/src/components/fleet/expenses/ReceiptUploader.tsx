@@ -1,8 +1,10 @@
-// cache-bust: force recompile — 2026-02-10
+/**
+ * Receipt photo box, Cockpit look (Stitch P2: receipt_details_maintenance_or_other).
+ * No photo: a big photo box, Take photo, and Upload from gallery. With a photo: one row with Retake.
+ * Camera kill: the photo comes back through the capture handler / restored photo, as before.
+ */
 import React, { useEffect } from 'react';
-import { Button } from '@roam/ui';
-import { Label } from '@roam/ui';
-import { Camera, Upload, X, Loader2, FileText } from "lucide-react";
+import { Camera, FileText, Loader2, Receipt, Upload } from 'lucide-react';
 import {
   captureNativePhoto,
   clearCameraDraft,
@@ -12,17 +14,22 @@ import {
   saveCameraDraft,
 } from '../../../utils/nativePhotoCapture';
 import { toast } from 'sonner';
+import { InfoTip } from '../../cockpit/InfoTip';
 
 interface ReceiptUploaderProps {
   onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Kept for callers; Retake replaces the photo, so nothing is cleared without a new one. */
   onClear: () => void;
   previewUrl: string | null;
   isScanning: boolean;
   fileName?: string;
   label?: string;
-  hint?: string;
+  /** Short (i) text next to the label. */
+  tip?: string;
   /** Persisted with camera draft so boot resume can reopen the right expense step. */
   draftExtras?: Record<string, unknown>;
+  /** Older callers pass a hint line; the Cockpit box has no helper text. */
+  hint?: string;
 }
 
 function asFileChangeEvent(file: File): React.ChangeEvent<HTMLInputElement> {
@@ -31,14 +38,12 @@ function asFileChangeEvent(file: File): React.ChangeEvent<HTMLInputElement> {
   return { target: { files: dt.files } } as React.ChangeEvent<HTMLInputElement>;
 }
 
-export function ReceiptUploader({ 
-  onFileSelect, 
-  onClear, 
-  previewUrl, 
+export function ReceiptUploader({
+  onFileSelect,
+  previewUrl,
   isScanning,
-  fileName,
-  label = 'Receipt',
-  hint = 'or upload from gallery',
+  label = 'Receipt photo',
+  tip,
   draftExtras,
 }: ReceiptUploaderProps) {
   const deliver = (file: File) => {
@@ -72,69 +77,57 @@ export function ReceiptUploader({
     if (file) deliver(file);
   };
 
+  if (!previewUrl) {
+    return (
+      <div className="ck-glass p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[17px] font-semibold ck-text">{label}</p>
+          {tip ? <InfoTip label={`About the ${label.toLowerCase()}`} text={tip} /> : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleCamera()}
+          className="mt-4 flex min-h-[160px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[var(--ck-raised-border)] hover:bg-[var(--ck-raised)]"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-accent">
+            <Receipt className="h-8 w-8" aria-hidden />
+          </span>
+          <span className="inline-flex items-center gap-2 text-[16px] font-semibold ck-text">
+            <Camera className="h-5 w-5" aria-hidden />
+            Take photo
+          </span>
+        </button>
+        <button type="button" onClick={() => void handleGallery()} className="ck-btn ck-btn-secondary mt-3 w-full">
+          <Upload className="h-5 w-5" aria-hidden />
+          Upload from gallery
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      
-      {!previewUrl ? (
-        <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCamera()}
-            className="flex flex-col items-center gap-2 cursor-pointer hover:opacity-90"
-          >
-            <div className="h-10 w-10 bg-slate-100 rounded-full flex items-center justify-center">
-              <Camera className="h-5 w-5 text-slate-500" />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-slate-900">Take a photo of {label.toLowerCase().includes('pump') ? 'the pump' : 'receipt'}</p>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleGallery()}
-            className="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1"
-          >
-            <Upload className="h-3 w-3" />
-            {hint}
-          </button>
-        </div>
-      ) : (
-        <div className="relative rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
-          <div className="p-3 flex items-center gap-3">
-             <div className="h-10 w-10 rounded bg-white border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden">
-                {previewUrl.startsWith('data:image') ? (
-                  <img src={previewUrl} alt="Receipt" className="h-full w-full object-cover" />
-                ) : (
-                  <FileText className="h-5 w-5 text-slate-400" />
-                )}
-             </div>
-             <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-slate-900 truncate">
-                  {fileName || "Receipt captured"}
-                </p>
-                {isScanning ? (
-                   <p className="text-xs text-blue-600 flex items-center">
-                     <Loader2 className="h-3 w-3 mr-1 animate-spin" /> Scanning details...
-                   </p>
-                ) : (
-                   <p className="text-xs text-green-600 flex items-center">
-                     Details extracted
-                   </p>
-                )}
-             </div>
-             <Button 
-               type="button" 
-               variant="ghost" 
-               size="icon" 
-               className="h-8 w-8 text-slate-500 hover:text-red-500"
-               onClick={onClear}
-             >
-               <X className="h-4 w-4" />
-             </Button>
-          </div>
-        </div>
-      )}
+    <div className="ck-glass flex items-center gap-4 p-4">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-muted">
+        {previewUrl.startsWith('data:image') || previewUrl.startsWith('blob:') ? (
+          <img src={previewUrl} alt={label} className="h-full w-full object-cover" />
+        ) : (
+          <FileText className="h-6 w-6" aria-hidden />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1 text-[16px] font-semibold ck-text">
+          <span className="truncate">{label.replace(/ photo$/i, '')}</span>
+          {tip ? <InfoTip label={`About the ${label.toLowerCase()}`} text={tip} /> : null}
+        </p>
+        {isScanning ? (
+          <p className="flex items-center gap-1.5 text-[13px] ck-muted" role="status">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Reading…
+          </p>
+        ) : null}
+      </div>
+      <button type="button" onClick={() => void handleCamera()} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
+        Retake
+      </button>
     </div>
   );
 }

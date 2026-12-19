@@ -140,7 +140,7 @@ test.describe('P0.5 fuel on the phone', () => {
     const { openLogExpenses } = await import('./support/flows');
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
-    await driver.getByRole('button', { name: /Take a photo/ }).click();
+    await driver.getByRole('button', { name: /Take odometer photo/ }).click();
     await driver.getByRole('button', { name: /^Next/ }).click();
     await expect(driver.getByText('Needs signal to check split payment')).toBeVisible();
     await driver.getByRole('button', { name: /Cancel this fill/ }).click();
@@ -151,9 +151,9 @@ test.describe('P0.5 fuel on the phone', () => {
     const { openLogExpenses } = await import('./support/flows');
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
-    await driver.getByRole('button', { name: /Take a photo/ }).click();
+    await driver.getByRole('button', { name: /Take odometer photo/ }).click();
     await driver.getByRole('button', { name: /^Next/ }).click();
-    await expect(driver.getByRole('button', { name: /Part on the card/ })).toBeEnabled();
+    await expect(driver.getByRole('radio', { name: 'Gas Card + Cash', exact: true })).toBeEnabled();
     await driver.getByRole('button', { name: /Cancel this fill/ }).click();
     await net.off(driver);
     await expectOffline(driver);
@@ -167,13 +167,13 @@ test.describe('P0.5 fuel on the phone', () => {
     const { openLogExpenses } = await import('./support/flows');
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
-    await driver.getByRole('button', { name: /Take a photo/ }).click();
-    await expect(driver.getByText(/Odometer done|Retake/).first()).toBeVisible();
+    await driver.getByRole('button', { name: /Take odometer photo/ }).click();
+    await expect(driver.getByText(/Retake/).first()).toBeVisible();
     await driver.waitForTimeout(1000);
     await driver.reload();
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
-    await expect(driver.getByText(/Odometer done|Retake|Step 2 of 3/).first()).toBeVisible();
+    await expect(driver.getByText(/Finish your fill|Retake|Step 2 of 3/).first()).toBeVisible();
     await driver.getByRole('button', { name: /Cancel this fill/ }).click();
   });
 });
