@@ -1,8 +1,8 @@
 /** Profit & Loss → Depreciation side panel (Stitch Screen 2): what each car lost in value this period. */
 import { Car, Info } from 'lucide-react';
 import { carName, depreciationBetween, lifeWords, type ReportPeriod } from '@roam/finance-core';
-import { CardError, CardSkeleton, cx, jmd, r } from '../../reports/reportsUi';
-import { SidePanel } from '../../reports/Overlay';
+import { CardError, CardSkeleton, cx, jmd, r } from './stLook';
+import { SidePanel } from './stLook';
 import { useSetup } from './statementsApi';
 
 function minus(v: number): string {
@@ -53,7 +53,7 @@ export function DepreciationPanel({ period, title, onOpenSetup, onClose }: {
       ) : rows.length === 0 ? (
         <p className={cx(r.body, 'mt-4')}>No car loses value in this period. Add car prices in Set up to see it here.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-[#e2e7ff] dark:divide-[#2a2a35]">
+        <ul className="mt-4 divide-y divide-[#f0f2f8] dark:divide-slate-800">
           {rows.map((x) => (
             <li key={x.id} className="py-3 flex items-start gap-3" data-testid="pnl-depreciation-car">
               <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
@@ -73,7 +73,7 @@ export function DepreciationPanel({ period, title, onOpenSetup, onClose }: {
           </li>
         </ul>
       )}
-      <p className={cx(r.small, r.muted, 'mt-4 flex gap-2 rounded-xl bg-[#f2f3ff] dark:bg-[#1f1f2a] p-3')}>
+      <p className={cx(r.small, r.muted, 'mt-4 flex gap-2 rounded-xl bg-[#f5f6fe] dark:bg-slate-800/60 p-3')}>
         <Info className="w-4 h-4 shrink-0 mt-0.5" />
         <span>Depreciation is not money leaving the bank. It shows the cost of your cars wearing out, so your profit is the real profit.</span>
       </p>

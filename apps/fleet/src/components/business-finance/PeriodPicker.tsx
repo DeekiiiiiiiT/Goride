@@ -8,8 +8,8 @@ import { endOfMonth, format, startOfMonth } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { customPeriod, daysBetween, periodContaining, periodTitle, rangeLabel, shiftPeriod, type ReportPeriod } from '@roam/finance-core';
-import { Dialog, Segmented } from '../reports/Overlay';
-import { cx, r } from '../reports/reportsUi';
+import { Dialog, Segmented } from './statements/stLook';
+import { cx, r } from './statements/stLook';
 import { Calendar } from '../ui/calendar';
 import { MonthGrid } from '../ui/PeriodWeekDropdown';
 import { weekChoices, type WeekChoice } from './statements/statementsCustomWeeks';
@@ -79,15 +79,15 @@ export function CustomDialog({ period, today, onClose, onApply, applyLabel = 'Sh
       testId="period-custom-dialog"
       footer={
         <>
-          <button type="button" className={r.btn} onClick={onClose}>Cancel</button>
-          <button type="button" className={r.btnPrimary} disabled={!ok} onClick={() => onApply(customPeriod(from, to))}>{applyLabel}</button>
+          <button type="button" className={cx(r.btn, 'max-md:hidden')} onClick={onClose}>Cancel</button>
+          <button type="button" className={cx(r.btnPrimary, 'max-md:w-full')} disabled={!ok} onClick={() => onApply(customPeriod(from, to))}>{applyLabel}</button>
         </>
       }
     >
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] gap-4">
         <div className="min-w-0">
           <p className={cx(r.label, 'mb-2')}>Weeks</p>
-          <div className="max-h-[188px] sm:max-h-[332px] overflow-y-auto rounded-xl border border-[#e2e8f0] dark:border-[#2a2a3a]" role="listbox" aria-label="Weeks">
+          <div className="max-h-[188px] sm:max-h-[332px] overflow-y-auto rounded-xl border border-[#e2e8f0] dark:border-slate-700" role="listbox" aria-label="Weeks">
             {weeks.map((w) => {
               const on = pickedWeek?.id === w.id;
               return (
@@ -116,7 +116,7 @@ export function CustomDialog({ period, today, onClose, onApply, applyLabel = 'Sh
         </div>
         <div className="min-w-0">
           <p className={cx(r.label, 'mb-2')}>Or pick a month or days</p>
-          <div className="rounded-xl border border-[#e2e8f0] dark:border-[#2a2a3a] p-3 space-y-3">
+          <div className="rounded-xl border border-[#eef0f6] dark:border-slate-700 p-3 space-y-3">
             <MonthGrid
               view={month}
               range={range}
@@ -151,13 +151,15 @@ export function CustomDialog({ period, today, onClose, onApply, applyLabel = 'Sh
 
 
 /** The Month · Quarter · Year · Custom bar with arrows, and its Custom box. */
-export function PeriodPicker({ period, today, onChange, testId, applyLabel }: {
+export function PeriodPicker({ period, today, onChange, testId, applyLabel, stacked = false }: {
   period: ReportPeriod;
   today: string;
   onChange: (p: ReportPeriod) => void;
   testId?: string;
   /** Words on the Custom box's main button, e.g. Show expenses. */
   applyLabel?: string;
+  /** Phone period sheet: full-width choice, then the arrows row under it. */
+  stacked?: boolean;
 }) {
   const [custom, setCustom] = useState(false);
   const nextDisabled = period.kind === 'custom' || period.fullTo >= today;
@@ -169,9 +171,9 @@ export function PeriodPicker({ period, today, onChange, testId, applyLabel }: {
     onChange(periodContaining(k, period.to, today));
   };
   return (
-    <>
-      <Segmented<Kind> value={period.kind === 'week' ? 'month' : (period.kind as Kind)} options={KINDS} onChange={setKind} />
-      <div className="inline-flex items-center gap-1">
+    <div className={stacked ? 'flex flex-col gap-4' : 'contents'}>
+      <Segmented<Kind> value={period.kind === 'week' ? 'month' : (period.kind as Kind)} options={KINDS} onChange={setKind} full={stacked} />
+      <div className={cx('items-center gap-1', stacked ? 'flex justify-between' : 'inline-flex')}>
         <button type="button" className={r.round} aria-label="Previous period" onClick={() => onChange(shiftPeriod(period, -1, today))} disabled={period.kind === 'custom'}>
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -194,7 +196,7 @@ export function PeriodPicker({ period, today, onChange, testId, applyLabel }: {
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 

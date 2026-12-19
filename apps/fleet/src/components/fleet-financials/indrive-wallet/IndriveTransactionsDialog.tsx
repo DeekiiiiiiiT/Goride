@@ -8,8 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Eye, Loader2 } from 'lucide-react';
 import { api } from '../../../services/api';
 import type { LedgerEntry } from '../../../types/data';
-import { CardError } from '../../reports/reportsUi';
-import { WChip, WalletDialog, cx, r, w, wDay, wj } from './walletUi';
+import { StateError } from '../../business-finance/bfLook';
+import { WChip, WalletDialog, cx, w, wDay, wj } from './walletUi';
 
 export type WalletCreditItem = {
   id: string;
@@ -150,46 +150,55 @@ export function IndriveTransactionsDialog({
       iconClass={w.indigoTile}
       onClose={onClose}
       width={760}
+      full
       testId="indrive-wallet-transactions"
       footer={
-        <button type="button" className={cx(w.btn, 'min-h-[48px] px-6')} onClick={onClose}>
+        <button type="button" className={w.btn} onClick={onClose}>
           Close
         </button>
       }
     >
       {feesQuery.isError ? (
-        <CardError title="Trip fees" error={feesQuery.error} onRetry={() => void feesQuery.refetch()} />
+        <StateError
+          title="Couldn't load trip fees"
+          message={feesQuery.error instanceof Error ? feesQuery.error.message : 'Check your connection and try again.'}
+          onRetry={() => void feesQuery.refetch()}
+        />
       ) : loading ? (
-        <p className={cx(r.body, r.muted, 'flex items-center gap-2 py-6')}>
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <p role="status" className={cx('flex items-center gap-2 py-6 text-[15px]', w.slate)}>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
         </p>
       ) : rows.length === 0 ? (
-        <p className={cx(r.body, r.muted, 'py-6')}>{`No top-ups, bonuses or trip fees ${periodWord}.`}</p>
+        <div className={cx(w.panel, 'px-4 py-8 text-center text-[15px]', w.slate)}>{`No top-ups, bonuses or trip fees ${periodWord}.`}</div>
       ) : (
         <div>
-          <div className={cx(r.small, r.muted, 'hidden sm:grid grid-cols-[88px_1fr_110px_110px] gap-3 pb-2')}>
+          <div className={cx('hidden lg:grid grid-cols-[96px_1fr_130px_130px] gap-3 pb-2 text-[13px] font-semibold', w.quiet)}>
             <span>Day</span>
             <span>What</span>
             <span className="text-right">InDrive balance</span>
             <span className="text-right">Bonus balance</span>
           </div>
-          <ul>
+          <ul className="space-y-3 lg:space-y-0">
             {rows.map((x, i) => (
               <li
                 key={`${x.kind}-${x.id}`}
-                className={cx('grid grid-cols-2 sm:grid-cols-[88px_1fr_110px_110px] gap-x-3 gap-y-1 py-3 items-center', i > 0 && r.row)}
+                className={cx(
+                  'grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-2xl border border-[#eef0f6] p-4 dark:border-slate-800',
+                  'lg:grid-cols-[96px_1fr_130px_130px] lg:gap-y-1 lg:rounded-none lg:border-0 lg:border-[#eef0f6] lg:p-0 lg:py-3',
+                  i > 0 && 'lg:border-t',
+                )}
                 data-testid="indrive-wallet-tx-row"
               >
-                <span className={cx(r.body, r.muted, 'tabular-nums')}>{wDay(x.dayKey)}</span>
-                <span className="flex items-center gap-2 min-w-0 col-span-2 sm:col-span-1 order-first sm:order-none">
+                <span className={cx('col-span-2 text-[14px] tabular-nums lg:col-span-1', w.slate)}>{wDay(x.dayKey)}</span>
+                <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 lg:col-span-1 lg:flex-nowrap">
                   <WChip tone={x.kind === 'bonus' ? 'teal' : x.kind === 'load' ? 'indigo' : 'grey'}>
                     {x.kind === 'bonus' ? 'Bonus' : x.kind === 'load' ? 'Top-up' : 'Trip fee'}
                   </WChip>
-                  <span className={cx(r.body, 'truncate')}>{x.detail}</span>
+                  <span className="min-w-0 flex-1 text-[15px] lg:truncate">{x.detail}</span>
                   {canEdit && x.credit?.transactionId ? (
                     <button
                       type="button"
-                      className={cx(w.btnDanger, 'px-3 ml-auto')}
+                      className={cx(w.btnDanger, '!px-4 lg:ml-auto')}
                       aria-label={x.kind === 'bonus' ? 'Delete bonus' : 'Delete top-up'}
                       onClick={() => onDelete(x.credit!)}
                     >
@@ -197,26 +206,29 @@ export function IndriveTransactionsDialog({
                     </button>
                   ) : null}
                 </span>
-                <span className={cx('text-[15px] font-semibold tabular-nums sm:text-right', x.main < 0 && r.red)}>
-                  <span className={cx(r.small, r.muted, 'sm:hidden mr-1 font-normal')}>InDrive</span>
+                <span className={cx('text-[15px] font-semibold tabular-nums lg:text-right', x.main < 0 && w.rose)}>
+                  <span className={cx('mr-1 text-[13px] font-normal lg:hidden', w.quiet)}>InDrive balance</span>
                   {signed(x.main)}
                 </span>
-                <span className={cx('text-[15px] font-semibold tabular-nums text-right', x.bonus < 0 ? r.red : x.bonus > 0 && w.teal)}>
-                  <span className={cx(r.small, r.muted, 'sm:hidden mr-1 font-normal')}>Bonus</span>
+                <span className={cx('text-right text-[15px] font-semibold tabular-nums', x.bonus < 0 ? w.rose : x.bonus > 0 && w.teal)}>
+                  <span className={cx('mr-1 text-[13px] font-normal lg:hidden', w.quiet)}>Bonus</span>
                   {signed(x.bonus)}
                 </span>
               </li>
             ))}
           </ul>
-          <div className={cx('grid grid-cols-2 sm:grid-cols-[88px_1fr_110px_110px] gap-3 pt-3 mt-1 border-t-2 border-[#e2e8f0] dark:border-[#2a2a35]')}>
-            <span className={cx(r.body, 'font-semibold col-span-2 sm:col-span-2')}>{`Change ${periodWord}`}</span>
-            <span className="text-[15px] font-semibold tabular-nums sm:text-right" data-testid="indrive-wallet-tx-main">
+          <div className="mt-3 grid grid-cols-2 gap-3 border-t-2 border-[#e5e7ff] pt-3 lg:grid-cols-[96px_1fr_130px_130px] dark:border-slate-700">
+            <span className="col-span-2 text-[15px] font-semibold">{`Change ${periodWord}`}</span>
+            <span className="text-[15px] font-bold tabular-nums lg:text-right" data-testid="indrive-wallet-tx-main">
               {signed(totMain)}
             </span>
-            <span className="text-[15px] font-semibold tabular-nums text-right" data-testid="indrive-wallet-tx-bonus">
+            <span className="text-right text-[15px] font-bold tabular-nums" data-testid="indrive-wallet-tx-bonus">
               {signed(totBonus)}
             </span>
           </div>
+          <p className={cx(w.help, 'mt-3')}>
+            A fee comes off the InDrive balance first; any part paid by the bonus shows in the Bonus line.
+          </p>
         </div>
       )}
     </WalletDialog>

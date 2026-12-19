@@ -1003,6 +1003,7 @@ function AppContent() {
           <PermissionGate permission="nav.transaction_list" onNavigate={setCurrentPage}>
             <Suspense fallback={<PageSkeleton />}>
               <TransactionsPage
+                onNavigate={(page) => handleNavigate(page)}
                 onBackToBusinessFinance={() => handleNavigate('business-finance')}
                 onOpenTollRecon={({ startYmd, endYmd }) =>
                   handleNavigate('toll-tags', { startYmd, endYmd })
@@ -1140,6 +1141,7 @@ function AppContent() {
         {currentPage === 'indrive-wallet' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
             <IndriveWalletCenterPage
+              onNavigate={(page) => handleNavigate(page)}
               initialDateFrom={financePeriodHint?.startYmd}
               initialDateTo={financePeriodHint?.endYmd}
               onBackToBusinessFinance={() => handleNavigate('business-finance')}

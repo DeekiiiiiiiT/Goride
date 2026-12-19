@@ -4,8 +4,9 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import type { ReportPeriod } from '@roam/finance-core';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { CardError, CardSkeleton, cx, r } from '../../reports/reportsUi';
-import { fieldClass } from '../../reports/Overlay';
+import { CardError, CardSkeleton, cx, r } from './stLook';
+import { fieldClass } from './stLook';
+import { failReason } from '../bfLook';
 import { useOwnNote, useSaveOwnNote, type ProfitLossReport } from './statementsApi';
 import { StatusChip } from './ProfitLossTab';
 
@@ -53,7 +54,7 @@ function OwnNote({ period }: { period: ReportPeriod }) {
               <CheckCircle2 className="w-4 h-4" /> Note saved to these statements.
             </p>
           ) : save.isError ? (
-            <p className={cx(r.small, r.red)}>{save.error instanceof Error ? save.error.message : 'The note could not be saved.'}</p>
+            <p className={cx(r.small, r.red)}>{failReason(save.error) ?? 'The note could not be saved. Check your connection and try again.'}</p>
           ) : null}
         </div>
         {canEdit ? (

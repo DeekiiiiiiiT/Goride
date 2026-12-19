@@ -4,6 +4,7 @@
  */
 import type { ManualTripInput } from '../../../utils/tripFactory';
 import { calculateMultiLegRouteDistance } from '../../../utils/locationService';
+import { jmd } from '../ledgerMoney';
 
 export type TripPlatform = 'InDrive' | 'Roam';
 export type TripKind = 'ride' | 'courier' | 'cancelled';
@@ -190,12 +191,12 @@ export function lineProblems(line: TripLine, platform: TripPlatform): LineProble
     const pct = feePct(line);
     if (line.feePct.trim() && !Number.isFinite(pct)) out.feePct = 'Type the fee % InDrive shows';
     if (!line.kept.trim() || !(kept >= 0)) out.kept = 'Type My income from the InDrive app';
-    else if (fare > 0 && kept > fare) out.kept = `More than the fare (J$${fare.toLocaleString('en-US')})`;
+    else if (fare > 0 && kept > fare) out.kept = `More than the fare (${jmd(fare)})`;
     else if (fare > 0 && kept >= fare - 0.005 && !Number.isFinite(pct)) out.feePct = 'Type the fee % InDrive shows';
     // A % worked out from My income is rounded, so it cannot prove My income too low.
     else if (fare > 0 && Number.isFinite(pct) && !line.feePctAuto) {
       const fee = round2((fare * pct) / 100);
-      if (fare - kept > fee + SLACK) out.kept = `Too low — InDrive's fee is only J$${fee.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      if (fare - kept > fee + SLACK) out.kept = `Too low — InDrive's fee is only ${jmd(fee)}`;
     }
   }
   return out;

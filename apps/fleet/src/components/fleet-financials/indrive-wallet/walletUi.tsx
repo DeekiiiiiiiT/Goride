@@ -1,50 +1,64 @@
 /**
- * InDrive Wallet — shared look (Stitch "Roam Fleet InDrive Wallet",
- * docs/stitch/indrive-wallet-fleet-prompt.txt). Same tokens as Reports / Statements (reportsUi),
- * plus teal for everything about the bonus balance.
+ * InDrive Wallet — shared look (Stitch file 13 "Roam Fleet Business Finance", phone screens 64–71;
+ * desktop keeps its layout with the same colours). Buttons, inputs and money come from the
+ * Business Finance kit (bfLook); teal is for everything about the bonus balance.
  */
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { format, parseISO } from 'date-fns';
 import { Check, X } from 'lucide-react';
 import { cx, r } from '../../reports/reportsUi';
+import { btn, headingFont, helpCls, inputCls, jd, labelCls } from '../../business-finance/bfLook';
 
-export { cx, r };
+export { cx, r, headingFont };
+
+/** Same base as the kit buttons: 52px on a phone, 48px from md up, 14px corners. */
+const base =
+  'inline-flex h-[52px] min-w-[44px] items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 md:h-12';
 
 export const w = {
   teal: 'text-[#0f766e] dark:text-[#2dd4bf]',
-  tealTile: 'bg-[#ccfbf1]/70 text-[#0f766e] dark:bg-[#042f2e] dark:text-[#2dd4bf]',
-  indigoTile: 'bg-[#eef2ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
+  tealTile: 'bg-[#ccfbf1] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#2dd4bf]',
+  indigoTile: 'bg-[#e0e7ff] text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
+  /** Main action (gradient). One per view. */
+  btnPrimary: btn.primary,
+  /** Repeated main action on cards (solid indigo, so a view never has more than one gradient). */
+  btnSolid: cx(base, 'bg-[#4f46e5] text-[#ffffff] hover:bg-[#4338ca] dark:bg-[#818cf8] dark:text-[#0b0b14]'),
+  btn: btn.secondary,
+  btnDanger: btn.danger,
   /** Bonus button: white, teal border, teal text. */
-  btnTeal:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#0f766e]/70 text-[#0f766e] text-[14px] font-medium hover:bg-[#f0fdfa] transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2dd4bf]/60 dark:text-[#2dd4bf]',
+  btnTeal: cx(
+    base,
+    'border-[1.5px] border-[#0f766e]/70 bg-[#ffffff] text-[#0f766e] hover:bg-[#f0fdfa] dark:bg-slate-900 dark:border-[#2dd4bf]/60 dark:text-[#2dd4bf]',
+  ),
   /** Solid teal (Save bonus). */
-  btnTealSolid:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#0f766e] text-[#ffffff] text-[14px] font-semibold hover:bg-[#115e59] transition-colors disabled:bg-[#e2e8f0] disabled:text-[#94a3b8] disabled:cursor-not-allowed dark:bg-[#2dd4bf] dark:text-[#0b0b14]',
-  /** Solid red (final confirm in a danger dialog). */
-  btnRedSolid:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#b91c1c] text-[#ffffff] text-[14px] font-semibold hover:bg-[#991b1b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
-  input:
-    'w-full min-h-[48px] px-3 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[15px] text-[#131b2e] tabular-nums placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/40 dark:bg-[#0b0b14] dark:border-[#2a2a35] dark:text-[#f8fafc]',
-  label: 'block text-[14px] leading-[20px] font-medium mb-1.5',
-  /** Shared report buttons, but 44px tall at every screen size. */
-  btn: r.btn.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
-  btnPrimary: r.btnPrimary.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
-  btnDanger: r.btnDanger.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
+  btnTealSolid: cx(base, 'bg-[#0f766e] text-[#ffffff] hover:bg-[#115e59] dark:bg-[#2dd4bf] dark:text-[#0b0b14]'),
+  /** Solid rose (final confirm in a danger pop-up). */
+  btnRedSolid: cx(base, 'bg-[#e11d48] text-[#ffffff] hover:bg-[#be123c]'),
+  /** 44px round arrow button. */
+  round:
+    'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] bg-[#ffffff] text-[#0b1026] transition hover:bg-[#f8f9fe] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100',
+  /** 52px square icon button (⋯, filter). */
+  square:
+    'inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-[#ffffff] text-[#0b1026] transition hover:bg-[#f8f9fe] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12 md:w-12',
+  input: cx(inputCls, 'tabular-nums'),
+  label: labelCls,
+  help: helpCls,
+  /** White card on the colour-washed page. */
+  card: 'rounded-[24px] border border-[#eef0f6] bg-[#ffffff] shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900',
+  /** Soft lavender panel inside a card or sheet. */
+  panel: 'rounded-2xl bg-[#f5f6fe] dark:bg-slate-800/60',
+  ink: 'text-[#0b1026] dark:text-slate-50',
+  slate: 'text-[#475569] dark:text-slate-300',
+  quiet: 'text-[#64748b] dark:text-slate-400',
+  rose: 'text-[#e11d48] dark:text-rose-300',
+  emerald: 'text-[#047857] dark:text-emerald-300',
+  indigo: 'text-[#4f46e5] dark:text-indigo-300',
 } as const;
 
-/** Whole Jamaican dollars with a real minus: "−J$1,567", "J$3,420". */
-export function wj(n: number | null | undefined, cents = false): string {
-  const v = Number(n);
-  if (!Number.isFinite(v)) return '—';
-  // Round half away from zero, so −1,250.50 and 1,250.50 both show 1,251.
-  const sign = v < 0 ? -1 : 1;
-  const rounded = sign * (cents ? Math.round(Math.abs(v) * 100) / 100 : Math.round(Math.abs(v)));
-  const body = Math.abs(rounded).toLocaleString('en-US', {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  });
-  return `${rounded < 0 ? '−' : ''}J$${body}`;
+/** Jamaican dollars, two decimals, real minus: "−J$1,567.46", "J$3,420.00". `cents` is kept for old callers. */
+export function wj(n: number | null | undefined, _cents = true): string {
+  return jd(n);
 }
 
 /** "Tue 8 Dec" (short) or "Tue 8 Dec 2026" (long). */
@@ -69,14 +83,15 @@ export function initials(name: string): string {
 
 export const isShort = (total: number | null | undefined) => (Number(total) || 0) < -0.005;
 
-type ChipTone = 'red' | 'green' | 'amber' | 'indigo' | 'teal' | 'grey';
+type ChipTone = 'red' | 'green' | 'amber' | 'indigo' | 'teal' | 'grey' | 'sky';
 const CHIP: Record<ChipTone, string> = {
-  red: 'bg-[#fee2e2] text-[#b91c1c] dark:bg-[#3b1414] dark:text-[#fca5a5]',
-  green: 'bg-[#d1fae5] text-[#047857] dark:bg-[#003d29] dark:text-[#6ee7b7]',
-  amber: 'bg-[#fef3c7] text-[#b45309] dark:bg-[#3a2a0a] dark:text-[#fcd34d]',
+  red: 'bg-[#ffe4e6] text-[#be123c] dark:bg-rose-950/50 dark:text-rose-300',
+  green: 'bg-[#d1fae5] text-[#047857] dark:bg-emerald-950/50 dark:text-emerald-300',
+  amber: 'bg-[#fef3c7] text-[#b45309] dark:bg-amber-950/50 dark:text-amber-300',
   indigo: 'bg-[#e0e7ff] text-[#4338ca] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
   teal: 'bg-[#ccfbf1] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#2dd4bf]',
-  grey: 'bg-[#eaedff] text-[#464555] dark:bg-[#2a2a35] dark:text-[#a1a1aa]',
+  grey: 'bg-[#f1f5f9] text-[#334155] dark:bg-slate-800 dark:text-slate-300',
+  sky: 'bg-[#e0f2fe] text-[#075985] dark:bg-sky-950/50 dark:text-sky-300',
 };
 
 export function WChip({
@@ -93,18 +108,18 @@ export function WChip({
   return (
     <span
       data-testid={testId}
-      className={cx('inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full whitespace-nowrap text-[12px] leading-[18px] font-semibold', CHIP[tone])}
+      className={cx('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold leading-[20px]', CHIP[tone])}
     >
-      {tick ? <Check className="w-3 h-3" aria-hidden="true" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />}
+      {tick ? <Check className="h-3 w-3" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
       {children}
     </span>
   );
 }
 
-/** "Checked Tue 8 Dec" (green, tick) or "Never checked" (amber). */
+/** "Checked Tue 8 Dec" (tick) or "Never checked" (amber). */
 export function CheckChip({ day }: { day?: string | null }) {
   return day ? (
-    <WChip tone="green" tick testId="indrive-wallet-checked">{`Checked ${wDay(day)}`}</WChip>
+    <WChip tone="sky" tick testId="indrive-wallet-checked">{`Checked ${wDay(day)}`}</WChip>
   ) : (
     <WChip tone="amber" testId="indrive-wallet-checked">Never checked</WChip>
   );
@@ -114,47 +129,48 @@ export function StatusChip({ total }: { total: number }) {
   return isShort(total) ? <WChip tone="red">Short</WChip> : <WChip tone="green">In credit</WChip>;
 }
 
-export function Avatar({ name, short, size = 40 }: { name: string; short?: boolean; size?: number }) {
+export function Avatar({ name, short, size = 44 }: { name: string; short?: boolean; size?: number }) {
   return (
     <span
       aria-hidden="true"
       className={cx(
-        'inline-flex items-center justify-center rounded-full shrink-0 font-semibold',
-        short ? 'bg-[#fee2e2] text-[#b91c1c] dark:bg-[#3b1414] dark:text-[#fca5a5]' : 'bg-[#eef2ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-bold',
+        short ? 'bg-[#ffe4e6] text-[#be123c] dark:bg-rose-950/50 dark:text-rose-300' : 'bg-[#e2dfff] text-[#3323cc] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
       )}
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
+      style={{ width: size, height: size, fontSize: size * 0.34 }}
     >
       {initials(name)}
     </span>
   );
 }
 
-/** Two pot tiles: indigo "InDrive balance", teal "Bonus balance". */
+/** Two pot tiles: lavender "InDrive balance", teal "Bonus balance". Below zero shows rose. */
 export function PotTiles({ balance, bonus, big }: { balance: number; bonus: number; big?: boolean }) {
+  const val = cx('font-bold tabular-nums mt-0.5', big ? 'text-[20px] leading-[28px]' : 'text-[17px] leading-[24px]');
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div className={cx('rounded-xl px-3 py-2.5', w.indigoTile, big && 'px-4 py-3')}>
-        <p className="text-[12px] leading-[16px] font-medium">InDrive balance</p>
-        <p className={cx('font-semibold tabular-nums mt-0.5', big ? 'text-[22px] leading-[30px]' : 'text-[17px] leading-[24px]')}>{wj(balance)}</p>
+    <div className="grid grid-cols-2 gap-2.5">
+      <div className={cx('rounded-2xl bg-[#f3f2ff] p-3 dark:bg-[#1e1b4b]/60', big && 'p-4')}>
+        <p className={cx('text-[13px] leading-[18px]', w.slate)}>InDrive balance</p>
+        <p className={cx(val, isShort(balance) ? w.rose : 'text-[#3525cd] dark:text-[#a5b4fc]')}>{wj(balance)}</p>
       </div>
-      <div className={cx('rounded-xl px-3 py-2.5', w.tealTile, big && 'px-4 py-3')}>
-        <p className="text-[12px] leading-[16px] font-medium">Bonus balance</p>
-        <p className={cx('font-semibold tabular-nums mt-0.5', big ? 'text-[22px] leading-[30px]' : 'text-[17px] leading-[24px]')}>{wj(bonus)}</p>
+      <div className={cx('rounded-2xl bg-[#ccfbf1]/60 p-3 dark:bg-[#042f2e]', big && 'p-4')}>
+        <p className="text-[13px] leading-[18px] text-[#115e59] dark:text-[#5eead4]">Bonus balance</p>
+        <p className={cx(val, isShort(bonus) ? w.rose : w.teal)}>{wj(bonus)}</p>
       </div>
     </div>
   );
 }
 
-/** Thin bar: how much of the money sits in each pot. Hidden when both are zero. */
+/** Thin bar: how much of the money sits in each pot. Empty track when both are zero. */
 export function PotBar({ balance, bonus }: { balance: number; bonus: number }) {
   const a = Math.abs(balance);
   const b = Math.abs(bonus);
-  if (a + b < 0.5) return <div className="h-1.5" aria-hidden="true" />;
+  if (a + b < 0.005) return <div className="h-2 rounded-full bg-[#ececff] dark:bg-slate-800" aria-hidden="true" />;
   const pa = (a / (a + b)) * 100;
   return (
-    <div className="flex h-1.5 rounded-full overflow-hidden bg-[#eaedff] dark:bg-[#2a2a35]" aria-hidden="true">
-      <span className="h-full bg-[#4f46e5] dark:bg-[#818cf8]" style={{ width: `${pa}%` }} />
-      <span className="h-full bg-[#0f766e] dark:bg-[#2dd4bf]" style={{ width: `${100 - pa}%` }} />
+    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[#ececff] dark:bg-slate-800" aria-hidden="true">
+      <span className={cx('h-full rounded-full', isShort(balance) ? 'bg-[#e11d48]' : 'bg-[#4f46e5] dark:bg-[#818cf8]')} style={{ width: `${pa}%` }} />
+      <span className={cx('h-full rounded-full', isShort(bonus) ? 'bg-[#e11d48]/60' : 'bg-[#0ea5e9] dark:bg-[#38bdf8]')} style={{ width: `${100 - pa}%` }} />
     </div>
   );
 }
@@ -172,14 +188,14 @@ export function KindToggle({
   wide?: boolean;
 }) {
   const opts = [
-    { v: 'load' as const, label: 'Top-up', on: 'bg-[#4f46e5] text-[#ffffff] dark:bg-[#818cf8] dark:text-[#0b0b14]' },
-    { v: 'bonus' as const, label: 'Bonus', on: 'bg-[#0f766e] text-[#ffffff] dark:bg-[#2dd4bf] dark:text-[#0b0b14]' },
+    { v: 'load' as const, label: 'Top-up', on: 'bg-[#4f46e5] text-[#ffffff] shadow-sm dark:bg-[#818cf8] dark:text-[#0b0b14]' },
+    { v: 'bonus' as const, label: 'Bonus', on: 'bg-[#0f766e] text-[#ffffff] shadow-sm dark:bg-[#2dd4bf] dark:text-[#0b0b14]' },
   ];
   return (
     <div
       role="group"
       aria-label="Top-up or bonus"
-      className={cx('p-1 rounded-xl bg-[#eef2ff] border border-[#c7c4d8]/60 gap-1 dark:bg-[#1f1f2a] dark:border-[#2a2a35]', wide ? 'grid grid-cols-2' : 'inline-flex')}
+      className={cx('gap-1 rounded-2xl bg-[#f3f2ff] p-1 dark:bg-slate-800', wide ? 'grid grid-cols-2' : 'grid grid-cols-2 lg:inline-grid')}
     >
       {opts.map((o) => (
         <button
@@ -189,8 +205,8 @@ export function KindToggle({
           aria-pressed={value === o.v}
           onClick={() => onChange(o.v)}
           className={cx(
-            'min-h-[44px] px-5 rounded-lg text-[14px] font-semibold transition-colors',
-            value === o.v ? o.on : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa]',
+            'min-h-[44px] rounded-xl px-5 text-[15px] font-semibold transition-colors',
+            value === o.v ? o.on : 'text-[#475569] hover:text-[#0b1026] dark:text-slate-300',
           )}
         >
           {o.label}
@@ -204,9 +220,18 @@ export function KindToggle({
 export function MoneyInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className="relative">
-      <span className={cx('absolute left-3 top-1/2 -translate-y-1/2 text-[15px] pointer-events-none', r.muted)}>J$</span>
-      <input {...props} className={cx(w.input, 'pl-10', props.className)} />
+      <span className={cx('pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px]', w.quiet)}>J$</span>
+      <input {...props} className={cx(w.input, 'pl-11', props.className)} />
     </div>
+  );
+}
+
+/** Soft round tinted icon for a pop-up title. */
+export function SheetIcon({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <span aria-hidden="true" className={cx('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full', className)}>
+      {children}
+    </span>
   );
 }
 
@@ -265,15 +290,30 @@ function useModal(ref: React.RefObject<HTMLElement | null>, onClose: () => void)
   }, [ref]);
 }
 
+/** 44px round × close button. */
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={cx(w.btn, 'shrink-0')} onClick={onClick}>
-      Close <X className="w-4 h-4" aria-hidden="true" />
+    <button
+      type="button"
+      aria-label="Close"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f5f6fe] text-[#0b1026] transition hover:bg-[#ececff] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+      onClick={onClick}
+    >
+      <X className="h-5 w-5" aria-hidden="true" />
     </button>
   );
 }
 
-/** Centred in-app dialog (bottom sheet on a phone). Never a browser pop-up. */
+function Grab() {
+  return <span aria-hidden="true" className="mx-auto mb-1 mt-3 block h-1.5 w-10 shrink-0 rounded-full bg-[#d7dbe8] lg:hidden dark:bg-slate-700" />;
+}
+
+const SCRIM = 'absolute inset-0 bg-[#0b1026]/40 backdrop-blur-[2px]';
+
+/**
+ * In-app pop-up: a bottom sheet on a phone (full height with `full`), a centred card on desktop.
+ * Sticky footer at the bottom. Never a browser pop-up.
+ */
 export function WalletDialog({
   title,
   subtitle,
@@ -283,23 +323,26 @@ export function WalletDialog({
   children,
   footer,
   width = 560,
+  full,
   testId,
 }: {
   title: string;
   subtitle?: React.ReactNode;
-  icon: React.ReactNode;
-  iconClass: string;
+  icon?: React.ReactNode;
+  iconClass?: string;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
   width?: number;
+  /** Phone: full-height sheet (long content). */
+  full?: boolean;
   testId?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useModal(ref, onClose);
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+    <div className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center lg:p-6">
+      <div className={SCRIM} onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}
         tabIndex={-1}
@@ -308,22 +351,26 @@ export function WalletDialog({
         aria-label={title}
         data-testid={testId}
         className={cx(
-          'relative w-full max-h-[94vh] flex flex-col rounded-t-[20px] sm:rounded-[20px] bg-[#ffffff] shadow-[0_24px_64px_rgba(19,27,46,0.24)] outline-none dark:bg-[#16161f]',
-          r.text,
+          'relative flex w-full flex-col rounded-t-[28px] bg-[#ffffff] shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] outline-none lg:rounded-[28px] dark:bg-slate-900',
+          full ? 'h-[94dvh] lg:h-auto lg:max-h-[90vh]' : 'max-h-[92dvh] lg:max-h-[90vh]',
+          w.ink,
         )}
         style={{ maxWidth: width }}
       >
-        <div className="flex items-start gap-3 px-5 sm:px-7 pt-5 sm:pt-7 pb-4">
-          <span className={cx('inline-flex items-center justify-center w-11 h-11 rounded-full shrink-0', iconClass)}>{icon}</span>
-          <div className="min-w-0 flex-1 pt-1.5">
-            <h2 className="text-[22px] leading-[28px] font-semibold tracking-[-0.01em]">{title}</h2>
-            {subtitle ? <p className={cx(r.body, r.muted, 'mt-1')}>{subtitle}</p> : null}
+        <Grab />
+        <div className="flex items-start gap-3 px-5 pb-4 pt-3 lg:px-7 lg:pt-7">
+          {icon ? <SheetIcon className={iconClass ?? w.indigoTile}>{icon}</SheetIcon> : null}
+          <div className="min-w-0 flex-1 pt-1">
+            <h2 className="text-[20px] font-bold leading-7 tracking-[-0.01em]" style={headingFont}>
+              {title}
+            </h2>
+            {subtitle ? <p className={cx('mt-1 text-[15px] leading-[22px]', w.slate)}>{subtitle}</p> : null}
           </div>
           <CloseButton onClick={onClose} />
         </div>
-        <div className="px-5 sm:px-7 pb-5 overflow-y-auto overscroll-contain flex-1">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 lg:px-7">{children}</div>
         {footer ? (
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-5 sm:px-7 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="flex gap-3 border-t border-[#eef0f6] px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-4 *:flex-1 lg:justify-end lg:px-7 lg:pb-5 lg:*:flex-none dark:border-slate-800">
             {footer}
           </div>
         ) : null}
@@ -333,7 +380,7 @@ export function WalletDialog({
   );
 }
 
-/** Side panel 520px wide from the right. */
+/** Driver panel: full-height bottom sheet on a phone, a 520px side panel from the right on desktop. */
 export function WalletPanel({
   onClose,
   children,
@@ -350,8 +397,8 @@ export function WalletPanel({
   const ref = useRef<HTMLElement>(null);
   useModal(ref, onClose);
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex justify-end">
-      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+    <div className="fixed inset-0 z-[70] flex items-end justify-center lg:items-stretch lg:justify-end">
+      <div className={SCRIM} onClick={onClose} aria-hidden="true" />
       <aside
         ref={ref}
         tabIndex={-1}
@@ -359,15 +406,61 @@ export function WalletPanel({
         aria-modal="true"
         aria-label={label}
         data-testid={testId}
-        className={cx('relative w-full max-w-[520px] h-full flex flex-col outline-none bg-[#ffffff] sm:rounded-l-[20px] shadow-[-16px_0_48px_rgba(19,27,46,0.18)] dark:bg-[#16161f]', r.text)}
+        className={cx(
+          'relative flex h-[94dvh] w-full flex-col rounded-t-[28px] bg-[#ffffff] shadow-[0_-16px_48px_rgba(15,23,42,0.18)] outline-none lg:h-full lg:max-w-[520px] lg:rounded-none lg:rounded-l-[28px] dark:bg-slate-900',
+          w.ink,
+        )}
       >
-        <div className="flex justify-end px-5 sm:px-6 pt-5">
+        <Grab />
+        <div className="flex items-center gap-3 px-5 pb-2 pt-3 lg:justify-end lg:px-6 lg:pt-5">
+          <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold leading-7 lg:hidden" style={headingFont}>
+            {label}
+          </h2>
           <CloseButton onClick={onClose} />
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-5">{children}</div>
-        {footer ? <div className="px-5 sm:px-6 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">{footer}</div> : null}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 lg:px-6">{children}</div>
+        {footer ? (
+          <div className="border-t border-[#eef0f6] px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-4 lg:px-6 lg:pb-5 dark:border-slate-800">{footer}</div>
+        ) : null}
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/** One row in a ⋯ actions sheet: 52px, icon + label. */
+export function SheetAction({
+  icon,
+  label,
+  hint,
+  onClick,
+  disabled,
+  tone = 'ink',
+}: {
+  icon: React.ReactNode;
+  label: string;
+  hint?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: 'ink' | 'teal' | 'indigo';
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cx(
+        'flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-[1.5px] border-[#eef0f6] bg-[#ffffff] px-4 py-2 text-left text-[15px] font-semibold transition hover:bg-[#f8f9fe] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900',
+        tone === 'teal' ? w.teal : tone === 'indigo' ? w.indigo : w.ink,
+      )}
+    >
+      <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f5f6fe] dark:bg-slate-800">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block">{label}</span>
+        {hint ? <span className={cx('block text-[13px] font-normal', w.quiet)}>{hint}</span> : null}
+      </span>
+    </button>
   );
 }

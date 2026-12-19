@@ -1,18 +1,21 @@
 /**
- * Bank & Cards → Accounts (Stitch screens 14, 15): accounts, learned rules, and the
+ * Bank & Cards → Accounts (Stitch phone screens 17, 58, 59): accounts, learned rules, and the
  * Uber/Roam company IDs that used to sit on Bank Deposits (same Save IDs behaviour).
+ * Phone: one card per account and rule; Add / Edit account is a full-screen step.
  */
 import React from 'react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { api } from '../../../services/api';
 import { bankCardsService, type MoneyAccount, type StatementRule } from '../../../services/bankCardsService';
 import { useAuth } from '../../auth/AuthContext';
-import { bf, dayLabel } from '../simple/bfUi';
-import { CloseButton, HubDialog, ListError, RowsSkeleton, Segmented, hub } from '../simple/hub/hubParts';
+import { cn } from '../../ui/utils';
+import { dayLabel } from '../simple/bfUi';
+import { ConfirmPopup, DiscardChangesPopup } from '../bfLook';
 import { useRules } from './bankCardsData';
 import { accountKindLabel, accountLong, errText } from './bcParts';
+import { BcStep, LoadError, SelectBox, SkeletonRows, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
 
 export function AccountsTab({
   accounts,
@@ -62,47 +65,63 @@ export function AccountsTab({
 
   return (
     <div className="space-y-6">
-      <section className={`${bf.card} overflow-hidden`}>
-        <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider} flex items-center justify-between gap-3`}>
-          <h2 className={`${bf.h2} ${bf.text}`}>Your accounts</h2>
+      <section className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
+        <div className={cn('flex items-center justify-between gap-3 lg:border-b lg:px-6 lg:py-4', bc.line)}>
+          <h2 className={bc.h2} style={headingFont}>
+            Your accounts
+          </h2>
           {canEdit ? (
-            <button type="button" className={bf.btnPrimary} onClick={onAdd}>
+            <button type="button" className={rowBtn.secondary} onClick={onAdd}>
+              <Plus className="h-[18px] w-[18px]" aria-hidden />
               Add account
             </button>
           ) : null}
         </div>
         {loading ? (
-          <RowsSkeleton rows={3} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <SkeletonRows rows={3} label="Loading accounts…" />
+          </div>
         ) : error ? (
-          <ListError message={errText(error, "Couldn't load accounts.")} onRetry={onRetry} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <LoadError message={errText(error, "Couldn't load accounts.")} onRetry={onRetry} />
+          </div>
         ) : accounts.length === 0 ? (
-          <p className={`px-6 py-10 text-center ${bf.body} ${bf.muted}`}>No accounts yet. Add your bank account and business cards.</p>
+          <p className={cn(bc.card, 'px-6 py-10 text-center lg:rounded-none lg:border-0 lg:shadow-none', bc.text, bc.body)}>
+            No accounts yet. Add your bank account and business cards.
+          </p>
         ) : (
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+          <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
             {accounts.map((a) => {
               const payer = a.paidFromAccountId ? byId.get(a.paidFromAccountId) : null;
               return (
-                <li key={a.id} className={`px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 ${a.isActive ? '' : 'opacity-60'}`}>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-[15px] font-semibold ${bf.text}`}>
+                <li
+                  key={a.id}
+                  className={cn(
+                    bc.card,
+                    'flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:rounded-none lg:border-0 lg:px-6 lg:py-4 lg:shadow-none',
+                    !a.isActive && 'opacity-60',
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-[17px] font-semibold lg:text-[15px]', bc.ink)}>
                       {a.nickname}
-                      {!a.isActive ? <span className={`ml-2 ${bf.small} ${bf.muted}`}>(off)</span> : null}
+                      {!a.isActive ? <span className={cn('ml-2 font-normal', bc.small, bc.muted)}>(off)</span> : null}
                     </p>
-                    <p className={`${bf.small} ${bf.muted}`}>
+                    <p className={cn(bc.small, bc.muted)}>
                       {accountKindLabel(a)}
                       {a.last4 ? ` ••${a.last4}` : ''} · {a.bankName}
                     </p>
-                    <p className={`${bf.small} ${bf.muted}`}>
+                    <p className={cn(bc.small, bc.muted)}>
                       {payer ? `Paid from ${accountLong(payer)}` : a.statementUpTo ? `Statement up to ${dayLabel(a.statementUpTo)}` : 'No statement yet'}
                     </p>
                   </div>
                   {canEdit ? (
-                    <div className="flex gap-2">
-                      <button type="button" className={bf.btn} onClick={() => onEdit(a)}>
+                    <div className="grid grid-cols-2 gap-3 lg:flex lg:gap-2">
+                      <button type="button" className={rowBtn.secondary} onClick={() => onEdit(a)}>
                         Edit
                       </button>
-                      <button type="button" className={bf.btn} disabled={busyId === a.id} onClick={() => void toggle(a)}>
-                        {a.isActive ? 'Turn off' : 'Turn on'}
+                      <button type="button" className={rowBtn.secondary} disabled={busyId === a.id} onClick={() => void toggle(a)}>
+                        {busyId === a.id ? 'Saving…' : a.isActive ? 'Turn off' : 'Turn on'}
                       </button>
                     </div>
                   ) : null}
@@ -113,27 +132,29 @@ export function AccountsTab({
         )}
       </section>
 
-      <section className={`${bf.card} overflow-hidden`}>
-        <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider}`}>
-          <h2 className={`${bf.h2} ${bf.text}`}>Rules Roam has learned</h2>
-          <p className={`${bf.small} ${bf.muted} mt-1`}>Made when you tick "Remember this". Roam uses them to suggest, never to record on its own.</p>
+      <section className={cn(bc.card, 'overflow-hidden')}>
+        <div className="px-4 pt-4 sm:px-6">
+          <h2 className={bc.section} style={headingFont}>
+            Rules Roam has learned
+          </h2>
+          <p className={cn(bc.small, bc.muted, 'mt-1')}>Made when you tick "Remember this". Roam uses them to suggest, never to record on its own.</p>
         </div>
         {rules.isLoading ? (
-          <RowsSkeleton rows={3} />
+          <SkeletonRows rows={3} label="Loading rules…" />
         ) : rules.isError ? (
-          <ListError message={errText(rules.error, "Couldn't load rules.")} onRetry={() => void rules.refetch()} />
+          <LoadError message={errText(rules.error, "Couldn't load rules.")} onRetry={() => void rules.refetch()} />
         ) : (rules.data || []).length === 0 ? (
-          <p className={`px-6 py-8 text-center ${bf.body} ${bf.muted}`}>No rules yet.</p>
+          <p className={cn('px-6 py-8 text-center', bc.text, bc.body)}>No rules yet.</p>
         ) : (
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+          <ul className="space-y-3 p-4 sm:px-6">
             {(rules.data || []).map((r) => (
-              <li key={r.id} className="px-4 sm:px-6 py-3 flex items-center gap-3">
-                <p className={`flex-1 ${bf.body} ${bf.text}`}>
+              <li key={r.id} className={cn(bc.panel, 'flex flex-col gap-3 p-4 lg:flex-row lg:items-center')}>
+                <p className={cn('flex-1', bc.text, bc.ink)}>
                   When a payment says <strong>"{r.matchWords}"</strong> → {ruleText(r)}
-                  <span className={bf.muted}> · used {r.timesUsed} time{r.timesUsed === 1 ? '' : 's'}</span>
+                  <span className={bc.muted}> · used {r.timesUsed} time{r.timesUsed === 1 ? '' : 's'}</span>
                 </p>
                 {canEdit ? (
-                  <button type="button" className={hub.danger} onClick={() => setDeleteRule(r)}>
+                  <button type="button" className={cn(rowBtn.danger, 'w-full lg:w-auto')} onClick={() => setDeleteRule(r)}>
                     Delete
                   </button>
                 ) : null}
@@ -163,33 +184,30 @@ export function AccountsTab({
 function DeleteRuleDialog({ rule, onClose, onDone }: { rule: StatementRule; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = React.useState(false);
   return (
-    <HubDialog labelledBy="bc-rule-title" onClose={onClose} busy={busy} width="max-w-[480px]">
-      <h2 id="bc-rule-title" className={`${bf.h2} ${bf.text}`}>Delete this rule?</h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>
+    <ConfirmPopup
+      open
+      onOpenChange={(o) => (!o ? onClose() : undefined)}
+      title="Delete this rule?"
+      confirmLabel="Delete rule"
+      danger
+      busy={busy}
+      testId="bc-delete-rule"
+      onConfirm={async () => {
+        setBusy(true);
+        try {
+          await bankCardsService.deleteRule(rule.id);
+          toast.success('Rule deleted');
+          onDone();
+        } catch (e) {
+          toast.error(errText(e, 'That did not work.'));
+          setBusy(false);
+        }
+      }}
+    >
+      <p>
         Payments that say "{rule.matchWords}" will no longer be suggested. Suggestions it made that are still waiting go back to To review. Nothing already recorded changes.
       </p>
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-        <button
-          type="button"
-          className={bf.btnDanger}
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await bankCardsService.deleteRule(rule.id);
-              toast.success('Rule deleted');
-              onDone();
-            } catch (e) {
-              toast.error(errText(e, 'That did not work.'));
-              setBusy(false);
-            }
-          }}
-        >
-          Delete rule
-        </button>
-      </div>
-    </HubDialog>
+    </ConfirmPopup>
   );
 }
 
@@ -232,34 +250,36 @@ function CompanyIds({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <section className={`${bf.card} overflow-hidden`}>
-      <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-        <div>
-          <h2 className={`${bf.h2} ${bf.text}`}>Uber and Roam company IDs</h2>
-          <p className={`${bf.small} ${bf.muted} mt-1`}>Used to know which payouts belong to your fleet.</p>
+    <section className={cn(bc.card, 'overflow-hidden')}>
+      <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6">
+        <div className="min-w-0">
+          <h2 className={bc.section} style={headingFont}>
+            Uber and Roam company IDs
+          </h2>
+          <p className={cn(bc.small, bc.muted, 'mt-1')}>Used to know which payouts belong to your fleet.</p>
         </div>
-        <button type="button" className={bf.btn} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className={cn(rowBtn.secondary, '!h-11 shrink-0')} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Hide' : 'Show'}
         </button>
       </div>
       {open ? (
-        <div className={`px-4 sm:px-6 pb-5 pt-4 border-t ${bf.divider} space-y-4`}>
-          <p className={`${bf.small} ${bf.muted}`}>
+        <div className={cn('space-y-4 border-t px-4 pb-5 pt-4 sm:px-6', bc.line)}>
+          <p className={cn(bc.small, bc.muted)}>
             These IDs identify the fleet's bank account. Drivers are separate, even if the owner also drives. InDrive has no fleet program yet.
           </p>
-          {settings.isError ? <ListError message="Couldn't load the IDs." onRetry={() => void settings.refetch()} /> : null}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {settings.isError ? <LoadError message="Couldn't load the IDs." onRetry={() => void settings.refetch()} /> : null}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="bc-uber-id" className={hub.fieldLabel}>Uber organization ID</label>
-              <input id="bc-uber-id" value={uber} onChange={(e) => setUber(e.target.value)} disabled={!canEdit} placeholder="From payments_organization.csv" className={hub.input} />
+              <label htmlFor="bc-uber-id" className={labelCls}>Uber organization ID</label>
+              <input id="bc-uber-id" value={uber} onChange={(e) => setUber(e.target.value)} disabled={!canEdit} placeholder="Paste your Uber fleet ID" className={inputCls} />
             </div>
             <div>
-              <label htmlFor="bc-roam-id" className={hub.fieldLabel}>Roam organization ID</label>
-              <input id="bc-roam-id" value={roam} onChange={(e) => setRoam(e.target.value)} disabled={!canEdit} placeholder="Native fleet identity" className={hub.input} />
+              <label htmlFor="bc-roam-id" className={labelCls}>Roam organization ID</label>
+              <input id="bc-roam-id" value={roam} onChange={(e) => setRoam(e.target.value)} disabled={!canEdit} placeholder="Paste your Roam fleet ID" className={inputCls} />
             </div>
           </div>
           {canEdit ? (
-            <button type="button" className={bf.btnPrimary} disabled={saving || !organizationId || settings.isLoading} onClick={() => void save()}>
+            <button type="button" className={cn(rowBtn.soft, 'w-full lg:w-auto')} disabled={saving || !organizationId || settings.isLoading} onClick={() => void save()}>
               {saving ? 'Saving…' : 'Save IDs'}
             </button>
           ) : null}
@@ -269,7 +289,7 @@ function CompanyIds({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-/* ───────────────────────────── add / edit account (screen 15) ───────────────────────────── */
+/* ───────────────────────────── add / edit account (screens 58, 59) ───────────────────────────── */
 
 const BANKS = ['Sagicor', 'NCB', 'Scotiabank', 'JN Bank'];
 type What = 'bank' | 'debit' | 'credit';
@@ -295,8 +315,23 @@ export function AccountDialog({
   const payers = accounts.filter((a) => a.kind === 'bank' && a.id !== editing?.id);
   const [paidFrom, setPaidFrom] = React.useState(editing?.paidFromAccountId || payers[0]?.id || '');
   const [busy, setBusy] = React.useState(false);
+  const [askDiscard, setAskDiscard] = React.useState(false);
   const bankName = bank === 'Other' ? otherBank.trim() : bank;
-  const ok = nickname.trim().length > 0 && bankName.length > 0 && (last4 === '' || /^\d{4}$/.test(last4));
+  const last4Ok = last4 === '' || /^\d{4}$/.test(last4);
+  const ok = nickname.trim().length > 0 && bankName.length > 0 && last4Ok;
+  const dirty =
+    what !== startWhat ||
+    bankName !== startBank ||
+    nickname !== (editing?.nickname || '') ||
+    last4 !== (editing?.last4 || '') ||
+    (what === 'credit' && paidFrom !== (editing?.paidFromAccountId || payers[0]?.id || ''));
+  const why = !nickname.trim() ? 'Give the account a nickname.' : !bankName ? 'Type the bank name.' : !last4Ok ? 'Enter all 4 digits, or leave it empty.' : '';
+
+  const tryClose = () => {
+    if (busy) return;
+    if (dirty) setAskDiscard(true);
+    else onClose();
+  };
 
   const save = async () => {
     setBusy(true);
@@ -319,85 +354,97 @@ export function AccountDialog({
     }
   };
 
-  const select = `${hub.input} appearance-none pr-10`;
   return (
-    <HubDialog labelledBy="bc-acct-title" onClose={onClose} busy={busy} width="max-w-[560px]">
-      <div className="flex items-start justify-between gap-4">
-        <h2 id="bc-acct-title" className={`${bf.h2} ${bf.text}`}>{editing ? 'Edit account' : 'Add an account'}</h2>
-        <CloseButton onClick={onClose} disabled={busy} />
-      </div>
-      <div className="mt-6 space-y-5">
-        <div>
-          <p className={hub.fieldLabel}>What is it</p>
-          <Segmented<What>
-            label="What is it"
-            value={what}
-            onChange={setWhat}
-            options={[
-              ['bank', 'Bank account'],
-              ['debit', 'Debit card'],
-              ['credit', 'Credit card'],
-            ]}
-          />
-        </div>
-        <div>
-          <p className={hub.fieldLabel}>Bank</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Bank">
-            {[...BANKS, 'Other'].map((b) => (
-              <button
-                key={b}
-                type="button"
-                aria-pressed={bank === b}
-                onClick={() => setBank(b)}
-                className={`min-h-[44px] px-4 rounded-lg border text-[14px] font-medium ${bank === b ? 'bg-[#4f46e5] text-[#ffffff] border-[#4f46e5]' : `border-[#c7c4d8] dark:border-[#2a2a35] ${bf.text}`}`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-          {bank === 'Other' ? (
-            <input aria-label="Bank name" value={otherBank} onChange={(e) => setOtherBank(e.target.value)} placeholder="Bank name" className={`${hub.input} mt-3`} maxLength={60} />
-          ) : null}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_160px] gap-4">
+    <>
+      <BcStep
+        title={editing ? 'Edit account' : 'Add an account'}
+        titleId="bc-acct-title"
+        onClose={tryClose}
+        locked={busy}
+        testId="bc-account-dialog"
+        footer={
+          <>
+            <button type="button" className={cn(btn.secondary, 'max-sm:hidden')} onClick={tryClose} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className={cn(btn.primary, 'w-full sm:w-auto')} disabled={busy || !ok} onClick={() => void save()}>
+              {busy ? 'Saving…' : editing ? 'Save' : 'Add account'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-5">
           <div>
-            <label htmlFor="bc-acct-nick" className={hub.fieldLabel}>Nickname</label>
-            <input id="bc-acct-nick" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="e.g. Sagicor current account" className={hub.input} maxLength={60} />
+            <p className={labelCls} id="bc-acct-what">What is it</p>
+            <div role="radiogroup" aria-labelledby="bc-acct-what" className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['bank', 'Bank account'],
+                  ['debit', 'Debit card'],
+                  ['credit', 'Credit card'],
+                ] as Array<[What, string]>
+              ).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={what === id} onClick={() => setWhat(id)} className={choiceCls(what === id, '!px-2 !text-[14px]')}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div>
-            <label htmlFor="bc-acct-last4" className={hub.fieldLabel}>Last 4 digits</label>
-            <input
-              id="bc-acct-last4"
-              inputMode="numeric"
-              value={last4}
-              onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              className={`${hub.input} tabular-nums`}
-            />
+            <p className={labelCls}>Bank</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Bank">
+              {[...BANKS, 'Other'].map((b) => (
+                <button key={b} type="button" aria-pressed={bank === b} onClick={() => setBank(b)} className={choiceCls(bank === b)}>
+                  {b}
+                </button>
+              ))}
+            </div>
+            {bank === 'Other' ? (
+              <input aria-label="Bank name" value={otherBank} onChange={(e) => setOtherBank(e.target.value)} placeholder="Bank name" className={cn(inputCls, 'mt-3')} maxLength={60} />
+            ) : null}
           </div>
-        </div>
-        <p className={`${bf.small} ${bf.muted} -mt-2`}>Only the last four. Never the full card number.</p>
-        {what === 'credit' ? (
-          <div>
-            <label htmlFor="bc-acct-paid" className={hub.fieldLabel}>Paid from</label>
-            <div className="relative">
-              <select id="bc-acct-paid" value={paidFrom} onChange={(e) => setPaidFrom(e.target.value)} className={select}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_160px]">
+            <div>
+              <label htmlFor="bc-acct-nick" className={labelCls}>Nickname</label>
+              <input id="bc-acct-nick" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="e.g. Sagicor current account" className={inputCls} maxLength={60} />
+            </div>
+            <div>
+              <label htmlFor="bc-acct-last4" className={labelCls}>Last 4 digits</label>
+              <input
+                id="bc-acct-last4"
+                inputMode="numeric"
+                value={last4}
+                aria-invalid={!last4Ok}
+                aria-describedby="bc-acct-last4-help"
+                onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                className={cn(inputCls, 'tabular-nums')}
+              />
+            </div>
+          </div>
+          <p id="bc-acct-last4-help" className={cn(helpCls, '-mt-2')}>Only the last four. Never the full card number.</p>
+          {what === 'credit' ? (
+            <div>
+              <label htmlFor="bc-acct-paid" className={labelCls}>Paid from</label>
+              <SelectBox id="bc-acct-paid" value={paidFrom} onChange={(e) => setPaidFrom(e.target.value)}>
                 <option value="">Not set</option>
                 {payers.map((a) => (
                   <option key={a.id} value={a.id}>{accountLong(a)}</option>
                 ))}
-              </select>
-              <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
+              </SelectBox>
+              <p className={helpCls}>So Roam knows card payments from this account are transfers, not spending.</p>
             </div>
-            <p className={`${bf.small} ${bf.muted} mt-2`}>So Roam knows card payments from this account are transfers, not spending.</p>
-          </div>
-        ) : null}
-      </div>
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className={bf.btnPrimary} disabled={busy || !ok} onClick={() => void save()}>
-          {editing ? 'Save' : 'Add account'}
-        </button>
-      </div>
-    </HubDialog>
+          ) : null}
+          {why && (nickname || last4 || bank === 'Other') ? <p className={cn(bc.small, bc.bad)}>{why}</p> : null}
+        </div>
+      </BcStep>
+      <DiscardChangesPopup
+        open={askDiscard}
+        onKeep={() => setAskDiscard(false)}
+        onDiscard={() => {
+          setAskDiscard(false);
+          onClose();
+        }}
+      />
+    </>
   );
 }

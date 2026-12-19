@@ -9,9 +9,11 @@ import { toast } from 'sonner';
 import { bankCardsService, type DriverPaymentMatch, type StatementLine } from '../../../services/bankCardsService';
 import { CashGateError, collectCashPayment, useCashCollection } from '../../../hooks/useCashCollection';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { bf, dayLabel, jmd } from '../simple/bfUi';
-import { HubDialog, hub } from '../simple/hub/hubParts';
+import { cn } from '../../ui/utils';
+import { dayLabel } from '../simple/bfUi';
+import { jd } from '../bfLook';
 import { errText } from './bcParts';
+import { BcStep, InfoPanel, LoadError, SelectBox, bc, btn, headingFont, labelCls, rowBtn } from './bcLook';
 
 const EPS = 0.005;
 
@@ -117,116 +119,111 @@ export function DriverPaidDialog({
   const list = matches.data ?? [];
 
   return (
-    <HubDialog labelledBy="bc-driver-paid" onClose={onClose} busy={busy}>
-      <h2 id="bc-driver-paid" className={`${bf.h2} ${bf.text}`}>
-        A driver paid me {jmd(amount, true)}
-      </h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>
+    <BcStep
+      title={`A driver paid me ${jd(amount)}`}
+      titleId="bc-driver-paid"
+      onClose={onClose}
+      locked={busy}
+      testId="bc-driver-paid-step"
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          {canLog ? (
+            <button
+              type="button"
+              className={btn.primary}
+              disabled={busy || !driver || !week || tooMuch}
+              onClick={() => void logAndLink()}
+            >
+              {busy ? 'Saving…' : 'Log it and link'}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <p className={cn(bc.text, bc.body)}>
         This is cash the driver owed. Roam counts it once: in the driver's cash wallet. The bank line only links to it.
       </p>
 
       <section className="mt-6">
-        <p className={hub.sectionHead}>Already logged in Roam</p>
+        <h3 className={bc.section} style={headingFont}>Already logged in Roam</h3>
         {matches.isLoading ? (
-          <div className={`${bf.skeleton} h-14 w-full mt-3`} aria-hidden />
+          <div className={cn(bc.skeleton, 'mt-3 h-16 w-full')} aria-hidden />
         ) : matches.isError ? (
-          <div className="mt-3 flex items-center gap-3">
-            <p className={`${bf.body} ${bf.red}`}>{errText(matches.error, "Couldn't load driver payments.")}</p>
-            <button type="button" className={bf.btn} onClick={() => void matches.refetch()}>
-              Try again
-            </button>
-          </div>
+          <LoadError message={errText(matches.error, "Couldn't load driver payments.")} onRetry={() => void matches.refetch()} />
         ) : list.length ? (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-3">
             {list.map((p) => (
-              <li key={p.id} className={`${bf.card} px-4 py-3 flex items-center gap-3`}>
-                <div className="flex-1 min-w-0">
-                  <p className={`${bf.body} font-semibold ${bf.text}`}>
+              <li key={p.id} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                <div className="min-w-0 flex-1">
+                  <p className={cn('text-[15px] font-semibold', bc.ink)}>
                     {p.driverName} · {weekOf(p.weekAnchor)}
                   </p>
-                  <p className={`${bf.small} ${bf.muted}`}>
-                    {jmd(p.amount, true)} · logged {dayLabel(p.loggedOn)}
+                  <p className={cn(bc.small, bc.muted)}>
+                    {jd(p.amount)} · logged {dayLabel(p.loggedOn)}
                     {p.method ? ` · ${p.method}` : ''}
                     {p.reference ? ` · ${p.reference}` : ''}
                   </p>
                 </div>
-                <button type="button" className={bf.btnPrimary} disabled={busy} onClick={() => void link(p)}>
+                <button type="button" className={cn(rowBtn.soft, 'w-full sm:w-auto')} disabled={busy} onClick={() => void link(p)}>
                   Link
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className={`${bf.body} ${bf.muted} mt-3`}>
-            No driver payment of {jmd(amount, true)} was logged near {dayLabel(line.postedOn)}.
+          <p className={cn(bc.text, bc.body, 'mt-3')}>
+            No driver payment of {jd(amount)} was logged near {dayLabel(line.postedOn)}.
           </p>
         )}
       </section>
 
       {canLog ? (
-        <section className={`mt-6 pt-6 border-t ${bf.divider}`}>
-          <p className={hub.sectionHead}>Not logged yet? Log it now</p>
-          <p className={`${bf.small} ${bf.muted} mt-2`}>
-            Saved in the driver's cash wallet as a Bank Transfer of {jmd(amount, true)}, then linked here.
+        <section className={cn('mt-6 border-t pt-6', bc.line)}>
+          <h3 className={bc.section} style={headingFont}>Not logged yet? Log it now</h3>
+          <p className={cn(bc.small, bc.muted, 'mt-2')}>
+            Saved in the driver's cash wallet as a Bank Transfer of {jd(amount)}, then linked here.
           </p>
           {cash.isLoading ? (
-            <div className={`${bf.skeleton} h-11 w-full mt-3`} aria-hidden />
+            <div className={cn(bc.skeleton, 'mt-3 h-[52px] w-full')} aria-hidden />
           ) : cash.drivers.length === 0 ? (
-            <p className={`${bf.body} ${bf.muted} mt-3`}>No driver owes cash right now.</p>
+            <p className={cn(bc.text, bc.body, 'mt-3')}>No driver owes cash right now.</p>
           ) : (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className={hub.fieldLabel}>Driver</span>
-                <select className={hub.input} value={driverId} onChange={(e) => setDriverId(e.target.value)}>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="bc-dp-driver" className={labelCls}>Driver</label>
+                <SelectBox id="bc-dp-driver" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
                   <option value="">Pick the driver</option>
                   {cash.drivers.map((d) => (
                     <option key={d.driverId} value={d.driverId}>
-                      {d.driverName} · owes {jmd(d.totalOwed, true)}
+                      {d.driverName} · owes {jd(d.totalOwed)}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className={hub.fieldLabel}>Week it pays for</span>
-                <select
-                  className={hub.input}
-                  value={weekAnchor}
-                  disabled={!driver}
-                  onChange={(e) => setWeekAnchor(e.target.value)}
-                >
+                </SelectBox>
+              </div>
+              <div>
+                <label htmlFor="bc-dp-week" className={labelCls}>Week it pays for</label>
+                <SelectBox id="bc-dp-week" value={weekAnchor} disabled={!driver} onChange={(e) => setWeekAnchor(e.target.value)}>
                   {!driver ? <option value="">Pick the driver first</option> : null}
                   {weeks.map((w) => (
                     <option key={w.periodAnchor} value={w.periodAnchor}>
-                      {weekOf(w.periodAnchor)} · owes {jmd(w.owedMajor, true)}
+                      {weekOf(w.periodAnchor)} · owes {jd(w.owedMajor)}
                     </option>
                   ))}
-                </select>
-              </label>
+                </SelectBox>
+              </div>
             </div>
           )}
           {tooMuch && week ? (
-            <p className={`${bf.small} ${bf.red} mt-3`}>
-              This is more than the {jmd(week.owedMajor, true)} owed for that week. Pick another week, or split it in the driver's cash wallet.
-            </p>
+            <InfoPanel tone="rose" className="mt-3">
+              This is more than the {jd(week.owedMajor)} owed for that week. Pick another week, or split it in the driver's cash wallet.
+            </InfoPanel>
           ) : null}
+          {!driver && cash.drivers.length > 0 ? <p className={cn(bc.small, bc.muted, 'mt-3')}>Pick the driver and the week to log it.</p> : null}
         </section>
       ) : null}
-
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>
-          Cancel
-        </button>
-        {canLog ? (
-          <button
-            type="button"
-            className={bf.btnPrimary}
-            disabled={busy || !driver || !week || tooMuch}
-            onClick={() => void logAndLink()}
-          >
-            Log it and link
-          </button>
-        ) : null}
-      </div>
-    </HubDialog>
+    </BcStep>
   );
 }

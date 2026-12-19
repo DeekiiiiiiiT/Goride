@@ -1,6 +1,6 @@
 /** Columns side panel (Stitch "Columns panel"). Saved on this computer. */
 import React from 'react';
-import { SidePanel } from '../../reports/Overlay';
+import { LedgerPanel, btn } from '../ledgerPhone';
 import { cx, r } from '../../reports/reportsUi';
 import { COLUMN_GROUPS, DEFAULT_TRIP_COLUMNS, TRIP_COLUMNS } from './tripsTabModel';
 
@@ -12,7 +12,7 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
       aria-checked={on}
       aria-label={label}
       onClick={onClick}
-      className="w-full flex items-center justify-between gap-4 min-h-[44px] py-1.5 border-b border-[#c7c4d8]/50 last:border-b-0 dark:border-[#2a2a35]"
+      className="w-full flex items-center justify-between gap-4 min-h-[48px] py-1.5 border-b border-[#c7c4d8]/50 last:border-b-0 dark:border-[#2a2a35]"
     >
       <span className={r.body}>{label}</span>
       <span
@@ -48,17 +48,17 @@ export function TripsColumnsPanel({
     onChange(next);
   }
   return (
-    <SidePanel
+    <LedgerPanel short
       title="Columns"
       subtitle="Pick what the trips table shows. Saved on this computer."
       onClose={onClose}
       testId="trips-columns"
       footer={
-        <div className="flex justify-between gap-3">
-          <button type="button" className={r.btn} onClick={() => onChange([...DEFAULT_TRIP_COLUMNS])}>
+        <div className="flex gap-3 lg:justify-between">
+          <button type="button" className={cx(btn.secondary, 'max-lg:flex-1 lg:!h-11')} onClick={() => onChange([...DEFAULT_TRIP_COLUMNS])}>
             Reset to default
           </button>
-          <button type="button" className={r.btnPrimary} onClick={onClose}>
+          <button type="button" className={cx(btn.primary, 'max-lg:flex-1 lg:!h-11')} onClick={onClose}>
             Done
           </button>
         </div>
@@ -74,6 +74,6 @@ export function TripsColumnsPanel({
           </div>
         ))}
       </div>
-    </SidePanel>
+    </LedgerPanel>
   );
 }

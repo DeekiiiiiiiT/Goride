@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CalendarDays, Car, ChevronDown, ChevronLeft, ChevronRight, Fuel, FileText } from 'lucide-react';
+import { BookOpen, CalendarDays, Car, ChevronDown, ChevronLeft, ChevronRight, Fuel, FileText, MoreHorizontal } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { TripLedgerWithManualAdd } from './TripLedgerWithManualAdd';
 import { mergeTripLedgerColumnConfig } from '@roam/platform-ops-ui';
@@ -13,6 +13,7 @@ import { API_ENDPOINTS } from '../../services/apiConfig';
 import { BusinessType } from '../../types/data';
 import { cx, r } from '../reports/reportsUi';
 import { dayLabel } from './ledgerUi';
+import { LedgerMoreProvider, MoreSheet, WeekPickerSheet, roundBtn, useMoreRegistry, weekRangeLabel } from './ledgerPhone';
 
 /** Stitch week button: "Mon 7 Dec – Sun 13 Dec 2026" over "Pay week". */
 function weekButtonLabel(start?: string | null, end?: string | null): string {
@@ -89,6 +90,9 @@ function LedgersInner({
   const { session } = useAuth();
   const { businessType } = useBusinessConfig();
   const accessToken = session?.access_token;
+  const moreRegistry = useMoreRegistry();
+  const [weekSheet, setWeekSheet] = useState(false);
+  const [moreSheet, setMoreSheet] = useState(false);
 
   // F-33: same Super-Admin ledger-config source as CustomerLedgerView / LedgerColumnSettings (API, not localStorage)
   const { data: ledgerConfig } = useQuery<LedgerConfig>({
@@ -160,9 +164,53 @@ function LedgersInner({
     btn?.focus();
   };
 
+  const noWeek = !period.startDate || !period.endDate;
+  const prevWeek = () => setPeriod({ startDate: shiftYmd(period.startDate, -7), endDate: shiftYmd(period.endDate, -7) });
+  const nextWeek = () => setPeriod({ startDate: shiftYmd(period.startDate, 7), endDate: shiftYmd(period.endDate, 7) });
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <LedgerMoreProvider registry={moreRegistry}>
+    <div className="space-y-4 lg:space-y-6 animate-in fade-in duration-500">
+      {/* Phone: ‹ pay week › and ⋯ (Stitch screen 72). Desktop keeps its header below. */}
+      <div className="flex items-center gap-2 lg:hidden" data-testid="ledger-phone-period">
+        <button type="button" className={roundBtn} aria-label="Previous week" disabled={noWeek} onClick={prevWeek}>
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setWeekSheet(true)}
+          aria-label={`Pay week ${weekRangeLabel(period.startDate, period.endDate)}. Change week`}
+          className="min-w-0 flex-1 h-[52px] rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-center leading-tight hover:bg-[#f8f9fe] dark:border-slate-600 dark:bg-slate-900"
+        >
+          <span className="block text-[12px] text-[#64748b] dark:text-slate-400">Pay week</span>
+          <span className="block truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">
+            {weekRangeLabel(period.startDate, period.endDate)}
+          </span>
+        </button>
+        <button type="button" className={roundBtn} aria-label="Next week" disabled={noWeek} onClick={nextWeek}>
+          <ChevronRight className="w-5 h-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="More actions"
+          onClick={() => setMoreSheet(true)}
+          data-testid="ledger-more"
+          className="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
+      {weekSheet ? (
+        <WeekPickerSheet
+          start={period.startDate}
+          end={period.endDate}
+          onPick={(w) => setPeriod({ startDate: w.start, endDate: w.end })}
+          onClose={() => setWeekSheet(false)}
+        />
+      ) : null}
+      {moreSheet ? <MoreSheet content={moreRegistry.current[activeTab]} onClose={() => setMoreSheet(false)} /> : null}
+
+      <div className="hidden lg:flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <span className="hidden sm:inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#e2dfff] text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
             <BookOpen className="w-6 h-6" aria-hidden="true" />
@@ -217,7 +265,7 @@ function LedgersInner({
       </div>
 
       <div
-        className="inline-flex max-w-full overflow-x-auto p-1 rounded-full bg-[#eaedff] border border-[#c7c4d8]/60 gap-1 dark:bg-[#1f1f2a] dark:border-[#2a2a35]"
+        className="flex w-full lg:inline-flex lg:w-auto max-w-full overflow-x-auto p-1 rounded-full gap-1 border max-lg:bg-white max-lg:border-[#eef0f6] max-lg:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] lg:bg-[#eaedff] lg:border-[#c7c4d8]/60 dark:bg-[#1f1f2a] dark:border-[#2a2a35]"
         role="tablist"
         aria-label="Ledger tabs"
       >
@@ -235,9 +283,9 @@ function LedgersInner({
               onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => onTabKeyDown(e, index)}
               className={cx(
-                'min-h-[44px] px-5 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors',
+                'min-h-[44px] max-lg:flex-1 px-3 lg:px-5 rounded-full text-[14px] lg:text-[15px] font-semibold lg:font-medium whitespace-nowrap transition-colors',
                 isActive
-                  ? 'bg-[#ffffff] text-[#131b2e] shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:bg-[#16161f] dark:text-[#f8fafc]'
+                  ? 'max-lg:bg-gradient-to-r max-lg:from-[#4f46e5] max-lg:to-[#0ea5e9] max-lg:text-white max-lg:shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] lg:bg-[#ffffff] lg:text-[#131b2e] lg:shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:lg:bg-[#16161f] dark:lg:text-[#f8fafc]'
                   : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa]',
               )}
               title={tab.description}
@@ -252,7 +300,7 @@ function LedgersInner({
         className={
           activeTab === 'trips'
             ? undefined
-            : 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden'
+            : 'lg:bg-white dark:lg:bg-slate-900 lg:rounded-xl lg:border lg:border-slate-200 dark:lg:border-slate-700 lg:overflow-hidden'
         }
       >
         {/* Mount on first visit (R-03); keep mounted behind hidden after that (F-14) */}
@@ -281,6 +329,7 @@ function LedgersInner({
         })}
       </div>
     </div>
+    </LedgerMoreProvider>
   );
 }
 

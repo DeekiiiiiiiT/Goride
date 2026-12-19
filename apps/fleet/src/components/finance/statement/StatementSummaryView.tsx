@@ -6,14 +6,15 @@
  */
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Download, FileText, Info, Lock, Printer } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Download, FileText, Info, Lock, Printer, RotateCw } from 'lucide-react';
 import { addIsoDays } from '@roam/finance-core';
 import { api } from '../../../services/api';
 import type { StatementPlatform, StatementSummary } from '../../../types/statementSummary';
 import { useLedgerPeriod } from '../../../contexts/LedgerPeriodContext';
 import { formatUpdatedHhMm } from '../../../utils/ledgerCursor';
-import { Chip, cx, jmd, num, r, type Tone } from '../../reports/reportsUi';
-import { ErrorBox, PillSwitch, Person, SelectBox, dayLabel } from '../ledgerUi';
+import { Chip, cx, num, r, type Tone } from '../../reports/reportsUi';
+import { ErrorBox, PillSwitch, Person, SelectBox, dayLabel, jmd } from '../ledgerUi';
+import { Initials, PhoneSelect, SoftChip, deskCard, phoneCard, softPanel, useLedgerMore } from '../ledgerPhone';
 
 type OpenTollReconOpts = { startYmd: string; endYmd: string };
 type Tab = StatementPlatform | 'all';
@@ -201,7 +202,7 @@ function PlatformCard({
   const fares = (s.fare ?? s.netFare ?? 0) + (s.cancellation ?? 0) + (s.timeAtStop ?? 0) + (s.priority ?? 0) + (s.waitTime ?? 0);
 
   return (
-    <article className={cx(r.card, 'statement-print p-4 sm:p-6')} data-testid={`statement-${p}`}>
+    <article className={cx(phoneCard, 'statement-print lg:p-6')} data-testid={`statement-${p}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <Chip tone={PLATFORM_TONE[p] || 'grey'}>{p}</Chip>
@@ -390,19 +391,43 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
     URL.revokeObjectURL(a.href);
   }
 
+  // Phone: downloads and Refresh sit in the page's ⋯ sheet.
+  useLedgerMore('statement', {
+    actions: [
+      { id: 'csv', label: 'Download CSV', icon: <Download />, onClick: downloadCsv, disabled: !active.length },
+      { id: 'pdf', label: 'Download PDF', icon: <Printer />, onClick: () => window.print(), disabled: !active.length },
+      {
+        id: 'refresh',
+        label: 'Refresh',
+        icon: <RotateCw />,
+        onClick: () => {
+          void statementQuery.refetch();
+          void priorQuery.refetch();
+        },
+      },
+    ],
+  });
+
   return (
-    <section className={cx(r.card, 'overflow-hidden', r.text)} data-testid="statement-summary">
-      <div className="flex flex-wrap items-start justify-between gap-4 px-4 sm:px-8 pt-6 sm:pt-8 pb-6 border-b border-[#c7c4d8]/60 dark:border-[#2a2a35]">
-        <div className="flex items-start gap-4 min-w-0">
+    <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="statement-summary">
+      <div className="flex flex-wrap items-start justify-between gap-4 lg:px-8 lg:pt-8 lg:pb-6 lg:border-b border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+        <div className="flex items-start gap-3 lg:gap-4 min-w-0">
           <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#e2dfff] text-[#4f46e5] shrink-0 dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
             <FileText className="w-6 h-6" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className={r.h2}>Statement summary</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className={cx(r.h2, 'max-lg:text-[22px] max-lg:leading-7 max-lg:font-bold')}>Statement summary</h2>
+              <span className="inline-flex flex-wrap gap-1.5 lg:hidden">
+                {imported ? <SoftChip>Imported</SoftChip> : null}
+                {reconciled ? <SoftChip tone="green">Reconciled</SoftChip> : null}
+                {weekClosed ? <SoftChip tone="amber">Closed week</SoftChip> : null}
+              </span>
+            </div>
             <p className={cx(r.body, r.muted, 'mt-1')}>What the platforms paid this week, and what reached the bank.</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto print:hidden">
+        <div className="hidden lg:flex flex-wrap items-center gap-2 w-auto print:hidden">
           {imported ? <Chip tone="grey">Imported</Chip> : null}
           {reconciled ? <Chip tone="green">Reconciled</Chip> : null}
           {weekClosed ? (
@@ -419,11 +444,12 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 pt-6 print:hidden">
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-8 lg:pt-6 print:hidden">
         <PillSwitch<Tab>
           label="Statement platform"
           value={tab}
           onChange={setTab}
+          fullOnPhone
           options={[
             { value: 'all', label: 'All' },
             { value: 'Uber', label: 'Uber' },
@@ -431,31 +457,46 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
             { value: 'InDrive', label: 'InDrive' },
           ]}
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <PillSwitch
             label="Statement scope"
             value={scope}
             onChange={setScope}
+            fullOnPhone
             options={[
               { value: 'fleet', label: 'Whole fleet' },
               { value: 'driver', label: 'One driver' },
             ]}
           />
           {scope === 'driver' ? (
-            <SelectBox label="Driver" value={driverId} onChange={setDriverId}>
-              <option value="">Choose a driver</option>
-              {roster.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name || d.id}
-                </option>
-              ))}
-            </SelectBox>
+            <>
+              <div className="hidden lg:block">
+                <SelectBox label="Driver" value={driverId} onChange={setDriverId}>
+                  <option value="">Choose a driver</option>
+                  {roster.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name || d.id}
+                    </option>
+                  ))}
+                </SelectBox>
+              </div>
+              <div className="lg:hidden">
+                <PhoneSelect label="Driver" value={driverId} onChange={setDriverId}>
+                  <option value="">Choose a driver</option>
+                  {roster.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name || d.id}
+                    </option>
+                  ))}
+                </PhoneSelect>
+              </div>
+            </>
           ) : null}
           {updated && !statementQuery.isLoading ? <span className={cx(r.small, r.muted)}>Updated {updated}</span> : null}
         </div>
       </div>
 
-      <div className="px-4 sm:px-8 py-6 space-y-4">
+      <div className="lg:px-8 lg:py-6 space-y-4">
         {!startDate || !endDate ? (
           <p className={cx(r.body, r.muted)}>Choose a pay week to see the statement.</p>
         ) : statementQuery.isError ? (
@@ -463,7 +504,7 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
         ) : statementQuery.isLoading ? (
           <div className="space-y-4" aria-busy="true" aria-label="Loading statement">
             {[0, 1].map((i) => (
-              <div key={i} className={cx(r.card, 'p-6 space-y-4')}>
+              <div key={i} className={cx(phoneCard, 'lg:p-6 space-y-4')}>
                 <span className={cx(r.skeleton, 'block h-6 w-40')} />
                 <span className={cx(r.skeleton, 'block h-10 w-full')} />
                 <span className={cx(r.skeleton, 'block h-24 w-full')} />
@@ -473,7 +514,7 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
         ) : scope === 'driver' && !driverId ? (
           <p className={cx(r.body, r.muted)}>Choose a driver to see their statement.</p>
         ) : !anyActivity ? (
-          <div className="text-center py-8">
+          <div className={cx(phoneCard, 'text-center py-8 lg:rounded-none lg:border-0 lg:bg-transparent dark:lg:bg-transparent lg:shadow-none')}>
             <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#e2dfff] text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
               <FileText className="w-6 h-6" aria-hidden="true" />
             </span>
@@ -494,13 +535,13 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
               />
             ))}
             {visible.length === 0 && tab !== 'all' ? (
-              <div className={cx(r.card, 'p-4 sm:p-6 flex flex-wrap items-center gap-3')}>
+              <div className={cx(phoneCard, 'lg:p-6 flex flex-wrap items-center gap-3')}>
                 <Chip tone={PLATFORM_TONE[tab] || 'grey'}>{tab}</Chip>
                 <span className={cx(r.body, r.muted)}>No {tab} trips or money this week</span>
               </div>
             ) : null}
             {quiet.map((row) => (
-              <div key={row.platform} className={cx(r.card, 'p-4 sm:p-6 flex flex-wrap items-center gap-3')}>
+              <div key={row.platform} className={cx(phoneCard, 'lg:p-6 flex flex-wrap items-center gap-3')}>
                 <Chip tone={PLATFORM_TONE[row.platform] || 'grey'}>{row.platform}</Chip>
                 <span className={cx(r.body, r.muted)}>No {row.platform} trips or money this week</span>
               </div>
@@ -510,9 +551,9 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
       </div>
 
       {byDriver.length > 0 && scope === 'fleet' && !statementQuery.isLoading && !statementQuery.isError ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <h3 className={cx(r.h3, 'mb-3')}>By driver</h3>
-          <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="hidden lg:block overflow-x-auto rounded-2xl border border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <table className="w-full min-w-[760px]">
               <thead className="bg-[#f2f3ff] dark:bg-[#1f1f2a]">
                 <tr>
@@ -544,18 +585,38 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
               </tbody>
             </table>
           </div>
-          <ul className="md:hidden space-y-3">
-            {byDriver.map((row) => (
-              <li key={`${row.driverId}-${row.platform}`} className={cx(r.card, 'p-4 space-y-2')}>
-                <div className="flex items-center justify-between gap-2">
-                  <Person name={row.driverName || nameById.get(row.driverId ?? '') || row.driverId || 'Unknown driver'} />
-                  <TieChip s={row} />
-                </div>
-                <p className={cx(r.small, r.muted)}>
-                  {row.platform} · earned {jmd(row.totalEarnings)} · cash kept {jmd(row.cashCollected)} · to bank {jmd(netOf(row))}
-                </p>
-              </li>
-            ))}
+          <ul className="lg:hidden space-y-3" aria-label="By driver">
+            {byDriver.map((row) => {
+              const who = row.driverName || nameById.get(row.driverId ?? '') || row.driverId || 'Unknown driver';
+              return (
+                <li key={`${row.driverId}-${row.platform}`} className={cx(phoneCard, 'space-y-3')} data-testid="statement-driver-card">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Initials name={who} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{who}</span>
+                        <span className="block text-[13px] text-[#64748b] dark:text-slate-400">{row.platform}</span>
+                      </span>
+                    </span>
+                    <TieChip s={row} />
+                  </div>
+                  <dl className={cx(softPanel, 'grid grid-cols-3 gap-2 px-3 py-2.5 text-[12px] text-[#64748b] dark:text-slate-400')}>
+                    <div>
+                      <dt>Earnings</dt>
+                      <dd className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{jmd(row.totalEarnings)}</dd>
+                    </div>
+                    <div>
+                      <dt>Cash kept</dt>
+                      <dd className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#4f46e5] dark:text-[#a5b4fc]">{jmd(row.cashCollected)}</dd>
+                    </div>
+                    <div>
+                      <dt>{row.platform === 'InDrive' ? 'Net income' : 'To bank'}</dt>
+                      <dd className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{jmd(netOf(row))}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

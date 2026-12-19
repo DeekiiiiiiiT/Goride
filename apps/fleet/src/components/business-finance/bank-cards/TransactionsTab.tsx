@@ -1,21 +1,26 @@
 /**
- * Bank & Cards → Transactions (Stitch screens 1, 5, 17). Totals come from the database
+ * Bank & Cards → Transactions (Stitch phone screens 13, 14, 41, 42, 63). Totals come from the database
  * (fleet.bank_cards_summary); the list is one page of 10 at a time.
+ * Phone: account cards slide sideways, 3 number cards, search + Filters sheet, payment cards,
+ * picking behind "Select" with a bulk bar above the bottom bar. Desktop keeps its rows with tick boxes.
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, ClipboardList, Search, Sparkles } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import {
   bankCardsService,
   type LineStatus,
   type MoneyAccount,
   type StatementLine,
 } from '../../../services/bankCardsService';
-import { bf, dayLabel, jmd } from '../simple/bfUi';
-import { HubDialog, ListError, Pill, RowsSkeleton, hub } from '../simple/hub/hubParts';
+import { cn } from '../../ui/utils';
+import { dayLabel, rangeLabel } from '../simple/bfUi';
+import { jd } from '../bfLook';
+import { TapCheckbox } from '../../fleet-financials/settlements/settlementsLook';
 import type { SimplePeriod } from '../simple/DateFilter';
 import { PAGE_SIZE, useLines, useSummary } from './bankCardsData';
 import { LinePill, SignedMoney, accountKindLabel, accountShort, errText, lineHint, rowButtonLabel } from './bcParts';
+import { BcSheet, BcStep, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
 
 type Filter = '' | LineStatus;
 
@@ -38,6 +43,9 @@ export function TransactionsTab({
   onOpenLine,
   onUpload,
   refreshKey,
+  onSelectingChange,
+  onSuggested,
+  acceptKey = 0,
 }: {
   period: SimplePeriod;
   accounts: MoneyAccount[];
@@ -46,6 +54,12 @@ export function TransactionsTab({
   onOpenLine: (id: string) => void;
   onUpload: (accountId?: string) => void;
   refreshKey: number;
+  /** Phone: true while picking payments (the page hides its Upload pill). */
+  onSelectingChange?: (selecting: boolean) => void;
+  /** How many suggested payments there are, for the phone ⋯ sheet. */
+  onSuggested?: (s: { count: number; canAccept: boolean }) => void;
+  /** Bumped by the phone ⋯ sheet's "Accept all suggested". */
+  acceptKey?: number;
 }) {
   const [account, setAccount] = React.useState('');
   const [filter, setFilter] = React.useState<Filter>('');
@@ -53,6 +67,9 @@ export function TransactionsTab({
   const [q, setQ] = React.useState('');
   const [page, setPage] = React.useState(0);
   const [acceptOpen, setAcceptOpen] = React.useState(false);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  /** Phone only: tick boxes show after "Select" (desktop always shows them). */
+  const [selectMode, setSelectMode] = React.useState(false);
   // Ticked payments, kept across pages; cleared when the list changes.
   const [picked, setPicked] = React.useState<Map<string, StatementLine>>(new Map());
   React.useEffect(() => setPicked(new Map()), [period.from, period.to, account, filter, q]);
@@ -79,6 +96,20 @@ export function TransactionsTab({
   const items = lines.data || [];
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const suggestedCount = counts?.suggested ?? 0;
+  const canAccept = canEdit && canRecord;
+
+  React.useEffect(() => {
+    onSuggested?.({ count: suggestedCount, canAccept });
+  }, [suggestedCount, canAccept, onSuggested]);
+  React.useEffect(() => {
+    if (acceptKey > 0 && canAccept) setAcceptOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once per request from the ⋯ sheet
+  }, [acceptKey]);
+  React.useEffect(() => {
+    onSelectingChange?.(selectMode || picked.size > 0);
+  }, [selectMode, picked.size, onSelectingChange]);
+  React.useEffect(() => () => onSelectingChange?.(false), [onSelectingChange]);
+
   const togglePick = (line: StatementLine) =>
     setPicked((prev) => {
       const n = new Map(prev);
@@ -96,30 +127,40 @@ export function TransactionsTab({
     });
   const afterBulk = () => {
     setPicked(new Map());
+    setSelectMode(false);
     void summary.refetch();
     void lines.refetch();
   };
+  const clearAll = () => {
+    setFilter('');
+    setAccount('');
+    setText('');
+  };
+  const filtersOn = Boolean(filter || account);
 
   return (
     <div className="space-y-6">
-      {/* Account strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Your accounts">
+      {/* Account cards: slide sideways on a phone, a grid on desktop. */}
+      <section
+        className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+        aria-label="Your accounts"
+      >
         {accounts
           .filter((a) => a.isActive)
           .map((a) => (
-            <article key={a.id} className={`${bf.card} p-4 flex items-center justify-between gap-3`}>
+            <article key={a.id} className={cn(bc.card, 'flex w-[260px] shrink-0 flex-col gap-3 p-4 lg:w-auto lg:flex-row lg:items-center lg:justify-between')}>
               <div className="min-w-0">
-                <p className={`text-[15px] font-semibold truncate ${bf.text}`}>{a.nickname}</p>
-                <p className={`${bf.small} ${bf.muted}`}>
+                <p className={cn('truncate text-[15px] font-semibold', bc.ink)}>{a.nickname}</p>
+                <p className={cn(bc.small, bc.muted)}>
                   {accountKindLabel(a)}
                   {a.last4 ? ` · ••${a.last4}` : ''}
                 </p>
-                <p className={`${bf.small} ${bf.muted} mt-1`}>
+                <p className={cn(bc.small, bc.muted, 'mt-1')}>
                   {a.statementUpTo ? `Statement up to ${dayLabel(a.statementUpTo)}` : 'No statement yet'}
                 </p>
               </div>
               {canEdit ? (
-                <button type="button" className={`${bf.btn} shrink-0`} onClick={() => onUpload(a.id)}>
+                <button type="button" className={cn(btn.secondary, '!h-11 w-full shrink-0 !text-[14px] lg:w-auto')} onClick={() => onUpload(a.id)}>
                   Upload
                 </button>
               ) : null}
@@ -127,36 +168,37 @@ export function TransactionsTab({
           ))}
       </section>
 
-      {/* Four cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <Kpi
-          tone="indigo"
+      {/* Number cards: 3 on a phone, 4 on desktop (Suggested + Accept all; on a phone that's in the ⋯ sheet). */}
+      <section className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-6">
+        <NumberCard
+          edge="indigo"
           label="Money in"
-          icon={<ArrowDownLeft className="w-5 h-5" aria-hidden />}
-          value={s ? jmd(s.moneyIn) : null}
+          icon={<ArrowDownLeft className="h-5 w-5" />}
+          value={s ? jd(s.moneyIn) : null}
           hint={s ? `${s.payoutCount} platform payout${s.payoutCount === 1 ? '' : 's'}` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
         />
-        <Kpi
-          tone="red"
+        <NumberCard
+          edge="rose"
           label="Money out"
-          icon={<ArrowUpRight className="w-5 h-5" aria-hidden />}
-          value={s ? jmd(s.moneyOut) : null}
+          icon={<ArrowUpRight className="h-5 w-5" />}
+          value={s ? jd(s.moneyOut) : null}
           hint={s ? `Spending on ${s.accountsWithSpending} account${s.accountsWithSpending === 1 ? '' : 's'}, transfers left out` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
         />
-        <Kpi
-          tone="amber"
+        <NumberCard
+          edge="amber"
           label="To review"
-          icon={<ClipboardList className="w-5 h-5" aria-hidden />}
+          icon={<ClipboardList className="h-5 w-5" />}
           value={counts ? String(counts.to_review) : null}
+          valueClass={bc.indigo}
           hint={
             s
-              ? `${jmd(s.toReviewAmount)} not in your books yet${
+              ? `${jd(s.toReviewAmount)} not in your books yet${
                   s.openAge?.over90
                     ? ` · ${s.openAge.over90} over 90 days old`
                     : s.openAge?.over60
@@ -171,18 +213,19 @@ export function TransactionsTab({
           error={summary.isError}
           onRetry={() => void summary.refetch()}
         />
-        <Kpi
-          tone="primary"
+        <NumberCard
+          className="hidden lg:flex"
+          edge="sky"
           label="Suggested"
-          icon={<Sparkles className="w-5 h-5" aria-hidden />}
+          icon={<Sparkles className="h-5 w-5" />}
           value={counts ? String(suggestedCount) : null}
           hint="Roam knows what these are"
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
           action={
-            canEdit && canRecord && suggestedCount > 0 ? (
-              <button type="button" className={`${bf.btnPrimary} w-full mt-3`} onClick={() => setAcceptOpen(true)}>
+            canAccept && suggestedCount > 0 ? (
+              <button type="button" className={cn(rowBtn.soft, 'mt-3 w-full')} onClick={() => setAcceptOpen(true)}>
                 Accept all suggested
               </button>
             ) : null
@@ -190,57 +233,109 @@ export function TransactionsTab({
         />
       </section>
 
-      {/* List */}
-      <section className={`${bf.card} overflow-hidden`}>
-        <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider} space-y-3`}>
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Show">
-            {FILTERS.map(([id, label]) => {
-              const n = id ? counts?.[id] : s?.total;
-              if (id === 'income' && !n) return null;
-              return (
-                <Pill key={id || 'all'} on={filter === id} onClick={() => setFilter(id)}>
-                  {label}
-                  {n != null ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}
-                </Pill>
-              );
-            })}
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative sm:w-[260px]">
+      {/* List: loose cards on a phone, one card with rows on desktop. */}
+      <section className={cn('space-y-3 lg:space-y-0 lg:overflow-hidden', 'lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900')}>
+        <div className={cn('space-y-3 lg:border-b lg:px-6 lg:py-4', bc.line)}>
+          <div className="flex gap-2 lg:gap-3">
+            <div className="hidden lg:block lg:w-[260px]">
               <label htmlFor="bc-account" className="sr-only">Account</label>
-              <select id="bc-account" value={account} onChange={(e) => setAccount(e.target.value)} className={`${hub.input} appearance-none pr-10`}>
+              <SelectBox id="bc-account" value={account} onChange={(e) => setAccount(e.target.value)}>
                 <option value="">All accounts</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>{a.nickname}</option>
                 ))}
-              </select>
-              <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
+              </SelectBox>
             </div>
-            <div className="relative flex-1">
-              <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] ${bf.muted}`} aria-hidden />
+            <div className="relative min-w-0 flex-1">
+              <Search className={cn('absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2', bc.muted)} aria-hidden />
               <label htmlFor="bc-search" className="sr-only">Search payments</label>
-              <input id="bc-search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search payments" className={`${hub.input} pl-11`} />
+              <input id="bc-search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search payments" className={cn(inputCls, 'pl-11')} />
             </div>
+            <button
+              type="button"
+              aria-label={filtersOn ? 'Filters (on)' : 'Filters'}
+              onClick={() => setFiltersOpen(true)}
+              className={cn(btn.secondary, 'relative !w-[52px] shrink-0 !px-0 lg:hidden')}
+            >
+              <SlidersHorizontal className="h-5 w-5" aria-hidden />
+              {filtersOn ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
+            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                aria-pressed={selectMode}
+                onClick={() => {
+                  if (selectMode) setPicked(new Map());
+                  setSelectMode((v) => !v);
+                }}
+                className={cn(btn.secondary, 'shrink-0 !px-4 lg:hidden')}
+              >
+                {selectMode ? 'Cancel' : 'Select'}
+              </button>
+            ) : null}
+          </div>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Show">
+            {FILTERS.map(([id, label]) => {
+              const n = id ? counts?.[id] : s?.total;
+              if (id === 'income' && !n) return null;
+              const on = filter === id;
+              return (
+                <button
+                  key={id || 'all'}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setFilter(id)}
+                  className={cn(
+                    'inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition active:scale-95',
+                    on
+                      ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                      : 'border border-[#e2e8f0] bg-white text-[#475569] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                  )}
+                >
+                  {label}
+                  {n != null ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {lines.isLoading ? (
-          <RowsSkeleton rows={5} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <SkeletonRows rows={5} label="Loading payments…" />
+          </div>
         ) : lines.isError ? (
-          <ListError message={errText(lines.error, "Couldn't load payments.")} onRetry={() => void lines.refetch()} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <LoadError message={errText(lines.error, "Couldn't load payments.")} onRetry={() => void lines.refetch()} />
+          </div>
         ) : items.length === 0 ? (
-          <p className={`px-6 py-12 text-center ${bf.body} ${bf.muted}`}>
-            {filter || q || account ? 'No payments match.' : 'No payments in these dates. Upload a statement to see them here.'}
-          </p>
+          <div className={cn(bc.card, 'flex flex-col items-center gap-3 px-6 py-12 text-center lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <p className={cn(bc.text, bc.body)}>
+              {filter || q || account ? 'No payments match.' : 'No payments in these dates. Upload a statement to see them here.'}
+            </p>
+            {filter || text || account ? (
+              <button type="button" className={btn.secondary} onClick={clearAll}>
+                Clear search and filters
+              </button>
+            ) : null}
+          </div>
         ) : (
           <>
             {canEdit ? (
-              <label className={`px-4 sm:px-6 py-2 border-b ${bf.divider} flex items-center gap-3 min-h-[44px] cursor-pointer ${bf.small} ${bf.muted}`}>
-                <input type="checkbox" className="w-5 h-5 accent-[#4f46e5]" checked={pageAllPicked} onChange={togglePage} />
+              <label
+                className={cn(
+                  'flex min-h-[44px] cursor-pointer items-center gap-3 px-1 lg:border-b lg:px-6 lg:py-2',
+                  bc.line,
+                  bc.small,
+                  bc.muted,
+                  !selectMode && 'max-lg:hidden',
+                )}
+              >
+                <input type="checkbox" className="h-5 w-5 accent-[#4f46e5]" checked={pageAllPicked} onChange={togglePage} />
                 Pick all on this page
               </label>
             ) : null}
-            <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+            <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
               {items.map((line) => (
                 <LineRow
                   key={line.id}
@@ -248,6 +343,7 @@ export function TransactionsTab({
                   account={byId.get(line.accountId)}
                   onOpen={() => onOpenLine(line.id)}
                   picked={canEdit ? picked.has(line.id) : undefined}
+                  phoneTicks={selectMode}
                   onPick={() => togglePick(line)}
                 />
               ))}
@@ -259,20 +355,44 @@ export function TransactionsTab({
           <BulkBar picked={[...picked.values()]} canRecord={canRecord} onClear={() => setPicked(new Map())} onDone={afterBulk} />
         ) : null}
 
-        <div className={`px-4 sm:px-6 py-3 border-t ${bf.divider} flex items-center justify-between gap-3`}>
-          <p className={`${bf.small} ${bf.muted}`}>
+        <div className={cn('flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between lg:border-t lg:px-6 lg:py-3', bc.line)}>
+          <p className={cn(bc.small, bc.muted)}>
             {items.length ? `Showing ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + items.length}${q ? '' : ` of ${total}`}` : ''}
           </p>
-          <div className="flex gap-2">
-            <button type="button" className={bf.btn} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <button type="button" className={rowBtn.secondary} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               Previous
             </button>
-            <button type="button" className={bf.btn} disabled={items.length < PAGE_SIZE || (!q && (page + 1) * PAGE_SIZE >= total)} onClick={() => setPage((p) => p + 1)}>
+            <button
+              type="button"
+              className={rowBtn.secondary}
+              disabled={items.length < PAGE_SIZE || (!q && (page + 1) * PAGE_SIZE >= total)}
+              onClick={() => setPage((p) => p + 1)}
+            >
               Next
             </button>
           </div>
         </div>
+        {/* Room so the bulk bar never covers the last payment or the pager on a phone. */}
+        {canEdit && picked.size > 0 ? <div aria-hidden className="h-52 lg:h-20" /> : null}
       </section>
+
+      {filtersOpen ? (
+        <FiltersSheet
+          period={period}
+          accounts={accounts}
+          filter={filter}
+          account={account}
+          counts={counts}
+          all={s?.total}
+          onClose={() => setFiltersOpen(false)}
+          onApply={(f, a) => {
+            setFilter(f);
+            setAccount(a);
+            setFiltersOpen(false);
+          }}
+        />
+      ) : null}
 
       {acceptOpen ? (
         <AcceptAllDialog
@@ -296,6 +416,7 @@ function LineRow({
   account,
   onOpen,
   picked,
+  phoneTicks,
   onPick,
 }: {
   line: StatementLine;
@@ -303,95 +424,148 @@ function LineRow({
   onOpen: () => void;
   /** undefined = no tick box (view only). */
   picked?: boolean;
+  /** Phone: tick boxes show only in Select mode. */
+  phoneTicks: boolean;
   onPick: () => void;
 }) {
   const hint = lineHint(line);
-  const primary = line.status === 'to_review' || line.status === 'suggested';
+  const open = line.status === 'to_review' || line.status === 'suggested';
   return (
-    <li className={`px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 ${picked ? 'bg-[#f3f2ff] dark:bg-[#1e1b4b]/40' : ''}`}>
+    <li
+      className={cn(
+        bc.card,
+        'flex items-start gap-2 p-4 lg:items-center lg:rounded-none lg:border-0 lg:bg-transparent lg:px-6 lg:py-4 lg:shadow-none lg:dark:bg-transparent',
+        picked && 'ring-2 ring-[#4f46e5]/40 lg:bg-[#f5f6fe] lg:ring-0 lg:dark:bg-indigo-950/30',
+      )}
+    >
       {picked !== undefined ? (
-        <label className="hidden sm:flex items-center justify-center w-11 h-11 -ml-3 shrink-0 cursor-pointer">
-          <input type="checkbox" className="w-5 h-5 accent-[#4f46e5]" checked={picked} onChange={onPick} aria-label={`Pick ${line.displayText}`} />
-        </label>
+        <TapCheckbox
+          checked={picked}
+          onCheckedChange={onPick}
+          aria-label={`Pick ${line.displayText}`}
+          className={cn('-ml-2 -mt-2 lg:-ml-3 lg:mt-0', !phoneTicks && 'max-lg:hidden')}
+        />
       ) : null}
-      <div className="flex-1 min-w-0 flex items-start gap-3">
-        {picked !== undefined ? (
-          <input type="checkbox" className="sm:hidden w-5 h-5 mt-0.5 accent-[#4f46e5] shrink-0" checked={picked} onChange={onPick} aria-label={`Pick ${line.displayText}`} />
-        ) : null}
-        <div className="min-w-0">
-        <p className={`text-[15px] font-semibold truncate ${bf.text}`}>{line.displayText}</p>
-        <p className={`${bf.small} ${bf.muted}`}>
-          {dayLabel(line.postedOn)} · {accountShort(account)}
-        </p>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 lg:flex lg:items-center lg:gap-3">
+        <div className="min-w-0 lg:flex-1">
+          <p className={cn('line-clamp-2 text-[16px] font-semibold leading-6 lg:truncate lg:text-[15px]', bc.ink)}>{line.displayText}</p>
+          <p className={cn(bc.small, bc.muted, 'mt-0.5')}>
+            {dayLabel(line.postedOn)} · {accountShort(account)}
+          </p>
         </div>
+        <div className="text-right text-[16px] lg:w-[150px] lg:text-[15px]">
+          <SignedMoney amount={line.amount} />
+        </div>
+        <div className="flex min-w-0 flex-col items-start gap-1.5 self-end lg:w-[220px] lg:self-auto">
+          <LinePill status={line.status} />
+          {hint ? <p className={cn(bc.small, bc.muted, 'max-w-full truncate')}>{hint}</p> : null}
+        </div>
+        <button type="button" className={cn(open ? rowBtn.soft : rowBtn.secondary, 'self-end lg:w-[110px] lg:self-auto')} onClick={onOpen}>
+          {rowButtonLabel(line)}
+        </button>
       </div>
-      <div className="sm:w-[150px] sm:text-right text-[15px]">
-        <SignedMoney amount={line.amount} />
-      </div>
-      <div className="sm:w-[220px] min-w-0 flex flex-col gap-1">
-        <LinePill status={line.status} />
-        {hint ? <p className={`${bf.small} ${bf.muted} truncate`}>{hint}</p> : null}
-      </div>
-      <button type="button" className={`${primary ? bf.btnPrimary : bf.btn} sm:w-[110px] shrink-0`} onClick={onOpen}>
-        {rowButtonLabel(line)}
-      </button>
     </li>
   );
 }
 
-function Kpi({
-  tone,
-  label,
-  icon,
-  value,
-  hint,
-  loading,
-  error,
-  onRetry,
-  action,
+/* ───────────────────────────── Filters (phone bottom sheet) ───────────────────────────── */
+
+function FiltersSheet({
+  period,
+  accounts,
+  filter,
+  account,
+  counts,
+  all,
+  onClose,
+  onApply,
 }: {
-  tone: 'indigo' | 'red' | 'amber' | 'primary';
-  label: string;
-  icon: React.ReactNode;
-  value: string | null;
-  hint: string;
-  loading: boolean;
-  error: boolean;
-  onRetry: () => void;
-  action?: React.ReactNode;
+  period: SimplePeriod;
+  accounts: MoneyAccount[];
+  filter: Filter;
+  account: string;
+  counts?: Partial<Record<LineStatus, number>>;
+  all?: number;
+  onClose: () => void;
+  onApply: (filter: Filter, account: string) => void;
 }) {
-  const border = tone === 'amber' ? 'border-t-4 border-t-[#d97706]' : bf.topBorder[tone];
-  const tile = tone === 'primary' ? bf.tone.blue : bf.tone[tone];
+  const [f, setF] = React.useState<Filter>(filter);
+  const [a, setA] = React.useState(account);
   return (
-    <article className={`${bf.card} ${border} p-4 sm:p-6 flex flex-col justify-between`}>
-      <div className="flex items-start justify-between gap-3">
+    <BcSheet
+      onClose={onClose}
+      title="Filters"
+      testId="bc-filters-sheet"
+      footer={
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            className={btn.secondary}
+            onClick={() => {
+              setF('');
+              setA('');
+            }}
+          >
+            Reset filters
+          </button>
+          <button type="button" className={btn.primary} onClick={() => onApply(f, a)}>
+            Show payments
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-6">
         <div>
-          <p className={`${bf.label} ${bf.muted}`}>{label}</p>
-          {value != null ? <p className={`${bf.kpi} ${bf.text} mt-2`}>{value}</p> : null}
+          <p className={labelCls}>Show</p>
+          <div role="radiogroup" aria-label="Show" className={cn(bc.panel, 'p-1.5')}>
+            {FILTERS.map(([id, label]) => {
+              const n = id ? counts?.[id] : all;
+              if (id === 'income' && !n) return null;
+              const on = f === id;
+              return (
+                <button
+                  key={id || 'all'}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setF(id)}
+                  className={cn(
+                    'flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 text-left text-[16px]',
+                    on ? 'bg-white font-semibold shadow-sm dark:bg-slate-900' : '',
+                    bc.ink,
+                  )}
+                >
+                  <span>
+                    {label}
+                    {n != null && id ? <span className="ml-1.5 tabular-nums">{n}</span> : null}
+                  </span>
+                  {on ? <Check className="h-5 w-5 text-[#4f46e5]" aria-hidden /> : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className={`w-10 h-10 rounded-full hidden sm:flex items-center justify-center shrink-0 ${tile}`}>{icon}</div>
+        <div>
+          <label htmlFor="bc-account-sheet" className={labelCls}>Account</label>
+          <SelectBox id="bc-account-sheet" value={a} onChange={(e) => setA(e.target.value)}>
+            <option value="">All accounts</option>
+            {accounts.map((x) => (
+              <option key={x.id} value={x.id}>{x.nickname}</option>
+            ))}
+          </SelectBox>
+        </div>
+        <div>
+          <p className={labelCls}>Period</p>
+          <p className={cn(bc.text, bc.body)}>
+            {rangeLabel(period.from, period.to)}. Change the dates with the date button at the top of the page.
+          </p>
+        </div>
       </div>
-      {loading ? (
-        <div className="space-y-2 mt-3" aria-hidden>
-          <div className={`${bf.skeleton} h-8 w-28`} />
-          <div className={`${bf.skeleton} h-3 w-36`} />
-        </div>
-      ) : error ? (
-        <div className="mt-3">
-          <p className={`${bf.small} ${bf.red}`}>Couldn't load.</p>
-          <button type="button" className={`${bf.btn} mt-2`} onClick={onRetry}>Try again</button>
-        </div>
-      ) : (
-        <>
-          {hint ? <p className={`${bf.small} ${bf.muted} mt-3`}>{hint}</p> : null}
-          {action}
-        </>
-      )}
-    </article>
+    </BcSheet>
   );
 }
 
-/* ───────────────────────────── Accept all (screen 5) ───────────────────────────── */
+/* ───────────────────────────── Accept all (screen 41) ───────────────────────────── */
 
 function AcceptAllDialog({
   period,
@@ -431,32 +605,48 @@ function AcceptAllDialog({
   };
 
   return (
-    <HubDialog labelledBy="bc-accept-title" onClose={onClose} busy={busy} width="max-w-[720px]">
-      <h2 id="bc-accept-title" className={`${bf.h2} ${bf.text}`}>Accept all suggested</h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>
-        {bills} paid bill{bills === 1 ? '' : 's'} will be added to Expense Hub and {links} payment{links === 1 ? '' : 's'} linked. Leave out any you're not sure about.
-      </p>
-      <div className={`mt-5 border ${bf.divider} rounded-xl max-h-[50vh] overflow-y-auto`}>
-        {list.isLoading ? (
-          <RowsSkeleton rows={4} />
-        ) : list.isError ? (
-          <ListError message="Couldn't load the suggestions." onRetry={() => void list.refetch()} />
-        ) : (
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+    <BcStep
+      title="Accept all suggested"
+      titleId="bc-accept-title"
+      subtitle={`${bills} paid bill${bills === 1 ? '' : 's'} will be added to Expense Hub and ${links} payment${links === 1 ? '' : 's'} linked. Leave out any you're not sure about.`}
+      onClose={onClose}
+      locked={busy}
+      size="lg"
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className={btn.primary} disabled={busy || picked.length === 0} onClick={() => void accept()}>
+            {busy ? 'Saving…' : `Accept ${picked.length}`}
+          </button>
+        </>
+      }
+    >
+      {list.isLoading ? (
+        <SkeletonRows rows={3} label="Loading suggestions…" />
+      ) : list.isError ? (
+        <LoadError message="Couldn't load the suggestions." onRetry={() => void list.refetch()} />
+      ) : items.length === 0 ? (
+        <p className={cn(bc.text, bc.body)}>Nothing is suggested in these dates.</p>
+      ) : (
+        <>
+          <ul className="space-y-3">
             {items.map((l) => {
               const out = left.has(l.id);
               return (
-                <li key={l.id} className={`px-4 py-3 flex items-center gap-3 ${out ? 'opacity-50' : ''}`}>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-[14px] font-semibold truncate ${bf.text} ${out ? 'line-through' : ''}`}>{l.displayText}</p>
-                    <p className={`${bf.small} ${bf.muted} truncate`}>
-                      {dayLabel(l.postedOn)} · {accountShort(byId.get(l.accountId))} · {l.suggestion?.type === 'record' ? `Record: ${lineHint(l)}` : `Link: ${lineHint(l)}`}
+                <li key={l.id} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center', out && 'opacity-50')}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className={cn('text-[16px] font-semibold', bc.ink, out && 'line-through')}>{l.displayText}</p>
+                      <SignedMoney amount={l.amount} className="text-[15px]" />
+                    </div>
+                    <p className={cn(bc.small, bc.muted, 'mt-0.5')}>
+                      {dayLabel(l.postedOn)} · {accountShort(byId.get(l.accountId))} ·{' '}
+                      {l.suggestion?.type === 'record' ? `Record: ${lineHint(l)}` : `Link: ${lineHint(l)}`}
                     </p>
                   </div>
-                  <SignedMoney amount={l.amount} className="text-[14px]" />
                   <button
                     type="button"
-                    className={`${bf.btn} shrink-0`}
+                    className={cn(rowBtn.secondary, 'shrink-0 self-end sm:self-auto')}
                     onClick={() =>
                       setLeft((prev) => {
                         const n = new Set(prev);
@@ -472,24 +662,17 @@ function AcceptAllDialog({
               );
             })}
           </ul>
-        )}
-      </div>
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p className={`${bf.body} ${bf.text}`}>
-          Total <strong className="tabular-nums">{jmd(sum, true)}</strong>
-        </p>
-        <div className="flex flex-col-reverse sm:flex-row gap-3">
-          <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className={bf.btnPrimary} disabled={busy || picked.length === 0} onClick={() => void accept()}>
-            Accept {picked.length}
-          </button>
-        </div>
-      </div>
-    </HubDialog>
+          <p className={cn('mt-4 flex items-center justify-between', bc.text, bc.ink)}>
+            <span className="font-semibold">Total</span>
+            <strong className="tabular-nums">{jd(sum)}</strong>
+          </p>
+        </>
+      )}
+    </BcStep>
   );
 }
 
-/* ───────────────────────────── Bulk actions ───────────────────────────── */
+/* ───────────────────────────── Bulk actions (screen 14) ───────────────────────────── */
 
 const isOpen = (l: StatementLine) => l.status === 'to_review' || l.status === 'suggested';
 
@@ -528,6 +711,7 @@ function BulkBar({
   const suggested = picked.filter((l) => l.status === 'suggested');
   const settled = picked.filter((l) => !isOpen(l));
   const left = picked.length - open.length;
+  const barBtn = cn(btn.secondary, '!px-4 !text-[14px] lg:!h-11');
 
   const go = async (lines: StatementLine[], fn: (l: StatementLine) => Promise<unknown>, word: string) => {
     setBusy(true);
@@ -555,37 +739,37 @@ function BulkBar({
 
   return (
     <div
-      // Pinned to the bottom of the screen (no transform, so the reason dialog still covers the page).
-      className={`fixed z-40 left-4 right-4 bottom-20 sm:bottom-6 mx-auto max-w-[1040px] px-4 sm:px-6 py-3 rounded-xl border ${bf.divider} bg-[#ffffff] dark:bg-[#16161f] shadow-[0_8px_24px_rgba(0,0,0,0.12)] flex flex-col lg:flex-row lg:items-center gap-3`}
+      // Pinned above the phone bottom bar (no transform, so the reason pop-up still covers the page).
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)_+_92px)] z-40 mx-auto flex max-w-[1040px] flex-col gap-3 rounded-[20px] border border-[#eef0f6] bg-white/95 p-3 shadow-[0_20px_40px_-12px_rgba(15,23,42,0.3)] backdrop-blur lg:inset-x-4 lg:bottom-6 lg:flex-row lg:items-center lg:px-6 dark:border-slate-800 dark:bg-slate-900/95"
       role="region"
       aria-label="Picked payments"
     >
-      <p className={`${bf.body} ${bf.text} font-semibold shrink-0`}>
+      <p className={cn('shrink-0 px-1 text-[15px] font-semibold', bc.ink)}>
         {picked.length} picked
-        {left ? <span className={`${bf.small} ${bf.muted} font-normal`}> · {left} already sorted</span> : null}
+        {left ? <span className={cn(bc.small, bc.muted, 'font-normal')}> · {left} already sorted</span> : null}
       </p>
       <div className="flex flex-wrap gap-2 lg:ml-auto">
         {suggested.length && canRecord ? (
-          <button type="button" className={bf.btnPrimary} disabled={busy} onClick={() => void accept()}>
+          <button type="button" className={cn(btn.primary, '!px-4 !text-[14px] lg:!h-11')} disabled={busy} onClick={() => void accept()}>
             Accept suggestion ({suggested.length})
           </button>
         ) : null}
         {gas.length ? (
           <button
             type="button"
-            className={bf.btn}
+            className={barBtn}
             disabled={busy}
             onClick={() => void go(gas, (l) => bankCardsService.gasTopup(l.id), 'saved as gas card top-ups')}
           >
             Gas card top-up ({gas.length})
           </button>
         ) : null}
-        <button type="button" className={bf.btn} disabled={busy || !open.length} onClick={() => setAskReason(true)}>
+        <button type="button" className={barBtn} disabled={busy || !open.length} onClick={() => setAskReason(true)}>
           Not business ({open.length})
         </button>
         <button
           type="button"
-          className={bf.btn}
+          className={barBtn}
           disabled={busy || !moneyIn.length}
           onClick={() => void go(moneyIn, (l) => bankCardsService.income(l.id), 'marked as business income')}
         >
@@ -594,14 +778,14 @@ function BulkBar({
         {settled.length ? (
           <button
             type="button"
-            className={bf.btn}
+            className={barBtn}
             disabled={busy}
             onClick={() => void go(settled, (l) => bankCardsService.restore(l.id), 'sent back to To review')}
           >
             Back to To review ({settled.length})
           </button>
         ) : null}
-        <button type="button" className={bf.btn} disabled={busy} onClick={onClear}>
+        <button type="button" className={barBtn} disabled={busy} onClick={onClear}>
           Clear
         </button>
       </div>
@@ -635,12 +819,21 @@ function ReasonDialog({
   const [reason, setReason] = React.useState('');
   const ok = reason.trim().length >= 3;
   return (
-    <HubDialog labelledBy="bc-bulk-reason" onClose={onClose} busy={busy}>
-      <h2 id="bc-bulk-reason" className={`${bf.h2} ${bf.text}`}>
-        {count} payment{count === 1 ? '' : 's'} not business
-      </h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>They stay out of your books. Say why once, for all of them.</p>
-      <label htmlFor="bc-bulk-reason-input" className={`block mt-5 ${bf.label} ${bf.text}`}>Why</label>
+    <BcSheet
+      onClose={onClose}
+      busy={busy}
+      title={`${count} payment${count === 1 ? '' : 's'} not business`}
+      description="They stay out of your books. Say why once, for all of them."
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className={btn.primary} disabled={busy || !ok} onClick={() => onSave(reason.trim())}>
+            Mark {count} not business
+          </button>
+        </>
+      }
+    >
+      <label htmlFor="bc-bulk-reason-input" className={labelCls}>Why</label>
       <input
         id="bc-bulk-reason-input"
         autoFocus
@@ -648,14 +841,9 @@ function ReasonDialog({
         onChange={(e) => setReason(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && ok && onSave(reason.trim())}
         placeholder="e.g. personal transfer"
-        className={`${hub.input} mt-2`}
+        className={inputCls}
       />
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className={bf.btnPrimary} disabled={busy || !ok} onClick={() => onSave(reason.trim())}>
-          Mark {count} not business
-        </button>
-      </div>
-    </HubDialog>
+      {!ok ? <p className={cn(bc.small, bc.muted, 'mt-2')}>A few words, at least 3 letters.</p> : null}
+    </BcSheet>
   );
 }

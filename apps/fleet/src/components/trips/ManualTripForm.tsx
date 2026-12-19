@@ -26,6 +26,7 @@ import { LocationInput } from '../ui/LocationInput';
 import { calculateMultiLegRouteDistance, calculatePathDistance } from '../../utils/locationService';
 import { LeafletMap } from '../maps/LeafletMap';
 import { StopList } from './StopList';
+import { jmd } from '../finance/ledgerMoney';
 import { toast } from 'sonner';
 import { useOffline } from '../providers/OfflineProvider';
 
@@ -334,16 +335,31 @@ export function ManualTripForm({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[500px]">
-        <div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-6 dark:border-slate-700">
+      {/* Phone (under 768px): a full-screen step with "‹ Back" and a sticky bottom bar (Stitch file 13 screens 85–86).
+          Desktop and tablet keep the centred dialog. */}
+      <ResponsiveDialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[500px] max-md:!mt-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!rounded-none max-md:!border-0 max-md:[&>div:first-child]:!hidden">
+        <div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-6 dark:border-slate-700 max-md:px-5 max-md:pt-[max(16px,env(safe-area-inset-top,0px))]">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="mb-3 inline-flex h-11 items-center gap-1 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[15px] font-semibold text-[#0b1026] md:hidden dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <span aria-hidden="true">‹</span> Back
+          </button>
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{editingTrip ? 'Edit Trip' : initialData ? 'Confirm Trip Details' : 'Log Manual Trip'}</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle className="max-md:!text-[20px] max-md:!font-extrabold">
+              <span className="md:hidden">{editingTrip ? 'Edit trip' : initialData ? 'Confirm trip details' : 'Log manual trip'}</span>
+              <span className="hidden md:inline">{editingTrip ? 'Edit Trip' : initialData ? 'Confirm Trip Details' : 'Log Manual Trip'}</span>
+            </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {editingTrip
-                ? `Editing trip ${editingTrip.id?.slice(0, 12)}… — update any fields and save.`
-                : initialData
-                  ? 'Review and confirm the details of your recorded trip.'
-                  : 'Record a completed trip or log a cancelled trip for tracking.'}
+              {editingTrip ? (
+                <>
+                  <span className="md:hidden">Update any field and save.</span>
+                  <span className="hidden md:inline">{`Editing trip ${editingTrip.id?.slice(0, 12)}… — update any fields and save.`}</span>
+                </>
+              ) : initialData
+                ? 'Review and confirm the details of your recorded trip.'
+                : 'Record a completed trip or log a cancelled trip for tracking.'}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
         </div>
@@ -832,15 +848,15 @@ export function ManualTripForm({
               {formData.paymentMethod === 'Cash' && (
                 <p className="text-[10px] text-emerald-600 font-medium text-right">
                   {formData.indriveServiceFee && formData.indriveServiceFee > 0
-                    ? `* You collect $${(formData.amount || 0).toLocaleString()} cash from passenger. InDrive deducts $${formData.indriveServiceFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} fee from your InDrive Balance.`
-                    : `* Driver collects the full fare ($${(formData.amount || 0).toLocaleString()}) as cash`
+                    ? `* You collect ${jmd(formData.amount || 0)} cash from passenger. InDrive deducts ${jmd(formData.indriveServiceFee)} fee from your InDrive Balance.`
+                    : `* Driver collects the full fare (${jmd(formData.amount || 0)}) as cash`
                   }
                 </p>
               )}
               {formData.paymentMethod === 'Card' && (
                 <p className="text-[10px] text-indigo-600 font-medium text-right">
                   {formData.indriveNetIncome && formData.indriveNetIncome > 0
-                    ? `* InDrive collects $${(formData.amount || 0).toLocaleString()} from passenger and pays you $${formData.indriveNetIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} after deducting their fee.`
+                    ? `* InDrive collects ${jmd(formData.amount || 0)} from passenger and pays you ${jmd(formData.indriveNetIncome)} after deducting their fee.`
                     : `* InDrive collects payment and pays you after deducting their fee`
                   }
                 </p>
@@ -1000,14 +1016,19 @@ export function ManualTripForm({
           </div>
 
           </div>
-          <div className="relative z-10 shrink-0 border-t border-slate-200 bg-background px-6 py-4 dark:border-slate-700">
-            <ResponsiveDialogFooter className="gap-2 p-0 sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <div className="relative z-10 shrink-0 border-t border-slate-200 bg-background px-6 py-4 dark:border-slate-700 max-md:px-5 max-md:pb-[max(16px,env(safe-area-inset-bottom,0px))]">
+            <ResponsiveDialogFooter className="gap-2 p-0 sm:justify-end max-md:!flex-row max-md:gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="max-md:h-[52px] max-md:flex-1 max-md:rounded-[14px] max-md:border-[1.5px] max-md:text-[15px] max-md:font-semibold"
+                onClick={() => onOpenChange(false)}
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="bg-indigo-600 hover:bg-indigo-700"
+                className="bg-indigo-600 hover:bg-indigo-700 max-md:h-[52px] max-md:flex-1 max-md:rounded-[14px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:text-[15px] max-md:font-semibold"
                 disabled={
                   loading ||
                   (isAdmin && !selectedDriverId) ||
@@ -1021,7 +1042,7 @@ export function ManualTripForm({
                 }
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {editingTrip ? 'Save Changes' : formData.tripStatus === 'Cancelled' ? 'Log Cancelled Trip' : 'Save Trip'}
+                <span className='md:hidden'>{editingTrip ? 'Save changes' : formData.tripStatus === 'Cancelled' ? 'Log cancelled trip' : 'Save trip'}</span><span className='hidden md:inline'>{editingTrip ? 'Save Changes' : formData.tripStatus === 'Cancelled' ? 'Log Cancelled Trip' : 'Save Trip'}</span>
               </Button>
             </ResponsiveDialogFooter>
           </div>

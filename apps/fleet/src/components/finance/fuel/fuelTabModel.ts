@@ -3,6 +3,7 @@
  * The filter values underneath are the server's (Gas_Card, Anchor, Flagged…); only the words change.
  */
 import type { FuelEntry } from '../../../types/fuel';
+import { jmd } from '../ledgerMoney';
 
 const TZ = 'America/Jamaica';
 
@@ -135,7 +136,7 @@ export function litres(n: number | null | undefined): string {
   return `${Number(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} L`;
 }
 
-export function pricePerL(entry: Pick<FuelEntry, 'pricePerLiter' | 'amount' | 'liters'>, cents = false): string {
+export function pricePerL(entry: Pick<FuelEntry, 'pricePerLiter' | 'amount' | 'liters'>, cents = true): string {
   let p = Number(entry.pricePerLiter);
   if (!Number.isFinite(p) || p <= 0) {
     const a = Math.abs(Number(entry.amount));
@@ -143,7 +144,7 @@ export function pricePerL(entry: Pick<FuelEntry, 'pricePerLiter' | 'amount' | 'l
     p = l > 0 ? a / l : NaN;
   }
   if (!Number.isFinite(p) || p <= 0) return '—';
-  return `J$${p.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })} / L`;
+  return `${jmd(cents ? p : Math.round(p))} / L`;
 }
 
 export function km(n: number | null | undefined): string {

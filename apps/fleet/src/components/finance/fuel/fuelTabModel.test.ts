@@ -17,7 +17,7 @@ describe('fuel tab helpers', () => {
     expect(checkChip({ isFlagged: true } as never)?.label).toBe('Needs a look');
   });
   it('price per litre falls back to amount / litres', () => {
-    expect(pricePerL({ amount: -4240, liters: 20 } as never)).toBe('J$212 / L');
+    expect(pricePerL({ amount: -4240, liters: 20 } as never)).toBe('J$212.00 / L');
     expect(pricePerL({ amount: 100, liters: 0 } as never)).toBe('—');
   });
   it('search picks one driver or one plate, else asks the server', () => {

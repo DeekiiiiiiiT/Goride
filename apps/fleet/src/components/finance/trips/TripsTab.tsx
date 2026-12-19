@@ -34,7 +34,22 @@ import {
 import type { Trip } from '../../../types/data';
 import { api } from '../../../services/api';
 import { useLedgerPeriod } from '../../../contexts/LedgerPeriodContext';
-import { Chip, Plate, cx, jmd, num, r } from '../../reports/reportsUi';
+import { Chip, Plate, cx, num, r } from '../../reports/reportsUi';
+import { jmd } from '../ledgerUi';
+import {
+  FilterSheet,
+  PhonePager,
+  PhoneRowCard,
+  PhoneSearchRow,
+  PhoneSelect,
+  PhoneStats,
+  QuietLine,
+  SoftChip,
+  deskCard,
+  phoneBtn,
+  softPanel,
+  useLedgerMore,
+} from '../ledgerPhone';
 import { fieldClass } from '../../reports/Overlay';
 import { shortDay } from './LogTripsDialog';
 import { TripsColumnsPanel } from './TripsColumnsPanel';
@@ -278,6 +293,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
   const [localColumns, setLocalColumns] = useState<string[]>(loadColumnKeys);
   const [showColumns, setShowColumns] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const lastRowsRef = useRef<Trip[]>([]);
 
   // Search waits for typing to stop.
@@ -440,11 +456,107 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
   const statsBusy = statsQuery.isLoading && !noMatch;
   const statVal = (v: React.ReactNode) => (statsBusy ? <span className={cx(r.skeleton, 'inline-block h-7 w-24 align-middle')} /> : v);
   const showing = total === 0 ? 0 : page * pageSize + 1;
+  const filterCount = [filters.platform, filters.status, filters.driverId, filters.entry].filter(Boolean).length;
+  const refreshAll = () => {
+    void rowsQuery.refetch();
+    void statsQuery.refetch();
+  };
+
+  // Phone: Refresh, Columns, Export and the other numbers sit in the page's ⋯ sheet.
+  useLedgerMore('trips', {
+    actions: [
+      { id: 'refresh', label: 'Refresh', icon: <RotateCw />, onClick: refreshAll },
+      ...(!columnConfig
+        ? [{ id: 'columns', label: 'Columns', icon: <Columns3 />, onClick: () => setShowColumns(true), disabled: total === 0 && !anyFilter }]
+        : []),
+      { id: 'export', label: 'Export', icon: <Download />, onClick: () => setShowExport(true), disabled: total === 0 },
+    ],
+    numbers: [
+      { label: 'Average trip', value: s?.completed ? jmd(s.avgAmount) : '—', sub: 'Completed trips' },
+      { label: 'Average distance', value: s?.avgDistance ? kmLabel(s.avgDistance) : '—', sub: 'Trips with distance' },
+    ],
+  });
 
   return (
-    <section className={cx(r.card, 'overflow-hidden', r.text)} data-testid="trips-tab">
+    <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="trips-tab">
+      {/* Phone (Stitch screen 72): search + filter sheet, Log trips, three number cards. */}
+      <div className="space-y-4 lg:hidden">
+        <PhoneSearchRow
+          value={searchText}
+          onChange={setSearchText}
+          placeholder="Search by driver"
+          filterCount={filterCount}
+          onFilter={() => setShowFilters(true)}
+        />
+        {canLog ? (
+          <button type="button" className={phoneBtn.primary} onClick={onLogTrips} data-testid="log-trips-open-phone">
+            <Plus className="w-5 h-5" /> Log trips
+          </button>
+        ) : null}
+        <PhoneStats
+          items={[
+            {
+              label: 'Trips',
+              value: statVal(num(s?.totalTrips ?? 0)),
+              sub: `${num(s?.completed ?? 0)} completed · ${num(s?.cancelled ?? 0)} cancelled`,
+            },
+            { label: 'Money in', value: statVal(jmd(s?.totalEarnings ?? 0)), sub: 'Fares this week' },
+            {
+              label: 'Cash collected',
+              value: statVal(jmd(s?.totalCashCollected ?? 0)),
+              sub: 'Held until settled',
+              valueClass: 'text-[#3525cd] dark:text-[#a5b4fc]',
+            },
+          ]}
+        />
+        {total > 0 && !rowsQuery.isLoading ? (
+          <QuietLine>
+            Showing {num(showing)}–{num(Math.min(total, (page + 1) * pageSize))} of {num(total)} trips · Page {page + 1} of {pages}
+          </QuietLine>
+        ) : null}
+      </div>
+      {showFilters ? (
+        <FilterSheet onClose={() => setShowFilters(false)} onReset={clearFilters}>
+          <PhoneSelect label="Platform" value={filters.platform} onChange={(v) => setFilters((f) => ({ ...f, platform: v }))}>
+            <option value="">All platforms</option>
+            <option value="Uber">Uber</option>
+            <option value="InDrive">InDrive</option>
+            <option value="Roam">Roam</option>
+          </PhoneSelect>
+          <PhoneSelect label="Status" value={filters.status} onChange={(v) => setFilters((f) => ({ ...f, status: v }))}>
+            <option value="">All statuses</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Processing">In progress (any date)</option>
+          </PhoneSelect>
+          <PhoneSelect label="Driver" value={filters.driverId} onChange={(v) => setFilters((f) => ({ ...f, driverId: v }))}>
+            <option value="">All drivers</option>
+            {drivers.map((d) => (
+              <option key={d.id} value={d.id}>
+                {personName(d.name)}
+              </option>
+            ))}
+          </PhoneSelect>
+          <PhoneSelect label="Uploaded or typed in" value={filters.entry} onChange={(v) => setFilters((f) => ({ ...f, entry: v as Entry }))}>
+            <option value="">Uploaded and typed in</option>
+            <option value="platform">Uploaded only</option>
+            <option value="manual">Typed in only</option>
+          </PhoneSelect>
+          <PhoneSelect label="Sort" value={sort.key && sort.dir ? `${sort.key}:${sort.dir}` : ''} onChange={(v) => {
+            const [key, dir] = v.split(':');
+            setSort(key && (dir === 'asc' || dir === 'desc') ? { key, dir } : { key: null, dir: null });
+          }}>
+            <option value="">Newest first</option>
+            {columns.filter((c) => c.sortKey).flatMap((c) => [
+              <option key={`${c.sortKey}:desc`} value={`${c.sortKey}:desc`}>{c.label} · high to low</option>,
+              <option key={`${c.sortKey}:asc`} value={`${c.sortKey}:asc`}>{c.label} · low to high</option>,
+            ])}
+          </PhoneSelect>
+        </FilterSheet>
+      ) : null}
+
       {/* Title + buttons */}
-      <div className="flex flex-wrap items-start justify-between gap-4 px-4 sm:px-8 pt-6 sm:pt-8">
+      <div className="hidden lg:flex flex-wrap items-start justify-between gap-4 px-4 sm:px-8 pt-6 sm:pt-8">
         <div>
           <h2 className={r.h2}>Trips</h2>
           <p className={cx(r.body, r.muted, 'mt-1')}>Uploaded Uber trips and the InDrive and Roam trips you type in.</p>
@@ -470,7 +582,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 px-4 sm:px-8 pt-6">
+      <div className="hidden lg:flex flex-wrap items-center gap-3 px-4 sm:px-8 pt-6">
         <label className="relative flex-1 min-w-[220px]">
           <span className="sr-only">Search by driver</span>
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777587]" aria-hidden="true" />
@@ -510,7 +622,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
       </div>
 
       {/* Stats */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-5 px-4 sm:px-8 py-6">
+      <div className="hidden lg:grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-5 px-4 sm:px-8 py-6">
         <StatCard
           icon={<ReceiptText className="w-5 h-5" />}
           tone={r.tone.indigo}
@@ -551,7 +663,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
 
       {/* Table / cards / states */}
       {rowsQuery.isError && !noMatch ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <div className="rounded-2xl border border-[#ffdad6] bg-[#fff5f4] p-5 flex flex-wrap items-center gap-4 dark:bg-[#3b1414] dark:border-[#7f1d1d]" role="alert">
             <AlertCircle className="w-5 h-5 text-[#ba1a1a] dark:text-[#ffb4ab]" aria-hidden="true" />
             <div className="flex-1 min-w-[200px]">
@@ -566,13 +678,13 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
           </div>
         </div>
       ) : rowsQuery.isLoading && !noMatch ? (
-        <div className="px-4 sm:px-8 pb-8 space-y-3" aria-busy="true" aria-label="Loading trips">
+        <div className="lg:px-8 lg:pb-8 space-y-3" aria-busy="true" aria-label="Loading trips">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className={cx(r.skeleton, 'h-12 w-full')} />
           ))}
         </div>
       ) : total === 0 ? (
-        <div className="px-4 sm:px-8 pb-10 pt-4 text-center" data-testid="trips-empty">
+        <div className="px-4 lg:px-8 pb-10 pt-8 lg:pt-4 text-center max-lg:rounded-[24px] max-lg:bg-white max-lg:border max-lg:border-[#eef0f6] dark:max-lg:bg-slate-900 dark:max-lg:border-slate-800" data-testid="trips-empty">
           <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#eaedff] text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
             <ReceiptText className="w-6 h-6" aria-hidden="true" />
           </span>
@@ -595,7 +707,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 {canLog ? (
-                  <button type="button" className={r.btnPrimary} onClick={onLogTrips}>
+                  <button type="button" className={cx(r.btnPrimary, "hidden lg:inline-flex")} onClick={onLogTrips}>
                     <Plus className="w-4 h-4" /> Log trips
                   </button>
                 ) : null}
@@ -611,7 +723,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
       ) : (
         <>
           {/* Wide screens: table */}
-          <div className="hidden md:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="hidden lg:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <table className="w-full min-w-[1120px]">
               <thead className="bg-[#f2f3ff] dark:bg-[#1f1f2a]">
                 <tr>
@@ -684,39 +796,62 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
           </div>
 
           {/* Phones: cards */}
-          <ul className="md:hidden border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <ul className={cx('lg:hidden space-y-4', rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Trips">
             {trips.map((trip) => {
               const w = whenParts(trip.requestTime || trip.date);
               const plate = plateFor(trip);
               const fresh = justAddedSet.has(trip.id);
+              const platform = platformName(trip.platform);
+              const cancelled = isCancelled(trip);
+              const net = getTripNetIncome(trip as never);
+              const check =
+                platform !== 'Uber' || trip.paymentLineRollupMatch === undefined ? '—' : trip.paymentLineRollupMatch ? 'Matches' : 'Check';
               return (
-                <li key={trip.id} className={cx(r.row, 'first:border-t-0', fresh && 'bg-[#e2dfff]/40 dark:bg-[#1e1b4b]/40')}>
-                  <button type="button" className="w-full text-left px-4 py-4 space-y-3" onClick={() => onOpenTrip(trip)}>
-                    <div className="flex items-start justify-between gap-3">
-                      <DriverCell trip={trip} />
-                      <span className={cx(r.h3, 'tabular-nums whitespace-nowrap')}>{money(trip.amount)}</span>
+                <PhoneRowCard
+                  key={trip.id}
+                  testId="trip-card"
+                  highlight={fresh}
+                  when={`${w.day} · ${w.time}`}
+                  amount={money(trip.amount)}
+                  name={personName(trip.driverName)}
+                  plate={plate || null}
+                  right={
+                    <>
+                      <SoftChip tone={platform === 'InDrive' ? 'teal' : platform === 'Roam' ? 'indigo' : 'ink'}>{platform}</SoftChip>
+                      <SoftChip tone={cancelled ? 'red' : String(trip.status).toLowerCase() === 'completed' ? 'sky' : 'grey'}>{statusLabel(trip)}</SoftChip>
+                    </>
+                  }
+                  chips={
+                    fresh || isCourier(trip) || isAppLoggedTrip(trip) ? (
+                      <>
+                        {fresh ? <SoftChip tone="indigo">Just added</SoftChip> : null}
+                        {isCourier(trip) ? <SoftChip tone="amber">Courier</SoftChip> : null}
+                        {isAppLoggedTrip(trip) ? <SoftChip>Typed in</SoftChip> : null}
+                      </>
+                    ) : null
+                  }
+                  lines={
+                    <div className={cx(softPanel, 'px-3 py-2.5 text-[13px] leading-5 text-[#475569] tabular-nums dark:text-slate-300')}>
+                      <p>
+                        {cancelled ? '— km · — min' : `${kmLabel(trip.distance)} · ${minutesLabel(trip.duration)}`} · {net == null ? '—' : jmd(cancelled ? 0 : net)} net
+                      </p>
+                      <p>
+                        {trip.paymentMethod || '—'} · Cash collected {jmd(Number(trip.cashCollected) || 0)} · Statement check {check}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={cx(r.small, r.muted)}>
-                        {w.day} · {w.time}
-                      </span>
-                      {plate ? <Plate plate={plate} /> : null}
-                      <PlatformChips trip={trip} />
-                      <StatusChip trip={trip} />
-                      {fresh ? <Chip tone="indigo">Just added</Chip> : null}
-                    </div>
-                    <p className={cx(r.small, r.muted, 'tabular-nums')}>
-                      {kmLabel(trip.distance)} · {minutesLabel(trip.duration)} · {trip.paymentMethod || '—'}
-                      {trip.cashCollected ? ` · cash ${jmd(trip.cashCollected)}` : ''}
-                    </p>
-                  </button>
-                </li>
+                  }
+                  action="View trip"
+                  onOpen={() => onOpenTrip(trip)}
+                />
               );
             })}
           </ul>
+          <div className="lg:hidden">
+            <PhonePager page={page} pageSize={pageSize} total={total} noun="trips" onPage={goToPage} />
+          </div>
 
           {/* Paging */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <p className={cx(r.small, r.muted)}>
               Showing {num(showing)}–{num(Math.min(total, (page + 1) * pageSize))} of {num(total)} trips
             </p>

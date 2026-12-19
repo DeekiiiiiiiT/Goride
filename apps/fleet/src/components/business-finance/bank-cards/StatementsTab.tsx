@@ -1,14 +1,18 @@
 /**
- * Bank & Cards → Statements (Stitch screen 13) with an in-app file viewer (plan §10 Add).
+ * Bank & Cards → Statements (Stitch phone screens 16, 60, 61) with an in-app file viewer (plan §10 Add).
+ * Phone: one card per statement; the file opens as a full-screen step (PDF frame, CSV as stacked rows).
  */
 import React from 'react';
-import { ChevronDown, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { splitCsv } from '@roam/finance-core';
 import type { MoneyAccount, StatementUpload } from '../../../services/bankCardsService';
-import { bf, dayLabel, jmd, rangeLabel } from '../simple/bfUi';
-import { CloseButton, ListError, RowsSkeleton, hub } from '../simple/hub/hubParts';
+import { useIsMobile } from '../../ui/use-mobile';
+import { cn } from '../../ui/utils';
+import { dayLabel, rangeLabel } from '../simple/bfUi';
+import { jd } from '../bfLook';
 import { useStatements } from './bankCardsData';
 import { accountLong, errText } from './bcParts';
+import { BcChip, BcStep, LoadError, SelectBox, SkeletonRows, bc, headingFont, rowBtn } from './bcLook';
 
 export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: MoneyAccount[]; canEdit: boolean; onUpload: () => void }) {
   const q = useStatements();
@@ -20,63 +24,72 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
 
   return (
     <div className="space-y-6">
-      <section className={`${bf.card} overflow-hidden`}>
-        <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
-          <h2 className={`${bf.h2} ${bf.text}`}>Uploaded statements</h2>
-          <div className="relative sm:w-[280px]">
+      <section className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
+        <div className={cn('flex flex-col justify-between gap-3 sm:flex-row sm:items-center lg:border-b lg:px-6 lg:py-4', bc.line)}>
+          <h2 className={bc.h2} style={headingFont}>
+            Uploaded statements
+          </h2>
+          <div className="sm:w-[280px]">
             <label htmlFor="bc-st-account" className="sr-only">Account</label>
-            <select id="bc-st-account" value={account} onChange={(e) => setAccount(e.target.value)} className={`${hub.input} appearance-none pr-10`}>
+            <SelectBox id="bc-st-account" value={account} onChange={(e) => setAccount(e.target.value)}>
               <option value="">All accounts</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{accountLong(a)}</option>
               ))}
-            </select>
-            <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
+            </SelectBox>
           </div>
         </div>
         {q.isLoading ? (
-          <RowsSkeleton rows={3} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <SkeletonRows rows={3} label="Loading statements…" />
+          </div>
         ) : q.isError ? (
-          <ListError message={errText(q.error, "Couldn't load statements.")} onRetry={() => void q.refetch()} />
+          <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <LoadError message={errText(q.error, "Couldn't load statements.")} onRetry={() => void q.refetch()} />
+          </div>
         ) : items.length === 0 ? (
-          <div className="px-6 py-12 text-center space-y-3">
-            <p className={`${bf.body} ${bf.muted}`}>No statements uploaded yet.</p>
+          <div className={cn(bc.card, 'space-y-3 px-6 py-12 text-center lg:rounded-none lg:border-0 lg:shadow-none')}>
+            <p className={cn(bc.text, bc.body)}>No statements uploaded yet.</p>
             {canEdit ? (
-              <button type="button" className={bf.btnPrimary} onClick={onUpload}>
+              <button type="button" className={rowBtn.soft} onClick={onUpload}>
                 Upload statement
               </button>
             ) : null}
           </div>
         ) : (
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+          <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
             {items.map((u) => (
-              <li key={u.id} className="px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className={`text-[15px] font-semibold ${bf.text}`}>{accountLong(byId.get(u.accountId))}</p>
-                  <p className={`${bf.small} ${bf.muted}`}>
+              <li
+                key={u.id}
+                className={cn(bc.card, 'flex flex-col gap-2 p-4 lg:flex-row lg:items-center lg:gap-3 lg:rounded-none lg:border-0 lg:px-6 lg:py-4 lg:shadow-none')}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className={cn('text-[16px] font-semibold lg:text-[15px]', bc.ink)}>{accountLong(byId.get(u.accountId))}</p>
+                  <p className={cn(bc.small, bc.muted)}>
                     {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName} · {u.lineCount} payment{u.lineCount === 1 ? '' : 's'}
                     {u.linesSkipped ? ` · ${u.linesSkipped} already saved` : ''}
                   </p>
                 </div>
-                <div className={`${bf.small} tabular-nums flex gap-4`}>
-                  <span className={bf.indigo}>in {jmd(u.moneyIn, true)}</span>
-                  <span className={bf.text}>out {jmd(u.moneyOut, true)}</span>
+                <div className={cn(bc.small, 'flex gap-4 tabular-nums')}>
+                  <span className={bc.indigo}>in {jd(u.moneyIn)}</span>
+                  <span className={bc.ink}>out {jd(u.moneyOut)}</span>
                 </div>
-                <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap self-start lg:self-auto ${
-                    u.balanceCheck === 'ok'
-                      ? 'bg-[#85f8c4] text-[#005338] dark:bg-[#003d29] dark:text-[#68dba9]'
-                      : u.balanceCheck === 'off_by'
-                        ? 'bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d]'
-                        : 'bg-[#e6e8ea] text-[#464555] dark:bg-[#2a2a35] dark:text-[#a1a1aa]'
-                  }`}
+                <div className="flex flex-wrap items-center gap-2 lg:contents">
+                  <BcChip tone={u.balanceCheck === 'ok' ? 'emerald' : u.balanceCheck === 'off_by' ? 'amber' : 'neutral'}>
+                    {u.balanceCheck === 'ok' ? 'Adds up' : u.balanceCheck === 'off_by' ? `Off by ${jd(u.offBy)}` : 'No balance printed'}
+                  </BcChip>
+                  <span className={cn(bc.small, bc.muted, 'whitespace-nowrap')}>Uploaded {dayLabel(u.uploadedAt.slice(0, 10))}</span>
+                </div>
+                <button
+                  type="button"
+                  className={cn(rowBtn.secondary, 'mt-1 w-full shrink-0 lg:mt-0 lg:w-auto')}
+                  disabled={!u.fileUrl}
+                  title={u.fileUrl ? undefined : 'The file itself was not kept'}
+                  onClick={() => setViewing(u)}
                 >
-                  {u.balanceCheck === 'ok' ? 'Adds up' : u.balanceCheck === 'off_by' ? `Off by ${jmd(u.offBy, true)}` : 'No balance printed'}
-                </span>
-                <span className={`${bf.small} ${bf.muted} whitespace-nowrap`}>Uploaded {dayLabel(u.uploadedAt.slice(0, 10))}</span>
-                <button type="button" className={`${bf.btn} shrink-0`} disabled={!u.fileUrl} title={u.fileUrl ? undefined : 'The file itself was not kept'} onClick={() => setViewing(u)}>
                   View file
                 </button>
+                {!u.fileUrl ? <p className={cn(bc.small, bc.muted, 'lg:hidden')}>The file itself was not kept.</p> : null}
               </li>
             ))}
           </ul>
@@ -84,29 +97,31 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
       </section>
 
       {older.length ? (
-        <section className={`${bf.card} overflow-hidden`}>
-          <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider}`}>
-            <h2 className={`${bf.h2} ${bf.text}`}>Older uploads — deposits only</h2>
-            <p className={`${bf.small} ${bf.muted} mt-1`}>
+        <section className={cn(bc.card, 'overflow-hidden')}>
+          <div className={cn('border-b px-4 py-4 sm:px-6', bc.line)}>
+            <h2 className={bc.section} style={headingFont}>
+              Older uploads — deposits only
+            </h2>
+            <p className={cn(bc.small, bc.muted, 'mt-1')}>
               Uploaded before Bank &amp; Cards: only the Uber payouts were kept. Upload these months again to see every payment. Each
               one leaves this list once it's uploaded.
             </p>
           </div>
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+          <ul className={bc.rows}>
             {older.map((o) => (
-              <li key={o.id} className={`px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2 ${bf.body} ${bf.text}`}>
-                <FileText className={`w-4 h-4 ${bf.muted}`} aria-hidden />
-                <span className="font-medium">{o.firstDay ? monthName(o.firstDay) : o.fileName}</span>
+              <li key={o.id} className={cn('flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6', bc.text, bc.ink)}>
+                <FileText className={cn('h-4 w-4', bc.muted)} aria-hidden />
+                <span className="font-semibold">{o.firstDay ? monthName(o.firstDay) : o.fileName}</span>
                 {o.firstDay ? (
                   <>
-                    <span className={bf.muted}>·</span>
-                    <span className={bf.muted}>{o.fileName}</span>
+                    <span className={bc.muted}>·</span>
+                    <span className={cn(bc.muted, 'break-all')}>{o.fileName}</span>
                   </>
                 ) : null}
-                <span className={bf.muted}>·</span>
-                <span className={bf.muted}>{o.payouts} Uber payout{o.payouts === 1 ? '' : 's'}</span>
-                <span className={bf.muted}>·</span>
-                <span className={bf.muted}>{o.uploadedAt ? dayLabel(String(o.uploadedAt).slice(0, 10)) : ''}</span>
+                <span className={bc.muted}>·</span>
+                <span className={bc.muted}>{o.payouts} Uber payout{o.payouts === 1 ? '' : 's'}</span>
+                <span className={bc.muted}>·</span>
+                <span className={bc.muted}>{o.uploadedAt ? `Uploaded ${dayLabel(String(o.uploadedAt).slice(0, 10))}` : ''}</span>
               </li>
             ))}
           </ul>
@@ -125,19 +140,18 @@ function monthName(ymd: string): string {
   return names[m - 1] ? `${names[m - 1]} ${y}` : ymd;
 }
 
-/** In-app viewer: PDFs in a frame, CSV files as a table. Never a browser pop-up. */
+/** In-app viewer: PDFs in a frame, CSV files as a table (stacked rows on a phone). Never a browser pop-up. */
 function FileViewer({ name, url, onClose }: { name: string; url: string; onClose: () => void }) {
+  const phone = useIsMobile();
   const isCsv = /\.csv$/i.test(name);
   const [rows, setRows] = React.useState<string[][] | null>(null);
   const [error, setError] = React.useState('');
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     if (!isCsv) return;
     let live = true;
+    setError('');
+    setRows(null);
     fetch(url)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`Could not open the file (${r.status})`))))
       .then((t) => live && setRows(splitCsv(t).slice(0, 500)))
@@ -145,36 +159,40 @@ function FileViewer({ name, url, onClose }: { name: string; url: string; onClose
     return () => {
       live = false;
     };
-  }, [isCsv, url]);
+  }, [isCsv, url, attempt]);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#191c1e]/40 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="bc-file-title" className={`${bf.card} w-full max-w-[1000px] h-[85vh] flex flex-col`}>
-        <div className={`px-5 py-4 border-b ${bf.divider} flex items-center justify-between gap-3`}>
-          <h2 id="bc-file-title" className={`text-[16px] font-semibold truncate ${bf.text}`}>{name}</h2>
-          <CloseButton onClick={onClose} />
-        </div>
-        <div className="flex-1 overflow-auto">
-          {!isCsv ? (
-            <iframe title={name} src={url} className="w-full h-full border-0" />
-          ) : error ? (
-            <p className={`p-6 ${bf.body} ${bf.red}`}>{error}</p>
-          ) : !rows ? (
-            <RowsSkeleton rows={6} />
-          ) : (
-            <table className="w-full text-[13px]">
-              <tbody className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
-                {rows.map((r, i) => (
-                  <tr key={i} className={i === 0 ? 'font-semibold' : ''}>
-                    {r.map((c, j) => (
-                      <td key={j} className={`px-3 py-2 whitespace-nowrap ${bf.text}`}>{c}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+    <BcStep title={name} titleId="bc-file-title" onClose={onClose} size="xl" testId="bc-file-viewer">
+      <div className="-mx-5 -mt-5 h-[calc(100dvh-96px)] overflow-auto md:-mx-7 md:h-[70vh]">
+        {!isCsv ? (
+          <iframe title={name} src={url} className="h-full w-full border-0" />
+        ) : error ? (
+          <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />
+        ) : !rows ? (
+          <SkeletonRows rows={6} label="Opening the file…" />
+        ) : phone ? (
+          <ul className={cn(bc.rows, 'px-5')}>
+            {rows.map((r, i) => (
+              <li key={i} className={cn('py-3 text-[14px] leading-5', bc.ink, i === 0 && 'font-semibold')}>
+                {r.filter((c) => c.trim() !== '').join(' · ')}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <table className="w-full text-[13px]">
+            <tbody className={bc.rows}>
+              {rows.map((r, i) => (
+                <tr key={i} className={i === 0 ? 'bg-[#f8f9fe] font-semibold dark:bg-slate-800/60' : ''}>
+                  {r.map((c, j) => (
+                    <td key={j} className={cn('whitespace-nowrap px-3 py-2', bc.ink)}>
+                      {c}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
-    </div>
+    </BcStep>
   );
 }
