@@ -640,22 +640,25 @@ export function ReconRunPage({
       );
     });
 
-  const backButton = (
-    <button type="button" onClick={onBack} className={cn(btn.secondary, 'w-fit')} data-testid="recon-all-weeks">
+  /** The phone header and the desktop rail each have one; the phone copy gets its own test id. */
+  const backButtonFor = (testId: string) => (
+    <button type="button" onClick={onBack} className={cn(btn.secondary, 'w-fit')} data-testid={testId}>
       <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
     </button>
   );
+  const backButton = backButtonFor('recon-all-weeks');
 
-  const telematicsTile = (
+  const telematicsTileFor = (testId: string) => (
     <div
       className="rounded-[20px] border border-dashed border-[#cbd5e1] px-5 py-4 text-[#475569] dark:border-slate-700 dark:text-slate-400"
       aria-disabled="true"
-      data-testid="recon-telematics-tile"
+      data-testid={testId}
     >
       <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-200">Telematics</p>
       <p className="text-[13px]">Coming soon</p>
     </div>
   );
+  const telematicsTile = telematicsTileFor('recon-telematics-tile');
 
   if (runQuery.isLoading) {
     // First load: keep the back button, step rail and header; only the step body and summary wait.
@@ -828,7 +831,7 @@ export function ReconRunPage({
       {/* Phone: back, the week, and one button that opens the step list. */}
       <div className="space-y-3 lg:hidden">
         <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
-        {backButton}
+        {backButtonFor('recon-all-weeks-phone')}
         <div>
           <p className="text-[24px] font-extrabold leading-8 text-[#0b1026] dark:text-slate-50" style={headingFont}>
             {formatWeekTitle(weekKey)}
@@ -930,6 +933,7 @@ export function ReconRunPage({
               tone="warn"
               className="mb-5"
               testId="recon-week-changed"
+              role="alert"
               title={
                 weekChanged === 'WEEK_CLOSED'
                   ? 'This week was closed — nothing was saved. Reload the week.'
@@ -1070,7 +1074,7 @@ export function ReconRunPage({
           </div>
           <AttributionRail run={run} />
           <div ref={setStepSummaryEl} className="space-y-4" />
-          <div className="lg:hidden">{telematicsTile}</div>
+          <div className="lg:hidden">{telematicsTileFor('recon-telematics-tile-phone')}</div>
         </aside>
       </div>
 

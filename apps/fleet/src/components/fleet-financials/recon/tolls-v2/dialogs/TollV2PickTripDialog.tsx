@@ -85,6 +85,7 @@ export function TollV2PickTripDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Which trip was this toll on?"

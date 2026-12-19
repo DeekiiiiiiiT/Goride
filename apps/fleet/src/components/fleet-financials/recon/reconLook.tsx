@@ -137,6 +137,7 @@ export function StatusBox({
   action,
   className,
   testId,
+  role,
 }: {
   tone: keyof typeof boxTones;
   title: React.ReactNode;
@@ -144,10 +145,12 @@ export function StatusBox({
   action?: React.ReactNode;
   className?: string;
   testId?: string;
+  /** "alert" when the box reports something that just went wrong. */
+  role?: 'alert' | 'status';
 }) {
   const t = boxTones[tone];
   return (
-    <div data-testid={testId} className={cn('flex flex-wrap items-start gap-3 rounded-2xl border p-4 md:p-5', t.wrap, className)}>
+    <div data-testid={testId} role={role} className={cn('flex flex-wrap items-start gap-3 rounded-2xl border p-4 md:p-5', t.wrap, className)}>
       <t.Icon className={cn('mt-0.5 h-6 w-6 shrink-0', t.icon)} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={cn('text-[16px] font-bold leading-6 text-[#0b1026] dark:text-slate-50')} style={headingFont}>{title}</p>

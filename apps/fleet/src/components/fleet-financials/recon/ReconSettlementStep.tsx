@@ -1,15 +1,21 @@
 /**
- * Step 7 Settlement preview (Stitch "step_7_settlement_preview_loaded", 18 Dec): read-only.
- * Who owes whom this week. Pay / Collect / Write off only LINK to Driver Settlements:
- * no money moves from this step. Closing is the next step.
+ * Step 7 Settlement preview (Stitch "step_7_settlement_preview_loaded", 18 Dec).
+ * Who owes whom this week. Pay / Collect / Write off open their pop-ups right here (R2-26);
+ * "Open in Driver Settlements" opens the full cash desk on this week. Closing is the next step.
  */
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { MONEY_EPS, periodEndForAnchor } from '@roam/finance-core';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import { useSettlementQueue } from '../../../hooks/useSettlementQueue';
-import { settlementCommandsApi } from '../../../services/settlementCommandsApi';
+import { collectCashPayment, payDriverWeek } from '../../../hooks/useCashCollection';
+import { settlementCommandsApi, isPeriodFrozenError } from '../../../services/settlementCommandsApi';
+import { newIdempotencyKey } from '../../../services/reconApi';
+import { CashWriteOffModal, type CashWriteOffSavePayload } from '../../drivers/CashWriteOffModal';
+import { LogCashPaymentModal } from '../../drivers/LogCashPaymentModal';
+import { RecordPayoutModal, type RecordPayoutSavePayload } from '../../drivers/RecordPayoutModal';
+import { toast } from 'sonner';
 import { useReconApprovals } from './useReconApprovals';
 import { resolvePayQueueOwed } from '../../../utils/driverSettlementsPayAmount';
 import { computeSettlementLaneMetrics } from '../../../utils/settlementLaneMetrics';
@@ -65,6 +71,11 @@ export function ReconSettlementStep({
   const isMobile = useIsMobile();
   const { canApprove } = useReconApprovals();
   const [correctionsOpen, setCorrectionsOpen] = useState<Set<string>>(() => new Set());
+  const qc = useQueryClient();
+  type Target = { driverId: string; name: string; amount: number } | null;
+  const [payTarget, setPayTarget] = useState<Target>(null);
+  const [collectTarget, setCollectTarget] = useState<Target>(null);
+  const [writeOffTarget, setWriteOffTarget] = useState<Target>(null);
 
   const movementsQuery = useQuery({
     queryKey: ['recon-settlement-movements', weekKey, periodEnd],
@@ -192,7 +203,7 @@ export function ReconSettlementStep({
   const intro = (
     <>
       <p className="text-[15px] leading-6 text-[#475569] dark:text-slate-300">
-        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect in Driver Settlements. A bank payout
+        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect here. A bank payout
         stays open until it clears. Closing is the next step.
       </p>
       <button type="button" onClick={() => openSettlements()} className={cn(btn.secondary, 'w-full sm:w-auto')}>
@@ -240,12 +251,12 @@ export function ReconSettlementStep({
   const actions = (d: (typeof shown)[number], full: boolean) => (
     <div className={cn('flex gap-2', full ? 'flex-col' : 'flex-wrap justify-end')}>
       {d.fleet > MONEY_EPS ? (
-        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? btn.primary : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && 'w-full')}>
+        <button type="button" onClick={() => setPayTarget({ driverId: d.driverId, name: d.name, amount: d.fleet })} className={cn(full ? btn.primary : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && 'w-full')}>
           Pay
         </button>
       ) : null}
       {d.owed > MONEY_EPS ? (
-        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? btn.secondary : rowBtn.secondary, full && 'w-full')}>
+        <button type="button" onClick={() => setCollectTarget({ driverId: d.driverId, name: d.name, amount: d.owed })} className={cn(full ? btn.secondary : rowBtn.secondary, full && 'w-full')}>
           Collect
         </button>
       ) : null}
@@ -253,7 +264,7 @@ export function ReconSettlementStep({
         <button
           type="button"
           data-testid="recon-write-off"
-          onClick={() => openSettlements(d.driverId)}
+          onClick={() => setWriteOffTarget({ driverId: d.driverId, name: d.name, amount: d.held })}
           className={cn(full ? btn.danger : rowBtn.danger, full && 'w-full')}
         >
           Write off
@@ -405,6 +416,100 @@ export function ReconSettlementStep({
           </div>
         </div>
       )}
+
+      <RecordPayoutModal
+        isOpen={!!payTarget}
+        onClose={() => setPayTarget(null)}
+        driverName={payTarget?.name || ''}
+        maxAmount={payTarget?.amount || 0}
+        workPeriodStart={weekKey}
+        workPeriodEnd={periodEnd}
+        onSave={async (payload: RecordPayoutSavePayload) => {
+          if (!payTarget) return;
+          try {
+            const { needsApproval } = await payDriverWeek(qc, {
+              driverId: payTarget.driverId,
+              weekAnchor: weekKey,
+              amount: Math.abs(Number(payload.amount) || 0),
+              method: payload.paymentMethod,
+              reference: payload.referenceNumber,
+              note: payload.notes,
+              expectedOutstanding: payTarget.amount,
+            });
+            if (needsApproval) toast.info('Sent for approval');
+            else if (String(payload.paymentMethod || '') !== 'Cash') {
+              toast.message('Payout logged — awaiting bank clear');
+            }
+            await qc.invalidateQueries({ queryKey: ['recon-run'] });
+          } catch (err) {
+            if (isPeriodFrozenError(err)) {
+              toast.error('Reopen the week first');
+              return;
+            }
+            toast.error(err instanceof Error ? err.message : 'Pay failed');
+            throw err;
+          }
+        }}
+      />
+
+      <LogCashPaymentModal
+        isOpen={!!collectTarget}
+        onClose={() => setCollectTarget(null)}
+        driverName={collectTarget?.name || ''}
+        cashOwed={collectTarget?.amount || 0}
+        initialAmount={collectTarget?.amount}
+        initialWorkPeriodStart={`${weekKey}T12:00:00.000Z`}
+        initialWorkPeriodEnd={`${periodEnd}T12:00:00.000Z`}
+        allowedTypes={['payment']}
+        onSave={async (payment) => {
+          if (!collectTarget) return;
+          await collectCashPayment(qc, {
+            driverId: collectTarget.driverId,
+            weekAnchor: weekKey,
+            amount: Math.abs(Number(payment.amount) || 0),
+            method: payment.paymentMethod,
+            reference: payment.referenceNumber,
+            note: payment.notes,
+            expectedOutstanding: collectTarget.amount,
+          });
+          await qc.invalidateQueries({ queryKey: ['recon-run'] });
+        }}
+      />
+
+      <CashWriteOffModal
+        isOpen={!!writeOffTarget}
+        onClose={() => setWriteOffTarget(null)}
+        driverName={writeOffTarget?.name || ''}
+        maxAmount={writeOffTarget?.amount || 0}
+        workPeriodStart={weekKey}
+        workPeriodEnd={periodEnd}
+        weekLabel={formatWeekRange(weekKey)}
+        onSave={async (payload: CashWriteOffSavePayload) => {
+          if (!writeOffTarget) return;
+          if (!String(payload.reason || '').trim()) throw new Error('A reason is required to write off cash.');
+          try {
+            await settlementCommandsApi.writeOff({
+              driverId: writeOffTarget.driverId,
+              weekAnchor: weekKey,
+              amount: Math.abs(Number(payload.amount) || 0),
+              reason: payload.reason,
+              idempotencyKey: newIdempotencyKey(),
+              expectedOutstanding: writeOffTarget.amount,
+            });
+            toast.success(`Wrote off ${MONEY(Math.abs(Number(payload.amount) || 0))} for ${writeOffTarget.name}`);
+            await qc.invalidateQueries({ queryKey: ['settlements'] });
+            await qc.invalidateQueries({ queryKey: ['recon-run'] });
+            await collectQuery.refetch();
+          } catch (err) {
+            if (isPeriodFrozenError(err)) {
+              toast.error('Reopen the week first');
+              throw err;
+            }
+            toast.error(err instanceof Error ? err.message : 'Write off failed');
+            throw err;
+          }
+        }}
+      />
     </div>
   );
 }

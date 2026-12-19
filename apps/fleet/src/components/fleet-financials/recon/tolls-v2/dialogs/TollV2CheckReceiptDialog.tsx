@@ -38,6 +38,7 @@ export function TollV2CheckReceiptDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Check a cash receipt"

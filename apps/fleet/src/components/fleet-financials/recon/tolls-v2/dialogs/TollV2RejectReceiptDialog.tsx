@@ -27,6 +27,7 @@ export function TollV2RejectReceiptDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Reject a receipt"

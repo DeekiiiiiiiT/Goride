@@ -28,6 +28,7 @@ export function TollV2LinkPaybackDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Which toll did Uber pay back?"

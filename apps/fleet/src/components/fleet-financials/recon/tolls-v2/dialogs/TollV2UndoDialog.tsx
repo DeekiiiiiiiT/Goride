@@ -22,6 +22,7 @@ export function TollV2UndoDialog({
   const d = charge.decision;
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Undo this decision?"

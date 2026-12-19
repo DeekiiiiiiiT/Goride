@@ -24,6 +24,7 @@ export function TollV2Popup({
   testId,
   dismissable = true,
   closeLabel = 'Close',
+  busy = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,8 +39,14 @@ export function TollV2Popup({
   dismissable?: boolean;
   /** Name of the × button (change it when a footer button is also called Close). */
   closeLabel?: string;
+  /** While a save runs the pop-up cannot be closed (×, outside click, Escape). */
+  busy?: boolean;
 }) {
   const phone = useIsMobile();
+  const change = (o: boolean) => {
+    if (!o && busy) return;
+    onOpenChange(o);
+  };
   const Title = phone ? SheetTitle : DialogTitle;
   const Desc = phone ? SheetDescription : DialogDescription;
   const head = (
@@ -62,18 +69,19 @@ export function TollV2Popup({
       <button
         type="button"
         aria-label={closeLabel}
-        onClick={() => onOpenChange(false)}
+        onClick={() => change(false)}
+        disabled={busy}
         className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800"
       >
         <X className="h-5 w-5" aria-hidden />
       </button>
     </div>
   );
-  const guard = dismissable ? {} : { onInteractOutside: (e: Event) => e.preventDefault(), onEscapeKeyDown: (e: KeyboardEvent) => e.preventDefault() };
+  const guard = dismissable && !busy ? {} : { onInteractOutside: (e: Event) => e.preventDefault(), onEscapeKeyDown: (e: KeyboardEvent) => e.preventDefault() };
 
   if (phone) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open} onOpenChange={change}>
         <SheetContent
           side="bottom"
           hideCloseButton
@@ -92,7 +100,7 @@ export function TollV2Popup({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent
         hideCloseButton
         data-testid={testId}

@@ -68,6 +68,7 @@ export function TollV2RecordTakeBackDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title={`Uber took back ${fmtTollMinor(takeBack.amountMinor)}`}

@@ -24,6 +24,7 @@ export function TollV2ConfirmAllSureDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title={`Confirm all sure matches (${rows.length})`}

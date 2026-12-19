@@ -384,7 +384,11 @@ export function ReconWeekLanding({
           </p>
         </SCard>
       ) : shown.length === 0 ? (
-        <StateEmpty icon="search" title="No week matches that search." />
+        <StateEmpty
+          icon="search"
+          title={query.hasNextPage ? 'No match in the weeks loaded so far.' : 'No week matches that search.'}
+          message={query.hasNextPage ? 'Load older weeks to search further back.' : undefined}
+        />
       ) : (
         <div className="flex flex-col gap-4 md:gap-6">
           {shown.map((week) => (

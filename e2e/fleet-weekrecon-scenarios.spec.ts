@@ -97,7 +97,7 @@ test.describe("A week", () => {
     await expect(page.getByTestId("recon-summary-sources")).toBeAttached();
     await expectNoCrash(page);
     await expectGoodLook(page, ti, "week-frame");
-    await page.getByTestId("recon-all-weeks").filter({ visible: true }).first().click();
+    await page.locator('[data-testid^="recon-all-weeks"]').filter({ visible: true }).first().click();
     await expect(page.getByTestId("recon-week-list")).toBeVisible({ timeout: 20_000 });
   });
 

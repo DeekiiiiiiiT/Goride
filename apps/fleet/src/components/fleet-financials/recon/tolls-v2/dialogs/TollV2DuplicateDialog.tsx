@@ -33,6 +33,7 @@ export function TollV2DuplicateDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Possible duplicate"

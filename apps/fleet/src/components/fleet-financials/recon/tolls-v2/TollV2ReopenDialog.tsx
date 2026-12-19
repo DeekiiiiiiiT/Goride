@@ -20,6 +20,7 @@ export function TollV2ReopenDialog({
 
   return (
     <TollV2Popup
+      busy={busy}
       open={open}
       onOpenChange={onOpenChange}
       title="Reopen tolls for this week?"
