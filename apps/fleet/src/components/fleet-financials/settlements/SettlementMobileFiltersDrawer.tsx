@@ -1,16 +1,6 @@
-import { Button } from '../../ui/button';
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from '../../ui/drawer';
-import { Input } from '../../ui/input';
-import { Label } from '../../ui/label';
 import { Switch } from '../../ui/switch';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
+import { PeriodPickerBody } from '../../earnings/EarningsPeriodFilter';
+import { SettlePopup, btn } from './settlementsLook';
 
 export type SettlementMobileFiltersDrawerProps = {
   open: boolean;
@@ -18,86 +8,58 @@ export type SettlementMobileFiltersDrawerProps = {
   weekFrom: string;
   weekTo: string;
   allOpen: boolean;
-  search: string;
+  /** Search lives on the page; kept for old callers. */
+  search?: string;
   onWeekFromChange: (value: string) => void;
   onWeekToChange: (value: string) => void;
   onAllOpenChange: (value: boolean) => void;
-  onSearchChange: (value: string) => void;
+  onSearchChange?: (value: string) => void;
   onReset: () => void;
 };
 
-/** Bottom-sheet filters for Driver Settlements (mobile). */
+/** Phone filter sheet: All open switch, then the settlement week list (or a custom range). */
 export function SettlementMobileFiltersDrawer({
   open,
   onOpenChange,
   weekFrom,
   weekTo,
   allOpen,
-  search,
   onWeekFromChange,
   onWeekToChange,
   onAllOpenChange,
-  onSearchChange,
   onReset,
 }: SettlementMobileFiltersDrawerProps) {
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="md:hidden">
-        <DrawerHeader>
-          <DrawerTitle>Settlement filters</DrawerTitle>
-        </DrawerHeader>
-        <div className="space-y-5 px-4 pb-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-slate-500">Search driver</Label>
-            <Input
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Name or ID"
-              className="h-11"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-slate-500">Period</Label>
-            <PeriodWeekDropdown
-              selectedStart={weekFrom}
-              selectedEnd={weekTo}
-              placeholder="Select week period"
-              buttonClassName="h-11 w-full text-sm"
-              allowCustomRange
-              disabled={allOpen}
-              title={allOpen ? 'Turn off All open to pick a period' : undefined}
-              weekCount={16}
-              onSelect={(period) => {
-                if (!period.startDate || !period.endDate) return;
-                onAllOpenChange(false);
-                onWeekFromChange(period.startDate);
-                onWeekToChange(period.endDate);
-              }}
-            />
-          </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-3">
-            <div>
-              <p className="text-sm font-medium text-slate-900">All open</p>
-              <p className="text-xs text-slate-500">Ignore the period dates</p>
-            </div>
-            <Switch
-              checked={allOpen}
-              onCheckedChange={onAllOpenChange}
-              aria-label="Show all open weeks without a date limit"
-            />
-          </div>
-        </div>
-        <DrawerFooter className="flex-row gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={onReset}>
-            Reset
-          </Button>
-          <DrawerClose asChild>
-            <Button type="button" className="flex-1">
-              Done
-            </Button>
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+    <SettlePopup
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Settlement week"
+      footer={
+        <button type="button" className={btn.secondary} onClick={onReset}>
+          Reset filters
+        </button>
+      }
+    >
+      <label className="mb-4 flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 dark:bg-slate-800/60">
+        <span>
+          <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">All open</span>
+          <span className="block text-[13px] text-[#64748b] dark:text-slate-400">Every open week, dates ignored</span>
+        </span>
+        <Switch checked={allOpen} onCheckedChange={onAllOpenChange} aria-label="All open weeks" />
+      </label>
+      {open ? (
+        <PeriodPickerBody
+          value={{ startDate: weekFrom, endDate: weekTo }}
+          onPick={(next) => {
+            if (!next.startDate || !next.endDate) return;
+            onAllOpenChange(false);
+            onWeekFromChange(next.startDate);
+            onWeekToChange(next.endDate);
+            onOpenChange(false);
+          }}
+          onClose={() => onOpenChange(false)}
+        />
+      ) : null}
+    </SettlePopup>
   );
 }

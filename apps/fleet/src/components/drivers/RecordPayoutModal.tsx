@@ -186,7 +186,7 @@ export function RecordPayoutModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8">
+      <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8 max-md:!mt-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!rounded-none max-md:!pt-[max(16px,env(safe-area-inset-top,0px))]">
         {step === 'details' ? (
           <>
             <DialogHeader className="space-y-1 text-left">

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Label } from '../../ui/label';
 import { Switch } from '../../ui/switch';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
+import { cn } from '../../ui/utils';
+import { EarningsPeriodFilter } from '../../earnings/EarningsPeriodFilter';
 
 export type SettlementFiltersValue = {
   weekFrom: string;
@@ -19,7 +19,7 @@ export type SettlementFiltersProps = {
   trailing?: ReactNode;
 };
 
-/** Single filter bar for Driver Settlements (rendered once — kills H-5). */
+/** Desktop period card: Period button (settlement weeks or a custom range) and the All open switch. */
 export function SettlementFilters({
   weekFrom,
   weekTo,
@@ -30,48 +30,34 @@ export function SettlementFilters({
   trailing,
 }: SettlementFiltersProps) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-      <div className="flex flex-wrap gap-3 items-end">
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Period</Label>
-          <PeriodWeekDropdown
-            selectedStart={weekFrom}
-            selectedEnd={weekTo}
-            placeholder="Select week period"
-            buttonClassName="h-9 text-xs"
-            allowCustomRange
-            disabled={allOpen}
-            title={allOpen ? 'Turn off All open to pick a period' : undefined}
-            weekCount={16}
-            onSelect={(period) => {
-              if (!period.startDate || !period.endDate) return;
-              // Selecting a period implies scoped weeks (not “all open”).
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[#eef0f6] bg-white px-6 py-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-w-0 flex-wrap items-center gap-4">
+        <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Period</span>
+        <div className={cn(allOpen && 'opacity-60')} title={allOpen ? 'Picking a period turns All open off' : undefined}>
+          <EarningsPeriodFilter
+            value={{ startDate: weekFrom, endDate: weekTo }}
+            onChange={(next) => {
+              if (!next.startDate || !next.endDate) return;
+              // Picking a period means scoped weeks, not "all open".
               onAllOpenChange?.(false);
-              onWeekFromChange(period.startDate);
-              onWeekToChange(period.endDate);
+              onWeekFromChange(next.startDate);
+              onWeekToChange(next.endDate);
             }}
           />
         </div>
-        {onAllOpenChange ? (
-          <div className="space-y-1">
-            <Label htmlFor="settlements-all-open" className="text-xs text-slate-500">
-              All open
-            </Label>
-            <div className="flex h-9 items-center gap-2">
-              <Switch
-                id="settlements-all-open"
-                checked={allOpen}
-                onCheckedChange={onAllOpenChange}
-                aria-label="Show all open weeks without a date limit"
-              />
-              <span className="text-[11px] text-slate-400">
-                {allOpen ? 'Dates ignored' : 'Selected weeks'}
-              </span>
-            </div>
-          </div>
-        ) : null}
       </div>
-      {trailing ? <div className="flex flex-wrap gap-2">{trailing}</div> : null}
+      <div className="flex flex-wrap items-center gap-4">
+        {onAllOpenChange ? (
+          <label htmlFor="settlements-all-open" className="flex min-h-[44px] cursor-pointer items-center gap-3">
+            <Switch id="settlements-all-open" checked={allOpen} onCheckedChange={onAllOpenChange} aria-describedby="settlements-all-open-hint" />
+            <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">All open</span>
+            <span id="settlements-all-open-hint" className="text-[14px] text-[#64748b] dark:text-slate-400">
+              {allOpen ? 'Every open week, dates ignored' : 'Selected weeks'}
+            </span>
+          </label>
+        ) : null}
+        {trailing}
+      </div>
     </div>
   );
 }

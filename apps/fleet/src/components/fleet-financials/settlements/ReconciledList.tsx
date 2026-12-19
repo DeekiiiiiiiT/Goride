@@ -1,42 +1,8 @@
-import { format, parseISO } from 'date-fns';
-import { PenLine } from 'lucide-react';
 import { MONEY_EPS } from '@roam/finance-core';
-import { Badge } from '../../ui/badge';
-import { Button } from '../../ui/button';
-import { ListSkeleton } from '../../ui/LoadingSkeletons';
-import {
-  OVERPAID_BADGE_TOOLTIP,
-  overpaidBadgeLabel,
-  settledSignedLabel,
-} from '../../../utils/settlementDeskUx';
-import type { ReconciledTableRow } from './ReconciledTable';
-
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
-
-function weekLabel(anchor: string, end: string) {
-  try {
-    return `${format(parseISO(`${anchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${end}T12:00:00`), 'MMM d, yyyy')}`;
-  } catch {
-    return `${anchor} – ${end}`;
-  }
-}
-
-function rowOverpaidAmount(r: {
-  overpaidAmount?: number;
-  metadata?: Record<string, unknown> | null;
-}): number {
-  const direct = Number(r.overpaidAmount) || 0;
-  if (direct > MONEY_EPS) return direct;
-  const fc = (r.metadata?.financeCore || {}) as Record<string, unknown>;
-  return Number(fc.overpaidAmount) || 0;
-}
+import { cn } from '../../ui/utils';
+import { weekLabel } from './MovementHistoryTable';
+import { OverpaidChip, SettledChip, rowOverpaidAmount, type ReconciledTableRow } from './ReconciledTable';
+import { DriverAvatar, MCard, StateEmpty, StateLoading, headingFont, jd, rowBtn } from './settlementsLook';
 
 export type ReconciledListProps = {
   rows: ReconciledTableRow[];
@@ -46,7 +12,7 @@ export type ReconciledListProps = {
   onOpenCloseWeek?: (weekKey: string) => void;
 };
 
-/** Mobile cards for reconciled weeks. */
+/** Phone cards for reconciled weeks. Tap the card for Fleet vs Driver. */
 export function ReconciledList({
   rows,
   loading,
@@ -55,89 +21,67 @@ export function ReconciledList({
   onOpenCloseWeek,
 }: ReconciledListProps) {
   if (loading && rows.length === 0) {
-    return <ListSkeleton rows={4} itemClassName="h-24 rounded-xl" />;
+    return <StateLoading label="Loading reconciled weeks…" />;
   }
 
   if (!loading && rows.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
-        <p className="text-sm font-medium text-slate-900">No reconciled weeks in view</p>
-        <p className="mt-1 text-xs text-slate-500">Closed weeks will appear here after Close Week.</p>
-      </div>
+      <StateEmpty
+        icon="task_alt"
+        title="No reconciled weeks in view"
+        message="Closed weeks show here after the week is closed in Week Reconciliation."
+      />
     );
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-4">
       {rows.map((r) => {
         const overpaid = rowOverpaidAmount(r);
         const key = `${r.driverId}|${r.periodAnchor}`;
         return (
-          <li
-            key={key}
-            className="rounded-xl border border-slate-200 bg-white border-l-4 border-l-indigo-500 px-3 py-3 shadow-sm"
-          >
-            <button
-              type="button"
-              className="w-full text-left"
-              onClick={() => onOpenPeriod?.(r)}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-900">
-                    {r.driverName || r.driverId}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    {weekLabel(r.periodAnchor, r.periodEnd)}
-                  </p>
+          <li key={key}>
+            <MCard className="!p-5">
+              <button type="button" className="w-full text-left" onClick={() => onOpenPeriod?.(r)}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <DriverAvatar id={r.driverId} name={r.driverName || r.driverId} size={48} />
+                    <div className="min-w-0">
+                      <p className="truncate text-[17px] font-bold leading-6 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                        {r.driverName || r.driverId}
+                      </p>
+                      <p className="text-[14px] leading-5 text-[#475569] dark:text-slate-400">{weekLabel(r.periodAnchor, r.periodEnd)}</p>
+                    </div>
+                  </div>
+                  <SettledChip signed={Boolean(r.periodFrozen)} />
                 </div>
-                <p className="shrink-0 text-lg font-semibold tabular-nums text-slate-900">
-                  {MONEY(r.payoutNet)}
+                <p className="mt-4 text-[26px] font-extrabold leading-8 tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                  {jd(r.payoutNet)}
                 </p>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Badge variant="secondary" className="font-normal">
-                  {settledSignedLabel(Boolean(r.periodFrozen))}
-                </Badge>
+                <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-400">
+                  Cash collected {jd(r.cashCollected)} · Fleet share {jd(r.fleetShare)}
+                </p>
                 {overpaid > MONEY_EPS ? (
-                  <Badge
-                    variant="secondary"
-                    className="font-normal bg-violet-50 text-violet-800"
-                    title={OVERPAID_BADGE_TOOLTIP}
-                  >
-                    {overpaidBadgeLabel(overpaid)}
-                  </Badge>
+                  <div className="mt-2">
+                    <OverpaidChip amount={overpaid} />
+                  </div>
                 ) : null}
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500">
-                Cash collected {MONEY(r.cashCollected)} · Fleet share {MONEY(r.fleetShare)}
-              </p>
-            </button>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {onOpenDriver ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8"
-                  onClick={() => onOpenDriver(r.driverId)}
-                >
-                  Driver
-                </Button>
+              </button>
+              {onOpenDriver || onOpenCloseWeek ? (
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  {onOpenDriver ? (
+                    <button type="button" className={cn(rowBtn.soft, '!h-12 w-full')} onClick={() => onOpenDriver(r.driverId)}>
+                      Driver
+                    </button>
+                  ) : null}
+                  {onOpenCloseWeek ? (
+                    <button type="button" className={cn(rowBtn.secondary, '!h-12 w-full')} onClick={() => onOpenCloseWeek(r.periodAnchor)}>
+                      Open week
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
-              {onOpenCloseWeek ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-8"
-                  onClick={() => onOpenCloseWeek(r.periodAnchor)}
-                >
-                  <PenLine className="mr-1 h-3.5 w-3.5" />
-                  Close Week
-                </Button>
-              ) : null}
-            </div>
+            </MCard>
           </li>
         );
       })}

@@ -1,6 +1,7 @@
 import { formatJMD } from '../../../../utils/formatJMD';
 import { carriedBalanceWeekChangeCopy } from '../../../../utils/carriedBalanceRepairCopy';
-import { Button } from '../../../ui/button';
+import { cn } from '../../../ui/utils';
+import { btn } from '../settlementsLook';
 
 export type CarriedBalancePreview = {
   lines: Array<{ sourceWeek: string; amount: number; sentence: string }>;
@@ -37,14 +38,14 @@ export function CarriedBalanceRepairBox({
       : null;
 
   return (
-    <div className="mb-2 space-y-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
-      <p>Some old weeks were moved to the week of 19 Oct without the rest of their balance.</p>
+    <div className="space-y-3 rounded-[24px] border border-[#fde68a] bg-[#fffbeb] p-5 text-[15px] leading-[22px] text-[#78350f] dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className="font-semibold">Some old weeks were moved to the week of 19 Oct without the rest of their balance.</p>
       {preview.lines.length > 0 ? (
         <ul className="list-none space-y-1.5">
           {preview.lines.map((line) => (
             <li key={line.sourceWeek} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
               <span>{line.sentence}</span>
-              <span className="shrink-0 tabular-nums font-medium">{formatJMD(line.amount, 2)}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{formatJMD(line.amount, 2)}</span>
             </li>
           ))}
         </ul>
@@ -53,18 +54,16 @@ export function CarriedBalanceRepairBox({
         <p>Closed weeks put back to their signed amount: {preview.drift.length}</p>
       ) : null}
       {changeLine ? <p>{changeLine}</p> : null}
-      {preview.reason ? <p className="font-medium">{preview.reason}</p> : null}
-      {applyError ? <p className="text-red-900">{applyError}</p> : null}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          type="button"
-          className="h-11"
-          disabled={busy || blocked}
-          onClick={() => onApply()}
-        >
-          {busy ? 'Moving…' : 'Move the rest onto 19 Oct'}
-        </Button>
-      </div>
+      {preview.reason ? <p className="font-semibold">{preview.reason}</p> : null}
+      {applyError ? <p className="rounded-xl bg-[#fff1f2] px-3 py-2 text-[#be123c]">{applyError}</p> : null}
+      <button
+        type="button"
+        className={cn(btn.secondary, 'w-full sm:w-auto')}
+        disabled={busy || blocked}
+        onClick={() => onApply()}
+      >
+        {busy ? 'Moving…' : 'Move the rest onto 19 Oct'}
+      </button>
     </div>
   );
 }

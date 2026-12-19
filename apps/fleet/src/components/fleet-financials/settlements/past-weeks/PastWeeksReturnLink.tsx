@@ -1,11 +1,11 @@
 import { peekPastWeeksReturn } from '../../../../utils/pastWeeksCleanupSession';
-import { Button } from '../../../ui/button';
+import { btn } from '../settlementsLook';
 
 export function PastWeeksReturnLink({ onReturn }: { onReturn: () => void }) {
   if (peekPastWeeksReturn() == null) return null;
   return (
-    <Button type="button" variant="outline" className="h-11" onClick={onReturn}>
+    <button type="button" className={btn.secondary} onClick={onReturn}>
       Back to clean-up
-    </Button>
+    </button>
   );
 }

@@ -1,17 +1,22 @@
 /**
  * Business Finance ? Driver Settlements
- * Fleet-wide Collect (Log Cash) + Pay (Record Payout) queue ù same txs as Cash Wallet.
- * Hub tabs: Cash desk ù Close Week ù Restatements.
+ * Fleet-wide Collect (Log Cash) + Pay (Record Payout) queue ‚Äî same txs as Cash Wallet.
+ * Hub tabs: Cash desk ¬∑ Restatements ¬∑ Disputes (Close Week only while recon_v2 is off; otherwise "Close a week" opens Week Reconciliation).
+ * Stitch look: settlements/settlementsLook.tsx (18 Dec).
  */
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO, startOfWeek, endOfWeek, subWeeks } from 'date-fns';
 import {
-  ArrowLeft,
+  ArrowDownLeft,
   Banknote,
-  Loader2,
+  CalendarCheck,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  FileClock,
   MoreHorizontal,
-  Plus,
+  Scale,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -67,9 +72,36 @@ import {
   SettlementMobileFiltersDrawer,
   SettlementQueueList,
   SettlementQueueTable,
-  SettlementStatusTabs,
   type SettlementMovementRow,
 } from './settlements';
+import {
+  BusinessFinanceStrip,
+  BusyLabel,
+  ConfirmPopup,
+  CountPill,
+  DriverAvatar,
+  FailStrip,
+  Hint,
+  HubTabs,
+  MCard,
+  Money,
+  Notice,
+  Panel,
+  SelectBar,
+  SettlePopup,
+  StatusPills,
+  btn,
+  headingFont,
+  helpCls,
+  inputCls,
+  jd,
+  labelCls,
+  periodLabel,
+  readParam,
+  writeParams,
+  type HubTabItem,
+} from './settlements/settlementsLook';
+import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 import { settlementCommandsApi, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
 import { useSettlementCommands, newIdempotencyKey } from '../../hooks/useSettlementCommands';
 import {
@@ -92,37 +124,9 @@ import {
   ReconciledPeriodOverlay,
   type ReconciledPeriodDetail,
 } from './ReconciledPeriodOverlay';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { DriverDisputesTab } from './recon/tolls-v2/disputes/DriverDisputesTab';
 import { useTollV2Disputes } from './recon/tolls-v2/disputes/useTollV2Disputes';
 import { useTollV2Switches } from './recon/tolls-v2/useTollV2Switches';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '../ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../ui/alert-dialog';
 import {
   Select,
   SelectContent,
@@ -130,8 +134,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import { Label } from '../ui/label';
-import { Textarea } from '../ui/textarea';
 import { cn } from '../ui/utils';
 import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
 import { ListSkeleton } from '../ui/LoadingSkeletons';
@@ -162,6 +164,15 @@ type DeskMode = MoneyDirection | 'reconciled';
 type DeskTab = 'outstanding' | 'awaiting' | 'done';
 export type SettlementsHubTab = 'cash' | 'close-week' | 'restatements' | 'disputes';
 
+const HUB_TABS: readonly SettlementsHubTab[] = ['cash', 'close-week', 'restatements', 'disputes'];
+const DESK_MODES: readonly DeskMode[] = ['collect', 'pay', 'reconciled'];
+const DESK_TABS: readonly DeskTab[] = ['outstanding', 'awaiting', 'done'];
+
+function pickParam<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  const v = readParam(key);
+  return v && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+}
+
 type SettlementsNavigateOpts =
   | { startYmd: string; endYmd?: string; driverId?: string }
   | { weekKey?: string; step?: string; line?: 'rideshare' | 'rush_delivery' };
@@ -182,7 +193,7 @@ type PeriodRow = {
   fuelFinalized?: boolean;
   /** collect queue source */
   collectKind?: 'driver_owes' | 'cash_held';
-  /** Fleet overpay flag ù badge only. */
+  /** Fleet overpay flag ‚Äî badge only. */
   overpaidAmount?: number;
   cashSourceMismatch?: number;
   /** Close Week freeze ? dual-stamp on Reconciled. */
@@ -209,14 +220,8 @@ type ReconciledListRow = PeriodRow & {
   metadata?: Record<string, unknown> | null;
 };
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return 'ù';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
+/** J$ with two decimals, never a bare "$". */
+const MONEY = (n: number | null | undefined) => jd(n);
 
 function rowOverpaidAmount(r: {
   overpaidAmount?: number;
@@ -258,13 +263,13 @@ function compareBySettlementWeekDesc(
   return String(a.driverId || '').localeCompare(String(b.driverId || ''));
 }
 
-/** R-3: fail closed when commands are down ù never fall back to saveTransaction. */
+/** R-3: fail closed when commands are down ‚Äî never fall back to saveTransaction. */
 function failIfCommandsUnavailable(err: unknown, actionLabel: string): never {
   if (!isSettlementCommandUnavailable(err)) {
     toast.error(err instanceof Error ? err.message : `${actionLabel} failed`);
     throw err;
   }
-  toast.error('Settlement commands unavailable ù redeploy fleet-server');
+  toast.error('Settlement commands unavailable ‚Äî redeploy fleet-server');
   throw err;
 }
 
@@ -322,7 +327,7 @@ function queueToReconciledRow(r: SettlementQueueRow): ReconciledListRow {
 }
 
 function queueOwedMajor(r: SettlementQueueRow, mode: MoneyDirection): number {
-  // Pay: settlementAmount is already residual ù ignore amountOwed so a bad queue cannot understate.
+  // Pay: settlementAmount is already residual ‚Äî ignore amountOwed so a bad queue cannot understate.
   if (mode === 'pay') return resolvePayQueueOwed(r);
   if (r.amountOwed != null && Number.isFinite(r.amountOwed)) return Math.max(0, Number(r.amountOwed));
   if (r.amountOwedMinor != null) return Math.max(0, (Number(r.amountOwedMinor) || 0) / 100);
@@ -342,7 +347,7 @@ function txToMovementRow(t: FinancialTransaction, kind: 'collect' | 'pay'): Sett
     status: t.status,
     date: t.date,
     periodAnchor,
-    // MonùSun week label ù never collapse end to the Monday anchor.
+    // Mon‚ÄîSun week label ‚Äî never collapse end to the Monday anchor.
     periodEnd: storedEnd && storedEnd !== periodAnchor ? storedEnd : periodEndForAnchor(periodAnchor),
     reference: t.referenceNumber,
     description: t.description,
@@ -386,7 +391,7 @@ function mapApiMovementToRow(r: {
     status: r.status,
     date: r.createdAt ? String(r.createdAt).slice(0, 10) : undefined,
     periodAnchor: ymdKey(r.periodAnchor),
-    // Movements store Monday only ù derive Sunday so Done shows Aug 24ù30, not 24ù24.
+    // Movements store Monday only ‚Äî derive Sunday so Done shows Aug 24‚Äì30, not 24‚Äì24.
     periodEnd: periodEndForAnchor(ymdKey(r.periodAnchor)),
     reference: r.reference || undefined,
     description: r.reason || undefined,
@@ -418,7 +423,7 @@ export function DriverSettlementsPage({
   onNavigate?: (page: string, opts?: SettlementsNavigateOpts) => void;
   initialHubTab?: SettlementsHubTab | null;
   initialWeekKey?: string | null;
-  /** Close Week Review Settlement ù cash desk week bounds. */
+  /** Close Week Review Settlement ‚Äî cash desk week bounds. */
   initialCashWeekFrom?: string | null;
   initialCashWeekTo?: string | null;
   initialCashDriverId?: string | null;
@@ -430,7 +435,7 @@ export function DriverSettlementsPage({
   /** recon_v2 on: Close Week happens in Week Reconciliation (audit ¬ß9). Off: the old Close Week tab. */
   const wizardEnabled = useReconV2() === true;
   const thisMonday = format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
-  const [hubTab, setHubTab] = useState<SettlementsHubTab>(initialHubTab || 'cash');
+  const [hubTab, setHubTab] = useState<SettlementsHubTab>(() => initialHubTab || pickParam('tab', HUB_TABS, 'cash'));
   const [closeWeekKey, setCloseWeekKey] = useState<string | undefined>(
     initialWeekKey || undefined,
   );
@@ -443,9 +448,21 @@ export function DriverSettlementsPage({
   /** When true, omit week bounds so cards + queues show all open unpaid weeks. */
   const [allOpen, setAllOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [deskMode, setDeskMode] = useState<DeskMode>('collect');
+  const [deskMode, setDeskMode] = useState<DeskMode>(() => pickParam('desk', DESK_MODES, 'collect'));
   const direction: MoneyDirection = deskMode === 'pay' ? 'pay' : 'collect';
-  const [deskTab, setDeskTab] = useState<DeskTab>('outstanding');
+  const [deskTab, setDeskTab] = useState<DeskTab>(() => pickParam('status', DESK_TABS, 'outstanding'));
+  // Keep the open tab, lane and list in the web address so reload and Back stay here.
+  useEffect(() => {
+    writeParams({
+      tab: hubTab === 'cash' ? null : hubTab,
+      desk: hubTab === 'cash' && deskMode !== 'collect' ? deskMode : null,
+      status: hubTab === 'cash' && deskMode !== 'reconciled' && deskTab !== 'outstanding' ? deskTab : null,
+    });
+  }, [hubTab, deskMode, deskTab]);
+  useEffect(() => {
+    // Leaving Outstanding or switching lanes ends Select mode.
+    if (deskTab !== 'outstanding' || deskMode === 'reconciled') setMobileSelectMode(false);
+  }, [deskTab, deskMode]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mobileSelectMode, setMobileSelectMode] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -615,6 +632,8 @@ export function DriverSettlementsPage({
   const [reverseBusy, setReverseBusy] = useState(false);
   const [logCashDriverId, setLogCashDriverId] = useState('');
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
+  const [logCashSearch, setLogCashSearch] = useState('');
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const [reconciledOverlay, setReconciledOverlay] = useState<{
     open: boolean;
     driverId: string;
@@ -636,7 +655,7 @@ export function DriverSettlementsPage({
     groupBy: 'week' as const,
   };
 
-  // R-9: single read model ù collect + pay always (KPI + lists); reconciled on demand
+  // R-9: single read model ‚Äî collect + pay always (KPI + lists); reconciled on demand
   const collectQueueQuery = useSettlementQueue(
     { view: 'collect', ...queueParamsBase },
     { enabled: true },
@@ -694,7 +713,7 @@ export function DriverSettlementsPage({
   const txsQuery = useQuery({
     queryKey: ['driverSettlementsTransactions', rangeWeekFrom ?? '', rangeWeekTo ?? '', scope, allOpen],
     queryFn: async () => {
-      // Desk Done/Awaiting only ù not the reconciled overlay (P-4).
+      // Desk Done/Awaiting only ‚Äî not the reconciled overlay (P-4).
       const page = await api.getTransactions(undefined, {
         limit: 1000,
         offset: 0,
@@ -708,7 +727,7 @@ export function DriverSettlementsPage({
     enabled: deskMode === 'collect' || deskMode === 'pay',
   });
 
-  // P-4: overlay txs scoped to driver + week ù never the 5k desk dump.
+  // P-4: overlay txs scoped to driver + week ‚Äî never the 5k desk dump.
   const overlayTxsQuery = useQuery({
     queryKey: [
       'reconciledOverlayTxs',
@@ -773,7 +792,7 @@ export function DriverSettlementsPage({
     return cur || id || undefined;
   };
 
-  // R-4: queue rows for modals / selection ù KPI totals come from API totals + laneMetrics.
+  // R-4: queue rows for modals / selection ‚Äî KPI totals come from API totals + laneMetrics.
   const collectOutstanding = useMemo(() => {
     return (collectQueueQuery.data?.rows || [])
       .map(queueToPeriodRow)
@@ -1000,7 +1019,7 @@ export function DriverSettlementsPage({
       payQueueQuery.data?.page?.truncated,
   );
 
-  // Per-basis errors ù don't blank Collect KPIs when only the tx history query fails.
+  // Per-basis errors ‚Äî don't blank Collect KPIs when only the tx history query fails.
   const collectKpiError = collectQueueQuery.isError;
   const payKpiError = payQueueQuery.isError;
   const txKpiError = movementsQuery.isError && txsQuery.isError;
@@ -1124,7 +1143,7 @@ export function DriverSettlementsPage({
   const selectedTotal = selectedRows.reduce((s, r) => s + queueOwedMajor(r, direction), 0);
 
   const refreshAll = async () => {
-    // P-6: Refresh is invalidate-only ù repair is a separate explicit action.
+    // P-6: Refresh is invalidate-only ‚Äî repair is a separate explicit action.
     settlementCmds.invalidate();
     void qc.invalidateQueries({ queryKey: settlementKeys.all });
     void qc.invalidateQueries({ queryKey: ['driverSettlementsTransactions'] });
@@ -1305,11 +1324,11 @@ export function DriverSettlementsPage({
         toast.info('Sent for approval');
       }
     } catch (err) {
-      // Cutover: only when command endpoint is absent ù never on business 4xx.
+      // Cutover: only when command endpoint is absent ‚Äî never on business 4xx.
       if (isPeriodFrozenError(err)) {
         setPayoutModal((m) => ({ ...m, isOpen: false }));
         showPeriodFrozen(weekAnchor, payoutModal.driverName);
-        // Handled ù do not rethrow (RecordPayoutModal would toast the raw PERIOD_FROZEN text).
+        // Handled ‚Äî do not rethrow (RecordPayoutModal would toast the raw PERIOD_FROZEN text).
         return;
       }
       if (isMoneyLockedError(err)) {
@@ -1515,7 +1534,7 @@ export function DriverSettlementsPage({
     const liveKeys = new Set(outstandingQueueRows.map((r) => rowKey(r)));
     const vanished = keysAtOpen.filter((k) => !liveKeys.has(k));
     if (vanished.length > 0) {
-      toast.error(`${vanished.length} rows no longer outstanding ù reselect`);
+      toast.error(`${vanished.length} rows no longer outstanding ‚Äî reselect`);
       setSelected((prev) => {
         const next = new Set(prev);
         for (const k of vanished) next.delete(k);
@@ -1695,10 +1714,297 @@ export function DriverSettlementsPage({
   }, [collectModal, collectOutstanding]);
 
   const selectedLogCashDriver = driverOptions.find((d) => d.id === logCashDriverId);
+  const pickerDrivers = useMemo(() => {
+    const q = logCashSearch.trim().toLowerCase();
+    return driverOptions
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+      .filter((d) => !q || d.name.toLowerCase().includes(q));
+  }, [driverOptions, logCashSearch]);
+
+  const closeLogCashPicker = () => {
+    setLogCashPickerOpen(false);
+    setLogCashDriverId('');
+    setLogCashSearch('');
+  };
+
+  const openCloseWeekInRecon = () =>
+    handleHubNavigate('close-week', { weekKey: closeWeekKey });
+
+  const guardRow = (r: SettlementQueueRow, open: (r: SettlementQueueRow) => void) => {
+    if (r.periodFrozen) {
+      showPeriodFrozen(r.periodAnchor, r.driverName);
+      return;
+    }
+    if (!isSettlementPeriodEnded({ periodAnchor: r.periodAnchor, periodEnd: r.periodEnd })) {
+      toast.error(settlementPeriodOpenMessage({ periodAnchor: r.periodAnchor, periodEnd: r.periodEnd }));
+      return;
+    }
+    open(r);
+  };
+  const onPayRow = (r: SettlementQueueRow) =>
+    guardRow(r, (x) =>
+      setPayoutModal({
+        isOpen: true,
+        driverId: x.driverId,
+        driverName: x.driverName || x.driverId,
+        workPeriodStart: x.periodAnchor,
+        workPeriodEnd: x.periodEnd,
+        maxAmount: queueOwedMajor(x, 'pay'),
+      }),
+    );
+  const onCollectRow = (r: SettlementQueueRow) =>
+    guardRow(r, (x) =>
+      setCollectModal({
+        isOpen: true,
+        driverId: x.driverId,
+        driverName: x.driverName || x.driverId,
+        workPeriodStart: x.periodAnchor,
+        workPeriodEnd: x.periodEnd,
+        maxAmount: queueOwedMajor(x, 'collect'),
+      }),
+    );
+  const onWriteOffRow = (r: SettlementQueueRow) =>
+    guardRow(r, (x) =>
+      setWriteOffModal({
+        isOpen: true,
+        driverId: x.driverId,
+        driverName: x.driverName || x.driverId,
+        workPeriodStart: x.periodAnchor,
+        workPeriodEnd: x.periodEnd,
+        maxAmount: queueOwedMajor(x, 'collect'),
+      }),
+    );
+  const requestUndo = (row: SettlementMovementRow) => {
+    setTxToReverse({
+      id: row.id,
+      kind: row.kind,
+      amount: row.amount,
+      driverName: row.driverName,
+      sourceTransactionId: row.sourceTransactionId,
+    });
+    setReverseReason('');
+  };
+  const openBatch = () => {
+    setBatchSelectedKeys([...selected]);
+    setBatchOpen(true);
+  };
+
+  const queueTotalCount =
+    activeQueueQuery.data?.page?.total ?? activeQueueQuery.data?.totals?.rowCount ?? outstandingQueueRows.length;
+  const actionableCount = outstandingQueueRows.filter((r) =>
+    isSettlementPeriodEnded({ periodAnchor: r.periodAnchor, periodEnd: r.periodEnd }),
+  ).length;
+  const lanesActive = deskMode === 'collect' || deskMode === 'pay';
+  const undoIsPayout =
+    !!txToReverse && (String(txToReverse.kind || '').toLowerCase() === 'pay' || direction === 'pay');
+  const hubTitle = hubTab === 'close-week' ? 'Close Week' : hubTab === 'disputes' ? 'Disputes' : 'Restatements';
+
+  const hubItems: HubTabItem<SettlementsHubTab>[] = [
+    { id: 'cash', label: 'Cash desk', testId: 'settlements-tab-cash' },
+    // recon_v2 on: closing lives in Week Reconciliation ("Close a week" button). Off: the old tab.
+    ...(!wizardEnabled ? [{ id: 'close-week' as const, label: 'Close Week' }] : []),
+    { id: 'restatements', label: 'Restatements', count: restatementDraftCount, testId: 'settlements-tab-restatements' },
+    ...(disputesOn
+      ? [{ id: 'disputes' as const, label: 'Disputes', count: disputesToSend, countTone: 'rose' as const, testId: 'settlements-tab-disputes' }]
+      : []),
+  ];
+
+  const phoneMenuActions: PhoneSheetAction[] = [
+    ...(deskMode !== 'reconciled'
+      ? [{ key: 'reconciled', label: 'Reconciled weeks', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('reconciled') }]
+      : [{ key: 'desk', label: 'Collect and pay', icon: <ArrowDownLeft className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('collect') }]),
+    { key: 'log', label: 'Log cash', icon: <Banknote className="h-5 w-5" />, tint: 'bg-[#d1fae5] text-[#059669]', onSelect: () => setLogCashPickerOpen(true) },
+    {
+      key: 'close',
+      label: wizardEnabled ? 'Close a week' : 'Close Week',
+      icon: <CalendarCheck className="h-5 w-5" />,
+      tint: 'bg-[#e0f2fe] text-[#0284c7]',
+      groupStart: true,
+      onSelect: () => (wizardEnabled ? openCloseWeekInRecon() : setHubTab('close-week')),
+    },
+    {
+      key: 'restatements',
+      label: `Restatements${restatementDraftCount > 0 ? ` (${restatementDraftCount})` : ''}`,
+      icon: <FileClock className="h-5 w-5" />,
+      tint: 'bg-[#fef3c7] text-[#d97706]',
+      onSelect: () => setHubTab('restatements'),
+    },
+    ...(disputesOn
+      ? [
+          {
+            key: 'disputes',
+            label: `Disputes${disputesToSend > 0 ? ` (${disputesToSend})` : ''}`,
+            icon: <Scale className="h-5 w-5" />,
+            tint: 'bg-[#ffe4e6] text-[#e11d48]',
+            onSelect: () => setHubTab('disputes'),
+          },
+        ]
+      : []),
+  ];
+
+  const outstandingView = (
+    <>
+      <div className="hidden md:block">
+        <SettlementQueueTable
+          rows={outstandingQueueRows}
+          mode={direction}
+          loading={loading}
+          selected={selected}
+          onToggle={toggleSelect}
+          onToggleAll={toggleSelectAll}
+          groupByDriver
+          showingCount={outstandingQueueRows.length}
+          totalCount={queueTotalCount}
+          showingAmount={outstandingShowingAmount}
+          totalAmount={outstandingTotalAmount}
+          onOpenDriver={onOpenDriver}
+          onWeekClosed={(r) => showPeriodFrozen(r.periodAnchor, r.driverName)}
+          onPay={onPayRow}
+          onCollect={onCollectRow}
+          onWriteOff={onWriteOffRow}
+        />
+      </div>
+      <div className="md:hidden">
+        <SettlementQueueList
+          rows={outstandingQueueRows}
+          mode={direction}
+          loading={loading}
+          selected={selected}
+          selectMode={mobileSelectMode}
+          onSelectModeChange={setMobileSelectMode}
+          onToggle={toggleSelect}
+          onToggleDriverWeeks={toggleDriverWeeks}
+          showingCount={outstandingQueueRows.length}
+          totalCount={queueTotalCount}
+          showingAmount={outstandingShowingAmount}
+          totalAmount={outstandingTotalAmount}
+          onOpenDriver={onOpenDriver}
+          onWeekClosed={(r) => showPeriodFrozen(r.periodAnchor, r.driverName)}
+          onPay={onPayRow}
+          onCollect={onCollectRow}
+          onWriteOff={onWriteOffRow}
+        />
+      </div>
+    </>
+  );
+
+  const awaitingView = (
+    <>
+      <Hint className="mb-4">
+        {direction === 'pay'
+          ? 'Payouts you recorded, waiting for the bank to confirm they cleared.'
+          : 'Money logged as collected, waiting for the bank to confirm it cleared.'}
+      </Hint>
+      <div className="hidden md:block">
+        <MovementHistoryTable
+          rows={awaitingRows}
+          mode={direction}
+          loading={movementListsLoading}
+          onOpenDriver={onOpenDriver}
+          onVerify={verifyPending}
+          onRequestUndo={requestUndo}
+          onUndo={() => {}}
+        />
+      </div>
+      <div className="md:hidden">
+        <MovementHistoryList
+          rows={awaitingRows}
+          mode={direction}
+          loading={movementListsLoading}
+          onOpenDriver={onOpenDriver}
+          onVerify={verifyPending}
+          onRequestUndo={requestUndo}
+          emptyTitle="Nothing waiting for the bank"
+          emptyHint="After you collect or pay, money waiting for the bank shows here."
+        />
+      </div>
+    </>
+  );
+
+  const doneView = (
+    <>
+      <Hint className="mb-4">
+        {direction === 'pay'
+          ? 'Payouts that cleared, by pay week.'
+          : 'Cash receipts by pay week. Open a week for each receipt.'}
+      </Hint>
+      <div className="hidden md:block">
+        <MovementHistoryTable
+          rows={doneMovementRows}
+          mode={direction}
+          loading={movementListsLoading}
+          weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
+          onOpenDriver={onOpenDriver}
+          onRequestUndo={requestUndo}
+          onUndo={() => {}}
+        />
+      </div>
+      <div className="md:hidden">
+        <MovementHistoryList
+          rows={doneMovementRows}
+          mode={direction}
+          loading={movementListsLoading}
+          weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
+          onOpenDriver={onOpenDriver}
+          onRequestUndo={requestUndo}
+          emptyTitle={direction === 'pay' ? 'No payouts yet' : 'No cash logged yet'}
+          emptyHint={direction === 'pay' ? 'Payouts that cleared show here.' : 'Cash you log shows here by pay week.'}
+        />
+      </div>
+    </>
+  );
+
+  const reconciledView = (
+    <div className="space-y-4">
+      <Hint className="hidden md:block">Tap a closed week to see Fleet vs Driver. Weeks are closed in Week Reconciliation.</Hint>
+      <Hint className="md:hidden">Tap a week for Fleet vs Driver.</Hint>
+      <div className="hidden md:block">
+        <ReconciledTable
+          rows={reconciledRows}
+          loading={reconciledQueueQuery.isLoading}
+          onOpenDriver={onOpenDriver}
+          onOpenPeriod={(r) => void openReconciledPeriod(r as ReconciledListRow)}
+          onOpenCloseWeek={(weekKey) => handleHubNavigate('close-week', { weekKey })}
+        />
+      </div>
+      <div className="md:hidden">
+        <ReconciledList
+          rows={reconciledRows}
+          loading={reconciledQueueQuery.isLoading}
+          onOpenDriver={onOpenDriver}
+          onOpenPeriod={(r) => void openReconciledPeriod(r as ReconciledListRow)}
+          onOpenCloseWeek={(weekKey) => handleHubNavigate('close-week', { weekKey })}
+        />
+      </div>
+    </div>
+  );
 
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 sm:p-6 md:mx-auto md:max-w-[1400px]">
-      <BusinessFinanceDeskChrome deskLabel="Driver Settlements" onBack={onBackToBusinessFinance} />
+    <div className="w-full min-w-0 space-y-6 p-4 pb-40 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="driver-settlements-page">
+      <BusinessFinanceStrip current="driver-settlements" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
+
+      {/* Desktop header: breadcrumb, title, one quiet line, Close a week at the right. */}
+      <div className="hidden space-y-2 md:block">
+        <BusinessFinanceDeskChrome deskLabel="Driver Settlements" onBack={onBackToBusinessFinance} />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[36px] font-extrabold leading-[44px] tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
+              Driver Settlements
+            </h1>
+            <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
+              Collect cash drivers owe, pay drivers what the fleet owes, and keep every week adding up.
+            </p>
+          </div>
+          {wizardEnabled ? (
+            <button type="button" className={btn.secondary} onClick={openCloseWeekInRecon} data-testid="close-a-week">
+              <CalendarCheck className="h-4 w-4" aria-hidden />
+              Close a week
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       <PastWeeksBanner
         hubTab={hubTab}
         driverNameFor={(id) => driverNameById.get(id) || ''}
@@ -1708,811 +2014,367 @@ export function DriverSettlementsPage({
         })}
       />
 
-      <Tabs
-        value={hubTab}
-        onValueChange={(v) => {
-          if (v === 'close-week' && wizardEnabled) {
-            onNavigate?.('close-week', {
-              weekKey: closeWeekKey,
-              line: scope === 'rush_delivery' ? 'rush_delivery' : 'rideshare',
-            });
-            return;
-          }
-          setHubTab(v as SettlementsHubTab);
-        }}
-        className="space-y-4"
-      >
-        <TabsList className="hidden h-auto flex-wrap gap-1 md:flex">
-          <TabsTrigger value="cash">Cash desk</TabsTrigger>
-          <TabsTrigger value="close-week">Close Week</TabsTrigger>
-          <TabsTrigger value="restatements" className="gap-1.5">
-            Restatements
-            {restatementDraftCount > 0 ? (
-              <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-900">
-                {restatementDraftCount > 99 ? '99+' : restatementDraftCount}
-              </span>
-            ) : null}
-          </TabsTrigger>
-          {disputesOn ? (
-            <TabsTrigger value="disputes" className="gap-1.5" data-testid="settlements-tab-disputes">
-              Disputes
-              {disputesToSend > 0 ? (
-                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-900">
-                  {disputesToSend > 99 ? '99+' : disputesToSend}
-                </span>
-              ) : null}
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
+      <HubTabs className="hidden md:flex" value={hubTab} onChange={(v) => setHubTab(v)} items={hubItems} />
 
-        {hubTab !== 'cash' ? (
-          <div className="flex items-center gap-2 md:hidden">
-            <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => setHubTab('cash')}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Cash desk
-            </Button>
-            <p className="text-sm font-medium text-slate-700">
-              {hubTab === 'close-week' ? 'Close Week' : hubTab === 'disputes' ? 'Disputes' : 'Restatements'}
+      {hubTab !== 'cash' ? (
+        <div className="space-y-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setHubTab('cash')}
+            className="inline-flex h-11 items-center gap-1 rounded-[14px] pr-3 text-[15px] font-semibold text-[#4f46e5] dark:text-indigo-300"
+            data-testid="back-to-cash-desk"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden />
+            Cash desk
+          </button>
+          <h2 className="flex items-center gap-2 text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
+            {hubTitle}
+            {hubTab === 'restatements' ? <CountPill n={restatementDraftCount} tone="rose" /> : null}
+          </h2>
+        </div>
+      ) : null}
+
+      {hubTab === 'close-week' ? (
+        wizardEnabled ? (
+          <MCard className="space-y-3">
+            <p className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+              Weeks are closed in Week Reconciliation
             </p>
-          </div>
-        ) : null}
-
-        <TabsContent value="close-week" className="mt-0 focus-visible:outline-none">
-          {wizardEnabled ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-700">
-              <p className="font-medium text-slate-900">Close this week in Week Reconciliation</p>
-              <p className="mt-1">
-                Closing happens on the wizard so a week cannot be signed while required files are still missing.
-              </p>
-              <Button
-                type="button"
-                className="mt-4 h-11"
-                onClick={() =>
-                  onNavigate?.('close-week', {
-                    weekKey: closeWeekKey,
-                    line: scope === 'rush_delivery' ? 'rush_delivery' : 'rideshare',
-                  })
-                }
-              >
-                Open the close step
-              </Button>
-            </div>
-          ) : (
+            <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">
+              Closing happens there so a week can't be signed while files are still missing.
+            </p>
+            <button type="button" className={btn.primary} onClick={openCloseWeekInRecon}>
+              Open Week Reconciliation
+            </button>
+          </MCard>
+        ) : (
           <Suspense fallback={<TabLoadingSkeleton />}>
-            <CloseWeekPageLazy
-              embedded
-              initialWeekKey={closeWeekKey}
-              onNavigate={handleHubNavigate}
-            />
+            <CloseWeekPageLazy embedded initialWeekKey={closeWeekKey} onNavigate={handleHubNavigate} />
           </Suspense>
-          )}
-        </TabsContent>
-
-        {disputesOn ? (
-          <TabsContent value="disputes" className="mt-0 focus-visible:outline-none">
-            <DriverDisputesTab
-              onOpenWeek={(weekKey) => onNavigate?.('week-reconciliation', { weekKey, step: 'tolls', line: 'rideshare' })}
-            />
-          </TabsContent>
-        ) : null}
-
-        <TabsContent value="restatements" className="mt-0 focus-visible:outline-none">
-          <Suspense fallback={<ListSkeleton rows={5} itemClassName="h-12" className="py-2" />}>
-            <RestatementQueuePageLazy
-              embedded
-              onNavigate={(page, opts) =>
-                handleHubNavigate(page, opts?.weekKey ? { weekKey: opts.weekKey } : undefined)
-              }
-            />
-          </Suspense>
-        </TabsContent>
-
-        <TabsContent value="cash" className="mt-0 space-y-6 focus-visible:outline-none">
-      <div className="hidden md:flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-emerald-700" />
-            Driver Settlements
-          </h1>
-        </div>
-      </div>
-
-      {nullOrgPeriodCount > 0 ? (
-        <div
-          role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-        >
-          Some settlement weeks are missing org tags and are hidden from totals ù refresh after
-          repair.
-          <span className="ml-1 text-amber-800/80">
-            ({nullOrgPeriodCount} untagged week{nullOrgPeriodCount === 1 ? '' : 's'})
-          </span>
-        </div>
+        )
       ) : null}
 
-      {/* Mobile sticky cash strip */}
-      <div className="sticky top-0 z-30 -mx-4 space-y-3 border-b border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur md:hidden">
-        <div className="flex items-center gap-2">
-          {deskMode === 'reconciled' ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-10 flex-1"
-              onClick={() => setDeskMode('collect')}
-            >
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Back to Collect / Pay
-            </Button>
-          ) : (
-            <SettlementCollectPaySegment
-              className="min-w-0 flex-1"
-              direction={direction}
-              onChange={(d) => setDeskMode(d)}
-            />
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="outline" className="h-10 w-10 shrink-0 p-0" aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => setDeskMode('reconciled')}>Reconciled weeks</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLogCashPickerOpen(true)}>Log cash</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setHubTab('close-week')}>Close Week</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setHubTab('restatements')}>
-                Restatements
-                {restatementDraftCount > 0 ? ` (${restatementDraftCount})` : ''}
-              </DropdownMenuItem>
-              {disputesOn ? (
-                <DropdownMenuItem onClick={() => setHubTab('disputes')}>
-                  Disputes
-                  {disputesToSend > 0 ? ` (${disputesToSend})` : ''}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search driver"
-              className="h-10 rounded-full border-transparent bg-white pl-9 pr-3 shadow-sm"
-              aria-label="Search driver"
-            />
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-10 w-10 shrink-0 p-0"
-            aria-label="Filters"
-            onClick={() => setMobileFiltersOpen(true)}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      <SettlementMobileFiltersDrawer
-        open={mobileFiltersOpen}
-        onOpenChange={setMobileFiltersOpen}
-        weekFrom={weekFrom}
-        weekTo={weekTo}
-        allOpen={allOpen}
-        search={search}
-        onWeekFromChange={setWeekFrom}
-        onWeekToChange={setWeekTo}
-        onAllOpenChange={setAllOpen}
-        onSearchChange={setSearch}
-        onReset={resetMobileFilters}
-      />
-
-      <div className="hidden md:block">
-        <SettlementFilters
-          weekFrom={weekFrom}
-          weekTo={weekTo}
-          allOpen={allOpen}
-          onWeekFromChange={setWeekFrom}
-          onWeekToChange={setWeekTo}
-          onAllOpenChange={setAllOpen}
-          trailing={
-            deskMode === 'collect' || deskMode === 'pay'
-              ? deskTab === 'outstanding' && selectedRows.length > 0
-                ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className={cn(
-                        'h-9',
-                        direction === 'collect'
-                          ? 'bg-rose-700 hover:bg-rose-800'
-                          : 'bg-emerald-700 hover:bg-emerald-800',
-                      )}
-                      onClick={() => {
-                        setBatchSelectedKeys([...selected]);
-                        setBatchOpen(true);
-                      }}
-                    >
-                      {direction === 'collect' ? 'Collect selected' : 'Pay selected'} ({selectedRows.length})
-                    </Button>
-                  )
-                : undefined
-              : undefined
-          }
+      {disputesOn && hubTab === 'disputes' ? (
+        <DriverDisputesTab
+          onOpenWeek={(weekKey) => onNavigate?.('week-reconciliation', { weekKey, step: 'tolls', line: 'rideshare' })}
         />
-      </div>
+      ) : null}
 
-      <div className="md:hidden">
-        {(deskMode === 'collect' || deskMode === 'pay') && (
-          <SettlementKpiBarCompact
-            direction={direction}
-            settledOwes={settledOwesTotal}
-            cashHeld={cashHeldKpiTotal}
-            fleetOwes={fleetOwesTotal}
-            awaiting={awaitingTotal}
-            cleared={clearedThisWeek}
-            loading={loading}
-            settledOwesError={collectQueueQuery.isError}
-            cashHeldError={collectQueueQuery.isError}
-            fleetOwesError={payQueueQuery.isError}
-            awaitingError={txKpiError}
-            clearedError={txKpiError}
+      {hubTab === 'restatements' ? (
+        <Suspense fallback={<ListSkeleton rows={5} itemClassName="h-12" className="py-2" />}>
+          <RestatementQueuePageLazy
+            embedded
+            onNavigate={(page, opts) => handleHubNavigate(page, opts?.weekKey ? { weekKey: opts.weekKey } : undefined)}
           />
-        )}
-      </div>
-
-      <div className="hidden md:block">
-        <SettlementKpiBar
-          settledOwes={settledOwesTotal}
-          cashHeld={cashHeldKpiTotal}
-          fleetOwes={fleetOwesTotal}
-          awaiting={awaitingTotal}
-          cleared={clearedThisWeek}
-          loading={loading}
-          settledOwesError={collectQueueQuery.isError}
-          cashHeldError={collectQueueQuery.isError}
-          fleetOwesError={payQueueQuery.isError}
-          awaitingError={txKpiError}
-          clearedError={txKpiError}
-          settledOwesSub={`${settledOwesWeekCount} weeks ù ${rangeScopeLabel}`}
-          cashHeldSub={`${cashHeldWeekCount} weeks ù ${rangeScopeLabel}`}
-          fleetOwesSub={`${fleetOwesWeekCount} weeks ù ${rangeScopeLabel}`}
-          awaitingSub={`${awaitingRows.length} pending (${direction})`}
-          clearedSub={
-            direction === 'pay'
-              ? 'Payouts since Mon ù ignores week filter'
-              : 'Collections since Mon ù ignores week filter'
-          }
-          directionLabels={{
-            awaiting: 'Awaiting bank clear',
-            cleared: 'Cleared since Monday',
-          }}
-        />
-      </div>
-
-      {kpiTotalsPossiblyIncomplete ? (
-        <div
-          role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-        >
-          Totals may be incomplete ù narrow the week range for exact numbers.
-        </div>
+        </Suspense>
       ) : null}
 
-      {collectKpiError || payKpiError || txKpiError || reconciledQueueQuery.isError ? (
-        <div
-          role="alert"
-          className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
-        >
-          {txKpiError && !collectKpiError && !payKpiError
-            ? 'Payment history (Awaiting / Cash logged / Paid out) failed to load. Collect and Pay queues below may still be valid.'
-            : 'Could not load some settlement queues. Totals marked ùFailed to loadù are not zero ù refresh or try again.'}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="ml-3 h-8"
-            onClick={() => void refreshAll()}
-          >
-            Retry
-          </Button>
-        </div>
-      ) : null}
+      {hubTab === 'cash' ? (
+        <div className="space-y-6" data-testid="cash-desk">
+          {/* Phone controls: one quiet line, the big switch + ‚ãØ, search + filter. */}
+          <div className="space-y-4 md:hidden">
+            {deskMode === 'reconciled' ? (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeskMode('collect')}
+                  className={cn(btn.secondary, '!h-12 shrink-0 !px-3 !text-[14px]')}
+                  data-testid="reconciled-back"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden />
+                  Cash desk
+                </button>
+                <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                  Reconciled weeks
+                </h2>
+                <button type="button" aria-label="More actions" onClick={() => setPhoneMenuOpen(true)} className={cn(btn.secondary, '!h-12 !w-12 shrink-0 !px-0')}>
+                  <MoreHorizontal className="h-5 w-5" aria-hidden />
+                </button>
+              </div>
+            ) : (
+              <>
+                <Hint>Collect cash drivers owe, pay drivers what the fleet owes.</Hint>
+                <div className="flex items-center gap-3">
+                  <SettlementCollectPaySegment className="min-w-0 flex-1" direction={direction} onChange={(d) => setDeskMode(d)} />
+                  <button
+                    type="button"
+                    aria-label="More actions"
+                    data-testid="settlements-more"
+                    onClick={() => setPhoneMenuOpen(true)}
+                    className={cn(btn.secondary, '!h-14 !w-14 shrink-0 !rounded-[18px] !px-0')}
+                  >
+                    <MoreHorizontal className="h-5 w-5" aria-hidden />
+                  </button>
+                </div>
+              </>
+            )}
+            {deskMode === 'reconciled' ? <Hint>Closed weeks: what the fleet kept and what the driver kept.</Hint> : null}
+            <div className="flex items-center gap-3">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search driver"
+                  aria-label="Search driver"
+                  className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[16px] text-[#0b1026] outline-none placeholder:text-[#64748b] focus:border-[#4f46e5] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.18)] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <button
+                type="button"
+                aria-label={allOpen ? 'Filters (all open weeks)' : 'Filters'}
+                data-testid="settlements-filters"
+                onClick={() => setMobileFiltersOpen(true)}
+                className={cn(btn.secondary, 'relative !h-[52px] !w-[52px] shrink-0 !px-0')}
+              >
+                <SlidersHorizontal className="h-5 w-5" aria-hidden />
+                {allOpen ? <span aria-hidden className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
+              </button>
+            </div>
+          </div>
 
-      <div className="hidden md:block">
-        <SettlementDirectionBar
-          deskMode={deskMode}
-          onDeskModeChange={setDeskMode}
-          onLogCash={() => setLogCashPickerOpen(true)}
-        />
-      </div>
-      {deskMode === 'reconciled' ? (
-        <>
-          <div className="hidden md:block space-y-4">
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-slate-900">Reconciled weeks</h3>
-              <p className="text-xs text-slate-500">
-                Closed Settlement Weeks ù click a row for Fleet vs Driver breakdown.
-              </p>
-            </div>
-            <ReconciledTable
-              rows={reconciledRows}
-              loading={reconciledQueueQuery.isLoading}
-              onOpenDriver={onOpenDriver}
-              onOpenPeriod={(r) => void openReconciledPeriod(r as ReconciledListRow)}
-              onOpenCloseWeek={(weekKey) => {
-                handleHubNavigate('close-week', { weekKey });
-              }}
+          <SettlementMobileFiltersDrawer
+            open={mobileFiltersOpen}
+            onOpenChange={setMobileFiltersOpen}
+            weekFrom={weekFrom}
+            weekTo={weekTo}
+            allOpen={allOpen}
+            onWeekFromChange={setWeekFrom}
+            onWeekToChange={setWeekTo}
+            onAllOpenChange={setAllOpen}
+            onReset={resetMobileFilters}
+          />
+
+          <div className="hidden md:block">
+            <SettlementFilters
+              weekFrom={weekFrom}
+              weekTo={weekTo}
+              allOpen={allOpen}
+              onWeekFromChange={setWeekFrom}
+              onWeekToChange={setWeekTo}
+              onAllOpenChange={setAllOpen}
             />
           </div>
-          <div className="md:hidden space-y-4">
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-slate-900">Reconciled weeks</h3>
-              <p className="text-xs text-slate-500">Tap a card for Fleet vs Driver breakdown.</p>
-            </div>
-            <ReconciledList
-              rows={reconciledRows}
-              loading={reconciledQueueQuery.isLoading}
-              onOpenDriver={onOpenDriver}
-              onOpenPeriod={(r) => void openReconciledPeriod(r as ReconciledListRow)}
-              onOpenCloseWeek={(weekKey) => {
-                handleHubNavigate('close-week', { weekKey });
-              }}
-            />
-          </div>
-        </>
-      ) : (
-        <div className="space-y-4">
-          {pendingApprovalRows.length > 0 ? (
-            <ApprovalQueue
-              movements={pendingApprovalRows}
-              loading={pendingApprovalsQuery.isLoading}
-              onOpenDriver={onOpenDriver}
-              onApprove={async (movementId, note) => {
-                try {
-                  await settlementCommandsApi.approve(movementId, {
-                    decision: 'approved',
-                    note,
-                    idempotencyKey: newIdempotencyKey(),
-                  });
-                  toast.success('Approved');
-                  refreshAll();
-                } catch (e: any) {
-                  toast.error(e?.message || 'Approve failed');
-                  throw e;
-                }
-              }}
-              onReject={async (movementId, note) => {
-                try {
-                  await settlementCommandsApi.approve(movementId, {
-                    decision: 'rejected',
-                    note,
-                    idempotencyKey: newIdempotencyKey(),
-                  });
-                  toast.success('Rejected');
-                  refreshAll();
-                } catch (e: any) {
-                  toast.error(e?.message || 'Reject failed');
-                  throw e;
-                }
-              }}
-            />
+
+          {nullOrgPeriodCount > 0 ? (
+            <Notice>
+              {nullOrgPeriodCount} pay week{nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals. Refresh after it's repaired.
+            </Notice>
           ) : null}
 
-          <Tabs value={deskTab} onValueChange={(v) => setDeskTab(v as DeskTab)}>
-          <SettlementStatusTabs className="hidden md:inline-flex" direction={direction} />
           <div className="md:hidden">
-            <SettlementStatusTabs variant="pills" direction={direction} />
+            <SettlementKpiBarCompact
+              direction={deskMode}
+              settledOwes={settledOwesTotal}
+              cashHeld={cashHeldKpiTotal}
+              fleetOwes={fleetOwesTotal}
+              awaiting={awaitingTotal}
+              cleared={clearedThisWeek}
+              loading={loading}
+              settledOwesError={collectQueueQuery.isError}
+              cashHeldError={collectQueueQuery.isError}
+              fleetOwesError={payQueueQuery.isError}
+              awaitingError={txKpiError}
+              clearedError={txKpiError}
+              settledOwesSub={`${settledOwesWeekCount} week${settledOwesWeekCount === 1 ? '' : 's'}`}
+              cashHeldSub={`${cashHeldWeekCount} week${cashHeldWeekCount === 1 ? '' : 's'}`}
+              fleetOwesSub={`${fleetOwesWeekCount} week${fleetOwesWeekCount === 1 ? '' : 's'}`}
+              awaitingSub={`${awaitingRows.length} waiting for the bank`}
+              clearedSub={direction === 'pay' ? 'Payouts since Monday' : 'Collections since Monday'}
+            />
           </div>
 
-          <TabsContent value="outstanding" className="mt-4">
-            <div className="hidden md:block">
-            <SettlementQueueTable
-              rows={outstandingQueueRows}
-              mode={direction}
+          <div className="hidden md:block">
+            <SettlementKpiBar
+              settledOwes={settledOwesTotal}
+              cashHeld={cashHeldKpiTotal}
+              fleetOwes={fleetOwesTotal}
+              awaiting={awaitingTotal}
+              cleared={clearedThisWeek}
               loading={loading}
-              selected={selected}
-              onToggle={toggleSelect}
-              onToggleAll={toggleSelectAll}
-              groupByDriver
-              showingCount={outstandingQueueRows.length}
-              totalCount={
-                activeQueueQuery.data?.page?.total ??
-                activeQueueQuery.data?.totals?.rowCount ??
-                outstandingQueueRows.length
+              settledOwesError={collectQueueQuery.isError}
+              cashHeldError={collectQueueQuery.isError}
+              fleetOwesError={payQueueQuery.isError}
+              awaitingError={txKpiError}
+              clearedError={txKpiError}
+              settledOwesSub={`${settledOwesWeekCount} week${settledOwesWeekCount === 1 ? '' : 's'} ¬∑ ${rangeScopeLabel}`}
+              cashHeldSub={`${cashHeldWeekCount} week${cashHeldWeekCount === 1 ? '' : 's'} ¬∑ ${rangeScopeLabel}`}
+              fleetOwesSub={`${fleetOwesWeekCount} week${fleetOwesWeekCount === 1 ? '' : 's'} ¬∑ ${rangeScopeLabel}`}
+              awaitingSub={`${awaitingRows.length} ${direction === 'pay' ? 'payout' : 'collection'}${awaitingRows.length === 1 ? '' : 's'} waiting for the bank`}
+              clearedSub={
+                direction === 'pay'
+                  ? 'Payouts since Monday ¬∑ ignores the period filter'
+                  : 'Collections since Monday ¬∑ ignores the period filter'
               }
-              showingAmount={outstandingShowingAmount}
-              totalAmount={outstandingTotalAmount}
-              onOpenDriver={onOpenDriver}
-              onWeekClosed={(r) => showPeriodFrozen(r.periodAnchor, r.driverName)}
-              onPay={(r) => {
-                if (r.periodFrozen) {
-                  showPeriodFrozen(r.periodAnchor, r.driverName);
-                  return;
-                }
-                if (
-                  !isSettlementPeriodEnded({
-                    periodAnchor: r.periodAnchor,
-                    periodEnd: r.periodEnd,
-                  })
-                ) {
-                  toast.error(
-                    settlementPeriodOpenMessage({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    }),
-                  );
-                  return;
-                }
-                setPayoutModal({
-                  isOpen: true,
-                  driverId: r.driverId,
-                  driverName: r.driverName || r.driverId,
-                  workPeriodStart: r.periodAnchor,
-                  workPeriodEnd: r.periodEnd,
-                  maxAmount: queueOwedMajor(r, 'pay'),
-                });
-              }}
-              onCollect={(r) => {
-                if (r.periodFrozen) {
-                  showPeriodFrozen(r.periodAnchor, r.driverName);
-                  return;
-                }
-                if (
-                  !isSettlementPeriodEnded({
-                    periodAnchor: r.periodAnchor,
-                    periodEnd: r.periodEnd,
-                  })
-                ) {
-                  toast.error(
-                    settlementPeriodOpenMessage({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    }),
-                  );
-                  return;
-                }
-                setCollectModal({
-                  isOpen: true,
-                  driverId: r.driverId,
-                  driverName: r.driverName || r.driverId,
-                  workPeriodStart: r.periodAnchor,
-                  workPeriodEnd: r.periodEnd,
-                  maxAmount: queueOwedMajor(r, 'collect'),
-                });
-              }}
-              onWriteOff={(r) => {
-                if (r.periodFrozen) {
-                  showPeriodFrozen(r.periodAnchor, r.driverName);
-                  return;
-                }
-                if (
-                  !isSettlementPeriodEnded({
-                    periodAnchor: r.periodAnchor,
-                    periodEnd: r.periodEnd,
-                  })
-                ) {
-                  toast.error(
-                    settlementPeriodOpenMessage({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    }),
-                  );
-                  return;
-                }
-                setWriteOffModal({
-                  isOpen: true,
-                  driverId: r.driverId,
-                  driverName: r.driverName || r.driverId,
-                  workPeriodStart: r.periodAnchor,
-                  workPeriodEnd: r.periodEnd,
-                  maxAmount: queueOwedMajor(r, 'collect'),
-                });
-              }}
             />
-            </div>
-            <div className="md:hidden">
-              <SettlementQueueList
-                rows={outstandingQueueRows}
-                mode={direction}
-                loading={loading}
-                selected={selected}
-                selectMode={mobileSelectMode}
-                onSelectModeChange={setMobileSelectMode}
-                onToggle={toggleSelect}
-                onToggleDriverWeeks={toggleDriverWeeks}
-                showingCount={outstandingQueueRows.length}
-                totalCount={
-                  activeQueueQuery.data?.page?.total ??
-                  activeQueueQuery.data?.totals?.rowCount ??
-                  outstandingQueueRows.length
-                }
-                showingAmount={outstandingShowingAmount}
-                totalAmount={outstandingTotalAmount}
-                onOpenDriver={onOpenDriver}
-                onWeekClosed={(r) => showPeriodFrozen(r.periodAnchor, r.driverName)}
-                onPay={(r) => {
-                  if (r.periodFrozen) {
-                    showPeriodFrozen(r.periodAnchor, r.driverName);
-                    return;
-                  }
-                  if (
-                    !isSettlementPeriodEnded({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    })
-                  ) {
-                    toast.error(
-                      settlementPeriodOpenMessage({
-                        periodAnchor: r.periodAnchor,
-                        periodEnd: r.periodEnd,
-                      }),
-                    );
-                    return;
-                  }
-                  setPayoutModal({
-                    isOpen: true,
-                    driverId: r.driverId,
-                    driverName: r.driverName || r.driverId,
-                    workPeriodStart: r.periodAnchor,
-                    workPeriodEnd: r.periodEnd,
-                    maxAmount: queueOwedMajor(r, 'pay'),
-                  });
-                }}
-                onCollect={(r) => {
-                  if (r.periodFrozen) {
-                    showPeriodFrozen(r.periodAnchor, r.driverName);
-                    return;
-                  }
-                  if (
-                    !isSettlementPeriodEnded({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    })
-                  ) {
-                    toast.error(
-                      settlementPeriodOpenMessage({
-                        periodAnchor: r.periodAnchor,
-                        periodEnd: r.periodEnd,
-                      }),
-                    );
-                    return;
-                  }
-                  setCollectModal({
-                    isOpen: true,
-                    driverId: r.driverId,
-                    driverName: r.driverName || r.driverId,
-                    workPeriodStart: r.periodAnchor,
-                    workPeriodEnd: r.periodEnd,
-                    maxAmount: queueOwedMajor(r, 'collect'),
-                  });
-                }}
-                onWriteOff={(r) => {
-                  if (r.periodFrozen) {
-                    showPeriodFrozen(r.periodAnchor, r.driverName);
-                    return;
-                  }
-                  if (
-                    !isSettlementPeriodEnded({
-                      periodAnchor: r.periodAnchor,
-                      periodEnd: r.periodEnd,
-                    })
-                  ) {
-                    toast.error(
-                      settlementPeriodOpenMessage({
-                        periodAnchor: r.periodAnchor,
-                        periodEnd: r.periodEnd,
-                      }),
-                    );
-                    return;
-                  }
-                  setWriteOffModal({
-                    isOpen: true,
-                    driverId: r.driverId,
-                    driverName: r.driverName || r.driverId,
-                    workPeriodStart: r.periodAnchor,
-                    workPeriodEnd: r.periodEnd,
-                    maxAmount: queueOwedMajor(r, 'collect'),
-                  });
-                }}
-              />
-            </div>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="awaiting" className="mt-4">
-            <div className="hidden md:block">
-              <MovementHistoryTable
-                rows={awaitingRows}
-                mode={direction}
-                loading={movementListsLoading}
-                onOpenDriver={onOpenDriver}
-                onVerify={verifyPending}
-                onRequestUndo={(row) => {
-                  setTxToReverse({
-                    id: row.id,
-                    kind: row.kind,
-                    amount: row.amount,
-                    driverName: row.driverName,
-                    sourceTransactionId: row.sourceTransactionId,
-                  });
-                  setReverseReason('');
-                }}
-                onUndo={() => {}}
-              />
-            </div>
-            <div className="md:hidden">
-              <MovementHistoryList
-                rows={awaitingRows}
-                mode={direction}
-                loading={movementListsLoading}
-                onOpenDriver={onOpenDriver}
-                onVerify={verifyPending}
-                onRequestUndo={(row) => {
-                  setTxToReverse({
-                    id: row.id,
-                    kind: row.kind,
-                    amount: row.amount,
-                    driverName: row.driverName,
-                    sourceTransactionId: row.sourceTransactionId,
-                  });
-                  setReverseReason('');
-                }}
-                emptyTitle="Nothing awaiting bank clear"
-                emptyHint="After you Collect or Pay, pending bank clears show here."
-              />
-            </div>
-          </TabsContent>
+          {kpiTotalsPossiblyIncomplete ? <Notice>Totals may be incomplete. Pick fewer weeks for exact numbers.</Notice> : null}
 
-          <TabsContent value="done" className="mt-4">
-            {direction === 'collect' ? (
-              <p className="mb-3 text-xs text-slate-500">
-                Cash receipts by Settlement Week. Each week shows passenger cash vs returned vs still
-                held; expand for individual Log cash entries.
-              </p>
-            ) : null}
-            <div className="hidden md:block">
-              <MovementHistoryTable
-                rows={doneMovementRows}
-                mode={direction}
-                loading={movementListsLoading}
-                weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
-                onOpenDriver={onOpenDriver}
-                onRequestUndo={(row) => {
-                  setTxToReverse({
-                    id: row.id,
-                    kind: row.kind,
-                    amount: row.amount,
-                    driverName: row.driverName,
-                    sourceTransactionId: row.sourceTransactionId,
-                  });
-                  setReverseReason('');
-                }}
-                onUndo={() => {}}
-              />
-            </div>
-            <div className="md:hidden">
-              <MovementHistoryList
-                rows={doneMovementRows}
-                mode={direction}
-                loading={movementListsLoading}
-                weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
-                onOpenDriver={onOpenDriver}
-                onRequestUndo={(row) => {
-                  setTxToReverse({
-                    id: row.id,
-                    kind: row.kind,
-                    amount: row.amount,
-                    driverName: row.driverName,
-                    sourceTransactionId: row.sourceTransactionId,
-                  });
-                  setReverseReason('');
-                }}
-                emptyTitle={
-                  direction === 'pay' ? 'No cleared payouts yet' : 'No cash logged yet'
-                }
-                emptyHint={
-                  direction === 'pay'
-                    ? 'Cleared payouts land here.'
-                    : 'Log cash receipts show here by Settlement Week.'
-                }
-              />
-            </div>
-          </TabsContent>
-        </Tabs>
-        </div>
-      )}
+          {collectKpiError || payKpiError || txKpiError || reconciledQueueQuery.isError ? (
+            <FailStrip onRetry={() => void refreshAll()}>
+              {txKpiError && !collectKpiError && !payKpiError
+                ? "Payment history (Awaiting clear, Cash logged, Paid out) couldn't load. The Collect and Pay lists may still be right."
+                : "Some lists couldn't load. Numbers showing ‚Äî are not zero."}
+            </FailStrip>
+          ) : null}
 
-      {mobileSelectMode && selectedRows.length > 0 && (deskMode === 'collect' || deskMode === 'pay') && deskTab === 'outstanding' ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden">
-          <Button
-            type="button"
-            className={cn(
-              'h-11 w-full',
-              direction === 'collect' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-emerald-700 hover:bg-emerald-800',
-            )}
-            onClick={() => {
-              setBatchSelectedKeys([...selected]);
-              setBatchOpen(true);
-            }}
-          >
-            {direction === 'collect' ? 'Collect' : 'Pay'} selected ({selectedRows.length}) ù {MONEY(selectedTotal)}
-          </Button>
+          <div className="hidden md:block">
+            <SettlementDirectionBar
+              deskMode={deskMode}
+              onDeskModeChange={setDeskMode}
+              onLogCash={() => setLogCashPickerOpen(true)}
+            />
+          </div>
+
+          {deskMode === 'reconciled' ? (
+            reconciledView
+          ) : (
+            <div className="space-y-6">
+              {pendingApprovalRows.length > 0 ? (
+                <ApprovalQueue
+                  movements={pendingApprovalRows}
+                  loading={pendingApprovalsQuery.isLoading}
+                  onOpenDriver={onOpenDriver}
+                  onApprove={async (movementId, note) => {
+                    try {
+                      await settlementCommandsApi.approve(movementId, {
+                        decision: 'approved',
+                        note,
+                        idempotencyKey: newIdempotencyKey(),
+                      });
+                      toast.success('Approved');
+                      refreshAll();
+                    } catch (e: any) {
+                      toast.error(e?.message || "Couldn't approve. Try again.");
+                      throw e;
+                    }
+                  }}
+                  onReject={async (movementId, note) => {
+                    try {
+                      await settlementCommandsApi.approve(movementId, {
+                        decision: 'rejected',
+                        note,
+                        idempotencyKey: newIdempotencyKey(),
+                      });
+                      toast.success('Rejected');
+                      refreshAll();
+                    } catch (e: any) {
+                      toast.error(e?.message || "Couldn't reject. Try again.");
+                      throw e;
+                    }
+                  }}
+                />
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <StatusPills value={deskTab} onChange={setDeskTab} direction={direction} />
+                {lanesActive && deskTab === 'outstanding' && selectedRows.length > 0 ? (
+                  <button type="button" className={cn(btn.primary, 'hidden md:inline-flex')} onClick={openBatch} data-testid="batch-open-desktop">
+                    {direction === 'collect' ? 'Collect' : 'Pay'} {selectedRows.length} selected ¬∑ {MONEY(selectedTotal)}
+                  </button>
+                ) : null}
+              </div>
+
+              <div role="tabpanel">
+                {deskTab === 'outstanding' ? outstandingView : deskTab === 'awaiting' ? awaitingView : doneView}
+              </div>
+            </div>
+          )}
+
+          {mobileSelectMode && lanesActive && deskTab === 'outstanding' ? (
+            <SelectBar
+              label={
+                selectedRows.length > 0
+                  ? `${direction === 'collect' ? 'Collect' : 'Pay'} ${selectedRows.length} selected ¬∑ ${MONEY(selectedTotal)}`
+                  : `Pick weeks to ${direction === 'collect' ? 'collect' : 'pay'}`
+              }
+              disabled={selectedRows.length === 0}
+              onAction={openBatch}
+              onSelectAll={actionableCount > 0 ? toggleSelectAll : undefined}
+              allSelected={selected.size === actionableCount && actionableCount > 0}
+            />
+          ) : null}
         </div>
       ) : null}
 
-        </TabsContent>
-      </Tabs>
+      <PhoneActionSheet open={phoneMenuOpen} onOpenChange={setPhoneMenuOpen} title="Driver Settlements" actions={phoneMenuActions} />
 
-      <Dialog
+      <SettlePopup
         open={logCashPickerOpen}
-        onOpenChange={(open) => {
-          setLogCashPickerOpen(open);
-          if (!open) setLogCashDriverId('');
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Log cash received</DialogTitle>
-            <DialogDescription>
-              Same Log Cash flow as Cash Wallet ù pick a driver, then tag the Settlement Week.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-1">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-500">Driver</Label>
-              <Select value={logCashDriverId || undefined} onValueChange={setLogCashDriverId}>
-                <SelectTrigger className="h-10">
-                  <SelectValue
-                    placeholder={driversQuery.isLoading ? 'Loading driversù' : 'Select driver'}
-                  />
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  {driverOptions
-                    .slice()
-                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-                    .map((d) => (
-                      <SelectItem key={d.id} value={d.id}>
-                        {d.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setLogCashPickerOpen(false);
-                setLogCashDriverId('');
-              }}
-            >
+        onOpenChange={(open) => (open ? setLogCashPickerOpen(true) : closeLogCashPicker())}
+        title="Log cash received"
+        description="Pick a driver, then tag the settlement week."
+        footer={
+          <>
+            <button type="button" className={btn.secondary} onClick={closeLogCashPicker}>
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className={btn.primary}
+              data-testid="log-cash-continue"
               disabled={!logCashDriverId || !selectedLogCashDriver}
               onClick={() => {
                 if (!selectedLogCashDriver) return;
-                setLogCashPickerOpen(false);
-                openLogCashForDriver(selectedLogCashDriver.id, selectedLogCashDriver.name);
-                setLogCashDriverId('');
+                const d = selectedLogCashDriver;
+                closeLogCashPicker();
+                openLogCashForDriver(d.id, d.name);
               }}
             >
-              <Plus className="h-4 w-4 mr-1.5" />
-              Log Cash Payment
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              Log cash payment
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3" data-testid="log-cash-picker">
+          <label htmlFor="log-cash-search" className={labelCls}>
+            Driver
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden />
+            <input
+              id="log-cash-search"
+              value={logCashSearch}
+              onChange={(e) => setLogCashSearch(e.target.value)}
+              placeholder="Search driver‚Ä¶"
+              className={cn(inputCls, '!pl-12')}
+              autoComplete="off"
+            />
+          </div>
+          <div role="listbox" aria-label="Drivers" className="max-h-[320px] overflow-y-auto rounded-2xl border border-[#eef0f6] dark:border-slate-800">
+            {driversQuery.isLoading ? (
+              <p className="px-4 py-4 text-[15px] text-[#64748b]">Loading drivers‚Ä¶</p>
+            ) : driversQuery.isError ? (
+              <p className="px-4 py-4 text-[15px] text-[#be123c]">Couldn't load drivers. Close and try again.</p>
+            ) : pickerDrivers.length === 0 ? (
+              <p className="px-4 py-4 text-[15px] text-[#64748b]">{logCashSearch ? 'No driver matches that name.' : 'No drivers yet.'}</p>
+            ) : (
+              pickerDrivers.map((d) => {
+                const on = d.id === logCashDriverId;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    onClick={() => setLogCashDriverId(d.id)}
+                    className={cn(
+                      'flex min-h-[52px] w-full items-center gap-3 border-b border-[#eef0f6] px-4 text-left text-[15px] last:border-b-0 dark:border-slate-800',
+                      on ? 'bg-[#e0e7ff] font-semibold text-[#0b1026] dark:bg-indigo-950/60 dark:text-slate-50' : 'text-[#0b1026] hover:bg-[#f8f9fe] dark:text-slate-200 dark:hover:bg-slate-800',
+                    )}
+                  >
+                    <DriverAvatar id={d.id} name={d.name} size={32} />
+                    <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                    {on ? <Check className="h-4 w-4 shrink-0 text-[#4f46e5]" aria-hidden /> : null}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <p className={helpCls}>You enter the amount and the week next.</p>
+        </div>
+      </SettlePopup>
 
       <RecordPayoutModal
         isOpen={payoutModal.isOpen}
@@ -2588,7 +2450,7 @@ export function DriverSettlementsPage({
         onViewWeek={(weekKey) => onNavigate?.('week-reconciliation', { weekKey, step: 'fuel' })}
       />
 
-      <AlertDialog
+      <ConfirmPopup
         open={!!txToReverse}
         onOpenChange={(open) => {
           if (!open && !reverseBusy) {
@@ -2596,56 +2458,43 @@ export function DriverSettlementsPage({
             setReverseReason('');
           }
         }}
+        title={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        confirmLabel={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        onConfirm={() => void confirmReverseTx()}
+        busy={reverseBusy}
+        danger
+        confirmDisabled={!reverseReason.trim()}
+        testId="undo-confirm"
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {txToReverse &&
-              (String(txToReverse.kind || '').toLowerCase() === 'pay' || direction === 'pay')
-                ? 'Undo payout?'
-                : 'Undo cash payment?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {txToReverse &&
-              (String(txToReverse.kind || '').toLowerCase() === 'pay' || direction === 'pay')
-                ? 'This restores the fleet-owes balance for that Settlement Week ù same as Cash Wallet undo.'
-                : 'This restores cash still owed for that Settlement Week ù same as Cash Wallet undo.'}
-              {txToReverse ? (
-                <span className="block mt-2 font-medium text-slate-700 tabular-nums">
-                  {MONEY(txToReverse.amount)}
-                  {txToReverse.driverName ? ` ù ${txToReverse.driverName}` : ''}
-                </span>
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-1.5 px-1">
-            <Label htmlFor="reverse-reason">Reason (required)</Label>
-            <Textarea
-              id="reverse-reason"
-              value={reverseReason}
-              onChange={(e) => setReverseReason(e.target.value)}
-              placeholder="Why is this being reversed?"
-              rows={3}
-              disabled={reverseBusy}
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={reverseBusy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={reverseBusy || !reverseReason.trim()}
-              onClick={(e) => {
-                e.preventDefault();
-                void confirmReverseTx();
-              }}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              {reverseBusy ? 'Reversingù' : 'Undo'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <p>
+          {undoIsPayout
+            ? 'The fleet will owe this driver again for that pay week.'
+            : 'The driver will owe this cash again for that pay week.'}
+        </p>
+        {txToReverse ? (
+          <Panel className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="min-w-0 truncate font-semibold text-[#0b1026] dark:text-slate-100">{txToReverse.driverName || 'Driver'}</span>
+            <Money n={txToReverse.amount} className="font-bold" />
+          </Panel>
+        ) : null}
+        <div>
+          <label htmlFor="reverse-reason" className={labelCls}>
+            Why are you undoing it?
+          </label>
+          <textarea
+            id="reverse-reason"
+            value={reverseReason}
+            onChange={(e) => setReverseReason(e.target.value)}
+            placeholder="For example: logged twice"
+            rows={3}
+            disabled={reverseBusy}
+            className={cn(inputCls, '!h-auto min-h-[96px] resize-none py-3')}
+          />
+          <p className={helpCls}>Needed before you can undo.</p>
+        </div>
+      </ConfirmPopup>
 
-      <Dialog
+      <SettlePopup
         open={batchOpen}
         onOpenChange={(o) => {
           if (!o && !batchBusy) {
@@ -2653,72 +2502,69 @@ export function DriverSettlementsPage({
             setBatchSelectedKeys([]);
           }
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {direction === 'collect' ? 'Collect from selected' : 'Pay selected drivers'}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedRows.length} week{selectedRows.length !== 1 ? 's' : ''}, {MONEY(selectedTotal)}{' '}
-              total. Uses full outstanding per row.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Payment method</Label>
-              <Select value={batchMethod} onValueChange={setBatchMethod}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Cash">Cash</SelectItem>
-                  <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="Mobile Money">Mobile Money</SelectItem>
-                  <SelectItem value="Check">Check</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {(batchMethod === 'Bank Transfer' ||
-              batchMethod === 'Mobile Money' ||
-              batchMethod === 'Check') && (
-              <div className="space-y-1.5">
-                <Label>Reference</Label>
-                <Input value={batchRef} onChange={(e) => setBatchRef(e.target.value)} />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>Effective date</Label>
-              <Input type="date" value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setBatchOpen(false)} disabled={batchBusy}>
+        title={direction === 'collect' ? 'Collect from selected' : 'Pay selected drivers'}
+        description={`${selectedRows.length} week${selectedRows.length !== 1 ? 's' : ''}, ${MONEY(selectedTotal)} total. Uses the full amount on each week.`}
+        footer={
+          <>
+            <button type="button" className={btn.secondary} onClick={() => setBatchOpen(false)} disabled={batchBusy}>
               Cancel
-            </Button>
-            <Button
-              className={
-                direction === 'collect'
-                  ? 'bg-rose-700 hover:bg-rose-800'
-                  : 'bg-emerald-700 hover:bg-emerald-800'
-              }
-              onClick={runBatch}
-              disabled={batchBusy}
-            >
-              {batchBusy ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Savingù
-                </>
-              ) : direction === 'collect' ? (
-                `Log ${selectedRows.length} collection${selectedRows.length !== 1 ? 's' : ''}`
-              ) : (
-                `Record ${selectedRows.length} payout${selectedRows.length !== 1 ? 's' : ''}`
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </button>
+            <button type="button" className={btn.primary} onClick={runBatch} disabled={batchBusy || selectedRows.length === 0} data-testid="batch-confirm">
+              <BusyLabel busy={batchBusy}>
+                {direction === 'collect'
+                  ? `Log ${selectedRows.length} collection${selectedRows.length !== 1 ? 's' : ''}`
+                  : `Record ${selectedRows.length} payout${selectedRows.length !== 1 ? 's' : ''}`}
+              </BusyLabel>
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4" data-testid="batch-sheet">
+          <ul className="max-h-[220px] space-y-2 overflow-y-auto">
+            {selectedRows.map((r) => (
+              <li key={rowKey(r)}>
+                <Panel className="flex items-center justify-between gap-3 px-4 py-3 text-[15px]">
+                  <span className="min-w-0 truncate text-[#0b1026] dark:text-slate-100">
+                    {r.driverName || r.driverId} ¬∑ {periodLabel(r.periodAnchor, r.periodEnd)}
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums text-[#0b1026] dark:text-slate-50">{MONEY(queueOwedMajor(r, direction))}</span>
+                </Panel>
+              </li>
+            ))}
+          </ul>
+          <div>
+            <label htmlFor="batch-method" className={labelCls}>
+              Payment method
+            </label>
+            <Select value={batchMethod} onValueChange={setBatchMethod}>
+              <SelectTrigger id="batch-method" className={inputCls}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Cash">Cash</SelectItem>
+                <SelectItem value="Bank Transfer">Bank transfer</SelectItem>
+                <SelectItem value="Mobile Money">Mobile money</SelectItem>
+                <SelectItem value="Check">Cheque</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {batchMethod === 'Bank Transfer' || batchMethod === 'Mobile Money' || batchMethod === 'Check' ? (
+            <div>
+              <label htmlFor="batch-ref" className={labelCls}>
+                Reference
+              </label>
+              <input id="batch-ref" className={inputCls} value={batchRef} onChange={(e) => setBatchRef(e.target.value)} />
+            </div>
+          ) : null}
+          <div>
+            <label htmlFor="batch-date" className={labelCls}>
+              Effective date
+            </label>
+            <input id="batch-date" type="date" className={inputCls} value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
+          </div>
+          <p className={helpCls}>Each week is recorded once, in the amount shown.</p>
+        </div>
+      </SettlePopup>
     </div>
   );
 }
