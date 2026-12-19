@@ -6,27 +6,27 @@ export const extractionStatus = {
     "fuel": {
       "slug": "fleet-fuel",
       "cutover": "done",
-      "routeCount": 166
+      "routeCount": 167
     },
     "toll": {
       "slug": "fleet-toll",
       "cutover": "done",
-      "routeCount": 26
+      "routeCount": 30
     },
     "ops": {
       "slug": "fleet-ops",
       "cutover": "done",
-      "routeCount": 298
+      "routeCount": 299
     },
     "claims": {
       "slug": "fleet-claims",
       "cutover": "done",
-      "routeCount": 5
+      "routeCount": 6
     },
     "pay": {
       "slug": "fleet-pay",
       "cutover": "done",
-      "routeCount": 42
+      "routeCount": 43
     }
   }
 } as const;

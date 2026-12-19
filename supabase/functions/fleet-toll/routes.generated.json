@@ -1,11 +1,12 @@
 {
   "slug": "fleet-toll",
-  "generatedAt": "2026-12-14T21:19:10.162Z",
-  "routeCount": 26,
+  "generatedAt": "2026-12-19T07:59:07.187Z",
+  "routeCount": 30,
   "routes": [
     "DELETE /toll-plazas/:id",
     "DELETE /toll-tags/:id",
     "GET /health",
+    "GET /ping",
     "GET /ready",
     "GET /toll-info",
     "GET /toll-info/rate",
@@ -15,6 +16,8 @@
     "GET /toll-tags",
     "GET /toll-tags/:id",
     "GET /toll-tags/low-balance",
+    "GET /toll/v2/driver-cash-review",
+    "GET /toll/v2/driver-cash/mine",
     "GET /toll/v2/driver/disputes",
     "PATCH /toll-tags/:id",
     "POST /internal/toll-matcher-sweep",
@@ -27,6 +30,7 @@
     "POST /toll-tags/unassign",
     "POST /toll/v2/commands/:intent",
     "POST /toll/v2/driver-cash",
+    "POST /toll/v2/driver-cash-review/:id/actions",
     "POST /toll/v2/driver/disputes/:id/sent",
     "POST /toll/v2/import"
   ]

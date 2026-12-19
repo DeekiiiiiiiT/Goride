@@ -1,7 +1,7 @@
 {
   "slug": "fleet-pay",
-  "generatedAt": "2026-12-14T21:19:10.221Z",
-  "routeCount": 42,
+  "generatedAt": "2026-12-19T07:59:07.246Z",
+  "routeCount": 43,
   "routes": [
     "GET ${BASE}/:anchor",
     "GET ${BASE}/approval-settings",
@@ -19,6 +19,7 @@
     "GET ${BASE}/settlement-paid",
     "GET ${BASE}/verify-parity",
     "GET /health",
+    "GET /ping",
     "GET /ready",
     "POST ${BASE}/:movementId/approve",
     "POST ${BASE}/approval-settings",

@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-14T21:19:10.201Z",
-  "routeCount": 298,
+  "generatedAt": "2026-12-19T07:59:07.227Z",
+  "routeCount": 299,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -118,6 +118,7 @@
     "GET /maintenance/service-history",
     "GET /maintenance/vehicles/:vehicleId/history",
     "GET /maintenance/work-orders/board",
+    "GET /ping",
     "GET /ready",
     "GET /service-papers",
     "GET /service-papers/:id",
