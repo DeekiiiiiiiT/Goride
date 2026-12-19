@@ -678,9 +678,11 @@ BEGIN
       (v_org, v_ver, 'item', v_aid, 1, true, false, 'Glovebox', 3),
       (v_org, v_ver, 'item', v_mount, 1, true, false, 'Dashboard', 4);
   END IF;
+  -- Every test car gets the kit and its stock spot, as on live (inventory integrity check: no car without a kit).
   INSERT INTO fleet.vehicle_kit (organization_id, vehicle_id, template_id, version_id)
-  VALUES (v_org, 'tc_car_01', v_tpl, v_ver)
+  SELECT v_org, v.id, v_tpl, v_ver FROM fleet.vehicles v WHERE v.organization_id = v_org
   ON CONFLICT (organization_id, vehicle_id) DO NOTHING;
+  PERFORM fleet.ensure_vehicle_inv_locations(v_org);
 END $$;
 
 COMMIT;

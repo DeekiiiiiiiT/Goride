@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { api, type HeldDriverWork, type WeeklyCheckInRow } from '../../services/api';
 import { useAdminCheckIn } from '../../hooks/useAdminCheckIn';
 import { EvidenceFromRecord } from '../evidence/EvidenceFromRecord';
+import { formatJMD } from '../../utils/formatJMD';
 import type { FinancialTransaction } from '../../types/data';
 import {
   ResponsiveDialog,
@@ -65,7 +66,7 @@ function detailLine(w: HeldDriverWork): string {
     return s.allPresent ? 'All there' : `${(s.missingItemIds || []).length} missing or broken${s.note ? ` · “${s.note}”` : ''}`;
   }
   if (w.workType === 'manual_trip') {
-    const fare = s.amount != null ? `J$${Number(s.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} fare` : 'Fare not given';
+    const fare = s.amount != null ? `${formatJMD(Number(s.amount), 2)} fare` : 'Fare not given';
     const km = s.distanceKm ? ` · ${Number(s.distanceKm).toFixed(1)} km` : '';
     const from = s.pickup && s.pickup !== 'Manual Entry' ? ` · from ${s.pickup}` : '';
     return fare + km + from;
