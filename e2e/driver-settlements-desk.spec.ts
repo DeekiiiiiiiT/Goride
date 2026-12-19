@@ -14,13 +14,13 @@ test.describe('Fleet driver settlements desk', () => {
     await signInFleet(page);
     await page.goto('/driver-settlements');
     await expect(
-      page.getByRole('button', { name: /Collect|Pay|Log cash|Reconciled/i }).first(),
+      page.getByRole('tab', { name: /Collect|Pay|Reconciled/i }).or(page.getByRole('button', { name: /Log cash/i })).first(),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/Outstanding|Awaiting clear|Done|Driver owes|Fleet owes/i).first()).toBeVisible({
       timeout: 60_000,
     });
 
-    const payBtn = page.getByRole('button', { name: /^Pay$/i }).or(page.getByRole('button', { name: /Pay\b/i }));
+    const payBtn = page.getByRole('tab', { name: /^Pay\b/i });
     if (await payBtn.first().isVisible().catch(() => false)) {
       await payBtn.first().click();
       await expect(page.getByText(/Outstanding|Awaiting|Done|you owe drivers|Fleet owes/i).first()).toBeVisible({

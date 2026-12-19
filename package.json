@@ -201,7 +201,9 @@
     "check:tolls": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-tolls-check.config.ts e2e/fleet-tolls-scenarios.spec.ts",
     "check:tolls:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-tolls-check.config.ts e2e/fleet-tolls-side-by-side.spec.ts",
     "check:money": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-money-check.config.ts e2e/fleet-money-scenarios.spec.ts",
-    "check:money:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-money-check.config.ts e2e/fleet-money-side-by-side.spec.ts"
+    "check:money:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-money-check.config.ts e2e/fleet-money-side-by-side.spec.ts",
+    "check:settlements": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-scenarios.spec.ts",
+    "check:settlements:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-side-by-side.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

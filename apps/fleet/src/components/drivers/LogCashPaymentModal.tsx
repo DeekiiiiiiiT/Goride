@@ -363,7 +363,7 @@ export function LogCashPaymentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8">
+      <DialogContent className="rfd rfd-dialog [&>button.absolute]:flex [&>button.absolute]:h-11 [&>button.absolute]:w-11 [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:!top-3 [&>button.absolute]:!right-3 [&>button.absolute]:rounded-full [&>button.absolute]:hover:bg-slate-100 max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8 max-md:!mt-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!rounded-none max-md:!pt-[max(16px,env(safe-area-inset-top,0px))]">
         <DialogHeader className="flex-row items-start gap-4 space-y-0 text-left">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700" aria-hidden>
             <Banknote className="h-6 w-6" />

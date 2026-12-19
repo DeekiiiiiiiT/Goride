@@ -1,42 +1,26 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { Button } from '../../ui/button';
-import { Badge } from '../../ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
-import { Label } from '../../ui/label';
-import { Textarea } from '../../ui/textarea';
 import { useWindowedRows } from './useWindowedRows';
 import { periodEndForAnchor } from '@roam/finance-core';
 import type { WeekCashSummary } from '../../../utils/settlementWeekCashSummary';
-import { WeekCashStatsLine } from './WeekCashStatsLine';
-import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
+import { cn } from '../../ui/utils';
+import { Textarea } from '../../ui/textarea';
+import {
+  ConfirmPopup,
+  DriverAvatar,
+  MChip,
+  StateEmpty,
+  StateLoading,
+  headingFont,
+  jd,
+  labelCls,
+  moneyTone,
+  rowBtn,
+  tableCls,
+} from './settlementsLook';
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
-
-function weekLabel(anchor: string, end: string) {
+export function weekLabel(anchor: string, end: string) {
   try {
     return `${format(parseISO(`${anchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${end}T12:00:00`), 'MMM d, yyyy')}`;
   } catch {
@@ -46,6 +30,81 @@ function weekLabel(anchor: string, end: string) {
 
 function ymdKey(value: unknown): string {
   return String(value || '').slice(0, 10);
+}
+
+/** "Nov 2 – Nov 8, 2026" for a movement (end derived when it collapsed to Monday). */
+export function movementWeekLabel(row: { periodAnchor?: string; periodEnd?: string }): string {
+  const start = ymdKey(row.periodAnchor);
+  if (!start) return '—';
+  const rawEnd = ymdKey(row.periodEnd || start);
+  const end = !rawEnd || rawEnd === start ? periodEndForAnchor(start) : rawEnd;
+  return weekLabel(start, end);
+}
+
+/** "6 Nov 2026" from a yyyy-MM-dd (or ISO) date. */
+export function movementDateLabel(value?: string): string {
+  if (!value) return '—';
+  try {
+    return format(parseISO(`${String(value).slice(0, 10)}T12:00:00`), 'd MMM yyyy');
+  } catch {
+    return String(value).slice(0, 10);
+  }
+}
+
+/** Plain words for a movement kind. */
+export function movementKindLabel(kind?: string): string {
+  const k = String(kind || '').toLowerCase();
+  if (k === 'collect' || k === 'cash' || k === 'cash_receipt') return 'Cash receipt';
+  if (k === 'pay' || k === 'payout') return 'Payout';
+  if (k === 'write_off') return 'Write-off';
+  if (k === 'reverse') return 'Undo';
+  if (k === 'verify') return 'Bank clear';
+  if (!k) return 'Movement';
+  const s = k.replace(/_/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Status chip: Pending = violet, Cleared / Verified = sky (Stitch), Failed = rose. */
+export function MovementStatusChip({ status }: { status?: string }) {
+  const s = String(status || 'Cleared');
+  const k = s.toLowerCase();
+  const label = s.charAt(0).toUpperCase() + s.slice(1);
+  if (k === 'pending') return <MChip tone="violet">{label}</MChip>;
+  if (k === 'failed' || k === 'rejected' || k === 'reversed') return <MChip tone="rose">{label}</MChip>;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[13px] font-semibold leading-5 text-[#0369a1] dark:bg-sky-950/50 dark:text-sky-300">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {label}
+    </span>
+  );
+}
+
+/** Kind pill: soft lavender, never wraps. */
+export function KindPill({ kind }: { kind?: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#eef0fb] px-3 py-0.5 text-[13px] font-medium leading-6 text-[#0b1026] dark:bg-slate-800 dark:text-slate-200">
+      {movementKindLabel(kind)}
+    </span>
+  );
+}
+
+/** Passenger / Returned / Still held for a week (Cash logged). */
+export function WeekCashLine({ cash, className }: { cash: WeekCashSummary; className?: string }) {
+  return (
+    <p className={cn('flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[14px] tabular-nums leading-5', className)}>
+      <span className="text-[#475569] dark:text-slate-300">
+        Passenger <span className="font-semibold text-[#0b1026] dark:text-slate-100">{jd(cash.passenger)}</span>
+      </span>
+      <span aria-hidden className="text-[#cbd5e1]">
+        ·
+      </span>
+      <span className={cn('font-medium', moneyTone.good)}>Returned {jd(cash.returned)}</span>
+      <span aria-hidden className="text-[#cbd5e1]">
+        ·
+      </span>
+      <span className={cn('font-medium', moneyTone.held)}>Still held {jd(cash.stillHeld)}</span>
+    </p>
+  );
 }
 
 /** Unified Done-tab movement row (pay + collect). */
@@ -106,8 +165,11 @@ function groupByPeriod(rows: SettlementMovementRow[]) {
   return [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
 
+const COLS = 8;
+
 /**
- * Cash logged / Paid out history (collect + pay movements).
+ * Cash logged / Paid out history (collect + pay movements), grouped by Settlement Week.
+ * Awaiting clear (onVerify given) shows one flat row per movement, as in Stitch.
  */
 export function MovementHistoryTable({
   rows,
@@ -120,9 +182,10 @@ export function MovementHistoryTable({
   loading = false,
 }: MovementHistoryTableProps) {
   const groups = useMemo(() => groupByPeriod(rows), [rows]);
-  const amountColLabel = mode === 'pay' ? 'Paid' : mode === 'collect' ? 'Logged' : 'Amount';
-  const emptyCopy =
-    mode === 'pay'
+  const flat = Boolean(onVerify);
+  const emptyCopy = flat
+    ? 'After you Collect or Pay by bank, it waits here until the bank confirms it cleared.'
+    : mode === 'pay'
       ? 'No cleared payouts in this range.'
       : mode === 'collect'
         ? 'No cash logged in this range. Log cash receipts show here by Settlement Week.'
@@ -138,6 +201,10 @@ export function MovementHistoryTable({
 
   const flatItems = useMemo((): FlatItem[] => {
     const out: FlatItem[] = [];
+    if (flat) {
+      for (const g of groups) for (const row of g.rows) out.push({ kind: 'row', groupKey: g.key, row });
+      return out;
+    }
     for (const g of groups) {
       out.push({ kind: 'header', group: g });
       if (expanded.has(g.key)) {
@@ -145,7 +212,7 @@ export function MovementHistoryTable({
       }
     }
     return out;
-  }, [groups, expanded]);
+  }, [groups, expanded, flat]);
 
   const { visible, padTop, padBottom, windowed, onScroll, maxHeightClass } =
     useWindowedRows(flatItems);
@@ -177,192 +244,174 @@ export function MovementHistoryTable({
     setUndoReason('');
   };
 
-  const amountTone =
-    mode === 'pay' ? 'text-emerald-800' : mode === 'collect' ? 'text-emerald-700' : 'text-slate-900';
+  const amountTone = mode === 'pay' ? moneyTone.fleet : mode === 'collect' ? moneyTone.held : moneyTone.ink;
+  const countWord = (n: number) =>
+    mode === 'pay' ? `${n} payout${n !== 1 ? 's' : ''}` : `${n} receipt${n !== 1 ? 's' : ''}`;
+
+  const undoDialog = !onRequestUndo ? (
+    <ConfirmPopup
+      open={!!undoTarget}
+      onOpenChange={(o) => !o && setUndoTarget(null)}
+      title="Undo this movement?"
+      confirmLabel="Undo"
+      danger
+      confirmDisabled={!undoReason.trim()}
+      onConfirm={confirmUndo}
+      testId="movement-undo"
+    >
+      <p>This posts a reversal. The original record stays. A reason is needed.</p>
+      <div>
+        <label htmlFor="undo-reason" className={labelCls}>
+          Reason
+        </label>
+        <Textarea
+          id="undo-reason"
+          value={undoReason}
+          onChange={(e) => setUndoReason(e.target.value)}
+          placeholder="Why is this being reversed?"
+          rows={3}
+          className="min-h-[96px] rounded-[14px] border-[1.5px] border-[#d7dbe8] text-[15px]"
+        />
+      </div>
+    </ConfirmPopup>
+  ) : null;
+
+  if (loading && groups.length === 0) return <StateLoading label="Loading payments…" />;
+  if (groups.length === 0) {
+    return (
+      <>
+        <StateEmpty
+          icon={flat ? 'hourglass_empty' : 'receipt_long'}
+          title={flat ? 'Nothing awaiting bank clear' : mode === 'pay' ? 'No payouts yet' : mode === 'collect' ? 'No cash logged yet' : 'Nothing here yet'}
+          message={emptyCopy}
+        />
+        {undoDialog}
+      </>
+    );
+  }
 
   return (
     <>
-      <div
-        className={`rounded-lg border border-slate-200 overflow-auto bg-white ${maxHeightClass}`}
-        onScroll={windowed ? onScroll : undefined}
-      >
-        <Table>
-          <TableHeader className="sticky top-0 z-10 bg-slate-50 shadow-sm">
-            <TableRow className="bg-slate-50">
-              <TableHead className="w-10" />
-              <TableHead>Week</TableHead>
-              <TableHead>Driver</TableHead>
-              <TableHead className="text-right">{amountColLabel}</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[160px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody aria-busy={loading && groups.length === 0 ? true : undefined}>
-            {loading && groups.length === 0 ? (
-              <TableSkeletonRows rows={5} colSpan={7} />
-            ) : groups.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-slate-500">
-                  {emptyCopy}
-                </TableCell>
-              </TableRow>
-            ) : (
-              <>
-                {padTop > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell colSpan={7} style={{ height: padTop, padding: 0, border: 0 }} />
-                  </TableRow>
-                ) : null}
-                {visible.map((item) => {
-                  if (item.kind === 'header') {
-                    const g = item.group;
-                    const open = expanded.has(g.key);
-                    const cash = mode === 'collect' ? weekCashByAnchor?.[g.key] : undefined;
-                    return (
-                      <TableRow
-                        key={`h:${g.key}`}
-                        className="bg-slate-50/80 hover:bg-slate-100 cursor-pointer"
-                        tabIndex={0}
-                        aria-expanded={open}
-                        onClick={() => toggle(g.key)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggle(g.key);
-                          }
-                        }}
-                      >
-                        <TableCell className="w-10 pr-0 align-top pt-3">
-                          {open ? (
-                            <ChevronDown className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-slate-500" />
-                          )}
-                        </TableCell>
-                        <TableCell className="align-top pt-3">
-                          <p className="font-medium text-slate-900">{g.label}</p>
-                          {cash ? <WeekCashStatsLine cash={cash} /> : null}
-                        </TableCell>
-                        <TableCell className="text-sm text-slate-500 align-top pt-3">
-                          {g.rows.length}{' '}
-                          {mode === 'pay'
-                            ? `payout${g.rows.length !== 1 ? 's' : ''}`
-                            : `receipt${g.rows.length !== 1 ? 's' : ''}`}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right tabular-nums font-semibold align-top pt-3 ${amountTone}`}
-                        >
-                          {MONEY(g.total)}
-                        </TableCell>
-                        <TableCell />
-                        <TableCell />
-                        <TableCell />
-                      </TableRow>
-                    );
-                  }
-                  const row = item.row;
+      <div className={tableCls.wrap}>
+        <div
+          className={cn(tableCls.scroll, 'overflow-y-auto', maxHeightClass)}
+          onScroll={windowed ? onScroll : undefined}
+        >
+          <table className={tableCls.table}>
+            <thead className={cn(tableCls.head, 'sticky top-0 z-10')}>
+              <tr>
+                {!flat ? <th className={cn(tableCls.th, 'w-14 !pr-0')} aria-label="Open week" /> : null}
+                <th className={tableCls.th}>Driver</th>
+                <th className={tableCls.th}>{flat ? 'Week' : 'Date'}</th>
+                <th className={tableCls.th}>Kind</th>
+                <th className={cn(tableCls.th, 'text-right')}>Amount</th>
+                <th className={tableCls.th}>Method</th>
+                <th className={tableCls.th}>Status</th>
+                <th className={cn(tableCls.th, 'text-right')}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {padTop > 0 ? (
+                <tr aria-hidden>
+                  <td colSpan={COLS} style={{ height: padTop, padding: 0, border: 0 }} />
+                </tr>
+              ) : null}
+              {visible.map((item) => {
+                if (item.kind === 'header') {
+                  const g = item.group;
+                  const open = expanded.has(g.key);
+                  const cash = mode === 'collect' ? weekCashByAnchor?.[g.key] : undefined;
                   return (
-                    <TableRow key={row.id} className="bg-white">
-                      <TableCell />
-                      <TableCell className="text-sm text-slate-500">
-                        {ymdKey(row.date) || '—'}
-                      </TableCell>
-                      <TableCell>
+                    <tr
+                      key={`h:${g.key}`}
+                      className="cursor-pointer border-t border-[#eef0f6] bg-white hover:bg-[#f8f9fe] dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60"
+                      tabIndex={0}
+                      aria-expanded={open}
+                      onClick={() => toggle(g.key)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggle(g.key);
+                        }
+                      }}
+                    >
+                      <td className={cn(tableCls.td, '!pr-0 align-top')}>
+                        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#475569] dark:text-slate-300">
+                          {open ? <ChevronDown className="h-5 w-5" aria-hidden /> : <ChevronRight className="h-5 w-5" aria-hidden />}
+                        </span>
+                      </td>
+                      <td colSpan={5} className={cn(tableCls.td, 'align-top')}>
+                        <p className="text-[18px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                          {g.label}
+                        </p>
+                        {cash ? <WeekCashLine cash={cash} className="mt-1" /> : null}
+                      </td>
+                      <td
+                        colSpan={2}
+                        className={cn(tableCls.td, 'whitespace-nowrap text-right align-top text-[15px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100')}
+                      >
+                        {countWord(g.rows.length)} · {jd(g.total)}
+                      </td>
+                    </tr>
+                  );
+                }
+                const row = item.row;
+                const st = String(row.status || '').toLowerCase();
+                return (
+                  <tr key={row.id} className={cn(tableCls.row, !flat && 'bg-[#fbfbff] dark:bg-slate-900/60')}>
+                    {!flat ? <td className={cn(tableCls.td, '!pr-0')} /> : null}
+                    <td className={tableCls.td}>
+                      <button
+                        type="button"
+                        className="inline-flex min-h-[44px] items-center gap-3 rounded-xl text-left font-semibold text-[#0b1026] hover:text-[#4f46e5] disabled:cursor-default dark:text-slate-100"
+                        onClick={() => row.driverId && onOpenDriver?.(row.driverId)}
+                        disabled={!row.driverId}
+                      >
+                        <DriverAvatar id={row.driverId || row.driverName || row.id} name={row.driverName || row.driverId || '?'} size={40} />
+                        <span className="truncate">{row.driverName || row.driverId || '—'}</span>
+                      </button>
+                    </td>
+                    <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>
+                      {flat ? movementWeekLabel(row) : movementDateLabel(row.date)}
+                    </td>
+                    <td className={tableCls.td}>
+                      <KindPill kind={row.kind} />
+                    </td>
+                    <td className={cn(tableCls.td, 'whitespace-nowrap text-right font-semibold tabular-nums', amountTone)}>{jd(row.amount)}</td>
+                    <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>{row.method || '—'}</td>
+                    <td className={tableCls.td}>
+                      <MovementStatusChip status={row.status} />
+                    </td>
+                    <td className={cn(tableCls.td, 'text-right')}>
+                      <div className="flex flex-nowrap justify-end gap-2">
+                        {onVerify && st !== 'verified' && st !== 'cleared' ? (
+                          <button type="button" className={rowBtn.secondary} onClick={() => onVerify(row)}>
+                            Verify clear
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          className="text-left font-medium text-slate-900 hover:text-indigo-600"
-                          onClick={() => row.driverId && onOpenDriver?.(row.driverId)}
+                          className={flat ? rowBtn.danger : rowBtn.secondary}
+                          title="Undo — needs a reason"
+                          onClick={() => requestUndo(row)}
                         >
-                          {row.driverName || row.driverId || '—'}
+                          Undo
                         </button>
-                      </TableCell>
-                      <TableCell className={`text-right tabular-nums font-semibold ${amountTone}`}>
-                        {MONEY(row.amount)}
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-600">{row.method || '—'}</TableCell>
-                      <TableCell>
-                        <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 font-normal">
-                          {row.status || 'Cleared'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {onVerify &&
-                          String(row.status || '').toLowerCase() !== 'verified' &&
-                          String(row.status || '').toLowerCase() !== 'cleared' ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-8"
-                              onClick={() => onVerify(row)}
-                            >
-                              Verify
-                            </Button>
-                          ) : null}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-8 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-                            title="Undo — requires reason"
-                            onClick={() => requestUndo(row)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 mr-1" />
-                            Undo
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-                {padBottom > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell colSpan={7} style={{ height: padBottom, padding: 0, border: 0 }} />
-                  </TableRow>
-                ) : null}
-              </>
-            )}
-          </TableBody>
-        </Table>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {padBottom > 0 ? (
+                <tr aria-hidden>
+                  <td colSpan={COLS} style={{ height: padBottom, padding: 0, border: 0 }} />
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
       </div>
-
-      {!onRequestUndo ? (
-        <Dialog open={!!undoTarget} onOpenChange={(o) => !o && setUndoTarget(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Undo movement</DialogTitle>
-              <DialogDescription>
-                Posts a reversal — the original record stays. A reason is required.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label htmlFor="undo-reason">Reason</Label>
-              <Textarea
-                id="undo-reason"
-                value={undoReason}
-                onChange={(e) => setUndoReason(e.target.value)}
-                placeholder="Why is this being reversed?"
-                rows={3}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setUndoTarget(null)}>
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={!undoReason.trim()}
-                onClick={confirmUndo}
-              >
-                Confirm undo
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      {undoDialog}
     </>
   );
 }

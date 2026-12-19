@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Check, ClipboardList, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { settlementKeys } from '../../../../hooks/useSettlementQueue';
 import { SettlementCommandApiError, settlementCommandsApi } from '../../../../services/settlementCommandsApi';
 import { carriedBalanceSuccessToast } from '../../../../utils/carriedBalanceRepairCopy';
-import { bannerLabel, keptRepairCopy, PAST_WEEKS_NOT_LIVE } from '../../../../utils/pastWeeksCleanupCopy';
+import {
+  bannerLabel,
+  keptRepairCopy,
+  PAST_WEEK_STEP_TITLES,
+  PAST_WEEKS_NOT_LIVE,
+} from '../../../../utils/pastWeeksCleanupCopy';
 import { CarriedBalanceRepairBox } from './CarriedBalanceRepairBox';
 import {
   ackPastWeeks,
@@ -14,7 +19,8 @@ import {
   peekPastWeeksReturn,
   takePastWeeksReturn,
 } from '../../../../utils/pastWeeksCleanupSession';
-import { Button } from '../../../ui/button';
+import { cn } from '../../../ui/utils';
+import { btn, Notice } from '../settlementsLook';
 import { PastWeeksCleanupDialog } from './PastWeeksCleanupDialog';
 
 type StepId = 1 | 2 | 3 | 4;
@@ -147,21 +153,21 @@ export function PastWeeksBanner({
   }
 
   if (!open && (undeployed || (status && !serverLive))) {
-    return (
-      <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        <p>{PAST_WEEKS_NOT_LIVE}</p>
-      </div>
-    );
+    return <Notice tone="amber">{PAST_WEEKS_NOT_LIVE}</Notice>;
   }
 
   if (!open && statusQuery.isError && !undeployed) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        <p>Past-week clean-up couldn't load.</p>
-        <Button type="button" variant="outline" className="h-11 bg-white" onClick={() => void statusQuery.refetch()}>
-          Try again
-        </Button>
-      </div>
+      <Notice
+        tone="amber"
+        action={
+          <button type="button" className={cn(btn.secondary, '!h-11 shrink-0')} onClick={() => void statusQuery.refetch()}>
+            Try again
+          </button>
+        }
+      >
+        Past-week clean-up couldn't load.
+      </Notice>
     );
   }
 
@@ -170,27 +176,26 @@ export function PastWeeksBanner({
   return (
     <>
       {repair ? (
-        <div className="mb-2 space-y-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+        <div className="space-y-3 rounded-[24px] border border-[#fde68a] bg-[#fffbeb] p-5 text-[15px] leading-[22px] text-[#78350f] dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <p>{keptRepairCopy(driverName, repair.weeks, repair.net)}</p>
           {repair.reason ? <p>{repair.reason}</p> : null}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
               type="button"
-              className="h-11"
+              className={btn.primary}
               disabled={repairBusy || !repair.canRestore}
               onClick={() => void runRepair('restore')}
             >
               Put the halves back
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="outline"
-              className="h-11 bg-white"
+              className={btn.secondary}
               disabled={repairBusy}
               onClick={() => void runRepair('leave')}
             >
               Leave the full write-off
-            </Button>
+            </button>
           </div>
         </div>
       ) : null}
@@ -204,11 +209,14 @@ export function PastWeeksBanner({
         />
       ) : null}
       {showCleanup && status?.complete ? (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
-          <p className="font-medium">Clean-up complete</p>
+        <div className="flex items-center justify-between gap-3 rounded-[24px] border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-3 text-[15px] text-[#065f46] dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <p className="flex items-center gap-2 font-semibold">
+            <Check className="h-5 w-5" aria-hidden />
+            Clean-up complete
+          </p>
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-md text-emerald-900"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/60"
             aria-label="Dismiss clean-up"
             onClick={() => {
               ackPastWeeks(status.driverId);
@@ -219,11 +227,40 @@ export function PastWeeksBanner({
           </button>
         </div>
       ) : showCleanup ? (
-        <div className="flex flex-col gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-medium">{step ? bannerLabel(driverName, step) : 'Past-week clean-up'}</p>
-          <Button type="button" className="h-11 shrink-0" disabled={!serverLive} onClick={() => openOn(step || 1)}>
+        <div
+          className="flex flex-col gap-4 rounded-[24px] border border-[#fecdd3] bg-[#fff1f2] p-5 shadow-[0_20px_40px_-24px_rgba(225,29,72,0.35)] md:flex-row md:items-center md:justify-between md:border-[#fde68a] md:bg-[#fffbeb] md:shadow-none dark:border-amber-900 dark:bg-amber-950/40"
+          data-testid="past-weeks-banner"
+        >
+          <div className="flex min-w-0 gap-4">
+            <span
+              aria-hidden
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white text-[#e11d48] shadow-sm md:bg-[#fef3c7] md:text-[#b45309] dark:bg-slate-900"
+            >
+              <ClipboardList className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="sr-only">{step ? bannerLabel(driverName, step) : 'Past-week clean-up'}</p>
+              <p aria-hidden className="text-[17px] font-bold leading-6 text-[#0b1026] dark:text-slate-50">
+                Past-week clean-up for {driverName}
+              </p>
+              {step ? (
+                <p aria-hidden className="text-[14px] font-semibold leading-5 text-[#be123c] md:text-[#b45309]">
+                  Step {step} of 4: {PAST_WEEK_STEP_TITLES[step]}
+                </p>
+              ) : null}
+              <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-300">
+                Old balances from before the system still need a decision. Continue to finish the clean-up.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className={cn(btn.secondary, 'w-full shrink-0 md:w-auto md:min-w-[140px]')}
+            disabled={!serverLive}
+            onClick={() => openOn(step || 1)}
+          >
             Continue
-          </Button>
+          </button>
         </div>
       ) : null}
       <PastWeeksCleanupDialog

@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Button } from '../../../ui/button';
+import { ChevronDown } from 'lucide-react';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../ui/collapsible';
+import { cn } from '../../../ui/utils';
 import {
   correctionHistoryNote,
   correctionLineReason,
@@ -15,6 +16,7 @@ import {
   plainCorrectionBlock,
   weekLabel,
 } from '../../../../utils/pastWeeksCleanupCopy';
+import { StepAction, StepNote, StepText, StepWarn, softBtn } from './cleanupLook';
 
 type Line = { sourceWeek: string; amount: number };
 
@@ -67,55 +69,66 @@ export function FuelCorrectionsStep({
       : []),
   ];
   if (done) {
-    return <p className="text-sm text-slate-600">Corrections are already on the open week.</p>;
+    return <StepText>Corrections are already on the open week.</StepText>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-md border border-slate-200">
+      <div className="divide-y divide-[#e2e6f3] overflow-hidden rounded-[20px] border border-[#eef0f6] bg-[#f5f6fe] px-4 dark:divide-slate-700 dark:border-slate-800 dark:bg-slate-800/60">
         {summary.rows.map((row) => (
-          <div
-            key={row.label}
-            className={`flex items-start justify-between gap-3 px-3 py-2 text-sm ${row.emphasis ? 'bg-slate-50 font-semibold' : ''}`}
-          >
-            <span className="text-slate-700">{row.label}</span>
-            <span className="shrink-0 text-right text-slate-900">{row.phrase}</span>
+          <div key={row.label} className="flex items-start justify-between gap-3 py-3">
+            <span
+              className={cn(
+                'min-w-0 text-[15px] leading-[22px]',
+                row.emphasis ? 'font-bold text-[#0b1026] dark:text-slate-50' : 'text-[#475569] dark:text-slate-300',
+              )}
+            >
+              {row.label}
+            </span>
+            <span
+              className={cn(
+                'shrink-0 text-right text-[15px] tabular-nums leading-[22px]',
+                row.emphasis ? 'font-extrabold text-[#4338ca] dark:text-indigo-300' : 'font-semibold text-[#0b1026] dark:text-slate-100',
+              )}
+            >
+              {row.phrase}
+            </span>
           </div>
         ))}
       </div>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger type="button" className="h-11 text-sm font-medium text-[#3525cd]">
+        <CollapsibleTrigger type="button" className={softBtn}>
           {open ? 'Hide weeks' : `See ${detail.length} weeks`}
+          <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden />
         </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-2 pt-2">
+        <CollapsibleContent className="mt-3 space-y-2">
           {detail.map((row) => (
-            <div key={row.week} className="grid grid-cols-[6.5rem_1fr] gap-2 text-sm sm:grid-cols-[6.5rem_1fr_auto]">
-              <span className="font-medium text-slate-900">{weekLabel(row.week)}</span>
-              <span className="text-slate-600">{row.reason}</span>
-              <span className="col-span-2 text-slate-900 sm:col-span-1 sm:text-right">{row.phrase}</span>
+            <div
+              key={row.week}
+              className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 rounded-2xl bg-[#f8f9fe] px-4 py-3 text-[14px] dark:bg-slate-800/60 sm:grid-cols-[6.5rem_1fr_auto]"
+            >
+              <span className="font-semibold text-[#0b1026] dark:text-slate-100">{weekLabel(row.week)}</span>
+              <span className="text-[#475569] dark:text-slate-300">{row.reason}</span>
+              <span className="col-span-2 font-semibold tabular-nums text-[#0b1026] sm:col-span-1 sm:text-right dark:text-slate-100">{row.phrase}</span>
             </div>
           ))}
         </CollapsibleContent>
       </Collapsible>
       {postsEnabled && landingSpecified ? (
-        <p className="text-sm text-slate-700">
-          {landOn
-            ? `Posted to the week of ${weekLabel(landOn)}.`
-            : 'There is no open week to post these onto.'}
-        </p>
+        <StepText>
+          {landOn ? `Posted to the week of ${weekLabel(landOn)}.` : 'There is no open week to post these onto.'}
+        </StepText>
       ) : null}
-      <p className="text-sm text-slate-600">{correctionHistoryNote()}</p>
+      <StepNote>{correctionHistoryNote()}</StepNote>
       {outlook}
-      {landingBlock ? <p className="text-sm text-amber-900">{landingBlock}</p> : null}
-      {checkBlock ? <p className="text-sm text-amber-900">{checkBlock}</p> : null}
-      <Button
-        type="button"
-        className="h-11"
+      {landingBlock ? <StepWarn>{landingBlock}</StepWarn> : null}
+      {checkBlock ? <StepWarn>{checkBlock}</StepWarn> : null}
+      <StepAction
         disabled={busy || !postsEnabled || !matchesAudit || !landingSpecified || !landOn || Boolean(landingBlock)}
         onClick={onPost}
       >
         Post corrections
-      </Button>
+      </StepAction>
     </div>
   );
 }

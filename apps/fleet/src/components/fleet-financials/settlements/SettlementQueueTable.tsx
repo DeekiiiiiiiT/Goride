@@ -1,20 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Ban, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { Button } from '../../ui/button';
-import { Badge } from '../../ui/badge';
-import { Checkbox } from '../../ui/checkbox';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
 import { cn } from '../../ui/utils';
-import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
 import { agingBucket, daysOverdue, type AgingBucket } from '../../../utils/settlementAging';
 import { resolvePayQueueOwed } from '../../../utils/driverSettlementsPayAmount';
 import {
@@ -23,6 +10,7 @@ import {
 } from '../../../utils/settlementPeriodGate';
 import type { SettlementQueueRow } from '../../../hooks/useSettlementQueue';
 import { useWindowedRows } from './useWindowedRows';
+import { DriverAvatar, MChip, StateEmpty, StateLoading, TapCheckbox, jd, moneyTone, rowBtn, tableCls } from './settlementsLook';
 
 function weekActionable(r: Pick<SettlementQueueRow, 'periodAnchor' | 'periodEnd'>): boolean {
   return isSettlementPeriodEnded({
@@ -74,7 +62,7 @@ export function settlementRowBlockReason(
   return actionTitle(r, mode);
 }
 
-function actionTitle(
+export function actionTitle(
   r: Pick<
     SettlementQueueRow,
     'periodAnchor' | 'periodEnd' | 'moneyUnlocked' | 'periodFrozen' | 'sealBroken'
@@ -97,37 +85,37 @@ function blockReasonChip(
   mode: 'collect' | 'pay',
 ): { label: string; className: string } | undefined {
   if (sealBroken(r)) {
-    return { label: CHIP_SEAL_BROKEN, className: 'text-rose-800' };
+    return { label: CHIP_SEAL_BROKEN, className: 'text-[#be123c]' };
   }
   if (periodFrozenBlocked(r)) {
-    return { label: CHIP_CLOSED, className: 'text-slate-600' };
+    return { label: CHIP_CLOSED, className: 'text-[#475569]' };
   }
   if (mode === 'collect' && collectProvisional(r)) {
-    return { label: CHIP_PROVISIONAL, className: 'text-amber-700' };
+    return { label: CHIP_PROVISIONAL, className: 'text-[#b45309]' };
   }
   if (mode === 'collect' && !weekActionable(r)) {
-    return { label: CHIP_OPEN, className: 'text-amber-700' };
+    return { label: CHIP_OPEN, className: 'text-[#b45309]' };
   }
   if (mode === 'pay' && !weekActionable(r)) {
-    return { label: CHIP_OPEN, className: 'text-amber-700' };
+    return { label: CHIP_OPEN, className: 'text-[#b45309]' };
   }
   return undefined;
 }
 
 /** U-3: Closed / Seal broken badge before Pay fails. */
-function sealHealthBadge(
+export function sealHealthBadge(
   r: Pick<SettlementQueueRow, 'periodFrozen' | 'sealBroken'>,
-): { label: string; className: string } | undefined {
+): { label: string; className: 'rose' | 'neutral' } | undefined {
   if (sealBroken(r)) {
     return {
       label: 'Seal broken',
-      className: 'bg-rose-100 text-rose-900 border border-rose-200',
+      className: 'rose',
     };
   }
   if (periodFrozenBlocked(r)) {
     return {
       label: 'Closed',
-      className: 'bg-slate-100 text-slate-700 border border-slate-200',
+      className: 'neutral',
     };
   }
   return undefined;
@@ -154,18 +142,11 @@ export function canPay(
 }
 
 /** Row label: before-share float vs residual after share (driver-share-first). */
-function collectKindLabel(r: Pick<SettlementQueueRow, 'collectKind'>): string {
+export function collectKindLabel(r: Pick<SettlementQueueRow, 'collectKind'>): string {
   return r.collectKind === 'cash_held' ? 'Cash held (before share)' : 'Driver owes (after share)';
 }
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
+const MONEY = (n: number | null | undefined) => jd(n);
 
 export function settlementWeekLabel(anchor: string, end: string) {
   try {
@@ -200,12 +181,17 @@ function owedMajor(r: SettlementQueueRow, mode: 'collect' | 'pay'): number {
   return settlementQueueOwedMajor(r, mode);
 }
 
-const AGING_TONE: Record<AgingBucket, string> = {
-  '0-30': 'bg-emerald-100 text-emerald-800',
-  '31-60': 'bg-amber-100 text-amber-900',
-  '61-90': 'bg-orange-100 text-orange-900',
-  '90+': 'bg-rose-100 text-rose-900',
+export const AGING_TONE: Record<AgingBucket, 'emerald' | 'amber' | 'rose'> = {
+  '0-30': 'emerald',
+  '31-60': 'amber',
+  '61-90': 'rose',
+  '90+': 'rose',
 };
+
+/** Aging chip (0-30 / 31-60 / 61-90 / 90+ days since the week ended). */
+export function AgingBucketChip({ bucket }: { bucket: AgingBucket }) {
+  return <MChip tone={AGING_TONE[bucket]}>{bucket}</MChip>;
+}
 
 export type DriverRollup = {
   driverId: string;
@@ -226,7 +212,7 @@ export type DriverRollup = {
   weeks: SettlementQueueRow[];
 };
 
-function isCashHeldRow(r: Pick<SettlementQueueRow, 'collectKind'>): boolean {
+export function isCashHeldRow(r: Pick<SettlementQueueRow, 'collectKind'>): boolean {
   return r.collectKind === 'cash_held';
 }
 
@@ -392,9 +378,7 @@ export function SettlementQueueTable({
 
   const rollupWindow = useWindowedRows(flatRollupItems);
   const windowed = groupByDriver ? rollupWindow : flatWindow;
-  // Collect adds Cash held column (C-4 / U-1).
-  const amountCols = mode === 'collect' ? 2 : 1;
-  const colSpan = (groupByDriver ? 7 : 5) + amountCols;
+  const colSpan = (groupByDriver ? 9 : 7) - (mode === 'collect' ? 0 : 1);
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -410,578 +394,402 @@ export function SettlementQueueTable({
   const showX = showingAmount ?? footerOwed;
   const showY = totalAmount ?? footerOwed;
 
-  return (
-    <div className="space-y-2">
-      <p className="text-xs text-slate-500 tabular-nums">
-        showing {showN} of {showM} · {MONEY(showX)} of {MONEY(showY)}
-      </p>
-      <div
-        className={`rounded-lg border border-slate-200 overflow-auto bg-white ${windowed.maxHeightClass}`}
-        onScroll={windowed.windowed ? windowed.onScroll : undefined}
-      >
-        <Table>
-          <TableHeader className="sticky top-0 z-10 bg-slate-50 shadow-sm">
-            <TableRow className="bg-slate-50">
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
-                  onCheckedChange={onToggleAll}
-                  aria-label="Select all"
-                />
-              </TableHead>
-              {groupByDriver ? <TableHead className="w-10" /> : null}
-              <TableHead>Driver</TableHead>
-              <TableHead>{groupByDriver ? 'Oldest week' : 'Settlement Week'}</TableHead>
-              {groupByDriver ? <TableHead className="text-right">Weeks</TableHead> : null}
-              <TableHead>Aging</TableHead>
-              {mode === 'collect' ? (
-                <>
-                  <TableHead className="text-right">Driver owes</TableHead>
-                  <TableHead className="text-right">Cash held</TableHead>
-                </>
-              ) : (
-                <TableHead className="text-right">Fleet owes</TableHead>
-              )}
-              <TableHead className={mode === 'collect' ? 'w-[220px]' : 'w-[120px]'} />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableSkeletonRows rows={5} colSpan={colSpan} />
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="h-24 text-center text-slate-500">
-                  No outstanding {mode === 'collect' ? 'collections' : 'payouts'} in this range.
-                </TableCell>
-              </TableRow>
-            ) : groupByDriver && rollups ? (
-              <>
-                {rollupWindow.padTop > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell
-                      colSpan={colSpan}
-                      style={{ height: rollupWindow.padTop, padding: 0, border: 0 }}
-                    />
-                  </TableRow>
-                ) : null}
-                {rollupWindow.visible.map((item) => {
-                  if (item.kind === 'header') {
-                    const g = item.rollup;
-                    const open = expanded.has(g.driverId);
-                    const actionableWeeks = g.weeks.filter((w) =>
-                      mode === 'collect' ? canCollect(w) : canPay(w),
-                    );
-                    const weekKeysForDriver = actionableWeeks.map(rowKey);
-                    const firstActionable = actionableWeeks[0] || null;
-                    const firstCollectable = actionableWeeks.find((w) => canCollect(w)) || null;
-                    const frozenSample =
-                      g.weeks.find((w) => sealBroken(w) || periodFrozenBlocked(w)) || null;
-                    const parentSeal = sealHealthBadge(
-                      frozenSample || { periodFrozen: false, sealBroken: false },
-                    );
-                    const driverAllSelected =
-                      weekKeysForDriver.length > 0 &&
-                      weekKeysForDriver.every((k) => selected.has(k));
-                    const parentOpenTitle = firstActionable
-                      ? undefined
-                      : actionTitle(
-                          frozenSample ||
-                            g.weeks[0] || { periodAnchor: '', periodEnd: g.oldestPeriodEnd },
-                          mode,
-                        );
-                    const headerReasonId = blockReasonDomId('h', g.driverId);
-                    const headerBlocked = Boolean(parentOpenTitle);
-                    const showWeekClosed =
-                      Boolean(frozenSample) &&
-                      (mode === 'collect' ? !firstCollectable : !firstActionable);
-                    return (
-                      <TableRow
-                        key={`h:${g.driverId}`}
-                        className="bg-slate-50/80 hover:bg-slate-100"
-                        tabIndex={0}
-                        aria-expanded={open}
-                        onClick={() => toggleExpand(g.driverId)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggleExpand(g.driverId);
-                          }
-                        }}
-                      >
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            checked={driverAllSelected}
-                            disabled={weekKeysForDriver.length === 0}
-                            onCheckedChange={() => {
-                              const allOn = weekKeysForDriver.every((k) => selected.has(k));
-                              for (const k of weekKeysForDriver) {
-                                if (allOn) {
-                                  if (selected.has(k)) onToggle(k);
-                                } else if (!selected.has(k)) {
-                                  onToggle(k);
-                                }
-                              }
-                            }}
-                            aria-label={`Select all weeks for ${g.driverName || g.driverId}`}
-                            aria-describedby={
-                              weekKeysForDriver.length === 0 && headerBlocked
-                                ? headerReasonId
-                                : undefined
-                            }
-                          />
-                        </TableCell>
-                        <TableCell className="w-10 pr-0">
-                          {open ? (
-                            <ChevronDown className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-slate-500" />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              className="text-left font-medium text-slate-900 hover:text-indigo-600"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenDriver?.(g.driverId);
-                              }}
-                            >
-                              {g.driverName || g.driverId}
-                            </button>
-                            {parentSeal ? (
-                              <Badge
-                                className={cn('font-normal text-[10px]', parentSeal.className)}
-                              >
-                                {parentSeal.label}
-                              </Badge>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-slate-600">
-                          {weekLabel(g.oldestPeriodAnchor, g.oldestPeriodEnd)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums text-slate-600">
-                          {weeksCountLabel(g, mode)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={cn('font-normal', AGING_TONE[g.aging])}>{g.aging}</Badge>
-                        </TableCell>
-                        {mode === 'collect' ? (
-                          <>
-                            <TableCell className="text-right tabular-nums font-semibold text-rose-700">
-                              {MONEY(g.driverOwes)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums font-semibold text-amber-800">
-                              {MONEY(g.cashHeld)}
-                            </TableCell>
-                          </>
-                        ) : (
-                          <TableCell className="text-right tabular-nums font-semibold text-emerald-800">
-                            {MONEY(g.owed)}
-                          </TableCell>
-                        )}
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          {showWeekClosed && frozenSample ? (
-                            <div className="flex flex-col items-end gap-1">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="h-8"
-                                aria-describedby={headerBlocked ? headerReasonId : undefined}
-                                onClick={() => onWeekClosed?.(frozenSample)}
-                              >
-                                {sealBroken(frozenSample) ? 'Seal broken' : 'Week closed'}
-                              </Button>
-                              {parentOpenTitle ? (
-                                <p
-                                  id={headerReasonId}
-                                  className="max-w-[11rem] text-right text-[11px] leading-snug text-amber-800"
-                                >
-                                  {parentOpenTitle}
-                                </p>
-                              ) : null}
-                            </div>
-                          ) : mode === 'collect' ? (
-                            <div className="flex flex-col items-end gap-1">
-                              <div className="flex flex-wrap gap-1 justify-end">
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  className="h-8 bg-rose-700 hover:bg-rose-800"
-                                  disabled={!firstCollectable}
-                                  aria-describedby={
-                                    !firstCollectable && headerBlocked ? headerReasonId : undefined
-                                  }
-                                  onClick={() => firstCollectable && onCollect?.(firstCollectable)}
-                                >
-                                  Collect
-                                </Button>
-                              </div>
-                              {parentOpenTitle ? (
-                                <p
-                                  id={headerReasonId}
-                                  className="max-w-[11rem] text-right text-[11px] leading-snug text-amber-800"
-                                >
-                                  {parentOpenTitle}
-                                </p>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-end gap-1">
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-8 bg-emerald-700 hover:bg-emerald-800"
-                                disabled={!firstActionable}
-                                aria-describedby={
-                                  !firstActionable && headerBlocked ? headerReasonId : undefined
-                                }
-                                onClick={() => firstActionable && onPay?.(firstActionable)}
-                              >
-                                Pay
-                              </Button>
-                              {parentOpenTitle ? (
-                                <p
-                                  id={headerReasonId}
-                                  className="max-w-[11rem] text-right text-[11px] leading-snug text-amber-800"
-                                >
-                                  {parentOpenTitle}
-                                </p>
-                              ) : null}
-                            </div>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  }
+  if (loading) return <StateLoading label="Loading the cash desk…" />;
+  if (rows.length === 0) {
+    return (
+      <StateEmpty
+        icon={mode === 'collect' ? 'savings' : 'payments'}
+        title={mode === 'collect' ? 'No one owes you in this period' : 'You owe no drivers in this period'}
+        message="Change the period or turn on All open if you expect open weeks."
+      />
+    );
+  }
 
-                  // item.kind === 'week' — sibling row in the flat window list
-                  const r = item.row;
-                  const k = rowKey(r);
-                  const bucket = agingBucket(r.periodEnd);
-                  const amt = owedMajor(r, mode);
-                  const held = mode === 'collect' && isCashHeldRow(r);
-                  const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
-                  const openTitle = actionTitle(r, mode);
-                  const chip = blockReasonChip(r, mode);
-                  const seal = sealHealthBadge(r);
-                  const reasonId = blockReasonDomId('w', k);
-                  const frozenOrBroken = periodFrozenBlocked(r) || sealBroken(r);
-                  return (
-                    <TableRow key={`w:${item.rollupId}:${k}`} className="bg-white">
-                      <TableCell>
-                        <Checkbox
-                          checked={selected.has(k)}
-                          disabled={!canAct}
-                          onCheckedChange={() => canAct && onToggle(k)}
-                          aria-label={`Select ${r.driverName} ${r.periodAnchor}`}
-                          aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                        />
-                      </TableCell>
-                      <TableCell />
-                      <TableCell className="text-sm text-slate-500 pl-6">
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          {mode === 'collect' ? collectKindLabel(r) : 'Week'}
-                          {seal ? (
-                            <Badge className={cn('font-normal text-[10px]', seal.className)}>
-                              {seal.label}
-                            </Badge>
-                          ) : null}
-                          {chip && !seal ? (
-                            <span
-                              className={cn(
-                                'text-[10px] font-medium uppercase tracking-wide',
-                                chip.className,
-                              )}
-                            >
-                              {chip.label}
-                            </span>
-                          ) : null}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-600">
-                        {weekLabel(r.periodAnchor, r.periodEnd)}
-                      </TableCell>
-                      <TableCell />
-                      <TableCell>
-                        <Badge className={cn('font-normal', AGING_TONE[bucket])}>{bucket}</Badge>
-                      </TableCell>
-                      {mode === 'collect' ? (
-                        <>
-                          <TableCell className="text-right tabular-nums font-semibold text-rose-700">
-                            {held ? '—' : MONEY(amt)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums font-semibold text-amber-800">
-                            {held ? MONEY(amt) : '—'}
-                          </TableCell>
-                        </>
-                      ) : (
-                        <TableCell className="text-right tabular-nums font-semibold text-emerald-800">
-                          {MONEY(amt)}
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <div className="flex flex-col items-end gap-1">
-                          <div className="flex flex-wrap gap-1 justify-end">
-                            {frozenOrBroken ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="h-8"
-                                aria-describedby={reasonId}
-                                onClick={() => onWeekClosed?.(r)}
-                              >
-                                {sealBroken(r) ? 'Seal broken' : 'Week closed'}
-                              </Button>
-                            ) : mode === 'collect' ? (
-                              <>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  className="h-8 bg-rose-700 hover:bg-rose-800"
-                                  disabled={!canCollect(r)}
-                                  aria-describedby={
-                                    !canCollect(r) && openTitle ? reasonId : undefined
-                                  }
-                                  onClick={() => canCollect(r) && onCollect?.(r)}
-                                >
-                                  Collect
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-8"
-                                  disabled={!canAct}
-                                  aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                                  onClick={() => canAct && onWriteOff?.(r)}
-                                >
-                                  <Ban className="h-3.5 w-3.5 mr-1" />
-                                  Write off
-                                </Button>
-                              </>
-                            ) : (
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-8 bg-emerald-700 hover:bg-emerald-800"
-                                disabled={!canAct}
-                                aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                                onClick={() => canAct && onPay?.(r)}
-                              >
-                                Pay
-                              </Button>
-                            )}
-                          </div>
-                          {openTitle ? (
-                            <p
-                              id={reasonId}
-                              className="text-[11px] text-slate-500 text-right max-w-[220px] leading-snug"
-                            >
-                              {openTitle}
-                            </p>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-                {rollupWindow.padBottom > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell
-                      colSpan={colSpan}
-                      style={{ height: rollupWindow.padBottom, padding: 0, border: 0 }}
-                    />
-                  </TableRow>
-                ) : null}
-              </>
-            ) : (
-              <>
-                {flatWindow.padTop > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell
-                      colSpan={colSpan}
-                      style={{ height: flatWindow.padTop, padding: 0, border: 0 }}
-                    />
-                  </TableRow>
-                ) : null}
-                {flatWindow.visible.map((r) => {
-                const k = rowKey(r);
-                const bucket = agingBucket(r.periodEnd);
-                const amt = owedMajor(r, mode);
-                const held = mode === 'collect' && isCashHeldRow(r);
-                const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
-                const openTitle = actionTitle(r, mode);
-                const chip = blockReasonChip(r, mode);
-                const seal = sealHealthBadge(r);
-                const reasonId = blockReasonDomId('f', k);
-                const frozenOrBroken = periodFrozenBlocked(r) || sealBroken(r);
-                return (
-                  <TableRow key={k}>
-                    <TableCell>
-                      <Checkbox
-                        checked={selected.has(k)}
-                        disabled={!canAct}
-                        onCheckedChange={() => canAct && onToggle(k)}
-                        aria-label={`Select ${r.driverName}`}
-                        aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          className="text-left font-medium text-slate-900 hover:text-indigo-600"
-                          onClick={() => onOpenDriver?.(r.driverId)}
-                        >
-                          {r.driverName || r.driverId}
-                        </button>
-                        {seal ? (
-                          <Badge className={cn('font-normal text-[10px]', seal.className)}>
-                            {seal.label}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-slate-600">
-                      {weekLabel(r.periodAnchor, r.periodEnd)}
-                      {chip && !seal ? (
-                        <span
-                          className={cn(
-                            'ml-2 text-[10px] font-medium uppercase tracking-wide',
-                            chip.className,
-                          )}
-                        >
-                          {chip.label}
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('font-normal', AGING_TONE[bucket])}>{bucket}</Badge>
-                    </TableCell>
-                    {mode === 'collect' ? (
-                      <>
-                        <TableCell className="text-right tabular-nums font-semibold text-rose-700">
-                          {held ? '—' : MONEY(amt)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-semibold text-amber-800">
-                          {held ? MONEY(amt) : '—'}
-                        </TableCell>
-                      </>
-                    ) : (
-                      <TableCell className="text-right tabular-nums font-semibold text-emerald-800">
-                        {MONEY(amt)}
-                      </TableCell>
-                    )}
-                    <TableCell>
-                      <div className="flex flex-col items-end gap-1">
-                        <div className="flex flex-wrap gap-1 justify-end">
-                          {frozenOrBroken ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-8"
-                              aria-describedby={reasonId}
-                              onClick={() => onWeekClosed?.(r)}
-                            >
-                              {sealBroken(r) ? 'Seal broken' : 'Week closed'}
-                            </Button>
-                          ) : mode === 'collect' ? (
-                            <>
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-8 bg-rose-700 hover:bg-rose-800"
-                                disabled={!canCollect(r)}
-                                aria-describedby={
-                                  !canCollect(r) && openTitle ? reasonId : undefined
-                                }
-                                onClick={() => canCollect(r) && onCollect?.(r)}
-                              >
-                                Collect
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="h-8"
-                                disabled={!canAct}
-                                aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                                onClick={() => canAct && onWriteOff?.(r)}
-                              >
-                                <Ban className="h-3.5 w-3.5 mr-1" />
-                                Write off
-                              </Button>
-                            </>
-                          ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              className="h-8 bg-emerald-700 hover:bg-emerald-800"
-                              disabled={!canAct}
-                              aria-describedby={!canAct && openTitle ? reasonId : undefined}
-                              onClick={() => canAct && onPay?.(r)}
-                            >
-                              Pay
-                            </Button>
-                          )}
-                        </div>
-                        {openTitle ? (
-                          <p
-                            id={reasonId}
-                            className="text-[11px] text-slate-500 text-right max-w-[220px] leading-snug"
-                          >
-                            {openTitle}
-                          </p>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-                {flatWindow.padBottom > 0 ? (
-                  <TableRow aria-hidden>
-                    <TableCell
-                      colSpan={colSpan}
-                      style={{ height: flatWindow.padBottom, padding: 0, border: 0 }}
-                    />
-                  </TableRow>
-                ) : null}
-              </>
-            )}
-          </TableBody>
-          {rows.length > 0 ? (
-            <TableFooter>
-              <TableRow className="bg-slate-50 font-medium">
-                <TableCell
-                  colSpan={groupByDriver ? 6 : 4}
-                  className="text-slate-600"
-                >
-                  Totals ({rows.length} week{rows.length !== 1 ? 's' : ''})
-                </TableCell>
+  const check = (props: {
+    checked: boolean | 'indeterminate';
+    disabled?: boolean;
+    onChange: () => void;
+    label: string;
+    describedBy?: string;
+  }) => (
+    <TapCheckbox
+      checked={props.checked}
+      disabled={props.disabled}
+      onCheckedChange={props.onChange}
+      aria-label={props.label}
+      aria-describedby={props.describedBy}
+    />
+  );
+
+  const driverCell = (driverId: string, name: string, seal?: { label: string; className: 'rose' | 'neutral' }, stop = false) => (
+    <div className="flex min-w-0 items-center gap-2">
+      <button
+        type="button"
+        className="inline-flex min-h-[44px] min-w-0 items-center gap-3 rounded-xl text-left font-semibold text-[#0b1026] hover:text-[#4f46e5] dark:text-slate-100"
+        onClick={(e) => {
+          if (stop) e.stopPropagation();
+          onOpenDriver?.(driverId);
+        }}
+      >
+        <DriverAvatar id={driverId} name={name} size={40} />
+        <span className="truncate">{name}</span>
+      </button>
+      {seal ? <MChip tone={seal.className}>{seal.label}</MChip> : null}
+    </div>
+  );
+
+  const reason = (id: string, text?: string) =>
+    text ? (
+      <p id={id} className="max-w-[16rem] text-right text-[13px] leading-[18px] text-[#b45309]">
+        {text}
+      </p>
+    ) : null;
+
+  const weekButtons = (r: SettlementQueueRow, reasonId: string) => {
+    const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
+    const openTitle = actionTitle(r, mode);
+    const frozenOrBroken = periodFrozenBlocked(r) || sealBroken(r);
+    if (frozenOrBroken) {
+      return (
+        <button type="button" className={rowBtn.secondary} aria-describedby={reasonId} onClick={() => onWeekClosed?.(r)}>
+          {sealBroken(r) ? 'Seal broken' : 'Week closed'}
+        </button>
+      );
+    }
+    if (mode === 'collect') {
+      return (
+        <>
+          <button
+            type="button"
+            className={rowBtn.secondary}
+            disabled={!canCollect(r)}
+            aria-describedby={!canCollect(r) && openTitle ? reasonId : undefined}
+            onClick={() => canCollect(r) && onCollect?.(r)}
+          >
+            Collect
+          </button>
+          <button
+            type="button"
+            className={rowBtn.danger}
+            disabled={!canAct}
+            aria-describedby={!canAct && openTitle ? reasonId : undefined}
+            onClick={() => canAct && onWriteOff?.(r)}
+          >
+            Write off
+          </button>
+        </>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className={rowBtn.secondary}
+        disabled={!canAct}
+        aria-describedby={!canAct && openTitle ? reasonId : undefined}
+        onClick={() => canAct && onPay?.(r)}
+      >
+        Pay
+      </button>
+    );
+  };
+
+  const weekAmount = (r: SettlementQueueRow) => {
+    const amt = owedMajor(r, mode);
+    if (mode === 'pay') return <span className={cn('font-semibold', moneyTone.fleet)}>Fleet owes {MONEY(amt)}</span>;
+    return isCashHeldRow(r) ? (
+      <span className={cn('font-semibold', moneyTone.held)}>Cash held {MONEY(amt)}</span>
+    ) : (
+      <span className={cn('font-semibold', moneyTone.owes)}>Driver owes {MONEY(amt)}</span>
+    );
+  };
+
+  const owesCls = (n: number, tone: keyof typeof moneyTone) =>
+    cn(tableCls.td, 'whitespace-nowrap text-right font-semibold tabular-nums', Math.abs(n) < 0.005 ? moneyTone.ink : moneyTone[tone]);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-right text-[15px] tabular-nums text-[#475569] dark:text-slate-300" data-testid="queue-showing">
+        Showing {showN} of {showM} week{showM === 1 ? '' : 's'} · {MONEY(showX)} of {MONEY(showY)}
+      </p>
+      <div className={tableCls.wrap}>
+        <div
+          className={cn(tableCls.scroll, 'overflow-y-auto', windowed.maxHeightClass)}
+          onScroll={windowed.windowed ? windowed.onScroll : undefined}
+        >
+          <table className={tableCls.table}>
+            <thead className={cn(tableCls.head, 'sticky top-0 z-10')}>
+              <tr>
+                <th className={cn(tableCls.th, 'w-16 !pr-0')}>
+                  {check({
+                    checked: allSelected ? true : someSelected ? 'indeterminate' : false,
+                    onChange: onToggleAll,
+                    label: 'Select all',
+                  })}
+                </th>
+                {groupByDriver ? <th className={cn(tableCls.th, 'w-12 !px-0')} aria-label="Open weeks" /> : null}
+                <th className={tableCls.th}>Driver</th>
+                <th className={tableCls.th}>{groupByDriver ? 'Oldest week' : 'Settlement Week'}</th>
+                {groupByDriver ? <th className={tableCls.th}>Weeks</th> : null}
+                <th className={tableCls.th}>Aging</th>
                 {mode === 'collect' ? (
                   <>
-                    <TableCell className="text-right tabular-nums text-rose-700">
-                      {MONEY(footerDriverOwes)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-amber-800">
-                      {MONEY(footerCashHeld)}
-                    </TableCell>
+                    <th className={cn(tableCls.th, 'text-right')}>Driver owes</th>
+                    <th className={cn(tableCls.th, 'text-right')}>Cash held</th>
                   </>
                 ) : (
-                  <TableCell className="text-right tabular-nums text-emerald-800">
-                    {MONEY(footerOwed)}
-                  </TableCell>
+                  <th className={cn(tableCls.th, 'text-right')}>Fleet owes</th>
                 )}
-                <TableCell />
-              </TableRow>
-            </TableFooter>
-          ) : null}
-        </Table>
+                <th className={cn(tableCls.th, 'text-right')}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groupByDriver && rollups ? (
+                <>
+                  {rollupWindow.padTop > 0 ? (
+                    <tr aria-hidden>
+                      <td colSpan={colSpan} style={{ height: rollupWindow.padTop, padding: 0, border: 0 }} />
+                    </tr>
+                  ) : null}
+                  {rollupWindow.visible.map((item) => {
+                    if (item.kind === 'header') {
+                      const g = item.rollup;
+                      const open = expanded.has(g.driverId);
+                      const actionableWeeks = g.weeks.filter((w) => (mode === 'collect' ? canCollect(w) : canPay(w)));
+                      const weekKeysForDriver = actionableWeeks.map(rowKey);
+                      const firstActionable = actionableWeeks[0] || null;
+                      const firstCollectable = actionableWeeks.find((w) => canCollect(w)) || null;
+                      const frozenSample = g.weeks.find((w) => sealBroken(w) || periodFrozenBlocked(w)) || null;
+                      const parentSeal = sealHealthBadge(frozenSample || { periodFrozen: false, sealBroken: false });
+                      const driverAllSelected =
+                        weekKeysForDriver.length > 0 && weekKeysForDriver.every((k) => selected.has(k));
+                      const parentOpenTitle = firstActionable
+                        ? undefined
+                        : actionTitle(frozenSample || g.weeks[0] || { periodAnchor: '', periodEnd: g.oldestPeriodEnd }, mode);
+                      const headerReasonId = blockReasonDomId('h', g.driverId);
+                      const headerBlocked = Boolean(parentOpenTitle);
+                      const showWeekClosed =
+                        Boolean(frozenSample) && (mode === 'collect' ? !firstCollectable : !firstActionable);
+                      const name = g.driverName || g.driverId;
+                      return (
+                        <tr
+                          key={`h:${g.driverId}`}
+                          className={cn(tableCls.row, 'cursor-pointer hover:bg-[#f8f9fe] dark:hover:bg-slate-800/60')}
+                          tabIndex={0}
+                          aria-expanded={open}
+                          onClick={() => toggleExpand(g.driverId)}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleExpand(g.driverId);
+                            }
+                          }}
+                        >
+                          <td className={cn(tableCls.td, '!pr-0')}>
+                            {check({
+                              checked: driverAllSelected,
+                              disabled: weekKeysForDriver.length === 0,
+                              onChange: () => {
+                                const allOn = weekKeysForDriver.every((k) => selected.has(k));
+                                for (const k of weekKeysForDriver) {
+                                  if (allOn) {
+                                    if (selected.has(k)) onToggle(k);
+                                  } else if (!selected.has(k)) {
+                                    onToggle(k);
+                                  }
+                                }
+                              },
+                              label: `Select all weeks for ${name}`,
+                              describedBy: weekKeysForDriver.length === 0 && headerBlocked ? headerReasonId : undefined,
+                            })}
+                          </td>
+                          <td className={cn(tableCls.td, '!px-0')}>
+                            <span className="inline-flex h-11 w-11 items-center justify-center text-[#475569] dark:text-slate-300">
+                              {open ? <ChevronDown className="h-5 w-5" aria-hidden /> : <ChevronRight className="h-5 w-5" aria-hidden />}
+                            </span>
+                          </td>
+                          <td className={tableCls.td}>{driverCell(g.driverId, name, parentSeal, true)}</td>
+                          <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>
+                            {weekLabel(g.oldestPeriodAnchor, g.oldestPeriodEnd)}
+                          </td>
+                          <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>{weeksCountLabel(g, mode)}</td>
+                          <td className={tableCls.td}>
+                            <AgingBucketChip bucket={g.aging} />
+                          </td>
+                          {mode === 'collect' ? (
+                            <>
+                              <td className={owesCls(g.driverOwes, 'owes')}>{MONEY(g.driverOwes)}</td>
+                              <td className={owesCls(g.cashHeld, 'held')}>{MONEY(g.cashHeld)}</td>
+                            </>
+                          ) : (
+                            <td className={owesCls(g.owed, 'fleet')}>{MONEY(g.owed)}</td>
+                          )}
+                          <td className={tableCls.td} onClick={(e) => e.stopPropagation()}>
+                            <div className="flex flex-col items-end gap-1">
+                              {showWeekClosed && frozenSample ? (
+                                <button
+                                  type="button"
+                                  className={rowBtn.secondary}
+                                  aria-describedby={headerBlocked ? headerReasonId : undefined}
+                                  onClick={() => onWeekClosed?.(frozenSample)}
+                                >
+                                  {sealBroken(frozenSample) ? 'Seal broken' : 'Week closed'}
+                                </button>
+                              ) : mode === 'collect' ? (
+                                <button
+                                  type="button"
+                                  className={rowBtn.secondary}
+                                  disabled={!firstCollectable}
+                                  aria-describedby={!firstCollectable && headerBlocked ? headerReasonId : undefined}
+                                  onClick={() => firstCollectable && onCollect?.(firstCollectable)}
+                                >
+                                  <ArrowDownLeft className="h-4 w-4" aria-hidden />
+                                  Collect
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={rowBtn.secondary}
+                                  disabled={!firstActionable}
+                                  aria-describedby={!firstActionable && headerBlocked ? headerReasonId : undefined}
+                                  onClick={() => firstActionable && onPay?.(firstActionable)}
+                                >
+                                  <ArrowUpRight className="h-4 w-4" aria-hidden />
+                                  Pay
+                                </button>
+                              )}
+                              {reason(headerReasonId, parentOpenTitle)}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    // item.kind === 'week' — lavender panel row under its driver
+                    const r = item.row;
+                    const k = rowKey(r);
+                    const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
+                    const openTitle = actionTitle(r, mode);
+                    const chip = blockReasonChip(r, mode);
+                    const seal = sealHealthBadge(r);
+                    const reasonId = blockReasonDomId('w', k);
+                    return (
+                      <tr key={`w:${item.rollupId}:${k}`} className="bg-white dark:bg-slate-900">
+                        <td className="px-5 py-1.5 !pr-0 align-middle">
+                          {check({
+                            checked: selected.has(k),
+                            disabled: !canAct,
+                            onChange: () => canAct && onToggle(k),
+                            label: `Select ${r.driverName} ${r.periodAnchor}`,
+                            describedBy: !canAct && openTitle ? reasonId : undefined,
+                          })}
+                        </td>
+                        <td colSpan={colSpan - 1} className="py-1.5 pr-5">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[#f5f6fe] px-5 py-3 dark:bg-slate-800/60">
+                            <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
+                              {mode === 'collect' ? collectKindLabel(r) : 'Week'}
+                            </span>
+                            <span className="whitespace-nowrap text-[15px] text-[#475569] dark:text-slate-300">
+                              week {weekLabel(r.periodAnchor, r.periodEnd)}
+                            </span>
+                            <AgingBucketChip bucket={agingBucket(r.periodEnd)} />
+                            {seal ? <MChip tone={seal.className}>{seal.label}</MChip> : null}
+                            {chip && !seal ? <span className={cn('text-[13px] font-medium', chip.className)}>{chip.label}</span> : null}
+                            <span className="ml-auto whitespace-nowrap text-[15px] tabular-nums">{weekAmount(r)}</span>
+                            <div className="flex flex-col items-end gap-1">
+                              <div className="flex gap-2">{weekButtons(r, reasonId)}</div>
+                              {reason(reasonId, openTitle)}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {rollupWindow.padBottom > 0 ? (
+                    <tr aria-hidden>
+                      <td colSpan={colSpan} style={{ height: rollupWindow.padBottom, padding: 0, border: 0 }} />
+                    </tr>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  {flatWindow.padTop > 0 ? (
+                    <tr aria-hidden>
+                      <td colSpan={colSpan} style={{ height: flatWindow.padTop, padding: 0, border: 0 }} />
+                    </tr>
+                  ) : null}
+                  {flatWindow.visible.map((r) => {
+                    const k = rowKey(r);
+                    const bucket = agingBucket(r.periodEnd);
+                    const amt = owedMajor(r, mode);
+                    const held = mode === 'collect' && isCashHeldRow(r);
+                    const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
+                    const openTitle = actionTitle(r, mode);
+                    const chip = blockReasonChip(r, mode);
+                    const seal = sealHealthBadge(r);
+                    const reasonId = blockReasonDomId('f', k);
+                    return (
+                      <tr key={k} className={tableCls.row}>
+                        <td className={cn(tableCls.td, '!pr-0')}>
+                          {check({
+                            checked: selected.has(k),
+                            disabled: !canAct,
+                            onChange: () => canAct && onToggle(k),
+                            label: `Select ${r.driverName}`,
+                            describedBy: !canAct && openTitle ? reasonId : undefined,
+                          })}
+                        </td>
+                        <td className={tableCls.td}>{driverCell(r.driverId, r.driverName || r.driverId, seal)}</td>
+                        <td className={cn(tableCls.td, 'text-[#475569] dark:text-slate-300')}>
+                          <span className="whitespace-nowrap">{weekLabel(r.periodAnchor, r.periodEnd)}</span>
+                          {chip && !seal ? <span className={cn('ml-2 text-[13px] font-medium', chip.className)}>{chip.label}</span> : null}
+                        </td>
+                        <td className={tableCls.td}>
+                          <AgingBucketChip bucket={bucket} />
+                        </td>
+                        {mode === 'collect' ? (
+                          <>
+                            <td className={owesCls(held ? 0 : amt, 'owes')}>{held ? '—' : MONEY(amt)}</td>
+                            <td className={owesCls(held ? amt : 0, 'held')}>{held ? MONEY(amt) : '—'}</td>
+                          </>
+                        ) : (
+                          <td className={owesCls(amt, 'fleet')}>{MONEY(amt)}</td>
+                        )}
+                        <td className={tableCls.td}>
+                          <div className="flex flex-col items-end gap-1">
+                            <div className="flex gap-2">{weekButtons(r, reasonId)}</div>
+                            {reason(reasonId, openTitle)}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {flatWindow.padBottom > 0 ? (
+                    <tr aria-hidden>
+                      <td colSpan={colSpan} style={{ height: flatWindow.padBottom, padding: 0, border: 0 }} />
+                    </tr>
+                  ) : null}
+                </>
+              )}
+            </tbody>
+            <tfoot>
+              <tr className={tableCls.foot}>
+                <td colSpan={groupByDriver ? 6 : 4} className="px-5 py-5 text-[17px]">
+                  Totals ({rows.length} week{rows.length !== 1 ? 's' : ''})
+                </td>
+                {mode === 'collect' ? (
+                  <>
+                    <td className={cn('whitespace-nowrap px-5 py-5 text-right tabular-nums', moneyTone.owes)}>{MONEY(footerDriverOwes)}</td>
+                    <td className={cn('whitespace-nowrap px-5 py-5 text-right tabular-nums', moneyTone.held)}>{MONEY(footerCashHeld)}</td>
+                  </>
+                ) : (
+                  <td className={cn('whitespace-nowrap px-5 py-5 text-right tabular-nums', moneyTone.fleet)}>{MONEY(footerOwed)}</td>
+                )}
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     </div>
   );
