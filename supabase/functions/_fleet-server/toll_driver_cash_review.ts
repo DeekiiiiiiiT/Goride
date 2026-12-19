@@ -26,7 +26,7 @@ import {
 type Rec = Record<string, unknown>;
 
 export interface DecideTollDeps {
-  store: Pick<WorkReviewStore, "get" | "resolve">;
+  store: Pick<WorkReviewStore, "get" | "resolve" | "claim" | "release">;
   /** The captured car, only when it belongs to this company. */
   loadVehicle: (vehicleId: string) => Promise<Rec | null>;
   resolvePlaza: (name: string) => Promise<string>;
@@ -87,18 +87,39 @@ export async function decideHeldCashToll(deps: DecideTollDeps, input: DecideToll
   if (!actionsAllowedFor(row).includes(action)) {
     return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: actionsAllowedFor(row) } };
   }
-  if (action === "dont_add" || action === "keep_closed") {
-    if (!reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
-    return answer(await resolve(null));
-  }
+  const negative = action === "dont_add" || action === "keep_closed";
+  if (negative && !reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
 
   const sentAmount = Number(row.payload_json?.amount_minor) || 0;
   const fleetAmount = Number(input.amountMinor);
   const amountFromFleet = sentAmount > 0 ? null : Number.isInteger(fleetAmount) && fleetAmount > 0 ? fleetAmount : null;
-  if (sentAmount <= 0 && amountFromFleet === null) return { status: 400, body: { code: "AMOUNT_REQUIRED" } };
+  if (!negative && sentAmount <= 0 && amountFromFleet === null) return { status: 400, body: { code: "AMOUNT_REQUIRED" } };
 
-  const posted = await postHeldToll(deps, row, action, input, amountFromFleet);
-  if (!posted.ok) return { status: posted.status, body: { code: posted.code } };
+  // One person at a time: claim before anything is posted (a second person gets BEING_DECIDED).
+  const claimInput = {
+    reviewId: row.id,
+    organizationId: input.organizationId,
+    actorUserId: input.actorUserId,
+    idempotencyKey: input.idempotencyKey,
+  };
+  const claim = await deps.store.claim(claimInput);
+  if (!claim.ok) {
+    return claim.code === "ALREADY_DECIDED"
+      ? answer(await resolve(null))
+      : { status: claim.code === "NOT_FOUND" ? 404 : 409, body: { code: claim.code } };
+  }
+  if (negative) return answer(await resolve(null));
+  let posted: Awaited<ReturnType<typeof postHeldToll>>;
+  try {
+    posted = await postHeldToll(deps, row, action, input, amountFromFleet);
+  } catch (e) {
+    await deps.store.release(claimInput);
+    throw e;
+  }
+  if (!posted.ok) {
+    await deps.store.release(claimInput);
+    return { status: posted.status, body: { code: posted.code } };
+  }
   return answer(await resolve(posted.chargeId));
 }
 

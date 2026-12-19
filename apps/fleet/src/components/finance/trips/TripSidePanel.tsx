@@ -4,13 +4,13 @@
  */
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Copy } from 'lucide-react';
-import { toast } from 'sonner';
+import { AlertTriangle, Route as RouteIcon } from 'lucide-react';
 import { PaymentLinesPanel, getTripNetIncome, isAppLoggedTrip } from '@roam/platform-ops-ui';
 import { api } from '../../../services/api';
 import type { Trip } from '../../../types/data';
-import { SidePanel } from '../../reports/Overlay';
-import { Chip, Plate, cx, jmd, r } from '../../reports/reportsUi';
+import { LedgerPanel, btn } from '../ledgerPhone';
+import { Chip, Plate, cx, r } from '../../reports/reportsUi';
+import { jmd } from '../ledgerUi';
 import { shortDay } from './LogTripsDialog';
 import {
   initials,
@@ -158,57 +158,55 @@ export function TripSidePanel({
     { label: 'Note', value: trip.notes || dash },
   ];
 
-  async function copyId() {
-    try {
-      await navigator.clipboard.writeText(trip.id);
-      toast.success('Trip ID copied');
-    } catch {
-      toast.error('Could not copy');
-    }
-  }
+  // Phone: 52px, sharing the row; desktop: the 44–48px buttons it had.
+  const fb = 'max-lg:flex-1 max-lg:px-3 lg:!h-11';
+  const routeButton = (
+    <button type="button" className={cx(btn.secondary, fb)} disabled={!routeOk} onClick={() => onViewRoute(trip)}>
+      <RouteIcon className="w-4 h-4" aria-hidden="true" /> View route
+    </button>
+  );
+  const noPlaces = !routeOk ? <span className={cx(r.xs, r.muted, 'block text-center mt-1')}>No places saved</span> : null;
 
   const footer = typedIn ? (
     weekOpen ? (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {canChange ? (
-          <button type="button" className={r.btnDanger} onClick={() => onDelete(trip, weekOpen)}>
-            Delete trip
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-col items-center">
-            <button type="button" className={r.btn} disabled={!routeOk} onClick={() => onViewRoute(trip)}>
-              View route
-            </button>
-            {!routeOk ? <span className={cx(r.xs, r.muted, 'mt-1')}>No places saved</span> : null}
-          </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2 lg:justify-between lg:gap-3">
           {canChange ? (
-            <button type="button" className={r.btnPrimary} onClick={() => onEdit(trip)}>
-              Edit trip
+            <button type="button" className={cx(btn.danger, fb)} onClick={() => onDelete(trip, weekOpen)}>
+              Delete trip
             </button>
-          ) : null}
+          ) : (
+            <span className="hidden lg:block" />
+          )}
+          <div className="flex items-center gap-2 max-lg:contents">
+            {routeButton}
+            {canChange ? (
+              <button type="button" className={cx(btn.primary, fb)} onClick={() => onEdit(trip)}>
+                Edit trip
+              </button>
+            ) : null}
+          </div>
         </div>
+        {noPlaces}
       </div>
     ) : (
-      <div className="flex justify-end">
-        <button type="button" className={r.btn} disabled={!routeOk} onClick={() => onViewRoute(trip)}>
-          View route
-        </button>
+      <div className="flex flex-col lg:items-end">
+        {routeButton}
+        {noPlaces}
       </div>
     )
   ) : (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className={cx(r.small, r.muted)}>Uploaded trips can't be edited or deleted here.</p>
-      <button type="button" className={r.btn} disabled={!routeOk} onClick={() => onViewRoute(trip)}>
-        View route
-      </button>
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <p className={cx(r.small, r.muted, 'text-center lg:text-left')}>Uploaded trips can't be edited or deleted here.</p>
+      <div className="flex flex-col">
+        {routeButton}
+        {noPlaces}
+      </div>
     </div>
   );
 
   return (
-    <SidePanel
+    <LedgerPanel
       testId="trip-side-panel"
       onClose={onClose}
       title={
@@ -319,14 +317,8 @@ export function TripSidePanel({
             {typedIn ? 'Typed in' : `From the ${platform} file`}
             {trip.updatedAt ? ` · last saved ${whenParts(String(trip.updatedAt)).day}, ${whenParts(String(trip.updatedAt)).time}` : ''}
           </p>
-          <div className="mt-2 flex items-center gap-2">
-            <span className={cx(r.small, r.muted, 'font-mono truncate')}>Trip ID {trip.id}</span>
-            <button type="button" className={cx(r.btn, '!min-h-[36px] !px-3 text-[13px]')} onClick={() => void copyId()}>
-              <Copy className="w-3.5 h-3.5" /> Copy
-            </button>
-          </div>
         </Section>
       </div>
-    </SidePanel>
+    </LedgerPanel>
   );
 }

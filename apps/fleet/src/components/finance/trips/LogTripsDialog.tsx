@@ -5,14 +5,16 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, Calendar, Car, Check, Info, MapPin, Plus, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Calendar, Car, Check, ChevronLeft, Info, MapPin, Plus, X } from 'lucide-react';
 import { api as ledgerApi } from '@roam/platform-ops-ui';
 import { api } from '../../../services/api';
 import { createManualTrip } from '../../../utils/tripFactory';
 import type { Trip } from '../../../types/data';
 import { LocationInput } from '../../ui/LocationInput';
 import { fieldClass } from '../../reports/Overlay';
-import { Plate, cx, jmd, plural, r } from '../../reports/reportsUi';
+import { Plate, cx, plural, r } from '../../reports/reportsUi';
+import { jmd } from '../ledgerUi';
+import { btn } from '../ledgerPhone';
 import {
   dayTotals,
   durationLabel,
@@ -252,7 +254,9 @@ function Window({
   children,
   testId,
   overlay,
+  phoneFooterOnly,
 }: {
+  phoneFooterOnly?: boolean;
   width: number;
   label: string;
   onEscape: () => void;
@@ -274,8 +278,8 @@ function Window({
     return () => window.removeEventListener('keydown', h);
   }, []);
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onEscape} aria-hidden="true" />
+    <div className="fixed inset-0 z-[80] flex items-stretch lg:items-center justify-center p-0 lg:p-6">
+      <div className="absolute inset-0 hidden lg:block bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onEscape} aria-hidden="true" />
       <div
         ref={ref}
         tabIndex={-1}
@@ -284,16 +288,21 @@ function Window({
         aria-label={label}
         data-testid={testId}
         className={cx(
-          'relative w-full max-h-[94vh] flex flex-col rounded-t-[24px] sm:rounded-[24px] bg-[#ffffff] shadow-[0_24px_64px_rgba(19,27,46,0.24)] outline-none dark:bg-[#16161f]',
+          // Phone: a full-screen step (Stitch file 13 screens 82–84). Desktop: the centred window.
+          'relative w-full h-[100dvh] lg:h-auto lg:max-h-[94vh] flex flex-col lg:rounded-[24px] bg-[#ffffff] lg:shadow-[0_24px_64px_rgba(19,27,46,0.24)] outline-none dark:bg-[#16161f]',
           r.text,
         )}
         style={{ maxWidth: width }}
       >
-        <div className="sm:hidden mx-auto mt-2 h-1.5 w-10 rounded-full bg-[#c7c4d8] dark:bg-[#2a2a35]" aria-hidden="true" />
-        <div className="px-4 sm:px-8 pt-4 sm:pt-7 pb-4 sm:pb-5">{header}</div>
-        <div className="px-4 sm:px-8 pb-6 overflow-y-auto flex-1">{children}</div>
+        <div className="lg:hidden px-4 pt-[max(12px,env(safe-area-inset-top,0px))]">
+          <button type="button" className={cx(btn.secondary, '!h-11 !px-3')} onClick={onEscape}>
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Back
+          </button>
+        </div>
+        <div className="px-4 sm:px-8 pt-3 lg:pt-7 pb-4 sm:pb-5">{header}</div>
+        <div className="px-4 sm:px-8 pb-6 overflow-y-auto overscroll-contain flex-1">{children}</div>
         {footer ? (
-          <div className="px-4 sm:px-8 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">{footer}</div>
+          <div className={cx(phoneFooterOnly && 'lg:hidden', 'px-4 sm:px-8 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:pb-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]')}>{footer}</div>
         ) : null}
         {overlay}
       </div>
@@ -303,7 +312,7 @@ function Window({
 
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={r.btn} onClick={onClick} aria-label="Close">
+    <button type="button" className={cx(r.btn, 'hidden lg:inline-flex')} onClick={onClick} aria-label="Close">
       Close <X className="w-4 h-4" aria-hidden="true" />
     </button>
   );
@@ -326,6 +335,14 @@ function AppPicker({ onPick, onClose }: { onPick: (p: TripPlatform) => void; onC
             <p className={cx(r.body, r.muted, 'mt-1')}>Which app were these trips on?</p>
           </div>
           <CloseButton onClick={onClose} />
+        </div>
+      }
+      phoneFooterOnly
+      footer={
+        <div>
+          <button type="button" className={cx(btn.secondary, 'w-full')} onClick={onClose}>
+            Cancel
+          </button>
         </div>
       }
     >
@@ -658,7 +675,7 @@ export function LogTripsDialog({
         </div>
       }
       footer={
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
           {showBlocker ? (
             <p
               className={cx(r.body, blocker === 'This week is closed' ? r.amber : r.red, 'sm:mr-auto flex items-center gap-2')}
@@ -691,12 +708,12 @@ export function LogTripsDialog({
           )}
           <p className={cx(r.xs, r.muted, 'hidden lg:block max-w-[120px]')}>Enter goes to the next box</p>
           <div className="flex gap-3">
-            <button type="button" className={cx(r.btn, 'hidden sm:inline-flex')} onClick={() => leave('close')}>
+            <button type="button" className={cx(r.btn, 'flex-1 lg:flex-none !min-h-[52px] lg:!min-h-[44px]')} onClick={() => leave('close')}>
               Cancel
             </button>
             <button
               type="button"
-              className={cx(r.btnPrimary, 'flex-1 sm:flex-none !min-h-[52px] sm:!min-h-[44px] px-6')}
+              className={cx(r.btnPrimary, 'flex-1 lg:flex-none !min-h-[52px] lg:!min-h-[44px] px-6')}
               onClick={() => void save()}
               disabled={saving || weekClosed}
               data-testid="log-trips-save"
@@ -1285,7 +1302,7 @@ export function LogTripsDialog({
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <span className={cx(r.small, r.muted)}>Need the route drawn on a map?</span>
-          <button type="button" className={cx(r.btn, '!min-h-[40px]')} onClick={() => leave('one')} data-testid="log-trips-one">
+          <button type="button" className={r.btn} onClick={() => leave('one')} data-testid="log-trips-one">
             Log one trip on a map
           </button>
         </div>

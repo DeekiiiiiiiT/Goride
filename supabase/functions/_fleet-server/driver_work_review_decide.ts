@@ -72,14 +72,35 @@ export async function decideHeldWork(deps: DecideWorkDeps, input: DecideWorkInpu
   if (!actionsAllowedFor(row).includes(action)) {
     return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: actionsAllowedFor(row) } };
   }
-  if (action === "dont_add" || action === "keep_closed") {
-    if (!reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
-    return answer(await resolve(null, null));
-  }
+  const negative = action === "dont_add" || action === "keep_closed";
+  if (negative && !reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
   const post = deps.post[row.work_type];
-  if (!post) return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: ["dont_add"] } };
-  const posted = await post(row, action);
-  if (!posted.ok) return { status: posted.status as 400 | 404 | 409 | 500, body: { code: posted.code } };
+  if (!negative && !post) return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: ["dont_add"] } };
+  // One person at a time: claim before anything is posted (a second person gets BEING_DECIDED).
+  const claimInput = {
+    reviewId: row.id,
+    organizationId: input.organizationId,
+    actorUserId: input.actorUserId,
+    idempotencyKey: input.idempotencyKey,
+  };
+  const claim = await deps.store.claim(claimInput);
+  if (!claim.ok) {
+    return claim.code === "ALREADY_DECIDED"
+      ? answer(await resolve(null, null))
+      : { status: claim.code === "NOT_FOUND" ? 404 : 409, body: { code: claim.code } };
+  }
+  if (negative || !post) return answer(await resolve(null, null));
+  let posted: Awaited<ReturnType<PostHeldWork>>;
+  try {
+    posted = await post(row, action);
+  } catch (e) {
+    await deps.store.release(claimInput);
+    throw e;
+  }
+  if (!posted.ok) {
+    await deps.store.release(claimInput);
+    return { status: posted.status as 400 | 404 | 409 | 500, body: { code: posted.code } };
+  }
   return answer(await resolve(posted.recordType, posted.recordId));
 }
 

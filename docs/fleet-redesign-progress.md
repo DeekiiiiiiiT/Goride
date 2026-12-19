@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 18 Dec 2026, night (Money LIVE via PR #150; Business Finance Stitch prompts written, owner drawing them next).
+Last updated: 19 Dec 2026 (Week Reconciliation LIVE via PR #152; Business Finance phone built, waiting for the owner's try).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (393).
 
@@ -18,12 +18,16 @@ Last updated: 18 Dec 2026, night (Money LIVE via PR #150; Business Finance Stitc
 | 6. Inventory | Done | **LIVE** (PR #146) | `pnpm check:inventory` (+ `:side-by-side`) |
 | 7. Tolls (Tag Inventory + Toll health) | Done (phone 13/13, web 10/10) | **LIVE** (PR #149, 18 Dec): moved under Fleet Operations → Toll Management (#147); Tag Inventory has its own address `/toll-management/tag-inventory` | `pnpm check:tolls` 38 pass + 2 skipped by size; `:side-by-side` 11 screens |
 | 8. Money | Done (phone 29/29, web 29/29) | **LIVE** (PR #150, 18 Dec, merge d6c7d6534): Earnings, Earnings Policy, Wallet, Owed to drivers (own address `/owed-to-drivers`); code review 8 found, 8 fixed | `pnpm check:money` 101 pass + 3 skipped (21 of 22 scenarios; #21 needs something owed on the test copy, #22 is phone-only) · `:side-by-side` 60 pictures |
-| 9. Business Finance (Overview, Statements, Expense Hub, Bank & Cards, InDrive Wallet, Ledgers) | **Prompt written 18 Dec**, not drawn yet: phone only, `13-business-finance-phone.txt` (91). No desktop drawings | Not started: desktop = new colours only, phone = new screens | — |
+| 9. Business Finance (Overview, Statements, Expense Hub, Bank & Cards, InDrive Wallet, Ledgers) | **Drawn 19 Dec**: phone 91/91 (export in Downloads: `stitch_roam_fleet_business_finance djnskjfs7dfsjkdf9sdf`). No desktop drawings | **Built, reviewed, checks pass 19 Dec**: scenarios 86 of 100 pass, 14 skipped (phone-only checks on desktop, or the test company has no data/rights for that pop-up); side-by-side 91 phone screens | — |
 | 10. Week Reconciliation | **Drawn 19 Dec**: phone 84/84, web 84/84 (exports in Downloads: `stitch_roam_fleet_week_reconciliation F8F8F8F8F`, `stitch_roam_fleet_week_reconciliation`) | **Built, reviewed, checks pass 19 Dec**: scenarios 48 of 48 (+2 phone-only skipped on desktop); side-by-side 29 screens × 2 | — |
 | 11. Driver Settlements | **Drawn 18 Dec**: phone 34/34, web 32/32 (exports in Downloads: `stitch_roam_fleet_driver_settlements settle PART 1 PHONE`, `… PART 2333`) | **Built, reviewed, checks pass 19 Dec**: scenarios 33 of 36 pass, 3 can't run on the test copy; side-by-side 21 screens × 2 | — |
 | 12–15 (Analytics → Data Center) | Not made yet (prompts in `C:/Roam/fleet-screens-to-make` 19–26) | Not started | — |
 
 **Next chat starts here (19 Dec):**
+- **Business Finance (Section 9) phone is built** on this branch (commit "Business Finance: phone screens…" + fixes): all 6 pages get phone screens; desktop keeps its layout with the new colours. Each page now has a web address: /business-finance, /statements, /expense-hub, /bank-cards, /indrive-wallet, /ledgers, and the phone page strip. Money J$ with two decimals everywhere. Owner link: http://localhost:3003/business-finance. Next: owner tries it, then "put it live" — FIRST run migration `20261219095538_driver_work_review_claim` on live (held work decided twice fix, on this branch too) with its logbook line.
+- BF checks: `pnpm check:bf`, `pnpm check:bf:side-by-side` → `playwright-report/bf-side-by-side/index.html`. Files: `e2e/fleet-bf-scenarios.spec.ts`, `e2e/fleet-bf-side-by-side.spec.ts`, `e2e/fleetBfCheckHelpers.ts`, `playwright.fleet-bf-check.config.ts`. Look kit `business-finance/bfLook.tsx` (+ per page: `statements/stLook.tsx`, `simple/hub/hubLook.tsx`, `bank-cards/bcLook.tsx`, `fleet-financials/indrive-wallet/walletUi.tsx`, `finance/ledgerPhone.tsx`).
+- BF left for later (small): tablets 768–1023 get the phone layout but desktop-style pop-ups on Bank & Cards and the trip form; Bank & Cards phone Filters has no Month/Quarter/Year; Fuel expenses has no filter button (Stitch shows one, the view has no filters).
+- **Week Reconciliation (Section 10) is LIVE** (PR #152).
 - **Driver Settlements (Section 11) is LIVE** (PR #151).
 - **Week Reconciliation (Section 10) is built** on this branch: week list, week page (step rail, phone step picker, Sources / Service line split cards, banners) and all 8 steps with their pop-ups, desktop + phone. Look kit `recon/reconLook.tsx`; Tolls pop-up frame `tolls-v2/TollV2Popup.tsx`; Fuel pop-up look `fuel/reconciliation/fuelDeskLook.css`. Owner link: http://localhost:3003/week-reconciliation. Next: owner tries the link, then "put it live"; then Section 9 Business Finance phone (13).
 - Checks: `pnpm check:weekrecon` 48 of 48, `pnpm check:weekrecon:side-by-side` 58 of 58 → `playwright-report/weekrecon-side-by-side/index.html`. Files: `e2e/fleet-weekrecon-scenarios.spec.ts`, `e2e/fleet-weekrecon-side-by-side.spec.ts`, `e2e/fleetWeekReconCheckHelpers.ts`, `playwright.fleet-weekrecon-check.config.ts`.
@@ -189,7 +193,7 @@ Rideshare only. Delivery views stay as they are and show only to companies with 
 
 - `trip_facts_sync` redoes its work about 50 times per saved trip (slow trip uploads on live) — worth its own fix.
 - Unused old components to delete in a clean-up pass: `ExecutiveDashboard`, `FleetMetricCards`, `FinancialsView`, `DriverPerformanceView`, `VehiclePerformanceView`, `RealTimeView`, `PredictiveAnalyticsPanel`, `FleetMap`, `CheckInReviewModal`, `FixedExpensesManager`, old Business Finance tabs (`OverviewTab`, `PnLTab`, root `ExpensesTab`, `OwedToOwnerCard`), `SettlementPeriodNotes`, `EditAnomalyDialog`.
-- Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers, Business Finance pages, InDrive Wallet, Ledgers — fix in their sections.
+- Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers — fix in their sections (Business Finance pages, InDrive Wallet and Ledgers got theirs 19 Dec).
 - The "best on desktop" banner must stay hidden under 1024px.
 - Phone store builds: Play build 1.0.6 (7) has sections 1–3 only. Settings reaches phones in the next Play / iPhone build.
 - `C:/Roam/goride-ios-store` (branch `ios-store`) has a fleet-core sign-in fix that is **not deployed and not on main**; any later merge to main does not include it until that branch goes live.

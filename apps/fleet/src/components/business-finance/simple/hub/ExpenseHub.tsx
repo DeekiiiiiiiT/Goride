@@ -1,18 +1,23 @@
 /**
- * Expense Hub (Stitch Screens 2, 7, 15, 19, 21) — docs/business-finance-simplify-review.md §3, §5, §8.
+ * Expense Hub — Stitch file 13 phone screens 8–12 (desktop keeps its layout, new colours).
  * Three tabs: Expenses · Approvals · Renewals. One primary button per tab.
+ * Phone: Business Finance pill strip, period button (Period sheet) + ⋯ (More actions sheet),
+ * segmented tabs, a floating "＋ New expense" / "＋ Add a renewal" pill.
  * Data: fleet-ops /expense-hub/* (expenseHubService). Permissions + expense_hub_v1 flag kept.
  */
 import React from 'react';
-import { Info, Plus, ReceiptText, RefreshCw } from 'lucide-react';
+import { CalendarDays, ChevronDown, Info, PieChart, Plus, ReceiptText, RefreshCw } from 'lucide-react';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import { useExpenseHubFlag } from '../../../../hooks/useExpenseHub';
 import { HubDenied } from '../../expense-hub/HubStates';
-import { bf } from '../bfUi';
 import { jamaicaDay, periodContaining, rangeLabel, type ReportPeriod } from '@roam/finance-core';
 import type { SimplePeriod } from '../DateFilter';
 import { PeriodPicker, periodFromRange } from '../../PeriodPicker';
+import { btn, headingFont, MoneyPopup } from '../../bfLook';
+import { BusinessFinanceStrip } from '../../../fleet-financials/settlements/settlementsLook';
+import { cn } from '../../../ui/utils';
 import { hub } from './hubParts';
+import { FloatingAction, IconBtn, SheetAction, hubPage, quiet } from './hubLook';
 import { useHubDocuments, useRefreshHub } from './hubData';
 import { ExpensesTab } from './ExpensesTab';
 import { ApprovalsTab } from './ApprovalsTab';
@@ -41,6 +46,15 @@ function readOpening(today: string, initialStart?: string, initialEnd?: string):
   const to = String(initialEnd || qs?.get('to') || '').slice(0, 10);
   if (YMD.test(from) && YMD.test(to) && from <= to) return periodFromRange(from, to, today);
   return periodContaining('month', today, today);
+}
+
+/** "October 2026" for a month, else the date range. */
+function periodButtonLabel(p: ReportPeriod, from: string, to: string): string {
+  if (p.kind === 'month') {
+    const [y, m] = p.from.split('-').map(Number);
+    return new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  }
+  return rangeLabel(from, to);
 }
 
 export function tabFromSubview(sub?: string, vehicleId?: string): HubTab {
@@ -74,6 +88,9 @@ export function ExpenseHub({
   const [detailId, setDetailId] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);
   const [billOpen, setBillOpen] = React.useState(false);
+  const [periodOpen, setPeriodOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const [summaryOpen, setSummaryOpen] = React.useState(false);
 
   const canCreate = can('expenses.create') && hubEnabled;
   const canManageRules = can('expenses.manage_rules') && hubEnabled;
@@ -110,82 +127,113 @@ export function ExpenseHub({
     ['approvals', 'Approvals'],
     ['recurring', 'Renewals'],
   ];
+  const periodLabelText = periodButtonLabel(picked, period.from, period.to);
+  const openMore = () => setMoreOpen(true);
 
   return (
-    <div className={bf.page}>
-      <main className={`${bf.main} pb-28 sm:pb-8`}>
-        <section className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${bf.tone.indigo}`}>
-              <ReceiptText className="w-6 h-6" aria-hidden />
-            </div>
-            <div>
-              <h1 className={`${bf.h1} ${bf.text}`}>Expense Hub</h1>
-              <p className={`${bf.body} ${bf.muted} mt-0.5`}>Add, approve and pay your business bills.</p>
+    <div className={hubPage}>
+      <main className="relative mx-auto max-w-[1200px] space-y-5 px-4 pb-44 pt-4 sm:px-8 lg:space-y-6 lg:py-8">
+        <BusinessFinanceStrip current="expense-hub" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
+
+        <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex items-start gap-3.5">
+            <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300">
+              <ReceiptText className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] lg:text-[36px] lg:leading-[44px] dark:text-slate-50" style={headingFont}>
+                Expense Hub
+              </h1>
+              <p className="mt-0.5 text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">Add, approve and pay your business bills.</p>
             </div>
           </div>
-          <div className="flex flex-col items-start lg:items-end gap-2">
-          <div className="flex flex-wrap items-center lg:justify-end gap-2.5">
+
+          {/* Phone + tablet: period button and ⋯ (Stitch screen 8). */}
+          <div className="flex items-center gap-3 lg:hidden">
             {tab !== 'recurring' ? (
-              <PeriodPicker period={picked} today={today} onChange={setPicked} testId="expense-hub-period" applyLabel="Show expenses" />
-            ) : null}
-            <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refreshHub}>
-              <RefreshCw className={`w-[18px] h-[18px] ${fetching ? 'animate-spin' : ''}`} aria-hidden />
-              <span>Refresh</span>
-            </button>
-            {primary ? (
-              <button type="button" className={`${bf.btnPrimary} h-11 rounded-xl hidden sm:inline-flex`} onClick={primary.onClick}>
-                <Plus className="w-[18px] h-[18px]" aria-hidden />
-                {primary.label}
+              <button
+                type="button"
+                onClick={() => setPeriodOpen(true)}
+                className={cn(btn.secondary, 'min-w-0 flex-1 !justify-between !px-4')}
+                aria-label={`Period: ${periodLabelText}. Change`}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <CalendarDays className="h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden />
+                  <span className="truncate">{periodLabelText}</span>
+                </span>
+                <ChevronDown className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
               </button>
-            ) : null}
+            ) : (
+              <span className="flex-1" />
+            )}
+            <IconBtn kind="more" label="More Expense Hub actions" onClick={openMore} />
           </div>
-          {tab !== 'recurring' ? <span className={`${bf.small} ${bf.muted}`}>{rangeLabel(period.from, period.to)}</span> : null}
+
+          {/* Desktop: period picker, Refresh and the one primary button. */}
+          <div className="hidden flex-col items-end gap-2 lg:flex">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              {tab !== 'recurring' ? (
+                <PeriodPicker period={picked} today={today} onChange={setPicked} testId="expense-hub-period" applyLabel="Show expenses" />
+              ) : null}
+              <button type="button" className={btn.secondary} onClick={refreshHub}>
+                <RefreshCw className={`h-[18px] w-[18px] ${fetching ? 'animate-spin' : ''}`} aria-hidden />
+                <span>Refresh</span>
+              </button>
+              {primary ? (
+                <button type="button" className={btn.primary} onClick={primary.onClick}>
+                  <Plus className="h-[18px] w-[18px]" aria-hidden />
+                  {primary.label}
+                </button>
+              ) : null}
+            </div>
+            {tab !== 'recurring' ? <span className={cn('text-[13px]', quiet)}>{rangeLabel(period.from, period.to)}</span> : null}
           </div>
         </section>
 
         {!flag.isLoading && !hubEnabled ? (
-          <p className="flex items-start gap-2 rounded-xl border border-[#fcd34d] bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e] dark:bg-[#3a2a0a] dark:border-[#92400e] dark:text-[#fcd34d]">
-            <Info className="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden />
-            Adding, approving and paying bills is switched off for your company (expense_hub_v1). You can still look at
-            everything here.
+          <p className="flex items-start gap-2 rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e] dark:bg-amber-950/40 dark:text-amber-200">
+            <Info className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
+            Adding, approving and paying bills is switched off for your company. You can still look at everything here.
           </p>
         ) : null}
 
         <nav aria-label="Expense Hub sections">
-          {/* Phone: segmented tabs (Screen 21) */}
-          <div className="sm:hidden grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#eceef0] dark:bg-[#1f1f2a]">
+          {/* Phone + tablet: segmented tabs (Stitch screen 8) */}
+          <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#eceefb] p-1 lg:hidden dark:bg-slate-800">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 aria-current={tab === id ? 'page' : undefined}
                 onClick={() => setTab(id)}
-                className={`min-h-[44px] rounded-lg inline-flex items-center justify-center gap-1.5 text-[15px] font-medium ${
-                  tab === id ? 'bg-[#ffffff] text-[#3525cd] shadow-sm dark:bg-[#16161f] dark:text-[#a5b4fc]' : bf.muted
-                }`}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold transition',
+                  tab === id
+                    ? 'bg-white text-[#4338ca] shadow-[0_4px_12px_-4px_rgba(79,70,229,0.35)] dark:bg-slate-900 dark:text-indigo-300'
+                    : 'text-[#475569] hover:text-[#0b1026] dark:text-slate-300',
+                )}
               >
                 {label}
                 {id === 'approvals' && waitingCount > 0 ? <span className={hub.amberBubble}>{waitingCount}</span> : null}
               </button>
             ))}
           </div>
-          {/* Desktop: underlined tabs (Screens 2, 7, 15) */}
-          <div className={`hidden sm:flex items-end gap-8 border-b ${bf.divider}`}>
+          {/* Desktop: text tabs with a gradient underline */}
+          <div className="hidden items-end gap-8 border-b border-[#e9ecf5] lg:flex dark:border-slate-800">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 aria-current={tab === id ? 'page' : undefined}
                 onClick={() => setTab(id)}
-                className={`min-h-[44px] pb-2 -mb-px border-b-2 inline-flex items-center gap-2 text-[16px] font-medium transition-colors ${
-                  tab === id
-                    ? 'border-[#3525cd] text-[#3525cd] dark:border-[#a5b4fc] dark:text-[#a5b4fc]'
-                    : `border-transparent ${bf.text} hover:text-[#3525cd]`
-                }`}
+                className={cn(
+                  'relative -mb-px inline-flex min-h-[44px] items-center gap-2 pb-2 text-[16px] font-semibold transition-colors',
+                  tab === id ? 'text-[#4338ca] dark:text-indigo-300' : 'text-[#475569] hover:text-[#0b1026] dark:text-slate-300',
+                )}
               >
                 {label}
                 {id === 'approvals' && waitingCount > 0 ? <span className={hub.amberBubble}>{waitingCount}</span> : null}
+                {tab === id ? <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9]" /> : null}
               </button>
             ))}
           </div>
@@ -194,12 +242,16 @@ export function ExpenseHub({
         {tab === 'expenses' ? (
           <ExpensesTab
             period={period}
+            periodText={periodLabelText}
             initialVehicleId={initialVehicleId}
             canCreate={canCreate}
             onNewExpense={() => setNewOpen(true)}
             onOpenDetail={setDetailId}
             onReviewWaiting={() => setTab('approvals')}
             onNavigate={onNavigate}
+            onMore={openMore}
+            summaryOpen={summaryOpen}
+            onSummaryOpenChange={setSummaryOpen}
           />
         ) : null}
         {tab === 'approvals' ? (
@@ -210,17 +262,58 @@ export function ExpenseHub({
         ) : null}
       </main>
 
-      {/* Phone: labelled pill button (Screen 21) */}
-      {primary ? (
-        <button
-          type="button"
-          onClick={primary.onClick}
-          className="sm:hidden fixed right-4 bottom-6 z-40 inline-flex items-center gap-2 min-h-[56px] px-6 rounded-full bg-[#4f46e5] text-[#ffffff] text-[17px] font-semibold shadow-[0_8px_24px_rgba(79,70,229,0.35)]"
-        >
-          <Plus className="w-5 h-5" aria-hidden />
-          {primary.label}
-        </button>
-      ) : null}
+      {/* Phone: the one main action as a floating pill above the bottom bar */}
+      {primary ? <FloatingAction label={primary.label} onClick={primary.onClick} icon={<Plus className="h-5 w-5" aria-hidden />} /> : null}
+
+      <MoneyPopup
+        open={periodOpen}
+        onOpenChange={setPeriodOpen}
+        title="Period"
+        description={`Showing ${rangeLabel(period.from, period.to)}`}
+        footer={
+          <button type="button" className={cn(btn.secondary, 'w-full md:w-auto')} onClick={() => setPeriodOpen(false)}>
+            Done
+          </button>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <PeriodPicker period={picked} today={today} onChange={setPicked} applyLabel="Show expenses" />
+        </div>
+      </MoneyPopup>
+
+      <MoneyPopup
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        title="More actions"
+        footer={
+          <button type="button" className={cn(btn.secondary, 'w-full md:w-auto')} onClick={() => setMoreOpen(false)}>
+            Close
+          </button>
+        }
+      >
+        <div className="space-y-1">
+          <SheetAction
+            icon={<RefreshCw className={`h-5 w-5 ${fetching ? 'animate-spin' : ''}`} aria-hidden />}
+            label="Refresh"
+            hint="Load the latest bills and renewals"
+            onClick={() => {
+              refreshHub();
+              setMoreOpen(false);
+            }}
+          />
+          {tab === 'expenses' ? (
+            <SheetAction
+              icon={<PieChart className="h-5 w-5" aria-hidden />}
+              label="Spending summary"
+              hint="By category and spent each week"
+              onClick={() => {
+                setMoreOpen(false);
+                setSummaryOpen(true);
+              }}
+            />
+          ) : null}
+        </div>
+      </MoneyPopup>
 
       {detailId ? (
         <ExpenseDetailPanel

@@ -1,5 +1,5 @@
 /**
- * Bank & Cards — upload a statement (Stitch screens 7, 8, 9, 10). The file is read in the
+ * Bank & Cards — upload a statement (Stitch phone screens 53–56: full-screen steps with a sticky bottom bar). The file is read in the
  * browser (PDF text / CSV); the server checks it again, skips lines already saved and sorts.
  * After saving, Uber/InDrive payouts are matched to waiting deposit weeks with the same
  * matcher the old Bank Deposits import used (utils/bankStatementMatch.suggestBankMatches).
@@ -7,7 +7,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
-import { AlertTriangle, Check, ChevronDown, FileText, Upload, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, FileText, FileUp, Plus, XCircle } from 'lucide-react';
 import {
   csvToStatement,
   guessCsvColumns,
@@ -31,14 +31,15 @@ import { useAuth } from '../../auth/AuthContext';
 import { extractPdfPlainText } from '../../../utils/sagicorBankPdf';
 import { suggestBankMatches, type BankMatchSuggestion } from '../../../utils/bankStatementMatch';
 import { fleetBankPlatformLabel } from '../../../utils/fleetBankReceive';
-import { bf, dayLabel, jmd, rangeLabel } from '../simple/bfUi';
-import { CloseButton, HubDialog, StepBar, hub } from '../simple/hub/hubParts';
+import { cn } from '../../ui/utils';
+import { dayLabel, rangeLabel } from '../simple/bfUi';
+import { jd } from '../bfLook';
 import { useDepositWeeks } from './bankCardsData';
 import { SignedMoney, accountKindLabel, accountLong, errText } from './bcParts';
+import { BcStep, InfoPanel, SelectBox, StepFooter, bc, btn, choiceCls, headingFont, labelCls, rowBtn } from './bcLook';
 
 type Step = 'pick' | 'columns' | 'check' | 'cant_read' | 'deposits';
 const MAX_BYTES = 10 * 1024 * 1024;
-const select = `${hub.input} appearance-none pr-10`;
 
 async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', buf);
@@ -204,56 +205,67 @@ export function UploadWizard({
     if (f) setFile(f);
   };
 
-  return (
-    <HubDialog labelledBy="bc-up-title" onClose={onClose} busy={busy} width="max-w-[720px]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id="bc-up-title" className={`${bf.h2} ${bf.text}`}>
-            {step === 'columns'
-              ? 'Tell Roam how to read this file'
-              : step === 'check'
-                ? 'Check and save'
-                : step === 'cant_read'
-                  ? "We couldn't read this file"
-                  : step === 'deposits'
-                    ? 'Confirm deposits'
-                    : 'Upload a statement'}
-          </h2>
-          {step !== 'cant_read' && step !== 'deposits' ? (
-            <div className="mt-2">
-              <StepBar step={step === 'pick' ? 1 : step === 'columns' ? 2 : 3} of={3} label={step === 'pick' ? 'Account and file' : step === 'columns' ? 'Columns' : 'Check'} />
-            </div>
-          ) : null}
-        </div>
-        <CloseButton onClick={onClose} disabled={busy} />
-      </div>
+  const title =
+    step === 'columns'
+      ? 'Tell Roam how to read this file'
+      : step === 'check'
+        ? 'Check and save'
+        : step === 'cant_read'
+          ? "We couldn't read this file"
+          : step === 'deposits'
+            ? 'Confirm deposits'
+            : 'Upload a statement';
+  const stepLine =
+    step === 'pick' ? 'Step 1 of 3 · Account and file' : step === 'columns' ? 'Step 2 of 3 · Columns' : step === 'check' ? 'Step 3 of 3 · Check' : undefined;
 
+  return (
+    <BcStep title={title} titleId="bc-up-title" subtitle={stepLine} onClose={onClose} locked={busy} size="lg" testId="bc-upload-wizard">
       {step === 'pick' ? (
-        <div className="mt-6 space-y-6">
+        <div className="space-y-6">
           <fieldset>
-            <legend className={hub.fieldLabel}>Which account is this statement for?</legend>
+            <legend className={cn(labelCls, 'text-[16px]')}>Which account is this statement for?</legend>
             {active.length === 0 ? (
-              <p className={`${bf.body} ${bf.muted}`}>Add the bank account or card first.</p>
+              <p className={cn(bc.text, bc.body)}>Add the bank account or card first.</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {active.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    aria-pressed={accountId === a.id}
-                    onClick={() => setAccountId(a.id)}
-                    className={`min-h-[56px] text-left px-4 py-3 rounded-xl border ${accountId === a.id ? 'border-[#4f46e5] ring-2 ring-[#e2dfff] dark:ring-[#1e1b4b]' : 'border-[#c7c4d8] dark:border-[#2a2a35]'} bg-[#ffffff] dark:bg-[#16161f]`}
-                  >
-                    <span className={`block text-[15px] font-semibold ${bf.text}`}>{a.nickname}</span>
-                    <span className={`block ${bf.small} ${bf.muted}`}>
-                      {accountKindLabel(a)}
-                      {a.last4 ? ` · ••${a.last4}` : ''}
-                    </span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {active.map((a) => {
+                  const on = accountId === a.id;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setAccountId(a.id)}
+                      className={cn(
+                        'flex min-h-[56px] items-center gap-3 rounded-[16px] border-[1.5px] px-4 py-3 text-left transition',
+                        on
+                          ? 'border-[#4f46e5] bg-[#eef2ff] dark:border-indigo-400 dark:bg-indigo-950/50'
+                          : 'border-[#d7dbe8] bg-white hover:bg-[#f8f9fe] dark:border-slate-600 dark:bg-slate-900',
+                      )}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block text-[15px] font-semibold', bc.ink)}>{a.nickname}</span>
+                        <span className={cn('block', bc.small, bc.muted)}>
+                          {accountKindLabel(a)}
+                          {a.last4 ? ` · ••${a.last4}` : ''}
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px]',
+                          on ? 'border-[#4f46e5] bg-[#4f46e5] text-white' : 'border-[#c7cde0] dark:border-slate-600',
+                        )}
+                      >
+                        {on ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
-            <button type="button" className={`${bf.btn} mt-3`} onClick={onAddAccount}>
+            <button type="button" className={cn(btn.secondary, 'mt-3 w-full sm:w-auto')} onClick={onAddAccount}>
+              <Plus className="h-[18px] w-[18px]" aria-hidden />
               Add an account
             </button>
           </fieldset>
@@ -269,11 +281,16 @@ export function UploadWizard({
               setDragOver(false);
               pickFile(e.dataTransfer.files?.[0]);
             }}
-            className={`rounded-xl border-2 border-dashed px-6 py-8 text-center ${dragOver ? 'border-[#4f46e5] bg-[#e2dfff]/40' : 'border-[#c7c4d8] dark:border-[#2a2a35]'}`}
+            className={cn(
+              'rounded-[24px] border-2 border-dashed px-6 py-8 text-center',
+              dragOver ? 'border-[#4f46e5] bg-[#eef2ff]' : 'border-[#d7dbe8] bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-800/40',
+            )}
           >
-            <Upload className={`w-8 h-8 mx-auto ${bf.indigo}`} aria-hidden />
-            <p className={`mt-3 text-[16px] font-semibold ${bf.text}`}>Drop your statement here</p>
-            <p className={`${bf.small} ${bf.muted} mt-1`}>PDF from Sagicor online banking, or a CSV file from any bank or card</p>
+            <span aria-hidden className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
+              <FileUp className="h-6 w-6" />
+            </span>
+            <p className={cn('mt-3 text-[18px] font-bold', bc.ink)} style={headingFont}>Drop your statement here</p>
+            <p className={cn(bc.small, bc.muted, 'mt-1')}>PDF from Sagicor online banking, or a CSV file from any bank or card</p>
             <input
               ref={inputRef}
               type="file"
@@ -285,25 +302,28 @@ export function UploadWizard({
                 e.target.value = '';
               }}
             />
-            <button type="button" className={`${bf.btn} mt-4`} onClick={() => inputRef.current?.click()}>
+            <button type="button" className={cn(btn.secondary, 'mt-4 w-full sm:w-auto')} onClick={() => inputRef.current?.click()}>
               Choose file
             </button>
           </div>
           {file ? (
-            <div className={`flex items-center gap-3 rounded-xl border ${bf.divider} px-4 py-3`}>
-              <FileText className={`w-5 h-5 ${bf.indigo}`} aria-hidden />
-              <div className="flex-1 min-w-0">
-                <p className={`text-[14px] font-semibold truncate ${bf.text}`}>{file.name}</p>
-                <p className={`${bf.small} ${bf.muted}`}>{Math.max(1, Math.round(file.size / 1024))} KB</p>
+            <div className={cn(bc.panel, 'flex items-center gap-3 px-4 py-3')}>
+              <FileText className={cn('h-5 w-5 shrink-0', bc.indigo)} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className={cn('truncate text-[15px] font-semibold', bc.ink)}>{file.name}</p>
+                <p className={cn(bc.small, bc.muted)}>{Math.max(1, Math.round(file.size / 1024))} KB</p>
               </div>
-              <button type="button" className={bf.btn} onClick={() => setFile(null)}>
+              <button type="button" className={cn(rowBtn.danger, '!h-11 shrink-0')} onClick={() => setFile(null)}>
                 Remove
               </button>
             </div>
           ) : null}
+          {!busy && (!accountId || !file) ? (
+            <p className={cn(bc.small, bc.muted)}>{!accountId ? 'Pick the account first.' : 'Choose the statement file to go on.'}</p>
+          ) : null}
           <Footer>
-            <button type="button" className={bf.btn} onClick={onClose}>Cancel</button>
-            <button type="button" className={bf.btnPrimary} disabled={busy || !file || !accountId} onClick={() => void readFile()}>
+            <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="button" className={btn.primary} disabled={busy || !file || !accountId} onClick={() => void readFile()}>
               {busy ? 'Reading…' : 'Continue'}
             </button>
           </Footer>
@@ -346,23 +366,22 @@ export function UploadWizard({
       ) : null}
 
       {step === 'cant_read' ? (
-        <div className="mt-6 space-y-5">
-          <p className={`flex items-start gap-3 ${bf.body} ${bf.text}`}>
-            <XCircle className={`w-5 h-5 mt-0.5 shrink-0 ${bf.red}`} aria-hidden />
+        <div className="space-y-5">
+          <InfoPanel tone="rose" icon={<XCircle className="h-[18px] w-[18px]" />}>
             {cantRead}
-          </p>
+          </InfoPanel>
           <div>
-            <p className={`${bf.label} ${bf.text}`}>Roam can read:</p>
-            <ul className={`mt-2 space-y-1 list-disc pl-5 ${bf.body} ${bf.muted}`}>
+            <p className={labelCls}>Roam can read:</p>
+            <ul className={cn('mt-1 list-disc space-y-1 pl-5', bc.text, bc.body)}>
               <li>PDF statements from Sagicor online banking</li>
               <li>CSV files from any bank or card (download "CSV" or "Excel CSV" from online banking)</li>
             </ul>
           </div>
           <Footer>
-            <button type="button" className={bf.btn} onClick={onClose}>Cancel</button>
+            <button type="button" className={btn.secondary} onClick={onClose}>Cancel</button>
             <button
               type="button"
-              className={bf.btnPrimary}
+              className={btn.primary}
               onClick={() => {
                 setFile(null);
                 setStep('pick');
@@ -377,12 +396,13 @@ export function UploadWizard({
       {step === 'deposits' && savedPeriod ? (
         <DepositsStep accountId={accountId} period={savedPeriod} fileName={file?.name || ''} onDone={onClose} onChanged={onSaved} />
       ) : null}
-    </HubDialog>
+    </BcStep>
   );
 }
 
+/** Each step's bottom buttons: stuck to the bottom of the step while it scrolls. */
 function Footer({ children }: { children: React.ReactNode }) {
-  return <div className={`pt-5 border-t ${bf.divider} flex flex-col-reverse sm:flex-row sm:justify-end gap-3`}>{children}</div>;
+  return <StepFooter>{children}</StepFooter>;
 }
 
 /* ───────────────────────────── CSV columns (screen 8) ───────────────────────────── */
@@ -420,25 +440,22 @@ function ColumnsStep({
   const names = header.map((h, i) => (hasHeader && h.trim() ? h.trim() : `Column ${i + 1}`));
   const pick = (id: string, label: string, value: number | null, onChange: (v: number | null) => void, optional = false) => (
     <div>
-      <label htmlFor={id} className={hub.fieldLabel}>{label}</label>
-      <div className="relative">
-        <select id={id} value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} className={select}>
-          {optional ? <option value="">None</option> : null}
-          {names.map((n, i) => (
-            <option key={i} value={i}>{n}</option>
-          ))}
-        </select>
-        <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-      </div>
+      <label htmlFor={id} className={labelCls}>{label}</label>
+      <SelectBox id={id} value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}>
+        {optional ? <option value="">None</option> : null}
+        {names.map((n, i) => (
+          <option key={i} value={i}>{n}</option>
+        ))}
+      </SelectBox>
     </div>
   );
   const sample = (statement?.lines || []).slice(0, 3);
   return (
-    <div className="mt-6 space-y-5">
-      <p className={`${bf.body} ${bf.muted}`}>
+    <div className="space-y-5">
+      <p className={cn(bc.text, bc.muted, 'break-all')}>
         {fileName} · {accountLong(account)}
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {pick('bc-col-date', 'Date', cols.date, (v) => setCols({ ...cols, date: v ?? 0 }))}
         {pick('bc-col-desc', 'Description', cols.description, (v) => setCols({ ...cols, description: v }), true)}
         {oneAmount ? (
@@ -453,7 +470,7 @@ function ColumnsStep({
       </div>
       <button
         type="button"
-        className={bf.btn}
+        className={cn(btn.secondary, 'w-full sm:w-auto')}
         onClick={() =>
           setCols(
             oneAmount
@@ -465,8 +482,8 @@ function ColumnsStep({
         {oneAmount ? 'Use Money out and Money in columns instead' : 'Use one Amount column instead'}
       </button>
       <fieldset>
-        <legend className={hub.fieldLabel}>Date looks like</legend>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <legend className={labelCls}>Date looks like</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {(
             [
               ['dmy', 'Day/Month/Year (31/12/2026)'],
@@ -479,24 +496,24 @@ function ColumnsStep({
               type="button"
               aria-pressed={dateOrder === id}
               onClick={() => setDateOrder(id)}
-              className={`min-h-[44px] px-3 rounded-lg border text-[13px] font-medium ${dateOrder === id ? 'bg-[#4f46e5] text-[#ffffff] border-[#4f46e5]' : `border-[#c7c4d8] dark:border-[#2a2a35] ${bf.text}`}`}
+              className={choiceCls(dateOrder === id, '!text-[14px]')}
             >
               {label}
             </button>
           ))}
         </div>
       </fieldset>
-      <label className={`flex items-center gap-3 min-h-[44px] ${bf.body} ${bf.text}`}>
-        <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} className="w-5 h-5 accent-[#4f46e5]" />
+      <label className={cn('flex min-h-[44px] items-center gap-3', bc.text, bc.ink)}>
+        <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} className="h-5 w-5 accent-[#4f46e5]" />
         The first row is the column names
       </label>
-      <div className={`rounded-xl border ${bf.divider} p-4`}>
-        <p className={hub.sectionHead}>How Roam reads it</p>
+      <div className={cn(bc.panel, 'p-4')}>
+        <p className={bc.section} style={headingFont}>How Roam reads it</p>
         {sample.length ? (
           <ul className="mt-3 space-y-2">
             {sample.map((l, i) => (
               <li key={i} className="flex items-center justify-between gap-3 text-[14px]">
-                <span className={`truncate ${bf.text}`}>
+                <span className={cn('min-w-0 truncate', bc.ink)}>
                   {dayLabel(l.postedOn)} · {l.description}
                 </span>
                 <SignedMoney amount={l.amount} />
@@ -504,15 +521,15 @@ function ColumnsStep({
             ))}
           </ul>
         ) : (
-          <p className={`mt-3 ${bf.body} ${bf.red}`}>No payments found with these columns. Check the date and amount columns.</p>
+          <p className={cn('mt-3', bc.text, bc.bad)}>No payments found with these columns. Check the date and amount columns.</p>
         )}
         {statement && statement.skippedRows > 0 ? (
-          <p className={`mt-3 ${bf.small} ${bf.muted}`}>{statement.skippedRows} rows had no date or amount and will be left out.</p>
+          <p className={cn('mt-3', bc.small, bc.muted)}>{statement.skippedRows} rows had no date or amount and will be left out.</p>
         ) : null}
       </div>
       <Footer>
-        <button type="button" className={bf.btn} onClick={onBack} disabled={busy}>Back</button>
-        <button type="button" className={bf.btnPrimary} disabled={busy || !sample.length} onClick={onNext}>
+        <button type="button" className={btn.secondary} onClick={onBack} disabled={busy}>Back</button>
+        <button type="button" className={btn.primary} disabled={busy || !sample.length} onClick={onNext}>
           {busy ? 'Checking…' : 'Continue'}
         </button>
       </Footer>
@@ -541,13 +558,12 @@ function CheckStep({
 }) {
   if (!preview) {
     return (
-      <div className="mt-6 space-y-5">
-        <p className={`flex items-start gap-3 ${bf.body} ${bf.text}`}>
-          <XCircle className={`w-5 h-5 mt-0.5 shrink-0 ${bf.red}`} aria-hidden />
+      <div className="space-y-5">
+        <InfoPanel tone="rose" icon={<XCircle className="h-[18px] w-[18px]" />}>
           {error || "Roam couldn't check this statement."}
-        </p>
+        </InfoPanel>
         <Footer>
-          <button type="button" className={bf.btn} onClick={onBack}>Back</button>
+          <button type="button" className={btn.secondary} onClick={onBack}>Back</button>
         </Footer>
       </div>
     );
@@ -564,62 +580,60 @@ function CheckStep({
   if (f.notBusiness) rows.push([`${f.notBusiness} not business`, 'From your rules']);
   if (f.income) rows.push([`${f.income} other business income`, 'Marked by you (bank interest is not business)']);
   return (
-    <div className="mt-6 space-y-5">
-      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Fact label="Account" value={accountLong(account)} wide />
-        <Fact label="Dates" value={preview.periodFrom && preview.periodTo ? rangeLabel(preview.periodFrom, preview.periodTo) : '—'} wide />
+    <div className="space-y-5">
+      <dl className={cn(bc.panel, 'divide-y divide-[#e9ecf5] px-4 dark:divide-slate-700')}>
+        <Fact label="Account" value={accountLong(account)} />
+        <Fact label="Dates" value={preview.periodFrom && preview.periodTo ? rangeLabel(preview.periodFrom, preview.periodTo) : '—'} />
         <Fact label="Payments found" value={String(preview.lineCount)} />
-        <Fact label="Money in" value={jmd(preview.moneyIn, true)} />
-        <Fact label="Money out" value={jmd(preview.moneyOut, true)} />
+        <Fact label="Money in" value={jd(preview.moneyIn)} />
+        <Fact label="Money out" value={jd(preview.moneyOut)} />
       </dl>
       {preview.balance.state === 'ok' ? (
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#85f8c4]/40 text-[#191c1e] dark:bg-[#003d29] dark:text-[#f8fafc] text-[14px]">
-          <Check className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.green}`} aria-hidden />
-          Adds up. Opening balance {jmd(preview.openingBalance, true)} + these payments = closing balance {jmd(preview.closingBalance, true)}.
-        </p>
+        <InfoPanel tone="emerald" icon={<Check className="h-[18px] w-[18px]" />}>
+          Adds up. Opening balance {jd(preview.openingBalance)} + these payments = closing balance {jd(preview.closingBalance)}.
+        </InfoPanel>
       ) : offBy ? (
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d] text-[14px]">
-          <AlertTriangle className="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden />
-          Off by {jmd(preview.balance.offBy, true)}. The payments Roam read don't add up to the closing balance, so a line may be missing. Save anyway only if you're sure.
-        </p>
+        <InfoPanel tone="amber" icon={<AlertTriangle className="h-[18px] w-[18px]" />}>
+          Off by {jd(preview.balance.offBy)}. The payments Roam read don't add up to the closing balance, so a line may be missing. Save anyway only if you're sure.
+        </InfoPanel>
       ) : (
-        <p className={`${bf.body} ${bf.muted}`}>This file has no opening and closing balance, so Roam can't check the total.</p>
+        <p className={cn(bc.text, bc.muted)}>This file has no opening and closing balance, so Roam can't check the total.</p>
       )}
       {preview.skipped > 0 ? (
-        <p className={`${bf.body} ${bf.muted}`}>
+        <p className={cn(bc.text, bc.muted)}>
           {preview.skipped} payment{preview.skipped === 1 ? ' is' : 's are'} already saved from another statement and will be skipped.
         </p>
       ) : null}
-      {skippedRows > 0 ? <p className={`${bf.body} ${bf.muted}`}>{skippedRows} rows had no date or amount and were left out.</p> : null}
-      <div className={`rounded-xl border ${bf.divider}`}>
-        <p className={`${hub.sectionHead} px-4 pt-4`}>What Roam found</p>
-        <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35] mt-2">
+      {skippedRows > 0 ? <p className={cn(bc.text, bc.muted)}>{skippedRows} rows had no date or amount and were left out.</p> : null}
+      <div className={cn(bc.card, 'overflow-hidden')}>
+        <p className={cn(bc.section, 'px-4 pt-4')} style={headingFont}>What Roam found</p>
+        <ul className={cn(bc.rows, 'mt-2')}>
           {rows.map(([a, b]) => (
-            <li key={a} className="px-4 py-3 flex items-center justify-between gap-3">
-              <span className={`text-[14px] font-semibold ${bf.text}`}>{a}</span>
-              <span className={`${bf.small} ${bf.muted}`}>{b}</span>
+            <li key={a} className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className={cn('text-[15px] font-semibold', bc.ink)}>{a}</span>
+              <span className={cn(bc.small, bc.muted)}>{b}</span>
             </li>
           ))}
         </ul>
       </div>
+      {preview.lineCount - preview.skipped <= 0 ? <p className={cn(bc.text, bc.muted)}>Every payment in this file is already saved. Nothing new to add.</p> : null}
       <Footer>
-        <button type="button" className={bf.btn} onClick={onBack} disabled={busy}>{offBy ? 'Cancel' : 'Back'}</button>
+        <button type="button" className={btn.secondary} onClick={onBack} disabled={busy}>{offBy ? 'Cancel' : 'Back'}</button>
         {preview.lineCount - preview.skipped <= 0 ? null : (
-          <button type="button" className={bf.btnPrimary} disabled={busy} onClick={() => onSave(offBy)}>
+          <button type="button" className={btn.primary} disabled={busy} onClick={() => onSave(offBy)}>
             {busy ? 'Saving…' : offBy ? 'Save anyway' : 'Save statement'}
           </button>
         )}
       </Footer>
-      {preview.lineCount - preview.skipped <= 0 ? <p className={`${bf.body} ${bf.muted}`}>Every payment in this file is already saved. Nothing new to add.</p> : null}
     </div>
   );
 }
 
-function Fact({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className={wide ? 'col-span-2 sm:col-span-3' : ''}>
-      <dt className={`${bf.small} ${bf.muted}`}>{label}</dt>
-      <dd className={`text-[15px] font-semibold tabular-nums ${bf.text}`}>{value}</dd>
+    <div className="flex items-start justify-between gap-4 py-3">
+      <dt className={cn(bc.text, bc.muted)}>{label}</dt>
+      <dd className={cn('text-right text-[15px] font-semibold tabular-nums', bc.ink)}>{value}</dd>
     </div>
   );
 }
@@ -708,36 +722,38 @@ function DepositsStep({
 
   const loading = payouts == null && !loadError ? true : weeks.isLoading;
   return (
-    <div className="mt-6 space-y-5">
+    <div className="space-y-5">
       {loading ? (
-        <div className="space-y-3" aria-hidden>
-          <div className={`${bf.skeleton} h-12 w-full`} />
-          <div className={`${bf.skeleton} h-12 w-full`} />
+        <div className="space-y-3" role="status" aria-label="Loading the payouts…">
+          <div className={cn(bc.skeleton, 'h-16 w-full')} />
+          <div className={cn(bc.skeleton, 'h-16 w-full')} />
         </div>
       ) : loadError || weeks.error ? (
-        <p className={`${bf.body} ${bf.red}`}>{loadError || "Couldn't load the deposit weeks."} You can confirm them on the Deposits tab.</p>
+        <InfoPanel tone="rose">{loadError || "Couldn't load the deposit weeks."} You can confirm them on the Deposits tab.</InfoPanel>
       ) : matches.length === 0 ? (
-        <p className={`${bf.body} ${bf.muted}`}>No payout matched a waiting week exactly. You can confirm them on the Deposits tab.</p>
+        <p className={cn(bc.text, bc.body)}>No payout matched a waiting week exactly. You can confirm them on the Deposits tab.</p>
       ) : (
         <>
-          <p className={`${bf.body} ${bf.muted}`}>These payouts match the amount Roam expected for a week. Tick off any that are wrong.</p>
-          <ul className={`rounded-xl border ${bf.divider} divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]`}>
+          <p className={cn(bc.text, bc.body)}>These payouts match the amount Roam expected for a week. Tick off any that are wrong.</p>
+          <ul className="space-y-3">
             {matches.map((m, i) => {
               const out = skip.has(i);
               return (
-                <li key={i} className={`px-4 py-3 flex items-center gap-3 ${out ? 'opacity-50' : ''}`}>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-[14px] font-semibold ${bf.text}`}>
-                      {fleetBankPlatformLabel(m.target.platform)} · week of {dayLabel(m.target.weekStartYmd)}
-                    </p>
-                    <p className={`${bf.small} ${bf.muted}`}>
-                      Paid in {dayLabel(m.line.dateYmd)} · expected {jmd(m.target.expected, true)}
+                <li key={i} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center', out && 'opacity-50')}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>
+                        {fleetBankPlatformLabel(m.target.platform)} · week of {dayLabel(m.target.weekStartYmd)}
+                      </p>
+                      <SignedMoney amount={m.line.amount} className="text-[15px]" />
+                    </div>
+                    <p className={cn(bc.small, bc.muted)}>
+                      Paid in {dayLabel(m.line.dateYmd)} · expected {jd(m.target.expected)}
                     </p>
                   </div>
-                  <SignedMoney amount={m.line.amount} className="text-[14px]" />
                   <button
                     type="button"
-                    className={`${bf.btn} shrink-0`}
+                    className={cn(rowBtn.secondary, 'shrink-0 self-end sm:self-auto')}
                     onClick={() =>
                       setSkip((prev) => {
                         const n = new Set(prev);
@@ -756,11 +772,11 @@ function DepositsStep({
         </>
       )}
       <Footer>
-        <button type="button" className={bf.btn} onClick={onDone} disabled={busy}>
+        <button type="button" className={btn.secondary} onClick={onDone} disabled={busy}>
           {matches.length ? 'Not now' : 'Done'}
         </button>
         {matches.length ? (
-          <button type="button" className={bf.btnPrimary} disabled={busy || skip.size >= matches.length} onClick={() => void confirm()}>
+          <button type="button" className={btn.primary} disabled={busy || skip.size >= matches.length} onClick={() => void confirm()}>
             {busy ? 'Confirming…' : `Confirm ${matches.length - skip.size}`}
           </button>
         ) : null}

@@ -1,37 +1,42 @@
 /**
- * Expense Hub — recurring rule detail dialog.
- * Opens from the Rules list when the rule name is clicked.
+ * Expense Hub — renewal (rule) detail. Stitch file 13 phone screen 37: a full-screen step on phones
+ * with a sticky "Edit rule" button; a centred card on desktop (vehicles as a table there).
+ * Opens from the Renewals list when the name is clicked.
  */
 import { Pencil } from 'lucide-react';
-import { Button } from '../../ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
-import { formatMoney } from '../money';
+import { btn, jd, MChip, MoneyDialog, StateError, StateLoading } from '../bfLook';
+import { cn } from '../../ui/utils';
 import { useExpenseHubRule } from '../../../hooks/useExpenseHub';
-import { HubError, HubLoading, RuleStatusBadge } from './HubStates';
+import { RuleStatusBadge } from './HubStates';
 import { useVehicleOptions } from './useVehicleOptions';
 
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 function formatCadence(frequency: string) {
-  return String(frequency).replace('_', '-');
+  const s = String(frequency || '').replace(/_/g, '-');
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—';
+}
+
+/** "Sun 1 Nov 2026" from yyyy-MM-dd (no time-zone shift). */
+function niceDate(ymd?: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
+  if (!m) return ymd ? String(ymd) : '—';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dow = DOW[new Date(Date.UTC(y, mo - 1, d, 12)).getUTCDay()];
+  return `${dow} ${d} ${MON[mo - 1]} ${y}`;
 }
 
 function formatSchedule(date?: string, time?: string) {
   if (!date) return '—';
-  return time ? `${date} · ${time}` : date;
+  return time ? `${niceDate(date)} · ${time}` : niceDate(date);
+}
+
+/** "Jamaica time" instead of the raw zone name. */
+function zoneLabel(tz?: string | null): string {
+  if (!tz) return '—';
+  if (tz === 'America/Jamaica') return 'Jamaica time';
+  return tz.replace(/_/g, ' ');
 }
 
 export function ExpenseHubRuleDetail({
@@ -51,145 +56,148 @@ export function ExpenseHubRuleDetail({
   const group = query.data?.group;
   const assignments = query.data?.assignments || [];
 
-  const vehicleLabel = (id: string) =>
-    vehicleOptions.data?.find((o) => o.id === id)?.label || id;
+  const vehicleLabel = (id: string) => vehicleOptions.data?.find((o) => o.id === id)?.label || id;
 
   const showEdit = Boolean(canManage && onEdit && group && group.status !== 'ended');
 
+  const summary: Array<[string, string]> = group
+    ? [
+        ['Cadence', formatCadence(group.frequency)],
+        ['Amount / vehicle', jd(group.amount)],
+        ['Auto-renew', group.autoRenew ? 'On' : 'Off'],
+        ['Starts', formatSchedule(group.startDate, group.startTime)],
+        ['Ends', formatSchedule(group.endDate, group.endTime)],
+        ['Timezone', zoneLabel(group.timeZone)],
+      ]
+    : [];
+
   return (
-    <Dialog open={Boolean(ruleId)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        {query.isLoading ? (
-          <HubLoading label="Loading rule…" />
-        ) : query.isError || !group ? (
-          <HubError
-            message={(query.error as Error)?.message || 'Rule not found'}
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">
-                {group.name}
-                <RuleStatusBadge status={group.status} />
-              </DialogTitle>
-              <DialogDescription>
-                Version {group.version}
-                {group.vendorName ? ` · ${group.vendorName}` : ''} · {group.category}
-                {group.permitType ? ` · ${group.permitType}` : ''}
-              </DialogDescription>
-            </DialogHeader>
+    <MoneyDialog
+      open={Boolean(ruleId)}
+      onOpenChange={(open) => !open && onClose()}
+      title={group?.name || 'Renewal'}
+      description={
+        group ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <RuleStatusBadge status={group.status} />
+            <span>
+              Version {group.version}
+              {group.vendorName ? ` · ${group.vendorName}` : ''} · {group.category}
+              {group.permitType ? ` · ${group.permitType}` : ''}
+            </span>
+          </span>
+        ) : undefined
+      }
+      size="lg"
+      phoneBack="Back"
+      testId="hub-rule-detail"
+      footer={
+        showEdit ? (
+          <button type="button" className={cn(btn.secondary, 'w-full md:w-auto')} onClick={onEdit}>
+            <Pencil className="h-4 w-4" aria-hidden />
+            Edit rule
+          </button>
+        ) : undefined
+      }
+    >
+      {query.isLoading ? (
+        <StateLoading label="Loading rule…" />
+      ) : query.isError || !group ? (
+        <StateError
+          title="Couldn't load this renewal"
+          message={(query.error as Error)?.message || 'Rule not found'}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <div className="space-y-5">
+          <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-[#f5f6fe] p-4 sm:grid-cols-3 dark:bg-slate-800/60">
+            {summary.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-[13px] text-[#64748b] dark:text-slate-400">{label}</dt>
+                <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border bg-slate-50 p-4 text-sm dark:bg-slate-900 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-slate-500">Cadence</dt>
-                <dd className="mt-0.5 font-medium capitalize">{formatCadence(group.frequency)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Amount / vehicle</dt>
-                <dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(group.amount)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Auto-renew</dt>
-                <dd className="mt-0.5 font-medium">{group.autoRenew ? 'On' : 'Off'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Starts</dt>
-                <dd className="mt-0.5 font-medium">
-                  {formatSchedule(group.startDate, group.startTime)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Ends</dt>
-                <dd className="mt-0.5 font-medium">
-                  {formatSchedule(group.endDate, group.endTime)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Timezone</dt>
-                <dd className="mt-0.5 font-medium">{group.timeZone || '—'}</dd>
-              </div>
-            </dl>
+          {group.description ? <p className="text-[15px] text-[#475569] dark:text-slate-300">{group.description}</p> : null}
 
-            {group.description ? (
-              <p className="text-sm text-slate-600 dark:text-slate-300">{group.description}</p>
-            ) : null}
-
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
-                Assigned vehicles ({assignments.length})
-              </h3>
-              {assignments.length === 0 ? (
-                <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-slate-500">
-                  No vehicles assigned to this rule.
-                </p>
-              ) : (
-                <div className="overflow-hidden rounded-xl border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-slate-50 dark:bg-slate-900">
-                        <TableHead>Vehicle</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="hidden sm:table-cell">Coverage</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+          <div>
+            <h3 className="mb-3 text-[17px] font-bold text-[#0b1026] dark:text-slate-50">Assigned vehicles ({assignments.length})</h3>
+            {assignments.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[#d7dbe8] px-4 py-6 text-center text-[15px] text-[#64748b] dark:border-slate-600">
+                No vehicles assigned to this rule.
+              </p>
+            ) : (
+              <>
+                {/* Phone: one card per car */}
+                <div className="space-y-3 md:hidden">
+                  {assignments.map((a) => {
+                    const amount = a.amountOverride ?? group.amount;
+                    const start = a.startDateOverride || group.startDate;
+                    const end = a.endDateOverride || group.endDate;
+                    return (
+                      <div key={a.id} className="rounded-2xl border border-[#eef0f6] p-4 dark:border-slate-700">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="min-w-0 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{vehicleLabel(a.vehicleId)}</p>
+                          <MChip tone={a.isActive ? 'emerald' : 'neutral'}>{a.isActive ? 'Active' : 'Inactive'}</MChip>
+                        </div>
+                        <p className="mt-1 text-[15px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">
+                          {jd(amount)}
+                          {a.amountOverride != null ? <span className="ml-1 text-[13px] font-normal text-[#64748b]">override</span> : null}
+                        </p>
+                        <p className="mt-1 text-[13px] text-[#64748b] dark:text-slate-400">
+                          {niceDate(start)}
+                          {end ? ` → ${niceDate(end)}` : ''}
+                        </p>
+                        {a.validityYears ? <p className="text-[13px] text-[#64748b]">{a.validityYears}-year fitness</p> : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                {/* Desktop: table */}
+                <div className="hidden overflow-hidden rounded-2xl border border-[#eef0f6] md:block dark:border-slate-700">
+                  <table className="w-full text-left text-[14px]">
+                    <thead className="bg-[#f8f9fe] dark:bg-slate-800/40">
+                      <tr className="text-[12px] font-semibold text-[#64748b] dark:text-slate-400">
+                        <th className="px-4 py-3">Vehicle</th>
+                        <th className="px-4 py-3 text-right">Amount</th>
+                        <th className="px-4 py-3">Coverage</th>
+                        <th className="px-4 py-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                       {assignments.map((a) => {
                         const amount = a.amountOverride ?? group.amount;
                         const start = a.startDateOverride || group.startDate;
                         const end = a.endDateOverride || group.endDate;
                         return (
-                          <TableRow key={a.id}>
-                            <TableCell className="max-w-48">
-                              <p className="truncate font-medium">{vehicleLabel(a.vehicleId)}</p>
-                              {a.validityYears ? (
-                                <p className="text-xs text-slate-400">{a.validityYears}-year fitness</p>
-                              ) : null}
-                            </TableCell>
-                            <TableCell className="text-right font-semibold tabular-nums">
-                              {formatMoney(amount)}
-                              {a.amountOverride != null ? (
-                                <span className="ml-1 text-xs font-normal text-slate-400">
-                                  override
-                                </span>
-                              ) : null}
-                            </TableCell>
-                            <TableCell className="hidden text-xs text-slate-500 sm:table-cell">
-                              {start}
-                              {end ? ` → ${end}` : ''}
-                            </TableCell>
-                            <TableCell>
-                              <span
-                                className={
-                                  a.isActive
-                                    ? 'rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                    : 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                                }
-                              >
-                                {a.isActive ? 'Active' : 'Inactive'}
-                              </span>
-                            </TableCell>
-                          </TableRow>
+                          <tr key={a.id}>
+                            <td className="max-w-48 px-4 py-3">
+                              <p className="truncate font-semibold text-[#0b1026] dark:text-slate-100">{vehicleLabel(a.vehicleId)}</p>
+                              {a.validityYears ? <p className="text-[13px] text-[#64748b]">{a.validityYears}-year fitness</p> : null}
+                            </td>
+                            <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">
+                              {jd(amount)}
+                              {a.amountOverride != null ? <span className="ml-1 text-[13px] font-normal text-[#64748b]">override</span> : null}
+                            </td>
+                            <td className="px-4 py-3 text-[13px] text-[#64748b] dark:text-slate-400">
+                              {niceDate(start)}
+                              {end ? ` → ${niceDate(end)}` : ''}
+                            </td>
+                            <td className="px-4 py-3">
+                              <MChip tone={a.isActive ? 'emerald' : 'neutral'}>{a.isActive ? 'Active' : 'Inactive'}</MChip>
+                            </td>
+                          </tr>
                         );
                       })}
-                    </TableBody>
-                  </Table>
+                    </tbody>
+                  </table>
                 </div>
-              )}
-            </div>
-
-            {showEdit ? (
-              <DialogFooter>
-                <Button type="button" variant="outline" className="min-h-11" onClick={onEdit}>
-                  <Pencil className="mr-2 h-4 w-4" aria-hidden />
-                  Edit rule
-                </Button>
-              </DialogFooter>
-            ) : null}
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </MoneyDialog>
   );
 }

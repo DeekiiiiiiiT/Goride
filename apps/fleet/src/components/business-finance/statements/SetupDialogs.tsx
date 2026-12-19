@@ -18,8 +18,9 @@ import {
   type SetupLoanRow,
   type SetupVehicle,
 } from '@roam/finance-core';
-import { Dialog, fieldClass, Segmented } from '../../reports/Overlay';
-import { cx, jmd, r } from '../../reports/reportsUi';
+import { Dialog, fieldClass, Segmented } from './stLook';
+import { cx, jmd, r } from './stLook';
+import { failReason } from '../bfLook';
 import { useSaveSetup, type SetupData } from './statementsApi';
 
 function toNum(v: string): number {
@@ -40,10 +41,10 @@ function Field({ label, hint, children }: { label: string; hint?: React.ReactNod
 function MoneyInput({ value, onChange, allowMinus = false }: { value: string; onChange: (v: string) => void; allowMinus?: boolean }) {
   return (
     <div className="relative">
-      <span className={cx('absolute left-3 top-1/2 -translate-y-1/2', r.body, r.muted)}>J$</span>
+      <span className={cx('absolute left-4 top-1/2 -translate-y-1/2', r.body, r.muted)}>J$</span>
       <input
         inputMode="decimal"
-        className={cx(fieldClass, 'pl-9 tabular-nums')}
+        className={cx(fieldClass, '!pl-11 tabular-nums')}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(allowMinus ? /[^0-9.,-]/g : /[^0-9.,]/g, ''))}
       />
@@ -53,13 +54,13 @@ function MoneyInput({ value, onChange, allowMinus = false }: { value: string; on
 
 function ErrorLine({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p className={cx(r.small, r.red)} role="alert">{error instanceof Error ? error.message : String(error)}</p>;
+  return <p className={cx(r.small, r.red)} role="alert">{failReason(error) ?? 'It did not save. Check your connection and try again.'}</p>;
 }
 
 function Footer({ onClose, onSave, saving, ok, label = 'Save' }: { onClose: () => void; onSave: () => void; saving: boolean; ok: boolean; label?: string }) {
   return (
     <>
-      <button type="button" className={r.btn} onClick={onClose}>Cancel</button>
+      <button type="button" className={cx(r.btn, 'max-md:hidden')} onClick={onClose}>Cancel</button>
       <button type="button" className={r.btnPrimary} onClick={onSave} disabled={!ok || saving}>{saving ? 'Saving…' : label}</button>
     </>
   );
@@ -112,13 +113,13 @@ export function OpeningBalancesDialog({ setup, onClose }: { setup: SetupData; on
         <Field label="Cash at bank" hint="The fleet's own money in the bank that day, not the statement balance if the account also holds other money. Can be below zero.">
           <MoneyInput value={f.cashAtBank} onChange={set('cashAtBank')} allowMinus />
         </Field>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <Field label="Cash with drivers"><MoneyInput value={f.cashWithDrivers} onChange={set('cashWithDrivers')} /></Field>
           <Field label="Gas card balance"><MoneyInput value={f.gasCard} onChange={set('gasCard')} /></Field>
           <Field label="Toll tag balances"><MoneyInput value={f.tollTags} onChange={set('tollTags')} /></Field>
           <Field label="Bills you owed"><MoneyInput value={f.billsOwed} onChange={set('billsOwed')} /></Field>
         </div>
-        <p className={cx(r.small, r.blue, 'flex gap-2 rounded-xl bg-[#dbeafe]/60 p-3 dark:bg-[#172554]')}>
+        <p className={cx(r.small, r.blue, 'flex gap-2 rounded-xl bg-[#e0f2fe] p-3 dark:bg-sky-950/40')}>
           <Info className="w-4 h-4 shrink-0 mt-0.5" />
           Cars and loans are entered on their own, with their dates. Roam works out what they were worth on this day.
         </p>
@@ -276,7 +277,7 @@ export function CarPriceDialog({
           ) : null}
         </div>
         <label className="flex items-center gap-3 min-h-[44px]">
-          <input type="checkbox" className="w-5 h-5" checked={f.sold} onChange={(e) => setF((s) => ({ ...s, sold: e.target.checked }))} />
+          <input type="checkbox" className="w-6 h-6 rounded accent-[#4f46e5]" checked={f.sold} onChange={(e) => setF((s) => ({ ...s, sold: e.target.checked }))} />
           <span className={r.body}>Car sold or written off</span>
         </label>
         {f.sold ? (
@@ -290,7 +291,7 @@ export function CarPriceDialog({
           </div>
         ) : null}
         {preview ? (
-          <p className={cx(r.body, 'rounded-xl bg-[#f2f3ff] p-3 dark:bg-[#1f1f2a]')} data-testid="fs-car-preview">
+          <p className={cx(r.body, 'rounded-xl bg-[#f5f6fe] p-3 dark:bg-slate-800/60')} data-testid="fs-car-preview">
             Depreciation <strong>{jmd(preview.monthly)}</strong> a month · worth <strong>{jmd(preview.worth)}</strong> today
             {preview.gain != null ? (
               <> · {preview.gain >= 0 ? 'profit' : 'loss'} on the sale <strong>{jmd(Math.abs(preview.gain))}</strong></>
@@ -391,7 +392,7 @@ export function LoanDialog({ setup, loan, onClose }: { setup: SetupData; loan: S
         ) : null}
         {payTooSmall ? <p className={cx(r.small, r.red)}>That payment is not more than the interest, so the loan would never be paid off.</p> : null}
         {preview ? (
-          <p className={cx(r.body, 'rounded-xl bg-[#f2f3ff] p-3 dark:bg-[#1f1f2a]')} data-testid="fs-loan-preview">
+          <p className={cx(r.body, 'rounded-xl bg-[#f5f6fe] p-3 dark:bg-slate-800/60')} data-testid="fs-loan-preview">
             <strong>{jmd(preview.owed)}</strong> still owed today
             {preview.month.interest + preview.month.principal > 0
               ? <> · this month: <strong>{jmd(preview.month.interest)}</strong> interest, <strong>{jmd(preview.month.principal)}</strong> off the loan</>
@@ -516,8 +517,8 @@ export function OwnerMoneyDialog({
       aria-pressed={f.direction === d}
       onClick={() => setF((s) => ({ ...s, direction: d }))}
       className={cx(
-        'flex-1 min-h-[72px] rounded-xl border p-3 text-left flex items-start gap-3 transition-colors',
-        f.direction === d ? 'border-[#4f46e5] bg-[#e2dfff]/60 dark:bg-[#1e1b4b]' : 'border-[#c7c4d8] hover:bg-[#f2f3ff] dark:border-[#2a2a35]',
+        'flex-1 min-h-[72px] rounded-2xl border-[1.5px] p-4 text-left flex items-start gap-3 transition-colors',
+        f.direction === d ? 'border-[#4f46e5] bg-[#f5f6fe] dark:bg-indigo-950/40' : 'border-[#e2e8f0] bg-white hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900',
       )}
     >
       <Icon className={cx('w-5 h-5 mt-0.5', r.indigo)} />

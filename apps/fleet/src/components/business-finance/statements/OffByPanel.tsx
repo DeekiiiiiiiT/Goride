@@ -1,8 +1,8 @@
 /** Cash Flow → "Not matched to the bank" side panel (Stitch Screen 6): why Roam's cash and the bank differ. */
 import { Landmark, Receipt } from 'lucide-react';
 import { dayLabel, rangeLabel, type CashFlowStatement, type ReportPeriod } from '@roam/finance-core';
-import { CardError, CardSkeleton, cx, jmd, r } from '../../reports/reportsUi';
-import { SidePanel } from '../../reports/Overlay';
+import { CardError, CardSkeleton, cx, jmd, r } from './stLook';
+import { SidePanel } from './stLook';
 import { useCashFlowUnsorted } from './statementsApi';
 
 function signed(v: number): string {
@@ -34,7 +34,7 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
       {cf.missing.length ? (
         <section className="mb-5">
           <p className={r.label}>Bank statements missing</p>
-          <ul className="mt-2 divide-y divide-[#e2e7ff] dark:divide-[#2a2a35]">
+          <ul className="mt-2 divide-y divide-[#f0f2f8] dark:divide-slate-800">
             {cf.missing.map((m) => (
               <li key={m.from} className="py-3 flex items-center gap-3">
                 <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.amber)}><Landmark className="w-4 h-4" /></span>
@@ -49,7 +49,7 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
       {(cf.untied || []).length ? (
         <section className="mb-5" data-testid="cf-offby-untied">
           <p className={r.label}>Statements that don't add up</p>
-          <ul className="mt-2 divide-y divide-[#e2e7ff] dark:divide-[#2a2a35]">
+          <ul className="mt-2 divide-y divide-[#f0f2f8] dark:divide-slate-800">
             {(cf.untied || []).map((u) => (
               <li key={`${u.accountId}-${u.periodFrom}`} className="py-3 flex items-center gap-3">
                 <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.amber)}><Landmark className="w-4 h-4" /></span>
@@ -73,7 +73,7 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
         <div className="mt-3"><CardError error={unsorted.error} onRetry={() => void unsorted.refetch()} /></div>
       ) : (
         <>
-          <ul className="mt-2 divide-y divide-[#e2e7ff] dark:divide-[#2a2a35]" data-testid="cf-offby-lines">
+          <ul className="mt-2 divide-y divide-[#f0f2f8] dark:divide-slate-800" data-testid="cf-offby-lines">
             {unsorted.data.lines.map((l) => (
               <li key={l.id} className="py-3 flex items-center gap-3">
                 <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}><Receipt className="w-4 h-4" /></span>
@@ -90,7 +90,7 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
         </>
       )}
 
-      <p className={cx(r.small, r.muted, 'mt-5 rounded-xl bg-[#f2f3ff] dark:bg-[#1f1f2a] p-3')}>
+      <p className={cx(r.small, r.muted, 'mt-5 rounded-xl bg-[#f5f6fe] dark:bg-slate-800/60 p-3')}>
         Sort these in Bank &amp; Cards and upload any missing statement, and the gap closes.
       </p>
     </SidePanel>

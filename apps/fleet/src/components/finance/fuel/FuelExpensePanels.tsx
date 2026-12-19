@@ -4,14 +4,14 @@
  */
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Copy, Pencil, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { FinancialTransaction } from '../../../types/data';
 import type { FuelEntry } from '../../../types/fuel';
 import { fuelService } from '../../../services/fuelService';
-import { Dialog, Segmented, SidePanel, fieldClass } from '../../reports/Overlay';
-import { Chip, Plate, cx, jmd, r } from '../../reports/reportsUi';
-import { Lines, Section, dayLabel, initialsOf, type DriverOption, type VehicleOption } from '../ledgerUi';
+import { Segmented, fieldClass } from '../../reports/Overlay';
+import { LedgerPanel, LedgerSheet, LedgerStep, SoftChip, btn, softPanel } from '../ledgerPhone';
+import { Chip, Plate, cx, r } from '../../reports/reportsUi';
+import { Lines, Section, dayLabel, initialsOf, type DriverOption, type VehicleOption, jmd } from '../ledgerUi';
 import { litres, tankLabel } from './fuelTabModel';
 
 export function txDay(t: FinancialTransaction): string {
@@ -57,6 +57,15 @@ export function StatusChip({ status }: { status?: string }) {
   return <Chip tone="amber">Waiting</Chip>;
 }
 
+function SoftStatus({ status }: { status?: string }) {
+  if (status === 'Approved') return <SoftChip tone="green">Approved</SoftChip>;
+  if (status === 'Rejected') return <SoftChip tone="red">Rejected</SoftChip>;
+  return <SoftChip tone="amber">Waiting</SoftChip>;
+}
+
+/** Phone: 52px buttons sharing the row; desktop: the 44px buttons it had. */
+const fb = 'max-lg:flex-1 max-lg:px-3 lg:!h-11';
+
 export function FuelExpenseSidePanel({
   tx,
   driverName,
@@ -92,41 +101,32 @@ export function FuelExpenseSidePanel({
   const m = (tx.metadata || {}) as Record<string, unknown>;
   const approvedAt = (tx as { approvedAt?: string }).approvedAt || (m.approvedAt as string | undefined);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(tx.id);
-      toast.success('Line ID copied');
-    } catch {
-      toast.error('Could not copy');
-    }
-  }
-
   return (
-    <SidePanel
+    <LedgerPanel
       testId="fuel-expense-panel"
       onClose={onClose}
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
-          Fuel expense <StatusChip status={tx.status} />
+          Fuel expense <SoftStatus status={tx.status} />
         </span>
       }
       subtitle={dayLabel(txDay(tx))}
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 lg:justify-between lg:gap-3">
           {canDelete ? (
-            <button type="button" className={r.btnDanger} onClick={onDelete}>
-              <Trash2 className="w-4 h-4" /> Delete expense
+            <button type="button" className={cx(btn.danger, fb)} onClick={onDelete}>
+              <Trash2 className="w-4 h-4 max-lg:hidden" /> Delete expense
             </button>
           ) : (
-            <span />
+            <span className="hidden lg:block" />
           )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={r.btn} onClick={onClose}>
+          <div className="flex items-center gap-2 max-lg:contents">
+            <button type="button" className={cx(btn.secondary, fb)} onClick={onClose}>
               Close
             </button>
             {canEdit ? (
-              <button type="button" className={r.btnPrimary} onClick={onEdit}>
-                <Pencil className="w-4 h-4" /> Edit expense
+              <button type="button" className={cx(btn.primary, fb)} onClick={onEdit}>
+                <Pencil className="w-4 h-4 max-lg:hidden" /> Edit expense
               </button>
             ) : null}
           </div>
@@ -134,7 +134,7 @@ export function FuelExpenseSidePanel({
       }
     >
       <div className="space-y-6">
-        <div className={cx(r.card, 'p-4 flex items-center justify-between gap-4')}>
+        <div className={cx(softPanel, 'p-4 flex items-center justify-between gap-4')}>
           <div className="flex items-center gap-3 min-w-0">
             <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#e2dfff] text-[#4f46e5] font-semibold shrink-0 dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
               {initialsOf(driverName || '?')}
@@ -179,7 +179,7 @@ export function FuelExpenseSidePanel({
             {fill ? (
               <button
                 type="button"
-                className={cx(r.card, 'w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#f2f3ff] dark:hover:bg-[#1f1f2a]')}
+                className="w-full min-h-[52px] rounded-[20px] border border-[#eef0f6] bg-white p-4 flex items-center justify-between gap-3 text-left hover:bg-[#f5f6fe] dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
                 onClick={() => onOpenFill(fill)}
               >
                 <span className={r.body}>
@@ -201,23 +201,9 @@ export function FuelExpenseSidePanel({
             {m.source === 'Manual' || m.source === 'Bulk Manual' ? 'Typed in' : 'From the driver app'}
             {approvedAt && tx.status === 'Approved' ? ` · approved ${new Date(approvedAt).toLocaleString('en-GB', { timeZone: 'America/Jamaica', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}
           </p>
-          <p className={cx(r.small, r.muted, 'flex flex-wrap items-center gap-2')}>
-            Line ID{' '}
-            <span className="font-mono text-[13px] text-[#131b2e] dark:text-slate-200" title={tx.id}>
-              {String(tx.id).slice(0, 8)}
-            </span>
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#c7c4d8] bg-white px-2.5 min-h-[44px] sm:min-h-[28px] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
-              onClick={() => void copy()}
-              aria-label="Copy line ID"
-            >
-              <Copy className="w-3.5 h-3.5" /> Copy
-            </button>
-          </p>
         </section>
       </div>
-    </SidePanel>
+    </LedgerPanel>
   );
 }
 
@@ -340,21 +326,22 @@ export function FuelExpenseEditDialog({
     problem && problems[k] ? <p className={cx(r.small, r.red, 'mt-1')}>{problems[k]}</p> : null;
 
   return (
-    <Dialog
+    <LedgerStep
       title="Edit fuel expense"
       subtitle={`${driver?.name || tx.driverName || 'Driver'} · ${dayLabel(txDay(tx))}. Saving also updates the linked fill-up.`}
       onClose={onClose}
+      locked={saving}
       width={720}
       testId="fuel-expense-edit"
       footer={
-        <>
-          <button type="button" className={r.btn} onClick={onClose} disabled={saving}>
+        <div className="flex gap-3 lg:justify-end">
+          <button type="button" className={cx(btn.secondary, 'max-lg:flex-1 lg:!h-11')} onClick={onClose} disabled={saving}>
             Cancel
           </button>
-          <button type="button" className={r.btnPrimary} onClick={() => void save()} disabled={saving || gasCard}>
+          <button type="button" className={cx(btn.primary, 'max-lg:flex-1 lg:!h-11')} onClick={() => void save()} disabled={saving || gasCard}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>
-        </>
+        </div>
       }
     >
       <div className="space-y-5">
@@ -445,7 +432,7 @@ export function FuelExpenseEditDialog({
           {typeAddress ? (
             <input className={cx(fieldClass, 'mt-2')} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Address" aria-label="Station address" />
           ) : (
-            <button type="button" className={cx(r.btn, 'mt-2')} onClick={() => setTypeAddress(true)}>
+            <button type="button" className={cx(btn.secondary, 'mt-2 lg:!h-11')} onClick={() => setTypeAddress(true)}>
               Type the address instead
             </button>
           )}
@@ -460,7 +447,7 @@ export function FuelExpenseEditDialog({
           </p>
         ) : null}
       </div>
-    </Dialog>
+    </LedgerStep>
   );
 }
 
@@ -482,26 +469,21 @@ export function FuelExpenseDeleteDialog({
   const amt = jmd(Math.abs(Number(tx.amount) || 0));
   const first = driverName.split(' ')[0] || 'the driver';
   return (
-    <Dialog
+    <LedgerSheet
       title="Delete this fuel expense?"
       subtitle={`${driverName || 'Driver'} · ${dayLabel(txDay(tx))} · ${amt}`}
-      onClose={onClose}
-      width={480}
+      onClose={deleting ? () => undefined : onClose}
+      keepOpen={deleting}
       testId="fuel-expense-delete"
       footer={
-        <>
-          <button type="button" className={r.btn} onClick={onClose} disabled={deleting}>
+        <div className="flex gap-3 lg:justify-end">
+          <button type="button" className={cx(btn.secondary, 'max-lg:flex-1 lg:!h-11')} onClick={onClose} disabled={deleting}>
             Keep it
           </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#ba1a1a] text-[#ffffff] text-[14px] font-semibold hover:bg-[#93000a] disabled:opacity-60"
-            onClick={onConfirm}
-            disabled={deleting}
-          >
+          <button type="button" className={cx(btn.danger, 'max-lg:flex-1 lg:!h-11')} onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Deleting…' : hasFill ? 'Delete expense and fill-up' : 'Delete expense'}
           </button>
-        </>
+        </div>
       }
     >
       <div className="rounded-2xl border border-[#ffdad6] bg-[#fff5f4] p-4 dark:bg-[#3b1414] dark:border-[#7f1d1d]">
@@ -511,7 +493,7 @@ export function FuelExpenseDeleteDialog({
             : `This removes the accounting line, and any linked fill-up and driver credit if Roam finds one, so the money stays in line. This can't be undone.`}
         </p>
       </div>
-    </Dialog>
+    </LedgerSheet>
   );
 }
 

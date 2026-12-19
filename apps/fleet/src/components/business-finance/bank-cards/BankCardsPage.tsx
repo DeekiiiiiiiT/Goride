@@ -1,17 +1,17 @@
 /**
  * Business Finance → Bank & Cards (page id `fleet-financials`, was "Bank Deposits").
- * docs/bank-and-cards-plan.md · Stitch "Roam Fleet Bank & Cards" (17 screens).
+ * docs/bank-and-cards-plan.md · Stitch Business Finance phone screens 13–17 (desktop keeps its layout).
  * Tabs: Transactions · Deposits · Statements · Accounts.
  */
 import React from 'react';
-import { Landmark, Plus, RefreshCw, Upload } from 'lucide-react';
+import { Landmark, MoreHorizontal, Plus, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { bf } from '../simple/bfUi';
 import { periodFor, type SimplePeriod } from '../simple/DateFilter';
 import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
-import { hub } from '../simple/hub/hubParts';
 import { ExpenseDetailPanel } from '../simple/hub/ExpenseDetailPanel';
 import { useExpenseHubFlag } from '../../../hooks/useExpenseHub';
+import { cn } from '../../ui/utils';
+import { BusinessFinanceStrip } from '../../fleet-financials/settlements/settlementsLook';
 import type { MoneyAccount } from '../../../services/bankCardsService';
 import { useAccounts, useRefreshBankCards } from './bankCardsData';
 import { TransactionsTab } from './TransactionsTab';
@@ -20,6 +20,7 @@ import { StatementsTab } from './StatementsTab';
 import { AccountDialog, AccountsTab } from './AccountsTab';
 import { LinePanel } from './LinePanel';
 import { UploadWizard } from './UploadWizard';
+import { BcSheet, bc, btn, headingFont } from './bcLook';
 
 type Tab = 'transactions' | 'deposits' | 'statements' | 'accounts';
 
@@ -77,6 +78,11 @@ export function BankCardsPage({
   const [upload, setUpload] = React.useState<{ accountId?: string } | null>(null);
   const [accountDialog, setAccountDialog] = React.useState<{ editing: MoneyAccount | null } | null>(null);
   const [waitingWeeks, setWaitingWeeks] = React.useState<number | null>(null);
+  // Phone: the ⋯ sheet, Select mode (hides the Upload pill) and "Accept all suggested" moved behind ⋯.
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const [selecting, setSelecting] = React.useState(false);
+  const [suggested, setSuggested] = React.useState<{ count: number; canAccept: boolean }>({ count: 0, canAccept: false });
+  const [acceptKey, setAcceptKey] = React.useState(0);
 
   const refresh = () => {
     refreshAll();
@@ -95,40 +101,68 @@ export function BankCardsPage({
     if (!accounts.some((a) => a.isActive)) setAccountDialog({ editing: null });
     else setUpload({ accountId });
   };
+  const fromMore = (fn: () => void) => () => {
+    setMoreOpen(false);
+    fn();
+  };
+  const showPill = canEdit && !(tab === 'transactions' && (selecting || firstVisit));
 
   return (
-    <div className={bf.page}>
-      <main className={`${bf.main} pb-28 sm:pb-8`}>
-        <section className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+    <div className={bc.page}>
+      <main className={cn(bc.main, 'pb-40 lg:pb-8')}>
+        <BusinessFinanceStrip current="fleet-financials" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
+
+        <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-4">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${bf.tone.indigo}`}>
-              <Landmark className="w-6 h-6" aria-hidden />
-            </div>
-            <div>
-              <h1 className={`${bf.h1} ${bf.text}`}>Bank &amp; Cards</h1>
-              <p className={`${bf.body} ${bf.muted} mt-0.5`}>Every payment in and out of your bank account and business cards.</p>
+            <span
+              aria-hidden
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              <Landmark className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <h1
+                className={cn('text-[28px] font-extrabold leading-9 tracking-[-0.02em] lg:text-[36px] lg:leading-[44px]', bc.ink)}
+                style={headingFont}
+              >
+                Bank &amp; Cards
+              </h1>
+              <p className={cn(bc.text, bc.body, 'mt-0.5')}>Every payment in and out of your bank account and business cards.</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-start gap-3">
+          <div className="flex items-start gap-3 lg:flex-wrap">
             {tab === 'transactions' && !firstVisit ? (
               // Same week/period picker as the rest of Roam Fleet; Custom range picks a whole month.
-              <PeriodWeekDropdown
-                selectedStart={period.from}
-                selectedEnd={period.to}
-                onSelect={(w) => pickPeriod({ preset: 'custom', from: w.startDate, to: w.endDate })}
-                allowCustomRange
-                menuAlign="end"
-                placeholder="Select week period"
-                buttonClassName="h-11 min-h-11 rounded-xl text-sm"
-              />
-            ) : null}
-            <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refresh}>
-              <RefreshCw className={`w-[18px] h-[18px] ${accountsQ.isFetching ? 'animate-spin' : ''}`} aria-hidden />
+              <div className="min-w-0 flex-1 lg:flex-none">
+                <PeriodWeekDropdown
+                  selectedStart={period.from}
+                  selectedEnd={period.to}
+                  onSelect={(w) => pickPeriod({ preset: 'custom', from: w.startDate, to: w.endDate })}
+                  allowCustomRange
+                  menuAlign="end"
+                  placeholder="Select week period"
+                  className="w-full lg:w-auto"
+                  buttonClassName="h-[52px] min-h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[15px] font-semibold text-[#0b1026] lg:h-12 lg:min-h-12 lg:w-auto dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+            ) : (
+              <div className="flex-1 lg:hidden" />
+            )}
+            <button
+              type="button"
+              aria-label="More Bank & Cards actions"
+              onClick={() => setMoreOpen(true)}
+              className={cn(btn.secondary, '!w-[52px] shrink-0 !px-0 lg:hidden')}
+            >
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </button>
+            <button type="button" className={cn(btn.secondary, 'hidden lg:inline-flex')} onClick={refresh}>
+              <RefreshCw className={cn('h-[18px] w-[18px]', accountsQ.isFetching && 'animate-spin')} aria-hidden />
               <span>Refresh</span>
             </button>
-            {canEdit ? (
-              <button type="button" className={`${bf.btnPrimary} h-11 rounded-xl hidden sm:inline-flex`} onClick={() => openUpload()}>
-                <Upload className="w-[18px] h-[18px]" aria-hidden />
+            {canEdit && !(tab === 'transactions' && firstVisit) ? (
+              <button type="button" className={cn(btn.primary, 'hidden lg:inline-flex')} onClick={() => openUpload()}>
+                <Upload className="h-[18px] w-[18px]" aria-hidden />
                 Upload statement
               </button>
             ) : null}
@@ -136,37 +170,41 @@ export function BankCardsPage({
         </section>
 
         <nav aria-label="Bank & Cards sections">
-          <div className="sm:hidden grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#eceef0] dark:bg-[#1f1f2a]">
+          <div className="grid grid-cols-4 gap-1 rounded-[16px] bg-[#eef0f6] p-1 lg:hidden dark:bg-slate-800">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 aria-current={tab === id ? 'page' : undefined}
                 onClick={() => setTab(id)}
-                className={`min-h-[44px] rounded-lg inline-flex items-center justify-center gap-1 text-[13px] font-medium ${
-                  tab === id ? 'bg-[#ffffff] text-[#3525cd] shadow-sm dark:bg-[#16161f] dark:text-[#a5b4fc]' : bf.muted
-                }`}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl px-1 text-[13px] font-semibold transition',
+                  tab === id
+                    ? 'bg-white text-[#4338ca] shadow-[0_4px_12px_-6px_rgba(79,70,229,0.35)] dark:bg-slate-900 dark:text-indigo-300'
+                    : 'text-[#475569] dark:text-slate-300',
+                )}
               >
                 {label}
-                {id === 'deposits' && waitingWeeks ? <span className={hub.amberBubble}>{waitingWeeks}</span> : null}
+                {id === 'deposits' && waitingWeeks ? <WaitBubble n={waitingWeeks} /> : null}
               </button>
             ))}
           </div>
-          <div className={`hidden sm:flex items-end gap-8 border-b ${bf.divider}`}>
+          <div className={cn('hidden items-end gap-8 border-b lg:flex', bc.line)}>
             {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 aria-current={tab === id ? 'page' : undefined}
                 onClick={() => setTab(id)}
-                className={`min-h-[44px] pb-2 -mb-px border-b-2 inline-flex items-center gap-2 text-[16px] font-medium transition-colors ${
+                className={cn(
+                  '-mb-px inline-flex min-h-[44px] items-center gap-2 border-b-[3px] pb-2 text-[16px] font-semibold transition-colors',
                   tab === id
-                    ? 'border-[#3525cd] text-[#3525cd] dark:border-[#a5b4fc] dark:text-[#a5b4fc]'
-                    : `border-transparent ${bf.text} hover:text-[#3525cd]`
-                }`}
+                    ? 'border-[#4f46e5] text-[#4338ca] dark:border-indigo-400 dark:text-indigo-300'
+                    : 'border-transparent text-[#475569] hover:text-[#4338ca] dark:text-slate-300',
+                )}
               >
                 {label}
-                {id === 'deposits' && waitingWeeks ? <span className={hub.amberBubble}>{waitingWeeks}</span> : null}
+                {id === 'deposits' && waitingWeeks ? <WaitBubble n={waitingWeeks} /> : null}
               </button>
             ))}
           </div>
@@ -184,6 +222,9 @@ export function BankCardsPage({
               onOpenLine={setLineId}
               onUpload={openUpload}
               refreshKey={refreshKey}
+              onSelectingChange={setSelecting}
+              onSuggested={setSuggested}
+              acceptKey={acceptKey}
             />
           )
         ) : null}
@@ -212,15 +253,49 @@ export function BankCardsPage({
         ) : null}
       </main>
 
-      {canEdit ? (
+      {showPill ? (
         <button
           type="button"
           onClick={() => openUpload()}
-          className="sm:hidden fixed right-4 bottom-6 z-40 inline-flex items-center gap-2 min-h-[56px] px-6 rounded-full bg-[#4f46e5] text-[#ffffff] text-[17px] font-semibold shadow-[0_8px_24px_rgba(79,70,229,0.35)]"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }}
+          className="fixed right-4 z-40 inline-flex min-h-[56px] items-center gap-2 rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
         >
-          <Upload className="w-5 h-5" aria-hidden />
+          <Plus className="h-5 w-5" aria-hidden />
           Upload
         </button>
+      ) : null}
+
+      {moreOpen ? (
+        <BcSheet onClose={() => setMoreOpen(false)} title="More actions" testId="bc-more-sheet">
+          <div className="flex flex-col gap-3">
+            <button type="button" className={cn(btn.secondary, 'w-full !justify-start')} onClick={fromMore(refresh)}>
+              <RefreshCw className="h-[18px] w-[18px]" aria-hidden />
+              Refresh
+            </button>
+            {canEdit ? (
+              <button type="button" className={cn(btn.secondary, 'w-full !justify-start')} onClick={fromMore(() => openUpload())}>
+                <Upload className="h-[18px] w-[18px]" aria-hidden />
+                Upload statement
+              </button>
+            ) : null}
+            {tab === 'transactions' && suggested.canAccept && suggested.count > 0 ? (
+              <button type="button" className={cn(btn.secondary, 'w-full !justify-start')} onClick={fromMore(() => setAcceptKey((k) => k + 1))}>
+                <Sparkles className="h-[18px] w-[18px]" aria-hidden />
+                Accept all suggested ({suggested.count})
+              </button>
+            ) : null}
+            {canEdit ? (
+              <button
+                type="button"
+                className={cn(btn.secondary, 'w-full !justify-start')}
+                onClick={fromMore(() => setAccountDialog({ editing: null }))}
+              >
+                <Plus className="h-[18px] w-[18px]" aria-hidden />
+                Add account
+              </button>
+            ) : null}
+          </div>
+        </BcSheet>
       ) : null}
 
       {lineId ? (
@@ -274,32 +349,45 @@ export function BankCardsPage({
   );
 }
 
+function WaitBubble({ n }: { n: number }) {
+  return (
+    <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#fef3c7] px-1.5 text-[12px] font-bold tabular-nums text-[#b45309] dark:bg-amber-950/60 dark:text-amber-300">
+      {n}
+    </span>
+  );
+}
+
 function FirstVisit({ canEdit, onAdd, onUpload }: { canEdit: boolean; onAdd: () => void; onUpload: () => void }) {
   const steps = ['Add your accounts', 'Upload a statement', 'Review what Roam found'];
   return (
-    <section className={`${bf.card} px-6 py-12 text-center`}>
-      <div className={`w-14 h-14 mx-auto rounded-2xl flex items-center justify-center ${bf.tone.indigo}`}>
-        <Landmark className="w-7 h-7" aria-hidden />
-      </div>
-      <h2 className={`mt-4 text-[22px] leading-[30px] font-semibold ${bf.text}`}>See every payment in one place</h2>
-      <p className={`mt-2 ${bf.body} ${bf.muted} max-w-[460px] mx-auto`}>
+    <section className={cn(bc.card, 'px-6 py-12 text-center')}>
+      <span
+        aria-hidden
+        className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#e0e7ff] to-[#e0f2fe] text-[#4f46e5]"
+      >
+        <Landmark className="h-7 w-7" />
+      </span>
+      <h2 className={cn('mt-4', bc.h2)} style={headingFont}>
+        See every payment in one place
+      </h2>
+      <p className={cn('mx-auto mt-2 max-w-[460px]', bc.text, bc.body)}>
         Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.
       </p>
       {canEdit ? (
-        <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-          <button type="button" className={bf.btnPrimary} onClick={onAdd}>
-            <Plus className="w-[18px] h-[18px]" aria-hidden />
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <button type="button" className={btn.primary} onClick={onAdd}>
+            <Plus className="h-[18px] w-[18px]" aria-hidden />
             Add account
           </button>
-          <button type="button" className={bf.btn} onClick={onUpload}>
+          <button type="button" className={btn.secondary} onClick={onUpload}>
             Upload statement
           </button>
         </div>
       ) : null}
-      <ol className="mt-8 flex flex-col sm:flex-row justify-center gap-4 sm:gap-8">
+      <ol className="mt-8 flex flex-col justify-center gap-4 sm:flex-row sm:gap-8">
         {steps.map((s, i) => (
-          <li key={s} className={`flex items-center gap-2 ${bf.body} ${bf.text}`}>
-            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-semibold ${bf.tone.indigo}`}>{i + 1}</span>
+          <li key={s} className={cn('flex items-center gap-2', bc.text, bc.ink)}>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e0e7ff] text-[13px] font-bold text-[#4338ca]">{i + 1}</span>
             {s}
           </li>
         ))}

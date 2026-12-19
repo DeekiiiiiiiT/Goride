@@ -89,7 +89,7 @@ describe('Log trips window', () => {
     fireEvent.click(screen.getByTestId('log-trips-add'));
     expect(screen.getByRole('button', { name: 'Edit trip 1' })).toBeTruthy();
     expect(screen.getByLabelText('Trip 2 pickup time')).toBeTruthy();
-    expect(screen.getByText('Driver kept J$1,932')).toBeTruthy();
+    expect(screen.getByText('Driver kept J$1,932.00')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit trip 1' }));
     expect(screen.getByLabelText('Trip 1 fare')).toBeTruthy();
   });

@@ -7,9 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Flag } from 'lucide-react';
 import type { FuelEntry } from '../../../types/fuel';
 import { api } from '../../../services/api';
-import { Dialog, SidePanel } from '../../reports/Overlay';
-import { Chip, Plate, cx, jmd, r } from '../../reports/reportsUi';
-import { Lines, Section, dayLabel, initialsOf, type VehicleOption } from '../ledgerUi';
+import { LedgerPanel, LedgerSheet, SoftChip, btn, phoneBtn, softTone } from '../ledgerPhone';
+import { Chip, Plate, cx, r } from '../../reports/reportsUi';
+import { Lines, Section, dayLabel, initialsOf, type VehicleOption, jmd } from '../ledgerUi';
 import {
   checkChip,
   fillWhen,
@@ -61,21 +61,21 @@ export function FuelFillSidePanel({
   const pumpPhoto = receiptPhoto(entry);
 
   return (
-    <SidePanel
+    <LedgerPanel
       testId="fuel-fill-panel"
       onClose={onClose}
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
           Fill-up
-          {paid ? <Chip tone={paid.tone}>{paid.label}</Chip> : null}
-          {tank ? <Chip tone={tank === 'Full tank' ? 'indigo' : 'grey'}>{tank}</Chip> : null}
-          {check ? <Chip tone={check.tone}>{check.label}</Chip> : null}
+          {paid ? <SoftChip tone={softTone(paid.tone)}>{paid.label}</SoftChip> : null}
+          {tank ? <SoftChip tone={tank === 'Full tank' ? 'indigo' : 'grey'}>{tank}</SoftChip> : null}
+          {check ? <SoftChip tone={softTone(check.tone)}>{check.label}</SoftChip> : null}
         </span>
       }
       subtitle={`${w.day}${w.time ? ` · ${w.time}` : ''}`}
       footer={
-        <div className="flex justify-end">
-          <button type="button" className={r.btn} onClick={onClose}>
+        <div className="flex lg:justify-end">
+          <button type="button" className={cx(btn.secondary, 'max-lg:w-full lg:!h-11')} onClick={onClose}>
             Close
           </button>
         </div>
@@ -93,7 +93,7 @@ export function FuelFillSidePanel({
         ) : null}
 
         {/* Who */}
-        <div className={cx(r.card, 'p-4 flex items-center justify-between gap-4')}>
+        <div className="rounded-[20px] border border-[#eef0f6] bg-[#f5f6fe] p-4 flex items-center justify-between gap-4 dark:border-slate-800 dark:bg-slate-800/60">
           <div className="flex items-center gap-3 min-w-0">
             <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#e2dfff] text-[#4f46e5] font-semibold shrink-0 dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
               {initialsOf(driverName || '?')}
@@ -152,7 +152,7 @@ export function FuelFillSidePanel({
               <button type="button" className="block w-full overflow-hidden rounded-2xl border border-[#c7c4d8]/60" onClick={() => setPhoto('odometer')}>
                 <img src={odoPhoto} alt="Odometer photo" className="w-full aspect-video object-cover" loading="lazy" />
               </button>
-              <button type="button" className={r.btn} onClick={() => setPhoto('odometer')}>
+              <button type="button" className={cx(btn.secondary, 'max-lg:w-full lg:!h-11')} onClick={() => setPhoto('odometer')}>
                 View photo
               </button>
             </div>
@@ -182,10 +182,29 @@ export function FuelFillSidePanel({
       </div>
 
       {photo && (photo === 'pump' ? pumpPhoto : odoPhoto) ? (
-        <Dialog title={photo === 'pump' ? 'Pump photo' : 'Odometer photo'} subtitle={`${driverName} · ${w.day}${plate ? ` · ${plate}` : ''}`} onClose={() => setPhoto(null)} width={900}>
-          <img src={String(photo === 'pump' ? pumpPhoto : odoPhoto)} alt={photo === 'pump' ? 'Pump photo' : 'Odometer photo'} className="w-full rounded-xl object-contain max-h-[70vh]" />
-        </Dialog>
+        <LedgerSheet
+          testId="fuel-photo-sheet"
+          title={photo === 'pump' ? 'Pump photo' : 'Odometer photo'}
+          subtitle={[driverName, w.day, plate].filter(Boolean).join(' · ')}
+          onClose={() => setPhoto(null)}
+          footer={
+            <button type="button" className={cx(phoneBtn.secondary, 'lg:w-auto lg:ml-auto lg:flex')} onClick={() => setPhoto(null)}>
+              Close
+            </button>
+          }
+        >
+          <img
+            src={String(photo === 'pump' ? pumpPhoto : odoPhoto)}
+            alt={photo === 'pump' ? 'Pump photo' : 'Odometer photo'}
+            className="w-full rounded-[20px] object-contain max-h-[60vh] bg-[#0b1026]/5"
+          />
+          {photo === 'odometer' ? (
+            <p className={cx(r.body, r.muted, 'mt-3 text-center')}>
+              Odometer on this fill: <b className="font-semibold text-[#0b1026] dark:text-slate-100">{km(entry.odometer)}</b>
+            </p>
+          ) : null}
+        </LedgerSheet>
       ) : null}
-    </SidePanel>
+    </LedgerPanel>
   );
 }

@@ -91,7 +91,12 @@ export function HeldDriverTollsCard() {
       void qc.invalidateQueries({ queryKey: ['held-driver-tolls'] });
       void qc.invalidateQueries({ queryKey: ['recon-week-list'] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.'),
+    onError: (e) => {
+      toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.');
+      // Someone else decided (or is deciding) it: show the list as it is now.
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'ALREADY_DECIDED' || code === 'BEING_DECIDED') void qc.invalidateQueries({ queryKey: ['held-driver-tolls'] });
+    },
   });
 
   if (query.isError) {
@@ -166,7 +171,7 @@ export function HeldDriverTollsCard() {
                     type="button"
                     disabled={decide.isPending || (needsAmount(t) && amountToMinor(amounts[t.id] ?? '') === null)}
                     onClick={() => decide.mutate({ item: t, action: a, why: null })}
-                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
                   >
                     {decide.isPending && decide.variables?.item.id === t.id && decide.variables.action === a ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

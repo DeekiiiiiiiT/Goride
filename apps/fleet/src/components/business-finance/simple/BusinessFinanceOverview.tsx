@@ -1,13 +1,17 @@
 /**
- * Business Finance — Overview (Stitch Screens 1, 3, 4, 20).
+ * Business Finance — Overview (Stitch Screens 1, 3, 4, 20; phone file 13 screens 1, 18, 19).
  * docs/business-finance-simplify-review.md §5 + §8. One page, no tabs.
  * Totals come from fleet-ops /business-finance/summary (the database adds up).
  * Each "Needs your attention" row is its own query, so one slow source never blanks the page.
+ * Phone/tablet: pill strip, date button (Dates sheet) + "⋯" (Refresh, cash still with drivers), three number cards,
+ * then the two cards with full-width buttons. Desktop keeps its four cards and two columns.
  */
 import React from 'react';
 import {
   AlertCircle,
-  Download,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Banknote,
   Fuel,
   Landmark,
   ListChecks,
@@ -15,15 +19,19 @@ import {
   ReceiptText,
   RefreshCw,
   Route,
-  Upload,
+  Shapes,
+  TrendingUp,
   Users,
   Wallet,
   Wrench,
-  Banknote,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { BusinessFinanceSummary } from '@roam/finance-core';
-import { bf, dayMonth, jmd, pct } from './bfUi';
+import { btn, Chip, IconCircle, jd, MoneyPopup, SCard, headingFont } from '../bfLook';
+import { BusinessFinanceStrip } from '../../fleet-financials/settlements/settlementsLook';
+import { useIsCompact } from '../../ui/use-mobile';
+import { cn } from '../../ui/utils';
+import { dayMonth, pct } from './bfUi';
 import { DateFilter, periodFor, periodFromRange, type SimplePeriod } from './DateFilter';
 import {
   useApprovalsWaiting,
@@ -36,9 +44,14 @@ import {
   useWalletShort,
 } from './useOverviewData';
 import { MarkRepaidDialog } from './MarkRepaidDialog';
-import { pnlLines } from './pnlLines';
 
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
+type Tone = 'indigo' | 'sky' | 'violet' | 'amber' | 'emerald' | 'rose';
+
+const ink = 'text-[#0b1026] dark:text-slate-50';
+const muted = 'text-[#64748b] dark:text-slate-400';
+const divider = 'divide-y divide-[#f0f2f8] dark:divide-slate-800';
+const skeleton = 'animate-pulse rounded-2xl bg-[#f5f6fe] dark:bg-slate-800/60';
 
 function readOpening(): SimplePeriod {
   if (typeof window !== 'undefined') {
@@ -54,138 +67,158 @@ function readOpening(): SimplePeriod {
 
 function CardError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="mt-4">
-      <p className={`flex items-center gap-2 ${bf.body} ${bf.text}`}>
-        <AlertCircle className={`w-[18px] h-[18px] ${bf.red}`} aria-hidden />
+    <div className="mt-3" role="alert">
+      <p className={cn('flex items-center gap-2 text-[14px]', ink)}>
+        <AlertCircle className="h-[18px] w-[18px] shrink-0 text-[#e11d48]" aria-hidden />
         {message}
       </p>
-      <button type="button" className={`${bf.btn} mt-3`} onClick={onRetry}>
-        Try again
+      <button type="button" className={cn(btn.secondary, 'mt-3 w-full md:w-auto')} onClick={onRetry}>
+        <RefreshCw className="h-4 w-4" aria-hidden /> Try again
       </button>
     </div>
   );
 }
 
-function KpiSkeleton({ chip = false }: { chip?: boolean }) {
+function NumberSkeleton() {
   return (
-    <div className="mt-6 space-y-4" aria-hidden>
-      <div className="flex items-center gap-3">
-        <div className={`${bf.skeleton} h-11 w-40`} />
-        {chip ? <div className={`${bf.skeleton} h-7 w-20 rounded-full`} /> : null}
-      </div>
-      <div className={`${bf.skeleton} h-4 w-48`} />
+    <div className="mt-2 space-y-2" aria-hidden>
+      <div className={cn(skeleton, 'h-7 w-32 rounded-full')} />
+      <div className={cn(skeleton, 'h-3 w-24 rounded-full')} />
     </div>
   );
 }
 
-function RowSkeleton({ icon = true }: { icon?: boolean }) {
+function RowSkeleton() {
   return (
-    <div className="py-4 flex items-center gap-4" aria-hidden>
-      {icon ? <div className={`${bf.skeleton} w-9 h-9`} /> : null}
+    <div className="flex items-center gap-3 py-4" aria-hidden>
+      <div className={cn(skeleton, 'h-9 w-9 rounded-full')} />
       <div className="flex-1 space-y-2">
-        <div className={`${bf.skeleton} h-4 w-40`} />
-        <div className={`${bf.skeleton} h-3 w-24`} />
+        <div className={cn(skeleton, 'h-4 w-40 rounded-full')} />
+        <div className={cn(skeleton, 'h-3 w-24 rounded-full')} />
       </div>
-      <div className={`${bf.skeleton} h-8 w-24 rounded-full`} />
     </div>
   );
 }
+
+/** Number card: 4px coloured top edge, 44px soft icon circle, label, big number, helper. */
+function NumberCard({
+  edge,
+  tone,
+  icon,
+  label,
+  children,
+  className,
+  testId,
+}: {
+  edge: string;
+  tone: Tone;
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <article
+      data-testid={testId}
+      className={cn(
+        'relative min-w-0 overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-6 dark:border-slate-800 dark:bg-slate-900',
+        className,
+      )}
+    >
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: edge }} />
+      <div className="mt-1 flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <IconCircle tone={tone}>{icon}</IconCircle>
+          <p className={cn('mt-3 text-[13px] font-semibold md:text-[14px]', muted)}>{label}</p>
+        </div>
+      </div>
+      {children}
+    </article>
+  );
+}
+
+const bigNumber = 'mt-0.5 break-words text-[20px] font-extrabold leading-7 tabular-nums md:text-[28px] md:leading-9';
 
 function Kpis({
   q,
   onNavigate,
+  phone,
 }: {
   q: ReturnType<typeof useFinanceSummary>;
   onNavigate?: Nav;
+  phone: boolean;
 }) {
   const s = q.data;
   const retry = () => void q.refetch();
   const loading = q.isLoading;
   const failed = q.isError && !s;
   const margin = s?.profit.marginPercent;
-  return (
-    <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-      <article className={`${bf.card} ${bf.topBorder.green} p-4 sm:p-6 flex flex-col justify-between`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className={`${bf.label} ${bf.muted}`}>Money in</p>
-            {s ? <p className={`${bf.kpi} ${bf.text} mt-2`}>{jmd(s.moneyIn.total)}</p> : null}
-          </div>
-          <div className={`w-10 h-10 rounded-full hidden sm:flex items-center justify-center shrink-0 ${bf.tone.green}`}>
-            <Download className="w-5 h-5" aria-hidden />
-          </div>
-        </div>
-        {loading ? <KpiSkeleton /> : failed ? <CardError message="Couldn't load money in." onRetry={retry} /> : (
-          <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>Fares and tips</p>
-        )}
-      </article>
 
-      <article className={`${bf.card} ${bf.topBorder.red} p-4 sm:p-6 flex flex-col justify-between`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className={`${bf.label} ${bf.muted}`}>Money out</p>
-            {s ? <p className={`${bf.kpi} ${bf.text} mt-2`}>{jmd(s.moneyOut.total)}</p> : null}
-          </div>
-          <div className={`w-10 h-10 rounded-full hidden sm:flex items-center justify-center shrink-0 ${bf.tone.red}`}>
-            <Upload className="w-5 h-5" aria-hidden />
-          </div>
-        </div>
-        {loading ? <KpiSkeleton /> : failed ? <CardError message="Couldn't load money out." onRetry={retry} /> : (
-          <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>Driver pay, fuel, tolls, repairs and bills</p>
-        )}
-      </article>
-
-      <article className={`${bf.card} ${bf.topBorder.indigo} p-4 sm:p-6 flex flex-col justify-between`}>
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <p className={`${bf.label} ${bf.muted}`}>Profit</p>
-            {s && margin != null ? (
-              <span className={`px-2.5 py-1 rounded-full ${bf.label} ${margin >= 0 ? bf.tone.green : bf.tone.red}`}>
-                {margin}%<span className="hidden sm:inline"> margin</span>
-              </span>
-            ) : null}
-          </div>
-          {s ? (
-            <p className={`${bf.kpi} mt-2 ${s.profit.fleetProfit >= 0 ? bf.green : bf.red}`}>
-              {jmd(s.profit.fleetProfit)}
+  const moneyIn = (
+    <NumberCard edge="#059669" tone="emerald" icon={<ArrowDownLeft className="h-5 w-5" />} label="Money in" testId="bf-kpi-money-in">
+      {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load money in." onRetry={retry} /> : s ? (
+        <>
+          <p className={cn(bigNumber, ink)} style={headingFont}>{jd(s.moneyIn.total)}</p>
+          <p className={cn('mt-1 text-[12px] md:text-[13px]', muted)}>Fares and tips</p>
+        </>
+      ) : null}
+    </NumberCard>
+  );
+  const moneyOut = (
+    <NumberCard edge="#e11d48" tone="rose" icon={<ArrowUpRight className="h-5 w-5" />} label="Money out" testId="bf-kpi-money-out">
+      {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load money out." onRetry={retry} /> : s ? (
+        <>
+          <p className={cn(bigNumber, ink)} style={headingFont}>{jd(s.moneyOut.total)}</p>
+          <p className={cn('mt-1 text-[12px] leading-4 md:text-[13px]', muted)}>Driver pay, fuel, tolls, repairs and bills</p>
+        </>
+      ) : null}
+    </NumberCard>
+  );
+  const profit = (
+    <NumberCard edge="#4f46e5" tone="indigo" icon={<TrendingUp className="h-5 w-5" />} label="Profit" testId="bf-kpi-profit" className={phone ? 'col-span-2' : undefined}>
+      {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load profit." onRetry={retry} /> : s ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={cn(bigNumber, s.profit.fleetProfit >= 0 ? 'text-[#047857] dark:text-emerald-300' : 'text-[#be123c] dark:text-rose-300')} style={headingFont}>
+              {jd(s.profit.fleetProfit)}
             </p>
-          ) : null}
-        </div>
-        {loading ? <KpiSkeleton chip /> : failed ? <CardError message="Couldn't load profit." onRetry={retry} /> : s ? (
-          <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>
-            After paying drivers {jmd(s.profit.driverPay)}
-          </p>
-        ) : null}
-      </article>
-
-      <article className={`${bf.card} ${bf.topBorder.primary} p-4 sm:p-6 flex flex-col justify-between`}>
-        <div>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className={`${bf.label} ${bf.muted}`}>
-                <span className="sm:hidden">Cash with drivers</span>
-                <span className="hidden sm:inline">Cash still with drivers</span>
-              </p>
-              {s ? <p className={`${bf.kpi} ${bf.indigo} mt-2`}>{jmd(s.driverCash.stillHeld)}</p> : null}
-            </div>
-            <div className={`w-10 h-10 rounded-full hidden sm:flex items-center justify-center shrink-0 ${bf.tone.blue}`}>
-              <Wallet className="w-5 h-5" aria-hidden />
-            </div>
+            {margin != null ? <Chip tone={margin >= 0 ? 'emerald' : 'rose'}>{margin}% margin</Chip> : null}
           </div>
-          {s ? (
-            <p className={`${bf.small} ${bf.muted} mt-2 hidden sm:block`}>
+          <p className={cn('mt-1 text-[12px] md:text-[13px]', muted)}>After paying drivers {jd(s.profit.driverPay)}</p>
+        </>
+      ) : null}
+    </NumberCard>
+  );
+
+  if (phone) {
+    return (
+      <section className="grid grid-cols-2 gap-3" aria-label="Money for these dates">
+        {moneyIn}
+        {moneyOut}
+        {profit}
+      </section>
+    );
+  }
+
+  return (
+    <section className="grid grid-cols-2 gap-6 lg:grid-cols-4" aria-label="Money for these dates">
+      {moneyIn}
+      {moneyOut}
+      {profit}
+      <NumberCard edge="#0ea5e9" tone="sky" icon={<Wallet className="h-5 w-5" />} label="Cash still with drivers" testId="bf-kpi-driver-cash">
+        {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load driver cash." onRetry={retry} /> : s ? (
+          <>
+            <p className={cn(bigNumber, 'text-[#4338ca] dark:text-indigo-300')} style={headingFont}>{jd(s.driverCash.stillHeld)}</p>
+            <p className={cn('mt-1 text-[13px]', muted)}>
               {s.driverCash.drivers} driver{s.driverCash.drivers === 1 ? '' : 's'}
             </p>
-          ) : null}
-        </div>
-        {loading ? <KpiSkeleton /> : failed ? <CardError message="Couldn't load driver cash." onRetry={retry} /> : (
-          <div className="mt-4 hidden sm:block">
-            <button type="button" className={`${bf.btn} w-full`} onClick={() => onNavigate?.('driver-settlements')}>
+            <button type="button" className={cn(btn.secondary, 'mt-4 w-full')} onClick={() => onNavigate?.('driver-settlements')}>
               Open Driver Settlements
             </button>
-          </div>
-        )}
-      </article>
+          </>
+        ) : null}
+      </NumberCard>
     </section>
   );
 }
@@ -194,113 +227,123 @@ const CATEGORY_ROWS: Array<{
   id: keyof BusinessFinanceSummary['moneyOut'];
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  tone: string;
+  tone: Tone;
   open?: { label: string; page: string };
 }> = [
-  { id: 'driverPay', label: 'Driver pay', icon: Users, tone: bf.tone.blue, open: { label: 'Open Driver Settlements', page: 'driver-settlements' } },
-  { id: 'fuel', label: 'Fuel', icon: Fuel, tone: bf.tone.red, open: { label: 'Open Fuel', page: 'fuel-analytics' } },
-  { id: 'tolls', label: 'Tolls', icon: Route, tone: bf.tone.blue, open: { label: 'Open Tolls', page: 'toll-tags' } },
-  { id: 'maintenance', label: 'Maintenance', icon: Wrench, tone: bf.tone.indigo, open: { label: 'Open Maintenance', page: 'maintenance-hub' } },
-  { id: 'fixed', label: 'Fixed costs', icon: ReceiptText, tone: bf.tone.grey },
-  { id: 'other', label: 'Other', icon: MoreHorizontal, tone: bf.tone.grey },
+  { id: 'driverPay', label: 'Driver pay', icon: Users, tone: 'indigo', open: { label: 'Open Driver Settlements', page: 'driver-settlements' } },
+  { id: 'fuel', label: 'Fuel', icon: Fuel, tone: 'sky', open: { label: 'Open Fuel', page: 'fuel-analytics' } },
+  { id: 'tolls', label: 'Tolls', icon: Route, tone: 'violet', open: { label: 'Open Tolls', page: 'toll-tags' } },
+  { id: 'maintenance', label: 'Maintenance', icon: Wrench, tone: 'amber', open: { label: 'Open Maintenance', page: 'maintenance-hub' } },
+  { id: 'fixed', label: 'Fixed costs', icon: ReceiptText, tone: 'indigo' },
+  { id: 'other', label: 'Other', icon: Shapes, tone: 'indigo' },
 ];
+
+function CardTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className={cn('text-[20px] font-bold leading-7 md:text-[22px]', ink)} style={headingFont}>
+        {children}
+      </h2>
+      {right}
+    </div>
+  );
+}
 
 function WhereMoneyWent({
   q,
   period,
   onNavigate,
+  phone,
 }: {
   q: ReturnType<typeof useFinanceSummary>;
   period: SimplePeriod;
   onNavigate?: Nav;
+  phone: boolean;
 }) {
   const s = q.data;
   const total = s?.moneyOut.total ?? 0;
   return (
-    <div className={`lg:col-span-7 ${bf.card} p-4 sm:p-6 flex flex-col justify-between`}>
-      <div>
-        <div className={`flex items-center justify-between pb-4 border-b ${bf.divider}`}>
-          <h2 className={`${bf.h2} ${bf.text}`}>Where the money went</h2>
-          {s ? <span className={`${bf.small} ${bf.muted} tabular-nums`}>Total {jmd(total)}</span> : null}
+    <SCard className={cn('flex flex-col', !phone && 'lg:col-span-7')}>
+      <CardTitle right={s ? <span className={cn('text-[13px] tabular-nums', muted)}>Total {jd(total)}</span> : null}>Where the money went</CardTitle>
+      {q.isLoading ? (
+        <div className={divider} role="status" aria-label="Loading Business Finance…">
+          {[0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)}
         </div>
-        {q.isLoading ? (
-          <div className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
-            {[0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)}
-          </div>
-        ) : !s ? (
-          <CardError message="Couldn't load where the money went." onRetry={() => void q.refetch()} />
-        ) : (
-          <div className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
-            {CATEGORY_ROWS.map((row) => {
-              const amount = Number(s.moneyOut[row.id]) || 0;
-              const share = pct(amount, total);
-              const Icon = row.icon;
-              return (
-                <div key={row.id} className="py-4 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${row.tone}`}>
-                      <Icon className="w-[18px] h-[18px]" aria-hidden />
+      ) : !s ? (
+        <CardError message="Couldn't load where the money went." onRetry={() => void q.refetch()} />
+      ) : (
+        <div className={divider}>
+          {CATEGORY_ROWS.map((row) => {
+            const amount = Number(s.moneyOut[row.id]) || 0;
+            const share = pct(amount, total);
+            const Icon = row.icon;
+            const open = row.open ? (
+              <button
+                type="button"
+                className={cn(btn.secondary, phone ? 'mt-3 w-full' : 'shrink-0 !h-11 !px-4 text-[14px]')}
+                onClick={() => onNavigate?.(row.open!.page, { startYmd: period.from, endYmd: period.to })}
+              >
+                {row.open.label}
+              </button>
+            ) : null;
+            return (
+              <div key={row.id} className="py-4" data-testid={`bf-cost-${row.id}`}>
+                <div className="flex items-center gap-3">
+                  <IconCircle tone={row.tone} size={40}>
+                    <Icon className="h-[18px] w-[18px]" />
+                  </IconCircle>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn('text-[14px] font-semibold', ink)}>{row.label}</span>
+                      <span className={cn('text-[14px] font-semibold tabular-nums', ink)}>
+                        {jd(amount)} ({share}%)
+                      </span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className={`${bf.label} ${bf.text}`}>{row.label}</span>
-                        <span className={`${bf.small} ${bf.text} tabular-nums`}>
-                          {jmd(amount)} ({share}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-[#e6e8ea] dark:bg-[#2a2a35] overflow-hidden">
-                        <div className="h-full rounded-full bg-[#4f46e5]" style={{ width: `${share}%` }} />
-                      </div>
+                    <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[#e9ecf5] dark:bg-slate-800">
+                      <div className="h-full rounded-full bg-[#4f46e5]" style={{ width: `${share}%` }} />
                     </div>
                   </div>
-                  {row.open ? (
-                    <button
-                      type="button"
-                      className={`${bf.btn} shrink-0`}
-                      onClick={() => onNavigate?.(row.open!.page, { startYmd: period.from, endYmd: period.to })}
-                    >
-                      {row.open.label}
-                    </button>
-                  ) : null}
+                  {!phone ? open : null}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <div className={`pt-4 border-t ${bf.divider} mt-2`}>
+                {phone ? open : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="mt-auto pt-3">
         <button
           type="button"
-          className={`${bf.btn} w-full sm:w-auto px-4`}
+          className={cn(btn.secondary, 'w-full md:w-auto')}
           onClick={() => onNavigate?.('expense-hub', { startYmd: period.from, endYmd: period.to })}
         >
           Open Expense Hub
         </button>
       </div>
-    </div>
+    </SCard>
   );
 }
 
 type AttentionRow = {
   key: string;
   icon: React.ComponentType<{ className?: string }>;
-  tone: string;
+  tone: Tone;
   text: string;
   button: string;
   onClick: () => void;
 };
 
-function AttentionItem({ row }: { row: AttentionRow }) {
+function AttentionItem({ row, phone }: { row: AttentionRow; phone: boolean }) {
   const Icon = row.icon;
   return (
-    <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className={`w-9 h-9 rounded-full hidden sm:flex items-center justify-center shrink-0 ${row.tone}`}>
-          <Icon className="w-[18px] h-[18px]" aria-hidden />
-        </div>
-        <p className={`${bf.small} ${bf.text}`}>{row.text}</p>
+    <div className={cn('py-4', !phone && 'flex items-center justify-between gap-3')} data-testid={`bf-attention-${row.key}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        <IconCircle tone={row.tone} size={40}>
+          <Icon className="h-[18px] w-[18px]" />
+        </IconCircle>
+        <p className={cn('text-[14px] leading-5', ink)}>{row.text}</p>
       </div>
-      <button type="button" className={`${bf.btn} shrink-0 w-full sm:w-auto`} onClick={row.onClick}>
+      <button type="button" className={cn(btn.secondary, phone ? 'mt-3 w-full' : 'shrink-0 !h-11 !px-4 text-[14px]')} onClick={row.onClick}>
         {row.button}
       </button>
     </div>
@@ -311,10 +354,12 @@ function NeedsAttention({
   period,
   summary,
   onNavigate,
+  phone,
 }: {
   period: SimplePeriod;
   summary: ReturnType<typeof useFinanceSummary>;
   onNavigate?: Nav;
+  phone: boolean;
 }) {
   const qc = useQueryClient();
   const hint = { startYmd: period.from, endYmd: period.to };
@@ -342,7 +387,7 @@ function NeedsAttention({
     rows.push({
       key: `bank-${week}`,
       icon: Landmark,
-      tone: bf.tone.blue,
+      tone: 'sky',
       text: `Week of ${dayMonth(week)} is waiting for a bank statement`,
       button: 'Open Bank & Cards',
       onClick: () => onNavigate?.('fleet-financials'),
@@ -353,8 +398,8 @@ function NeedsAttention({
     rows.push({
       key: 'cards',
       icon: Landmark,
-      tone: bf.tone.red,
-      text: `${n} card and bank payment${n === 1 ? ' is' : 's are'} not recorded yet (${jmd(cards.data.amount)})`,
+      tone: 'rose',
+      text: `${n} card and bank payment${n === 1 ? ' is' : 's are'} not recorded yet (${jd(cards.data.amount)})`,
       button: 'Open Bank & Cards',
       onClick: () => onNavigate?.('fleet-financials'),
     });
@@ -364,7 +409,7 @@ function NeedsAttention({
     rows.push({
       key: 'fuel',
       icon: Fuel,
-      tone: bf.tone.red,
+      tone: 'amber',
       text: `${n} fuel fill${n === 1 ? ' is' : 's are'} missing from your books`,
       button: 'Open Fuel',
       onClick: () => onNavigate?.('fuel-analytics', hint),
@@ -375,7 +420,7 @@ function NeedsAttention({
     rows.push({
       key: 'tolls',
       icon: Route,
-      tone: bf.tone.red,
+      tone: 'rose',
       text: `${n} tag toll check${n === 1 ? '' : 's'} failed last night`,
       button: 'Open Tolls',
       onClick: () => onNavigate?.('toll-tags'),
@@ -386,10 +431,10 @@ function NeedsAttention({
     rows.push({
       key: 'wallet',
       icon: Wallet,
-      tone: bf.tone.red,
+      tone: 'rose',
       text:
         w.count === 1 && w.name
-          ? `${w.name} is ${jmd(w.amount)} short on the InDrive wallet`
+          ? `${w.name} is ${jd(w.amount)} short on the InDrive wallet`
           : `${w.count} driver${w.count === 1 ? ' is' : 's are'} short on the InDrive wallet`,
       button: 'Open InDrive Wallet',
       onClick: () => onNavigate?.('indrive-wallet', hint),
@@ -400,7 +445,7 @@ function NeedsAttention({
     rows.push({
       key: 'approvals',
       icon: ListChecks,
-      tone: bf.tone.indigo,
+      tone: 'indigo',
       text: `${n} expense${n === 1 ? ' is' : 's are'} waiting for your approval`,
       button: 'Open Approvals',
       onClick: () => onNavigate?.('expense-hub-approvals', hint),
@@ -410,8 +455,8 @@ function NeedsAttention({
     rows.push({
       key: 'owed',
       icon: Banknote,
-      tone: bf.tone.green,
-      text: `The company owes you ${jmd(owed.data.total)} for fuel you paid`,
+      tone: 'emerald',
+      text: `The company owes you ${jd(owed.data.total)} for fuel you paid`,
       button: 'Mark repaid',
       onClick: () => setRepaidOpen(true),
     });
@@ -421,29 +466,29 @@ function NeedsAttention({
   const failed = sources.filter((s) => s.q.isError);
 
   return (
-    <div className={`lg:col-span-5 order-first lg:order-none ${bf.card} p-4 sm:p-6`}>
-      <div className={`flex items-center gap-2.5 pb-4 border-b ${bf.divider}`}>
-        <h2 className={`${bf.h2} ${bf.text}`}>Needs your attention</h2>
-        {rows.length ? (
-          <span className={`px-2.5 py-0.5 rounded-full ${bf.label} ${bf.tone.amber}`}>{rows.length}</span>
-        ) : null}
+    <SCard className={cn(!phone && 'lg:col-span-5 order-first lg:order-none')}>
+      <div className="mb-2 flex items-center gap-2.5">
+        <h2 className={cn('text-[20px] font-bold leading-7 md:text-[22px]', ink)} style={headingFont}>
+          Needs your attention
+        </h2>
+        {rows.length ? <Chip tone="amber">{rows.length}</Chip> : null}
       </div>
-      <div className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
-        {rows.map((row) => <AttentionItem key={row.key} row={row} />)}
-        {Array.from({ length: loadingCount }).map((_, i) => <RowSkeleton key={`sk-${i}`} icon={false} />)}
+      <div className={divider} aria-live="polite">
+        {rows.map((row) => <AttentionItem key={row.key} row={row} phone={phone} />)}
+        {Array.from({ length: loadingCount }).map((_, i) => <RowSkeleton key={`sk-${i}`} />)}
         {failed.map((s) => (
-          <div key={s.what} className="py-4 flex items-center justify-between gap-3">
-            <p className={`flex items-center gap-2 ${bf.small} ${bf.text}`}>
-              <AlertCircle className={`w-[18px] h-[18px] ${bf.red}`} aria-hidden />
+          <div key={s.what} className={cn('py-4', !phone && 'flex items-center justify-between gap-3')} role="alert">
+            <p className={cn('flex items-center gap-2 text-[14px]', ink)}>
+              <AlertCircle className="h-[18px] w-[18px] shrink-0 text-[#e11d48]" aria-hidden />
               Couldn&apos;t check {s.what}.
             </p>
-            <button type="button" className={`${bf.btn} shrink-0`} onClick={() => void s.q.refetch()}>
+            <button type="button" className={cn(btn.secondary, phone ? 'mt-3 w-full' : 'shrink-0 !h-11 !px-4 text-[14px]')} onClick={() => void s.q.refetch()}>
               Try again
             </button>
           </div>
         ))}
         {!rows.length && !loadingCount && !failed.length ? (
-          <p className={`py-6 ${bf.body} ${bf.muted}`}>Nothing needs you right now.</p>
+          <p className={cn('py-6 text-[15px]', muted)}>Nothing needs you right now.</p>
         ) : null}
       </div>
       {repaidOpen && owed.data ? (
@@ -456,13 +501,88 @@ function NeedsAttention({
           }}
         />
       ) : null}
-    </div>
+    </SCard>
+  );
+}
+
+/** Phone "⋯" sheet: Refresh, and the cash still with drivers (the desktop's fourth card). */
+function MoreSheet({
+  q,
+  fetching,
+  onRefresh,
+  onNavigate,
+  onClose,
+}: {
+  q: ReturnType<typeof useFinanceSummary>;
+  fetching: boolean;
+  onRefresh: () => void;
+  onNavigate?: Nav;
+  onClose: () => void;
+}) {
+  const s = q.data;
+  return (
+    <MoneyPopup open onOpenChange={(o) => (!o ? onClose() : undefined)} title="More Business Finance actions">
+      <div className="space-y-4">
+        <button
+          type="button"
+          className={cn(btn.secondary, 'w-full')}
+          onClick={() => {
+            onRefresh();
+            onClose();
+          }}
+        >
+          <RefreshCw className={cn('h-[18px] w-[18px]', fetching && 'animate-spin')} aria-hidden /> Refresh
+        </button>
+        <div className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60" data-testid="bf-kpi-driver-cash">
+          <div className="flex items-center gap-3">
+            <IconCircle tone="sky">
+              <Wallet className="h-5 w-5" />
+            </IconCircle>
+            <div className="min-w-0">
+              <p className={cn('text-[13px] font-semibold', muted)}>Cash still with drivers</p>
+              {q.isLoading ? (
+                <div className={cn(skeleton, 'mt-1 h-6 w-28 rounded-full')} aria-hidden />
+              ) : s ? (
+                <p className={cn('text-[20px] font-extrabold tabular-nums text-[#4338ca] dark:text-indigo-300')} style={headingFont}>
+                  {jd(s.driverCash.stillHeld)}
+                </p>
+              ) : (
+                <p className={cn('text-[14px]', ink)}>Couldn&apos;t load driver cash.</p>
+              )}
+              {s ? (
+                <p className={cn('text-[13px]', muted)}>
+                  {s.driverCash.drivers} driver{s.driverCash.drivers === 1 ? '' : 's'}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {s ? (
+            <button
+              type="button"
+              className={cn(btn.secondary, 'mt-3 w-full')}
+              onClick={() => {
+                onClose();
+                onNavigate?.('driver-settlements');
+              }}
+            >
+              Open Driver Settlements
+            </button>
+          ) : q.isError ? (
+            <button type="button" className={cn(btn.secondary, 'mt-3 w-full')} onClick={() => void q.refetch()}>
+              Try again
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </MoneyPopup>
   );
 }
 
 export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   const qc = useQueryClient();
+  const phone = useIsCompact();
   const [period, setPeriod] = React.useState<SimplePeriod>(readOpening);
+  const [moreOpen, setMoreOpen] = React.useState(false);
   const summary = useFinanceSummary(period.from, period.to);
 
   React.useEffect(() => {
@@ -484,35 +604,64 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   };
   const fetching = summary.isFetching && !summary.isLoading;
 
+  const title = (
+    <div className="flex items-start gap-3.5">
+      <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300">
+        <Landmark className="h-6 w-6" />
+      </span>
+      <div className="min-w-0">
+        <h1 className={cn('text-[28px] font-extrabold leading-9 tracking-[-0.02em] lg:text-[36px] lg:leading-[44px]', ink)} style={headingFont}>
+          Business Finance
+        </h1>
+        <p className={cn('mt-0.5 text-[15px] leading-[22px]', muted)}>How your business did for the dates you picked.</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className={bf.page}>
-      <main className={bf.main}>
-        <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${bf.tone.indigo}`}>
-              <Landmark className="w-6 h-6" aria-hidden />
+    <div className="min-h-full bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50" data-testid="bf-overview">
+      <main className="mx-auto max-w-[1200px] space-y-5 px-5 py-4 pb-28 sm:px-8 sm:py-8 lg:space-y-6 lg:pb-8">
+        {phone ? (
+          <>
+            <BusinessFinanceStrip current="business-finance" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
+            <section className="space-y-3">
+              {title}
+              <div className="flex items-center gap-2.5">
+                <DateFilter value={period} onChange={setPeriod} />
+                <button
+                  type="button"
+                  className={cn(btn.secondary, '!w-[52px] shrink-0 !px-0')}
+                  aria-label="More Business Finance actions"
+                  onClick={() => setMoreOpen(true)}
+                >
+                  <MoreHorizontal className="h-5 w-5" aria-hidden />
+                </button>
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {title}
+            <div className="flex flex-wrap items-start gap-3">
+              <DateFilter value={period} onChange={setPeriod} />
+              <button type="button" className={cn(btn.secondary, '!h-11 !px-4 text-[14px]')} onClick={refresh}>
+                <RefreshCw className={cn('h-[18px] w-[18px]', fetching && 'animate-spin')} aria-hidden />
+                <span>Refresh</span>
+              </button>
             </div>
-            <div>
-              <h1 className={`${bf.h1} ${bf.text}`}>Business Finance</h1>
-              <p className={`${bf.body} ${bf.muted} mt-0.5`}>How your business did for the dates you picked.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-start gap-3">
-            <DateFilter value={period} onChange={setPeriod} />
-            <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refresh}>
-              <RefreshCw className={`w-[18px] h-[18px] ${fetching ? 'animate-spin' : ''}`} aria-hidden />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </section>
+          </section>
+        )}
 
-        <Kpis q={summary} onNavigate={onNavigate} />
+        <Kpis q={summary} onNavigate={onNavigate} phone={phone} />
 
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <WhereMoneyWent q={summary} period={period} onNavigate={onNavigate} />
-          <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} />
+        <section className={cn('grid grid-cols-1 gap-5', !phone && 'lg:grid-cols-12 lg:gap-6')}>
+          <WhereMoneyWent q={summary} period={period} onNavigate={onNavigate} phone={phone} />
+          <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} phone={phone} />
         </section>
       </main>
+      {phone && moreOpen ? (
+        <MoreSheet q={summary} fetching={fetching} onRefresh={refresh} onNavigate={onNavigate} onClose={() => setMoreOpen(false)} />
+      ) : null}
     </div>
   );
 }

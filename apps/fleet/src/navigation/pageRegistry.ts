@@ -107,6 +107,13 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
   },
   /** Legacy bookmark — Tolls lived under Money until 18 Dec 2026. */
   'money-tolls': { id: 'toll-health', path: '/money/tolls', permission: 'nav.toll_reconciliation' },
+  // Business Finance pages (19 Dec 2026): reload, Back and shared links keep the page.
+  'business-finance': { id: 'business-finance', path: '/business-finance', permission: 'nav.financial_analytics' },
+  'fleet-statements': { id: 'fleet-statements', path: '/statements', permission: 'nav.financial_analytics' },
+  'expense-hub': { id: 'expense-hub', path: '/expense-hub', permission: 'nav.financial_analytics' },
+  'fleet-financials': { id: 'fleet-financials', path: '/bank-cards', permission: 'nav.financial_analytics' },
+  'indrive-wallet': { id: 'indrive-wallet', path: '/indrive-wallet', permission: 'nav.financial_analytics' },
+  'transaction-list': { id: 'transaction-list', path: '/ledgers', permission: 'nav.transaction_list' },
 };
 
 const PATH_TO_PAGE = Object.values(FLEET_PAGE_REGISTRY)

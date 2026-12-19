@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, ChevronRight, Landmark, ReceiptText, TrendingUp, Wallet } from 'lucide-react';
 import { dayLabel, type BsLine, type BsReason } from '@roam/finance-core';
-import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
-import { SidePanel } from '../../reports/Overlay';
+import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
+import { SidePanel } from './stLook';
 import { useBalanceSheet } from './statementsApi';
 
 function signed(v: number): string {
@@ -21,14 +21,7 @@ function Card({ label, value, sub, icon, tone, accent }: {
   accent: string;
 }) {
   return (
-    <div className={cx(r.card, 'p-4 sm:p-5 border-t-4')} style={{ borderTopColor: accent }}>
-      <div className="flex items-start justify-between gap-2">
-        <p className={cx(r.label, r.muted)}>{label}</p>
-        <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center', r.tone[tone])}>{icon}</span>
-      </div>
-      <p className={cx(r.cardNumber, 'mt-3', tone === 'green' && r.green)}>{value}</p>
-      <p className={cx(r.small, r.muted, 'mt-1')}>{sub}</p>
-    </div>
+    <StatTile label={label} value={value} sub={sub} icon={icon} tone={tone} accent={accent} valueClass={tone === 'green' ? r.green : undefined} />
   );
 }
 
@@ -36,7 +29,7 @@ function Line({ line, onOpen }: { line: BsLine; onOpen: (page: string) => void }
   const open = line.page ? () => onOpen(line.page as string) : undefined;
   return (
     <div
-      className={cx('flex items-center gap-3 px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]', open && 'cursor-pointer hover:bg-[#f2f3ff] dark:hover:bg-[#1f1f2a]')}
+      className={cx('flex items-center gap-3 px-5 sm:px-6 py-3 border-t border-[#f0f2f8] dark:border-slate-800', open && 'cursor-pointer hover:bg-[#f8f9fe] dark:hover:bg-slate-800/60')}
       onClick={open}
       data-testid={`bs-line-${line.key}`}
     >
@@ -45,16 +38,20 @@ function Line({ line, onOpen }: { line: BsLine; onOpen: (page: string) => void }
         {line.note ? <p className={cx(r.small, r.muted)}>{line.note}</p> : null}
       </div>
       <span className={cx(r.body, 'tabular-nums whitespace-nowrap', line.amount < -0.005 && r.red)}>{signed(line.amount)}</span>
-      <span className="w-11 h-11 -my-2 inline-flex items-center justify-center shrink-0">
-        {open ? <ChevronRight className={cx('w-4 h-4', r.muted)} aria-label={`Open ${line.label}`} /> : null}
-      </span>
+      {open ? (
+        <button type="button" className={cx(r.round, "-my-2")} aria-label={`Open ${line.label}`} onClick={(e) => { e.stopPropagation(); open(); }}>
+          <ChevronRight className="w-4 h-4" aria-hidden />
+        </button>
+      ) : (
+        <span className="w-11 shrink-0" aria-hidden />
+      )}
     </div>
   );
 }
 
 function Band({ label, amount, big }: { label: string; amount: number; big?: boolean }) {
   return (
-    <div className={cx('flex items-center justify-between gap-3 px-5 sm:px-6 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]', big ? 'py-4 border-t-2' : 'py-3 bg-[#f2f3ff] dark:bg-[#1f1f2a]')}>
+    <div className={cx('flex items-center justify-between gap-3 px-5 sm:px-6 border-t border-[#f0f2f8] dark:border-slate-800', big ? 'py-4 border-t-2' : 'py-3 bg-[#f5f6fe] dark:bg-slate-800/60')}>
       <span className={cx(big ? 'text-[16px] leading-[24px]' : r.body, 'font-semibold')}>{label}</span>
       <span className={cx(big ? 'text-[16px] leading-[24px]' : r.body, 'font-semibold tabular-nums pr-11', amount < -0.005 && r.red)}>{signed(amount)}</span>
     </div>
@@ -64,8 +61,8 @@ function Band({ label, amount, big }: { label: string; amount: number; big?: boo
 function Heading({ title, right }: { title: string; right?: string }) {
   return (
     <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3">
-      <span className={cx(r.xs, r.muted, 'uppercase tracking-[0.06em]')}>{title}</span>
-      {right ? <span className={cx(r.xs, r.muted)}>{right}</span> : null}
+      <h3 className={r.h3}>{title}</h3>
+      {right ? <span className={cx(r.small, r.muted)}>{right}</span> : null}
     </div>
   );
 }
@@ -138,8 +135,8 @@ export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card label="What the business owns" value={jmd(sheet.totalOwns)} sub="Cars, cash and money due to you" icon={<Wallet className="w-4 h-4" />} tone="indigo" accent="#4f46e5" />
-        <Card label="What the business owes" value={jmd(sheet.totalOwes)} sub={owesSub.charAt(0).toUpperCase() + owesSub.slice(1)} icon={<ReceiptText className="w-4 h-4" />} tone="grey" accent="#777587" />
-        <Card label="Your share" value={signed(sheet.totalShare)} sub="Owns minus owes" icon={<TrendingUp className="w-4 h-4" />} tone="green" accent="#006c4a" />
+        <Card label="What the business owes" value={jmd(sheet.totalOwes)} sub={owesSub.charAt(0).toUpperCase() + owesSub.slice(1)} icon={<ReceiptText className="w-4 h-4" />} tone="grey" accent="#94a3b8" />
+        <Card label="Your share" value={signed(sheet.totalShare)} sub="Owns minus owes" icon={<TrendingUp className="w-4 h-4" />} tone="green" accent="#059669" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
@@ -157,14 +154,14 @@ export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate
           {sheet.owes.lines.length ? (
             sheet.owes.lines.map((l) => <Line key={l.key} line={l} onOpen={onNavigate} />)
           ) : (
-            <p className={cx(r.small, r.muted, 'px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60')}>Nothing owed. Add any car loan in Set up.</p>
+            <p className={cx(r.small, r.muted, 'px-5 sm:px-6 py-3 border-t border-[#f0f2f8]')}>Nothing owed. Add any car loan in Set up.</p>
           )}
           <Band label="Total owed" amount={sheet.totalOwes} />
           <Heading title="Your share" />
           {sheet.share.lines.map((l) => <Line key={l.key} line={l} onOpen={onNavigate} />)}
           <Band label="Your share" amount={sheet.totalShare} />
           {!sheet.balanced ? (
-            <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60 bg-[#fffbeb] dark:bg-[#3a2a0a]">
+            <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3 border-t border-[#f0f2f8] bg-[#fffbeb] dark:bg-amber-950/30">
               <span className={cx(r.body, r.amber, 'font-semibold')}>Not yet explained</span>
               <span className={cx(r.body, r.amber, 'font-semibold tabular-nums pr-11')}>{signed(sheet.gap)}</span>
             </div>
@@ -174,13 +171,13 @@ export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate
       </div>
 
       {sheet.balanced ? (
-        <div className="rounded-2xl border border-[#6ee7b7] bg-[#d1fae5] px-4 py-3 dark:bg-[#003d29] dark:border-[#065f46]" data-testid="bs-balanced">
+        <div className="rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-3 dark:bg-emerald-950/30 dark:border-emerald-900" data-testid="bs-balanced">
           <p className={cx(r.body, r.green, 'flex items-center gap-2 font-medium')}>
             <CheckCircle2 className="w-4 h-4" /> Balanced · what you own equals what you owe plus your share.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-[#3a2a0a] dark:border-[#78350f]" data-testid="bs-gap">
+        <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-amber-950/30 dark:border-amber-900" data-testid="bs-gap">
           <p className={cx(r.body, r.amber, 'flex items-center gap-2')}>
             <Landmark className="w-4 h-4 shrink-0" />
             <span><strong>{signed(sheet.gap)} not yet explained.</strong> Usually a missing bank statement, a car with no price, or opening balances not entered.</span>

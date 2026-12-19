@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { CalendarDays, CheckCircle2, ChevronRight, TrendingUp, Wallet, Banknote } from 'lucide-react';
 import { dayLabel, type PnlLine, type PnlSection } from '@roam/finance-core';
-import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
+import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
+import { useIsCompact } from '../../ui/use-mobile';
 import type { ProfitLossReport, StatementStatus } from './statementsApi';
 import { DepreciationPanel } from './DepreciationPanel';
 
@@ -27,7 +28,7 @@ export function DraftBanner({ status, onNavigate }: { status: StatementStatus; o
       : 'This period is not over yet. Numbers will change as weeks close.';
   return (
     <div
-      className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-[#3a2a0a] dark:border-[#78350f]"
+      className={cx(r.warn, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3')}
       data-testid="statements-draft-banner"
     >
       <p className={cx(r.body, r.amber, 'flex items-center gap-2')}>
@@ -53,14 +54,16 @@ function StatCard({ label, value, sub, icon, tone, draft, accent }: {
   accent: string;
 }) {
   return (
-    <div className={cx(r.card, 'p-4 sm:p-5 border-t-4')} style={{ borderTopColor: accent }}>
-      <div className="flex items-start justify-between gap-2">
-        <p className={cx(r.label, r.muted)}>{label}</p>
-        {draft ? <Chip tone="amber">Draft</Chip> : <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center', r.tone[tone])}>{icon}</span>}
-      </div>
-      <p className={cx(r.cardNumber, 'mt-3', tone === 'green' && r.green)}>{value}</p>
-      <p className={cx(r.small, r.muted, 'mt-1')}>{sub}</p>
-    </div>
+    <StatTile
+      label={label}
+      value={value}
+      sub={sub}
+      icon={icon}
+      tone={tone}
+      accent={accent}
+      valueClass={tone === 'green' ? r.green : undefined}
+      badge={draft ? <Chip tone="amber">Draft</Chip> : undefined}
+    />
   );
 }
 
@@ -70,7 +73,7 @@ function LineRow({ line, showCompare, onNavigate, onDepreciation }: { line: PnlL
     : line.page ? () => onNavigate?.(line.page as string) : undefined;
   return (
     <tr
-      className={cx(r.row, open && 'cursor-pointer hover:bg-[#f2f3ff] dark:hover:bg-[#1f1f2a]')}
+      className={cx(r.row, open && 'cursor-pointer hover:bg-[#f8f9fe] dark:hover:bg-slate-800/60')}
       onClick={open}
       data-testid={`pnl-line-${line.key}`}
     >
@@ -82,7 +85,7 @@ function LineRow({ line, showCompare, onNavigate, onDepreciation }: { line: PnlL
       {showCompare ? <td className={cx(r.td, 'text-right whitespace-nowrap hidden sm:table-cell', r.muted)}>{signed(line.compare)}</td> : null}
       <td className={cx(r.td, 'w-10 pr-4 text-right')}>
         {open ? (
-          <button type="button" className="inline-flex items-center justify-center w-11 h-11 -my-2 rounded-full hover:bg-[#eaedff]" aria-label={`Open ${line.label}`}>
+          <button type="button" className="inline-flex items-center justify-center w-11 h-11 -my-2 rounded-full hover:bg-[#f5f6fe] dark:hover:bg-slate-800" aria-label={`Open ${line.label}`}>
             <ChevronRight className={cx('w-4 h-4', r.muted)} />
           </button>
         ) : null}
@@ -102,12 +105,12 @@ function SectionRows({ s, showCompare, last, margin, onNavigate, onDepreciation 
   return (
     <tbody>
       <tr>
-        <td colSpan={4} className={cx('pt-6 pb-2 pl-5 sm:pl-6 uppercase tracking-[0.06em]', r.xs, r.muted)}>{s.title}</td>
+        <td colSpan={4} className={cx('pt-6 pb-2 pl-5 sm:pl-6', r.label)}>{s.title}</td>
       </tr>
       {s.lines.map((l) => (
         <LineRow key={l.key} line={l} showCompare={showCompare} onNavigate={onNavigate} onDepreciation={onDepreciation} />
       ))}
-      <tr className={cx(last ? 'border-t-2 border-[#c7c4d8] dark:border-[#2a2a35]' : 'bg-[#f2f3ff] dark:bg-[#1f1f2a]', r.row)} data-testid={`pnl-total-${s.total.key}`}>
+      <tr className={cx(last ? 'border-t-2 border-[#e2e8f0] dark:border-slate-700' : 'bg-[#f5f6fe] dark:bg-slate-800/60', r.row)} data-testid={`pnl-total-${s.total.key}`}>
         <td className={cx(r.td, 'first:pl-5 sm:first:pl-6 font-semibold', last && 'text-[16px] py-4')}>{s.total.label}</td>
         <td className={cx(r.td, 'text-right font-semibold whitespace-nowrap', last && 'text-[16px] py-4', last && s.total.amount >= 0 && r.green, s.total.amount < 0 && r.red)}>
           {last && margin != null ? <span className="mr-2 align-middle"><Chip tone={margin >= 0 ? 'green' : 'red'}>{margin}% margin</Chip></span> : null}
@@ -120,6 +123,51 @@ function SectionRows({ s, showCompare, last, margin, onNavigate, onDepreciation 
   );
 }
 
+/** Phone: one card per section; each linked row has its own named button (never a wide table). */
+function PhoneSection({ s, last, margin, onNavigate, onDepreciation }: {
+  s: PnlSection;
+  last: boolean;
+  margin: number | null;
+  onNavigate?: (page: string) => void;
+  onDepreciation?: () => void;
+}) {
+  return (
+    <section className={cx(r.card, 'p-5')} data-testid={`pnl-section-${s.key}`}>
+      <h3 className={cx(r.h3, 'mb-1')}>{s.title}</h3>
+      <div className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
+        {s.lines.map((line) => {
+          const open = line.key === 'depreciation' && line.amount != null && onDepreciation
+            ? onDepreciation
+            : line.page ? () => onNavigate?.(line.page as string) : undefined;
+          return (
+            <div key={line.key} className="py-3.5" data-testid={`pnl-line-${line.key}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className={cx(r.body, 'font-medium')}>{line.label}</p>
+                  {line.note ? <p className={cx(r.small, r.muted, 'mt-0.5')}>{line.note}</p> : null}
+                </div>
+                <p className={cx(r.body, 'font-semibold tabular-nums whitespace-nowrap shrink-0', line.amount == null && r.faint, (line.amount ?? 0) < -0.005 && r.red)}>{signed(line.amount)}</p>
+              </div>
+              {open ? (
+                <button type="button" className={cx(r.btnSmall, 'mt-2')} onClick={open}>
+                  Open {line.label} <ChevronRight className="w-4 h-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-1 pt-3.5 border-t border-[#e2e8f0] dark:border-slate-700 flex flex-wrap items-center justify-between gap-2" data-testid={`pnl-total-${s.total.key}`}>
+        <span className={cx(last ? 'text-[16px]' : 'text-[15px]', 'font-bold')}>{s.total.label}</span>
+        <span className="flex items-center gap-2">
+          {last && margin != null ? <Chip tone={margin >= 0 ? 'green' : 'red'}>{margin}% margin</Chip> : null}
+          <span className={cx(last ? 'text-[16px]' : 'text-[15px]', 'font-bold tabular-nums', last && s.total.amount >= 0 && r.green, s.total.amount < 0 && r.red)}>{signed(s.total.amount)}</span>
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
   query: UseQueryResult<ProfitLossReport>;
   onNavigate?: (page: string) => void;
@@ -127,6 +175,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
 }) {
   const [mobileCompare, setMobileCompare] = useState(false);
   const [depOpen, setDepOpen] = useState(false);
+  const phone = useIsCompact();
   if (query.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -180,7 +229,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           icon={<Wallet className="w-4 h-4" />}
           tone="indigo"
           draft={draft}
-          accent="#3525cd"
+          accent="#4338ca"
         />
         <StatCard
           label="Profit before depreciation"
@@ -189,7 +238,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           icon={<TrendingUp className="w-4 h-4" />}
           tone="grey"
           draft={draft}
-          accent="#777587"
+          accent="#94a3b8"
         />
         <StatCard
           label="Profit before tax"
@@ -198,7 +247,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           icon={<CheckCircle2 className="w-4 h-4" />}
           tone="green"
           draft={draft}
-          accent="#006c4a"
+          accent="#059669"
         />
       </div>
 
@@ -207,31 +256,45 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           <p className={r.h3}>Nothing recorded for {periodShort}</p>
           <p className={cx(r.body, r.muted, 'mt-1')}>Pick another month, or close a week in Week Reconciliation.</p>
         </section>
+      ) : phone ? (
+        <div className="space-y-4">
+          {mobileCompare ? (
+            <p className={cx(r.info, r.small, r.indigo, 'font-semibold')}>Showing {compareShort}. Tap "Show {periodShort}" to go back.</p>
+          ) : null}
+          {s.sections.map((sec, i) => (
+            <PhoneSection
+              key={sec.key}
+              s={mobileCompare ? mobileSwap(sec) : sec}
+              last={i === s.sections.length - 1}
+              margin={i === s.sections.length - 1 && s.carsSetUp && !mobileCompare ? s.marginPercent : null}
+              onNavigate={onNavigate}
+              onDepreciation={mobileCompare ? undefined : () => setDepOpen(true)}
+            />
+          ))}
+          <button type="button" className={cx(r.btn, 'w-full')} aria-pressed={mobileCompare} onClick={() => setMobileCompare((v) => !v)}>
+            {mobileCompare ? `Show ${periodShort}` : 'Compare'}
+          </button>
+        </div>
       ) : (
         <section className={cx(r.card, 'overflow-hidden')}>
-          <div className="sm:hidden flex justify-end p-3 border-b border-[#c7c4d8]/60">
-            <button type="button" className={r.btn} onClick={() => setMobileCompare((v) => !v)}>
-              {mobileCompare ? `Show ${periodShort}` : 'Compare'}
-            </button>
-          </div>
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#c7c4d8] dark:border-[#2a2a35]">
-                <th className={cx(r.th, 'first:pl-5 sm:first:pl-6 uppercase tracking-[0.06em]')}>Line item</th>
-                <th className={cx(r.th, 'text-right')}>{mobileCompare ? <span className="sm:hidden">{compareShort}</span> : null}<span className={mobileCompare ? 'hidden sm:inline' : ''}>{periodShort}</span></th>
-                <th className={cx(r.th, 'text-right hidden sm:table-cell')}>{compareShort}</th>
+              <tr className="border-b border-[#e9ecf5] dark:border-slate-800">
+                <th className={cx(r.th, 'first:pl-5 sm:first:pl-6')}>Line item</th>
+                <th className={cx(r.th, 'text-right')}>{periodShort}</th>
+                <th className={cx(r.th, 'text-right')}>{compareShort}</th>
                 <th className={r.th} />
               </tr>
             </thead>
             {s.sections.map((sec, i) => (
               <SectionRows
                 key={sec.key}
-                s={mobileCompare ? mobileSwap(sec) : sec}
+                s={sec}
                 showCompare
                 last={i === s.sections.length - 1}
                 margin={i === s.sections.length - 1 && s.carsSetUp ? s.marginPercent : null}
                 onNavigate={onNavigate}
-                onDepreciation={mobileCompare ? undefined : () => setDepOpen(true)}
+                onDepreciation={() => setDepOpen(true)}
               />
             ))}
           </table>
@@ -240,7 +303,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className={cx(r.small, r.muted)}>Tax is not worked out by Roam. Give this statement to your accountant.</p>
-        <button type="button" className={r.btn} onClick={onOpenNotes}>Read the notes</button>
+        <button type="button" className={cx(r.btn, 'max-sm:w-full')} onClick={onOpenNotes}>Read the notes</button>
       </div>
       {depOpen ? (
         <DepreciationPanel period={d.period} title={periodShort} onOpenSetup={() => onNavigate?.('fs-setup')} onClose={() => setDepOpen(false)} />

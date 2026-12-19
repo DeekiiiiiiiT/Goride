@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Check, Landmark, Plus, Scale, ShieldCheck, Trash2 } from 'lucide-react';
 import { carName, dayLabel, lifeWords, type InsuranceShareRow, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
-import { Dialog } from '../../reports/Overlay';
+import { CardError, CardSkeleton, Chip, cx, jmd, r } from './stLook';
+import { ConfirmPopup, failReason, PlateBox } from '../bfLook';
+import { useIsCompact } from '../../ui/use-mobile';
 import { useDeleteSetup, useOwnerElsewhere, useSetup, type SetupData } from './statementsApi';
 import { CarPriceDialog, InsuranceShareDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
 
@@ -22,11 +23,11 @@ function day(ymd: string): string {
 
 function CheckRow({ done, title, sub, children }: { done: boolean; title: string; sub: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 border-t border-[#c7c4d8]/60 first:border-t-0 dark:border-[#2a2a35]">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 border-t border-[#f0f2f8] first:border-t-0 dark:border-slate-800">
       <span
         className={cx(
           'w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0',
-          done ? r.tone.green : 'border-2 border-dashed border-[#c7c4d8] dark:border-[#2a2a35]',
+          done ? r.tone.green : 'border-2 border-dashed border-[#e2e8f0] dark:border-slate-800',
         )}
       >
         {done ? <Check className="w-4 h-4" /> : null}
@@ -43,23 +44,21 @@ function CheckRow({ done, title, sub, children }: { done: boolean; title: string
 function RemoveDialog({ what, id, text, onClose }: { what: 'car' | 'loan' | 'owner-money' | 'insurance-share'; id: string; text: string; onClose: () => void }) {
   const del = useDeleteSetup(what);
   return (
-    <Dialog
+    <ConfirmPopup
+      open
+      onOpenChange={(o) => (!o ? onClose() : undefined)}
       title="Remove this?"
-      subtitle={text}
-      onClose={onClose}
-      width={460}
-      footer={
-        <>
-          <button type="button" className={r.btn} onClick={onClose}>Keep it</button>
-          <button type="button" className={r.btnDanger} disabled={del.isPending} onClick={() => del.mutate(id, { onSuccess: onClose })}>
-            {del.isPending ? 'Removing…' : 'Remove'}
-          </button>
-        </>
-      }
+      confirmLabel="Remove"
+      cancelLabel="Keep it"
+      danger
+      busy={del.isPending}
+      onConfirm={() => del.mutate(id, { onSuccess: onClose })}
+      error={del.error ? failReason(del.error) ?? 'It was not removed. Check your connection and try again.' : null}
+      testId="fs-remove-confirm"
     >
-      <p className={cx(r.body, r.muted)}>Your statements will be worked out again without it.</p>
-      {del.error ? <p className={cx(r.small, r.red, 'mt-2')}>{del.error instanceof Error ? del.error.message : 'Could not remove it.'}</p> : null}
-    </Dialog>
+      <p className={cx(r.label, r.text)}>{text}</p>
+      <p>Your statements will be worked out again without it.</p>
+    </ConfirmPopup>
   );
 }
 
@@ -124,7 +123,7 @@ function OwnerElsewhereList({ q }: { q: ReturnType<typeof useOwnerElsewhere> }) 
     <div data-testid="fs-setup-owner-auto">
       <p className={r.label}>Counted for you since {day(a.from)}</p>
       {rows.length ? (
-        <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+        <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
           {rows.map((x) => (
             <li key={x.key} className="flex items-center gap-3 py-3">
               <div className="flex-1 min-w-0">
@@ -160,6 +159,7 @@ export function SetUpTab() {
   const { can } = usePermissions();
   const canEdit = can('transactions.edit');
   const [open, setOpen] = useState<Open | null>(null);
+  const phone = useIsCompact();
 
   if (q.isLoading) {
     return (
@@ -237,10 +237,65 @@ export function SetUpTab() {
                 </button>
               ) : null}
             </div>
+            {phone ? (
+              <ul className="space-y-3 px-5 pb-5" data-testid="fs-setup-car-cards">
+                {carRows.map(({ vehicle, asset }) => {
+                  const plate = vehicle?.plate || asset?.label || '';
+                  const terms: Array<[string, React.ReactNode]> = asset
+                    ? [
+                        ['Price paid', jmd(asset.price)],
+                        ['Bought', day(asset.boughtOn)],
+                        ['Keep for', lifeWords(asset)],
+                        ['Sale value', `${asset.salvagePercent}%`],
+                        ['Worth today', asset.disposedOn ? <Chip tone="grey">Sold {day(asset.disposedOn)}{asset.soldFor != null ? ` for ${jmd(asset.soldFor)}` : ''}</Chip> : jmd(asset.worthToday)],
+                        ['A month', jmd(asset.monthly)],
+                      ]
+                    : [];
+                  return (
+                    <li key={asset?.id || vehicle?.id} className="rounded-2xl border border-[#eef0f6] p-4 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {plate ? <PlateBox plate={plate} /> : null}
+                        <span className={cx(r.body, 'font-medium')}>{vehicle ? carName(vehicle) : 'Other asset'}</span>
+                      </div>
+                      {asset ? (
+                        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                          {terms.map(([k, v]) => (
+                            <div key={k} className="min-w-0">
+                              <dt className={cx(r.small, r.muted)}>{k}</dt>
+                              <dd className={cx(r.label, 'tabular-nums')}>{v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <p className={cx(r.small, r.amber, 'mt-2')}>No price yet, so it is not counted as something you own.</p>
+                      )}
+                      {canEdit ? (
+                        <div className="mt-3 flex gap-2">
+                          <button type="button" className={cx(r.btn, 'flex-1')} onClick={() => setOpen({ kind: 'car', vehicle, asset })}>
+                            {asset ? 'Edit' : 'Add price'}
+                          </button>
+                          {asset ? (
+                            <button
+                              type="button"
+                              className={cx(r.btn, '!w-[52px] !px-0')}
+                              aria-label={`Remove the price for ${asset.label}`}
+                              onClick={() => setOpen({ kind: 'remove', what: 'car', id: asset.id, text: `The price for ${asset.label}` })}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+                {!carRows.length ? <li className={cx(r.body, r.muted)}>No cars in your fleet yet.</li> : null}
+              </ul>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px]">
                 <thead>
-                  <tr className="border-y border-[#c7c4d8] dark:border-[#2a2a35]">
+                  <tr className="border-y border-[#e2e8f0] dark:border-slate-800">
                     {['Plate', 'Car', 'Price paid', 'Bought', 'Keep for', 'Sale value', 'Worth today', 'A month', ''].map((h, i) => (
                       <th key={h || i} className={cx(r.th, i === 0 && 'first:pl-5 sm:first:pl-6', i >= 2 && i !== 3 && i !== 4 && 'text-right', i === 8 && 'last:pr-5')}>{h}</th>
                     ))}
@@ -268,7 +323,7 @@ export function SetUpTab() {
                       <td className={cx(r.td, 'last:pr-5 text-right whitespace-nowrap')}>
                         {canEdit ? (
                           <span className="inline-flex gap-2">
-                            <button type="button" className={asset ? r.btn : r.btnPrimary} onClick={() => setOpen({ kind: 'car', vehicle, asset })}>
+                            <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'car', vehicle, asset })}>
                               {asset ? 'Edit' : 'Add price'}
                             </button>
                             {asset ? (
@@ -292,6 +347,7 @@ export function SetUpTab() {
                 </tbody>
               </table>
             </div>
+            )}
           </section>
 
           <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-loans">
@@ -306,7 +362,7 @@ export function SetUpTab() {
             {s.loanRows.length ? (
               <ul className="space-y-3">
                 {s.loanRows.map((l) => (
-                  <li key={l.id} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-[#c7c4d8]/70 p-4 dark:border-[#2a2a35]">
+                  <li key={l.id} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-[#eef0f6] p-4 dark:border-slate-800">
                     <span className={cx('w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
                       <Landmark className="w-5 h-5" />
                     </span>
@@ -342,7 +398,7 @@ export function SetUpTab() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
               <h3 className={r.h3}>Money between you and the business</h3>
               {canEdit ? (
-                <span className="flex gap-2">
+                <span className="flex flex-col sm:flex-row gap-2">
                   <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'in' })}>I put money in</button>
                   <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'out' })}>I took money out</button>
                 </span>
@@ -352,7 +408,7 @@ export function SetUpTab() {
             {s.ownerMoney.length ? (
               <>
               <p className={cx(r.label, 'mt-4 mb-1')}>Added by you</p>
-              <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+              <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                 {s.ownerMoney.map((o) => (
                   <li key={o.id} className="flex flex-col sm:flex-row sm:items-center gap-2 py-3">
                     <div className="flex-1 min-w-0">
@@ -398,7 +454,7 @@ export function SetUpTab() {
               ) : null}
             </div>
             {s.insuranceShareRows.length ? (
-              <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+              <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                 {s.insuranceShareRows.map((x) => (
                   <li key={x.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
                     <span className={cx('w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>

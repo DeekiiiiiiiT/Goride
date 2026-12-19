@@ -2,8 +2,12 @@
 import { useState } from 'react';
 import { Check, FileSpreadsheet, FileText } from 'lucide-react';
 import { comparePeriod, dayLabel, periodTitle, rangeLabel, type ReportPeriod } from '@roam/finance-core';
-import { cx, r } from '../../reports/reportsUi';
-import { Dialog } from '../../reports/Overlay';
+import { cx, r } from './stLook';
+import { Dialog } from './stLook';
+import { failReason } from '../bfLook';
+
+const opt = 'rounded-2xl border-[1.5px] border-[#e2e8f0] bg-white px-4 py-3 text-left min-h-[52px] transition-colors hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800';
+const optOn = '!border-[#4f46e5] !bg-[#f5f6fe] dark:!bg-indigo-950/40';
 import { downloadStatements, type ExportCompare } from './statementsApi';
 
 type Part = 'pl' | 'bs' | 'cf' | 'notes' | 'proj' | 'acct';
@@ -29,7 +33,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
       await downloadStatements(period, format, compare, parts);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(failReason(e) ?? 'The file could not be made. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -57,7 +61,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
       testId="statements-export-dialog"
       footer={
         <>
-          <button type="button" className={r.btn} onClick={onClose}>Cancel</button>
+          <button type="button" className={cx(r.btn, 'max-md:hidden')} onClick={onClose}>Cancel</button>
           <button type="button" className={r.btnPrimary} disabled={busy || nothing} onClick={() => void go()} data-testid="statements-export-go">
             {busy ? 'Making the file…' : `Download ${format.toUpperCase()}`}
           </button>
@@ -75,10 +79,10 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
               role="checkbox"
               aria-checked={on}
               onClick={() => toggle(s.k)}
-              className={cx(r.card, 'w-full p-3 text-left min-h-[44px] flex items-center gap-3', on && 'border-[#4f46e5]')}
+              className={cx(opt, 'w-full flex items-center gap-3', on && optOn)}
               data-testid={`statements-export-part-${s.k}`}
             >
-              <span className={cx('w-5 h-5 rounded border inline-flex items-center justify-center shrink-0', on ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'border-[#c7c4d8]')}>
+              <span className={cx('w-6 h-6 rounded-md border-[1.5px] inline-flex items-center justify-center shrink-0', on ? 'bg-[#4f46e5] border-[#4f46e5] text-white' : 'border-[#cbd5e1] bg-white dark:bg-slate-900')}>
                 {on ? <Check className="w-3.5 h-3.5" /> : null}
               </span>
               <span>
@@ -94,13 +98,15 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
       {parts.includes('pl') ? (
         <>
           <p className={cx(r.label, 'mt-5')}>Compare with</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2" role="radiogroup" aria-label="Compare with">
             {compares.map((o) => (
               <button
                 key={o.k}
                 type="button"
                 onClick={() => setCompare(o.k)}
-                className={cx(r.card, 'p-3 text-left min-h-[44px]', compare === o.k && 'border-[#4f46e5] ring-2 ring-[#4f46e5]/30')}
+                role="radio"
+                aria-checked={compare === o.k}
+                className={cx(opt, compare === o.k && optOn)}
                 data-testid={`statements-export-compare-${o.k}`}
               >
                 <span className={cx(r.label, 'block')}>{o.title}</span>
@@ -112,7 +118,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
       ) : null}
 
       <p className={cx(r.label, 'mt-5')}>File type</p>
-      <div className="grid grid-cols-2 gap-3 mt-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 mt-2" role="radiogroup" aria-label="File type">
         {([
           { k: 'pdf', title: 'PDF', sub: 'To print or give your bank or accountant', icon: <FileText className="w-5 h-5" /> },
           { k: 'csv', title: 'CSV', sub: 'To open in Excel or Google Sheets', icon: <FileSpreadsheet className="w-5 h-5" /> },
@@ -121,7 +127,9 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
             key={o.k}
             type="button"
             onClick={() => setFormat(o.k)}
-            className={cx(r.card, 'p-4 text-left min-h-[44px] flex gap-3', format === o.k && 'border-[#4f46e5] ring-2 ring-[#4f46e5]/30')}
+            role="radio"
+            aria-checked={format === o.k}
+            className={cx(opt, 'flex items-center gap-3', format === o.k && optOn)}
           >
             <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>{o.icon}</span>
             <span>
@@ -131,7 +139,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
           </button>
         ))}
       </div>
-      {error ? <p className={cx(r.small, r.red, 'mt-3')}>{error}</p> : null}
+      {error ? <p role="alert" className={cx(r.small, r.red, 'mt-3')}>{error}</p> : null}
     </Dialog>
   );
 }

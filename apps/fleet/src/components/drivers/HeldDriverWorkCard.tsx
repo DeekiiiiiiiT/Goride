@@ -124,7 +124,7 @@ function TypeKmRow({ row, driverName, onDone }: { row: WeeklyCheckInRow; driverN
           type="button"
           disabled={isReviewing || !(Number(km) > 0)}
           onClick={() => void save()}
-          className="h-11 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
         >
           {isReviewing ? 'Saving…' : 'Save km'}
         </button>
@@ -207,7 +207,7 @@ function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; d
           type="button"
           disabled={busy || !ok}
           onClick={() => void save()}
-          className="h-11 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
         >
           {busy ? 'Saving…' : 'Save amount'}
         </button>
@@ -259,7 +259,12 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
       void qc.invalidateQueries({ queryKey: ['held-driver-work'] });
       void qc.invalidateQueries({ queryKey: ['handovers-needing-km'] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.'),
+    onError: (e) => {
+      toast.error(e instanceof Error ? e.message : 'Could not save your decision. Try again.');
+      // Someone else decided (or is deciding) it: show the list as it is now.
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'ALREADY_DECIDED' || code === 'BEING_DECIDED') void qc.invalidateQueries({ queryKey: ['held-driver-work'] });
+    },
   });
 
   if (query.isError) {
@@ -289,7 +294,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
             type="button"
             disabled={decide.isPending || (a === 'add_to_captured_car' && !w.vehicleInCompany)}
             onClick={() => decide.mutate({ item: w, action: a, why: null })}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
           >
             {decide.isPending && decide.variables?.item.id === w.id && decide.variables.action === a ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
