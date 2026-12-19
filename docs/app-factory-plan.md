@@ -1,123 +1,133 @@
 # App Factory — plan for a portable "software company in a box"
 
-**Status:** draft for a second opinion. Nothing has been changed yet.
-**Owner's goal:** one setup that any team can use to build **any app in any industry** (50+ apps) and get the same professional result every time. It gets better after every real build. Roam is the first app to use it, not what it is built for.
+**Status:** Rev 2. Decisions closed after DSH's second opinion (19 Dec 2026). Building hasn't started.
+**Goal:** one setup that any team can use to build **any app in any industry** (50+ apps) and get the same professional result every time. It gets better after every real build. Roam is the first app to use it, not what it is built for.
 
 ---
 
-## 1. The three layers
+## 1. The layers
 
-| Layer | What it holds | Rule for what goes in | Where it lives |
-|---|---|---|---|
-| **Core** | Skills (the experts), the playbook (phases, roles, gates, prompts), universal design rules | True for **every** app. Never names an app, company, currency, country, port, path or tool account. | `~/.dsh/skills/` and a new `~/.dsh/factory/` folder |
-| **Libraries** | Menus an app picks from: themes, theme concepts, layout patterns, font pairs, industry notes | A **choice**, not a rule. Each entry is complete, checked and labelled with what it suits. | `~/.dsh/factory/library/` |
-| **App packs** | One per app: its choices (theme, currency, country, audience, devices, domain rules) and its runbook (test accounts, ports, test data, phone build, deploy) | Anything only true for that app. | Inside each app's repo, e.g. `docs/app-pack/` + a short pointer in its `CLAUDE.md` |
+| Layer | What it holds | Test for "does it go here?" |
+|---|---|---|
+| **Core** | Universal skills, the playbook, universal design rules | **Must every app do this?** It never names an app, company, currency, country, tool, AI product or vendor. |
+| **Libraries** | Optional pieces an app chooses: **design** (themes, house styles, fonts, patterns, concepts), **stacks** (how to do the core steps with a given tech, e.g. Supabase + React + Stitch + Capacitor), **capabilities** (accounting, app-store release, growth, payments…) | A reusable choice or recipe, not a rule. |
+| **Starter kit** | Code every new app begins with: design tokens, shared components, page shell, state screens, test setup, CI | Code, not prose. It makes "professional by default" real. |
+| **App packs** | One per app, inside that app's repository: its choices and its real runbook | Anything only true for that app. |
 
 **Where a new lesson goes:**
-1. Is it true for any app? → the matching **skill** (how to do the work) or the **playbook** (order, owner decision, done-gate).
-2. Is it a choice some apps make? → a **library** entry.
-3. Is it only true for this app? → that app's **pack**.
+1. Order, owner decision or done-gate → **playbook**.
+2. How to do one kind of work well, on any app → that **skill**.
+3. How to do it with a particular tech → **stack** library.
+4. An optional specialty → **capability** library.
+5. A look or taste choice → **design** library.
+6. Only true for one app → its **app pack**.
 
-Each rule is written in **one place only**. Every other place links to it.
+Each rule is written in **one place only**. Everything else links to it.
 
----
-
-## 2. Proposed folder layout
-
-```
-~/.dsh/
-  skills/                      (exists, 57 skills: only universal know-how)
-    ui-designer/  frontend-engineer/  qa-e2e/  qa-cross-device/  ...
-  factory/                     (new)
-    README.md                  start here: what this is, how a new app starts, how it improves
-    playbook.md                the universal phases 0–11 + gates + roles (from today's two Roam playbooks)
-    design-rules.md            the ONE universal design rulebook (replaces copies in 7+ places)
-    new-app-checklist.md       pick theme → fill app pack → set up test copy → follow playbook
-    app-pack-template/         blank files every new app fills in
-      app.md                   name, industry, audience, devices, currency, country, theme choice, domain rules
-      runbook.md               test copy, test accounts, ports, preview, phone test build, deploy, store release
-      design-overrides.md      any rule this app changes, and why
-    library/
-      themes/                  one file per colour theme (see section 4)
-      concepts/                theme ideas (Cockpit = car dashboard, Library = books, ...)
-      patterns/                layouts: dashboard, list + detail, checkout, booking, onboarding, settings, ...
-      fonts/                   tested font pairs
-      industries/              what each kind of app needs (clinic, shop, delivery, finance, education, ...)
-    CHANGELOG.md               every change to the core: date, what, which real build taught it
-```
-
-Then, for example in Roam: `docs/app-pack/app.md`, `runbook.md` and `design-overrides.md` (Driver = Cockpit, J$, Jamaica only, drivers never delete logs, test copy on 5180–5183, Roam Driver TEST phone build, …). Roam's `CLAUDE.md` keeps only its short rules and links to the pack.
+**Roles are tool-neutral:** owner, builder, independent checker. Each app pack says which person or AI plays which role.
 
 ---
 
-## 3. What moves where (from today's files)
+## 2. Folder layout
+
+```
+~/.dsh/factory/                       ONE git repository (history, undo, sharing with other teams)
+  README.md                           what this is, install, start a new app, how it improves
+  core/
+    playbook.md                       lifecycle, roles, 3 work sizes, gates, which skill at each step
+    design-rules.md                   only rules true for every app
+    skills/<name>/SKILL.md            universal skills (+ references/ for longer recipes)
+  libraries/
+    design/
+      theme-standard.md               every field a theme must have + contrast limits
+      themes/                         empty until an app needs one (each passes the check)
+      house-styles/owner.md           the owner's default taste: futuristic, little text, (i) tips,
+                                      no people, no generated pictures, modern wording
+    stacks/supabase-react-capacitor/  preview, test copy, Playwright scenarios, side-by-side vs
+                                      Stitch, phone test build + relay, deploy, store release
+    capabilities/                     accounting, app stores, growth, payments … (skills move here)
+  starter-kit/                        tokens, components, shell, states, test setup, CI
+  templates/app-pack/                 app.md, runbook.md, design-overrides.md
+  tools/
+    check-theme.mjs                   fails any theme or token pair under the contrast limits
+    export-tokens.mjs                 one theme file → CSS/JSON tokens AND Stitch prompt text
+  CHANGELOG.md                        short notes for breaking core changes only
+
+~/.dsh/skills/                        installed copy that DSH/Claude load (synced from factory)
+
+<AppRepo>/docs/app-pack/              app.md (industry, audience, devices, stack, capabilities,
+                                      theme, house style, currency, country, domain rules),
+                                      runbook.md (accounts, environments, ports, test data, deploy,
+                                      phone build), design-overrides.md (named exceptions + why)
+<AppRepo>/CLAUDE.md                   short pointer to the app pack + factory version
+```
+
+---
+
+## 3. The three work sizes (in the playbook)
+
+| Size | Use for | Steps |
+|---|---|---|
+| **Small** | Text, colour, one-button fix | change → check on the preview → code review if it touches logic → live |
+| **Normal** | A feature or a few screens | plan with done-tests → design if new screens → build → scenarios + side-by-side → review → live |
+| **Full** | New app, big redesign, money or sign-in changes | all phases 0–11 with every gate (the Cockpit method) |
+
+---
+
+## 4. Design rules: what is universal and what is a choice
+
+- **Universal (core/design-rules.md):**
+  - every action is a visible button, never link-looking text;
+  - one primary action per screen;
+  - danger actions use the theme's error colour, and closing a dialog is a secondary button;
+  - touch targets are 48px on phone and 44px elsewhere;
+  - phone screens use phone parts, and desktop has its own layout;
+  - every screen has every state (loading, empty, error, no match, offline, saving);
+  - readable contrast: 4.5 for text, 3 for large text and icons;
+  - visible focus;
+  - no browser pop-ups;
+  - plain words with no internal codes;
+  - redesigns keep every behaviour and list what was removed.
+- **House style (owner.md):** futuristic, little text with (i) tips, a theme concept per app, no people, no generated pictures, modern prompt wording.
+- **App pack:** currency, country, domain rules (e.g. Roam: J$, Jamaica only, drivers never type amounts a photo gives, drivers never delete logs).
+
+---
+
+## 5. Theme standard (no themes yet)
+
+A theme is one file holding:
+- name, mood, what it suits;
+- light and dark: background, surface, raised, border, text, muted, primary, secondary, tertiary, success, warning, error, info, each with its **on-colour** (the text on it) and its hover, pressed, disabled and selected states;
+- overlay, inverse, focus ring, 2 gradients, 6 chart colours (distinct for colour-blind users);
+- font pair, type sizes and weights, spacing scale, corner radius, borders, shadows, motion, breakpoints.
+
+`check-theme.mjs` checks the real component pairs (text on surface, on-colour on each filled colour, each state) against 4.5 for text and 3 for large text and icons. `export-tokens.mjs` produces both the code tokens and the Stitch prompt colours from the same file, so they can't drift. Real themes are added only when an app chooses one.
+
+---
+
+## 6. What moves where
 
 | Today | Goes to |
 |---|---|
-| `docs/how-we-build-playbook.md` and `docs/screens-playbook.md` (Roam repo) — phases, gates, roles, prompts | `factory/playbook.md`, written without Roam names |
-| The design rules (screens-playbook rules 1–15, `ui-designer/references/design-taste.md`, copies in ui-designer, ux-layout, ux-forms, frontend-engineer, both CLAUDE.md files) | `factory/design-rules.md`; the other files link to it |
-| J$, Jamaica only, no typed fuel numbers, drivers never delete logs | Roam `app-pack/app.md` |
-| Test copy, logins file, ports, worktree recipe, phone relay, Roam Driver TEST build, Play release commands | Roam `app-pack/runbook.md` |
-| Side-by-side method, automatic look check, screen budget, theme-first | `ui-designer` (+ `references/`) |
-| Shared kit before pages, keep every behaviour and test id, delete the old design, removed/improved list | `frontend-engineer` |
-| Scenarios first, re-runnable owner scripts, look check in every scenario | `qa-e2e` |
-| Real-phone checklist method (separate test app, cut signal twice, one step at a time) | `qa-cross-device` (the method only; Roam's build commands stay in its runbook) |
-| Old Roam prompt file names inside `ui-designer` | removed (an app pack names its own design files) |
-
-**Clashes to settle while moving:**
-- Touch size: 48px on phone, 44px elsewhere, and the automatic check enforces it.
-- "Cancel is red" becomes "danger actions (delete, cancel a payment, undo money) use the theme's error colour; closing a dialog is a secondary button".
-- Servers: "never leave a stray server; the session's agreed preview link stays up".
-- Release: "follow the app pack's release rule (switch first, or live for all)".
-- Test data on a shared test copy: the core says "never change data others share"; an app pack may allow faked saves for look checks only.
+| Roam's `how-we-build-playbook.md` + `screens-playbook.md`: phases, gates, roles | `core/playbook.md`, tool-neutral, with the 3 work sizes |
+| Their Stitch, Playwright, relay, phone build, test copy recipes | `libraries/stacks/supabase-react-capacitor/` (the method); Roam's own accounts, ports and app ids → Roam app pack |
+| Design rules (in 7+ places today) | `core/design-rules.md` + `house-styles/owner.md`; the others link |
+| supabase-auditor, acct-*, grow-*, release to app stores | `libraries/capabilities/` or `libraries/stacks/` |
+| Roam names, J$, Fleet examples in skills (ui-designer, ux-writing, grow-sharing, acct-*) | removed or made generic; the Roam facts go to Roam's app pack |
+| "Live for everyone" in product-manager, backend-engineer, pm-scope | "follow the app pack's release rule" |
+| "You may submit on a test copy" in ux-forms, qa-e2e | "follow the app pack's test-environment rule" |
+| "Never leave a server running" (frontend-engineer) | "no stray servers; the agreed preview link stays up" |
+| Cockpit kit (sheet, confirm, states, (i) tip, money) | the starter kit, as generic components |
 
 ---
 
-## 4. Theme library standard
+## 7. Order of work
 
-Every theme file has the same fields, so any app can use any theme, and checks can read them:
-- name, mood, "suits" (industries/audiences), "avoid for";
-- light and dark: background, surface, raised surface, border, text, muted text, primary, on-primary (the text colour on the primary button), secondary, tertiary, success, warning, error, info, each with a **text-safe** version;
-- gradients (2), focus ring, chart colours (6, checked as distinct for colour-blind users);
-- **contrast results** (WCAG): text on background ≥ 4.5, large text and icons ≥ 3, on-primary ≥ 4.5. A theme can't enter the library until it passes.
-
-**The owner's 10 themes** (Oceanic Blue, Forest Green, Royal Purple, Sunset Orange, Rose Pink, Slate Gray, Cyber Teal, Earthy Clay, Berry Sangria, Minimal Mint) go in first, after these fixes:
-- White text on the primary button is under 4.5 in light mode for Forest (3.8), Sunset (3.6), Cyber Teal (3.7), Mint (3.7) and Rose (4.6, borderline).
-- In dark mode, white text fails on almost every primary (1.5–4.6). Set on-primary to the dark background colour, which gives 4.9–12.0 on 8 of the 10.
-- The shared success (#16a34a, 3.3) and warning (#d97706, 3.2) colours are too light for text on white. Add darker text-safe versions.
-- Light mode has no background, surface or border. Add them.
-- Royal and Berry dark: dark text on the primary is only 4.0 and 3.5. Pick a lighter primary or a darker background.
-
-A small script (`factory/tools/check-theme.mjs`) checks every theme file and fails if any pair is under the limit.
-
----
-
-## 5. How it stays professional over time
-
-1. **One home per rule**: the table in section 1 decides. Duplicates are a bug.
-2. **Learn from real builds only**: after each project, a "lessons" step writes each lesson into one layer and deletes the text it replaces. `CHANGELOG.md` records it.
-3. **Versioned core**: the factory README shows the version; app packs say which version they were built with.
-4. **Checks, not trust**: theme contrast script, design-rule look check in Playwright, scenario lists, side-by-side, real-phone checklist, code review before live.
-5. **Skills stay short**: `SKILL.md` holds the method (aim for under ~80 lines); longer recipes go in `references/`.
-6. **Hand-over test**: give the factory and one app pack to a fresh session with no memory, and ask it to plan a new screen. If it needs to ask anything the files should have answered, fix the files.
-
----
-
-## 6. Order of work
-
-1. Second opinion on this plan (DSH), then the owner decides.
-2. Create `factory/` with the README, design rules, playbook and app-pack template, written from the two Roam playbooks.
-3. Move the know-how into the 5 skills (ui-designer, frontend-engineer, qa-e2e, qa-cross-device, ux-forms) and remove the duplicates and Roam names from all skills.
-4. Theme library: the standard, the check script, the owner's 10 themes fixed and checked.
-5. Roam app pack: move every Roam-only rule out of the core; slim Roam's `CLAUDE.md` and playbooks to links.
-6. Hand-over test with a fresh session; fix the gaps.
-7. Later: concepts, patterns, fonts and industry notes, grown from real builds.
-
----
-
-## 7. Open questions for the second opinion
-
-1. Is `~/.dsh/factory/` the right home, or should the core be its own git repo, so other teams can copy it and changes have history?
-2. Should app packs live inside each app's repo (as proposed) or next to the core?
-3. Anything a real software company has that this is missing (for example design tokens exported as code, a component library shared across apps, a definition of done per role, a review sign-off)?
-4. Is anything here over-built for one owner and AI sessions?
+1. **Factory repository + core:** README, `core/playbook.md` (3 sizes + phases + gates), `core/design-rules.md`, `house-styles/owner.md`, the app-pack template.
+2. **Skills sweep:** move the know-how in (ui-designer, frontend-engineer, qa-e2e, qa-cross-device, ux-forms), remove Roam names and duplicates from all 57, and move vendor and specialty skills into libraries. Keep a backup of today's skills.
+3. **Stack library:** `supabase-react-capacitor` (from the Cockpit method).
+4. **Roam app pack:** every Roam-only rule and recipe. Slim Roam's `CLAUDE.md` and playbooks to pointers.
+5. **Theme standard + the two tools** (no themes yet).
+6. **Starter kit:** built from the Cockpit kit, as generic tokens and components, used first by the next new app.
+7. **Hand-over test:** a fresh session with no memory gets the factory and the Roam pack and plans a new screen. Any question the files should have answered is fixed in the files.
+8. **Later:** idea testing with real users, a bug-intake and incident runbook, and a monthly review of all apps.
