@@ -179,7 +179,7 @@ export async function runDoneTest05(page: Page) {
   await gotoDriverCarKit(page);
   await page.getByRole('button', { name: /Report a problem/i }).first().click();
   await page.getByRole('radio', { name: /Missing/i }).click();
-  await page.getByRole('button', { name: /Attach photo/i }).click();
+  // Cockpit redesign: the photo is optional and opens the camera, so this check sends without one.
   await page.getByRole('button', { name: /Send report/i }).click();
   await expect.poll(() => driverReportCount(INV_DONE_ORG, 'missing'), { timeout: 60_000 }).toBe(before + 1);
   await seedInventoryFleetSession(page);
@@ -244,12 +244,11 @@ export async function runDoneTest06(page: Page) {
   await page.context().setOffline(true);
   await reportButton.click();
   await page.getByRole('radio', { name: /Missing/i }).click();
-  await page.getByRole('button', { name: /Send report/i }).click();
-  // Offline: the report is kept as a draft with "Resend now" (same key, so it never lands twice).
-  await expect(page.getByText(/Couldn't send report/i)).toBeVisible({ timeout: 30_000 });
+  // No signal: the report is saved on the phone (one item key) and sends by itself when signal is back.
+  await page.getByRole('button', { name: /Save on this phone/i }).click();
+  await expect(page.getByText(/Saved on this phone/i).first()).toBeVisible({ timeout: 30_000 });
   expect(driverReportCount(INV_DONE_ORG, 'missing')).toBe(before);
   await page.context().setOffline(false);
-  await page.getByRole('button', { name: /Resend now/i }).click();
   await expect.poll(() => driverReportCount(INV_DONE_ORG, 'missing'), { timeout: 90_000 }).toBe(before + 1);
   expect(driverReportCount(INV_DONE_ORG, 'missing')).toBe(before + 1);
   await saveLiveScreenshot(page, 'report_sent_offline_queued', false);
