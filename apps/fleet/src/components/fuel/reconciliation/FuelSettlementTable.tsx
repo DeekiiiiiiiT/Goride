@@ -35,7 +35,7 @@ export function FuelSettlementTable({
       onScroll={windowed ? onScroll : undefined}
     >
       <table className="w-full min-w-[520px] text-left text-sm">
-        <thead className="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <thead className="sticky top-0 bg-slate-50 text-xs font-semibold text-slate-500">
           <tr>
             <th className="px-3 py-2">Vehicle</th>
             <th className="px-3 py-2 text-right">Cash from earnings</th>

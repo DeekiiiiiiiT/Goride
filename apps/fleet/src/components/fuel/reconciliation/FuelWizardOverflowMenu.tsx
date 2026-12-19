@@ -75,7 +75,7 @@ export const FuelWizardOverflowMenu = forwardRef<
       </DropdownMenu>
 
       <Sheet open={noteOpen} onOpenChange={setNoteOpen}>
-        <SheetContent side="bottom" className="max-h-[70vh] rounded-t-2xl sm:max-w-lg">
+        <SheetContent side="bottom" className="rfu max-h-[70vh] rounded-t-2xl sm:max-w-lg">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" aria-hidden />
           <SheetHeader>
             <SheetTitle>Weekly Reconciliation Note</SheetTitle>
@@ -93,7 +93,7 @@ export const FuelWizardOverflowMenu = forwardRef<
           />
           <Button
             type="button"
-            className="mt-3 h-12 min-h-12 w-full rounded-xl bg-[#3525cd] text-white hover:bg-[#2a1ea4]"
+            className="mt-3 h-12 min-h-12 w-full rounded-xl bg-[#4f46e5] text-white hover:bg-[#4338ca]"
             onClick={() => setNoteOpen(false)}
           >
             Done

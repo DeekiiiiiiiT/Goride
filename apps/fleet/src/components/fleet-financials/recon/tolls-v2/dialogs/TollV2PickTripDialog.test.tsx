@@ -58,7 +58,7 @@ describe('TollV2PickTripDialog', () => {
     );
     expect(screen.getByText('Which trip was this toll on?')).toBeTruthy();
     expect(screen.getByTestId('toll-v2-pick-none')).toBeTruthy();
-    expect(screen.getByTestId('toll-v2-pick-cancel').className).toMatch(/ba1a1a/);
+    expect(screen.getByTestId('toll-v2-pick-cancel').className).toMatch(/e11d48/);
     expect(screen.getAllByTestId('toll-v2-timeline-row').length).toBe(2);
   });
 

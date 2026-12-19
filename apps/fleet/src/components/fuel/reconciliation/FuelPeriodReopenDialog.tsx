@@ -134,7 +134,7 @@ export function FuelPeriodReopenDialog({
 
   return (
     <Dialog open={open} onOpenChange={lockedOpenChange}>
-      <DialogContent className="max-w-lg" hideCloseButton={lockBusy} {...lockedContentProps}>
+      <DialogContent className="rfu max-w-lg" hideCloseButton={lockBusy} {...lockedContentProps}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw className="h-5 w-5" />

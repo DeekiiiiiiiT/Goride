@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AlertCircle, Bell, Check, CheckCircle2, FileText, Loader2, Minus, ShieldCheck, UploadCloud } from 'lucide-react';
+import { AlertCircle, Bell, Check, CheckCircle2, Loader2, Minus, ShieldCheck, UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   coverageHasAttestDataConflict,
@@ -16,17 +16,7 @@ import { RECON_WEEK_CHANGED_EVENT } from '../../../services/reconWeekContext';
 
 type RefreshRun = (payload?: ReconRunPayload) => void | Promise<void>;
 import { usePermissions } from '../../../hooks/usePermissions';
-import { Button } from '../../ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '../../ui/dialog';
-import { Textarea } from '../../ui/textarea';
-import { Label } from '../../ui/label';
+import { BusyLabel, btn, headingFont, helpCls, inputCls, labelCls, SettlePopup } from './reconLook';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { parseUberCsvFiles, saveUberFilesForWeek } from '../CloseWeekUberReimportDialog';
 import { FuelCardSelfUploader } from './FuelCardSelfUploader';
@@ -152,27 +142,27 @@ export function WeekStrip({
   });
   return (
     <div className="space-y-2">
-      <ol className="grid grid-cols-7 gap-2" aria-label="Days of the week" data-testid="recon-source-week-strip">
+      <ol className="flex flex-wrap gap-2" aria-label="Days of the week" data-testid="recon-source-week-strip">
         {days.map((d) => (
           <li
             key={d.key}
             data-state={d.state}
             title={d.state === 'in' ? 'Has data' : d.state === 'none' ? 'Marked no activity' : 'Nothing yet'}
             className={cn(
-              'flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-2 text-center text-[12px] font-medium leading-tight',
-              d.state === 'in' && 'bg-[#ecfdf5] text-[#069669]',
-              d.state === 'none' && 'bg-[#f1f5f9] text-[#475569]',
-              d.state === 'empty' && 'border border-dashed border-[#cbd5e1] bg-white text-[#47464c]',
+              'inline-flex min-h-[32px] items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold',
+              d.state === 'in' && 'bg-[#d1fae5] text-[#047857] dark:bg-emerald-950/50 dark:text-emerald-300',
+              d.state === 'none' && 'bg-[#f1f5f9] text-[#334155] dark:bg-slate-800 dark:text-slate-300',
+              d.state === 'empty' && 'border-[1.5px] border-dashed border-[#cbd5e1] bg-white text-[#475569] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400',
             )}
           >
-            <span className="whitespace-nowrap">{d.label}</span>
-            {d.state === 'in' ? <Check className="mt-0.5 h-3.5 w-3.5" aria-hidden /> : null}
-            {d.state === 'none' ? <Minus className="mt-0.5 h-3.5 w-3.5" aria-hidden /> : null}
+            {d.state === 'in' ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
+            {d.state === 'none' ? <Minus className="h-3.5 w-3.5" aria-hidden /> : null}
+            <span>{d.label}</span>
           </li>
         ))}
       </ol>
       {showSummary ? (
-        <p className="text-[13px] text-[#47464c]">
+        <p className="text-[13px] font-semibold text-[#475569] dark:text-slate-400">
           {weekStripSummary(days.map((d) => ({ label: d.weekday, state: d.state })))}
         </p>
       ) : null}
@@ -215,19 +205,20 @@ const TOLL_REPLACE_IDS = new Set(['uber_bundle', 'toll_usage', 'toll_topup']);
 type ChipTone = 'green' | 'red' | 'amber' | 'slate' | 'blue';
 
 const CHIP_TONE: Record<ChipTone, string> = {
-  green: 'bg-[#ecfdf5] text-[#069669]',
-  red: 'bg-[#fff1f2] text-[#ba1a1a]',
-  amber: 'bg-[#fffbeb] text-[#b45309]',
-  slate: 'bg-[#f1f5f9] text-[#475569]',
-  blue: 'bg-[#eff4ff] text-[#0051d5]',
+  green: 'bg-[#d1fae5] text-[#047857]',
+  red: 'bg-[#ffe4e6] text-[#be123c]',
+  amber: 'bg-[#fef3c7] text-[#b45309]',
+  slate: 'bg-[#f1f5f9] text-[#334155]',
+  blue: 'bg-[#e0e7ff] text-[#4338ca]',
 };
 
+/** A rose / amber strip down the left edge only when the file still needs something (Stitch). */
 const STRIP_TONE: Record<ChipTone, string> = {
-  green: 'border-l-[#069669]',
-  red: 'border-l-[#ba1a1a]',
-  amber: 'border-l-[#b45309]',
-  slate: 'border-l-[#cbd5e1]',
-  blue: 'border-l-[#0051d5]',
+  green: '',
+  red: 'border-l-4 border-l-[#e11d48]',
+  amber: 'border-l-4 border-l-[#d97706]',
+  slate: '',
+  blue: '',
 };
 
 function sourceChip(
@@ -337,42 +328,31 @@ export function ReconSourceCard({
 
   const uploadButton = showUpload ? (
     <ActionTip label={`Upload the ${source.label} file for this Monday–Sunday week so the source can be marked received.`}>
-      <Button
-        type="button"
-        size="sm"
-        variant="default"
-        className="h-11 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145]"
-        onClick={() => onUpload!(source.id)}
-      >
-        <UploadCloud className="mr-1.5 h-4 w-4" />
+      <button type="button" className={btn.primary} onClick={() => onUpload!(source.id)}>
+        <UploadCloud className="h-4 w-4" aria-hidden />
         {uploadLabel}
-      </Button>
+      </button>
     </ActionTip>
   ) : null;
 
   return (
     <article
       className={cn(
-        'rounded-2xl border border-[rgba(0,0,0,0.06)] border-l-4 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+        'rounded-[20px] border border-[#e9ecf5] bg-white p-4 md:p-5 dark:border-slate-800 dark:bg-slate-900',
         STRIP_TONE[chip.tone],
       )}
       data-testid={`recon-source-${source.id}`}
       data-tone={chip.tone}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f5f9] text-[#47464c]" aria-hidden>
-          <FileText className="h-5 w-5" />
-        </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-[#0b1c30]">
-              {source.label}
-              <span className="rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[12px] font-medium text-[#475569]">
-                {source.requirement === 'required' ? 'Required' : 'Optional'}
-              </span>
-            </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className='text-[17px] font-bold text-[#0b1026] dark:text-slate-50' style={headingFont}>{source.label}</h3>
+            <span className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155] dark:bg-slate-800 dark:text-slate-300">
+              {source.requirement === 'required' ? 'Required' : 'Optional'}
+            </span>
             <span
-              className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-semibold', CHIP_TONE[chip.tone])}
+              className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold', CHIP_TONE[chip.tone])}
               data-testid="recon-source-chip"
             >
               {chip.tone === 'amber' && checkingAfterUpload ? (
@@ -390,24 +370,24 @@ export function ReconSourceCard({
           {help ? (
             <p
               className={cn(
-                'text-[13px]',
-                source.id === 'fuel_card_roam' ? 'font-medium text-[#0051d5]' : 'text-[#47464c]',
+                'text-[14px] leading-5',
+                source.id === 'fuel_card_roam' ? 'font-medium text-[#4338ca] dark:text-indigo-300' : 'text-[#475569] dark:text-slate-400',
               )}
             >
               {help}
             </p>
           ) : null}
           {roamCopy ? (
-            <p className={cn('text-[13px] font-medium', roamCopy.isOverdue ? 'text-[#b45309]' : 'text-[#47464c]')}>
+            <p className={cn('text-[13px] font-medium', roamCopy.isOverdue ? 'text-[#b45309]' : 'text-[#475569] dark:text-slate-400')}>
               {roamCopy.statusLine}
             </p>
           ) : source.id === 'fuel_card_roam' && source.status === 'received' ? (
-            <p className="text-[13px] font-medium text-[#069669]">Received from Roam</p>
+            <p className="text-[13px] font-medium text-[#059669]">Received from Roam</p>
           ) : attestConflict ? (
-            <p className="text-[13px] font-medium text-[#069669]">{reconAttestDataConflictLine()}</p>
+            <p className="text-[13px] font-medium text-[#059669]">{reconAttestDataConflictLine()}</p>
           ) : null}
           {receiptLine ? (
-            <p className="break-all text-[13px] text-[#0b1c30]" data-testid="recon-source-upload-receipt">
+            <p className="break-all text-[13px] text-[#0b1026] dark:text-slate-100" data-testid="recon-source-upload-receipt">
               {receiptLine}
             </p>
           ) : null}
@@ -415,7 +395,7 @@ export function ReconSourceCard({
             <p
               className={cn(
                 'text-[13px] font-medium',
-                cashTollsLine ? 'text-[#069669]' : checkingAfterUpload ? 'text-[#b45309]' : 'text-[#47464c]',
+                cashTollsLine ? 'text-[#059669]' : checkingAfterUpload ? 'text-[#b45309]' : 'text-[#475569] dark:text-slate-400',
               )}
             >
               {extraLine}
@@ -425,7 +405,7 @@ export function ReconSourceCard({
             ? source.loggedDays.map((day) => (
               <p
                 key={day.day}
-                className="text-[13px] text-[#47464c]"
+                className="text-[13px] text-[#475569] dark:text-slate-400"
                 data-testid="recon-source-indrive-logged-day"
               >
                 {formatIndriveLoggedDayLine(day)}
@@ -441,86 +421,78 @@ export function ReconSourceCard({
 
       {needsAction && bigUpload && uploadButton ? (
         <div
-          className="mt-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] px-4 py-8 text-center"
+          className="mt-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#c7cde0] bg-[#fafbff] px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-900/60"
           data-testid="recon-source-upload-box"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#cbd5e1] bg-white text-[#0b1c30]" aria-hidden>
-            <UploadCloud className="h-5 w-5" />
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950 dark:text-indigo-300" aria-hidden>
+            <UploadCloud className="h-6 w-6" />
           </span>
-          <p className="text-base font-semibold text-[#0b1c30]">{uploadTitle}</p>
-          <p className="text-[13px] text-[#47464c]">CSV file · Monday to Sunday</p>
+          <p className='text-[16px] font-bold text-[#0b1026] dark:text-slate-100' style={headingFont}>{uploadTitle}</p>
+          <p className="text-[13px] text-[#475569] dark:text-slate-400">CSV file · Monday to Sunday</p>
           <div className="mt-2">{uploadButton}</div>
         </div>
       ) : null}
 
       {needsAction ? (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {roamWait && onRemindRoam ? (
             <ActionTip label="Sends a reminder that this week’s Roam Fuels / Gas Card statement is still outstanding.">
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant="outline"
-                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+                className={btn.secondary}
                 disabled={remindBusy}
                 onClick={() => onRemindRoam(source.id)}
               >
                 {remindBusy ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Bell className="mr-1.5 h-4 w-4" />
+                  <Bell className="h-4 w-4" aria-hidden />
                 )}
                 Remind Roam
-              </Button>
+              </button>
             </ActionTip>
           ) : null}
           {!bigUpload ? uploadButton : null}
           {showAttest ? (
             <ActionTip label={attestTip}>
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant="outline"
-                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+                className={btn.secondary}
                 disabled={attestBusy}
                 onClick={() => onAttestNone!(source.id, uncoveredDays)}
               >
-                {attestBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+                {attestBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {attestLabel}
-              </Button>
+              </button>
             </ActionTip>
           ) : null}
           {showWaive ? (
             <ActionTip label="Approver-only: skip this required source for the week with a written reason. Unlocks later steps without an upload; leave an audit trail as waived.">
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant="outline"
-                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+                className={btn.secondary}
                 onClick={() => onWaive!(source.id)}
               >
-                <ShieldCheck className="mr-1.5 h-4 w-4" aria-hidden />
+                <ShieldCheck className="h-4 w-4" aria-hidden />
                 Skip this week (approver)
-              </Button>
+              </button>
             </ActionTip>
           ) : null}
         </div>
       ) : null}
       {!needsAction && onUpload && canShowUpload(source, canUploadExternalSources) && !TOLL_REPLACE_IDS.has(source.id) ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+            className={btn.secondary}
             onClick={() => onUpload(source.id)}
           >
             {source.lastUpload ? 'Replace file' : 'Upload'}
-          </Button>
+          </button>
         </div>
       ) : null}
       {needsAction && bigUpload && showAttest && source.id === 'indrive_trips' ? (
-        <p className="mt-2 text-[13px] text-[#47464c]">No InDrive work this week? Mark the empty days instead of uploading.</p>
+        <p className="mt-2 text-[13px] text-[#475569] dark:text-slate-400">No InDrive work this week? Mark the empty days instead of uploading.</p>
       ) : null}
       {children}
     </article>
@@ -536,13 +508,13 @@ function WeekGrid({ weekKey, sources }: { weekKey: string; sources: ReconRunSour
     return `${wd} ${day}`;
   });
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[rgba(0,0,0,0.06)] bg-white p-4" data-testid="recon-sources-week-grid">
-      <table className="w-full min-w-[560px] border-separate border-spacing-1 text-left">
-        <thead>
+    <div className="overflow-x-auto rounded-2xl border border-[#e9ecf5] bg-white dark:border-slate-800 dark:bg-slate-900" data-testid="recon-sources-week-grid">
+      <table className="w-full min-w-[560px] text-left">
+        <thead className="bg-[#f8f9fe] dark:bg-slate-800/60">
           <tr>
-            <th className="pb-2 text-[13px] font-medium text-[#47464c]">Required file</th>
+            <th className="px-4 py-3 text-[13px] font-semibold text-[#475569] dark:text-slate-400">Required file</th>
             {heads.map((h) => (
-              <th key={h} className="pb-2 text-center text-[12px] font-medium text-[#47464c]">
+              <th key={h} className="px-1 py-3 text-center text-[13px] font-semibold text-[#475569] dark:text-slate-400">
                 {h}
               </th>
             ))}
@@ -550,17 +522,17 @@ function WeekGrid({ weekKey, sources }: { weekKey: string; sources: ReconRunSour
         </thead>
         <tbody>
           {sources.map((s) => (
-            <tr key={s.id}>
-              <td className="pr-3 text-[14px] text-[#0b1c30]">{s.label}</td>
+            <tr key={s.id} className="border-t border-[#e9ecf5] dark:border-slate-800">
+              <td className="px-4 py-3 text-[14px] text-[#0b1026] dark:text-slate-100">{s.label}</td>
               {keys.map((d) => {
                 const st = dayState(s.coverage?.[d]);
                 return (
-                  <td key={d}>
+                  <td key={d} className="px-1 py-3">
                     <span
                       data-state={st}
                       className={cn(
-                        'flex h-7 items-center justify-center rounded-full',
-                        st === 'in' && 'bg-[#ecfdf5] text-[#069669]',
+                        'mx-auto flex h-7 w-7 items-center justify-center rounded-full',
+                        st === 'in' && 'bg-[#d1fae5] text-[#047857]',
                         st === 'none' && 'bg-[#f1f5f9] text-[#475569]',
                         st === 'empty' && 'border border-dashed border-[#cbd5e1]',
                       )}
@@ -886,7 +858,7 @@ export function ReconSourcesStep({
         tollStrip={
           tollSummary.total > 0 ? (
             <div
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-[#f8fafc] px-4 py-3 text-[14px] text-[#0b1c30]"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-[#f5f6fe] px-4 py-3 text-[14px] text-[#0b1026] dark:bg-slate-800/60 dark:text-slate-100"
               data-testid="recon-sources-toll-strip"
             >
               <span>
@@ -898,10 +870,10 @@ export function ReconSourcesStep({
                   {tollSummary.problems} {tollSummary.problems === 1 ? 'row needs' : 'rows need'} a fix
                 </span>
               ) : (
-                <span className="text-[#069669]">No problems in the last read</span>
+                <span className="text-[#059669]">No problems in the last read</span>
               )}
               {tollUploadBusy ? (
-                <span className="ml-auto flex items-center gap-2 text-[13px] text-[#47464c]">
+                <span className="ml-auto flex items-center gap-2 text-[13px] text-[#475569] dark:text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Reading file…
                 </span>
@@ -1046,37 +1018,44 @@ export function ReconSourcesStep({
         }}
       />
 
-      <Dialog open={!!waiveSourceId} onOpenChange={(o) => !o && setWaiveSourceId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Waive required source</DialogTitle>
-            <DialogDescription>
-              Approver-only. Skips this required source for the week — record why so close can audit it.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="recon-waive-reason">Reason</Label>
-            <Textarea
-              id="recon-waive-reason"
-              value={waiveReason}
-              onChange={(e) => setWaiveReason(e.target.value)}
-              placeholder="e.g. Provider export delayed; using attested zero-activity days"
-            />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setWaiveSourceId(null)}>
+      <SettlePopup
+        open={!!waiveSourceId}
+        onOpenChange={(o) => {
+          if (!o && !waiveBusy) setWaiveSourceId(null);
+        }}
+        title="Waive required source"
+        description="Approver only. Skips this required source for the week. Write why, so the close can be checked later."
+        footer={
+          <>
+            <button type="button" className={btn.secondary} onClick={() => setWaiveSourceId(null)} disabled={waiveBusy}>
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
+              className={btn.primary}
               disabled={waiveBusy || !waiveReason.trim()}
               onClick={() => void submitWaive()}
             >
-              Waive source
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              <BusyLabel busy={waiveBusy}>Waive source</BusyLabel>
+            </button>
+          </>
+        }
+      >
+        <div>
+          <label htmlFor="recon-waive-reason" className={labelCls}>
+            Reason
+          </label>
+          <textarea
+            id="recon-waive-reason"
+            value={waiveReason}
+            onChange={(e) => setWaiveReason(e.target.value)}
+            placeholder="e.g. Provider export delayed; using attested zero-activity days"
+            rows={4}
+            className={cn(inputCls, '!h-auto min-h-[112px] py-3')}
+          />
+          <p className={helpCls}>The week shows this source as skipped by an approver.</p>
+        </div>
+      </SettlePopup>
     </div>
   );
 }

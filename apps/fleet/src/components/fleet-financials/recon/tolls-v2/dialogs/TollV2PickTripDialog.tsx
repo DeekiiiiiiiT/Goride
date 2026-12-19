@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../../../../ui/alert-dialog';
+import { Info } from 'lucide-react';
+import { TollV2Popup } from '../TollV2Popup';
 import type { TollV2Charge, TollV2Suggestion, TollV2Trip } from '../types';
 import {
   chargeWhen,
@@ -90,90 +84,24 @@ export function TollV2PickTripDialog({
   if (!charge) return null;
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-2xl">
-        <AlertDialogHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <AlertDialogTitle>Which trip was this toll on?</AlertDialogTitle>
-              <p className="text-sm text-[#47464c]">
-                {charge.plazaName || 'Toll'} · {chargeWhen(charge.occurredAt)} · {fmtTollMinor(charge.amountMinor)}
-              </p>
-              {pickQueue.total > 1 ? (
-                <p className="text-xs text-[#47464c]">
-                  {pickQueue.current} of {pickQueue.total} tolls to resolve
-                </p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              aria-label="Close dialog"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#47464c] hover:bg-[#eff4ff]"
-              onClick={() => onOpenChange(false)}
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
-        </AlertDialogHeader>
-        <TollV2PickTripTimeline charge={charge} suggestions={suggestions} />
-        <div className="max-h-[50vh] space-y-3 overflow-y-auto py-2">
-          {suggestions.map((s) => {
-            const trip = s.trip;
-            const timing = tollTimingNote(charge.occurredAt ?? '', trip);
-            const checked = (selected ?? suggestions[0]?.suggestionId) === s.suggestionId;
-            return (
-              <label
-                key={s.suggestionId}
-                className={cn(
-                  'flex cursor-pointer gap-3 rounded-xl border p-3',
-                  checked ? 'border-[#030213] bg-[#eff4ff]' : 'border-[#e5eeff] bg-white',
-                )}
-              >
-                <input
-                  type="radio"
-                  className="mt-1"
-                  name="toll-v2-pick-trip"
-                  checked={checked}
-                  onChange={() => setSelected(s.suggestionId)}
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-[#0b1c30]">
-                      Uber trip {formatTripChoiceLabel(trip)}
-                    </p>
-                    <span className="shrink-0 rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-semibold text-[#069669]">
-                      {uberPaidBackLabel(s.paidBackMinor)}
-                    </span>
-                  </div>
-                  {timing ? <p className="text-xs text-[#47464c]">{timing}</p> : null}
-                </div>
-              </label>
-            );
-          })}
-          <label
-            className={cn(
-              'flex cursor-pointer gap-3 rounded-xl border p-3',
-              noneSelected ? 'border-[#030213] bg-[#eff4ff]' : 'border-[#e5eeff] bg-white',
-            )}
-            data-testid="toll-v2-pick-none"
-          >
-            <input
-              type="radio"
-              className="mt-1"
-              name="toll-v2-pick-trip"
-              checked={noneSelected}
-              onChange={() => setSelected(NONE_ID)}
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-sm font-medium text-[#0b1c30]">None of these — decide who pays instead</p>
-              <p className="text-xs text-[#47464c]">Leave this toll in Pick the right trip until you choose driver or fleet.</p>
-            </div>
-          </label>
-          {note && !noneSelected ? (
-            <p className="rounded-lg bg-[#fffbeb] px-3 py-2 text-xs text-[#b45309]">{note}</p>
+    <TollV2Popup
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Which trip was this toll on?"
+      closeLabel="Close dialog"
+      width="lg"
+      description={
+        <>
+          {charge.plazaName || 'Toll'} · {chargeWhen(charge.occurredAt)} · {fmtTollMinor(charge.amountMinor)}
+          {pickQueue.total > 1 ? (
+            <span className="mt-0.5 block text-[13px] text-[#64748b]">
+              {pickQueue.current} of {pickQueue.total} tolls to resolve
+            </span>
           ) : null}
-        </div>
-        <AlertDialogFooter className="flex-wrap gap-2 sm:justify-between">
+        </>
+      }
+      footer={
+        <>
           <TollV2DangerOutlineButton type="button" data-testid="toll-v2-pick-cancel" onClick={() => onOpenChange(false)}>
             Cancel
           </TollV2DangerOutlineButton>
@@ -190,8 +118,65 @@ export function TollV2PickTripDialog({
           >
             {noneSelected ? 'Close' : 'Use this trip'}
           </TollV2PrimaryButton>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </>
+      }
+    >
+      <TollV2PickTripTimeline charge={charge} suggestions={suggestions} />
+      <div className="max-h-[50vh] space-y-3 overflow-y-auto" role="radiogroup" aria-label="Trips">
+        {suggestions.map((s) => {
+          const trip = s.trip;
+          const timing = tollTimingNote(charge.occurredAt ?? '', trip);
+          const checked = (selected ?? suggestions[0]?.suggestionId) === s.suggestionId;
+          return (
+            <label key={s.suggestionId} className={choiceCls(checked)}>
+              <input
+                type="radio"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#4f46e5]"
+                name="toll-v2-pick-trip"
+                checked={checked}
+                onChange={() => setSelected(s.suggestionId)}
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">Uber trip {formatTripChoiceLabel(trip)}</p>
+                  <span className="shrink-0 rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[13px] font-semibold text-[#0369a1]">
+                    {uberPaidBackLabel(s.paidBackMinor)}
+                  </span>
+                </div>
+                {timing ? <p className="text-[14px] text-[#475569] dark:text-slate-400">{timing}</p> : null}
+              </div>
+            </label>
+          );
+        })}
+        <label className={choiceCls(noneSelected)} data-testid="toll-v2-pick-none">
+          <input
+            type="radio"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#4f46e5]"
+            name="toll-v2-pick-trip"
+            checked={noneSelected}
+            onChange={() => setSelected(NONE_ID)}
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">None of these — decide who pays instead</p>
+            <p className="text-[14px] text-[#475569] dark:text-slate-400">Leave this toll in Pick the right trip until you choose driver or fleet.</p>
+          </div>
+        </label>
+        {note && !noneSelected ? (
+          <p className="flex items-start gap-2 rounded-2xl border border-[#e0e7ff] bg-[#f5f3ff] px-4 py-3 text-[14px] text-[#4338ca] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {note}
+          </p>
+        ) : null}
+      </div>
+    </TollV2Popup>
+  );
+}
+
+function choiceCls(checked: boolean) {
+  return cn(
+    'flex min-h-[64px] cursor-pointer gap-3 rounded-[20px] border-[1.5px] px-4 py-4 transition',
+    checked
+      ? 'border-[#4f46e5] bg-[#f8f7ff] shadow-[0_8px_20px_-12px_rgba(79,70,229,0.5)] dark:bg-indigo-950/40'
+      : 'border-[#e2e8f0] bg-white hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900',
   );
 }

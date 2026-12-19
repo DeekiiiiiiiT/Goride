@@ -40,7 +40,7 @@ export function FuelWeekLockedReceipt({
         ← Periods
       </button>
       <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Locked</p>
+        <p className="text-xs font-semibold text-slate-500">Locked</p>
         <h2 className="mt-1 text-lg font-bold text-slate-900">{period.label}</h2>
         <p className="mt-1 text-sm text-slate-600" data-testid="fuel-locked-at">
           Locked {period.lockedAt ? formatLockedAt(period.lockedAt) : 'on the server'}

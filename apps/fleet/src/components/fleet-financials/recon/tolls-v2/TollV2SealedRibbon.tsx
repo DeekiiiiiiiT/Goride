@@ -12,12 +12,12 @@ export function TollV2SealedRibbon({
   const canReopen = can('toll.manage');
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d5e0f8] bg-[#eff4ff] px-4 py-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-[#0b1c30]">
-        <Lock className="h-4 w-4 text-[#47464c]" aria-hidden />
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e7ff] bg-[#f5f6fe] px-4 py-3">
+      <div className="flex items-center gap-2 text-[15px] font-medium text-[#0b1026]">
+        <Lock className="h-4 w-4 text-[#475569]" aria-hidden />
         Sealed · Period locked and sealed
         {canReopen ? (
-          <span className="text-xs font-normal text-[#47464c]">· Owners and managers can reopen</span>
+          <span className="text-[13px] font-normal text-[#475569]">· Owners and managers can reopen</span>
         ) : null}
       </div>
       {canReopen ? (
@@ -25,7 +25,7 @@ export function TollV2SealedRibbon({
           Reopen tolls
         </TollV2DangerOutlineButton>
       ) : null}
-      <p className="w-full text-xs text-[#47464c] sm:w-auto">Reopen tolls to change it.</p>
+      <p className="w-full text-[13px] text-[#475569] sm:w-auto">Reopen tolls to change it.</p>
     </div>
   );
 }

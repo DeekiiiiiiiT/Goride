@@ -21,13 +21,13 @@ import { TollV2DangerOutlineButton, TollV2PrimaryButton, TollV2SecondaryButton }
 import { fmtTollMinor, formatDecidedAt, paybackLine } from './tollV2Format';
 
 const SECTION_ICONS: Record<string, React.ReactNode> = {
-  suggested: <Sparkles className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  pick: <GitBranch className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  no_trip: <UserX className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  receipts: <Camera className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  duplicates: <Copy className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  paybacks: <Wallet className="h-5 w-5 text-[#47464c]" aria-hidden />,
-  decided: <Check className="h-5 w-5 text-[#47464c]" aria-hidden />,
+  suggested: <Sparkles className="h-5 w-5 text-[#475569]" aria-hidden />,
+  pick: <GitBranch className="h-5 w-5 text-[#475569]" aria-hidden />,
+  no_trip: <UserX className="h-5 w-5 text-[#475569]" aria-hidden />,
+  receipts: <Camera className="h-5 w-5 text-[#475569]" aria-hidden />,
+  duplicates: <Copy className="h-5 w-5 text-[#475569]" aria-hidden />,
+  paybacks: <Wallet className="h-5 w-5 text-[#475569]" aria-hidden />,
+  decided: <Check className="h-5 w-5 text-[#475569]" aria-hidden />,
 };
 
 /** Today's groups. The six-part layout (UI1) passes `only` to show some groups inside one part. */
@@ -94,35 +94,35 @@ export function TollV2Sections({
         if (sealed && empty) return null;
 
         const sectionBlock = (
-          <section key={sec.key} id={sec.id} className="overflow-hidden rounded-[20px] border border-[#e5eeff] bg-white shadow-sm">
-            <header className="border-b border-[#eff4ff] bg-[#f8f9ff] px-4 py-3">
+          <section key={sec.key} id={sec.id} className="overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white dark:border-slate-700 dark:bg-slate-900">
+            <header className="border-b border-[#eef0f6] bg-[#f8f9fe] px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
               <div className="flex flex-wrap items-center gap-2">
                 {bare ? null : SECTION_ICONS[sec.key]}
-                {bare ? null : <h4 className="text-sm font-semibold text-[#0b1c30]">{sec.title}</h4>}
-                <span className="rounded-full bg-[#d5e0f8] px-2.5 py-0.5 text-xs font-semibold text-[#0b1c30]">
+                {bare ? null : <h4 className="text-[15px] font-semibold text-[#0b1026]">{sec.title}</h4>}
+                <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
                   {tollCountLabel(count, sec.key)}
                 </span>
-                <span className="text-sm font-semibold tabular-nums text-[#0b1c30]">
+                <span className="text-[15px] font-semibold tabular-nums text-[#0b1026]">
                   {fmtTollMinor(totalMinor)}
                 </span>
               </div>
-              {bare ? null : <p className="mt-1 text-sm text-[#47464c]">{sec.explanation}</p>}
+              {bare ? null : <p className="mt-1 text-[15px] text-[#475569]">{sec.explanation}</p>}
               {sec.key === 'no_trip' ? <OfflineCrossingsLine rows={rows} /> : null}
             </header>
             {sec.key === 'suggested' && !sealed && sureCount > 0 && onConfirmAllSure ? (
-              <div className="border-b border-[#eff4ff] px-4 py-2">
+              <div className="border-b border-[#f5f6fe] px-4 py-2">
                 <TollV2PrimaryButton type="button" onClick={onConfirmAllSure} data-testid="toll-v2-confirm-all-open">
                   Confirm all sure matches ({sureCount})
                 </TollV2PrimaryButton>
               </div>
             ) : null}
             {empty ? (
-              <p className="flex items-center gap-2 px-4 py-4 text-sm text-[#47464c]" data-testid={`toll-v2-empty-${sec.key}`}>
-                <Check className="h-4 w-4 shrink-0 text-[#069669]" aria-hidden />
+              <p className="flex items-center gap-2 px-4 py-4 text-[15px] text-[#475569]" data-testid={`toll-v2-empty-${sec.key}`}>
+                <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
                 {sec.emptyCopy}
               </p>
             ) : sec.key === 'paybacks' ? (
-              <ul className="divide-y divide-[#eff4ff]">
+              <ul className="divide-y divide-[#f5f6fe]">
                 {paybacks.map((p) => (
                   <PaybackRow key={p.id} payback={p} rowActions={rowActions} readOnly={!!rowActions.readOnly} />
                 ))}
@@ -157,12 +157,12 @@ export function TollV2Sections({
 function CompactEmptyReviewCard({ title, testId }: { title: string; testId: string }) {
   return (
     <div
-      className="rounded-xl border border-[#e5eeff] bg-white px-4 py-4 shadow-sm"
+      className="rounded-2xl border border-[#eef0f6] bg-white px-4 py-4"
       data-testid={testId}
     >
-      <p className="text-sm font-semibold text-[#0b1c30]">{title}</p>
-      <p className="mt-2 flex items-center gap-2 text-sm text-[#47464c]">
-        <Check className="h-4 w-4 shrink-0 text-[#069669]" aria-hidden />
+      <p className="text-[15px] font-semibold text-[#0b1026]">{title}</p>
+      <p className="mt-2 flex items-center gap-2 text-[15px] text-[#475569]">
+        <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
         Nothing to review
       </p>
     </div>
@@ -180,9 +180,9 @@ function KeptRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-3" data-testid="toll-v2-kept-row">
-      <div className="text-sm">
-        <p className="font-medium text-[#0b1c30]">{paybackLine(kept.trip, undefined, kept.amountMinor)}</p>
-        <p className="text-xs text-[#47464c]">
+      <div className="text-[15px]">
+        <p className="font-medium text-[#0b1026]">{paybackLine(kept.trip, undefined, kept.amountMinor)}</p>
+        <p className="text-[13px] text-[#475569]">
           Kept with no toll · {formatDecidedAt(kept.at, kept.by)}
         </p>
       </div>
@@ -209,9 +209,9 @@ function PaybackRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-      <div className="text-sm">
-        <p className="font-medium text-[#0b1c30]">{paybackLine(payback.trip, payback.paidOn, payback.amountMinor)}</p>
-        <p className="text-xs text-[#47464c]">Open {fmtTollMinor(payback.openMinor)}</p>
+      <div className="text-[15px]">
+        <p className="font-medium text-[#0b1026]">{paybackLine(payback.trip, payback.paidOn, payback.amountMinor)}</p>
+        <p className="text-[13px] text-[#475569]">Open {fmtTollMinor(payback.openMinor)}</p>
       </div>
       {!readOnly ? (
         <div className="flex gap-2">
@@ -233,7 +233,7 @@ function OfflineCrossingsLine({ rows }: { rows: TollV2Charge[] }) {
   if (!flagged.length) return null;
   const total = flagged.reduce((n, c) => n + (c.openMinor ?? c.amountMinor ?? 0), 0);
   return (
-    <p className="mt-1 text-sm font-semibold text-[#93000a]" data-testid="toll-v2-offline-summary">
+    <p className="mt-1 text-[15px] font-semibold text-[#be123c]" data-testid="toll-v2-offline-summary">
       {flagged.length} crossed while the driver was offline · {fmtTollMinor(total)}
     </p>
   );

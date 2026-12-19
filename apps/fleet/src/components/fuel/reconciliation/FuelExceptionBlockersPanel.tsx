@@ -57,22 +57,22 @@ export function FuelExceptionBlockersPanel({
               className="flex flex-col gap-4 rounded-2xl bg-[#fff1f2]/70 p-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ffdad6]">
-                  <AlertTriangle className="h-5 w-5 text-[#ba1a1a]" aria-hidden />
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ffe4e6]">
+                  <AlertTriangle className="h-5 w-5 text-[#be123c]" aria-hidden />
                 </span>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-lg font-semibold text-[#0b1c30]">
+                  <p className="text-lg font-semibold text-[#0b1026]">
                     {formatFillDate(b.dateYmd)} · {formatFuelMoney(b.amount)} · {b.paymentLabel}
                   </p>
-                  <p className="text-sm text-[#47464c]">
+                  <p className="text-sm text-[#475569]">
                     {plateFor(b)} · {b.location}
                   </p>
-                  <p className="text-sm font-semibold text-[#ba1a1a]">! {sentenceCase(b.reason)}</p>
+                  <p className="text-sm font-semibold text-[#be123c]">! {sentenceCase(b.reason)}</p>
                 </div>
               </div>
               <Button
                 type="button"
-                className="h-11 min-h-11 shrink-0 rounded-xl bg-[#030213] px-5 text-white hover:bg-[#213145]"
+                className="h-11 min-h-11 shrink-0 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] px-5 text-white hover:brightness-110"
                 disabled={busyId === b.id}
                 onClick={() => setActive(b)}
               >

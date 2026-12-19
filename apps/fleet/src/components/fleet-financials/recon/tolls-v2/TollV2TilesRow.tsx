@@ -27,7 +27,7 @@ export function TollV2TilesRow({
       label: 'Toll spend',
       value: tiles.spendMinor,
       sub: `${subcounts.transactionCount} total transactions`,
-      icon: <Tag className="h-4 w-4 text-[#47464c]" aria-hidden />,
+      icon: <Tag className="h-4 w-4 text-[#475569]" aria-hidden />,
       emphasize: true,
     },
     {
@@ -35,7 +35,7 @@ export function TollV2TilesRow({
       label: 'Paid back by platforms',
       value: tiles.platformMinor,
       sub: `${subcounts.verifiedMatchCount} verified matches`,
-      icon: <Sparkles className="h-4 w-4 text-[#1d4ed8]" aria-hidden />,
+      icon: <Sparkles className="h-4 w-4 text-[#4338ca]" aria-hidden />,
     },
     {
       // Includes earlier weeks' disputes that ended this week (each driver's eye in Driver toll charges explains it).
@@ -43,45 +43,53 @@ export function TollV2TilesRow({
       value: tiles.driverMinor + tiles.earlierDriverMinor,
       sub: subcounts.driverAssignedLabel,
       testId: 'toll-v2-tile-driver-pays',
-      icon: <User className="h-4 w-4 text-[#47464c]" aria-hidden />,
+      icon: <User className="h-4 w-4 text-[#475569]" aria-hidden />,
     },
     {
       label: 'Fleet pays',
       value: tiles.fleetMinor + tiles.earlierFleetMinor,
       sub: `${subcounts.fleetAbsorbedCount} absorbed`,
       testId: 'toll-v2-tile-fleet-pays',
-      icon: <Car className="h-4 w-4 text-[#47464c]" aria-hidden />,
+      icon: <Car className="h-4 w-4 text-[#475569]" aria-hidden />,
     },
     {
       label: 'Still to decide',
       value: tiles.stillToDecideMinor,
       sub: `${subcounts.itemsRemainingCount} items remaining`,
-      icon: <CircleDollarSign className="h-4 w-4 text-[#545f73]" aria-hidden />,
+      icon: <CircleDollarSign className="h-4 w-4 text-[#64748b]" aria-hidden />,
       highlight: true,
     },
   ];
   return (
     <div className="space-y-2" data-testid="toll-v2-tiles">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {items.map((it) => (
+        {items.map((it, i) => (
           <div
             key={it.label}
             data-testid={it.testId}
-            className={`rounded-xl border p-3 shadow-sm ${
-              locked ? 'opacity-80' : ''
-            } ${it.highlight ? 'border-[#d5e0f8] bg-[#d5e0f8]/40' : 'border-[#e5eeff] bg-white'}`}
+            className={`min-w-0 rounded-[20px] border p-4 ${locked ? 'opacity-80' : ''} ${
+              it.highlight
+                ? 'border-[#c7d2fe] bg-[#f5f3ff] dark:border-indigo-900 dark:bg-indigo-950/30'
+                : 'border-[#e9ecf5] bg-white dark:border-slate-700 dark:bg-slate-900'
+            } ${i === 0 ? 'col-span-2 lg:col-span-1' : ''}`}
           >
             <div className="flex items-center gap-1.5">
               {it.icon ?? <Banknote className="h-4 w-4 opacity-0" aria-hidden />}
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#47464c]">{it.label}</p>
+              <p className="text-[13px] font-semibold text-[#475569] dark:text-slate-400">{it.label}</p>
             </div>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-[#0b1c30]">{fmtTollMinor(it.value)}</p>
-            <p className="text-xs text-[#47464c]">{it.sub}</p>
+            <p
+              className={`mt-2 text-[20px] font-bold leading-7 tabular-nums ${
+                it.highlight ? 'text-[#4f46e5] dark:text-indigo-300' : 'text-[#0b1026] dark:text-slate-50'
+              }`}
+            >
+              {fmtTollMinor(it.value)}
+            </p>
+            <p className="mt-0.5 text-[13px] text-[#64748b] dark:text-slate-400">{it.sub}</p>
           </div>
         ))}
       </div>
       {!tilesAddUp ? (
-        <p className="text-sm font-semibold text-[#ba1a1a]" data-testid="toll-v2-tiles-mismatch">
+        <p className="rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-[14px] font-semibold text-[#be123c]" data-testid="toll-v2-tiles-mismatch">
           The toll tiles do not add up to toll spend — please report this bug.
         </p>
       ) : null}

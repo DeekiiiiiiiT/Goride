@@ -14,6 +14,7 @@ import { fetchDeliveryReconReadiness } from '../../services/reconApi';
 import { ReconWeekLanding } from './recon/ReconWeekLanding';
 import { ReconRunPage } from './recon/ReconRunPage';
 import { ReconDeliveryReadinessCard } from './recon/ReconDeliveryReadinessCard';
+import { BusinessFinanceStrip, btn } from './recon/reconLook';
 
 export type WeekReconciliationHubTab = 'fuel' | 'tolls';
 
@@ -127,7 +128,7 @@ export function WeekReconciliationPage({
     return (
       <div className="w-full min-w-0 space-y-6 p-4 sm:p-6 md:mx-auto md:max-w-[1400px]">
         <BusinessFinanceDeskChrome deskLabel="Week Reconciliation" onBack={onBackToBusinessFinance} />
-        <p className="text-sm text-[#47464c]">You do not have permission to open Week Reconciliation.</p>
+        <p className="text-[15px] text-[#475569] dark:text-slate-300">You do not have permission to open Week Reconciliation.</p>
       </div>
     );
   }
@@ -138,8 +139,9 @@ export function WeekReconciliationPage({
     (deliveryReadyQuery.isLoading || deliveryReadyQuery.isError || !deliveryReadyQuery.data?.ready);
 
   return (
-    <div className="w-full min-w-0 space-y-6 bg-[#f8f9ff] p-4 sm:p-6 md:mx-auto md:max-w-[1400px]">
+    <div className="w-full min-w-0 space-y-6 p-4 pb-28 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="week-reconciliation-page">
       <BusinessFinanceDeskChrome deskLabel="Week Reconciliation" onBack={onBackToBusinessFinance} />
+      {!runWeek ? <BusinessFinanceStrip current="week-reconciliation" onNavigate={(p) => onNavigate?.(p)} /> : null}
 
       {!runWeek ? (
         <ReconWeekLanding
@@ -151,11 +153,7 @@ export function WeekReconciliationPage({
         />
       ) : deliveryGated ? (
         <div className="space-y-3">
-          <button
-            type="button"
-            onClick={backToList}
-            className="flex h-10 items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0b1c30]"
-          >
+          <button type="button" onClick={backToList} className={btn.secondary}>
             <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
           </button>
           <ReconDeliveryReadinessCard

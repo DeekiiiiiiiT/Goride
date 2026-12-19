@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
 import type { TollV2Charge, TollV2DisputeResult, TollV2WeekResult } from './types';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../../ui/dialog';
+import { TollV2Popup } from './TollV2Popup';
 import { fmtTollMinor } from './tollV2Format';
 import { TollV2SecondaryButton } from './TollV2Buttons';
 
@@ -94,16 +94,16 @@ export function TollV2SummaryPortal({
 
   const card = (
     <div className="space-y-4">
-      <div className="rounded-[20px] bg-white p-5 shadow-sm" data-testid="recon-toll-driver-charges">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Driver toll charges</p>
+      <div className="rounded-[24px] border border-[#e9ecf5] bg-white p-5 dark:border-slate-800 dark:bg-slate-900" data-testid="recon-toll-driver-charges">
+        <p className="text-[12px] font-semibold text-[#475569]">Driver toll charges</p>
         {driverRows.length === 0 ? (
-          <p className="mt-2 text-sm text-[#47464c]">No drivers charged this week.</p>
+          <p className="mt-2 text-[15px] text-[#475569]">No drivers charged this week.</p>
         ) : (
-          <ul className="mt-2 space-y-1.5 text-sm">
+          <ul className="mt-2 space-y-1.5 text-[15px]">
             {driverRows.map((d) => (
               <li key={d.driverId} className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[#0b1c30]" data-testid={`toll-driver-name-${d.driverId}`}>
+                  <span className="truncate text-[#0b1026]" data-testid={`toll-driver-name-${d.driverId}`}>
                     {d.label}
                   </span>
                   <button
@@ -111,7 +111,7 @@ export function TollV2SummaryPortal({
                     onClick={() => setExplainId(d.driverId)}
                     aria-label={`How ${d.label}'s toll charge is worked out`}
                     data-testid={`toll-driver-explain-${d.driverId}`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#cbd5e1] bg-[#eff4ff] text-[#0051d5] hover:bg-[#dbe7ff]"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   >
                     <Eye className="h-4 w-4" aria-hidden />
                   </button>
@@ -122,61 +122,57 @@ export function TollV2SummaryPortal({
           </ul>
         )}
       </div>
-      <div className="rounded-[20px] bg-white p-5 shadow-sm" data-testid="recon-toll-tag-account">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Tag account</p>
-        <dl className="mt-2 space-y-1 text-sm tabular-nums">
+      <div className="rounded-[24px] border border-[#e9ecf5] bg-white p-5 dark:border-slate-800 dark:bg-slate-900" data-testid="recon-toll-tag-account">
+        <p className="text-[12px] font-semibold text-[#475569]">Tag account</p>
+        <dl className="mt-2 space-y-1 text-[15px] tabular-nums">
           <div className="flex justify-between gap-2">
-            <dt className="text-[#47464c]">Opening</dt>
-            <dd className="font-medium text-[#0b1c30]" data-testid="toll-tag-opening">{show(tag?.openingMinor)}</dd>
+            <dt className="text-[#475569]">Opening</dt>
+            <dd className="font-medium text-[#0b1026]" data-testid="toll-tag-opening">{show(tag?.openingMinor)}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-[#47464c]">+ Top-ups</dt>
-            <dd className="font-medium text-[#0b1c30]">{show(tag?.topUpsMinor)}</dd>
+            <dt className="text-[#475569]">+ Top-ups</dt>
+            <dd className="font-medium text-[#0b1026]">{show(tag?.topUpsMinor)}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-[#47464c]">− Usage</dt>
-            <dd className="font-medium text-[#0b1c30]">{show(tag?.usageMinor)}</dd>
+            <dt className="text-[#475569]">− Usage</dt>
+            <dd className="font-medium text-[#0b1026]">{show(tag?.usageMinor)}</dd>
           </div>
-          <div className="flex justify-between gap-2 border-t border-[#eff4ff] pt-2">
-            <dt className="font-medium text-[#0b1c30]">= Closing</dt>
-            <dd className="font-semibold text-[#0b1c30]" data-testid="toll-tag-closing">{show(tag?.closingMinor)}</dd>
+          <div className="flex justify-between gap-2 border-t border-[#e2e8f0] pt-2 dark:border-slate-700">
+            <dt className="font-medium text-[#0b1026]">= Closing</dt>
+            <dd className="font-semibold text-[#0b1026]" data-testid="toll-tag-closing">{show(tag?.closingMinor)}</dd>
           </div>
         </dl>
         <TollV2SecondaryButton className="mt-4 w-full" type="button" onClick={onGoToTagAccount}>
           Go to Tag account
         </TollV2SecondaryButton>
       </div>
-      <Dialog open={!!explain} onOpenChange={(o) => !o && setExplainId(null)}>
-        <DialogContent className="max-w-sm" data-testid="toll-driver-explain">
-          {explain ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {explain.label} · {fmtTollMinor(explain.owesFleetMinor)}
-                </DialogTitle>
-                <DialogDescription>What this driver is charged for tolls this week.</DialogDescription>
-              </DialogHeader>
-              <dl className="space-y-2 text-sm tabular-nums">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#47464c]">Tolls from this week</dt>
-                  <dd className="font-medium text-[#0b1c30]">{fmtTollMinor(explain.thisWeekMinor)}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#47464c]">
-                    {explain.earlierCount === 1 ? '1 dispute' : `${explain.earlierCount} disputes`} from earlier weeks
-                    <span className="block text-xs">Not sent to Uber in time, or Uber said no</span>
-                  </dt>
-                  <dd className="font-medium text-[#0b1c30]">{fmtTollMinor(explain.earlierMinor)}</dd>
-                </div>
-                <div className="flex justify-between gap-3 border-t border-[#e5eeff] pt-2 font-semibold text-[#0b1c30]">
-                  <dt>Total</dt>
-                  <dd>{fmtTollMinor(explain.owesFleetMinor)}</dd>
-                </div>
-              </dl>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <TollV2Popup
+        open={!!explain}
+        onOpenChange={(o) => !o && setExplainId(null)}
+        testId="toll-driver-explain"
+        title={explain ? `${explain.label} · ${fmtTollMinor(explain.owesFleetMinor)}` : ''}
+        description="What this driver is charged for tolls this week."
+      >
+        {explain ? (
+          <dl className="space-y-3 rounded-2xl bg-[#f5f6fe] p-4 text-[15px] tabular-nums dark:bg-slate-800/60">
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#475569] dark:text-slate-400">Tolls from this week</dt>
+              <dd className="font-semibold text-[#0b1026] dark:text-slate-100">{fmtTollMinor(explain.thisWeekMinor)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#475569] dark:text-slate-400">
+                {explain.earlierCount === 1 ? '1 dispute' : `${explain.earlierCount} disputes`} from earlier weeks
+                <span className="block text-[13px] text-[#64748b]">Not sent to Uber in time, or Uber said no</span>
+              </dt>
+              <dd className="font-semibold text-[#0b1026] dark:text-slate-100">{fmtTollMinor(explain.earlierMinor)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[17px] font-bold text-[#0b1026] dark:border-slate-700 dark:text-slate-50">
+              <dt>Total</dt>
+              <dd>{fmtTollMinor(explain.owesFleetMinor)}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </TollV2Popup>
     </div>
   );
 

@@ -93,7 +93,7 @@ export function useFuelForceClientMoneyDialog() {
                   random error. Force only if you have reviewed the numbers and accept the
                   client-reviewed amounts.
                 </p>
-                <pre className="max-h-36 overflow-auto rounded-md border border-rose-200 bg-rose-50/70 p-3 text-[11px] text-slate-800 whitespace-pre-wrap">
+                <pre className="max-h-36 overflow-auto rounded-md border border-rose-200 bg-rose-50/70 p-3 text-[12px] text-slate-800 whitespace-pre-wrap">
                   {summary}
                 </pre>
                 <label className="block space-y-1">

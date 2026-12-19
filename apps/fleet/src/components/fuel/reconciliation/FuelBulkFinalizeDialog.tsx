@@ -242,7 +242,7 @@ export function FuelBulkFinalizeDialog({
           </p>
           <p>
             High-spend weeks need a distinct second approver on file for that period version
-            (or org <code className="text-[11px]">service_only</code> dual-approval mode).
+            (or org <code className="text-[12px]">service_only</code> dual-approval mode).
             Client self-approve flags are ignored.
           </p>
           <p>Failed weeks do not undo weeks that already succeeded.</p>

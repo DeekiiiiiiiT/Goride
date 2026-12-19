@@ -32,8 +32,8 @@ export function CompactVehicleList({ rows }: { rows: CompactVehicleRow[] }) {
             {r.badge && (
               <Badge
                 variant="outline"
-                className={`text-[10px] ${
-                  r.warn ? 'border-[#684000]/30 bg-[#ffddb8] text-[#684000]' : ''
+                className={`text-[12px] ${
+                  r.warn ? 'border-[#b45309]/30 bg-[#ffddb8] text-[#b45309]' : ''
                 }`}
               >
                 {r.badge}
@@ -41,7 +41,7 @@ export function CompactVehicleList({ rows }: { rows: CompactVehicleRow[] }) {
             )}
             {r.right && (
               <span
-                className={`text-sm font-semibold ${r.warn ? 'text-[#684000]' : 'text-slate-800'}`}
+                className={`text-sm font-semibold ${r.warn ? 'text-[#b45309]' : 'text-slate-800'}`}
               >
                 {r.right}
               </span>

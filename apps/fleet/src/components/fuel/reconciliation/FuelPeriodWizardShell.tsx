@@ -29,7 +29,7 @@ export function FuelPeriodWizardHeader({
         <button
           type="button"
           onClick={onBack}
-          className="mb-2 flex min-h-11 items-center text-sm font-medium text-slate-500 transition-colors hover:text-[#3525cd]"
+          className="mb-2 flex min-h-11 items-center text-sm font-medium text-slate-500 transition-colors hover:text-[#4f46e5]"
         >
           <ArrowLeft className="mr-1 h-4 w-4" />
           Back
@@ -223,7 +223,7 @@ export function FuelPeriodWizardContinueFooter({
           <Button
             type="button"
             disabled={primaryDisabled}
-            className="h-12 min-h-12 w-full rounded-xl bg-[#3525cd] text-base font-semibold tracking-wide text-white shadow-sm hover:bg-[#2a1ea4] disabled:bg-slate-300 md:w-auto md:px-6"
+            className="h-12 min-h-12 w-full rounded-xl bg-[#4f46e5] text-base font-semibold text-white shadow-sm hover:bg-[#4338ca] disabled:bg-slate-300 md:w-auto md:px-6"
             onClick={() => {
               if (isLast) onFinalize?.();
               else onContinue();
@@ -235,7 +235,7 @@ export function FuelPeriodWizardContinueFooter({
           {onAddNote && !isLast && (
             <button
               type="button"
-              className="flex h-10 w-full items-center justify-center text-sm text-slate-500 transition-colors hover:text-[#3525cd] md:w-auto md:px-2"
+              className="flex h-11 w-full items-center justify-center text-sm text-slate-500 transition-colors hover:text-[#4f46e5] md:w-auto md:px-2"
               onClick={onAddNote}
             >
               <StickyNote className="mr-1.5 h-4 w-4 text-slate-400" aria-hidden />

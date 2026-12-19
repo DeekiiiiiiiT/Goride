@@ -47,7 +47,7 @@ export function FuelPeriodStepper({
                   : step.complete
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
                     : isActive
-                      ? 'border-[#3525cd] bg-[#f0ecf9] text-[#3525cd]'
+                      ? 'border-[#4f46e5] bg-[#f0ecf9] text-[#4f46e5]'
                       : 'border-amber-400 bg-amber-50 text-amber-700'
               }`}
             >
@@ -62,8 +62,8 @@ export function FuelPeriodStepper({
               )}
             </span>
             <span
-              className={`max-w-[88px] text-center text-[10px] font-medium leading-tight ${
-                isActive ? 'text-[#3525cd]' : 'text-slate-600'
+              className={`max-w-[88px] text-center text-[12px] font-medium leading-tight ${
+                isActive ? 'text-[#4f46e5]' : 'text-slate-600'
               }`}
             >
               {labels[step.id]}

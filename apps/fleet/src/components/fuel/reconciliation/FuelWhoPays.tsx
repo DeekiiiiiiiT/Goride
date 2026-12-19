@@ -32,14 +32,14 @@ const odo = (n: number) => Math.round(n).toLocaleString('en-US');
 const pctText = (n: number) => `${Math.round((Number(n) || 0) * 100) / 100}%`;
 
 const DOT: Record<WhoPaysPurpose, string> = {
-  uber_trips: 'bg-[#079669]',
-  to_pickups: 'bg-[#0051d5]',
+  uber_trips: 'bg-[#059669]',
+  to_pickups: 'bg-[#4338ca]',
   company_errands: 'bg-[#346cef]',
   personal: 'bg-[#b4c5ff]',
   personal_allowance: 'bg-[#68dba9]',
   commute: 'bg-[#84819a]',
-  unexplained_km: 'bg-[#ba1a1a]',
-  no_odometer_fills: 'bg-[#78767d]',
+  unexplained_km: 'bg-[#e11d48]',
+  no_odometer_fills: 'bg-[#64748b]',
 };
 
 export type WhoPaysStopToStop = { windows: number; open: number; summary: string; onFix?: () => void };
@@ -59,7 +59,7 @@ function StateChip({ state }: { state: WhoPaysDriverWeek['state'] }) {
   if (state === 'charged') {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-[#f2f4f6] px-3 py-1 text-[11px] font-semibold leading-4 tracking-[0.04em] text-[#079669]"
+        className="inline-flex items-center gap-1 rounded-full bg-[#f5f6fe] px-3 py-1 text-[12px] font-semibold leading-4 tracking-[0.04em] text-[#059669]"
         data-testid="who-pays-chip"
       >
         <CheckCheck className="h-3.5 w-3.5" aria-hidden /> Charged
@@ -69,7 +69,7 @@ function StateChip({ state }: { state: WhoPaysDriverWeek['state'] }) {
   if (state === 'preview') {
     return (
       <span
-        className="inline-flex items-center rounded-full bg-[#eceef0] px-3 py-1 text-[11px] font-semibold leading-4 tracking-[0.04em] text-[#47464c]"
+        className="inline-flex items-center rounded-full bg-[#eef0f6] px-3 py-1 text-[12px] font-semibold leading-4 tracking-[0.04em] text-[#475569]"
         data-testid="who-pays-chip"
       >
         Preview — not charged
@@ -78,7 +78,7 @@ function StateChip({ state }: { state: WhoPaysDriverWeek['state'] }) {
   }
   return (
     <span
-      className="inline-flex items-center rounded-full bg-[#eceef0] px-3 py-1 text-[11px] font-semibold leading-4 tracking-[0.04em] text-[#47464c]"
+      className="inline-flex items-center rounded-full bg-[#eef0f6] px-3 py-1 text-[12px] font-semibold leading-4 tracking-[0.04em] text-[#475569]"
       data-testid="who-pays-chip"
     >
       Priced the old way
@@ -90,8 +90,8 @@ function DriverPctChip({ pct }: { pct: number }) {
   const zero = !(pct > 0);
   return (
     <span
-      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-4 tracking-[0.04em] ${
-        zero ? 'bg-[#eceef0] text-[#47464c]' : 'bg-[#dbe1ff] text-[#00174b]'
+      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold leading-4 tracking-[0.04em] ${
+        zero ? 'bg-[#eef0f6] text-[#475569]' : 'bg-[#e0e7ff] text-[#0b1026]'
       }`}
     >
       Driver {pctText(pct)}
@@ -129,7 +129,7 @@ function LabelWithTip({ label, tip, className }: { label: string; tip: string | 
           <span
             tabIndex={0}
             aria-label={`What ${label} means`}
-            className="inline-flex cursor-help items-center text-[#78767d] hover:text-[#0051d5]"
+            className="inline-flex cursor-help items-center text-[#64748b] hover:text-[#4338ca]"
             data-testid="who-pays-label-tip"
           >
             <Info className="h-3.5 w-3.5" aria-hidden />
@@ -165,11 +165,11 @@ function PlatformTab({
       onClick={onClick}
       data-testid={testId}
       className={`flex flex-col items-center rounded-lg px-3 py-2 text-center text-sm font-semibold ${
-        selected ? 'bg-[#030213] text-white' : 'text-[#47464c] hover:bg-white'
+        selected ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] text-white' : 'text-[#475569] hover:bg-white'
       }`}
     >
       {label}
-      <span className={`text-xs font-medium tabular-nums ${selected ? 'text-white/80' : 'text-[#47464c]'}`}>{sub}</span>
+      <span className={`text-xs font-medium tabular-nums ${selected ? 'text-white/80' : 'text-[#475569]'}`}>{sub}</span>
     </button>
   );
 }
@@ -178,10 +178,10 @@ function PlatformTab({
 function SectionBar({ title, right, testId }: { title: string; right?: string | null; testId?: string }) {
   return (
     <div
-      className="flex items-center justify-between gap-3 bg-[#f2f4f6] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#47464c]"
+      className="flex items-center justify-between gap-3 bg-[#f5f6fe] px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-[#475569]"
       data-testid={testId}
     >
-      <span className="text-[12px] text-[#191c1e]">{title}</span>
+      <span className="text-[12px] text-[#0b1026]">{title}</span>
       {right ? <span className="normal-case tracking-normal tabular-nums">{right}</span> : null}
     </div>
   );
@@ -190,19 +190,19 @@ function SectionBar({ title, right, testId }: { title: string; right?: string | 
 function PurposeRow({ row, preview, testId }: { row: WhoPaysRow; preview: boolean; testId?: string }) {
   return (
     <div
-      className="flex flex-col justify-between gap-2 p-4 transition-colors hover:bg-[#f2f4f6]/50 sm:flex-row sm:items-center sm:p-5"
+      className="flex flex-col justify-between gap-2 p-4 transition-colors hover:bg-[#f5f6fe]/50 sm:flex-row sm:items-center sm:p-5"
       data-testid={testId ?? `who-pays-row-${row.purpose}`}
     >
       <div className="flex items-start gap-3 sm:items-center">
         <span className={`mt-1 h-3 w-3 shrink-0 rounded-full sm:mt-0 ${DOT[row.purpose]}`} aria-hidden />
         <div className="flex flex-col">
-          <span className="flex items-center gap-2 text-[15px] font-semibold leading-[22px] text-[#191c1e]">
+          <span className="flex items-center gap-2 text-[15px] font-semibold leading-[22px] text-[#0b1026]">
             <LabelWithTip label={row.label} tip={PURPOSE_TIP[row.purpose]} />
             {preview ? (
-              <span className="rounded-full bg-[#eceef0] px-2 py-0.5 text-[11px] font-semibold text-[#47464c]">Preview</span>
+              <span className="rounded-full bg-[#eef0f6] px-2 py-0.5 text-[12px] font-semibold text-[#475569]">Preview</span>
             ) : null}
           </span>
-          <span className="text-[13px] font-medium leading-[18px] tabular-nums text-[#47464c]">
+          <span className="text-[13px] font-medium leading-[18px] tabular-nums text-[#475569]">
             {row.costPerKm != null && row.km > 0
               ? `${kmText(row.km)} × ${money(row.costPerKm)} = ${money(row.cost)}`
               : money(row.cost)}
@@ -212,8 +212,8 @@ function PurposeRow({ row, preview, testId }: { row: WhoPaysRow; preview: boolea
       <div className="flex flex-wrap items-center justify-end gap-3 self-end sm:self-auto">
         <DriverPctChip pct={row.driverPct} />
         <div className="text-right">
-          <div className="text-[15px] font-semibold leading-[22px] tabular-nums text-[#0051d5]">Driver pays {money(row.driver)}</div>
-          <div className="text-[12px] leading-[18px] tabular-nums text-[#191c1e]">Company keeps {money(row.company)}</div>
+          <div className="text-[15px] font-semibold leading-[22px] tabular-nums text-[#4338ca]">Driver pays {money(row.driver)}</div>
+          <div className="text-[12px] leading-[18px] tabular-nums text-[#0b1026]">Company keeps {money(row.company)}</div>
         </div>
       </div>
     </div>
@@ -222,12 +222,12 @@ function PurposeRow({ row, preview, testId }: { row: WhoPaysRow; preview: boolea
 
 function Tile({ label, value, sub, accent }: { label: string; value: string; sub: string; accent?: boolean }) {
   return (
-    <div className="flex flex-col justify-between rounded-xl bg-[#f2f4f6] p-3">
-      <span className="text-[11px] font-semibold uppercase leading-4 tracking-[0.04em] text-[#47464c]">{label}</span>
+    <div className="flex flex-col justify-between rounded-xl bg-[#f5f6fe] p-3">
+      <span className="text-[12px] font-semibold leading-4 tracking-[0.04em] text-[#475569]">{label}</span>
       <div className="my-1">
-        <span className={`text-[22px] font-bold leading-7 tabular-nums ${accent ? 'text-[#0051d5]' : 'text-[#191c1e]'}`}>{value}</span>
+        <span className={`text-[22px] font-bold leading-7 tabular-nums ${accent ? 'text-[#4338ca]' : 'text-[#0b1026]'}`}>{value}</span>
       </div>
-      <span className="text-[12px] leading-snug text-[#47464c]">{sub}</span>
+      <span className="text-[12px] leading-snug text-[#475569]">{sub}</span>
     </div>
   );
 }
@@ -236,9 +236,9 @@ function AddsUpLine({ car }: { car: WhoPaysCar }) {
   const ok = Math.abs(car.difference) < 0.005;
   if (ok) {
     return (
-      <div className="flex items-center gap-3 rounded-xl bg-[#f2f4f6] p-4" data-testid="who-pays-adds-up">
-        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#079669]" aria-hidden />
-        <p className="text-[12px] leading-relaxed text-[#005137]">
+      <div className="flex items-center gap-3 rounded-xl bg-[#f5f6fe] p-4" data-testid="who-pays-adds-up">
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" aria-hidden />
+        <p className="text-[12px] leading-relaxed text-[#047857]">
           <span className="font-semibold">
             Driver {money(car.driver)} + company {money(car.company)} = {money(car.total)} fuel bought.
           </span>
@@ -247,9 +247,9 @@ function AddsUpLine({ car }: { car: WhoPaysCar }) {
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-[#ffdad6] p-4" data-testid="who-pays-adds-up">
-      <XCircle className="h-5 w-5 shrink-0 text-[#ba1a1a]" aria-hidden />
-      <p className="text-[12px] leading-relaxed text-[#93000a]">
+    <div className="flex items-center gap-3 rounded-xl bg-[#ffe4e6] p-4" data-testid="who-pays-adds-up">
+      <XCircle className="h-5 w-5 shrink-0 text-[#be123c]" aria-hidden />
+      <p className="text-[12px] leading-relaxed text-[#be123c]">
         <span className="font-semibold">
           Driver {money(car.driver)} + company {money(car.company)} is {money(Math.abs(car.difference))}{' '}
           {car.difference > 0 ? 'more' : 'less'} than the {money(car.total)} fuel bought.
@@ -264,34 +264,34 @@ function ComparisonCard({ comparison }: { comparison: WhoPaysComparison }) {
   return (
     <div className="space-y-3" data-testid="who-pays-comparison">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-2xl bg-[#f2f4f6] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#47464c]">Charged now (old way)</p>
-          <p className="mt-2 text-[24px] font-semibold leading-8 text-[#191c1e]">Driver pays</p>
-          <p className="text-[24px] font-semibold leading-8 tabular-nums text-[#191c1e]">{money(comparison.oldDriver)}</p>
-          <p className="mt-2 text-[12px] text-[#47464c]">
+        <div className="rounded-2xl bg-[#f5f6fe] p-5">
+          <p className="text-[12px] font-semibold tracking-[0.04em] text-[#475569]">Charged now (old way)</p>
+          <p className="mt-2 text-[24px] font-semibold leading-8 text-[#0b1026]">Driver pays</p>
+          <p className="text-[24px] font-semibold leading-8 tabular-nums text-[#0b1026]">{money(comparison.oldDriver)}</p>
+          <p className="mt-2 text-[12px] text-[#475569]">
             {comparison.usualKmPerLiter
               ? `Priced at the car's usual ${comparison.usualKmPerLiter.toFixed(1)} km per litre`
               : "Priced at the car's usual km per litre"}
           </p>
         </div>
-        <div className="rounded-2xl bg-[#f2f4f6] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#47464c]">New way</p>
-          <p className="mt-2 text-[24px] font-semibold leading-8 text-[#191c1e]">Driver pays</p>
-          <p className="text-[24px] font-semibold leading-8 tabular-nums text-[#0051d5]">{money(comparison.newDriver)}</p>
-          <p className="mt-2 text-[12px] text-[#47464c]">Priced per km from the fuel bought</p>
+        <div className="rounded-2xl bg-[#f5f6fe] p-5">
+          <p className="text-[12px] font-semibold tracking-[0.04em] text-[#475569]">New way</p>
+          <p className="mt-2 text-[24px] font-semibold leading-8 text-[#0b1026]">Driver pays</p>
+          <p className="text-[24px] font-semibold leading-8 tabular-nums text-[#4338ca]">{money(comparison.newDriver)}</p>
+          <p className="mt-2 text-[12px] text-[#475569]">Priced per km from the fuel bought</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f2f4f6] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3">
         {Math.abs(comparison.change) >= 0.005 ? (
           <span
             className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-              less ? 'bg-[#85f8c4] text-[#002114]' : 'bg-[#ffdad6] text-[#93000a]'
+              less ? 'bg-[#85f8c4] text-[#002114]' : 'bg-[#ffe4e6] text-[#be123c]'
             }`}
           >
             {money(Math.abs(comparison.change))} {less ? 'less' : 'more'} for the driver
           </span>
         ) : (
-          <span className="rounded-full bg-[#eceef0] px-2.5 py-1 text-[12px] font-semibold text-[#47464c]">
+          <span className="rounded-full bg-[#eef0f6] px-2.5 py-1 text-[12px] font-semibold text-[#475569]">
             Same for the driver
           </span>
         )}
@@ -323,30 +323,30 @@ function CarCard({
   const selectedTab = tabs?.find((t) => t.platform === platformTab) ?? null;
   return (
     <section className="space-y-4" data-testid={`who-pays-car-${car.vehicleId}`}>
-      <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#f2f4f6] p-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#f5f6fe] p-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-black shadow-sm">
             <Car className="h-6 w-6" aria-hidden />
           </div>
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2">
-              {car.makeModel ? <span className="text-[15px] font-semibold text-[#191c1e]">{car.makeModel}</span> : null}
-              <span className="rounded bg-[#e0e3e5] px-2 py-0.5 text-[13px] font-bold tabular-nums tracking-wider text-[#191c1e]">
+              {car.makeModel ? <span className="text-[15px] font-semibold text-[#0b1026]">{car.makeModel}</span> : null}
+              <span className="rounded bg-[#e9ecf5] px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#0b1026]">
                 {car.plate}
               </span>
-              <span className="hidden text-[13px] text-[#47464c] sm:inline">•</span>
-              <span className="text-[13px] font-medium text-[#191c1e]">{car.driverName}</span>
+              <span className="hidden text-[13px] text-[#475569] sm:inline">•</span>
+              <span className="text-[13px] font-medium text-[#0b1026]">{car.driverName}</span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
               {car.ruleName ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#47464c]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#0051d5]" aria-hidden />
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-[#475569]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#4338ca]" aria-hidden />
                   {car.ruleName}
                   {car.ruleFrom ? ` · from ${car.ruleFrom}` : ''}
                 </span>
               ) : null}
               {chainless ? (
-                <span className="rounded-full bg-[#fff3d6] px-2 py-0.5 text-[11px] font-semibold text-[#7a4b00]" data-testid="who-pays-km-share">
+                <span className="rounded-full bg-[#fff3d6] px-2 py-0.5 text-[12px] font-semibold text-[#b45309]" data-testid="who-pays-km-share">
                   Priced by share of km
                 </span>
               ) : null}
@@ -357,9 +357,9 @@ function CarCard({
           <button
             type="button"
             onClick={onWhy}
-            className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c9c5cd] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#191c1e] shadow-sm hover:bg-[#f7f9fb] sm:w-auto sm:self-auto"
+            className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0b1026] shadow-sm hover:bg-[#f8f9fe] sm:w-auto sm:self-auto"
           >
-            <Info className="h-4 w-4 text-[#0051d5]" aria-hidden />
+            <Info className="h-4 w-4 text-[#4338ca]" aria-hidden />
             Why this charge
           </button>
         ) : null}
@@ -368,10 +368,10 @@ function CarCard({
       {chainless && chainReview?.needed ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-[#f5c46b] bg-[#fff8e6] p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="who-pays-chain-card">
           <div className="flex gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#7a4b00]" aria-hidden />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b45309]" aria-hidden />
             <div>
-              <p className="text-[15px] font-semibold text-[#191c1e]">Not enough odometer readings</p>
-              <p className="text-[12px] text-[#47464c]">
+              <p className="text-[15px] font-semibold text-[#0b1026]">Not enough odometer readings</p>
+              <p className="text-[12px] text-[#475569]">
                 This car has fewer than 3 fills with an odometer this week, so the cost per km can&apos;t come from the
                 odometer. It is priced by share of km instead — a preview until you mark the readings reviewed.
               </p>
@@ -380,7 +380,7 @@ function CarCard({
           <button
             type="button"
             onClick={chainReview.onMarkReadingsReviewed}
-            className="h-10 shrink-0 rounded-xl bg-black px-4 text-[13px] font-semibold text-white hover:bg-[#1b192e]"
+            className="h-11 shrink-0 rounded-xl bg-black px-4 text-[13px] font-semibold text-white hover:bg-[#0b1026]"
           >
             Mark readings reviewed
           </button>
@@ -424,21 +424,21 @@ function CarCard({
         )}
       </div>
       {car.capNote ? (
-        <p className="rounded-xl bg-[#f2f4f6] px-4 py-2 text-[12px] text-[#47464c]" data-testid="who-pays-cap-note">
+        <p className="rounded-xl bg-[#f5f6fe] px-4 py-2 text-[12px] text-[#475569]" data-testid="who-pays-cap-note">
           {car.capNote}
         </p>
       ) : null}
 
       {oldWay ? (
-        <div className="space-y-3 rounded-2xl bg-[#f2f4f6] p-5" data-testid="who-pays-old-way">
-          <p className="text-[13px] text-[#47464c]">
+        <div className="space-y-3 rounded-2xl bg-[#f5f6fe] p-5" data-testid="who-pays-old-way">
+          <p className="text-[13px] text-[#475569]">
             Worked out with the old pricing{car.engineVersion ? ` (${car.engineVersion})` : ''}. It keeps the numbers it was
             locked with.
           </p>
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-[24px] font-bold leading-8 tabular-nums text-[#0051d5]">Driver pays {money(car.driver)}</span>
-            <span className="hidden text-[15px] text-[#c9c5cd] sm:inline">•</span>
-            <span className="text-[18px] font-bold leading-[26px] tabular-nums text-[#191c1e]">Company keeps {money(car.company)}</span>
+            <span className="text-[24px] font-bold leading-8 tabular-nums text-[#4338ca]">Driver pays {money(car.driver)}</span>
+            <span className="hidden text-[15px] text-[#d7dbe8] sm:inline">•</span>
+            <span className="text-[18px] font-bold leading-[26px] tabular-nums text-[#0b1026]">Company keeps {money(car.company)}</span>
           </div>
         </div>
       ) : (
@@ -448,7 +448,7 @@ function CarCard({
               personal) show 0 there. */}
           {tabs ? (
             <div
-              className="grid gap-1 rounded-xl bg-[#eff4ff] p-1"
+              className="grid gap-1 rounded-xl bg-[#f5f6fe] p-1"
               style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}
               role="tablist"
               aria-label="Platforms"
@@ -487,27 +487,27 @@ function CarCard({
                 ) : (
                   <div
                     key={r.purpose}
-                    className="flex items-center justify-between bg-[#f2f4f6]/40 px-5 py-3 text-[12px] text-[#47464c]"
+                    className="flex items-center justify-between bg-[#f5f6fe]/40 px-5 py-3 text-[12px] text-[#475569]"
                     data-testid={`who-pays-platform-row-${selectedTab.platform}-${r.purpose}`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#c9c5cd]" aria-hidden />
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#d7dbe8]" aria-hidden />
                       <LabelWithTip label={r.purpose === 'uber_trips' ? `${selectedTab.platform} trips` : r.label} tip={PURPOSE_TIP[r.purpose]} />
                     </div>
-                    <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#78767d]">0 km · nothing to split</span>
+                    <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#64748b]">0 km · nothing to split</span>
                   </div>
                 ),
               )}
               {car.mutedRows.map((label) => (
                 <div
                   key={label}
-                  className="flex items-center justify-between bg-[#f2f4f6]/40 px-5 py-3 text-[12px] text-[#47464c]"
+                  className="flex items-center justify-between bg-[#f5f6fe]/40 px-5 py-3 text-[12px] text-[#475569]"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#c9c5cd]" aria-hidden />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#d7dbe8]" aria-hidden />
                     <LabelWithTip label={label} tip={TIP_BY_LABEL[label]} />
                   </div>
-                  <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#78767d]">0 km · nothing to split</span>
+                  <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#64748b]">0 km · nothing to split</span>
                 </div>
               ))}
             </div>
@@ -516,7 +516,7 @@ function CarCard({
             {/* "All" = the original table: one "Trips (all platforms)" row (owner 23 Nov). */}
             <SectionBar title="Kind of driving" right="Who pays" />
             {noTrips ? (
-              <p className="px-5 py-4 text-[13px] text-[#47464c]">
+              <p className="px-5 py-4 text-[13px] text-[#475569]">
                 No trips this week — the whole {money(car.total)} goes to the leftover rule.
               </p>
             ) : null}
@@ -528,7 +528,7 @@ function CarCard({
               />
             ))}
             {car.personalAllowance ? (
-              <div className="flex items-center justify-between gap-3 px-5 py-3 text-[12px] text-[#005137]" data-testid="who-pays-allowance">
+              <div className="flex items-center justify-between gap-3 px-5 py-3 text-[12px] text-[#047857]" data-testid="who-pays-allowance">
                 <span>
                   Personal Allowance — earned {kmText(car.personalAllowance.km)}, company pays
                 </span>
@@ -536,7 +536,7 @@ function CarCard({
               </div>
             ) : null}
             {car.noOdometer ? (
-              <div className="flex items-center justify-between gap-3 px-5 py-3 text-[12px] text-[#191c1e]" data-testid="who-pays-no-odometer">
+              <div className="flex items-center justify-between gap-3 px-5 py-3 text-[12px] text-[#0b1026]" data-testid="who-pays-no-odometer">
                 <span>No-odometer fills: {money(car.noOdometer.cost)} split by the leftover rule</span>
                 <span className="tabular-nums">
                   Driver {money(car.noOdometer.driver)} · Company {money(car.noOdometer.company)}
@@ -546,27 +546,27 @@ function CarCard({
             {car.mutedRows.map((label) => (
               <div
                 key={label}
-                className="flex items-center justify-between bg-[#f2f4f6]/40 px-5 py-3 text-[12px] text-[#47464c]"
+                className="flex items-center justify-between bg-[#f5f6fe]/40 px-5 py-3 text-[12px] text-[#475569]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#c9c5cd]" aria-hidden />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#d7dbe8]" aria-hidden />
                   <LabelWithTip label={label} tip={TIP_BY_LABEL[label]} />
                 </div>
-                <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#78767d]">0 km · nothing to split</span>
+                <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-[#64748b]">0 km · nothing to split</span>
               </div>
             ))}
           </div>
           )}
 
-          <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#f2f4f6] p-5 shadow-sm sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#f5f6fe] p-5 shadow-sm sm:flex-row sm:items-center">
             <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#47464c]">
+              <span className="text-[12px] font-semibold tracking-[0.04em] text-[#475569]">
                 {preview ? 'Total (preview)' : 'Total'}
               </span>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                <span className="text-[24px] font-bold leading-8 tabular-nums text-[#0051d5]">Driver pays {money(car.driver)}</span>
-                <span className="hidden text-[15px] text-[#c9c5cd] sm:inline">•</span>
-                <span className="text-[18px] font-bold leading-[26px] tabular-nums text-[#191c1e]">
+                <span className="text-[24px] font-bold leading-8 tabular-nums text-[#4338ca]">Driver pays {money(car.driver)}</span>
+                <span className="hidden text-[15px] text-[#d7dbe8] sm:inline">•</span>
+                <span className="text-[18px] font-bold leading-[26px] tabular-nums text-[#0b1026]">
                   Company keeps {money(car.company)}
                 </span>
               </div>
@@ -576,14 +576,14 @@ function CarCard({
                 <button
                   type="button"
                   onClick={review.onMarkReviewed}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-black px-5 py-2.5 text-[13px] font-semibold text-white shadow hover:bg-[#1b192e] sm:w-auto"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-black px-5 py-2.5 text-[13px] font-semibold text-white shadow hover:bg-[#0b1026] sm:w-auto"
                   data-testid="who-pays-mark-reviewed"
                 >
                   <BadgeCheck className="h-[18px] w-[18px]" aria-hidden />
                   Mark reviewed
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[13px] font-semibold text-[#079669]">
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[13px] font-semibold text-[#059669]">
                   <CheckCheck className="h-4 w-4" aria-hidden /> Nothing to review
                 </span>
               )
@@ -596,30 +596,30 @@ function CarCard({
 
       {stopToStop && stopToStop.windows > 0 ? (
         stopToStop.open === 0 ? (
-          <div className="flex items-center justify-between rounded-xl bg-[#eceef0] p-3.5 text-[#191c1e]" data-testid="who-pays-s2s">
+          <div className="flex items-center justify-between rounded-xl bg-[#eef0f6] p-3.5 text-[#0b1026]" data-testid="who-pays-s2s">
             <div className="flex items-center gap-2 text-[13px] font-medium">
-              <CheckCheck className="h-[18px] w-[18px] text-[#079669]" aria-hidden />
+              <CheckCheck className="h-[18px] w-[18px] text-[#059669]" aria-hidden />
               <span>All fill windows on {car.plate} add up.</span>
             </div>
-            <span className="text-[11px] font-semibold tabular-nums text-[#47464c]">
+            <span className="text-[12px] font-semibold tabular-nums text-[#475569]">
               {stopToStop.windows} / {stopToStop.windows} checked
             </span>
           </div>
         ) : (
           <div className="flex flex-col gap-2 rounded-xl border border-[#f5c46b] bg-[#fff8e6] p-3.5 sm:flex-row sm:items-center sm:justify-between" data-testid="who-pays-s2s">
-            <div className="flex items-center gap-2 text-[13px] font-medium text-[#191c1e]">
-              <AlertTriangle className="h-[18px] w-[18px] text-[#7a4b00]" aria-hidden />
+            <div className="flex items-center gap-2 text-[13px] font-medium text-[#0b1026]">
+              <AlertTriangle className="h-[18px] w-[18px] text-[#b45309]" aria-hidden />
               <span>{stopToStop.summary}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-[11px] font-semibold tabular-nums text-[#47464c]">
+              <span className="text-[12px] font-semibold tabular-nums text-[#475569]">
                 {stopToStop.windows - stopToStop.open} / {stopToStop.windows} add up
               </span>
               {stopToStop.onFix ? (
                 <button
                   type="button"
                   onClick={stopToStop.onFix}
-                  className="h-9 rounded-xl border border-[#c9c5cd] bg-white px-3 text-[13px] font-semibold text-[#191c1e] hover:bg-[#f7f9fb]"
+                  className="h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[13px] font-semibold text-[#0b1026] hover:bg-[#f8f9fe]"
                 >
                   Fix fill windows
                 </button>
@@ -654,28 +654,28 @@ export function FuelWhyThisChargeSheet({
   const first = car.driverName.split(' ')[0] || car.driverName;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" hideCloseButton className="w-full overflow-y-auto bg-white p-0 sm:max-w-[560px]" data-testid="why-this-charge">
+      <SheetContent side="right" hideCloseButton className="rfu w-full overflow-y-auto bg-white p-0 sm:max-w-[560px]" data-testid="why-this-charge">
         <div className="flex flex-col gap-4 p-8">
           <SheetHeader className="space-y-2 p-0">
             <div className="flex items-start justify-between gap-3">
-              <SheetTitle className="text-[18px] font-semibold leading-[26px] text-[#191c1e]">
+              <SheetTitle className="text-[18px] font-semibold leading-[26px] text-[#0b1026]">
                 Why {first} pays {money(car.driver)}
               </SheetTitle>
               <button
                 type="button"
                 aria-label="Close panel"
                 onClick={() => onOpenChange(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#c9c5cd] bg-[#eceef0] text-[#47464c] hover:bg-[#e6e8ea]"
+                className="flex h-11 w-9 items-center justify-center rounded-full border border-[#d7dbe8] bg-[#eef0f6] text-[#475569] hover:bg-[#e9ecf5]"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
             <SheetDescription asChild>
-              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#47464c]">
-                <span className="rounded bg-[#e0e3e5] px-2 py-0.5 font-bold tabular-nums text-[#191c1e]">{car.plate}</span>
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569]">
+                <span className="rounded bg-[#e9ecf5] px-2 py-0.5 font-bold tabular-nums text-[#0b1026]">{car.plate}</span>
                 {car.makeModel ? <span>{car.makeModel}</span> : null}
                 {preview ? (
-                  <span className="rounded-full bg-[#eceef0] px-2 py-0.5 text-[11px] font-semibold text-[#47464c]">
+                  <span className="rounded-full bg-[#eef0f6] px-2 py-0.5 text-[12px] font-semibold text-[#475569]">
                     Preview — not charged
                   </span>
                 ) : null}
@@ -683,29 +683,29 @@ export function FuelWhyThisChargeSheet({
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex flex-col gap-1 rounded-xl bg-[#f2f4f6] p-4">
+          <div className="flex flex-col gap-1 rounded-xl bg-[#f5f6fe] p-4">
             <StepTitle n={1} title="What the car cost to run" />
-            <div className="rounded-lg bg-white p-3 text-[13px] font-semibold leading-relaxed tabular-nums text-[#191c1e]">
+            <div className="rounded-lg bg-white p-3 text-[13px] font-semibold leading-relaxed tabular-nums text-[#0b1026]">
               {car.costPerKm != null ? (
                 <>
                   {money(chainless ? car.total : car.fuelBought)} fuel bought ÷ {kmText(kmRef)}
                   {chainless ? ' of driving' : ' on the odometer'} ={' '}
-                  <span className="font-bold text-[#0051d5]">{money(car.costPerKm)} per km</span>
+                  <span className="font-bold text-[#4338ca]">{money(car.costPerKm)} per km</span>
                 </>
               ) : (
                 <>No distance to price by — the whole {money(car.total)} goes to the leftover rule.</>
               )}
             </div>
-            {car.capNote ? <p className="text-[12px] text-[#47464c]">{car.capNote}</p> : null}
+            {car.capNote ? <p className="text-[12px] text-[#475569]">{car.capNote}</p> : null}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-xl bg-[#f2f4f6] p-4">
+          <div className="flex flex-col gap-2 rounded-xl bg-[#f5f6fe] p-4">
             <div className="flex items-center justify-between">
               <StepTitle n={2} title="How the km were used" />
-              <span className="text-[13px] font-semibold tabular-nums text-[#191c1e]">{kmText(kmTotal)} total</span>
+              <span className="text-[13px] font-semibold tabular-nums text-[#0b1026]">{kmText(kmTotal)} total</span>
             </div>
             {kmTotal > 0 ? (
-              <div className="mt-1 flex h-4 w-full overflow-hidden rounded-full bg-[#e0e3e5]" aria-hidden>
+              <div className="mt-1 flex h-4 w-full overflow-hidden rounded-full bg-[#e9ecf5]" aria-hidden>
                 {[...kmRows, ...(car.personalAllowance ? [car.personalAllowance] : [])].map((r) => (
                   <div key={r.purpose} className={`h-full ${DOT[r.purpose]}`} style={{ width: `${(r.km / kmTotal) * 100}%` }} />
                 ))}
@@ -716,14 +716,14 @@ export function FuelWhyThisChargeSheet({
                 <div key={r.purpose} className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-1.5">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[r.purpose]}`} aria-hidden />
                   <div className="flex flex-col">
-                    <span className="text-[11px] font-medium leading-tight text-[#47464c]">{r.label}</span>
-                    <span className="text-[13px] font-semibold tabular-nums text-[#191c1e]">{kmText(r.km)}</span>
+                    <span className="text-[12px] font-medium leading-tight text-[#475569]">{r.label}</span>
+                    <span className="text-[13px] font-semibold tabular-nums text-[#0b1026]">{kmText(r.km)}</span>
                   </div>
                 </div>
               ))}
             </div>
             {!chainless && car.km > 0 ? (
-              <div className="mt-1 flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[#079669]">
+              <div className="mt-1 flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[#059669]">
                 <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden />
                 <span className="text-[13px] font-medium">
                   Adds up to {kmText(kmTotal)}
@@ -733,39 +733,39 @@ export function FuelWhyThisChargeSheet({
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-xl bg-[#f2f4f6] p-4">
+          <div className="flex flex-col gap-2 rounded-xl bg-[#f5f6fe] p-4">
             <StepTitle n={3} title="What the rule says the driver pays" />
             <div className="flex flex-col gap-2 rounded-lg bg-white p-3">
               {charged.map((r, i) => (
                 <React.Fragment key={r.purpose}>
-                  {i > 0 ? <div className="h-px bg-[#eceef0]" /> : null}
+                  {i > 0 ? <div className="h-px bg-[#eef0f6]" /> : null}
                   <div className="flex items-center justify-between gap-3 text-[12px]">
-                    <span className="font-medium text-[#47464c]">{r.label}</span>
-                    <span className="text-[13px] font-semibold tabular-nums text-[#191c1e]">
+                    <span className="font-medium text-[#475569]">{r.label}</span>
+                    <span className="text-[13px] font-semibold tabular-nums text-[#0b1026]">
                       {money(r.cost)} × {pctText(r.driverPct)} = <span className="font-bold">{money(r.driver)}</span>
                     </span>
                   </div>
                 </React.Fragment>
               ))}
               {companyAll.map((r) => (
-                <div key={`co-${r.purpose}`} className="flex items-center justify-between gap-3 text-[12px] text-[#47464c]">
+                <div key={`co-${r.purpose}`} className="flex items-center justify-between gap-3 text-[12px] text-[#475569]">
                   <span>{r.label}</span>
-                  <span className="rounded bg-[#e6e8ea] px-2 py-0.5 text-[11px] font-semibold">The company pays all of it</span>
+                  <span className="rounded bg-[#e9ecf5] px-2 py-0.5 text-[12px] font-semibold">The company pays all of it</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-xl bg-[#dbe1ff]/50 p-5 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#00174b]">{first} pays total</span>
-            <span className="text-[24px] font-bold leading-8 tabular-nums text-[#0051d5]">{money(car.driver)}</span>
-            <span className="text-[12px] tabular-nums text-[#47464c]">
+          <div className="flex flex-col gap-2 rounded-xl bg-[#e0e7ff]/50 p-5 shadow-sm">
+            <span className="text-[12px] font-bold tracking-[0.04em] text-[#0b1026]">{first} pays total</span>
+            <span className="text-[24px] font-bold leading-8 tabular-nums text-[#4338ca]">{money(car.driver)}</span>
+            <span className="text-[12px] tabular-nums text-[#475569]">
               {charged.map((r) => money(r.driver)).join(' + ') || money(0)}
             </span>
           </div>
 
           {car.ruleName ? (
-            <p className="flex items-center gap-2 text-[13px] text-[#47464c]">
+            <p className="flex items-center gap-2 text-[13px] text-[#475569]">
               <Scale className="h-4 w-4" aria-hidden />
               {car.ruleName}
               {car.ruleFrom ? ` • applies from ${car.ruleFrom}` : ''}
@@ -774,7 +774,7 @@ export function FuelWhyThisChargeSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-12 w-full rounded-xl border border-[#c9c5cd] bg-[#eceef0] text-[14px] font-semibold text-[#191c1e] hover:bg-[#e6e8ea]"
+            className="h-12 w-full rounded-xl border border-[#d7dbe8] bg-[#eef0f6] text-[14px] font-semibold text-[#0b1026] hover:bg-[#e9ecf5]"
           >
             Close
           </button>
@@ -787,8 +787,8 @@ export function FuelWhyThisChargeSheet({
 function StepTitle({ n, title }: { n: number; title: string }) {
   return (
     <div className="mb-1 flex items-center gap-2">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">{n}</span>
-      <h3 className="text-[15px] font-semibold text-[#191c1e]">{title}</h3>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-[12px] font-bold text-white">{n}</span>
+      <h3 className="text-[15px] font-semibold text-[#0b1026]">{title}</h3>
     </div>
   );
 }
@@ -808,7 +808,7 @@ export function FuelWhoPaysSection({
   const [why, setWhy] = useState<WhoPaysCar | null>(null);
   if (!weeks.length) {
     return (
-      <p className="rounded-2xl bg-[#f2f4f6] p-5 text-[13px] text-[#47464c]" data-testid="who-pays-empty">
+      <p className="rounded-2xl bg-[#f5f6fe] p-5 text-[13px] text-[#475569]" data-testid="who-pays-empty">
         No fuel this week.
       </p>
     );

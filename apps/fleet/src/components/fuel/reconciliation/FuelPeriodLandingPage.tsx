@@ -104,7 +104,7 @@ function StepStatusCell({
           {label}
         </div>
         <div
-          className={`text-[11px] leading-tight ${
+          className={`text-[12px] leading-tight ${
             unevaluated
               ? 'text-slate-500'
               : isClear
@@ -224,7 +224,7 @@ function PeriodCard({
             <div className="flex flex-wrap items-center gap-2">
               <div className="font-semibold text-slate-900">{period.label}</div>
               {!period.locked && (
-                <span className={`text-[11px] font-medium ${aging ? 'text-amber-700' : 'text-slate-400'}`}>
+                <span className={`text-[12px] font-medium ${aging ? 'text-amber-700' : 'text-slate-400'}`}>
                   {age}d open
                 </span>
               )}
@@ -261,8 +261,8 @@ function PeriodCard({
                   variant="outline"
                   className={
                     autoCloseBadge.tone === 'eligible'
-                      ? 'border-emerald-200 text-[10px] text-emerald-700'
-                      : 'border-amber-200 text-[10px] text-amber-800'
+                      ? 'border-emerald-200 text-[12px] text-emerald-700'
+                      : 'border-amber-200 text-[12px] text-amber-800'
                   }
                 >
                   {autoCloseBadge.label}
@@ -490,11 +490,11 @@ export function FuelPeriodLandingPage({
       {openWorkCount > 0 && (
         <section className="grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 sm:grid-cols-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Open weeks</p>
+            <p className="text-[12px] font-semibold text-slate-500">Open weeks</p>
             <p className="text-2xl font-bold tabular-nums text-slate-900">{portfolio.openWeeks}</p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Unexplained (open)</p>
+            <p className="text-[12px] font-semibold text-slate-500">Unexplained (open)</p>
             <p className={`text-2xl font-bold tabular-nums ${portfolio.totalUnexplainedGross !== 0 ? 'text-rose-700' : 'text-slate-900'}`}>
               {formatFuelMoney(portfolio.totalUnexplainedGross)}
             </p>
@@ -503,7 +503,7 @@ export function FuelPeriodLandingPage({
             </p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Oldest unclosed</p>
+            <p className="text-[12px] font-semibold text-slate-500">Oldest unclosed</p>
             <p className="text-sm font-semibold text-slate-900">{portfolio.oldestLabel || '—'}</p>
             {portfolio.oldestDays > 0 && (
               <p className="text-xs text-slate-500">{portfolio.oldestDays} days open</p>
@@ -587,7 +587,7 @@ export function FuelPeriodLandingPage({
             <TabsTrigger value="outstanding" className="gap-1.5 min-h-11 sm:min-h-9">
               Outstanding
               {outstanding.length > 0 && (
-                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[12px] font-bold text-white leading-none">
                   {outstanding.length}
                 </span>
               )}
@@ -595,7 +595,7 @@ export function FuelPeriodLandingPage({
             <TabsTrigger value="in_progress" className="gap-1.5 min-h-11 sm:min-h-9">
               In Progress
               {inProgress.length > 0 && (
-                <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[12px] font-bold text-white leading-none">
                   {inProgress.length}
                 </span>
               )}
@@ -603,7 +603,7 @@ export function FuelPeriodLandingPage({
             <TabsTrigger value="completed" className="gap-1.5 min-h-11 sm:min-h-9">
               Completed
               {completed.length > 0 && (
-                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 leading-none">
+                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[12px] font-bold text-emerald-700 leading-none">
                   {completed.length}
                 </span>
               )}

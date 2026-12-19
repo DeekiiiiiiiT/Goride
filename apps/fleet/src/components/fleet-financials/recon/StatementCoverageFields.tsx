@@ -84,39 +84,44 @@ export function StatementCoverageFields({
       ? `${formatCoverDay(dataStart)} to ${formatCoverDay(dataEnd)}`
       : '';
 
+  const field =
+    'mt-1.5 h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[15px] text-[#0b1026] outline-none focus:border-[#4f46e5] focus:ring-4 focus:ring-[#4f46e5]/15 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
+
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5">
-      <p className="text-xs font-medium text-slate-800">
-        This file covers{coverLabel ? ` ${coverLabel}` : ''}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          From
-          <input
-            type="date"
-            value={coverageStart}
-            onChange={(e) => onCoverageStart(e.target.value)}
-            className="h-11 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900"
-          />
-        </label>
-        <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          To
-          <input
-            type="date"
-            value={coverageEnd}
-            onChange={(e) => onCoverageEnd(e.target.value)}
-            className="h-11 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900"
-          />
-        </label>
+    <div className="space-y-3">
+      <div className="space-y-3 rounded-2xl border border-[#e2e8f0] bg-[#f8f9fe] px-4 py-4 dark:border-slate-700 dark:bg-slate-800/60">
+        <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
+          This file covers{coverLabel ? ` ${coverLabel}` : ''}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-[13px] text-[#475569] dark:text-slate-400">
+            From
+            <input
+              type="date"
+              value={coverageStart}
+              onChange={(e) => onCoverageStart(e.target.value)}
+              className={field}
+            />
+          </label>
+          <label className="block text-[13px] text-[#475569] dark:text-slate-400">
+            To
+            <input
+              type="date"
+              value={coverageEnd}
+              onChange={(e) => onCoverageEnd(e.target.value)}
+              className={field}
+            />
+          </label>
+        </div>
+        {txLabel ? (
+          <p className="text-[13px] text-[#475569] dark:text-slate-400">Transactions run from {txLabel}.</p>
+        ) : null}
+        {error ? <p className="text-[13px] font-semibold text-[#be123c]">{error}</p> : null}
+        {!error && warning ? <p className="text-[13px] font-semibold text-[#b45309]">{warning}</p> : null}
       </div>
-      {txLabel ? (
-        <p className="text-xs text-slate-600">Transactions run from {txLabel}.</p>
-      ) : null}
-      <p className="text-xs text-slate-500">
+      <p className="text-[13px] text-[#4f46e5] dark:text-indigo-300">
         Days in this range with no transactions count as no activity.
       </p>
-      {error ? <p className="text-xs text-rose-700">{error}</p> : null}
-      {!error && warning ? <p className="text-xs text-amber-800">{warning}</p> : null}
     </div>
   );
 }

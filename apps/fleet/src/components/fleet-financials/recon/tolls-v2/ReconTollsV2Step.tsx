@@ -589,15 +589,15 @@ export function ReconTollsV2Step({
 
       {!partsLayout ? (
       <div className={desk.sealed ? 'hidden' : 'mt-4'}>
-        <div className="mb-2 flex items-center justify-between text-sm text-[#47464c]">
+        <div className="mb-2 flex items-center justify-between text-[15px] text-[#475569]">
           <span data-testid="toll-v2-progress">
             {progress.decided} of {progress.total} tolls decided · {progress.left} left
           </span>
           <span>{progress.total ? Math.round((progress.decided / progress.total) * 100) : 0}% completed</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[#e5eeff]">
+        <div className="h-2 overflow-hidden rounded-full bg-[#eef0f6]">
           <div
-            className="h-full bg-[#030213] transition-all"
+            className="h-full bg-[#4f46e5] transition-all"
             style={{ width: `${progress.total ? (progress.decided / progress.total) * 100 : 0}%` }}
           />
         </div>
