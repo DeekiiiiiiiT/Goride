@@ -1,29 +1,46 @@
 /**
- * Bank & Cards — payment side panel (Stitch screens 2, 3, 4) and the Not business /
- * transfer dialogs (screen 6). docs/bank-and-cards-plan.md §6, §10.
+ * Bank & Cards — payment panel (Stitch phone screens 43–51) and the Not business /
+ * transfer pop-ups. docs/bank-and-cards-plan.md §6, §10.
+ * Desktop: right-hand panel. Phone: full-screen step with Close at the top left and the
+ * decision buttons stuck to the bottom; small pop-ups are bottom sheets.
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { AlertCircle, Check, ChevronDown, Info } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import { BankCardsError, bankCardsService, type MoneyAccount, type StatementLine } from '../../../services/bankCardsService';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useExpenseHubCategories } from '../../../hooks/useExpenseHub';
-import { bf, dayLabel, jmd } from '../simple/bfUi';
-import { CloseButton, HubDialog, PlateBox, hub } from '../simple/hub/hubParts';
+import { cn } from '../../ui/utils';
+import { dayLabel } from '../simple/bfUi';
 import { evenSplit, newExpenseCategories } from '../simple/hub/hubUi';
 import { useHubCars } from '../simple/hub/hubData';
 import { VendorNameInput } from '../simple/hub/NewExpenseWizard';
+import { jd } from '../bfLook';
 import { useLine } from './bankCardsData';
 import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './bcParts';
+import { BcSheet, InfoPanel, LoadError, SelectBox, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
 import { DriverPaidDialog } from './DriverPaidDialog';
-
-const select = `${hub.input} appearance-none pr-10`;
 
 export type LinePanelNav = {
   openBill: (docId: string) => void;
   openWeek: (weekYmd: string) => void;
   goTo: (page: string) => void;
 };
+
+/** The decision buttons: stuck to the bottom of the screen on a phone, inline on desktop. */
+function Actions({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-3',
+        'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-[#eef0f6] max-md:bg-white max-md:px-5 max-md:pt-4 max-md:pb-[max(16px,env(safe-area-inset-bottom,0px))] max-md:dark:border-slate-800 max-md:dark:bg-slate-900',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function LinePanel({
   lineId,
@@ -82,77 +99,73 @@ export function LinePanel({
     }
   };
 
+  const closeBtn = (
+    <div className="flex md:justify-end">
+      <button type="button" className={cn(btn.secondary, '!h-11 !px-4')} onClick={onClose} disabled={busy}>
+        Close
+      </button>
+    </div>
+  );
+
   return (
-    <SidePanel labelledBy="bc-line-title" onClose={onClose} busy={busy}>
+    // While a pop-up is open on top, Escape and outside taps belong to that pop-up.
+    <SidePanel labelledBy="bc-line-title" onClose={onClose} busy={busy || ask != null}>
       {q.isLoading ? (
-        <div className="p-8 space-y-4" aria-hidden>
-          <div className={`${bf.skeleton} h-7 w-48`} />
-          <div className={`${bf.skeleton} h-11 w-56`} />
-          <div className={`${bf.skeleton} h-40 w-full mt-8`} />
+        <div className="space-y-4 p-5 md:p-8" role="status" aria-label="Loading this payment…">
+          <div className={cn(bc.skeleton, 'h-11 w-24')} />
+          <div className={cn(bc.skeleton, 'h-7 w-48')} />
+          <div className={cn(bc.skeleton, 'h-9 w-56')} />
+          <div className={cn(bc.skeleton, 'mt-8 h-40 w-full')} />
         </div>
       ) : q.isError || !line ? (
-        <div className="p-8">
-          <div className="flex justify-end">
-            <CloseButton onClick={onClose} />
-          </div>
-          <p className={`flex items-center gap-2 mt-6 ${bf.body} ${bf.text}`}>
-            <AlertCircle className={`w-[18px] h-[18px] ${bf.red}`} aria-hidden />
-            {errText(q.error, "Couldn't load this payment.")}
-          </p>
-          <button type="button" className={`${bf.btn} mt-3`} onClick={() => void q.refetch()}>
-            Try again
-          </button>
+        <div className="p-5 pt-[max(20px,env(safe-area-inset-top,0px))] md:p-8">
+          {closeBtn}
+          <span id="bc-line-title" className="sr-only">Payment</span>
+          <LoadError message={errText(q.error, "Couldn't load this payment.")} onRetry={() => void q.refetch()} />
         </div>
       ) : (
         <>
-          <header className={`px-6 sm:px-8 pt-6 pb-6 border-b ${bf.divider}`}>
-            <div className="flex justify-end">
-              <CloseButton onClick={onClose} disabled={busy} />
+          <header className={cn('border-b px-5 pb-5 pt-[max(16px,env(safe-area-inset-top,0px))] md:px-8 md:pb-6 md:pt-6', bc.line)}>
+            {closeBtn}
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 id="bc-line-title" className={cn('text-[20px] font-bold leading-7 md:text-[22px] md:leading-[30px]', bc.ink)} style={headingFont}>
+                {line.displayText}
+              </h2>
+              <LinePill status={line.status} />
             </div>
-            <h2 id="bc-line-title" className={`mt-2 text-[22px] leading-[30px] font-semibold ${bf.text}`}>
-              {line.displayText}
-            </h2>
-            <p className="mt-2 text-[28px] leading-[36px]">
+            <p className="mt-2 text-[24px] leading-8 md:text-[28px] md:leading-9" style={headingFont}>
               <SignedMoney amount={line.amount} />
             </p>
-            <p className={`mt-2 ${bf.body} ${bf.muted} flex flex-wrap items-center gap-2`}>
-              <span>{dayLabel(line.postedOn)}</span>
-              <span aria-hidden>·</span>
-              <span>{accountLong(account)}</span>
-              <span aria-hidden>·</span>
-              <LinePill status={line.status} />
+            <p className={cn('mt-1', bc.text, bc.muted)}>
+              {dayLabel(line.postedOn)} · {accountLong(account)}
             </p>
             {line.description !== line.displayText ? (
-              <p className={`mt-2 ${bf.small} ${bf.muted}`}>On the statement: {line.description}</p>
+              <p className={cn('mt-2', bc.small, bc.muted)}>On the statement: {line.description}</p>
             ) : null}
             {line.reviewNote && (line.status === 'to_review' || line.status === 'suggested') ? (
-              <p
-                className="mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-[14px] bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d]"
-                data-testid="bank-line-review-note"
-              >
-                <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
-                <span>Back to review: {line.reviewNote}</span>
-              </p>
+              <InfoPanel tone="amber" className="mt-3" testId="bank-line-review-note">
+                Back to review: {line.reviewNote}
+              </InfoPanel>
             ) : null}
             {line.differenceLabel && line.differenceAmount ? (
-              <p className={`mt-2 ${bf.small} ${bf.muted}`} data-testid="bank-line-difference">
-                {jmd(Math.abs(line.differenceAmount), true)} different from the record ·{' '}
+              <p className={cn('mt-2', bc.small, bc.muted)} data-testid="bank-line-difference">
+                {jd(Math.abs(line.differenceAmount))} different from the record ·{' '}
                 {line.differenceLabel === 'timing' ? 'Timing' : line.differenceLabel === 'correction' ? 'Correction' : 'Look into it'}
                 {line.differenceNote ? ` · ${line.differenceNote}` : ''}
               </p>
             ) : null}
           </header>
-          {diffAsk ? (
-            <DifferenceForm
-              difference={diffAsk.difference}
-              busy={busy}
-              onCancel={() => setDiffAsk(null)}
-              onSave={(label, note) => void linkWithCheck(diffAsk.linkType, diffAsk.linkId, { differenceLabel: label, differenceNote: note })}
-            />
-          ) : null}
 
-          <div className="px-6 sm:px-8 py-6 flex-1">
-            {line.status === 'suggested' && line.suggestion?.type === 'link' ? (
+          <div className="flex flex-1 flex-col px-5 pt-6 md:px-8 md:pb-6">
+            {diffAsk ? (
+              // The amounts differ (screen 49): answer why, then it links. Cancel goes back to the payment.
+              <DifferenceForm
+                difference={diffAsk.difference}
+                busy={busy}
+                onCancel={() => setDiffAsk(null)}
+                onSave={(label, note) => void linkWithCheck(diffAsk.linkType, diffAsk.linkId, { differenceLabel: label, differenceNote: note })}
+              />
+            ) : line.status === 'suggested' && line.suggestion?.type === 'link' ? (
               <SuggestedLink
                 line={line}
                 busy={busy}
@@ -238,9 +251,11 @@ export function LinePanel({
   );
 }
 
-/* ───────────────────────────── record (screen 2) ───────────────────────────── */
+/* ───────────────────────────── record (screens 44, 45, 46, 47) ───────────────────────────── */
 
 type RecordBody = Parameters<typeof bankCardsService.record>[1];
+
+const VIEW_ONLY = 'You can look at this payment. Someone with edit rights decides what it is.';
 
 function RecordForm({
   line,
@@ -280,6 +295,7 @@ function RecordForm({
   const [cars, setCars] = React.useState<string[]>(s?.vehicleIds || []);
   const [note, setNote] = React.useState('');
   const [remember, setRemember] = React.useState(false);
+  const [problem, setProblem] = React.useState<null | 'category' | 'description'>(null);
   // A JAA transfer is a gas card top-up, not an expense: the expense form stays hidden unless asked for.
   const [showExpense, setShowExpense] = React.useState(!line.looksLikeGasTopup);
 
@@ -296,44 +312,50 @@ function RecordForm({
 
   if (moneyIn) {
     return (
-      <div className="space-y-5">
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#e2dfff]/50 text-[#191c1e] dark:bg-[#1e1b4b] dark:text-[#f8fafc] text-[14px]">
-          <Info className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.indigo}`} aria-hidden />
-          Money came in that Roam could not match to an Uber, InDrive or Roam week. Tell Roam what it is.
-        </p>
+      <div className="flex flex-1 flex-col gap-5">
+        <InfoPanel>Money came in that Roam could not match to an Uber, InDrive or Roam week. Tell Roam what it is.</InfoPanel>
         {canEdit ? (
-          <div className="flex flex-col gap-3">
-            <button type="button" className={bf.btn} disabled={busy} onClick={onDriverPaid}>
+          <div className="flex flex-col gap-3 pb-6">
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onDriverPaid}>
               A driver paid me
             </button>
-            <button type="button" className={bf.btn} disabled={busy} onClick={onCashLodged}>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onCashLodged}>
               Cash I lodged
             </button>
-            <p className={`${bf.small} ${bf.muted} -mt-1`}>
+            <p className={cn(helpCls, '-mt-1')}>
               Cash you lodged was already counted when you logged it from the driver, so it is not counted again.
             </p>
-            <button type="button" className={bf.btn} disabled={busy} onClick={onIncome}>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onIncome}>
               It's other business income
             </button>
             {otherAccounts.length ? (
-              <button type="button" className={bf.btn} disabled={busy} onClick={onTransfer}>
+              <button type="button" className={btn.secondary} disabled={busy} onClick={onTransfer}>
                 It's a transfer
               </button>
             ) : null}
-            <button type="button" className={bf.btn} disabled={busy} onClick={onIgnore}>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onIgnore}>
               Not business
             </button>
           </div>
         ) : (
-          <p className={`${bf.body} ${bf.muted}`}>You can look at this payment. Someone with edit rights decides what it is.</p>
+          <p className={cn(bc.text, bc.body)}>{VIEW_ONLY}</p>
         )}
       </div>
     );
   }
 
   const submit = () => {
-    if (!category) return toast.error('Pick what it was for.');
-    if (description.trim().length < 2) return toast.error('Say what you bought.');
+    if (!category) {
+      setProblem('category');
+      document.getElementById('bc-rec-cat')?.focus();
+      return toast.error('Pick what it was for.');
+    }
+    if (description.trim().length < 2) {
+      setProblem('description');
+      document.getElementById('bc-rec-what')?.focus();
+      return toast.error('Say what you bought.');
+    }
+    setProblem(null);
     onRecord({
       category,
       vendorId: null,
@@ -347,78 +369,93 @@ function RecordForm({
 
   if (!showExpense) {
     return (
-      <div className="space-y-5">
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#e2dfff]/50 text-[#191c1e] dark:bg-[#1e1b4b] dark:text-[#f8fafc] text-[14px]">
-          <Info className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.indigo}`} aria-hidden />
+      <div className="flex flex-1 flex-col gap-5">
+        <InfoPanel>
           This is money for your gas card (JAA). It isn't an expense: the fills on the gas card are the spending, so recording it here
           would count your fuel twice.
-        </p>
+        </InfoPanel>
+        <div className="flex-1" />
         {canEdit ? (
-          <div className="flex flex-col gap-3">
-            <button type="button" className={bf.btnPrimary} disabled={busy} onClick={onGasTopup}>
-              It's a gas card top-up
+          <Actions>
+            <button type="button" className={btn.primary} disabled={busy} onClick={onGasTopup}>
+              {busy ? 'Saving…' : "It's a gas card top-up"}
             </button>
-            <p className={`${bf.small} ${bf.muted}`}>
+            <p className={helpCls}>
               Links it to the top-up already saved for this amount. If there isn't one, Roam saves it on your gas card balance.
             </p>
-            <button type="button" className={bf.btn} disabled={busy} onClick={() => setShowExpense(true)}>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={() => setShowExpense(true)}>
               It's something else
             </button>
-          </div>
+          </Actions>
         ) : (
-          <p className={`${bf.body} ${bf.muted}`}>You can look at this payment. Someone with edit rights decides what it is.</p>
+          <p className={cn(bc.text, bc.body)}>{VIEW_ONLY}</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col gap-6">
       {s ? (
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#e2dfff]/50 text-[#191c1e] dark:bg-[#1e1b4b] dark:text-[#f8fafc] text-[14px]">
-          <Info className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.indigo}`} aria-hidden />
+        <InfoPanel icon={<Sparkles className="h-[18px] w-[18px]" />}>
           {s.source === 'rule' ? 'Filled in from a rule you saved. Check it, then record it.' : 'This looks like a bank fee. Check it, then record it.'}
-        </p>
+        </InfoPanel>
       ) : (
-        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#ffdad6]/60 text-[#191c1e] dark:bg-[#3b1414] dark:text-[#f8fafc] text-[14px]">
-          <AlertCircle className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.red}`} aria-hidden />
-          Roam couldn't find this payment in your books. Record it as a paid expense, or tell Roam what it is.
-        </p>
+        <InfoPanel tone="rose">Roam couldn't find this payment in your books. Record it as a paid expense, or tell Roam what it is.</InfoPanel>
       )}
 
       {!canRecord ? (
-        <p className={`${bf.body} ${bf.muted}`}>
-          {canEdit ? 'You can mark this payment, but recording expenses needs the "create expenses" right.' : 'You can look at this payment. Someone with edit rights decides what it is.'}
+        <p className={cn(bc.text, bc.body)}>
+          {canEdit ? 'You can mark this payment, but recording expenses needs the "create expenses" right.' : VIEW_ONLY}
         </p>
       ) : (
         <section className="space-y-5" aria-labelledby="bc-rec-head">
-          <h3 id="bc-rec-head" className={hub.sectionHead}>Record as an expense</h3>
+          <h3 id="bc-rec-head" className={cn(bc.section, 'text-[20px]')} style={headingFont}>
+            Record as an expense
+          </h3>
           <div>
-            <label htmlFor="bc-rec-cat" className={hub.fieldLabel}>What was it for</label>
-            <div className="relative">
-              <select id="bc-rec-cat" value={category} onChange={(e) => setCategory(e.target.value)} className={select}>
-                {categoriesQuery.isLoading ? <option value="">Loading…</option> : null}
-                {s && s.category && !categories.some((c) => c.value === s.category) ? <option value={s.category}>{s.category}</option> : null}
-                {categories.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-              <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-            </div>
-            <p className={`${bf.small} ${bf.muted} mt-2`}>Fuel and tolls are added on the Fuel and Toll pages.</p>
+            <label htmlFor="bc-rec-cat" className={labelCls}>What was it for</label>
+            <SelectBox
+              id="bc-rec-cat"
+              value={category}
+              aria-invalid={problem === 'category'}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setProblem(null);
+              }}
+            >
+              {categoriesQuery.isLoading ? <option value="">Loading…</option> : null}
+              {s && s.category && !categories.some((c) => c.value === s.category) ? <option value={s.category}>{s.category}</option> : null}
+              {categories.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </SelectBox>
+            {problem === 'category' ? <p className={cn(bc.small, bc.bad, 'mt-1.5')}>Pick what it was for.</p> : null}
+            <p className={helpCls}>Fuel and tolls are added on the Fuel and Toll pages.</p>
           </div>
           <div>
-            <label htmlFor="hub-exp-vendor" className={hub.fieldLabel}>Vendor (optional)</label>
+            <label htmlFor="hub-exp-vendor" className={labelCls}>Vendor (optional)</label>
             <VendorNameInput value={vendor} onChange={setVendor} />
           </div>
           <div>
-            <label htmlFor="bc-rec-what" className={hub.fieldLabel}>What did you buy</label>
-            <input id="bc-rec-what" value={description} onChange={(e) => setDescription(e.target.value)} className={hub.input} maxLength={200} />
+            <label htmlFor="bc-rec-what" className={labelCls}>What did you buy</label>
+            <input
+              id="bc-rec-what"
+              value={description}
+              aria-invalid={problem === 'description'}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setProblem(null);
+              }}
+              className={inputCls}
+              maxLength={200}
+            />
+            {problem === 'description' ? <p className={cn(bc.small, bc.bad, 'mt-1.5')}>Say what you bought.</p> : null}
           </div>
           <div>
-            <p className={hub.fieldLabel}>Which cars</p>
+            <p className={labelCls}>Which cars</p>
             <div className="flex flex-wrap gap-2">
-              {carsQuery.isLoading ? <span className={`${bf.small} ${bf.muted}`}>Loading cars…</span> : null}
+              {carsQuery.isLoading ? <span className={cn(bc.small, bc.muted)}>Loading cars…</span> : null}
               {(carsQuery.data || []).map((car) => {
                 const on = cars.includes(car.id);
                 return (
@@ -427,55 +464,66 @@ function RecordForm({
                     type="button"
                     aria-pressed={on}
                     title={car.name}
+                    aria-label={`${car.plate} ${car.name}`}
                     onClick={() => setCars((prev) => (on ? prev.filter((x) => x !== car.id) : [...prev, car.id]))}
-                    className={`min-h-[44px] px-2 rounded-lg border inline-flex items-center gap-1.5 ${on ? 'border-[#4f46e5] bg-[#e2dfff]/60 dark:bg-[#1e1b4b]' : 'border-transparent hover:bg-[#f2f4f6] dark:hover:bg-[#1f1f2a]'}`}
+                    className={choiceCls(on, 'tabular-nums')}
                   >
-                    {on ? <Check className={`w-4 h-4 ${bf.indigo}`} aria-hidden /> : null}
-                    <PlateBox plate={car.plate} />
+                    {on ? <Check className="h-4 w-4" aria-hidden /> : null}
+                    {car.plate}
                   </button>
                 );
               })}
-              <button type="button" aria-pressed={cars.length === 0} onClick={() => setCars([])} className={`${bf.btn} ${cars.length === 0 ? 'border-[#4f46e5] text-[#3525cd]' : ''}`}>
+              <button type="button" aria-pressed={cars.length === 0} onClick={() => setCars([])} className={choiceCls(cars.length === 0)}>
                 Not for a car
               </button>
             </div>
-            {each != null ? <p className={`${bf.small} ${bf.muted} mt-2`}>Split evenly · {jmd(each, true)} each</p> : null}
+            {each != null ? <p className={helpCls}>Split evenly · {jd(each)} each</p> : null}
           </div>
           <div>
-            <label htmlFor="bc-rec-note" className={hub.fieldLabel}>Note (optional)</label>
-            <textarea id="bc-rec-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className={`${hub.input} py-3`} />
+            <label htmlFor="bc-rec-note" className={labelCls}>Note (optional)</label>
+            <textarea
+              id="bc-rec-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              maxLength={1000}
+              placeholder="Add a note"
+              className={cn(inputCls, '!h-auto min-h-[88px] py-3')}
+            />
           </div>
           <Tick id="bc-rec-remember" checked={remember} onChange={setRemember}>
             Remember this: payments that say "{(line.ruleWords || line.displayText).slice(0, 60)}" go to{' '}
             <strong>{[catLabel, vendor.trim()].filter(Boolean).join(' · ')}</strong>
           </Tick>
-          <p className={`${bf.small} ${bf.muted}`}>This saves a paid bill in Expense Hub, with this statement line as the receipt.</p>
+          <p className={cn(bc.small, bc.muted)}>This saves a paid bill in Expense Hub, with this statement line as the receipt.</p>
         </section>
       )}
 
+      <div className="flex-1" />
       {canEdit ? (
-        <div className={`pt-5 border-t ${bf.divider} flex flex-col sm:flex-row gap-3`}>
+        <Actions className="md:flex-row md:border-t md:pt-5 md:dark:border-slate-800">
           {canRecord ? (
-            <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy} onClick={submit}>
-              Record expense
+            <button type="button" className={cn(btn.primary, 'md:flex-1')} disabled={busy} onClick={submit}>
+              {busy ? 'Saving…' : 'Record expense'}
             </button>
           ) : null}
-          {otherAccounts.length ? (
-            <button type="button" className={bf.btn} disabled={busy} onClick={onTransfer}>
-              It's a transfer
+          <div className={cn('grid gap-3 md:flex', otherAccounts.length ? 'grid-cols-2' : 'grid-cols-1')}>
+            {otherAccounts.length ? (
+              <button type="button" className={btn.secondary} disabled={busy} onClick={onTransfer}>
+                It's a transfer
+              </button>
+            ) : null}
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onIgnore}>
+              Not business
             </button>
-          ) : null}
-          <button type="button" className={bf.btn} disabled={busy} onClick={onIgnore}>
-            Not business
-          </button>
-        </div>
+          </div>
+        </Actions>
       ) : null}
-
     </div>
   );
 }
 
-/* ───────────────────────────── amounts differ (RECON-06) ───────────────────────────── */
+/* ───────────────────────────── amounts differ (RECON-06, screen 49) ───────────────────────────── */
 
 function DifferenceForm({
   difference,
@@ -492,45 +540,40 @@ function DifferenceForm({
   const [note, setNote] = React.useState('');
   const ready = Boolean(label) && note.trim().length >= 3;
   return (
-    <div className={`mx-6 sm:mx-8 mt-6 ${bf.card} p-5 space-y-4`} data-testid="bank-difference-form">
-      <p className={`${bf.body} ${bf.text} font-semibold`}>
-        The amounts are {jmd(Math.abs(difference), true)} apart. Why?
-      </p>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Why the amounts differ">
-        {[
-          ['timing', 'Timing'],
-          ['correction', 'Correction'],
-          ['look_into', 'Look into it'],
-        ].map(([v, l]) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={label === v}
-            className={`${label === v ? bf.btnPrimary : bf.btn} min-h-[44px]`}
-            onClick={() => setLabel(v)}
-          >
-            {l}
-          </button>
-        ))}
+    <div className="flex flex-1 flex-col gap-5" data-testid="bank-difference-form">
+      <div className={cn(bc.card, 'space-y-4 p-5')}>
+        <p className={cn('text-[17px] font-semibold', bc.ink)}>The amounts are {jd(Math.abs(difference))} apart. Why?</p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Why the amounts differ">
+          {[
+            ['timing', 'Timing'],
+            ['correction', 'Correction'],
+            ['look_into', 'Look into it'],
+          ].map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={label === v} className={choiceCls(label === v)} onClick={() => setLabel(v)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div>
+          <label htmlFor="bc-diff-note" className={labelCls}>A few words</label>
+          <input id="bc-diff-note" className={inputCls} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+          {!ready ? <p className={helpCls}>{!label ? 'Pick a reason, then say a few words.' : 'A few words, at least 3 letters.'}</p> : null}
+        </div>
       </div>
-      <label className="block">
-        <span className={`${bf.small} ${bf.muted}`}>A few words</span>
-        <input className={`${hub.input} mt-1`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy || !ready} onClick={() => onSave(label, note.trim())}>
-          Link with this reason
+      <div className="flex-1" />
+      <Actions className="md:flex-row">
+        <button type="button" className={cn(btn.primary, 'md:flex-1')} disabled={busy || !ready} onClick={() => onSave(label, note.trim())}>
+          {busy ? 'Saving…' : 'Link with this reason'}
         </button>
-        <button type="button" className={bf.btn} disabled={busy} onClick={onCancel}>
+        <button type="button" className={btn.secondary} disabled={busy} onClick={onCancel}>
           Cancel
         </button>
-      </div>
+      </Actions>
     </div>
   );
 }
 
-/* ───────────────────────────── suggested link (screen 3) ───────────────────────────── */
+/* ───────────────────────────── suggested link (screen 43) ───────────────────────────── */
 
 function SuggestedLink({
   line,
@@ -549,32 +592,34 @@ function SuggestedLink({
   if (!s) return null;
   const isBill = s.linkType === 'expense_doc';
   return (
-    <div className="space-y-6">
-      <h3 className={`${bf.h2} ${bf.text}`}>{isBill ? 'This looks like a bill you already have' : 'This looks like something already in Roam'}</h3>
-      <div className={`${bf.card} p-5`}>
-        <p className={`text-[16px] font-semibold ${bf.text}`}>{s.title}</p>
-        {s.detail ? <p className={`${bf.body} ${bf.muted} mt-1`}>{s.detail}</p> : null}
+    <div className="flex flex-1 flex-col gap-6">
+      <h3 className={cn(bc.section, 'text-[20px]')} style={headingFont}>
+        {isBill ? 'This looks like a bill you already have' : 'This looks like something already in Roam'}
+      </h3>
+      <div className={cn(bc.card, 'p-5')}>
+        <p className={cn('text-[16px] font-semibold', bc.ink)}>{s.title}</p>
+        {s.detail ? <p className={cn(bc.text, bc.muted, 'mt-1')}>{s.detail}</p> : null}
         <ul className="mt-4 space-y-2">
           {s.reasons.map((r) => (
-            <li key={r} className={`flex items-center gap-2 ${bf.body} ${bf.text}`}>
-              <Check className={`w-4 h-4 ${bf.green}`} aria-hidden />
+            <li key={r} className={cn('flex items-center gap-2', bc.text, bc.ink)}>
+              <Check className={cn('h-4 w-4 shrink-0', bc.good)} aria-hidden />
               {r}
             </li>
           ))}
         </ul>
       </div>
       {s.ambiguous && (s.others || []).length ? (
-        <div className={`${bf.card} p-5`} data-testid="bank-suggest-others">
-          <p className={`${bf.body} ${bf.text} font-semibold`}>These also match. Pick the right one.</p>
-          <ul className="mt-3 space-y-2">
+        <div className={cn(bc.card, 'p-5')} data-testid="bank-suggest-others">
+          <p className={cn('font-semibold', bc.text, bc.ink)}>These also match. Pick the right one.</p>
+          <ul className="mt-3 space-y-3">
             {(s.others || []).map((o) => (
-              <li key={o.linkId} className="flex items-center justify-between gap-3">
+              <li key={o.linkId} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="min-w-0">
-                  <span className={`${bf.body} ${bf.text} block truncate`}>{o.title}</span>
-                  {o.detail ? <span className={`${bf.small} ${bf.muted} block`}>{o.detail}</span> : null}
+                  <span className={cn('block truncate', bc.text, bc.ink)}>{o.title}</span>
+                  {o.detail ? <span className={cn('block', bc.small, bc.muted)}>{o.detail}</span> : null}
                 </span>
                 {canEdit ? (
-                  <button type="button" className={`${bf.btn} min-h-[44px]`} disabled={busy} onClick={() => onLink(o.linkId)}>
+                  <button type="button" className={cn(rowBtn.secondary, 'shrink-0')} disabled={busy} onClick={() => onLink(o.linkId)}>
                     Link to this one
                   </button>
                 ) : null}
@@ -583,26 +628,27 @@ function SuggestedLink({
           </ul>
         </div>
       ) : null}
-      {canEdit ? (
-        <div className="flex flex-col sm:flex-row gap-3">
-          <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy} onClick={() => onLink()}>
-            {isBill ? 'Link to this bill' : 'Link to this'}
-          </button>
-          <button type="button" className={bf.btn} disabled={busy} onClick={onNotThis}>
-            Not this one
-          </button>
-        </div>
-      ) : null}
-      <p className={`${bf.small} ${bf.muted}`}>
+      <p className={cn(bc.small, bc.muted)}>
         {isBill
           ? "Linking doesn't add a new expense. It shows which bill this payment was for. If the bill isn't paid yet, pay it in Expense Hub."
           : "Linking doesn't add anything new. It shows where this payment is already in your books."}
       </p>
+      <div className="flex-1" />
+      {canEdit ? (
+        <Actions className="md:flex-row">
+          <button type="button" className={cn(btn.primary, 'md:flex-1')} disabled={busy} onClick={() => onLink()}>
+            {busy ? 'Saving…' : isBill ? 'Link to this bill' : 'Link to this'}
+          </button>
+          <button type="button" className={btn.secondary} disabled={busy} onClick={onNotThis}>
+            Not this one
+          </button>
+        </Actions>
+      ) : null}
     </div>
   );
 }
 
-/* ───────────────────────────── linked / done (screen 4) ───────────────────────────── */
+/* ───────────────────────────── linked / done (screen 48) ───────────────────────────── */
 
 function Settled({
   line,
@@ -633,55 +679,57 @@ function Settled({
       : line.linkType === 'driver_payment'
         ? 'Driver payment'
         : line.status === 'not_business'
-      ? 'Not business'
-      : line.status === 'transfer'
-        ? 'Transfer between your accounts'
-        : line.status === 'income'
-          ? 'Business income'
-          : recorded
-            ? 'Recorded as an expense'
-            : 'Linked to';
+          ? 'Not business'
+          : line.status === 'transfer'
+            ? 'Transfer between your accounts'
+            : line.status === 'income'
+              ? 'Business income'
+              : recorded
+                ? 'Recorded as an expense'
+                : 'Linked to';
   const restoreLabel = line.status === 'linked' ? 'Unlink' : 'Put back to review';
   const restoreHint = recorded
     ? 'To undo this, void the bill in Expense Hub first.'
     : line.linkType === 'driver_payment'
       ? "The payment goes back to To review. The driver's logged payment stays; reverse it in the driver's cash wallet if it was wrong."
       : line.status === 'linked'
-      ? 'The payment goes back to To review. The linked item is not changed.'
-      : 'The payment goes back to To review.';
+        ? 'The payment goes back to To review. The linked item is not changed.'
+        : 'The payment goes back to To review.';
   return (
-    <div className="space-y-6">
-      <div className={`${bf.card} p-5`}>
-        <p className={`${hub.sectionHead}`}>{heading}</p>
-        {line.linkLabel ? <p className={`mt-2 text-[16px] font-semibold ${bf.text}`}>{line.linkLabel}</p> : null}
-        {line.status === 'not_business' && line.ignoreReason ? <p className={`mt-2 ${bf.body} ${bf.text}`}>"{line.ignoreReason}"</p> : null}
-        {line.billStatus ? <p className={`mt-1 ${bf.small} ${bf.muted}`}>Bill status: {line.billStatus}</p> : null}
+    <div className="space-y-6 pb-6">
+      <div className={cn(bc.card, 'p-5')}>
+        <p className={cn(bc.section)} style={headingFont}>
+          {heading}
+        </p>
+        {line.linkLabel ? <p className={cn('mt-2 text-[16px] font-semibold', bc.ink)}>{line.linkLabel}</p> : null}
+        {line.status === 'not_business' && line.ignoreReason ? <p className={cn('mt-2', bc.text, bc.ink)}>"{line.ignoreReason}"</p> : null}
+        {line.billStatus ? <p className={cn('mt-1', bc.small, bc.muted)}>Bill status: {line.billStatus}</p> : null}
         {open ? (
-          <button type="button" className={`${bf.btn} mt-4`} onClick={open.go}>
+          <button type="button" className={cn(btn.secondary, 'mt-4 w-full sm:w-auto')} onClick={open.go}>
             {open.label}
           </button>
         ) : null}
       </div>
       {line.decidedAt ? (
-        <p className={`${bf.small} ${bf.muted}`}>
+        <p className={cn(bc.small, bc.muted)}>
           {line.decidedBy === 'roam' ? 'Linked by Roam' : 'Decided'} on {dayLabel(line.decidedAt.slice(0, 10))}.
         </p>
       ) : (
-        <p className={`${bf.small} ${bf.muted}`}>Linked by Roam when the statement was saved.</p>
+        <p className={cn(bc.small, bc.muted)}>Linked by Roam when the statement was saved.</p>
       )}
       {canEdit ? (
         <div>
-          <button type="button" className={hub.danger} disabled={busy} onClick={onRestore}>
-            {restoreLabel}
+          <button type="button" className={cn(btn.danger, 'w-full sm:w-auto')} disabled={busy} onClick={onRestore}>
+            {busy ? 'Saving…' : restoreLabel}
           </button>
-          <p className={`${bf.small} ${bf.muted} mt-2`}>{restoreHint}</p>
+          <p className={helpCls}>{restoreHint}</p>
         </div>
       ) : null}
     </div>
   );
 }
 
-/* ───────────────────────────── dialogs (screen 6) ───────────────────────────── */
+/* ───────────────────────────── pop-ups (screens 50, 51) ───────────────────────────── */
 
 export function NotBusinessDialog({
   line,
@@ -698,25 +746,29 @@ export function NotBusinessDialog({
   const [remember, setRemember] = React.useState(false);
   const ok = reason.trim().length >= 3;
   return (
-    <HubDialog labelledBy="bc-ignore-title" onClose={onClose} busy={busy} width="max-w-[520px]">
-      <h2 id="bc-ignore-title" className={`${bf.h2} ${bf.text}`}>Not a business payment</h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>
-        {line.displayText} · {jmd(Math.abs(line.amount), true)} stays on the statement but is left out of your business totals.
-      </p>
-      <label htmlFor="bc-ignore-reason" className={`${hub.fieldLabel} mt-5`}>Why? (needed)</label>
-      <input id="bc-ignore-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={hub.input} maxLength={300} placeholder="e.g. Personal lunch" />
+    <BcSheet
+      onClose={onClose}
+      busy={busy}
+      title="Not a business payment"
+      description={`${line.displayText} · ${jd(Math.abs(line.amount))} stays on the statement but is left out of your business totals.`}
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className={btn.primary} disabled={busy || !ok} onClick={() => onSave(reason.trim(), remember)}>
+            {busy ? 'Saving…' : 'Mark as not business'}
+          </button>
+        </>
+      }
+    >
+      <label htmlFor="bc-ignore-reason" className={labelCls}>Why? (needed)</label>
+      <input id="bc-ignore-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} maxLength={300} placeholder="e.g. Personal lunch" />
+      {!ok ? <p className={helpCls}>A few words, at least 3 letters.</p> : null}
       <div className="mt-3">
         <Tick id="bc-ignore-remember" checked={remember} onChange={setRemember}>
           Always treat payments like this as not business
         </Tick>
       </div>
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className={bf.btnPrimary} disabled={busy || !ok} onClick={() => onSave(reason.trim(), remember)}>
-          Mark as not business
-        </button>
-      </div>
-    </HubDialog>
+    </BcSheet>
   );
 }
 
@@ -737,29 +789,31 @@ function TransferDialog({
   const [other, setOther] = React.useState(others[0]?.id || '');
   const [remember, setRemember] = React.useState(false);
   return (
-    <HubDialog labelledBy="bc-transfer-title" onClose={onClose} busy={busy} width="max-w-[520px]">
-      <h2 id="bc-transfer-title" className={`${bf.h2} ${bf.text}`}>Money moved between your accounts</h2>
-      <p className={`${bf.body} ${bf.muted} mt-2`}>A transfer is not spending, so it is left out of Money in and Money out.</p>
-      <label htmlFor="bc-transfer-other" className={`${hub.fieldLabel} mt-5`}>{line.amount < 0 ? 'Where did it go?' : 'Where did it come from?'}</label>
-      <div className="relative">
-        <select id="bc-transfer-other" value={other} onChange={(e) => setOther(e.target.value)} className={select}>
-          {others.map((a) => (
-            <option key={a.id} value={a.id}>{accountLong(a)}</option>
-          ))}
-        </select>
-        <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-      </div>
+    <BcSheet
+      onClose={onClose}
+      busy={busy}
+      title="Money moved between your accounts"
+      description="A transfer is not spending, so it is left out of Money in and Money out."
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className={btn.primary} disabled={busy} onClick={() => onSave(other || null, remember)}>
+            {busy ? 'Saving…' : 'Mark as transfer'}
+          </button>
+        </>
+      }
+    >
+      <label htmlFor="bc-transfer-other" className={labelCls}>{line.amount < 0 ? 'Where did it go?' : 'Where did it come from?'}</label>
+      <SelectBox id="bc-transfer-other" value={other} onChange={(e) => setOther(e.target.value)}>
+        {others.map((a) => (
+          <option key={a.id} value={a.id}>{accountLong(a)}</option>
+        ))}
+      </SelectBox>
       <div className="mt-3">
         <Tick id="bc-transfer-remember" checked={remember} onChange={setRemember}>
           Always treat payments like this as transfers
         </Tick>
       </div>
-      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className={bf.btnPrimary} disabled={busy} onClick={() => onSave(other || null, remember)}>
-          Mark as transfer
-        </button>
-      </div>
-    </HubDialog>
+    </BcSheet>
   );
 }

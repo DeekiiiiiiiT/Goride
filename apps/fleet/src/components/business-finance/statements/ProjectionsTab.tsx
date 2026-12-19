@@ -3,8 +3,9 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, Car, Minus, Plus, TrendingUp, Wallet } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { buildProjection, dayLabel, type CarPurchase, type WhatIf } from '@roam/finance-core';
-import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
-import { Dialog, fieldClass } from '../../reports/Overlay';
+import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
+import { useIsCompact, useIsMobile } from '../../ui/use-mobile';
+import { Dialog, fieldClass, Sheet } from './stLook';
 import { useProjectionBase } from './statementsApi';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -18,7 +19,7 @@ function signed(v: number, plus = false): string {
 function short(v: number): string {
   const a = Math.abs(v);
   const s = a >= 1_000_000 ? `${(a / 1_000_000).toFixed(1)}M` : a >= 1000 ? `${Math.round(a / 1000)}k` : String(Math.round(a));
-  return `${v < 0 ? '−' : ''}J$${s}`;
+  return (v < 0 ? '−' : '') + 'J$' + s;
 }
 
 function Card({ label, value, sub, icon, tone, accent, valueTone }: {
@@ -31,14 +32,7 @@ function Card({ label, value, sub, icon, tone, accent, valueTone }: {
   valueTone?: 'green' | 'red';
 }) {
   return (
-    <div className={cx(r.card, 'p-4 sm:p-5 border-t-4')} style={{ borderTopColor: accent }}>
-      <div className="flex items-start justify-between gap-2">
-        <p className={cx(r.label, r.muted)}>{label}</p>
-        <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center', r.tone[tone])}>{icon}</span>
-      </div>
-      <p className={cx(r.cardNumber, 'mt-3', valueTone === 'green' && r.green, valueTone === 'red' && r.red)}>{value}</p>
-      <p className={cx(r.small, r.muted, 'mt-1')}>{sub}</p>
-    </div>
+    <StatTile label={label} value={value} sub={sub} icon={icon} tone={tone} accent={accent} valueClass={valueTone === 'green' ? r.green : valueTone === 'red' ? r.red : undefined} />
   );
 }
 
@@ -63,27 +57,22 @@ function PurchaseDialog({ startMonth, initial, onClose, onSave }: {
   const num = (s: string) => Number(s.replace(/[^0-9.]/g, '')) || 0;
   const p = num(price);
   const ok = p > 0 && label.trim() && earnFrom >= buyMonth && (payWith === 'cash' || (num(deposit) <= p && num(payment) > 0));
-  return (
-    <Dialog
-      title="Add a car purchase"
-      subtitle="Only for the projection. Nothing is saved to your books."
-      onClose={onClose}
-      width={560}
-      testId="proj-purchase-dialog"
-      footer={
+  const phone = useIsMobile();
+  const footer = (
         <>
-          <button type="button" className={r.btn} onClick={onClose}>Cancel</button>
+          <button type="button" className={cx(r.btn, phone && 'flex-1')} onClick={onClose}>Cancel</button>
           <button
             type="button"
-            className={r.btnPrimary}
+            className={cx(r.btnPrimary, phone && "flex-1")}
             disabled={!ok}
             onClick={() => onSave({ label: label.trim(), price: p, buyMonth, payWith, deposit: payWith === 'cash' ? p : num(deposit), loanPaymentMonth: payWith === 'cash' ? 0 : num(payment), earnFrom })}
           >
             Add to projection
           </button>
         </>
-      }
-    >
+  );
+  const body = (
+    <div data-testid={phone ? "proj-purchase-dialog" : undefined}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="space-y-1.5 sm:col-span-2">
           <span className={r.label}>Which car</span>
@@ -91,7 +80,7 @@ function PurchaseDialog({ startMonth, initial, onClose, onSave }: {
         </label>
         <label className="space-y-1.5">
           <span className={r.label}>Price</span>
-          <input className={fieldClass} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="J$" />
+          <span className="relative block"><span aria-hidden className={cx("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px]", r.muted)}>J$</span><input className={cx(fieldClass, "!pl-11")} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" /></span>
         </label>
         <label className="space-y-1.5">
           <span className={r.label}>Month you buy it</span>
@@ -115,10 +104,11 @@ function PurchaseDialog({ startMonth, initial, onClose, onSave }: {
                 key={k}
                 type="button"
                 onClick={() => setPayWith(k)}
-                className={cx(r.card, 'p-4 text-left min-h-[44px]', payWith === k && 'border-[#4f46e5] ring-2 ring-[#4f46e5]/30')}
+                aria-pressed={payWith === k}
+                className={cx('rounded-2xl border-[1.5px] border-[#e2e8f0] bg-white text-left min-h-[52px] dark:border-slate-700 dark:bg-slate-900', phone ? 'flex items-center justify-center px-4 py-2 text-center' : 'p-4', payWith === k && '!border-[#4f46e5] !bg-[#f5f6fe] dark:!bg-indigo-950/40')}
               >
                 <p className={r.label}>{k === 'loan' ? 'Loan' : 'Cash'}</p>
-                <p className={cx(r.small, r.muted)}>{k === 'loan' ? 'A deposit now, then a payment each month' : 'The whole price in one month'}</p>
+                {phone ? null : <p className={cx(r.small, r.muted)}>{k === 'loan' ? 'A deposit now, then a payment each month' : 'The whole price in one month'}</p>}
               </button>
             ))}
           </div>
@@ -127,11 +117,11 @@ function PurchaseDialog({ startMonth, initial, onClose, onSave }: {
           <>
             <label className="space-y-1.5">
               <span className={r.label}>Deposit</span>
-              <input className={fieldClass} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="J$" />
+              <span className="relative block"><span aria-hidden className={cx("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px]", r.muted)}>J$</span><input className={cx(fieldClass, "!pl-11")} inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0.00" /></span>
             </label>
             <label className="space-y-1.5">
               <span className={r.label}>Loan payment a month</span>
-              <input className={fieldClass} inputMode="decimal" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="J$" />
+              <span className="relative block"><span aria-hidden className={cx("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px]", r.muted)}>J$</span><input className={cx(fieldClass, "!pl-11")} inputMode="decimal" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="0.00" /></span>
             </label>
           </>
         ) : null}
@@ -144,6 +134,20 @@ function PurchaseDialog({ startMonth, initial, onClose, onSave }: {
         </label>
       </div>
       {payWith === 'loan' && num(deposit) > p ? <p className={cx(r.small, r.red, 'mt-3')}>The deposit cannot be more than the price.</p> : null}
+    </div>
+  );
+  const title = "Add a car purchase";
+  const subtitle = "Only for the projection. Nothing is saved to your books.";
+  if (phone) {
+    return (
+      <Sheet title={title} subtitle={subtitle} onClose={onClose} footer={footer}>
+        {body}
+      </Sheet>
+    );
+  }
+  return (
+    <Dialog title={title} subtitle={subtitle} onClose={onClose} width={560} testId="proj-purchase-dialog" footer={footer}>
+      {body}
     </Dialog>
   );
 }
@@ -154,6 +158,7 @@ export function ProjectionsTab() {
   const [trips, setTrips] = useState(0);
   const [purchase, setPurchase] = useState<CarPurchase | null>(null);
   const [dialog, setDialog] = useState(false);
+  const phone = useIsCompact();
 
   const base = q.data;
   const carsNow = base?.carsNow ?? 0;
@@ -203,7 +208,7 @@ export function ProjectionsTab() {
       </div>
 
       {proj.belowZero ? (
-        <div className="rounded-2xl border border-[#ffdad6] bg-[#fff5f4] px-4 py-3 dark:bg-[#3b1414] dark:border-[#7f1d1d]" data-testid="proj-below-zero">
+        <div className="rounded-2xl bg-[#fff1f2] px-4 py-3 dark:bg-rose-950/40" data-testid="proj-below-zero">
           <p className={cx(r.body, r.red, 'flex items-center gap-2')}>
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
@@ -221,9 +226,9 @@ export function ProjectionsTab() {
       ) : null}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card label="Cash today" value={signed(base.startCash)} sub={`${dayLabel(base.today)} ${base.today.slice(0, 4)}`} icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
-        <Card label="Money in · 12 months" value={jmd(proj.totalIn)} sub={`About ${jmd(proj.totalIn / 12)} a month`} icon={<ArrowDown className="w-4 h-4" />} tone="green" accent="#006c4a" />
-        <Card label="Money out · 12 months" value={jmd(proj.totalOut)} sub={loansNote.length ? 'Includes loan payments' : 'Driver pay, fuel, tolls and bills'} icon={<ArrowUp className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
+        <Card label="Cash today" value={signed(base.startCash)} sub={`${dayLabel(base.today)} ${base.today.slice(0, 4)}`} icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#cbd5e1" />
+        <Card label="Money in · 12 months" value={jmd(proj.totalIn)} sub={`About ${jmd(proj.totalIn / 12)} a month`} icon={<ArrowDown className="w-4 h-4" />} tone="green" accent="#059669" />
+        <Card label="Money out · 12 months" value={jmd(proj.totalOut)} sub={loansNote.length ? 'Includes loan payments' : 'Driver pay, fuel, tolls and bills'} icon={<ArrowUp className="w-4 h-4" />} tone="grey" accent="#cbd5e1" />
         <Card
           label={`Cash in ${monthName(last.month)}`}
           value={signed(proj.endCash)}
@@ -239,24 +244,24 @@ export function ProjectionsTab() {
         <section className={cx(r.card, 'p-5 lg:col-span-2')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={r.h3}>Cash at the end of each month</h3>
-            <div className={cx(r.xs, r.muted, 'flex items-center gap-3')}>
+            <div className={cx(r.xs, r.muted, 'flex flex-wrap items-center gap-3')}>
               <span className="inline-flex items-center gap-1"><span className="w-3 h-0.5 bg-[#4f46e5]" /> Ending cash</span>
-              {plain ? <span className="inline-flex items-center gap-1"><span className="w-3 border-t border-dashed border-[#777587]" /> Without the purchase</span> : null}
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#006e4c]" /> Money in</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#c7c4d8]" /> Money out</span>
+              {plain ? <span className="inline-flex items-center gap-1"><span className="w-3 border-t border-dashed border-[#94a3b8]" /> Without the purchase</span> : null}
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#059669]" /> Money in</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#cbd5e1]" /> Money out</span>
             </div>
           </div>
           <div className="h-[260px] mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chart} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                <CartesianGrid stroke="#eaedff" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#777587' }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={short} tick={{ fontSize: 11, fill: '#777587' }} axisLine={false} tickLine={false} width={64} />
-                <Tooltip formatter={(v: number | string) => jmd(Number(v))} />
-                <ReferenceLine y={0} stroke="#ba1a1a" strokeDasharray="4 4" />
-                <Bar dataKey="moneyIn" name="Money in" fill="#006e4c" barSize={8} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="moneyOut" name="Money out" fill="#c7c4d8" barSize={8} radius={[2, 2, 0, 0]} />
-                {plain ? <Line dataKey="without" name="Without the purchase" stroke="#777587" strokeDasharray="5 4" dot={false} /> : null}
+                <CartesianGrid stroke="#eef0f6" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={short} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={64} />
+                <Tooltip formatter={(v) => jmd(Number(v))} />
+                <ReferenceLine y={0} stroke="#e11d48" strokeDasharray="4 4" />
+                <Bar dataKey="moneyIn" name="Money in" fill="#059669" barSize={8} radius={[2, 2, 0, 0]} />
+                <Bar dataKey="moneyOut" name="Money out" fill="#cbd5e1" barSize={8} radius={[2, 2, 0, 0]} />
+                {plain ? <Line dataKey="without" name="Without the purchase" stroke="#94a3b8" strokeDasharray="5 4" dot={false} /> : null}
                 <Line dataKey="cash" name="Ending cash" stroke="#4f46e5" strokeWidth={2} dot={{ r: 3 }} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -267,12 +272,12 @@ export function ProjectionsTab() {
           <h3 className={r.h3}>What if</h3>
           <div>
             <p className={r.label}>Cars working</p>
-            <div className="mt-2 inline-flex items-center rounded-xl border border-[#c7c4d8] dark:border-[#2a2a35]">
-              <button type="button" className="w-11 h-11 inline-flex items-center justify-center" aria-label="One car fewer" onClick={() => setCars(Math.max(0, (cars ?? carsNow) - 1))}>
+            <div className="mt-2 inline-flex items-center gap-3">
+              <button type="button" className={cx(r.btn, '!w-[52px] !px-0')} aria-label="One car fewer" onClick={() => setCars(Math.max(0, (cars ?? carsNow) - 1))}>
                 <Minus className="w-4 h-4" />
               </button>
               <span className={cx(r.label, 'w-10 text-center tabular-nums')} data-testid="proj-cars">{cars ?? carsNow}</span>
-              <button type="button" className="w-11 h-11 inline-flex items-center justify-center" aria-label="One car more" onClick={() => setCars(Math.min(50, (cars ?? carsNow) + 1))}>
+              <button type="button" className={cx(r.btn, '!w-[52px] !px-0')} aria-label="One car more" onClick={() => setCars(Math.min(50, (cars ?? carsNow) + 1))}>
                 <Plus className="w-4 h-4" />
               </button>
             </div>
@@ -286,7 +291,7 @@ export function ProjectionsTab() {
             <div className={cx(r.xs, r.muted, 'flex justify-between')}><span>−20%</span><span>0%</span><span>+20%</span></div>
           </div>
           {purchase ? (
-            <div className="rounded-xl border border-[#c3c0ff] bg-[#f2f3ff] p-3 dark:bg-[#1e1b4b] dark:border-[#3730a3]" data-testid="proj-purchase">
+            <div className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60" data-testid="proj-purchase">
               <p className={cx(r.label, 'flex items-center gap-2')}><Car className="w-4 h-4" /> {purchase.label}</p>
               <p className={cx(r.small, r.muted)}>
                 {jmd(purchase.price)} in {monthName(purchase.buyMonth)} · {purchase.payWith === 'cash' ? 'cash' : `deposit ${jmd(purchase.deposit)}, ${jmd(purchase.loanPaymentMonth)} a month`} · earns from {monthName(purchase.earnFrom)}
@@ -305,10 +310,33 @@ export function ProjectionsTab() {
 
       <section className={cx(r.card, 'overflow-hidden')}>
         <h3 className={cx(r.h3, 'px-5 sm:px-6 py-4')}>Month by month</h3>
+        {phone ? (
+          <ul className="space-y-3 px-5 pb-5" data-testid="proj-month-cards">
+            {[
+              ...proj.months.map((m) => ({ key: m.month, title: monthName(m.month), notes: m.notes, moneyIn: m.moneyIn, moneyOut: m.moneyOut, change: m.change, endCash: m.endCash, total: false })),
+              { key: 'total', title: '12 months', notes: [] as string[], moneyIn: proj.totalIn, moneyOut: proj.totalOut, change: proj.totalIn - proj.totalOut, endCash: proj.endCash, total: true },
+            ].map((m) => (
+              <li
+                key={m.key}
+                className={cx('rounded-2xl border p-4', m.total ? 'border-[#e2e8f0] bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-800/60' : 'border-[#eef0f6] dark:border-slate-800', !m.total && m.endCash < 0 && 'bg-[#fff1f2] dark:bg-rose-950/40')}
+                data-testid={m.total ? undefined : `proj-month-${m.key}`}
+              >
+                <p className={cx(r.label)}>{m.title}</p>
+                {m.notes.map((n, i) => <p key={`${i}-${n}`} className={cx(r.small, r.amber)}>{n}</p>)}
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+                  <div><dt className={cx(r.small, r.muted)}>Money in</dt><dd className={cx(r.label, 'tabular-nums')}>{jmd(m.moneyIn)}</dd></div>
+                  <div><dt className={cx(r.small, r.muted)}>Money out</dt><dd className={cx(r.label, 'tabular-nums')}>{signed(-m.moneyOut)}</dd></div>
+                  <div><dt className={cx(r.small, r.muted)}>Change</dt><dd className={cx(r.label, 'tabular-nums', m.change >= 0 ? r.green : r.red)}>{signed(m.change, true)}</dd></div>
+                  <div><dt className={cx(r.small, r.muted)}>Cash at the end</dt><dd className={cx(r.label, 'tabular-nums', m.endCash < 0 && r.red)}>{signed(m.endCash)}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
             <thead>
-              <tr className="border-y border-[#c7c4d8] dark:border-[#2a2a35]">
+              <tr className="border-y border-[#e2e8f0] dark:border-slate-800">
                 <th className={cx(r.th, 'first:pl-5 sm:first:pl-6')}>Month</th>
                 <th className={cx(r.th, 'text-right')}>Money in</th>
                 <th className={cx(r.th, 'text-right')}>Money out</th>
@@ -326,10 +354,10 @@ export function ProjectionsTab() {
                   <td className={cx(r.td, 'text-right')}>{jmd(m.moneyIn)}</td>
                   <td className={cx(r.td, 'text-right')}>{signed(-m.moneyOut)}</td>
                   <td className={cx(r.td, 'text-right', m.change >= 0 ? r.green : r.red)}>{signed(m.change, true)}</td>
-                  <td className={cx(r.td, 'text-right last:pr-5 sm:last:pr-6 font-medium', m.endCash < 0 && cx(r.red, 'bg-[#fff5f4] dark:bg-[#3b1414]'))}>{signed(m.endCash)}</td>
+                  <td className={cx(r.td, 'text-right last:pr-5 sm:last:pr-6 font-medium', m.endCash < 0 && cx(r.red, 'bg-[#fff1f2] dark:bg-rose-950/40'))}>{signed(m.endCash)}</td>
                 </tr>
               ))}
-              <tr className="border-t border-[#c7c4d8] bg-[#f2f3ff] dark:bg-[#1f1f2a]">
+              <tr className="border-t border-[#e2e8f0] bg-[#f5f6fe] dark:bg-slate-800/60">
                 <td className={cx(r.td, 'first:pl-5 sm:first:pl-6 font-semibold')}>12 months</td>
                 <td className={cx(r.td, 'text-right font-semibold')}>{jmd(proj.totalIn)}</td>
                 <td className={cx(r.td, 'text-right font-semibold')}>{signed(-proj.totalOut)}</td>
@@ -339,7 +367,8 @@ export function ProjectionsTab() {
             </tbody>
           </table>
         </div>
-        <p className={cx(r.small, r.muted, 'px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60')}>
+        )}
+        <p className={cx(r.small, r.muted, 'px-5 sm:px-6 py-3 border-t border-[#f0f2f8]')}>
           Money out includes driver pay, fuel, tolls and running costs at the average of the last 12 weeks
           {loansNote.length ? `, and loan payments: ${loansNote.join('; ')}` : ''}. {base.bills?.length ? 'Insurance, registration, fitness and other bills from Business Finance land on the month they are due.' : 'Add your bills in Business Finance to see renewals on the month they are due.'}
         </p>

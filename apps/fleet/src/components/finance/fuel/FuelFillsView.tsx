@@ -23,9 +23,24 @@ import { useLedgerQuery } from '@roam/platform-ops-ui';
 import type { FuelEntry } from '../../../types/fuel';
 import { fuelService } from '../../../services/fuelService';
 import { useLedgerPeriod } from '../../../contexts/LedgerPeriodContext';
-import { Chip, Plate, cx, jmd, num, r } from '../../reports/reportsUi';
+import { Chip, Plate, cx, num, r } from '../../reports/reportsUi';
 import { fieldClass } from '../../reports/Overlay';
-import { ErrorBox, Paging, Person, SelectBox, Shimmer, StatCard, dayLabel, type DriverOption, type VehicleOption } from '../ledgerUi';
+import { ErrorBox, Paging, Person, SelectBox, Shimmer, StatCard, dayLabel, type DriverOption, type VehicleOption, jmd } from '../ledgerUi';
+import {
+  FilterSheet,
+  PhonePager,
+  PhoneRowCard,
+  PhoneSearchRow,
+  PhoneSelect,
+  PhoneStats,
+  QuietLine,
+  SoftChip,
+  deskCard,
+  phoneCard,
+  softPanel,
+  softTone,
+  useLedgerMore,
+} from '../ledgerPhone';
 import { FuelCardHeader, type FuelView } from './FuelCardHeader';
 import { FuelColumnsPanel } from './FuelColumnsPanel';
 import { FuelExportDialog } from './FuelExportDialog';
@@ -92,6 +107,7 @@ export function FuelFillsView({
   const [showColumns, setShowColumns] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [open, setOpen] = useState<FuelEntry | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     const t = window.setTimeout(() => setSearch(searchText), 300);
@@ -263,15 +279,39 @@ export function FuelFillsView({
       }
       default: {
         const v = col.csv(e, ctx);
-        return v === '' ? <span className={r.faint}>—</span> : <span className={cx(col.key.endsWith('Id') && 'font-mono text-[12px]')}>{String(v)}</span>;
+        return v === '' ? <span className={r.faint}>—</span> : <span className={cx(col.key.endsWith('Id') && 'tabular-nums text-[12px]')}>{String(v)}</span>;
       }
     }
   }
 
   const weekText = startDate ? `${dayLabel(startDate)} – ${dayLabel(endDate)}` : '';
+  const filterCount = Object.values(filters).filter(Boolean).length;
+  const spentSplit = t
+    ? [
+        t.gasCard ? `Gas card ${jmd(t.gasCard)}` : '',
+        t.driverCash ? `Driver's cash ${jmd(t.driverCash)}` : '',
+        t.companyPaid ? `Company ${jmd(t.companyPaid)}` : '',
+        t.ownMoney ? `Driver's own ${jmd(t.ownMoney)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Nothing spent'
+    : ' ';
+
+  // Phone: Refresh, Columns, Export and the other numbers sit in the page's ⋯ sheet.
+  useLedgerMore('fuel', {
+    actions: [
+      { id: 'refresh', label: 'Refresh', icon: <RotateCw />, onClick: refresh },
+      ...(!columnConfig?.length ? [{ id: 'columns', label: 'Columns', icon: <Columns3 />, onClick: () => setShowColumns(true) }] : []),
+      { id: 'export', label: 'Export', icon: <Download />, onClick: () => setShowExport(true), disabled: total === 0 },
+    ],
+    numbers: [
+      { label: 'Litres', value: totalsQuery.isError ? '—' : litres(t?.liters ?? 0), sub: t ? `All ${num(t.fills)} fill-ups` : undefined },
+      { label: 'Average price', value: totalsQuery.isError ? '—' : avg ? `${jmd(avg)} / L` : '—', sub: t ? `Across ${num(t.fills)} fill-ups` : undefined },
+    ],
+  });
 
   return (
-    <section className={cx(r.card, 'overflow-hidden', r.text)} data-testid="fuel-fills">
+    <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="fuel-fills">
       <FuelCardHeader
         view={view}
         onView={onView}
@@ -292,8 +332,77 @@ export function FuelFillsView({
         }
       />
 
+      {/* Phone (Stitch file 13 screen 73): search + filter sheet, three number cards. */}
+      <div className="space-y-4 lg:hidden">
+        <PhoneSearchRow
+          value={searchText}
+          onChange={setSearchText}
+          placeholder="Search car, driver or station"
+          filterCount={filterCount}
+          onFilter={() => setShowFilters(true)}
+        />
+        <PhoneStats
+          items={[
+            {
+              label: 'Fill-ups',
+              value: sv(num(t?.fills ?? 0)),
+              sub: t ? `${num(t.fullTanks)} full · ${num(t.topUps)} top-${t.topUps === 1 ? 'up' : 'ups'}` : undefined,
+            },
+            { label: 'Spent on fuel', value: sv(jmd(t?.amount ?? 0)), sub: t ? spentSplit : undefined },
+            {
+              label: 'Needs a look',
+              value: sv(num(t?.needsLook ?? 0)),
+              valueClass: t?.needsLook ? 'text-[#b45309] dark:text-[#fcd34d]' : undefined,
+              sub: t ? (t.needsLook ? 'Open it to see why' : 'All clear') : undefined,
+            },
+          ]}
+        />
+        {total > 0 && !rowsQuery.isLoading ? (
+          <QuietLine>
+            Showing {num(page * pageSize + 1)}–{num(Math.min(total, (page + 1) * pageSize))} of {num(total)} fill-ups · Page {page + 1} of{' '}
+            {Math.max(1, Math.ceil(total / pageSize))}
+          </QuietLine>
+        ) : null}
+      </div>
+      {showFilters ? (
+        <FilterSheet onClose={() => setShowFilters(false)} onReset={() => setFilters(EMPTY)}>
+          <PhoneSelect label="Paid by" value={filters.paymentSource} onChange={(v) => setFilters((f) => ({ ...f, paymentSource: v }))}>
+            <option value="">Anyone paid</option>
+            {PAID_BY.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </PhoneSelect>
+          <PhoneSelect label="Fill type" value={filters.type} onChange={(v) => setFilters((f) => ({ ...f, type: v }))}>
+            <option value="">All fill types</option>
+            {FILL_TYPES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </PhoneSelect>
+          <PhoneSelect label="Tank" value={filters.entryMode} onChange={(v) => setFilters((f) => ({ ...f, entryMode: v }))}>
+            <option value="">Full tank and top-up</option>
+            {TANKS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </PhoneSelect>
+          <PhoneSelect label="Check" value={filters.auditStatus} onChange={(v) => setFilters((f) => ({ ...f, auditStatus: v }))}>
+            <option value="">Any check</option>
+            {CHECKS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </PhoneSelect>
+        </FilterSheet>
+      ) : null}
+
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 px-4 sm:px-8 pt-6">
+      <div className="hidden lg:flex flex-wrap items-center gap-3 px-4 sm:px-8 pt-6">
         <label className="relative flex-1 min-w-[220px]">
           <span className="sr-only">Search car, driver or station</span>
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777587]" aria-hidden="true" />
@@ -340,7 +449,7 @@ export function FuelFillsView({
       </div>
 
       {/* Week totals (the database adds them up) */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-5 px-4 sm:px-8 py-6">
+      <div className="hidden lg:grid gap-4 lg:grid-cols-5 px-8 py-6">
         <StatCard
           icon={<Fuel className="w-5 h-5" />}
           tone={r.tone.amber}
@@ -353,18 +462,7 @@ export function FuelFillsView({
           tone={r.tone.red}
           label="Spent on fuel"
           value={sv(jmd(t?.amount ?? 0))}
-          sub={
-            t
-              ? [
-                  t.gasCard ? `Gas card ${jmd(t.gasCard)}` : '',
-                  t.driverCash ? `Driver's cash ${jmd(t.driverCash)}` : '',
-                  t.companyPaid ? `Company ${jmd(t.companyPaid)}` : '',
-                  t.ownMoney ? `Driver's own ${jmd(t.ownMoney)}` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || 'Nothing spent'
-              : ' '
-          }
+          sub={spentSplit}
         />
         <StatCard
           icon={<Droplet className="w-5 h-5" />}
@@ -391,15 +489,15 @@ export function FuelFillsView({
       </div>
 
       {rowsQuery.isError ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <ErrorBox title="Couldn't load the fill-ups" error={rowsQuery.error} onRetry={refresh} />
         </div>
       ) : rowsQuery.isLoading ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <Shimmer />
         </div>
       ) : total === 0 ? (
-        <div className="px-4 sm:px-8 pb-10 pt-4 text-center" data-testid="fuel-empty">
+        <div className={cx(phoneCard, 'text-center lg:rounded-none lg:border-0 lg:bg-transparent dark:lg:bg-transparent lg:shadow-none lg:px-8 lg:pb-10 lg:pt-4')} data-testid="fuel-empty">
           <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#fef3c7] text-[#d97706] dark:bg-[#3a2a0a] dark:text-[#fcd34d]">
             <Fuel className="w-6 h-6" aria-hidden="true" />
           </span>
@@ -434,7 +532,7 @@ export function FuelFillsView({
         </div>
       ) : (
         <>
-          <div className="hidden md:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="hidden lg:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <table className="w-full min-w-[1080px]">
               <thead className="bg-[#f2f3ff] dark:bg-[#1f1f2a]">
                 <tr>
@@ -449,7 +547,7 @@ export function FuelFillsView({
                         {col.sortKey ? (
                           <button
                             type="button"
-                            className={cx('inline-flex items-center gap-1 min-h-[32px] hover:text-[#131b2e] dark:hover:text-[#f8fafc]', col.align === 'right' && 'flex-row-reverse')}
+                            className={cx('inline-flex items-center gap-1 min-h-[44px] hover:text-[#131b2e] dark:hover:text-[#f8fafc]', col.align === 'right' && 'flex-row-reverse')}
                             onClick={() => toggleSort(col)}
                           >
                             {col.label}
@@ -499,42 +597,55 @@ export function FuelFillsView({
           </div>
 
           {/* Phones: cards */}
-          <ul className="md:hidden border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <ul className={cx('lg:hidden space-y-4', rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fill-ups">
             {entries.map((e) => {
               const w = fillWhen(e);
               const s = stationLines(e);
               const p = paidBy(e);
               const c = checkChip(e);
+              const tl = tankLabel(e);
               const plate = car(e.vehicleId)?.plate || (e as { vehiclePlate?: string }).vehiclePlate;
               const name = driverName(e.driverId, (e as { driverName?: string }).driverName);
               return (
-                <li key={e.id} className={cx(r.row, 'first:border-t-0')}>
-                  <button type="button" className="w-full text-left px-4 py-4 space-y-3" onClick={() => setOpen(e)}>
-                    <div className="flex items-start justify-between gap-3">
-                      <span className={cx(r.small, r.muted)}>
-                        {w.day}
-                        {w.time ? ` · ${w.time}` : ''}
-                      </span>
-                      <span className={cx(r.h3, 'tabular-nums whitespace-nowrap')}>{jmd(Math.abs(Number(e.amount) || 0))}</span>
+                <PhoneRowCard
+                  key={e.id}
+                  testId="fuel-card"
+                  highlight={open?.id === e.id}
+                  when={`${w.day}${w.time ? ` · ${w.time}` : ''}`}
+                  amount={jmd(Math.abs(Number(e.amount) || 0))}
+                  name={name || undefined}
+                  plate={plate || null}
+                  lines={
+                    <div className={cx(softPanel, 'px-3 py-2.5 text-[13px] leading-5 text-[#475569] tabular-nums dark:text-slate-300')}>
+                      <p className="truncate">{[s.name, s.area].filter(Boolean).join(', ') || '—'}</p>
+                      <p>
+                        {litres(e.liters)} · {pricePerL(e)}
+                        {e.odometer ? ` · ${km(e.odometer)}` : ''}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {name ? <Person name={name} /> : null}
-                      {plate ? <Plate plate={plate} /> : null}
-                    </div>
-                    <p className={cx(r.small, r.muted)}>
-                      {[s.name, s.area].filter(Boolean).join(', ') || '—'} · {litres(e.liters)} · {pricePerL(e)}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {p ? <Chip tone={p.tone}>{p.label}</Chip> : null}
-                      {c ? <Chip tone={c.tone}>{c.label}</Chip> : null}
-                    </div>
-                  </button>
-                </li>
+                  }
+                  chips={
+                    p || c || tl ? (
+                      <>
+                        {p ? <SoftChip tone={softTone(p.tone)}>{p.label}</SoftChip> : null}
+                        {tl ? <SoftChip tone={tl === 'Full tank' ? 'indigo' : 'grey'}>{tl}</SoftChip> : null}
+                        {c ? <SoftChip tone={softTone(c.tone)}>{c.label}</SoftChip> : null}
+                      </>
+                    ) : null
+                  }
+                  action="View fill-up"
+                  onOpen={() => setOpen(e)}
+                />
               );
             })}
           </ul>
+          <div className="lg:hidden">
+            <PhonePager page={page} pageSize={pageSize} total={total} noun="fill-ups" onPage={setPage} />
+          </div>
 
-          <Paging page={page} pageSize={pageSize} total={total} noun="fill-ups" onPage={setPage} onPageSize={setPageSize} />
+          <div className="hidden lg:block">
+            <Paging page={page} pageSize={pageSize} total={total} noun="fill-ups" onPage={setPage} onPageSize={setPageSize} />
+          </div>
         </>
       )}
 

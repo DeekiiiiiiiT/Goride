@@ -78,7 +78,7 @@ describe('log trips grid', () => {
   });
 
   it('writes the problems next to the boxes', () => {
-    expect(lineProblems(line({ fare: '850', kept: '900' }), 'InDrive').kept).toBe('More than the fare (J$850)');
+    expect(lineProblems(line({ fare: '850', kept: '900' }), 'InDrive').kept).toBe('More than the fare (J$850.00)');
     expect(lineProblems(line({ fare: '600', kept: '' }), 'InDrive').kept).toBe('Type My income from the InDrive app');
     expect(lineProblems(line({ fare: '600' }), 'Roam')).toEqual({});
     expect(lineProblems(line({ kind: 'cancelled' }), 'InDrive').cancelledBy).toBe('Pick who cancelled');

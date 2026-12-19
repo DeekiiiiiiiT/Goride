@@ -12,7 +12,7 @@ import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import type { IndriveWalletCheck } from '../../types/data';
-import { MoneyInput, WChip, WalletDialog, cx, firstName, r, w, wj } from './indrive-wallet/walletUi';
+import { MoneyInput, WChip, WalletDialog, cx, firstName, headingFont, w, wj } from './indrive-wallet/walletUi';
 
 export type BalanceCheckTarget = {
   driverId: string;
@@ -22,12 +22,9 @@ export type BalanceCheckTarget = {
   bonusBalance: number;
 };
 
-const MONEY = (n: number) =>
-  n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** "−$1,567.46" / "$300.00". */
+/** "−J$1,567.46" / "J$300.00" (the one money formatter). */
 export function signedMoney(n: number): string {
-  return n < -0.005 ? `−$${MONEY(Math.abs(n))}` : `$${MONEY(Math.abs(n))}`;
+  return wj(n);
 }
 
 /** Text typed as "-1,567.46" / "J$300" → number (NaN when empty or not a number). Keeps a leading minus. */
@@ -175,16 +172,17 @@ export function IndriveBalanceCheckDialog({
       icon={<Smartphone className="w-5 h-5" />}
       iconClass={w.indigoTile}
       onClose={close}
+      full
       testId="indrive-balance-check-dialog"
       footer={
         <>
-          <button type="button" className={cx(w.btn, 'min-h-[48px] px-6')} disabled={saving} onClick={close}>
+          <button type="button" className={w.btn} disabled={saving} onClick={close}>
             Cancel
           </button>
           <button
             type="submit"
             form="indrive-balance-check-form"
-            className={cx(w.btnPrimary, 'min-h-[48px] px-6')}
+            className={w.btnPrimary}
             disabled={saving || !canEdit || !ready}
             data-testid="indrive-balance-check-save"
           >
@@ -201,9 +199,9 @@ export function IndriveBalanceCheckDialog({
       }
     >
       <form id="indrive-balance-check-form" onSubmit={(e) => void save(e)} className="space-y-5">
-        <div className="rounded-xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 dark:border-[#3730a3] dark:bg-[#1e1b4b]">
-          <p className={cx(r.small, r.muted)}>Roam shows today</p>
-          <p className="mt-0.5 text-[15px] font-medium tabular-nums">
+        <div className={cx(w.panel, 'px-4 py-3')}>
+          <p className={cx('text-[13px]', w.slate)}>Roam shows today</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
             InDrive balance {wj(target.balance, true)} · Bonus balance {wj(target.bonusBalance, true)}
           </p>
         </div>
@@ -219,9 +217,9 @@ export function IndriveBalanceCheckDialog({
             onChange={(e) => setDay(e.target.value)}
             required
           />
-          <p className={cx(r.small, r.muted, 'mt-1.5')}>
+          <p className={w.help}>
             The balance at the end of this day. Log that day's trips and top-ups first — anything after this day is
-            counted on top.
+            counted from the numbers below.
           </p>
         </div>
 
@@ -236,7 +234,7 @@ export function IndriveBalanceCheckDialog({
               onChange={(e) => setBalance(e.target.value)}
               required
             />
-            <p className={cx(r.small, r.muted, 'mt-1.5')}>Can be below zero</p>
+            <p className={w.help}>Can be below zero</p>
           </div>
           <div>
             <label htmlFor="check-bonus" className={w.label}>Bonus balance</label>
@@ -265,10 +263,10 @@ export function IndriveBalanceCheckDialog({
         {showDiff ? (
           <div
             className={cx(
-              'flex gap-3 rounded-xl px-4 py-3',
+              'flex gap-3 rounded-2xl px-4 py-3',
               mainSame && bonusSame
-                ? 'bg-[#ecfdf5] text-[#047857] dark:bg-[#003d29] dark:text-[#6ee7b7]'
-                : 'bg-[#eef2ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
+                ? 'bg-[#ecfdf5] text-[#047857] dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'bg-[#f3f2ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]',
             )}
             data-testid="indrive-balance-check-diff"
           >
@@ -277,41 +275,44 @@ export function IndriveBalanceCheckDialog({
           </div>
         ) : null}
 
-        {error ? <p className={cx(r.body, r.red)} role="alert">{error}</p> : null}
+        {error ? <p className={cx('rounded-2xl bg-[#fff1f2] px-4 py-3 text-[14px] dark:bg-rose-950/40', w.rose)} role="alert">{error}</p> : null}
 
         <div>
-          <p className={w.label}>Earlier checks</p>
+          <h3 className="mb-2 text-[17px] font-bold leading-6" style={headingFont}>Earlier checks</h3>
           {checksQuery.isLoading ? (
             <ListSkeleton rows={3} itemClassName="h-10" className="space-y-2" />
           ) : checksQuery.isError ? (
             <div className="flex items-center gap-3">
-              <p className={cx(r.body, r.red)}>Could not load earlier checks.</p>
+              <p className={cx('text-[15px]', w.rose)}>Could not load earlier checks.</p>
               <button type="button" className={w.btn} onClick={() => void checksQuery.refetch()}>Try again</button>
             </div>
           ) : checks.length === 0 ? (
-            <p className={cx(r.body, r.muted)}>{`None yet for ${first}.`}</p>
+            <p className={cx('text-[15px]', w.slate)}>{`None yet for ${first}.`}</p>
           ) : (
-            <ul className="rounded-xl border border-[#c7c4d8] overflow-hidden divide-y divide-[#c7c4d8]/60 dark:border-[#2a2a35] dark:divide-[#2a2a35]">
+            <ul className="space-y-2">
               {checks.slice(0, 5).map((c, i) => {
                 const confirming = removeId === c.id;
                 return (
                   <li
                     key={c.id}
-                    className={cx('flex flex-wrap items-center gap-3 px-4 py-3', confirming && 'bg-[#fef2f2] dark:bg-[#3b1414]/50')}
+                    className={cx(
+                      'flex flex-wrap items-center gap-3 rounded-2xl border border-[#eef0f6] px-4 py-3 dark:border-slate-800',
+                      confirming && 'border-[#fecdd3] bg-[#fff1f2] dark:bg-rose-950/40',
+                    )}
                   >
                     <div className="mr-auto min-w-0">
                       <p className="text-[15px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium">{dayLabel(c.day)}</span>
-                        <span className={r.muted}>·</span>
+                        <span className={w.quiet}>·</span>
                         <span>{`InDrive ${wj(Number(c.balance), true)} · Bonus ${wj(Number(c.bonusBalance), true)}`}</span>
                         {i === 0 ? <WChip tone="teal">In use</WChip> : null}
                       </p>
-                      {c.note ? <p className={cx(r.small, r.muted, 'mt-0.5')}>{c.note}</p> : null}
+                      {c.note ? <p className={cx('mt-0.5 text-[13px]', w.quiet)}>{c.note}</p> : null}
                     </div>
                     {canEdit ? (
                       confirming ? (
-                        <div className="flex items-center gap-2">
-                          <span className={cx(r.small, r.red, 'font-medium')}>Remove this check?</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={cx('text-[13px] font-semibold', w.rose)}>Remove this check?</span>
                           <button type="button" className={w.btn} disabled={removing} onClick={() => setRemoveId(null)}>
                             Keep
                           </button>

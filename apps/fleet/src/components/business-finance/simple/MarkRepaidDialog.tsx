@@ -1,12 +1,17 @@
 /**
- * Mark fuel money as repaid (Stitch Screen 6). Untick fills to repay part of the list.
- * Paying back is not a new expense: the fuel was already counted.
+ * Mark fuel money as repaid (Stitch Screen 6; phone file 13 screen 19 = bottom sheet).
+ * Untick fills to repay part of the list. Paying back is not a new expense: the fuel was already counted.
  */
 import React from 'react';
-import { Loader2, Wallet, X } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { markOwedToOwnerRepaid, repaidMessage, selectedOwedTotal, type OwedToOwnerRow } from '../owedToOwner';
-import { bf, dayLabel, jmd } from './bfUi';
+import { btn, BusyLabel, failReason, IconCircle, jd, MoneyDialog, MoneyPopup } from '../bfLook';
+import { useIsMobile } from '../../ui/use-mobile';
+import { cn } from '../../ui/utils';
+import { dayLabel } from './bfUi';
+
+const INTRO = 'You paid for these fills yourself. Mark them repaid once the company has paid you back.';
 
 export function MarkRepaidDialog({
   rows,
@@ -17,15 +22,15 @@ export function MarkRepaidDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const phone = useIsMobile();
   const [selected, setSelected] = React.useState<Set<string>>(() => new Set(rows.map((r) => r.id)));
   const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   const total = selectedOwedTotal(rows, selected);
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !saving && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, saving]);
+  const close = () => {
+    if (!saving) onClose();
+  };
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -37,61 +42,84 @@ export function MarkRepaidDialog({
 
   const save = async () => {
     setSaving(true);
+    setError(null);
     try {
       const res = await markOwedToOwnerRepaid([...selected]);
-      toast.success(repaidMessage(res, (n) => jmd(n, true)));
+      toast.success(repaidMessage(res, (n) => jd(n)));
       onDone();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not mark these fills repaid');
+      const msg = failReason(e) ?? 'These fills were not marked repaid. Check your connection and try again.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#191c1e]/40 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="bf-repaid-title" className={`${bf.card} w-full max-w-[700px] p-8 max-h-[90vh] overflow-y-auto`}>
-        <div className="flex items-start justify-between">
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${bf.tone.green}`}>
-            <Wallet className="w-5 h-5" aria-hidden />
-          </div>
-          <button type="button" className={bf.btn} onClick={onClose} disabled={saving}>
-            Close <X className="w-4 h-4" aria-hidden />
-          </button>
-        </div>
-        <h2 id="bf-repaid-title" className={`${bf.text} text-[26px] leading-[34px] font-semibold mt-4`}>Mark fuel money as repaid</h2>
-        <p className={`${bf.muted} text-[16px] leading-[26px] mt-2`}>
-          You paid for these fills yourself. Mark them repaid once the company has paid you back.
-        </p>
-        <div className={`mt-6 border-t ${bf.divider} divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]`}>
-          {rows.map((r) => (
-            <label key={r.id} className="flex items-center gap-4 py-4 min-h-[56px] cursor-pointer">
-              <input
-                type="checkbox"
-                className="w-5 h-5 accent-[#4f46e5]"
-                checked={selected.has(r.id)}
-                onChange={() => toggle(r.id)}
-              />
-              <span className={`flex-1 text-[16px] ${bf.text}`}>
-                {dayLabel(r.date)}
-                {r.location ? ` · ${r.location}` : r.plate ? ` · ${r.plate}` : ''}
-              </span>
-              <span className={`text-[16px] tabular-nums ${bf.text}`}>{jmd(r.amount, true)}</span>
-            </label>
-          ))}
-        </div>
-        <div className={`border-t ${bf.divider} pt-6 flex items-center justify-between`}>
-          <span className={`text-[16px] font-semibold ${bf.text}`}>Repaid to you:</span>
-          <span className={`text-[20px] font-semibold tabular-nums ${bf.text}`}>{jmd(total, true)}</span>
-        </div>
-        <div className="mt-6 flex justify-end gap-4">
-          <button type="button" className={`${bf.btn} px-6`} onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="button" className={`${bf.btnPrimary} px-7`} onClick={save} disabled={saving || selected.size === 0}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : null}
-            Mark repaid
-          </button>
-        </div>
+  const list = (
+    <div data-testid="bf-mark-repaid">
+      <div className="divide-y divide-[#f0f2f8] border-y border-[#f0f2f8] dark:divide-slate-800 dark:border-slate-800">
+        {rows.map((r) => (
+          <label key={r.id} className="flex min-h-[56px] cursor-pointer items-center gap-4 py-3">
+            <input
+              type="checkbox"
+              className="h-6 w-6 shrink-0 rounded accent-[#4f46e5]"
+              checked={selected.has(r.id)}
+              onChange={() => toggle(r.id)}
+            />
+            <span className="min-w-0 flex-1 text-[15px] text-[#0b1026] dark:text-slate-100">
+              {dayLabel(r.date)}
+              {r.location ? ` · ${r.location}` : r.plate ? ` · ${r.plate}` : ''}
+            </span>
+            <span className="text-[15px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{jd(r.amount)}</span>
+          </label>
+        ))}
       </div>
+      <div className="flex items-center justify-between pt-4">
+        <span className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50">Repaid to you:</span>
+        <span className="text-[20px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(total)}</span>
+      </div>
+      {error ? (
+        <p role="alert" className="mt-3 rounded-2xl bg-[#fff1f2] px-4 py-3 text-[14px] text-[#be123c] dark:bg-rose-950/40 dark:text-rose-300">
+          {error}
+        </p>
+      ) : null}
     </div>
+  );
+
+  const footer = (
+    <>
+      <button type="button" className={cn(btn.secondary, phone && 'flex-1')} onClick={close} disabled={saving}>
+        Cancel
+      </button>
+      <button type="button" className={cn(btn.primary, phone && 'flex-1')} onClick={save} disabled={saving || selected.size === 0}>
+        <BusyLabel busy={saving}>Mark repaid</BusyLabel>
+      </button>
+    </>
+  );
+
+  if (phone) {
+    return (
+      <MoneyPopup
+        open
+        onOpenChange={(o) => (!o ? close() : undefined)}
+        title="Mark fuel money as repaid"
+        description={INTRO}
+        icon={
+          <IconCircle tone="emerald">
+            <Wallet className="h-5 w-5" />
+          </IconCircle>
+        }
+        footer={<div className="sticky bottom-0 flex gap-3 bg-white pt-2 dark:bg-slate-900">{footer}</div>}
+      >
+        {list}
+      </MoneyPopup>
+    );
+  }
+
+  return (
+    <MoneyDialog open onOpenChange={(o) => (!o ? close() : undefined)} title="Mark fuel money as repaid" description={INTRO} size="lg" locked={saving} footer={footer}>
+      {list}
+    </MoneyDialog>
   );
 }

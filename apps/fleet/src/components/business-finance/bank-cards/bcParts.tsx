@@ -1,36 +1,33 @@
 /**
- * Bank & Cards — small shared pieces (Stitch "Roam Fleet Bank & Cards" look).
+ * Bank & Cards — small shared pieces (Stitch Business Finance phone look, desktop same colours).
  */
 import React from 'react';
 import type { LineStatus, MoneyAccount, StatementLine } from '../../../services/bankCardsService';
-import { bf, jmd } from '../simple/bfUi';
+import { cn } from '../../ui/utils';
+import { jd } from '../bfLook';
+import { BcChip, bc, chipTone } from './bcLook';
 
-export const STATUS_PILL: Record<LineStatus, { label: string; chip: string }> = {
-  to_review: { label: 'To review', chip: 'bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d]' },
-  suggested: { label: 'Suggested', chip: 'bg-[#e2dfff] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]' },
-  linked: { label: 'Linked', chip: 'bg-[#85f8c4] text-[#005338] dark:bg-[#003d29] dark:text-[#68dba9]' },
-  recorded: { label: 'Recorded', chip: 'bg-[#85f8c4] text-[#005338] dark:bg-[#003d29] dark:text-[#68dba9]' },
-  transfer: { label: 'Transfer', chip: 'bg-[#dae2fd] text-[#3525cd] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]' },
-  not_business: { label: 'Not business', chip: 'bg-[#e6e8ea] text-[#464555] dark:bg-[#2a2a35] dark:text-[#a1a1aa]' },
-  income: { label: 'Income', chip: 'bg-[#85f8c4] text-[#005338] dark:bg-[#003d29] dark:text-[#68dba9]' },
+export const STATUS_PILL: Record<LineStatus, { label: string; tone: keyof typeof chipTone }> = {
+  to_review: { label: 'To review', tone: 'rose' },
+  suggested: { label: 'Suggested', tone: 'indigo' },
+  linked: { label: 'Linked', tone: 'sky' },
+  recorded: { label: 'Recorded', tone: 'violet' },
+  transfer: { label: 'Transfer', tone: 'neutral' },
+  not_business: { label: 'Not business', tone: 'neutral' },
+  income: { label: 'Income', tone: 'emerald' },
 };
 
 export function LinePill({ status }: { status: LineStatus }) {
   const s = STATUS_PILL[status];
-  return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[13px] leading-[18px] font-medium whitespace-nowrap ${s.chip}`}>
-      {s.label}
-    </span>
-  );
+  return <BcChip tone={s.tone}>{s.label}</BcChip>;
 }
 
-/** "+J$48,920.40" (indigo) / "−J$3,500.00". */
+/** "+J$48,920.40" (money in, indigo) / "−J$3,500.00" (money out, ink). Sign is always in the words. */
 export function SignedMoney({ amount, className = '' }: { amount: number; className?: string }) {
-  const body = jmd(Math.abs(amount), true);
   return amount > 0 ? (
-    <span className={`tabular-nums font-semibold ${bf.indigo} ${className}`}>+{body}</span>
+    <span className={cn('whitespace-nowrap font-semibold tabular-nums', bc.indigo, className)}>{jd(amount, { sign: 'always' })}</span>
   ) : (
-    <span className={`tabular-nums font-semibold ${bf.text} ${className}`}>−{body}</span>
+    <span className={cn('whitespace-nowrap font-semibold tabular-nums', bc.ink, className)}>{jd(-Math.abs(amount))}</span>
   );
 }
 
@@ -39,7 +36,7 @@ export function accountKindLabel(a: Pick<MoneyAccount, 'kind' | 'cardType'>): st
   return a.cardType === 'credit' ? 'Credit card' : 'Debit card';
 }
 
-/** "Visa ••1234" / "Sagicor ••4821" short tag for a list row. */
+/** "Visa ••1234" / "Sagicor ••4821" short tag for a list row. Only ever the last 4 digits. */
 export function accountShort(a: MoneyAccount | undefined): string {
   if (!a) return '';
   const first = a.nickname.split(/\s+/)[0] || a.bankName;
@@ -71,7 +68,10 @@ export function rowButtonLabel(line: StatementLine): string {
   return 'Open';
 }
 
-/** Right-hand side panel (same frame as the Expense Hub detail panel). */
+/**
+ * Payment panel frame: a right-hand panel on desktop, a full-screen white step on a phone.
+ * `busy` (saving, or a pop-up open on top) stops Escape and outside taps closing it.
+ */
 export function SidePanel({
   labelledBy,
   onClose,
@@ -90,14 +90,14 @@ export function SidePanel({
   }, [onClose, busy]);
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#191c1e]/40 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#0b1026]/40 backdrop-blur-[2px]"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="w-full sm:max-w-[560px] h-full bg-[#ffffff] dark:bg-[#16161f] shadow-[-12px_0_40px_rgba(25,28,30,0.12)] flex flex-col overflow-y-auto"
+        className="flex h-full w-full flex-col overflow-y-auto bg-white shadow-[-12px_0_40px_rgba(15,23,42,0.18)] md:max-w-[560px] md:rounded-l-[28px] dark:bg-slate-900"
       >
         {children}
       </aside>
@@ -105,15 +105,16 @@ export function SidePanel({
   );
 }
 
+/** Tick box with a 44px tap row and the words beside it. */
 export function Tick({ checked, onChange, children, id }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; id: string }) {
   return (
-    <label htmlFor={id} className={`flex items-start gap-3 min-h-[44px] py-2 cursor-pointer ${bf.body} ${bf.text}`}>
+    <label htmlFor={id} className={cn('flex min-h-[44px] cursor-pointer items-start gap-3 py-2', bc.text, bc.ink)}>
       <input
         id={id}
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 w-5 h-5 shrink-0 rounded border-[#c7c4d8] accent-[#4f46e5]"
+        className="mt-0.5 h-5 w-5 shrink-0 rounded-md border-[#c7cde0] accent-[#4f46e5]"
       />
       <span>{children}</span>
     </label>

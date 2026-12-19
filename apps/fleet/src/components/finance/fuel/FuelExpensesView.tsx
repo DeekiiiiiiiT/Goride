@@ -15,9 +15,10 @@ import { usePermissions } from '../../../hooks/usePermissions';
 import type { FinancialTransaction } from '../../../types/data';
 import type { FuelEntry } from '../../../types/fuel';
 import { isFuelExpenseLedgerVisibleRow } from '../../../utils/fuelExpenseLedgerFilter';
-import { Plate, cx, jmd, num, r } from '../../reports/reportsUi';
+import { Plate, cx, num, r } from '../../reports/reportsUi';
 import { fieldClass } from '../../reports/Overlay';
-import { ErrorBox, Paging, Person, Shimmer, StatCard, dayLabel, type DriverOption, type VehicleOption } from '../ledgerUi';
+import { ErrorBox, Paging, Person, Shimmer, StatCard, dayLabel, type DriverOption, type VehicleOption, jmd } from '../ledgerUi';
+import { PhonePager, PhoneRowCard, PhoneSearchRow, PhoneStats, QuietLine, SoftChip, deskCard, phoneCard, softPanel, useLedgerMore } from '../ledgerPhone';
 import { FuelCardHeader, type FuelView } from './FuelCardHeader';
 import { FuelFillSidePanel } from './FuelFillSidePanel';
 import {
@@ -216,8 +217,30 @@ export function FuelExpensesView({
   const sv = (v: React.ReactNode) => (busy ? <span className={cx(r.skeleton, 'inline-block h-7 w-24 align-middle')} /> : v);
   const diff = fills - (totals?.approved ?? 0);
 
+  // Phone: Refresh, Export and the other numbers sit in the page's ⋯ sheet.
+  useLedgerMore('fuel', {
+    actions: [
+      { id: 'refresh', label: 'Refresh', icon: <RotateCw />, onClick: () => void refresh() },
+      {
+        id: 'export',
+        label: exporting ? 'Getting the file…' : 'Export',
+        icon: <Download />,
+        onClick: () => void exportCsv(),
+        disabled: exporting || total === 0,
+      },
+    ],
+    numbers: [
+      {
+        label: 'Rejected',
+        value: totals ? jmd(totals.rejected) : '—',
+        sub: total > PAGE ? 'This week' : `${num(counts.rejected)} ${counts.rejected === 1 ? 'line' : 'lines'}`,
+      },
+      { label: 'Fill-ups this week', value: fillsQuery.isLoading ? '…' : jmd(fills), sub: 'From the Fill-ups view' },
+    ],
+  });
+
   return (
-    <section className={cx(r.card, 'overflow-hidden', r.text)} data-testid="fuel-expenses">
+    <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="fuel-expenses">
       <FuelCardHeader
         view={view}
         onView={onView}
@@ -234,7 +257,35 @@ export function FuelExpensesView({
         }
       />
 
-      <div className="px-4 sm:px-8 pt-5">
+      {/* Phone (Stitch file 13 screen 74): search, three number cards. */}
+      <div className="space-y-4 lg:hidden">
+        <PhoneSearchRow value={searchText} onChange={setSearchText} placeholder="Search station or note" />
+        <PhoneStats
+          items={[
+            {
+              label: 'Approved',
+              value: sv(totals ? jmd(totals.approved) : '—'),
+              sub: total > PAGE ? 'This week' : `${num(counts.approved)} ${counts.approved === 1 ? 'line' : 'lines'}`,
+              valueClass: 'text-[#047857] dark:text-[#6ee7b7]',
+            },
+            {
+              label: 'Waiting',
+              value: sv(totals ? jmd(totals.pending) : '—'),
+              sub: totals && totals.pending > 0 ? 'Waiting for a decision' : 'Nothing waiting',
+              valueClass: totals && totals.pending > 0 ? 'text-[#b45309] dark:text-[#fcd34d]' : undefined,
+            },
+            { label: 'Fill-ups minus approved', value: sv(totals ? jmd(diff) : '—'), sub: 'Gas card and company fills are not paid back' },
+          ]}
+        />
+        {total > 0 && !busy ? (
+          <QuietLine>
+            Showing {num(page * PAGE + 1)}–{num(Math.min(total, (page + 1) * PAGE))} of {num(total)} lines · Page {page + 1} of{' '}
+            {Math.max(1, Math.ceil(total / PAGE))}
+          </QuietLine>
+        ) : null}
+      </div>
+
+      <div className="hidden lg:block px-4 sm:px-8 pt-5">
         <label className="relative block max-w-[420px]">
           <span className="sr-only">Search station or note</span>
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777587]" aria-hidden="true" />
@@ -243,10 +294,10 @@ export function FuelExpensesView({
       </div>
 
       {listQuery.data?.truncated ? (
-        <p className={cx(r.small, r.amber, 'px-4 sm:px-8 pt-3')}>The totals could not be worked out for the whole week. The list is still complete.</p>
+        <p className={cx(r.small, r.amber, 'lg:px-8 lg:pt-3')}>The totals could not be worked out for the whole week. The list is still complete.</p>
       ) : null}
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-5 px-4 sm:px-8 py-6">
+      <div className="hidden lg:grid gap-4 lg:grid-cols-5 px-8 py-6">
         <StatCard
           icon={<CheckCircle2 className="w-5 h-5" />}
           tone={r.tone.green}
@@ -285,15 +336,15 @@ export function FuelExpensesView({
       </div>
 
       {listQuery.isError ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <ErrorBox title="Couldn't load the fuel expenses" error={listQuery.error} onRetry={() => void refresh()} />
         </div>
       ) : busy ? (
-        <div className="px-4 sm:px-8 pb-8">
+        <div className="lg:px-8 lg:pb-8">
           <Shimmer rows={4} />
         </div>
       ) : rows.length === 0 ? (
-        <div className="px-4 sm:px-8 pb-10 pt-2 text-center">
+        <div className={cx(phoneCard, 'text-center lg:rounded-none lg:border-0 lg:bg-transparent dark:lg:bg-transparent lg:shadow-none lg:px-8 lg:pb-10 lg:pt-2')}>
           <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#fef3c7] text-[#d97706] dark:bg-[#3a2a0a] dark:text-[#fcd34d]">
             <Fuel className="w-6 h-6" aria-hidden="true" />
           </span>
@@ -316,7 +367,7 @@ export function FuelExpensesView({
         </div>
       ) : (
         <>
-          <div className="hidden md:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <div className="hidden lg:block overflow-x-auto border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <table className="w-full min-w-[960px]">
               <thead className="bg-[#f2f3ff] dark:bg-[#1f1f2a]">
                 <tr>
@@ -365,32 +416,49 @@ export function FuelExpensesView({
             </table>
           </div>
 
-          <ul className="md:hidden border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+          <ul className={cx('lg:hidden space-y-4', listQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fuel expenses">
             {rows.map((t) => {
               const name = nameOf(t);
               const plate = carOf(t.vehicleId)?.plate || t.vehiclePlate;
+              const reason = t.status === 'Rejected' ? txRejectReason(t) : null;
               return (
-                <li key={t.id} className={cx(r.row, 'first:border-t-0')}>
-                  <button type="button" className="w-full text-left px-4 py-4 space-y-2" onClick={() => setOpen(t)}>
-                    <div className="flex items-start justify-between gap-3">
-                      <span className={cx(r.small, r.muted)}>{dayLabel(txDay(t))}</span>
-                      <span className={cx(r.h3, 'tabular-nums')}>{jmd(Math.abs(Number(t.amount) || 0))}</span>
+                <PhoneRowCard
+                  key={t.id}
+                  testId="fuel-expense-card"
+                  highlight={open?.id === t.id}
+                  when={dayLabel(txDay(t))}
+                  amount={jmd(Math.abs(Number(t.amount) || 0))}
+                  name={name || undefined}
+                  plate={plate || null}
+                  lines={
+                    <div className={cx(softPanel, 'px-3 py-2.5 text-[13px] leading-5 text-[#475569] dark:text-slate-300')}>
+                      <p>
+                        {t.vendor || '—'} · {txTypeLabel(t)}
+                      </p>
+                      <p>Paid by {txPaidBy(t)}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {name ? <Person name={name} /> : null}
-                      {plate ? <Plate plate={plate} /> : null}
-                      <StatusChip status={t.status} />
-                    </div>
-                    <p className={cx(r.small, r.muted)}>
-                      {t.vendor || '—'} · {txPaidBy(t)}
-                    </p>
-                  </button>
-                </li>
+                  }
+                  chips={
+                    <>
+                      <SoftChip tone={t.status === 'Approved' ? 'green' : t.status === 'Rejected' ? 'red' : 'amber'}>
+                        {t.status === 'Approved' ? 'Approved' : t.status === 'Rejected' ? 'Rejected' : 'Waiting'}
+                      </SoftChip>
+                      {reason ? <span className="self-center text-[13px] text-[#64748b] dark:text-slate-400">{reason}</span> : null}
+                    </>
+                  }
+                  action="View expense"
+                  onOpen={() => setOpen(t)}
+                />
               );
             })}
           </ul>
+          <div className="lg:hidden">
+            <PhonePager page={page} pageSize={PAGE} total={total} noun="lines" onPage={setPage} />
+          </div>
 
-          <Paging page={page} pageSize={PAGE} total={total} noun="lines" onPage={setPage} />
+          <div className="hidden lg:block">
+            <Paging page={page} pageSize={PAGE} total={total} noun="lines" onPage={setPage} />
+          </div>
         </>
       )}
 

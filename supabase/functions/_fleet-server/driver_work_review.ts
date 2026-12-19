@@ -80,7 +80,17 @@ export interface ResolveInput {
 
 export type ResolveResult =
   | { ok: true; replay: boolean; action: ReviewAction; resultRecordType: string | null; resultRecordId: string | null }
-  | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "REASON_REQUIRED" };
+  | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "REASON_REQUIRED" | "BEING_DECIDED" };
+
+/** Claiming a held item before posting: only one Fleet request posts at a time. */
+export type ClaimResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "BEING_DECIDED" };
+
+export interface ClaimInput {
+  reviewId: string;
+  organizationId: string | null;
+  actorUserId: string;
+  idempotencyKey: string;
+}
 
 export interface WorkReviewStore {
   /** Holds once; a second hold for the same phone key returns the first row unchanged. */
@@ -90,6 +100,10 @@ export interface WorkReviewStore {
   /** One driver's own held items of one type, captured in [fromIso, toIso). */
   listForUser(userId: string, workType: WorkType, fromIso: string, toIso: string): Promise<WorkReviewRow[]>;
   resolve(input: ResolveInput): Promise<ResolveResult>;
+  /** Take the item before posting; a second person gets BEING_DECIDED. Same key again is ok. */
+  claim(input: ClaimInput): Promise<ClaimResult>;
+  /** Give the claim back after a failed post (only the claimer's key releases it). */
+  release(input: ClaimInput): Promise<void>;
 }
 
 /** Which Fleet choices each reason allows (plan 4.11). "Don't add" is always there. */
@@ -242,7 +256,31 @@ export function supabaseWorkReviewStore(client: {
         };
       }
       const code = str(r.code);
-      return { ok: false, code: code === "ALREADY_DECIDED" || code === "REASON_REQUIRED" ? code : "NOT_FOUND" };
+      return {
+        ok: false,
+        code: code === "ALREADY_DECIDED" || code === "REASON_REQUIRED" || code === "BEING_DECIDED" ? code : "NOT_FOUND",
+      };
+    },
+    async claim(input) {
+      const { data, error } = await client.rpc("driver_work_review_claim", {
+        p_review_id: input.reviewId,
+        p_organization_id: input.organizationId,
+        p_actor_user_id: input.actorUserId,
+        p_idempotency_key: input.idempotencyKey,
+      });
+      if (error) throw new Error(error.message || "claim failed");
+      const r = (data || {}) as Rec;
+      if (r.ok === true) return { ok: true };
+      const code = str(r.code);
+      return { ok: false, code: code === "ALREADY_DECIDED" || code === "BEING_DECIDED" ? code : "NOT_FOUND" };
+    },
+    async release(input) {
+      const { error } = await client.rpc("driver_work_review_release", {
+        p_review_id: input.reviewId,
+        p_organization_id: input.organizationId,
+        p_idempotency_key: input.idempotencyKey,
+      });
+      if (error) console.error("[driver-work-review] release failed:", error.message);
     },
   };
 }

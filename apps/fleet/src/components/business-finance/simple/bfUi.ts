@@ -44,15 +44,15 @@ export const bf = {
   indigo: 'text-[#3525cd] dark:text-[#a5b4fc]',
 } as const;
 
-/** J$96,400 (cards) or J$95,900.00 (statement). */
-export function jmd(n: number | null | undefined, cents = false): string {
-  const v = Number(n);
+/**
+ * J$95,900.00 — always J$ with two decimals and a real minus sign (−J$120.00), like bfLook jd().
+ * `_cents` is kept so old calls (jmd(x, true)) still work; every amount now shows cents.
+ */
+export function jmd(n: number | null | undefined, _cents = true): string {
+  const v = Math.round(Number(n) * 100) / 100;
   if (!Number.isFinite(v)) return '—';
-  const body = Math.abs(v).toLocaleString('en-US', {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  });
-  return `${v < 0 ? '-' : ''}J$${body}`;
+  const body = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < 0 ? '−' : '') + 'J$' + body;
 }
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

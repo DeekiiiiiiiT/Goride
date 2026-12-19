@@ -8221,6 +8221,8 @@ function heldTollErrorText(code: string): string {
       return 'Add a reason first.';
     case 'ALREADY_DECIDED':
       return 'Someone already decided this toll.';
+    case 'BEING_DECIDED':
+      return 'Someone else is deciding this toll right now. Refresh in a moment.';
     case 'CAR_NOT_IN_COMPANY':
       return 'That car is not in your company, so the toll can\'t go on it.';
     case 'ACTION_NOT_ALLOWED':

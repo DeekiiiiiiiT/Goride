@@ -5,9 +5,11 @@ import type { BusinessFinanceSummary } from '@roam/finance-core';
 
 describe('bfUi', () => {
   it('formats Jamaican dollars like the Stitch screens', () => {
-    expect(jmd(96400)).toBe('J$96,400');
+    expect(jmd(96400)).toBe('J$96,400.00');
+    expect(jmd(0.004)).toBe('J$0.00');
     expect(jmd(95900, true)).toBe('J$95,900.00');
-    expect(jmd(-120)).toBe('-J$120');
+    expect(jmd(-120)).toBe('\u2212J$120.00');
+    expect(jmd(-120, true)).toBe('−J$120.00');
     expect(jmd(Number.NaN)).toBe('—');
   });
 

@@ -5,7 +5,7 @@
  * category; each driver card opens the right dialog; the side panel explains the numbers.
  */
 import React from 'react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -142,12 +142,12 @@ describe('InDrive Wallet — redesign', () => {
     renderPage();
     await screen.findByRole('button', { name: 'Open Kenny' });
     const card = screen.getByTestId('indrive-wallet-driver-card');
-    expect(within(card).getByText('−J$2,616')).toBeTruthy();
-    expect(within(card).getByText('J$755')).toBeTruthy();
-    expect(within(card).getByTestId('indrive-wallet-total').textContent).toBe('−J$1,861');
+    expect(within(card).getByText('−J$2,616.46')).toBeTruthy();
+    expect(within(card).getByText('J$755.22')).toBeTruthy();
+    expect(within(card).getByTestId('indrive-wallet-total').textContent).toBe('−J$1,861.24');
     expect(within(card).getByText('Checked Tue 1 Dec')).toBeTruthy();
     expect(within(card).getByText('Short')).toBeTruthy();
-    expect(screen.getByText('J$294 paid by bonus')).toBeTruthy();
+    expect(screen.getByText('J$293.78 paid by bonus')).toBeTruthy();
     expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
   });
 
@@ -191,9 +191,9 @@ describe('InDrive Wallet — redesign', () => {
     const panel = await screen.findByTestId('indrive-wallet-driver-panel');
     expect(within(panel).getByText('How Roam got here')).toBeTruthy();
     expect(within(panel).getByText('Your check · Tue 8 Dec 2026')).toBeTruthy();
-    expect(within(panel).getByText('−J$1,580')).toBeTruthy();
-    expect(within(panel).getByTestId('indrive-panel-now-main').textContent).toBe('J$3,420');
-    expect(within(panel).getByTestId('indrive-panel-now-bonus').textContent).toBe('J$0');
+    expect(within(panel).getByText('−J$1,580.00')).toBeTruthy();
+    expect(within(panel).getByTestId('indrive-panel-now-main').textContent).toBe('J$3,420.00');
+    expect(within(panel).getByTestId('indrive-panel-now-bonus').textContent).toBe('J$0.00');
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Check balance' }));
     expect(await screen.findByTestId('indrive-balance-check-dialog')).toBeTruthy();
@@ -310,7 +310,7 @@ describe('InDrive Wallet — redesign', () => {
     fireEvent.click(await within(list).findByRole('button', { name: 'Delete top-up' }));
 
     const dialog = await screen.findByTestId('indrive-wallet-delete-dialog');
-    expect(within(dialog).getByText('Wed 9 Dec 2026 · Kenny · Top-up J$3,000 · batch 12')).toBeTruthy();
+    expect(within(dialog).getByText('Wed 9 Dec 2026 · Kenny · Top-up J$3,000.00 · batch 12')).toBeTruthy();
     expect(within(dialog).getByText(/Kenny's InDrive balance will go down by J\$3,000/)).toBeTruthy();
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete top-up' }));
@@ -348,7 +348,7 @@ describe('InDrive Wallet — redesign', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Kenny' }));
     const box = await screen.findByTestId('indrive-wallet-transactions');
-    await within(box).findByText('Trip fare J$2,500 · fee J$304.75 (12.19%)');
+    await within(box).findByText('Trip fare J$2,500.00 · fee J$304.75 (12.19%)');
     expect(within(box).getAllByTestId('indrive-wallet-tx-row')).toHaveLength(2);
     expect(within(box).getByTestId('indrive-wallet-tx-main').textContent).toBe('+J$2,899.01');
     expect(within(box).getByTestId('indrive-wallet-tx-bonus').textContent).toBe('−J$203.76');
@@ -377,6 +377,101 @@ describe('InDrive Wallet — redesign', () => {
     close.focus();
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
     expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+});
+
+describe('InDrive Wallet — phone (Stitch screens 64–71)', () => {
+  const realWidth = window.innerWidth;
+  const realMatch = window.matchMedia;
+
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 393 });
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    mocks.saveTransaction.mockReset().mockResolvedValue({ success: true });
+    mocks.getDrivers.mockReset().mockResolvedValue([{ id: 'kenny', name: 'Kenny' }, { id: 'marsha', name: 'Marsha Lee' }]);
+    mocks.getIndriveWalletFleet.mockReset().mockResolvedValue({
+      success: true,
+      totals: { periodLoads: 14500, periodBonuses: 2500, periodFees: 2842, shortDriverCount: 1 },
+      drivers: [
+        { ...mocks.fleetRow, balance: -3860, bonusBalance: 0, estimatedBalance: -3860 },
+        { ...mocks.fleetRow, driverId: 'marsha', balance: 560, bonusBalance: 300, estimatedBalance: 860 },
+      ],
+    });
+    mocks.getIndriveWalletChecks.mockReset().mockResolvedValue([]);
+    mocks.getLedgerEntries.mockReset().mockResolvedValue({ data: [], hasMore: false, nextCursor: null });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: realWidth });
+    window.matchMedia = realMatch;
+  });
+
+  it('shows three number cards, driver cards with Top up and ⋯, and Bonuses in the ⋯ sheet', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    expect(screen.getByText('Top-ups')).toBeTruthy();
+    expect(screen.getByText('J$14,500.00')).toBeTruthy();
+    expect(screen.getByText('InDrive fees')).toBeTruthy();
+    expect(screen.getByText('Drivers short')).toBeTruthy();
+    expect(screen.queryByText('Bonuses')).toBeNull();
+    expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Top up' })).toHaveLength(2);
+    // Kenny is short, so he is first (lowest total first).
+    expect(screen.getAllByTestId('indrive-wallet-total')[0].textContent).toBe('−J$3,860.00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    const more = await screen.findByTestId('indrive-wallet-more-sheet');
+    expect(within(more).getByText(/Bonuses J\$2,500\.00 this week/)).toBeTruthy();
+    expect(within(more).getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  });
+
+  it('the driver ⋯ sheet opens View transactions, Add bonus, Check balance and the driver panel', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Marsha Lee' }));
+    let sheet = await screen.findByTestId('indrive-wallet-driver-actions');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add bonus' }));
+    const dialog = await screen.findByTestId('indrive-wallet-credit-dialog');
+    expect(within(dialog).getByText('Add bonus for Marsha Lee')).toBeTruthy();
+    expect(within(dialog).getByText(/after this bonus/).textContent).toMatch(/J\$300\.00/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByTestId('indrive-wallet-credit-dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Marsha Lee' }));
+    sheet = await screen.findByTestId('indrive-wallet-driver-actions');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'View transactions' }));
+    expect(await screen.findByTestId('indrive-wallet-transactions')).toBeTruthy();
+    expect(screen.queryByTestId('indrive-wallet-driver-actions')).toBeNull();
+  });
+
+  it('search narrows the cards and says when nothing matches', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search driver' }), { target: { value: 'mar' } });
+    expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(1);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search driver' }), { target: { value: 'zzz' } });
+    expect(screen.queryAllByTestId('indrive-wallet-driver-card')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(2);
+  });
+
+  it('the period button opens the period sheet with weeks Mon–Sun', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByTestId('indrive-wallet-week-picker'));
+    const sheet = await screen.findByTestId('indrive-wallet-period-menu');
+    const weeks = periodOptions('week');
+    expect(within(sheet).getByRole('button', { name: new RegExp(weeks[0].label) })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: new RegExp(weeks[1].label) }));
+    await waitFor(() => expect(screen.getByTestId('indrive-wallet-week-picker').textContent).toContain(weeks[1].label));
+    expect(screen.queryByTestId('indrive-wallet-period-menu')).toBeNull();
   });
 });
 
