@@ -160,7 +160,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- D8.3. A diagram belongs to a saved page (cascade) and carries a 30-day delete_after
+-- D8.3. A diagram belongs to a saved page (cascade) and is kept for good (19 Dec, keep_catalogue_drawings)
 -- ---------------------------------------------------------------------------
 DO $$
 DECLARE
@@ -200,22 +200,21 @@ BEGIN
   VALUES (v_page, 'part-diagrams/pages/' || v_page::text || '/ptlcheck-1.png', 'image/png', 640, 480)
   RETURNING id INTO v_diagram;
 
-  -- delete_after is never empty: no diagram can outlive its 30 days.
-  BEGIN
-    INSERT INTO public.research_saved_page_diagram (
-      saved_page_id, r2_key, content_type, width, height, delete_after
-    ) VALUES (
-      v_page, 'part-diagrams/pages/' || v_page::text || '/ptlcheck-2.png', 'image/png', 320, 200, NULL
-    );
-  EXCEPTION WHEN not_null_violation THEN
-    v_no_delete_after_blocked := true;
-  END;
+  -- Any date written (even empty or a past one) becomes "keep for good".
+  INSERT INTO public.research_saved_page_diagram (
+    saved_page_id, r2_key, content_type, width, height, delete_after
+  ) VALUES (
+    v_page, 'part-diagrams/pages/' || v_page::text || '/ptlcheck-2.png', 'image/png', 320, 200, now() - interval '1 day'
+  );
+  v_no_delete_after_blocked := EXISTS (
+    SELECT 1 FROM public.research_saved_page_diagram
+    WHERE r2_key = 'part-diagrams/pages/' || v_page::text || '/ptlcheck-2.png' AND delete_after = 'infinity'
+  );
 
   SELECT delete_after INTO v_after
   FROM public.research_saved_page_diagram
   WHERE id = v_diagram;
 
-  v_days := EXTRACT(EPOCH FROM (v_after - now())) / 86400;
 
   INSERT INTO public.research_saved_page_diagram (saved_page_id, r2_key, content_type, width, height)
   VALUES (v_page, 'part-diagrams/pages/' || v_page::text || '/ptlcheck-3.png', 'image/png', 400, 300);
@@ -228,8 +227,8 @@ BEGIN
 
   INSERT INTO _part_type_learning_checks (check_name, ok) VALUES
     ('diagram_requires_a_saved_page', v_no_page_blocked),
-    ('diagram_delete_after_not_null', v_no_delete_after_blocked),
-    ('diagram_delete_after_defaults_to_30_days', v_days BETWEEN 29 AND 31),
+    ('diagram_past_date_is_kept_for_good', v_no_delete_after_blocked),
+    ('diagram_kept_for_good_by_default', v_after = 'infinity'::timestamptz),
     ('diagram_delete_cascades_with_saved_page', v_cascade_ok);
 END $$;
 
@@ -306,14 +305,17 @@ BEGIN
       WHERE c.id = v_brakes
     );
 
+  -- Test-copy fake parts (supabase/seeds/testcopy_parts.sql, groups 7e57a000-…) are not catalogue data.
   SELECT count(*) INTO v_parts
   FROM public.part_master pm
-  WHERE pm.maintenance_component_id = v_brakes;
+  WHERE pm.maintenance_component_id = v_brakes
+    AND pm.interchange_group_id::text NOT LIKE '7e57a000-%';
 
   SELECT count(*) INTO v_fits
   FROM public.part_listing pl
   JOIN public.part_master pm ON pm.interchange_group_id = pl.interchange_group_id
   WHERE pm.maintenance_component_id = v_brakes
+    AND pm.interchange_group_id::text NOT LIKE '7e57a000-%'
     AND pl.trust = 'confirmed';
 
   -- Production holds 8 parts and 57 confirmed fittings for it. A fresh replay carries no parts catalogue and no

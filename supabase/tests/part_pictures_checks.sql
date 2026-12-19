@@ -410,7 +410,8 @@ BEGIN
   INSERT INTO _part_pictures_checks (check_name, ok) VALUES
     ('version_unique_per_picture', v_version_dup_blocked),
     ('cleanup_keeps_current_and_newest_retired', v_cand_old_versions = 2 AND v_cand_kept = 0),
-    ('cleanup_reports_stale_diagram', v_cand_stale_diagram = 1),
+    -- 19 Dec: drawings are kept for good (keep_catalogue_drawings); a past date is overridden, so none is ever a cleanup candidate.
+    ('cleanup_never_deletes_a_drawing', v_cand_stale_diagram = 0),
     ('cleanup_skips_fresh_diagram', v_cand_fresh_diagram = 0),
     ('cleanup_skips_deleted_diagram', v_cand_deleted_diagram = 0);
 
