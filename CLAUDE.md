@@ -1,5 +1,7 @@
 # Project rules
 
+This repository is built with the **App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Before any job read `docs/app-pack/app.md` (Roam's choices and domain rules) and `docs/app-pack/runbook.md` (commands, ports, test copy, phone build, deploy), then follow the factory playbook `core/playbook.md`. These project rules and the app pack win over factory rules.
+
 ## Focus apps
 
 Only 4 apps are being worked on right now:
@@ -95,11 +97,11 @@ When any Supabase security/reliability audit is run or completed, update Notion,
 
 ## Editing screens (apps/fleet components/pages, CSS)
 
-Stitch owns the look; code applies it. Never the other way round.
+The approved Stitch drawing decides the **layout and look**; facts, behaviour and the design rules come from the plan, the app pack and the factory design rules (a drawing never adds fake data or breaks a rule). Code applies the drawing, never the other way round.
 
-1. New screens: check `design.md` for spacing, typography and colour tokens first. When a Stitch screen is named, read it with the Stitch tools (`list_screens`, `get_project`, `get_screen`).
+1. New screens: take the look from the app pack (`docs/app-pack/app.md` → Look) and that section's Stitch brand block, never from the old `apps/fleet/design.md`. When a Stitch screen is named, read it with the Stitch tools (`list_screens`, `get_project`, `get_screen`).
 2. Redesigns: read the current code first, pull the Stitch layout, change the visuals to match, keep all behaviour.
 3. Never delete existing functionality, Supabase connections, hooks, state, routes or backend logic when changing visuals.
-4. Also fix obvious gaps: loading, empty and error states; touch targets of at least 44px; 8px spacing grid; clear primary vs secondary buttons.
+4. Also fix obvious gaps: loading, empty and error states; touch targets of at least 48px on phones and 44px elsewhere; 8px spacing grid; clear primary vs secondary buttons.
 5. Prompt cheat sheet: `.cursor/remodel-prompts.md`.
 
