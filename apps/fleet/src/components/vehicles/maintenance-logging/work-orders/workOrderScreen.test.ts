@@ -11,7 +11,7 @@ describe("work order screen sums", () => {
   });
   it("flags a line with no price", () => {
     expect(sums([line("", true)]).bad).toBe(true);
-    expect(amountOf("J$ 2,500")).toBe(2500);
+    expect(amountOf("J$2,500.00")).toBe(2500);
   });
   it("tells the whole story, not only the net", () => {
     const b = billBanner({

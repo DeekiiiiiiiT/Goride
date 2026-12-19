@@ -133,7 +133,7 @@ export function LastFittedNotice({
     `min-h-[44px] px-3.5 rounded-lg text-sm font-semibold transition-colors ${
       on
         ? "bg-amber-600 text-white dark:bg-amber-500 dark:text-amber-950"
-        : "bg-surface-container-lowest text-on-surface border border-amber-200 dark:border-amber-800 hover:bg-amber-100/60"
+        : "bg-white text-[#0b1026] border border-amber-200 dark:border-amber-800 hover:bg-amber-100/60"
     }`;
 
   return (
@@ -181,7 +181,7 @@ export function LastFittedNotice({
       ) : null}
       {differentSize && size && pick ? (
         <p
-          className="flex items-start gap-1.5 rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface-variant"
+          className="flex items-start gap-1.5 rounded-lg bg-[#eef0f6] px-3 py-2 text-xs text-[#475569]"
           data-testid="last-fitted-size"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden>

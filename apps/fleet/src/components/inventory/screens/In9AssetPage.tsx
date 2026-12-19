@@ -1,4 +1,4 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). Real asset fields only (IV-13, IV-14, IV-16, IV-20). */
+/** Asset page (Stitch "Asset page" desktop + phone). Real asset fields only (IV-13, IV-14, IV-16, IV-20). */
 import { useIn9AssetPageForm } from './hooks/useIn9AssetPageForm';
 import { goToFleetPath, vehiclePath } from '../inventoryNav';
 import { useFleetTimezone, formatInFleetTz } from '../../../utils/timezoneDisplay';
@@ -34,254 +34,282 @@ export function In9AssetPage() {
   const dueText = due == null ? null : due === 0 ? 'today' : due > 0 ? `in ${due} day${due === 1 ? '' : 's'}` : `${-due} day${due === -1 ? '' : 's'} overdue`;
   const when = (iso: string) =>
     iso && iso !== '—' ? formatInFleetTz(iso, timezone, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+  const isInstalled = form.strField(asset, 'status', '').toLowerCase() === 'installed';
+  const statusText = status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
+  const niceDay = (ymd: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+    if (!m) return '—';
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const WHITE = 'h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center justify-center gap-2';
+  const FIELD = 'w-full h-12 px-4 rounded-[14px] text-[15px]';
+  const ICON = 'w-11 h-11 rounded-full flex items-center justify-center shrink-0';
+  const filterTab = (id: 'all' | 'incident' | 'custody', label: string, n: number) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={form.logFilter === id}
+      className="h-10 px-4 text-[14px] font-semibold"
+      onClick={() => form.setLogFilter(id)}
+    >
+      {label} ({n})
+    </button>
+  );
   return (
-    <div className="fleet-inventory-stitch inventory-stitch-root">
-      <div className="inventory-stitch-main"><div className="max-w-[1400px] mx-auto px-margin md:px-margin-desktop py-space-lg"><div className="flex flex-col w-full space-y-space-lg pb-space-xl">
+    <div className="fleet-inventory-stitch w-full max-w-[1360px] mx-auto">
+      <div className="bg-[#f6f7fb] rounded-[28px] shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)] px-4 md:px-8 py-5 md:py-8 flex flex-col gap-6">
+        <div className="flex items-center gap-4 flex-wrap">
+          <button type="button" onClick={() => form.closeAssetPage()} className={WHITE}>
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>
+            Back
+          </button>
+          <p className="text-[14px] text-on-surface-variant">
+            Assets <span aria-hidden="true">/</span> <span className="text-on-surface font-medium">{assetName}</span>
+          </p>
+        </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs">
-      <div className="flex items-center gap-space-sm">
-      <button type="button" onClick={() => form.closeAssetPage()} className="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors font-body-sm text-body-sm group shadow-sm">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] transition-transform group-hover:-translate-x-0.5">arrow_back</span>
-      <span className="font-medium">Back</span>
-      </button>
-      <span className="text-surface-tint">/</span>
-      <span className="font-label-code text-caption text-on-surface font-semibold">Asset detail</span>
-      </div>
-      </div>
+        <div className="inv-card p-5 md:p-7 flex flex-col xl:flex-row xl:items-start justify-between gap-6">
+          <div className="flex items-start gap-4 min-w-0">
+            <span className={`${ICON} w-14 h-14 bg-[rgba(226,223,255,0.7)] text-[#4f46e5]`}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[28px]">inventory_2</span>
+            </span>
+            <div className="flex flex-col gap-3 min-w-0">
+              <h1 className="font-headline-lg text-headline-lg text-on-surface">{assetName}</h1>
+              <div className="flex flex-wrap items-center gap-3">
+                {savedSerial ? (
+                  <>
+                    <span className="inline-flex items-center gap-2 h-9 px-3 rounded-full bg-[#eef0f6] text-[14px] font-semibold text-on-surface">
+                      <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant" aria-hidden="true" />
+                      <span data-stitch-data-stitch-id="serialDisplay">{savedSerial}</span>
+                    </span>
+                    <button type="button" className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold flex items-center gap-2" aria-label="Copy serial" onClick={() => void form.copySerial()}>
+                      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">content_copy</span>
+                      Copy serial
+                    </button>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center h-9 px-3 rounded-full bg-[#ffedd5] text-[#c2410c] text-[14px] font-semibold">No serial yet</span>
+                )}
+              </div>
+              <span className="inline-flex items-center gap-2 h-9 px-3 rounded-full bg-[#eef0f6] text-[14px] font-semibold text-on-surface w-fit">
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{plate ? 'directions_car' : 'warehouse'}</span>
+                {plate ? `${isInstalled ? 'Installed on' : 'At'} ${plate}` : locationName}
+              </span>
+              <p className="text-[14px] text-on-surface-variant">
+                Status: <span className="text-on-surface font-semibold">{statusText}</span>
+              </p>
+            </div>
+          </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
-      <div className="flex flex-wrap items-center gap-space-md">
-      <div className="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
-      <span aria-hidden="true" className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>inventory_2</span>
-      </div>
-      <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-space-sm">
-      <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight font-bold">{assetName}</h1>
-      {savedSerial ? (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-container rounded-lg font-label-code text-label-code text-on-surface">
-      <span data-stitch-data-stitch-id="serialDisplay">{savedSerial}</span>
-      <button type="button" className="p-0.5 hover:text-primary transition-colors flex items-center justify-center" title="Copy serial" aria-label="Copy serial" onClick={() => void form.copySerial()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">content_copy</span>
-      </button>
-      </div>
-      ) : (
-      <span className="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-code text-caption font-semibold">No serial yet</span>
-      )}
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface font-label-code text-caption font-semibold">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-surface-tint">{plate ? 'directions_car' : 'warehouse'}</span>
-      <span>{plate ? <>Installed on <span className="font-label-plate tracking-wider text-primary">{plate}</span></> : locationName}</span>
-      </div>
-      </div>
-      <p className="font-body-sm text-body-sm text-on-surface-variant capitalize">Status: {status}</p>
-      </div>
-      </div>
+          {!readOnly ? (
+            <div className="grid grid-cols-2 md:flex md:flex-wrap gap-3 xl:max-w-[560px] xl:justify-end">
+              <button type="button" className={WHITE} onClick={() => form.openMoveDialog()}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">local_shipping</span>
+                Move
+              </button>
+              <button type="button" className={WHITE} onClick={() => form.openRepairDialog()}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">build</span>
+                Send to repair
+              </button>
+              <button type="button" className={WHITE} onClick={() => form.openConditionDialog()}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">warning</span>
+                Change condition
+              </button>
+              <button
+                type="button"
+                className="h-12 px-5 rounded-[14px] !bg-white !border-[1.5px] !border-[#fda4af] !text-[#e11d48] text-[15px] font-semibold flex items-center justify-center gap-2"
+                onClick={() => form.retireConfirmed()}
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">archive</span>
+                Retire
+              </button>
+            </div>
+          ) : null}
+        </div>
 
-      {!readOnly ? (
-      <div className="flex flex-wrap items-center gap-space-xs sm:gap-space-sm">
-      <button type="button" className="px-space-md py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm" onClick={() => form.openMoveDialog()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">drive_file_move</span>
-      <span>Move</span>
-      </button>
-      <button type="button" className="px-space-md py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm" onClick={() => form.openRepairDialog()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">build</span>
-      <span>Send to repair</span>
-      </button>
-      <button type="button" className="px-space-md py-2 rounded-lg bg-surface-container-low hover:bg-error-container hover:text-on-error-container text-on-surface font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm" onClick={() => form.openConditionDialog()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">report_problem</span>
-      <span>Change condition</span>
-      </button>
-      <button type="button" className="px-space-md py-2 rounded-lg bg-error-container text-error hover:bg-error-container/80 font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm" onClick={() => form.retireConfirmed()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">archive</span>
-      <span>Retire</span>
-      </button>
-      </div>
-      ) : null}
-      </div>
+        {form.confirmRetire ? (
+          <div className="rounded-[20px] bg-[#fff1f2] border border-[#fecdd3] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4" role="alertdialog" aria-label="Confirm retire">
+            <p className="text-[15px] text-on-surface font-semibold">Retire {assetName} for good? It leaves Stock value and can&apos;t be issued again.</p>
+            <div className="flex items-center gap-3">
+              <button type="button" className={WHITE} onClick={() => form.setConfirmRetire(false)}>Keep it</button>
+              <button type="button" className="h-12 px-5 rounded-[14px] !bg-[#e11d48] !text-white !border-0 text-[15px] font-semibold" onClick={() => { form.setConfirmRetire(false); void form.retire().catch(() => undefined); }}>
+                Retire
+              </button>
+            </div>
+          </div>
+        ) : null}
 
-      {form.confirmRetire ? (
-      <div className="bg-error-container/40 rounded-xl p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-md" role="alertdialog" aria-label="Confirm retire">
-      <span className="font-body-md text-body-md text-on-surface font-semibold">Retire {assetName} for good? It leaves Stock value and can&apos;t be issued again.</span>
-      <div className="flex items-center gap-space-sm">
-      <button type="button" className="px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm font-semibold" onClick={() => form.setConfirmRetire(false)}>Keep it</button>
-      <button type="button" className="px-space-md py-2 rounded-lg bg-error text-on-error font-body-sm font-semibold" onClick={() => { form.setConfirmRetire(false); void form.retire().catch(() => undefined); }}>Retire</button>
-      </div>
-      </div>
-      ) : null}
+        {form.submit.error ? (
+          <div className="rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] px-4 py-3 text-[14px]" role="alert">{form.submit.error}</div>
+        ) : null}
 
-      {form.submit.error ? (
-      <div className="bg-error-container/50 text-error rounded-xl p-space-md font-body-sm" role="alert">{form.submit.error}</div>
-      ) : null}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+          <div className="inv-card p-5 sm:p-6 flex flex-col justify-between gap-3 sm:gap-6 sm:min-h-[160px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] text-on-surface">Cost</span>
+              <span className={`${ICON} bg-[rgba(226,223,255,0.7)] text-[#4f46e5]`}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">payments</span>
+              </span>
+            </div>
+            <div>
+              <p className="font-headline-md text-headline-md text-on-surface tabular-nums">{form.valueLabel}</p>
+              {form.totalRepairCostJmd > 0 ? <p className="text-[13px] text-on-surface-variant mt-1">Total repairs: {form.totalRepairCostLabel}</p> : null}
+            </div>
+          </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+          <div className="inv-card p-5 sm:p-6 flex flex-col justify-between gap-3 sm:gap-6 sm:min-h-[160px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] text-on-surface">Installed</span>
+              <span className={`${ICON} bg-[#e0f2fe] text-[#0369a1]`}>
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">calendar_today</span>
+              </span>
+            </div>
+            <p className="font-headline-md text-headline-md text-on-surface">{installedAt ? niceDay(installedAt) : '—'}</p>
+          </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between space-y-space-xs">
-      <div className="flex items-center justify-between text-on-surface-variant font-caption text-caption uppercase tracking-wider">
-      <span>Cost</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-sm">payments</span>
-      </div>
-      <div>
-      <div className="font-label-price text-headline-sm text-on-surface font-bold">{form.valueLabel}</div>
-      {form.totalRepairCostJmd > 0 ? (
-      <div className="font-caption text-caption text-on-surface-variant mt-1">Total repairs: {form.totalRepairCostLabel}</div>
-      ) : null}
-      </div>
-      </div>
+          <div className="inv-card p-6 flex flex-col gap-3">
+            <label className="text-[15px] text-on-surface" htmlFor="asset-serial-input">Serial number</label>
+            {!readOnly ? (
+              <>
+                <input id="asset-serial-input" type="text" className={FIELD} value={form.serial} onChange={(e) => form.setSerial(e.target.value)} aria-label="Serial number" data-testid="asset-serial-input" />
+                <p className="text-[13px] text-on-surface-variant">From the device label</p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="h-11 px-4 rounded-[14px] bg-primary text-on-primary text-[14px] font-semibold disabled:opacity-50"
+                    disabled={Boolean(form.saveSerialDisabledReason) || form.serial.trim() === savedSerial}
+                    onClick={() => void form.saveSerial().catch(() => undefined)}
+                  >
+                    Save serial
+                  </button>
+                  {savedSerial && form.serial.trim() === savedSerial ? <span className="text-[13px] text-on-surface-variant">Saved</span> : null}
+                </div>
+              </>
+            ) : (
+              <p className="font-headline-md text-headline-md text-on-surface">{savedSerial || '—'}</p>
+            )}
+          </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between space-y-space-xs">
-      <div className="flex items-center justify-between text-on-surface-variant font-caption text-caption uppercase tracking-wider">
-      <span>Installed</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-sm">event</span>
-      </div>
-      <div className="font-label-code text-headline-sm text-on-surface font-bold">{installedAt || '—'}</div>
-      </div>
+          <div className="inv-card p-6 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[15px] text-on-surface">Next inspection</span>
+              {dueText ? (
+                <span className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-semibold ${due != null && due < 0 ? 'bg-[#ffe4e6] text-[#e11d48]' : 'bg-[rgba(226,223,255,0.7)] text-[#4f46e5]'}`}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                  {dueText}
+                </span>
+              ) : null}
+            </div>
+            <p className="font-headline-md text-headline-md text-on-surface">{niceDay(form.nextInspectionDueLabel)}</p>
+            {!readOnly ? (
+              <>
+                <input type="date" className={FIELD} value={form.inspectionDueDate} onChange={(e) => form.setInspectionDueDate(e.target.value)} aria-label="Next check date" />
+                <input type="text" className={FIELD} placeholder="Why is the check date changing?" value={form.inspectionNote} onChange={(e) => form.setInspectionNote(e.target.value)} aria-label="Reason for the new check date" />
+                <button type="button" className="h-11 px-4 rounded-[14px] bg-primary text-on-primary text-[14px] font-semibold disabled:opacity-50" disabled={!form.inspectionNote.trim()} onClick={() => void form.saveNextInspection().catch(() => undefined)}>
+                  Save check date
+                </button>
+                {!form.inspectionNote.trim() ? <p className="text-[13px] text-on-surface-variant">Add a note to change the check date.</p> : null}
+              </>
+            ) : null}
+          </div>
+        </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between space-y-space-xs">
-      <div className="flex items-center justify-between text-on-surface-variant font-caption text-caption uppercase tracking-wider">
-      <span>Serial number</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-sm">qr_code_2</span>
-      </div>
-      {!readOnly ? (
-      <div className="flex flex-col gap-1.5">
-      <input type="text" className="w-full bg-surface-container-low rounded-lg px-2 py-1 font-label-code text-body-sm text-on-surface" placeholder="From the device label" value={form.serial} onChange={(e) => form.setSerial(e.target.value)} aria-label="Serial number" data-testid="asset-serial-input"/>
-      <button type="button" className="self-start px-2 py-1 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-semibold disabled:opacity-60" disabled={Boolean(form.saveSerialDisabledReason) || form.serial.trim() === savedSerial} onClick={() => void form.saveSerial().catch(() => undefined)}>Save serial</button>
-      </div>
-      ) : (
-      <div className="font-label-code text-body-md text-on-surface font-bold">{savedSerial || '—'}</div>
-      )}
-      </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 flex flex-col gap-4">
+            <div className="inv-card p-5 md:p-7 flex flex-col gap-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="font-headline-md text-headline-md text-on-surface">History</h2>
+                <div className="inv-tabs self-start" role="tablist" aria-label="Show history">
+                  {filterTab('all', 'All', form.logCounts.all)}
+                  {filterTab('incident', 'Notes', form.logCounts.incident)}
+                  {filterTab('custody', 'Moves', form.logCounts.custody)}
+                </div>
+              </div>
+              {form.eventRows.length === 0 ? (
+                <p className="text-[15px] text-on-surface-variant">Nothing recorded for this asset yet.</p>
+              ) : (
+                <ol className="relative flex flex-col gap-4 pl-7 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-0.5 before:bg-[#e6e8f0]">
+                  {form.eventRows.map((ev) => (
+                    <li key={ev.id} className="relative">
+                      <span className="absolute -left-7 top-6 w-3.5 h-3.5 rounded-full bg-[#4f46e5] ring-4 ring-white" aria-hidden="true" />
+                      <div className="rounded-[18px] bg-[#f2f3f7] p-4 flex flex-col gap-1">
+                        <p className="text-[13px] text-on-surface-variant">
+                          {when(ev.when)} · <span className="font-semibold text-on-surface">{ev.label}</span>
+                        </p>
+                        {ev.body && ev.body !== ev.label ? <p className="text-[15px] text-on-surface">{ev.body}</p> : null}
+                        {ev.actor && ev.actor !== '—' ? <p className="text-[13px] text-on-surface-variant">By {ev.actor}</p> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between space-y-space-xs">
-      <div className="flex items-center justify-between text-on-surface-variant font-caption text-caption uppercase tracking-wider">
-      <span>Next inspection</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-sm">calendar_month</span>
-      </div>
-      <div>
-      <div className="flex items-baseline gap-1.5 flex-wrap">
-      <span className="font-label-code text-headline-sm text-on-surface font-bold">{form.nextInspectionDueLabel}</span>
-      {dueText ? <span className={`px-1.5 py-0.5 rounded font-caption text-caption font-medium ${due != null && due < 0 ? 'bg-error-container text-error' : 'bg-surface-container text-on-surface-variant'}`}>{dueText}</span> : null}
-      </div>
-      {!readOnly ? (
-      <div className="mt-space-sm flex flex-col gap-1.5">
-      <input type="date" className="w-full bg-surface-container-low rounded-lg px-2 py-1 font-body-sm text-body-sm text-on-surface" value={form.inspectionDueDate} onChange={(e) => form.setInspectionDueDate(e.target.value)} aria-label="Next check date"/>
-      <input type="text" className="w-full bg-surface-container-low rounded-lg px-2 py-1 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant" placeholder="Note (required to save)" value={form.inspectionNote} onChange={(e) => form.setInspectionNote(e.target.value)}/>
-      <button type="button" className="self-start px-2 py-1 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-semibold" onClick={() => void form.saveNextInspection().catch(() => undefined)}>Save check date</button>
-      </div>
-      ) : null}
-      </div>
-      </div>
-      </div>
+            {!readOnly ? (
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input type="text" className={`${FIELD} flex-1`} placeholder="Add a note (inspection, cable check…)" value={form.incidentNote} onChange={(e) => form.setIncidentNote(e.target.value)} aria-label="Note" />
+                <button type="button" className={`${WHITE} disabled:opacity-50`} disabled={!form.incidentNote.trim()} onClick={() => void form.addIncidentNote().catch(() => undefined)}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">edit</span>
+                  Add note
+                </button>
+              </div>
+            ) : null}
+          </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+          <div className="lg:col-span-4 flex flex-col gap-6">
+            <div className="inv-card p-5 md:p-7 flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-headline-md text-headline-md text-on-surface">Documents</h3>
+                <span className="h-7 min-w-7 px-2.5 rounded-full bg-[#eef0f6] text-[13px] font-semibold flex items-center justify-center">{form.documents.length}</span>
+              </div>
+              {form.documents.length === 0 ? (
+                <p className="text-[15px] text-on-surface-variant">No documents yet.</p>
+              ) : (
+                <div className="flex flex-col divide-y divide-[#eef0f6]">
+                  {form.documents.map((doc) => {
+                    const docId = form.strField(doc, 'id', form.strField(doc, 'name', 'doc'));
+                    const docTitle = form.strField(doc, 'name', form.strField(doc, 'title', 'Document'));
+                    const hasUrl = Boolean(form.strField(doc, 'signed_url', form.strField(doc, 'url', '')));
+                    return (
+                      <div key={docId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <span className="text-[15px] text-on-surface truncate">{docTitle}</span>
+                        {hasUrl ? (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button type="button" className="w-11 h-11 rounded-full bg-surface-container-lowest flex items-center justify-center" aria-label={`View ${docTitle}`} onClick={() => form.openDocument(doc)}>
+                              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">visibility</span>
+                            </button>
+                            <button type="button" className="w-11 h-11 rounded-full bg-surface-container-lowest flex items-center justify-center" aria-label={`Download ${docTitle}`} onClick={() => form.downloadDocument(doc)}>
+                              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">download</span>
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-      <div className="lg:col-span-8 space-y-space-lg">
-      <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-space-md gap-space-sm">
-      <div className="flex items-center gap-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">history</span>
-      <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">History</h2>
+            <div className="inv-card p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className={`${ICON} bg-[rgba(226,223,255,0.7)] text-[#4f46e5]`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{plate ? 'directions_car' : 'warehouse'}</span>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] text-on-surface-variant">{plate ? 'Car' : 'Place'}</p>
+                  <p className="text-[17px] font-semibold text-on-surface truncate">{plate || locationName}</p>
+                </div>
+              </div>
+              {vehicleId ? (
+                <button type="button" onClick={() => goToFleetPath(vehiclePath(vehicleId))} className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold flex items-center gap-1 shrink-0">
+                  View car
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="flex items-center gap-1.5 bg-surface-container p-1 rounded-lg self-start sm:self-auto font-caption text-caption">
-      <button type="button" className={`px-2.5 py-1 rounded ${form.logFilter === 'all' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-lowest'}`} onClick={() => form.setLogFilter('all')}>All ({form.logCounts.all})</button>
-      <button type="button" className={`px-2.5 py-1 rounded ${form.logFilter === 'incident' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-lowest'}`} onClick={() => form.setLogFilter('incident')}>Notes ({form.logCounts.incident})</button>
-      <button type="button" className={`px-2.5 py-1 rounded ${form.logFilter === 'custody' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-lowest'}`} onClick={() => form.setLogFilter('custody')}>Moves ({form.logCounts.custody})</button>
-      </div>
-      </div>
-      <div className="relative pl-6 sm:pl-8 space-y-space-lg before:content-[''] before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-surface-container-high pt-space-sm">
-      {form.eventRows.length === 0 ? (
-      <p className="font-body-sm text-body-sm text-on-surface-variant pl-2">Nothing recorded for this asset yet.</p>
-      ) : (
-      form.eventRows.map((ev) => (
-      <div key={ev.id} className="relative group">
-      <div className="absolute -left-6 sm:-left-8 top-0.5 w-6 sm:w-8 h-6 sm:h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center ring-4 ring-surface-container-lowest">
-      <span aria-hidden="true" className="material-symbols-outlined text-[15px]">history</span>
-      </div>
-      <div className="bg-surface-container-low rounded-xl p-space-md shadow-sm">
-      <div className="flex items-center gap-2 flex-wrap">
-      <span className="font-label-code text-body-md text-on-surface font-bold">{when(ev.when)}</span>
-      <span className="text-surface-tint">•</span>
-      <span className="font-headline-sm text-body-md text-on-surface font-semibold">{ev.label}</span>
-      </div>
-      {ev.actor && ev.actor !== '—' ? (
-      <div className="mt-1 font-body-sm text-body-sm text-on-surface-variant">By <strong className="text-on-surface">{ev.actor}</strong></div>
-      ) : null}
-      {ev.body && ev.body !== ev.label ? (
-      <p className="mt-space-sm font-body-sm text-body-sm text-on-surface leading-relaxed bg-surface-container-lowest/80 p-space-sm rounded-lg">{ev.body}</p>
-      ) : null}
-      </div>
-      </div>
-      ))
-      )}
-      </div>
-      </div>
-
-      {!readOnly ? (
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-space-md">
-      <input type="text" className="flex-1 bg-surface-container-low rounded-lg px-space-md py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant" placeholder="Add a note (inspection, cable check…)" value={form.incidentNote} onChange={(e) => form.setIncidentNote(e.target.value)} aria-label="Note"/>
-      <button type="button" className="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-60" disabled={!form.incidentNote.trim()} onClick={() => void form.addIncidentNote().catch(() => undefined)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit_note</span>
-      <span>Add note</span>
-      </button>
-      </div>
-      ) : null}
-      </div>
-
-      <div className="lg:col-span-4 space-y-space-lg">
-      <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm space-y-space-md">
-      <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
-      <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">folder_open</span>
-      <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">Documents</h3>
-      </div>
-      <span className="font-label-code text-caption text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">{form.documents.length}</span>
-      </div>
-      <div className="space-y-space-xs">
-      {form.documents.length === 0 ? (
-      <div className="font-body-sm text-body-sm text-on-surface-variant py-space-sm">No documents yet.</div>
-      ) : (
-      form.documents.map((doc) => {
-        const docId = form.strField(doc, 'id', form.strField(doc, 'name', 'doc'));
-        const docTitle = form.strField(doc, 'name', form.strField(doc, 'title', 'Document'));
-        const hasUrl = Boolean(form.strField(doc, 'signed_url', form.strField(doc, 'url', '')));
-        return (
-      <div key={docId} className="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
-      <div className="font-body-md text-body-md text-on-surface font-bold truncate">{docTitle}</div>
-      {hasUrl ? (
-      <div className="flex items-center gap-1 shrink-0">
-      <button type="button" className="w-8 h-8 rounded hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface flex items-center justify-center" title="View" aria-label="View document" onClick={() => form.openDocument(doc)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">visibility</span>
-      </button>
-      <button type="button" className="w-8 h-8 rounded hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface flex items-center justify-center" title="Download" aria-label="Download document" onClick={() => form.downloadDocument(doc)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">download</span>
-      </button>
-      </div>
-      ) : null}
-      </div>
-        );
-      })
-      )}
-      </div>
-      </div>
-
-      <div className="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex items-center justify-between">
-      <div className="flex items-center gap-space-sm min-w-0">
-      <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0">
-      <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">{plate ? 'directions_car' : 'warehouse'}</span>
-      </div>
-      <div className="min-w-0">
-      <div className="font-caption text-caption uppercase text-on-surface-variant font-semibold">{plate ? 'Car' : 'Location'}</div>
-      <div className="font-body-md text-body-md font-bold text-on-surface truncate">{plate || locationName}</div>
-      </div>
-      </div>
-      {vehicleId ? (
-      <button type="button" onClick={() => goToFleetPath(vehiclePath(vehicleId))} className="px-space-sm py-1.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-1 shadow-sm shrink-0">
-      <span>View Car</span>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">chevron_right</span>
-      </button>
-      ) : null}
-      </div>
-      </div>
-      </div>
-      </div></div></div>
     </div>
   );
 }

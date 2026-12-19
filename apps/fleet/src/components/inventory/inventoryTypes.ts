@@ -38,6 +38,10 @@ export type AssetRow = {
   status: string;
   statusLabel: string;
   plate: string;
+  /** Car plate, else the store/place name, else ''. */
+  where: string;
+  /** True when the unit sits in a car. */
+  atCar: boolean;
   bookValue: string;
   category: string;
   /** yyyy-mm-dd or '' */

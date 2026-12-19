@@ -1,24 +1,5 @@
 import { useState } from 'react';
-import type React from 'react';
-import { Info } from 'lucide-react';
-import { cn } from '../../ui/utils';
-import { ValueSkeleton } from '../../ui/LoadingSkeletons';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '../../ui/sheet';
-
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
+import { SettlePopup, MoneyTile, btn } from './settlementsLook';
 
 export const SETTLEMENT_KPI_HELP = {
   driverOwes:
@@ -35,16 +16,25 @@ export const SETTLEMENT_KPI_HELP = {
 
 type TileId = keyof typeof SETTLEMENT_KPI_HELP;
 
+const TITLES: Record<TileId, string> = {
+  driverOwes: 'Driver owes',
+  cashHeld: 'Cash held',
+  fleetOwes: 'Fleet owes',
+  awaiting: 'Awaiting bank clear',
+  cleared: 'Cleared since Monday',
+};
+
 type CompactTile = {
   id: TileId;
   label: string;
   value: number | null | undefined;
   error?: boolean;
-  tone?: 'owed' | 'pay' | 'pending' | 'paid';
+  tone: 'owes' | 'held' | 'fleet' | 'ink';
+  sub?: string;
 };
 
 export type SettlementKpiBarCompactProps = {
-  direction: 'collect' | 'pay';
+  direction: 'collect' | 'pay' | 'reconciled';
   settledOwes: number | null | undefined;
   cashHeld: number | null | undefined;
   fleetOwes: number | null | undefined;
@@ -56,113 +46,52 @@ export type SettlementKpiBarCompactProps = {
   fleetOwesError?: boolean;
   awaitingError?: boolean;
   clearedError?: boolean;
+  settledOwesSub?: string;
+  cashHeldSub?: string;
+  fleetOwesSub?: string;
+  awaitingSub?: string;
+  clearedSub?: string;
 };
 
-function displayValue(
-  n: number | null | undefined,
-  error: boolean | undefined,
-  loading: boolean | undefined,
-): React.ReactNode {
-  if (error) return '—';
-  // First load: totals start at 0 before the queues arrive. Placeholder, never J$0.00.
-  if (loading) return <ValueSkeleton className="h-7 w-28" />;
-  return MONEY(n);
-}
-
-/** Mobile hero KPIs — direction-aware, help via bottom sheet. */
-export function SettlementKpiBarCompact({
-  direction,
-  settledOwes,
-  cashHeld,
-  fleetOwes,
-  awaiting,
-  cleared,
-  loading,
-  settledOwesError,
-  cashHeldError,
-  fleetOwesError,
-  awaitingError,
-  clearedError,
-}: SettlementKpiBarCompactProps) {
+/**
+ * Phone money cards: three per lane in one sliding row, each wide enough for the whole amount.
+ * The (i) opens a help sheet.
+ */
+export function SettlementKpiBarCompact(p: SettlementKpiBarCompactProps) {
   const [helpId, setHelpId] = useState<TileId | null>(null);
-
-  const tiles: CompactTile[] =
-    direction === 'collect'
-      ? [
-          { id: 'driverOwes', label: 'Driver owes', value: settledOwes, error: settledOwesError, tone: 'owed' },
-          { id: 'cashHeld', label: 'Cash held', value: cashHeld, error: cashHeldError, tone: 'pending' },
-          { id: 'awaiting', label: 'Awaiting clear', value: awaiting, error: awaitingError, tone: 'pending' },
-        ]
-      : [
-          { id: 'fleetOwes', label: 'Fleet owes', value: fleetOwes, error: fleetOwesError, tone: 'pay' },
-          { id: 'awaiting', label: 'Awaiting clear', value: awaiting, error: awaitingError, tone: 'pending' },
-          { id: 'cleared', label: 'Cleared since Mon', value: cleared, error: clearedError, tone: 'paid' },
-        ];
+  const owes: CompactTile = { id: 'driverOwes', label: 'Driver owes', value: p.settledOwes, error: p.settledOwesError, tone: 'owes', sub: p.settledOwesSub };
+  const held: CompactTile = { id: 'cashHeld', label: 'Cash held', value: p.cashHeld, error: p.cashHeldError, tone: 'held', sub: p.cashHeldSub };
+  const fleet: CompactTile = { id: 'fleetOwes', label: 'Fleet owes', value: p.fleetOwes, error: p.fleetOwesError, tone: 'fleet', sub: p.fleetOwesSub };
+  const awaiting: CompactTile = { id: 'awaiting', label: 'Awaiting clear', value: p.awaiting, error: p.awaitingError, tone: 'held', sub: p.awaitingSub };
+  const cleared: CompactTile = { id: 'cleared', label: 'Cleared since Mon', value: p.cleared, error: p.clearedError, tone: 'ink', sub: p.clearedSub };
+  const tiles = p.direction === 'collect' ? [owes, held, awaiting] : p.direction === 'pay' ? [fleet, awaiting, cleared] : [owes, held, fleet];
 
   return (
     <>
       <div
-        className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+        className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-live="polite"
-        aria-busy={loading ? true : undefined}
+        aria-busy={p.loading ? true : undefined}
+        data-testid="kpi-row-phone"
       >
         {tiles.map((t) => (
-          <div
-            key={t.id}
-            className={cn(
-              'rounded-lg border border-slate-200 bg-white px-3 py-3',
-              t.tone === 'owed' && 'border-l-4 border-l-rose-600',
-              t.tone === 'pay' && 'border-l-4 border-l-emerald-600',
-              t.tone === 'pending' && 'border-l-4 border-l-amber-500',
-              t.tone === 'paid' && 'border-l-4 border-l-slate-400',
-            )}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{t.label}</p>
-              <button
-                type="button"
-                className="rounded p-0.5 text-slate-400 hover:text-slate-600"
-                aria-label={`About ${t.label}`}
-                onClick={() => setHelpId(t.id)}
-              >
-                <Info className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            </div>
-            <div
-              className={cn(
-                'mt-1 text-2xl font-semibold tabular-nums',
-                t.tone === 'owed' && 'text-rose-700',
-                t.tone === 'pay' && 'text-emerald-800',
-                t.tone === 'pending' && 'text-amber-700',
-                t.tone === 'paid' && 'text-slate-900',
-              )}
-            >
-              {displayValue(t.value, t.error, loading)}
-            </div>
+          <div key={t.id} className="w-[176px] shrink-0 snap-start">
+            <MoneyTile compact label={t.label} help={SETTLEMENT_KPI_HELP[t.id]} onHelp={() => setHelpId(t.id)} value={t.value} tone={t.tone} sub={t.sub} loading={p.loading} failed={t.error} />
           </div>
         ))}
       </div>
-
-      <Sheet open={helpId != null} onOpenChange={(open) => !open && setHelpId(null)}>
-        <SheetContent side="bottom" className="rounded-t-2xl">
-          <SheetHeader>
-            <SheetTitle>
-              {helpId === 'driverOwes'
-                ? 'Driver owes'
-                : helpId === 'cashHeld'
-                  ? 'Cash held'
-                  : helpId === 'fleetOwes'
-                    ? 'Fleet owes'
-                    : helpId === 'awaiting'
-                      ? 'Awaiting bank clear'
-                      : 'Cleared since Monday'}
-            </SheetTitle>
-            <SheetDescription className="text-left text-sm leading-relaxed text-slate-600">
-              {helpId ? SETTLEMENT_KPI_HELP[helpId] : null}
-            </SheetDescription>
-          </SheetHeader>
-        </SheetContent>
-      </Sheet>
+      <SettlePopup
+        open={helpId != null}
+        onOpenChange={(open) => !open && setHelpId(null)}
+        title={helpId ? TITLES[helpId] : 'About this number'}
+        footer={
+          <button type="button" className={btn.secondary} onClick={() => setHelpId(null)}>
+            Close
+          </button>
+        }
+      >
+        <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">{helpId ? SETTLEMENT_KPI_HELP[helpId] : null}</p>
+      </SettlePopup>
     </>
   );
 }

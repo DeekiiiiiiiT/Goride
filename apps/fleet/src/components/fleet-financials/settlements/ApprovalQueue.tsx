@@ -1,36 +1,24 @@
 import { useState } from 'react';
-import { Check, Loader2, X } from 'lucide-react';
-import { Button } from '../../ui/button';
-import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
-import { Badge } from '../../ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
-import { Label } from '../../ui/label';
 import { Textarea } from '../../ui/textarea';
-import type { SettlementMovementRow } from './MovementHistoryTable';
-
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
+import { cn } from '../../ui/utils';
+import {
+  KindPill,
+  movementKindLabel,
+  movementWeekLabel,
+  type SettlementMovementRow,
+} from './MovementHistoryTable';
+import {
+  ConfirmPopup,
+  DriverAvatar,
+  MCard,
+  MChip,
+  StateLoading,
+  headingFont,
+  jd,
+  labelCls,
+  rowBtn,
+  tableCls,
+} from './settlementsLook';
 
 export type ApprovalQueueProps = {
   movements: SettlementMovementRow[];
@@ -42,6 +30,7 @@ export type ApprovalQueueProps = {
 
 /**
  * Maker–checker queue — movements with approval_state=pending.
+ * Desktop: a card with a table. Phone: a card with one lavender panel per movement.
  */
 export function ApprovalQueue({
   movements,
@@ -72,144 +61,164 @@ export function ApprovalQueue({
       }
       setTarget(null);
       setNote('');
+    } catch {
+      // The page already says what went wrong; keep the pop-up open so the person can try again.
     } finally {
       setBusy(false);
     }
   };
 
+  const open = (row: SettlementMovementRow, decision: 'approve' | 'reject') => {
+    setTarget({ row, decision });
+    setNote('');
+  };
+
+  const n = pending.length;
+  const name = (m: SettlementMovementRow) => m.driverName || m.driverId || '—';
+
+  const driverBtn = (m: SettlementMovementRow, size: number) => (
+    <button
+      type="button"
+      className="inline-flex min-h-[44px] min-w-0 items-center gap-3 rounded-xl text-left font-semibold text-[#0b1026] hover:text-[#4f46e5] disabled:cursor-default dark:text-slate-100"
+      onClick={() => m.driverId && onOpenDriver?.(m.driverId)}
+      disabled={!m.driverId}
+    >
+      <DriverAvatar id={m.driverId || m.driverName || m.id} name={name(m)} size={size} />
+      <span className="truncate">{name(m)}</span>
+    </button>
+  );
+
   return (
     <>
-      <div className="rounded-lg border border-slate-200 overflow-hidden bg-white">
-        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">Approval queue</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Movements awaiting approve / reject.
+      <MCard className="!p-5 md:!p-6" data-testid="approval-queue">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 md:flex md:items-baseline md:gap-4">
+            <h3 className="text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+              Approval queue
+            </h3>
+            <p className="mt-1 text-[14px] leading-5 text-[#475569] md:mt-0 dark:text-slate-400">
+              {n} movement{n === 1 ? ' is' : 's are'} waiting for approval before {n === 1 ? 'it counts' : 'they count'}.
             </p>
           </div>
-          <Badge variant="secondary" className="font-normal">
-            {pending.length} pending
-          </Badge>
+          <MChip tone="violet">{n} pending</MChip>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-slate-50">
-              <TableHead>Driver</TableHead>
-              <TableHead>Week</TableHead>
-              <TableHead>Kind</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead className="w-[180px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableSkeletonRows rows={5} colSpan={6} />
-            ) : pending.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-slate-500">
-                  No movements awaiting approval.
-                </TableCell>
-              </TableRow>
-            ) : (
-              pending.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell>
-                    <button
-                      type="button"
-                      className="text-left font-medium text-slate-900 hover:text-indigo-600"
-                      onClick={() => m.driverId && onOpenDriver?.(m.driverId)}
-                    >
-                      {m.driverName || m.driverId || '—'}
-                    </button>
-                  </TableCell>
-                  <TableCell className="text-sm text-slate-600">
-                    {m.periodAnchor || '—'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-normal capitalize">
-                      {m.kind || '—'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums font-semibold">
-                    {MONEY(m.amount)}
-                  </TableCell>
-                  <TableCell className="text-sm text-slate-600">{m.method || '—'}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="h-8 bg-emerald-700 hover:bg-emerald-800"
-                        onClick={() => {
-                          setTarget({ row: m, decision: 'approve' });
-                          setNote('');
-                        }}
-                      >
-                        <Check className="h-3.5 w-3.5 mr-1" />
-                        Approve
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-red-600 border-red-200"
-                        onClick={() => {
-                          setTarget({ row: m, decision: 'reject' });
-                          setNote('');
-                        }}
-                      >
-                        <X className="h-3.5 w-3.5 mr-1" />
-                        Reject
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
 
-      <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {target?.decision === 'approve' ? 'Approve movement' : 'Reject movement'}
-            </DialogTitle>
-            <DialogDescription>
-              Optional note is stored with the approval decision.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="approval-note">Note</Label>
-            <Textarea
-              id="approval-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Optional note…"
-              rows={3}
-            />
+        {loading ? (
+          <div className="mt-4">
+            <StateLoading label="Loading approvals…" />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setTarget(null)} disabled={busy}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant={target?.decision === 'reject' ? 'destructive' : 'default'}
-              className={
-                target?.decision === 'approve' ? 'bg-emerald-700 hover:bg-emerald-800' : undefined
-              }
-              disabled={busy}
-              onClick={() => void submit()}
-            >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Confirm
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        ) : n === 0 ? (
+          <p className="mt-4 rounded-2xl bg-[#f5f6fe] px-4 py-6 text-center text-[15px] text-[#475569] dark:bg-slate-800/60 dark:text-slate-300">
+            No movements awaiting approval.
+          </p>
+        ) : (
+          <>
+            {/* Phone */}
+            <ul className="mt-4 space-y-3 md:hidden">
+              {pending.map((m) => (
+                <li key={m.id} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {driverBtn(m, 44)}
+                      <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-400">
+                        {movementWeekLabel(m)} · {movementKindLabel(m.kind)}
+                        {m.method ? ` · ${m.method}` : ''}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                      {jd(m.amount)}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <button type="button" className={cn(rowBtn.secondary, 'w-full')} onClick={() => open(m, 'approve')}>
+                      Approve
+                    </button>
+                    <button type="button" className={cn(rowBtn.danger, 'w-full')} onClick={() => open(m, 'reject')}>
+                      Reject
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop */}
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] border-collapse text-[15px]">
+                <thead className="text-left text-[14px] font-semibold text-[#475569] dark:text-slate-300">
+                  <tr>
+                    <th className="h-12 pr-4 font-semibold">Driver</th>
+                    <th className="h-12 pr-4 font-semibold">Week</th>
+                    <th className="h-12 pr-4 font-semibold">Kind</th>
+                    <th className="h-12 pr-4 text-right font-semibold">Amount</th>
+                    <th className="h-12 pl-6 pr-4 font-semibold">Method</th>
+                    <th className="h-12 text-right font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pending.map((m) => (
+                    <tr key={m.id} className={tableCls.row}>
+                      <td className="py-3 pr-4">{driverBtn(m, 40)}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-[#475569] dark:text-slate-300">{movementWeekLabel(m)}</td>
+                      <td className="py-3 pr-4">
+                        <KindPill kind={m.kind} />
+                      </td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-right font-semibold tabular-nums">{jd(m.amount)}</td>
+                      <td className="whitespace-nowrap py-3 pl-6 pr-4 text-[#475569] dark:text-slate-300">{m.method || '—'}</td>
+                      <td className="py-3">
+                        <div className="flex justify-end gap-2">
+                          <button type="button" className={rowBtn.secondary} onClick={() => open(m, 'approve')}>
+                            Approve
+                          </button>
+                          <button type="button" className={rowBtn.danger} onClick={() => open(m, 'reject')}>
+                            Reject
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </MCard>
+
+      <ConfirmPopup
+        open={!!target}
+        onOpenChange={(o) => !o && setTarget(null)}
+        title={target?.decision === 'reject' ? 'Reject this movement?' : 'Approve this movement?'}
+        confirmLabel={target?.decision === 'reject' ? 'Reject' : 'Approve'}
+        danger={target?.decision === 'reject'}
+        busy={busy}
+        onConfirm={() => void submit()}
+        testId={target?.decision === 'reject' ? 'reject-movement' : 'approve-movement'}
+      >
+        {target ? (
+          <p className="text-[14px] text-[#475569] dark:text-slate-400">
+            {name(target.row)} · {movementWeekLabel(target.row)} · {movementKindLabel(target.row.kind)} · {jd(target.row.amount)}
+            {target.row.method ? ` · ${target.row.method}` : ''}
+          </p>
+        ) : null}
+        <p>
+          {target?.decision === 'reject'
+            ? 'Nothing is recorded for that week. The note is kept with the decision.'
+            : 'The movement then counts in the week. The note is kept with the decision.'}
+        </p>
+        <div>
+          <label htmlFor="approval-note" className={labelCls}>
+            Note (optional)
+          </label>
+          <Textarea
+            id="approval-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Add a note…"
+            rows={3}
+            disabled={busy}
+            className="min-h-[96px] rounded-[14px] border-[1.5px] border-[#d7dbe8] text-[15px]"
+          />
+        </div>
+      </ConfirmPopup>
     </>
   );
 }

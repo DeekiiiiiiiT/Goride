@@ -12,6 +12,18 @@ import { MaintenanceServiceLedgerPanel } from "./MaintenanceServiceLedgerPanel";
 
 export type { MaintenanceLog };
 
+/** A service row can come back with no km or cost saved; show a dash instead of crashing the car page. */
+const numOrNull = (v: unknown): number | null => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+const dayText = (v: unknown, pattern: string) => { const d = v ? new Date(String(v)) : null; return d && !Number.isNaN(d.getTime()) ? format(d, pattern) : "—"; };
+const kmText = (v: unknown) => { const n = numOrNull(v); return n == null ? "—" : `${n.toLocaleString("en-US")} km`; };
+const jmd = (v: unknown, currency?: string | null) => {
+  const n = numOrNull(v);
+  if (n == null) return "—";
+  const cur = currency?.trim() || "JMD";
+  const num = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return cur === "JMD" ? `J$${num}` : `${cur} ${num}`;
+};
+
 interface MaintenanceManagerProps {
   vehicleId: string;
   logs: MaintenanceLog[];
@@ -116,7 +128,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
             ) : (
               <p className="text-sm text-slate-600">
                 Due in <span className="font-semibold">{maintenanceStatus.daysToService} days</span> (
-                {maintenanceStatus.remainingKm.toLocaleString()} km)
+                {kmText(maintenanceStatus.remainingKm)})
               </p>
             )}
           </CardContent>
@@ -135,7 +147,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
             </div>
             <p className="text-sm text-slate-600">
               Target:{" "}
-              <span className="font-mono bg-slate-100 px-1 rounded">{maintenanceStatus.nextOdo.toLocaleString()} km</span>
+              <span className="font-mono bg-slate-100 px-1 rounded">{kmText(maintenanceStatus.nextOdo)}</span>
             </p>
           </CardContent>
         </Card>
@@ -174,7 +186,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
               ) : (
                 logs.map((log) => (
                   <TableRow key={log.id} className="group">
-                    <TableCell className="font-medium">{format(new Date(log.date), "MMM d, yyyy")}</TableCell>
+                    <TableCell className="font-medium">{dayText(log.date, "MMM d, yyyy")}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="capitalize">
@@ -184,7 +196,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
                       </div>
                     </TableCell>
                     <TableCell>{log.provider || "-"}</TableCell>
-                    <TableCell>{log.odo.toLocaleString()} km</TableCell>
+                    <TableCell>{kmText(log.odo)}</TableCell>
                     <TableCell>
                       <Badge
                         variant={log.status === "Completed" ? "default" : "secondary"}
@@ -195,7 +207,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
                         {log.status || "Completed"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-semibold">${log.cost.toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-semibold">{jmd(log.cost, log.currency)}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => openViewDialog(log)}>
                         <Eye className="h-4 w-4 text-slate-400 hover:text-indigo-600" />
@@ -214,7 +226,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
           <DialogHeader>
             <DialogTitle>Service Details</DialogTitle>
             <DialogDescription>
-              {selectedLog?.date && format(new Date(selectedLog.date), "MMMM d, yyyy")} • {selectedLog?.type}
+              {selectedLog?.date && dayText(selectedLog.date, "MMMM d, yyyy")} • {selectedLog?.type}
             </DialogDescription>
           </DialogHeader>
 
@@ -223,11 +235,11 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-slate-500 text-xs uppercase tracking-wide">Cost</Label>
-                  <p className="text-2xl font-bold text-slate-900">${selectedLog.cost.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-slate-900">{jmd(selectedLog.cost, selectedLog.currency)}</p>
                 </div>
                 <div>
                   <Label className="text-slate-500 text-xs uppercase tracking-wide">Odometer</Label>
-                  <p className="text-xl font-medium text-slate-900">{selectedLog.odo.toLocaleString()} km</p>
+                  <p className="text-xl font-medium text-slate-900">{kmText(selectedLog.odo)}</p>
                 </div>
               </div>
 

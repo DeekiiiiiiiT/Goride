@@ -1,44 +1,17 @@
 import React from 'react';
-import { format, parseISO } from 'date-fns';
 import { PenLine } from 'lucide-react';
 import { MONEY_EPS } from '@roam/finance-core';
-import { Badge } from '../../ui/badge';
-import { Button } from '../../ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
-import { OVERPAID_BADGE_TOOLTIP, overpaidBadgeLabel, SETTLED_NOT_SIGNED_TOOLTIP, settledSignedLabel } from '../../../utils/settlementDeskUx';
+import { OVERPAID_BADGE_TOOLTIP, SETTLED_NOT_SIGNED_TOOLTIP, settledSignedLabel } from '../../../utils/settlementDeskUx';
 import { useWindowedRows } from './useWindowedRows';
 import { cn } from '../../ui/utils';
-import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
-
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${body}`;
-};
-
-function weekLabel(anchor: string, end: string) {
-  try {
-    return `${format(parseISO(`${anchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${end}T12:00:00`), 'MMM d, yyyy')}`;
-  } catch {
-    return `${anchor} – ${end}`;
-  }
-}
+import { weekLabel } from './MovementHistoryTable';
+import { DriverAvatar, MChip, StateEmpty, StateLoading, jd, moneyTone, tableCls } from './settlementsLook';
 
 function rowKey(r: Pick<ReconciledTableRow, 'driverId' | 'periodAnchor'>) {
   return `${r.driverId}|${r.periodAnchor}`;
 }
 
-function rowOverpaidAmount(r: {
+export function rowOverpaidAmount(r: {
   overpaidAmount?: number;
   metadata?: Record<string, unknown> | null;
 }): number {
@@ -48,16 +21,24 @@ function rowOverpaidAmount(r: {
   return Number(fc.overpaidAmount) || 0;
 }
 
-function OverpaidBadge({ amount }: { amount: number }) {
+export function OverpaidChip({ amount }: { amount: number }) {
   if (amount <= MONEY_EPS) return null;
   return (
-    <Badge
-      variant="secondary"
-      className="font-normal bg-violet-50 text-violet-800"
-      title={OVERPAID_BADGE_TOOLTIP}
-    >
-      {overpaidBadgeLabel(amount)}
-    </Badge>
+    <span title={OVERPAID_BADGE_TOOLTIP}>
+      <MChip tone="violet">Overpaid {jd(amount)}</MChip>
+    </span>
+  );
+}
+
+/** Settled · signed (emerald) / Settled · not signed (sky). */
+export function SettledChip({ signed }: { signed: boolean }) {
+  return signed ? (
+    <MChip tone="emerald">{settledSignedLabel(true)}</MChip>
+  ) : (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[13px] font-semibold leading-5 text-[#0369a1] dark:bg-sky-950/50 dark:text-sky-300">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {settledSignedLabel(false)}
+    </span>
   );
 }
 
@@ -93,6 +74,8 @@ export type ReconciledTableProps = {
 
 const COL_SPAN = 13;
 
+const num = cn(tableCls.td, 'whitespace-nowrap text-right tabular-nums');
+
 export function ReconciledTable({
   rows,
   loading,
@@ -102,144 +85,117 @@ export function ReconciledTable({
 }: ReconciledTableProps) {
   const { visible, padTop, padBottom, windowed, onScroll, maxHeightClass } = useWindowedRows(rows);
 
+  if (loading) return <StateLoading label="Loading reconciled weeks…" />;
+  if (rows.length === 0) {
+    return (
+      <StateEmpty
+        icon="task_alt"
+        title="No reconciled weeks in this range"
+        message="Closed weeks show here after the week is closed in Week Reconciliation."
+      />
+    );
+  }
+
   return (
-    <div
-      className={`rounded-lg border border-slate-200 overflow-auto bg-white ${maxHeightClass}`}
-      onScroll={windowed ? onScroll : undefined}
-    >
-      <Table>
-        <TableHeader className="sticky top-0 z-10 bg-slate-50 shadow-sm">
-          <TableRow className="bg-slate-50">
-            <TableHead>Driver</TableHead>
-            <TableHead>Settlement Week</TableHead>
-            <TableHead className="text-right">Gross</TableHead>
-            <TableHead className="text-right">Fleet share</TableHead>
-            <TableHead className="text-right">Driver share</TableHead>
-            <TableHead className="text-right">Tips paid</TableHead>
-            <TableHead className="text-right">Tips withheld</TableHead>
-            <TableHead className="text-right">Net payout</TableHead>
-            <TableHead className="text-right">Passenger cash</TableHead>
-            <TableHead className="text-right">Cash returned</TableHead>
-            <TableHead className="text-right">Trips</TableHead>
-            <TableHead className="text-right">Overpaid</TableHead>
-            <TableHead>Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
-            <TableSkeletonRows rows={5} colSpan={COL_SPAN} />
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="h-24 text-center text-slate-500">
-                No reconciled weeks in this range.
-              </TableCell>
-            </TableRow>
-          ) : (
-            <>
-              {padTop > 0 ? (
-                <TableRow aria-hidden>
-                  <TableCell colSpan={COL_SPAN} style={{ height: padTop, padding: 0, border: 0 }} />
-                </TableRow>
-              ) : null}
-              {visible.map((r) => {
-                const overpaid = rowOverpaidAmount(r);
-                return (
-                  <TableRow
-                    key={rowKey(r)}
-                    className="cursor-pointer hover:bg-slate-50/80"
-                    onClick={() => onOpenPeriod(r)}
-                  >
-                    <TableCell>
-                      <button
-                        type="button"
-                        className="text-left font-medium text-slate-900 hover:underline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenDriver?.(r.driverId);
-                        }}
-                      >
-                        {r.driverName || r.driverId}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-slate-600 whitespace-nowrap">
-                      {weekLabel(r.periodAnchor, r.periodEnd)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{MONEY(r.earningsGross)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-indigo-700">
-                      {MONEY(r.fleetShare)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-emerald-700">
-                      {MONEY(r.driverShare)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-slate-700">
-                      {MONEY(r.tipsPaidToDriver || 0)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-amber-800">
-                      {MONEY(r.tipsWithheld || 0)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
-                      {MONEY(r.payoutNet)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{MONEY(r.cashCollected)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {MONEY(r.cashReturned || 0)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-slate-500">
-                      {r.tripCount}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-violet-800">
-                      {overpaid > MONEY_EPS ? MONEY(overpaid) : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col gap-1">
-                        {r.periodFrozen ? (
-                          <Badge
-                            variant="secondary"
-                            className="font-normal bg-emerald-50 text-emerald-800 border border-emerald-100"
-                          >
-                            {settledSignedLabel(true)}
-                          </Badge>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            title={SETTLED_NOT_SIGNED_TOOLTIP}
-                            className={cn(
-                              'h-8 gap-1.5 rounded-md border border-amber-400/80 bg-amber-100 px-2.5 text-xs font-semibold text-amber-950',
-                              'shadow-[0_2px_0_0_rgb(217,119,6)] hover:bg-amber-200 hover:shadow-[0_3px_0_0_rgb(180,83,9)]',
-                              'active:translate-y-[1px] active:shadow-[0_1px_0_0_rgb(180,83,9)]',
-                              'focus-visible:ring-2 focus-visible:ring-amber-500/40',
-                            )}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenCloseWeek?.(r.periodAnchor);
-                            }}
-                          >
-                            <PenLine className="size-3.5 shrink-0" aria-hidden />
-                            {settledSignedLabel(false)}
-                          </Button>
-                        )}
-                        <OverpaidBadge amount={overpaid} />
-                        {Math.abs(Number(r.cashSourceMismatch) || 0) > 0.5 ? (
-                          <span className="text-[10px] text-amber-700">
-                            Cash source mismatch {MONEY(r.cashSourceMismatch)} — does not block Pay;
-                            accept on Close Week before freeze
-                          </span>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {padBottom > 0 ? (
-                <TableRow aria-hidden>
-                  <TableCell colSpan={COL_SPAN} style={{ height: padBottom, padding: 0, border: 0 }} />
-                </TableRow>
-              ) : null}
-            </>
-          )}
-        </TableBody>
-      </Table>
+    <div className={tableCls.wrap}>
+      <div className={cn(tableCls.scroll, 'overflow-y-auto', maxHeightClass)} onScroll={windowed ? onScroll : undefined}>
+        <table className={cn(tableCls.table, 'min-w-[1480px]')}>
+          <thead className={cn(tableCls.head, 'sticky top-0 z-10')}>
+            <tr>
+              <th className={tableCls.th}>Driver</th>
+              <th className={tableCls.th}>Settlement Week</th>
+              <th className={cn(tableCls.th, 'text-right')}>Gross</th>
+              <th className={cn(tableCls.th, 'text-right')}>Fleet share</th>
+              <th className={cn(tableCls.th, 'text-right')}>Driver share</th>
+              <th className={cn(tableCls.th, 'text-right')}>Tips paid</th>
+              <th className={cn(tableCls.th, 'text-right')}>Tips withheld</th>
+              <th className={cn(tableCls.th, 'text-right')}>Net payout</th>
+              <th className={cn(tableCls.th, 'text-right')}>Passenger cash</th>
+              <th className={cn(tableCls.th, 'text-right')}>Cash returned</th>
+              <th className={cn(tableCls.th, 'text-right')}>Trips</th>
+              <th className={cn(tableCls.th, 'text-right')}>Overpaid</th>
+              <th className={tableCls.th}>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {padTop > 0 ? (
+              <tr aria-hidden>
+                <td colSpan={COL_SPAN} style={{ height: padTop, padding: 0, border: 0 }} />
+              </tr>
+            ) : null}
+            {visible.map((r) => {
+              const overpaid = rowOverpaidAmount(r);
+              return (
+                <tr
+                  key={rowKey(r)}
+                  className={cn(tableCls.row, 'cursor-pointer hover:bg-[#f8f9fe] dark:hover:bg-slate-800/60')}
+                  tabIndex={0}
+                  onClick={() => onOpenPeriod(r)}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key === 'Enter' && e.target === e.currentTarget) onOpenPeriod(r);
+                  }}
+                >
+                  <td className={tableCls.td}>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-[44px] items-center gap-3 rounded-xl text-left font-semibold text-[#0b1026] hover:text-[#4f46e5] dark:text-slate-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDriver?.(r.driverId);
+                      }}
+                    >
+                      <DriverAvatar id={r.driverId} name={r.driverName || r.driverId} size={40} />
+                      <span className="truncate">{r.driverName || r.driverId}</span>
+                    </button>
+                  </td>
+                  <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>{weekLabel(r.periodAnchor, r.periodEnd)}</td>
+                  <td className={num}>{jd(r.earningsGross)}</td>
+                  <td className={cn(num, moneyTone.fleet)}>{jd(r.fleetShare)}</td>
+                  <td className={cn(num, moneyTone.good)}>{jd(r.driverShare)}</td>
+                  <td className={num}>{jd(r.tipsPaidToDriver || 0)}</td>
+                  <td className={num}>{jd(r.tipsWithheld || 0)}</td>
+                  <td className={cn(num, 'font-bold')}>{jd(r.payoutNet)}</td>
+                  <td className={num}>{jd(r.cashCollected)}</td>
+                  <td className={num}>{jd(r.cashReturned || 0)}</td>
+                  <td className={cn(num, 'text-[#475569] dark:text-slate-400')}>{r.tripCount}</td>
+                  <td className={cn(num, 'text-[#6d28d9]')}>{overpaid > MONEY_EPS ? jd(overpaid) : '—'}</td>
+                  <td className={tableCls.td}>
+                    <div className="flex flex-col items-start gap-1.5">
+                      {r.periodFrozen ? (
+                        <SettledChip signed />
+                      ) : (
+                        <button
+                          type="button"
+                          title={SETTLED_NOT_SIGNED_TOOLTIP}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[14px] border-[1.5px] border-[#bae6fd] bg-[#e0f2fe] px-3 text-[13px] font-semibold text-[#0369a1] transition hover:bg-[#bae6fd] dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-300"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenCloseWeek?.(r.periodAnchor);
+                          }}
+                        >
+                          <PenLine className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          {settledSignedLabel(false)}
+                        </button>
+                      )}
+                      <OverpaidChip amount={overpaid} />
+                      {Math.abs(Number(r.cashSourceMismatch) || 0) > 0.5 ? (
+                        <span className="max-w-[260px] whitespace-normal text-[12px] leading-4 text-[#b45309]">
+                          Cash source differs by {jd(r.cashSourceMismatch)}. Pay still works; accept it when the week is closed.
+                        </span>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {padBottom > 0 ? (
+              <tr aria-hidden>
+                <td colSpan={COL_SPAN} style={{ height: padBottom, padding: 0, border: 0 }} />
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

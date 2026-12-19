@@ -2,7 +2,7 @@
 
 export function formatPriceJmd(value: number | null | undefined): string {
   if (value == null || value <= 0) return "No price yet";
-  return `J$ ${Math.round(value).toLocaleString()}`;
+  return `J$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatKm(value: number | null | undefined): string {

@@ -12,13 +12,14 @@ import { useInScreenBase } from './useInShared';
  * Stitch → data (In8 Assets)
  * serial cell → AssetRow.serial | item name → AssetRow.name | status pill → AssetRow.statusLabel | plate → AssetRow.plate
  */
-export function useIn8AssetsForm() {
+export function useIn8AssetsForm(pageSize = 20) {
   const base = useInScreenBase();
   const { shell, submit } = base;
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
-  const pageSize = 20;
+  /** Asset waiting for the "Retire?" confirm (nothing is retired until Yes). */
+  const [retireId, setRetireId] = useState<string | null>(null);
 
   const assets = shell.assets;
   const selectedAssetId = shell.selectedAssetId;
@@ -120,11 +121,15 @@ export function useIn8AssetsForm() {
   }, [assets]);
 
   const rowMenuItems = (assetId: string): OverflowMenuItem[] => [
-    { label: 'Open', onClick: () => openAsset(assetId) },
-    { label: 'Move', onClick: () => openAssetModal(assetId, 'asset-move') },
-    { label: 'Send to repair', onClick: () => openAssetModal(assetId, 'asset-repair') },
-    { label: 'Mark faulty', onClick: () => openAssetModal(assetId, 'asset-condition') },
-    { label: 'Retire', onClick: () => void retireAsset(assetId) },
+    { label: 'Open', icon: 'open_in_new', onClick: () => openAsset(assetId) },
+    ...(shell.readOnly
+      ? []
+      : [
+          { label: 'Move', icon: 'swap_horiz', onClick: () => openAssetModal(assetId, 'asset-move') },
+          { label: 'Send to repair', icon: 'build', onClick: () => openAssetModal(assetId, 'asset-repair') },
+          { label: 'Mark faulty', icon: 'report', onClick: () => openAssetModal(assetId, 'asset-condition') },
+          { label: 'Retire', icon: 'archive', onClick: () => setRetireId(assetId) },
+        ]),
   ];
 
   const openSelectedAssetPageDisabledReason = selectedAssetId ? '' : 'Select an asset row to open details';
@@ -152,6 +157,8 @@ export function useIn8AssetsForm() {
     exportAssets,
     openAssetModal,
     retireAsset,
+    retireId,
+    setRetireId,
     totalBookValue,
     rowMenuItems,
     filteredCount: filtered.length,

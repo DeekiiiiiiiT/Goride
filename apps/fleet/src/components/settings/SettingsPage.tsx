@@ -394,7 +394,10 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
             </label>
             <p className="text-[13px] text-[#475569] dark:text-slate-400">Switch Roam Fleet to dark colours.</p>
           </div>
-          <Switch id="settings-dark-mode" checked={darkMode} onCheckedChange={changeDarkMode} aria-label="Dark mode" />
+          {/* Stitch toggle: 52×28 track inside a 44px tap area. */}
+          <Switch
+            id="settings-dark-mode"
+            className="relative h-11 w-[52px] data-[state=checked]:bg-transparent data-[state=unchecked]:bg-transparent dark:data-[state=unchecked]:bg-transparent before:absolute before:inset-x-0 before:top-2 before:bottom-2 before:rounded-full before:bg-[#cbd5e1] before:transition-colors data-[state=checked]:before:bg-gradient-to-r data-[state=checked]:before:from-[#4f46e5] data-[state=checked]:before:to-[#0ea5e9] dark:before:bg-slate-600 [&>span]:relative [&>span]:z-10 [&>span]:ml-1 [&>span]:size-5 [&>span]:bg-white! [&>span]:shadow-sm [&>span]:data-[state=checked]:translate-x-[24px]" checked={darkMode} onCheckedChange={changeDarkMode} aria-label="Dark mode" />
         </div>
 
         {!phone ? (
@@ -670,7 +673,7 @@ function UberSetup({
     </span>
   );
   const link = (href: string, text: string) => (
-    <a className="font-medium text-[#4f46e5] underline-offset-2 hover:underline dark:text-indigo-300" href={href} target="_blank" rel="noreferrer">
+    <a className="inline-flex min-h-[44px] items-center font-medium text-[#4f46e5] underline-offset-2 hover:underline dark:text-indigo-300" href={href} target="_blank" rel="noreferrer">
       {text}
     </a>
   );

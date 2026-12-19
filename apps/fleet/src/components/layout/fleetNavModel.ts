@@ -140,7 +140,7 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
   const canSeeTollHealthNav =
     input.reconV2Enabled === true &&
     (canView('toll-tags') || canView('fuel-reconciliation'));
-  const canSeeFleetOps = hasSharedOps && (canSeeFuelDesk || canSeeTollDesk);
+  const canSeeFleetOps = hasSharedOps && (canSeeFuelDesk || canSeeTollDesk || canSeeTollHealthNav);
   const canSeeCouriersInDriverOps =
     hasRushDeliveryLine &&
     isModuleEnabled('rush_couriers') &&
@@ -208,7 +208,9 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
   ]);
 
   const tollItems = compactLeaves([
-    leaf(canView('tag-inventory'), { id: 'tag-inventory', label: 'Tag Inventory' }),
+    leaf(canSeeTollDesk && canView('tag-inventory'), { id: 'tag-inventory', label: 'Tag Inventory' }),
+    // Toll health lives with the tags under Toll Management (owner, 18 Dec), not under Money.
+    leaf(canSeeTollHealthNav, { id: 'toll-health', label: 'Tolls' }),
   ]);
 
   const driverItems = compactLeaves([
@@ -363,10 +365,6 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
     leaf(canSeeEarningsPolicyNav, { id: 'wallet', label: 'Wallet' }),
     // Service work orders: repairs drivers paid for, and money a driver needs to return.
     leaf(canSeeEarningsPolicyNav, { id: 'owed-to-drivers', label: 'Owed to drivers' }),
-    leaf(canSeeTollHealthNav, {
-      id: 'toll-health',
-      label: 'Tolls',
-    }),
   ]);
 
   return {
@@ -381,7 +379,7 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
           ? { id: 'fuel', label: 'Fuel Management', items: fuelItems }
           : null,
       toll:
-        canSeeTollDesk && tollItems.length > 0
+        tollItems.length > 0
           ? { id: 'toll', label: 'Toll Management', items: tollItems }
           : null,
     },
@@ -455,6 +453,12 @@ export function resolveNavPageTitle(
     leaves.find((item) => item.id === currentPage) ??
     leaves.find((item) => item.activeIds?.includes(currentPage));
   if (!match) return null;
+  if (PHONE_TITLE_SHORT[match.id]) return PHONE_TITLE_SHORT[match.id];
   return typeof match.label === 'string' ? match.label : null;
 }
+
+/** Phone/tablet title bar: shorter names where the menu label would be cut off (Stitch phone screens). */
+const PHONE_TITLE_SHORT: Record<string, string> = {
+  inventory: 'Inventory',
+};
 

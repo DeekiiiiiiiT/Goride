@@ -49,7 +49,8 @@ export async function runCompletion05(page: Page) {
   await gotoFleetInventory(page, 'overview');
   const line = page.getByTestId('nightly-check-line');
   await expect(line).toContainText("Nightly check hasn't run since", { timeout: 60_000 });
-  await expect(line).toHaveClass(/text-error/);
+  // Red line in the Stitch rose colour.
+  await expect(line).toHaveClass(/e11d48/);
   await expect(line).not.toContainText('06:30');
 }
 
@@ -127,7 +128,7 @@ export async function runCompletion10(page: Page) {
   `);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'alerts');
-  const card = page.getByRole('button').filter({ hasText: 'ZZ-SN-IVC' }).first();
+  const card = page.getByTestId('alert-card').filter({ hasText: 'ZZ-SN-IVC' }).first();
   await expect(card).toBeVisible({ timeout: 60_000 });
   await card.click();
   await expect(page.getByRole('button', { name: 'Open asset' })).toBeVisible();

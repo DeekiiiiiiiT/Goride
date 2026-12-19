@@ -92,7 +92,7 @@ export function when(t: FinancialTransaction) {
   return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 }
 
-const label = 'text-[12px] font-semibold uppercase tracking-wider text-[#47464c] dark:text-zinc-400';
+const label = 'text-[13px] font-semibold text-[#47464c] dark:text-zinc-400';
 const chip = 'rounded-full bg-[#e6eeff] px-3 py-1 text-[12px] font-semibold text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300';
 const box = 'rounded-xl bg-white p-4 shadow-sm dark:bg-[#2a2a2d]';
 
@@ -428,13 +428,13 @@ function FillCard({
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Missing numbers</span>
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-[#ba1a1a]">{waitingSplit ? 'Type to make the fill' : 'Type to approve'}</span>
+                <span className="text-[13px] font-semibold text-[#ba1a1a]">{waitingSplit ? 'Type to make the fill' : 'Type to approve'}</span>
               </div>
               <div className="space-y-4">
                 {odoNeeded ? (
                   <div className={`${box} flex flex-col gap-2`}>
                     <div className="flex items-center justify-between">
-                      <label htmlFor={`odo-${t.id}`} className="text-[12px] font-semibold uppercase tracking-wider text-[#0d1c2e] dark:text-zinc-100">
+                      <label htmlFor={`odo-${t.id}`} className="text-[13px] font-semibold text-[#0d1c2e] dark:text-zinc-100">
                         1. Odometer reading (km) <span className="text-[#ba1a1a]">*</span>
                       </label>
                       {odoTyped ? <SourceTag>Typed by you</SourceTag> : <NotRead />}
@@ -510,7 +510,7 @@ function FillCard({
 
                 <div className={numbersNeeded ? `${box} flex flex-col gap-2` : 'hidden'}>
                   <div className="flex items-center justify-between">
-                    <label htmlFor={`tot-${t.id}`} className="text-[12px] font-semibold uppercase tracking-wider text-[#0d1c2e] dark:text-zinc-100">
+                    <label htmlFor={`tot-${t.id}`} className="text-[13px] font-semibold text-[#0d1c2e] dark:text-zinc-100">
                       2. Total amount (J$) <span className="text-[#ba1a1a]">*</span>
                     </label>
                     {tot ? <SourceTag>Typed by you</SourceTag> : amount ? <SourceTag>From photo</SourceTag> : <NotRead />}
@@ -531,7 +531,7 @@ function FillCard({
 
                 <div className={numbersNeeded ? `${box} flex flex-col gap-2` : 'hidden'}>
                   <div className="flex items-center justify-between">
-                    <label htmlFor={`lit-${t.id}`} className="text-[12px] font-semibold uppercase tracking-wider text-[#0d1c2e] dark:text-zinc-100">
+                    <label htmlFor={`lit-${t.id}`} className="text-[13px] font-semibold text-[#0d1c2e] dark:text-zinc-100">
                       3. Volume (litres) <span className="text-[#ba1a1a]">*</span>
                     </label>
                     {lit ? <SourceTag>Typed by you</SourceTag> : vol ? <SourceTag>From photo</SourceTag> : <NotRead />}
@@ -696,9 +696,9 @@ function FillCard({
                   type="button"
                   disabled={busy || !canApprove}
                   onClick={() => void save(true)}
-                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md disabled:opacity-40"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] disabled:opacity-40"
                 >
-                  <span className="material-symbols-outlined text-[18px] text-[#85f8c4]">check_circle</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-white">check_circle</span>
                   {numbersNeeded ? 'Save and approve' : 'Approve'}
                 </button>}
               </div>

@@ -212,7 +212,7 @@ export function FuelCardList({
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[15px] font-bold leading-5 text-slate-900">{getCustomerFacingFuelProvider(card, roamManaged)}</p>
-                                            <p className="mt-0.5 font-mono text-[13px] tracking-wider text-slate-500">•••• {cardCodeMobile(card.cardNumber)}</p>
+                                            <p className="mt-0.5 text-[13px] tabular-nums text-slate-500">•••• {cardCodeMobile(card.cardNumber)}</p>
                                         </div>
                                         <button type="button" aria-label={`More actions for card ${cardCodeMobile(card.cardNumber)}`} onClick={() => setPhoneMenu(card)} className="-mr-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50">
                                             <MoreHorizontal className="h-5 w-5" />
@@ -282,7 +282,7 @@ export function FuelCardList({
                                                     {getCustomerFacingFuelProvider(card, roamManaged)}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="font-mono tracking-wider text-slate-700">{card.cardNumber}</TableCell>
+                                            <TableCell className="tabular-nums text-slate-700">•••• {cardCodeMobile(card.cardNumber)}</TableCell>
                                             <TableCell>
                                                 {card.assignedDriverId ? (
                                                     <div className="flex items-center gap-1.5 text-sm">

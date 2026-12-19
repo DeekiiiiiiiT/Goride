@@ -28,7 +28,7 @@ describe('Fleet Balances UI contract', () => {
     expect(existsSync(resolve(ROOT, 'types/orgBilling.ts'))).toBe(true);
 
     const page = readFileSync(resolve(ROOT, 'components/wallet/WalletPage.tsx'), 'utf8');
-    expect(page).toMatch(/>\s*Wallet\s*</);
+    expect(page).toMatch(/title="Wallet"/);
     expect(page).toMatch(/payment-methods/);
     expect(page).toMatch(/Payment methods/);
     expect(page).toMatch(/Payout/);

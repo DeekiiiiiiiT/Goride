@@ -130,7 +130,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   const plate = String(ctx.plate || cars.find((c) => c.vehicleId === vehicleId)?.licensePlate || "");
   const variantFromCtx = String(ctx.variantId || "") || (capture ? EVERYDAY_CAPTURE_VARIANT_ID : "");
   const vehicleYear = Number(ctx.year ?? cars.find((c) => c.vehicleId === vehicleId)?.year ?? year) || null;
-  const difference = String(ctx.version || ctx.drivetrain || "2WD");
+  const difference = plainVersion(String(ctx.version || ctx.drivetrain || "2WD"));
 
   const browseQ = usePartsBrowse(variantFromCtx, Boolean(variantFromCtx));
   const browse = browseQ.data as { areas?: Array<{ id: string; plainName: string; name: string; count: number }> } | undefined;
@@ -324,7 +324,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <SBtn kind="secondary" icon="arrow_back" onClick={back}>{backLabel}</SBtn>
-          <span className={`inline-flex items-center gap-2 rounded-full bg-[#eff4ff] px-3.5 py-2 text-sm font-semibold dark:bg-[#2a2a2d] ${TXT}`}>
+          <span className={`inline-flex items-center gap-2 rounded-full bg-[#f5f6fe] px-3.5 py-2 text-sm font-semibold dark:bg-[#2a2a2d] ${TXT}`}>
             <span className="h-2 w-2 rounded-full bg-[#ea580c]" />
             {displayCarLabel || "Your car"}
           </span>
@@ -358,19 +358,19 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
     return (
       <EverydayShell>
         <div className="mb-8 flex flex-col gap-3">
-          <div className="h-10 w-36 animate-pulse rounded-xl bg-[#e5eeff] dark:bg-[#3a3a3d]" />
-          <div className="h-9 w-80 max-w-full animate-pulse rounded-lg bg-[#e5eeff] dark:bg-[#3a3a3d]" />
+          <div className="h-10 w-36 animate-pulse rounded-[14px] bg-[#eef2ff] dark:bg-[#3a3a3d]" />
+          <div className="h-9 w-80 max-w-full animate-pulse rounded-lg bg-[#eef2ff] dark:bg-[#3a3a3d]" />
         </div>
         <div className={`${CARD} grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:p-8`}>
           <div className="flex flex-col gap-5 lg:col-span-4">
-            <div className="h-[260px] animate-pulse rounded-2xl bg-[#eff4ff] dark:bg-[#1c1c1e]" />
-            <div className="h-28 animate-pulse rounded-2xl bg-[#eff4ff] dark:bg-[#1c1c1e]" />
+            <div className="h-[260px] animate-pulse rounded-2xl bg-[#f5f6fe] dark:bg-[#1c1c1e]" />
+            <div className="h-28 animate-pulse rounded-2xl bg-[#f5f6fe] dark:bg-[#1c1c1e]" />
           </div>
           <div className="flex flex-col gap-6 lg:col-span-8">
-            <div className="h-6 w-40 animate-pulse rounded-full bg-[#e5eeff] dark:bg-[#3a3a3d]" />
-            <div className="h-8 w-64 animate-pulse rounded-lg bg-[#e5eeff] dark:bg-[#3a3a3d]" />
-            <div className="h-28 animate-pulse rounded-2xl bg-[#eff4ff] dark:bg-[#1c1c1e]" />
-            <div className="h-40 animate-pulse rounded-2xl bg-[#eff4ff] dark:bg-[#1c1c1e]" />
+            <div className="h-6 w-40 animate-pulse rounded-full bg-[#eef2ff] dark:bg-[#3a3a3d]" />
+            <div className="h-8 w-64 animate-pulse rounded-lg bg-[#eef2ff] dark:bg-[#3a3a3d]" />
+            <div className="h-28 animate-pulse rounded-2xl bg-[#f5f6fe] dark:bg-[#1c1c1e]" />
+            <div className="h-40 animate-pulse rounded-2xl bg-[#f5f6fe] dark:bg-[#1c1c1e]" />
           </div>
         </div>
       </EverydayShell>
@@ -380,7 +380,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   if (step === "stateError") {
     return (
       <EverydayShell>
-        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-5 text-[#d4183d] dark:border-[#7f1d1d] dark:bg-[#450a0a] dark:text-[#f87171] sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-5 text-[#be123c] dark:border-[#7f1d1d] dark:bg-[#450a0a] dark:text-[#f87171] sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <Icon name="cloud_off" className="text-[24px]" />
             <span className="text-base font-semibold">We couldn&apos;t load the parts. Nothing was changed.</span>
@@ -404,6 +404,14 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           <p className={`text-base ${MUTED}`}>
             Roam is checking this car. Its parts show here once it&apos;s verified.
           </p>
+          {reqMake || car?.licensePlate || plate ? (
+            <div className={`${TILE} flex w-full items-center gap-3 p-4 text-left`}>
+              <SPlate plate={String(car?.licensePlate || plate || "")} />
+              <div className="min-w-0">
+                <p className={`text-[15px] font-semibold ${TXT}`}>{[reqMake, reqModel, car?.year ?? year].filter(Boolean).join(" ")}</p>
+              </div>
+            </div>
+          ) : null}
           <SBtn
             kind="primary"
             size="lg"
@@ -431,7 +439,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   if (step === "stateOffline") {
     return (
       <EverydayShell className="max-w-[1200px]">
-        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-[#cbd5e1] bg-[#eff4ff] px-5 py-3 dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border-[1.5px] border-[#d7dbe8] bg-[#f5f6fe] px-5 py-3 dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
           <Icon name="wifi_off" className={`text-[20px] ${TXT}`} />
           <span className={`text-[15px] font-semibold ${TXT}`}>You&apos;re offline. Showing what you last opened.</span>
         </div>
@@ -450,9 +458,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           <div className="flex flex-col gap-8 lg:col-span-8">
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <p className={`text-lg font-semibold ${TXT}`}>Your cars</p>
-                <span className={`rounded-full bg-[#e5eeff] px-2 py-0.5 text-[12px] font-semibold dark:bg-[#3a3a3d] ${MUTED}`}>
-                  {shownCars.length}
+                <p className={`text-[20px] font-bold ${TXT}`}>Your cars</p>
+                <span className={`rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155] dark:bg-[#3a3a3d]`}>
+                  {shownCars.length} {shownCars.length === 1 ? "car" : "cars"}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -461,21 +469,22 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                     key={row.vehicleId}
                     type="button"
                     onClick={() => pickFleetCar(row)}
-                    className={`${CARD} group flex flex-col gap-4 p-6 text-left transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]`}
+                    className={`${CARD} group flex flex-col gap-3 p-5 text-left transition-all hover:-translate-y-0.5 md:gap-4 md:p-6`}
                   >
-                    <div className="flex items-start justify-between">
-                      <MakerLogo make={row.make || "Car"} size={56} />
-                      <Icon name="directions_car" className={`text-[22px] ${MUTED}`} />
+                    <div className="flex items-center gap-3 md:flex-col md:items-start">
+                      <MakerLogo make={row.make || "Car"} size={48} />
+                      <div className="flex min-w-0 flex-col">
+                        <p className={`text-[17px] font-bold md:text-[20px] ${TXT}`}>{row.make} {row.model}</p>
+                        <p className={`text-[13px] md:text-[15px] ${MUTED}`}>{row.year}</p>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <p className={`text-[22px] font-semibold tracking-tight ${TXT}`}>{row.make} {row.model}</p>
-                      <p className={`text-base ${MUTED}`}>{row.year}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <SPlate plate={row.licensePlate || "PLATE"} />
+                      {row.verified === false ? (
+                        <SStatusPill tone="gray">Not verified yet</SStatusPill>
+                      ) : null}
                     </div>
-                    <SPlate plate={row.licensePlate || "PLATE"} />
-                    {row.verified === false ? (
-                      <SStatusPill tone="gray" icon="help_outline">Not verified yet</SStatusPill>
-                    ) : null}
-                    <span className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-xl border border-[#cbd5e1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0b1c30] transition-colors group-hover:bg-[#030213] group-hover:text-white dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]">
+                    <span className="inline-flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-[#0b1026] transition-colors group-hover:bg-[#f5f6fe] md:min-h-[44px] md:w-fit dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]">
                       Select car <Icon name="arrow_forward" className="text-[16px]" />
                     </span>
                   </button>
@@ -544,7 +553,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className={`text-[20px] font-semibold ${TXT}`}>{name}</p>
-                        <span className={`inline-flex items-center gap-1.5 rounded-lg bg-[#eff4ff] px-2.5 py-1 text-[13px] font-semibold dark:bg-[#1c1c1e] ${TXT}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-lg bg-[#f5f6fe] px-2.5 py-1 text-[13px] font-semibold dark:bg-[#1c1c1e] ${TXT}`}>
                           <Icon name="directions_car" className="text-[15px]" />
                           {String(row.vehicle_label || displayCarLabel)}{row.plate ? ` · ${String(row.plate)}` : ""}
                         </span>
@@ -555,7 +564,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                         </p>
                       ) : null}
                       {st.tone === "gray" && row.cant_find_reason ? (
-                        <p className={`inline-flex items-center gap-1.5 rounded-lg bg-[#eff4ff] px-3 py-2 text-sm dark:bg-[#1c1c1e] ${MUTED}`}>
+                        <p className={`inline-flex items-center gap-1.5 rounded-lg bg-[#f5f6fe] px-3 py-2 text-sm dark:bg-[#1c1c1e] ${MUTED}`}>
                           <Icon name="flag" className="text-[16px]" /> {String(row.cant_find_reason)}
                         </p>
                       ) : null}
@@ -672,7 +681,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                       </div>
                       {hit.number ? <p className={`${MONO} text-[24px] ${TXT}`}>{String(hit.number)}</p> : null}
                       {hit.hint ? (
-                        <p className={`inline-flex items-start gap-2 rounded-xl bg-[#eff4ff] px-4 py-3 text-[15px] dark:bg-[#1c1c1e] ${TXT}`}>
+                        <p className={`inline-flex items-start gap-2 rounded-[14px] bg-[#f5f6fe] px-4 py-3 text-[15px] dark:bg-[#1c1c1e] ${TXT}`}>
                           <Icon name="info" className="mt-0.5 text-[18px] text-[#ea580c]" /> {String(hit.hint)}
                         </p>
                       ) : null}
@@ -680,7 +689,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                     <SIconBtn
                       icon="arrow_forward"
                       label={`Open ${name}`}
-                      className="h-11 w-11 rounded-xl"
+                      className="h-11 w-11 rounded-[14px]"
                       onClick={() =>
                         openAnswer({
                           typeId: id,
@@ -754,7 +763,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             const total = g!.types.length;
             return (
               <section key={key} className={`${CARD} p-6 sm:p-7`}>
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#e5eeff] pb-4 dark:border-[#3a3a3d]">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#eef2ff] pb-4 dark:border-[#3a3a3d]">
                   <div className="flex items-center gap-3">
                     <IconBox name={icon} size="sm" />
                     <p className={`text-[20px] font-semibold ${TXT}`}>{title}</p>
@@ -766,7 +775,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                     <button
                       key={row.id}
                       type="button"
-                      className="group flex w-full items-center gap-4 rounded-xl px-3 py-3.5 text-left transition-colors hover:bg-[#eff4ff] dark:hover:bg-[#1c1c1e]"
+                      className="group flex w-full items-center gap-4 rounded-[14px] px-3 py-3.5 text-left transition-colors hover:bg-[#f5f6fe] dark:hover:bg-[#1c1c1e]"
                       onMouseEnter={() => setHoverWheel(key === "whole" ? "all" : key)}
                       onMouseLeave={() => setHoverWheel("none")}
                       onFocus={() => setHoverWheel(key === "whole" ? "all" : key)}
@@ -881,7 +890,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
               </p>
             </div>
           </div>
-          <SBtn kind="soft" icon="sync_alt" onClick={() => setStep("car")}>Change car</SBtn>
+          <SBtn kind="secondary" icon="sync_alt" onClick={() => setStep("car")}>Change car</SBtn>
         </div>
 
         <div className={`${CARD} flex flex-col gap-4 p-6 sm:p-7`}>
@@ -943,8 +952,8 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                       }}
                     >
                       <div className="flex items-start justify-between">
-                        <IconBox name={areaIcon(label)} className="transition-colors group-hover:!bg-[#030213] group-hover:!text-white" />
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#cbd5e1] text-[#47464c] transition-colors group-hover:bg-[#030213] group-hover:text-white dark:border-[#3a3a3d] dark:text-[#a1a1aa]">
+                        <IconBox name={areaIcon(label)} className="transition-colors group-hover:!bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] group-hover:!text-white" />
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] text-[#475569] transition-colors group-hover:bg-[#eef2ff] group-hover:text-[#4f46e5] dark:border-[#3a3a3d] dark:text-[#a1a1aa]">
                           <Icon name="arrow_forward" className="text-[16px]" />
                         </span>
                       </div>
@@ -952,7 +961,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                         <p className={`text-[16px] font-semibold ${TXT}`}>{label}</p>
                         <p className={`text-sm ${MUTED}`}>{area.count ? `${area.count} ${area.count === 1 ? "part" : "parts"} on file` : "Not on file yet"}</p>
                       </div>
-                      <span className="absolute bottom-0 left-0 right-0 h-1 origin-left scale-x-0 bg-[#030213] transition-transform group-hover:scale-x-100 dark:bg-[#fafafa]" />
+                      <span className="absolute bottom-0 left-0 right-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] transition-transform group-hover:scale-x-100 dark:bg-[#fafafa]" />
                     </button>
                   );
                 })}
@@ -960,7 +969,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             ) : browseQ.isLoading ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="h-[170px] animate-pulse rounded-[20px] bg-[#eff4ff] dark:bg-[#2a2a2d]" />
+                  <div key={i} className="h-[170px] animate-pulse rounded-[20px] bg-[#f5f6fe] dark:bg-[#2a2a2d]" />
                 ))}
               </div>
             ) : (
@@ -1061,7 +1070,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
       const numberBox = (num: string, partName?: string, compact?: boolean) => (
         <div className={`${TILE} flex flex-wrap items-center justify-between gap-3 p-4`}>
           <div className="flex flex-col gap-1">
-            <span className={`text-[12px] font-semibold uppercase tracking-wider ${MUTED}`}>Your part info</span>
+            <span className={`text-[12px] font-semibold ${MUTED}`}>Your part info</span>
             <span className={`${MONO} text-[20px] ${TXT}`}>{num}</span>
           </div>
           {compact ? (
@@ -1175,7 +1184,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
               </div>
               <div className="lg:col-span-4">
                 <div className={`${TILE} flex flex-col gap-3 p-5`}>
-                  <span className={`text-[12px] font-semibold uppercase tracking-wider ${MUTED}`}>Your part info</span>
+                  <span className={`text-[12px] font-semibold ${MUTED}`}>Your part info</span>
                   <span className={`${MONO} text-[24px] ${TXT}`}>{String(current.oem_part_number || "")}</span>
                   <SBtn kind="primary" icon="content_copy" className="w-full" onClick={() => void copy(storeText(current.name || "Rear brake shoes", String(current.oem_part_number || "")), String(current.oem_part_number || ""))}>
                     Copy part info
@@ -1274,18 +1283,43 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
       return rows.map((row, i) => {
         const vehicleId = String(row.vehicle_id || row.id || fleetCars[i]?.vehicleId || `row-${i}`);
         const match = fleetCars.find((c) => c.vehicleId === vehicleId) || fleetCars[i];
+        // The server may send only one name line ("Toyota Roomy 2019"); split it when make/model are missing.
+        const line = String(row.label || row.name || "").trim();
+        const lineYear = /\b(19|20)\d{2}$/.exec(line)?.[0];
+        const lineWords = (lineYear ? line.slice(0, -lineYear.length) : line).trim().split(/\s+/).filter(Boolean);
         return {
           vehicleId,
           licensePlate: String(row.plate || match?.licensePlate || "PLATE"),
-          make: String(row.make || match?.make || ""),
-          model: String(row.model || match?.model || ""),
-          year: Number(row.year ?? match?.year ?? 0) || undefined,
+          make: String(row.make || match?.make || lineWords[0] || ""),
+          model: String(row.model || match?.model || lineWords.slice(1).join(" ")),
+          year: Number(row.year ?? match?.year ?? lineYear ?? 0) || undefined,
           verified: row.verified === undefined ? true : Boolean(row.verified),
         };
       });
     }
     return fleetCars.map((c) => ({ ...c, verified: true }));
   }
+}
+
+/** Car version line in plain words: "G · FWD" → "Petrol · Front-wheel drive". */
+export function plainVersion(raw: string): string {
+  const WORDS: Record<string, string> = {
+    G: "Petrol",
+    P: "Petrol",
+    D: "Diesel",
+    H: "Hybrid",
+    E: "Electric",
+    FWD: "Front-wheel drive",
+    RWD: "Rear-wheel drive",
+    AWD: "All-wheel drive",
+    "4WD": "Four-wheel drive",
+    "2WD": "Two-wheel drive",
+  };
+  return raw
+    .split(/\s*·\s*/)
+    .map((part) => WORDS[part.trim().toUpperCase()] ?? part.trim())
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Only the brake layouts ask the server for one axle; any other part is looked up wherever it goes. */

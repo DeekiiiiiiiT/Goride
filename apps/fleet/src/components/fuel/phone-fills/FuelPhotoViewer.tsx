@@ -40,7 +40,7 @@ export function ViewablePhoto({ url, label, className }: { url?: string; label: 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="absolute bottom-2.5 right-2.5 rounded-lg bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0d1c2e] shadow-sm"
+        className="absolute bottom-2.5 right-2.5 inline-flex h-11 items-center rounded-lg bg-white px-3 text-[13px] font-semibold text-[#0d1c2e] shadow-sm"
       >
         View full size
       </button>

@@ -14,11 +14,11 @@ export function settledSignedLabel(periodFrozen: boolean): string {
 export function overpaidBadgeLabel(amount: number | null | undefined): string {
   const n = Number(amount) || 0;
   if (n <= 0.005) return '';
-  const body = n.toLocaleString(undefined, {
+  const body = n.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `Overpaid $${body}`;
+  return `Overpaid J$${body}`;
 }
 
 export function collectKindTooltip(kind: string | null | undefined): string {

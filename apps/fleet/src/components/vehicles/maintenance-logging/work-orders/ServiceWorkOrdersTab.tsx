@@ -7,7 +7,10 @@
  * whenever one of them is still open, so nothing the old tab did is lost.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, ChevronRight, Eye, Plus, Receipt, RefreshCw, Search, Send, Wrench, CheckCheck, Ban, FileText } from "lucide-react";
+import { ChevronRight, Plus, RefreshCw, Search } from "lucide-react";
+import { useIsMobile } from "../../../ui/use-mobile";
+import { cn } from "../../../ui/utils";
+import { btn, headingFont, MCard, MChip, PlateBox, StatCard, StateError, StateLoading } from "../maintLook";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import type { WorkOrderBoardCard } from "../../../../types/maintenance";
@@ -27,27 +30,13 @@ import {
   type WoList,
 } from "./serviceWorkOrders";
 
-const TONE: Record<ChipTone, string> = {
-  amber: "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-  blue: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200",
-  green: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200",
-  red: "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200",
-  grey: "bg-surface-container text-on-surface-variant",
+const TONE: Record<ChipTone, "amber" | "indigo" | "emerald" | "rose" | "neutral"> = {
+  amber: "amber",
+  blue: "indigo",
+  green: "emerald",
+  red: "rose",
+  grey: "neutral",
 };
-
-const CHIP_ICON: Record<string, React.ReactNode> = {
-  quote_in: <Eye className="h-3.5 w-3.5" />,
-  final_in: <Receipt className="h-3.5 w-3.5" />,
-  at_shop: <Wrench className="h-3.5 w-3.5" />,
-  sent: <Send className="h-3.5 w-3.5" />,
-  approved: <CheckCheck className="h-3.5 w-3.5" />,
-  done: <CheckCheck className="h-3.5 w-3.5" />,
-  cancelled: <Ban className="h-3.5 w-3.5" />,
-  draft: <FileText className="h-3.5 w-3.5" />,
-};
-
-const PRIMARY = "min-h-[44px] rounded-xl bg-[#1a1b22] px-4 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]";
-const SECONDARY = "min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-lowest px-4 text-sm font-semibold text-on-surface";
 
 const FILTERS: Array<{ key: WoFilter; label: string }> = [
   { key: "all", label: "All" },
@@ -57,26 +46,17 @@ const FILTERS: Array<{ key: WoFilter; label: string }> = [
   { key: "done", label: "Done" },
 ];
 
-function Tile({ label, value, line, icon, lineRed }: { label: string; value: string; line: string; icon: React.ReactNode; lineRed?: boolean }) {
+function Sym({ name }: { name: string }) {
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">{label}</span>
-        <span className="text-on-surface-variant">{icon}</span>
-      </div>
-      <div className="font-mono text-3xl font-semibold tabular-nums text-on-surface">{value}</div>
-      <div className={`text-sm ${lineRed ? "font-semibold text-red-700 dark:text-red-300" : "text-on-surface-variant"}`}>{line}</div>
-    </div>
+    <span aria-hidden className="material-symbols-outlined text-[22px]">
+      {name}
+    </span>
   );
 }
 
+/** Stage chip: word + dot (Stitch). Used here and on the work order screen. */
 export function StageChip({ status, label }: { status: WoCard["status"]; label: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${TONE[chipTone(status)]}`}>
-      {CHIP_ICON[status]}
-      {label}
-    </span>
-  );
+  return <MChip tone={TONE[chipTone(status)]}>{label}</MChip>;
 }
 
 export function ServiceWorkOrdersTab({
@@ -99,6 +79,7 @@ export function ServiceWorkOrdersTab({
     onOpenedWorkOrder?: () => void;
   };
 }) {
+  const phone = useIsMobile();
   const [list, setList] = useState<WoList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -147,139 +128,255 @@ export function ServiceWorkOrdersTab({
 
   if (error && !list) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30" data-testid="wo-error">
-        <AlertCircle className="mx-auto h-6 w-6 text-red-700 dark:text-red-300" aria-hidden />
-        <p className="mt-2 font-medium text-red-900 dark:text-red-100">{error}</p>
-        <button type="button" onClick={() => void load()} className={`${PRIMARY} mt-4`}>
-          Try again
-        </button>
+      <div data-testid="wo-error">
+        <StateError title="Couldn't load the work orders" message={error} onRetry={() => void load()} />
       </div>
     );
   }
 
+  const owedLine = list
+    ? [list.tiles.owedLate > 0 ? `${list.tiles.owedLate} late` : "Nothing late", list.tiles.toReturn > 0 ? `${jmd(list.tiles.toReturn)} for drivers to return` : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const refreshBtn = (
+    <button
+      type="button"
+      className={cn(btn.secondary, phone ? "h-[52px] flex-1" : "h-11 w-11 px-0 md:h-11")}
+      onClick={() => void load()}
+      aria-label="Refresh"
+    >
+      <RefreshCw className={cn("h-5 w-5", loading && "animate-spin")} aria-hidden />
+      {phone ? "Refresh" : null}
+    </button>
+  );
+  const newBtn = canEdit ? (
+    <button type="button" className={cn(btn.primary, "whitespace-nowrap", phone && "h-[52px] flex-[1.4] px-3")} onClick={() => setNewOpen(true)} data-testid="wo-new">
+      <Plus className="h-5 w-5" aria-hidden /> New work order
+    </button>
+  ) : null;
+
+  const searchBox = (
+    <label className={cn("relative block", phone ? "w-full" : "w-80 max-w-full")}>
+      <span className="sr-only">Search work orders</span>
+      <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#94a3b8]" />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={phone ? "Search plate, driver or job" : "Search plate, driver or job…"}
+        className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[15px] text-[#0b1026] placeholder:text-[#94a3b8] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12"
+      />
+    </label>
+  );
+
+  const pills = (
+    <div className={cn("flex gap-2", phone ? "-mx-5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" : "flex-wrap")} role="tablist" aria-label="Show work orders">
+      {FILTERS.map((f) => {
+        const on = filter === f.key;
+        return (
+          <button
+            key={f.key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => setFilter(f.key)}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition",
+              on
+                ? "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.7)]"
+                : "border-[1.5px] border-[#d7dbe8] bg-white text-[#334155] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
+            )}
+          >
+            {f.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const rowButton = (w: WoCard) => {
+    const act = canEdit ? rowAction(w) : null;
+    if (act) {
+      return (
+        <button
+          type="button"
+          className={cn(btn.primary, phone ? "h-[52px] w-full" : "h-11 md:h-11")}
+          disabled={busy === w.id}
+          onClick={() => (act.kind === "send" ? void sendDraft(w) : onOpen(w.id))}
+          data-testid={`swo-${act.kind}`}
+        >
+          {act.label}
+        </button>
+      );
+    }
+    return phone ? (
+      <button type="button" onClick={() => onOpen(w.id)} className={cn(btn.secondary, "h-[52px] w-full")}>
+        Open
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={() => onOpen(w.id)}
+        aria-label="Open"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      >
+        <ChevronRight className="h-5 w-5" aria-hidden />
+      </button>
+    );
+  };
+
   return (
-    <div className="space-y-6" data-testid="service-work-orders">
-      {loading && !list ? (
-        <div className="space-y-4" aria-busy="true">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-32 animate-pulse rounded-2xl bg-surface-container" />
-            ))}
+    <div className="space-y-5 md:space-y-6" data-testid="service-work-orders">
+      {phone ? (
+        <>
+          <p className="text-[15px] text-[#475569] dark:text-slate-400">Send work to a driver, approve prices and check the final bill.</p>
+          <div className="flex gap-3">
+            {refreshBtn}
+            {newBtn}
           </div>
-          <div className="h-40 animate-pulse rounded-2xl bg-surface-container-low" />
-        </div>
+        </>
+      ) : null}
+
+      {loading && !list ? (
+        <StateLoading label="Loading work orders…" />
       ) : list ? (
         <>
-          <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Needs your OK" value={String(list.tiles.needsOk)} line="Prices or a final bill to check" icon={<Eye className="h-5 w-5" />} />
-            <Tile label="At the shop" value={String(list.tiles.atShop)} line={list.tiles.atShopCar ?? "No car at a shop"} icon={<Wrench className="h-5 w-5" />} />
-            <Tile label="Sent to drivers" value={String(list.tiles.sent)} line="Waiting to go in" icon={<Send className="h-5 w-5" />} />
-            <button type="button" onClick={onOpenOwed} className="text-left" data-testid="wo-owed-tile">
-              <Tile
-                label="Owed to drivers"
-                value={jmd(list.tiles.owedToDrivers)}
-                line={[list.tiles.owedLate > 0 ? `${list.tiles.owedLate} late` : "Nothing late", list.tiles.toReturn > 0 ? `${jmd(list.tiles.toReturn)} for drivers to return` : ""].filter(Boolean).join(" · ")}
-                lineRed={list.tiles.owedLate > 0}
-                icon={<Receipt className="h-5 w-5" />}
-              />
-            </button>
-          </section>
-
-          <section className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative w-72 max-w-full">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search plate, driver or job…"
-                  className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest pl-9 pr-3 text-sm"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2" role="tablist">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={filter === f.key}
-                    onClick={() => setFilter(f.key)}
-                    className={`min-h-[40px] rounded-full px-4 text-sm font-semibold ${
-                      filter === f.key ? "bg-[#1a1b22] text-white dark:bg-white dark:text-[#1a1b22]" : "border border-outline-variant bg-surface-container-lowest text-on-surface-variant"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={() => void load()} aria-label="Refresh">
-                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          {phone ? (
+            <>
+              <section className="grid grid-cols-3 gap-3">
+                <StatCard compact tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" />
+                <StatCard compact tone="sky" icon={<Sym name="build" />} value={String(list.tiles.atShop)} label="At the shop" />
+                <StatCard compact tone="indigo" icon={<Sym name="send" />} value={String(list.tiles.sent)} label="Sent" />
+              </section>
+              <button
+                type="button"
+                onClick={onOpenOwed}
+                data-testid="wo-owed-tile"
+                className="flex w-full items-center gap-3 rounded-[20px] border border-[#eef0f6] bg-white p-4 text-left shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
+              >
+                <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffe4e6] text-[#e11d48]">
+                  <Sym name="payments" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[22px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                    {jmd(list.tiles.owedToDrivers)}
+                  </span>
+                  <span className="block text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Owed to drivers</span>
+                  <span className={cn("block text-[13px]", list.tiles.owedLate > 0 ? "font-semibold text-[#be123c]" : "text-[#64748b]")}>{owedLine}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[#475569]" aria-hidden />
               </button>
-              {canEdit ? (
-                <button type="button" className={`${PRIMARY} flex items-center gap-2 px-5`} onClick={() => setNewOpen(true)} data-testid="wo-new">
-                  <Plus className="h-4 w-4" /> New work order
-                </button>
-              ) : null}
-            </div>
-          </section>
+            </>
+          ) : (
+            <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatCard tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" helper="Prices or a final bill to check" />
+              <StatCard tone="sky" icon={<Sym name="build" />} value={String(list.tiles.atShop)} label="At the shop" helper={list.tiles.atShopCar ?? "No car at a shop"} />
+              <StatCard tone="indigo" icon={<Sym name="send" />} value={String(list.tiles.sent)} label="Sent to drivers" helper="Waiting to go in" />
+              <StatCard
+                tone="rose"
+                icon={<Sym name="payments" />}
+                value={jmd(list.tiles.owedToDrivers)}
+                label="Owed to drivers"
+                helper={<span className={list.tiles.owedLate > 0 ? "font-semibold text-[#be123c]" : undefined}>{owedLine}</span>}
+                onClick={onOpenOwed}
+                testId="wo-owed-tile"
+              />
+            </section>
+          )}
 
-          <section className="space-y-6">
+          {phone ? (
+            <section className="space-y-3">
+              {searchBox}
+              {pills}
+            </section>
+          ) : (
+            <section className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {searchBox}
+                {pills}
+              </div>
+              <div className="flex items-center gap-2">
+                {refreshBtn}
+                {newBtn}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-5 md:space-y-6">
             {sections.map((s) => (
-              <div key={s.key} className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
-                <div className="border-b border-outline-variant/40 bg-surface-container-low/40 px-6 py-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">{s.title}</h2>
+              <MCard key={s.key} className="overflow-hidden p-0 md:p-0">
+                <div className="flex items-center gap-2 px-5 pb-2 pt-5 md:px-6">
+                  <h2 className="text-[18px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[20px]" style={headingFont}>
+                    {s.title}
+                  </h2>
+                  {s.rows.length ? <MChip tone="neutral">{s.rows.length}</MChip> : null}
                 </div>
                 {s.rows.length === 0 ? (
-                  <p className="px-6 py-5 text-sm text-on-surface-variant">
+                  <p className="px-5 pb-5 text-[14px] text-[#64748b] md:px-6">
                     {s.key === "needs_ok" ? "Nothing to check right now." : "No work orders here. Press New work order to send one to a driver."}
                   </p>
-                ) : (
-                  <ul className="divide-y divide-outline-variant/40">
-                    {s.rows.map((w) => {
-                      const act = canEdit ? rowAction(w) : null;
-                      return (
-                        <li key={w.id} className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-6 py-4" data-testid="swo-row">
-                          <button type="button" onClick={() => onOpen(w.id)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
-                            <span className="shrink-0 rounded-lg border border-outline-variant/50 bg-surface-container-low px-3 py-1.5 font-mono text-sm font-semibold text-on-surface">{w.plate ?? "—"}</span>
-                            <span className="min-w-0">
-                              <span className="block font-medium text-on-surface">{[w.carName, w.driverName].filter(Boolean).join(" · ")}</span>
-                              <span className="block text-sm text-on-surface-variant">{jobsLine(w)}</span>
-                            </span>
-                          </button>
-                          <div className="flex shrink-0 flex-wrap items-center gap-4">
+                ) : phone ? (
+                  <ul className="flex flex-col gap-3 px-4 pb-4">
+                    {s.rows.map((w) => (
+                      <li key={w.id} className="rounded-[20px] border border-[#eef0f6] p-4 dark:border-slate-800" data-testid="swo-row">
+                        <button type="button" onClick={() => onOpen(w.id)} className="block w-full text-left">
+                          <span className="flex items-center gap-2">
+                            <PlateBox plate={w.plate} />
                             <StageChip status={w.status} label={w.stageLabel} />
-                            {w.status === "done" && w.approvedTotal != null ? <span className="font-mono text-sm text-on-surface">{jmd(w.approvedTotal)}</span> : null}
-                            <span className="w-40 text-right text-sm text-on-surface-variant">{rowWhen(w)}</span>
-                            {act ? (
-                              <button
-                                type="button"
-                                className={PRIMARY}
-                                disabled={busy === w.id}
-                                onClick={() => (act.kind === "send" ? void sendDraft(w) : onOpen(w.id))}
-                                data-testid={`swo-${act.kind}`}
-                              >
-                                {act.label}
-                              </button>
-                            ) : (
-                              <button type="button" onClick={() => onOpen(w.id)} aria-label="Open" className="flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container">
-                                <ChevronRight className="h-5 w-5" />
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
+                          </span>
+                          <span className="mt-2 block text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">
+                            {[w.carName, w.driverName].filter(Boolean).join(" · ")}
+                          </span>
+                          <span className="mt-0.5 block text-[14px] text-[#475569] dark:text-slate-400">{jobsLine(w)}</span>
+                          <span className="mt-1 flex items-center justify-between gap-2 text-[13px] text-[#64748b]">
+                            <span>{rowWhen(w)}</span>
+                            {w.status === "done" && w.approvedTotal != null ? (
+                              <span className="text-[15px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(w.approvedTotal)}</span>
+                            ) : null}
+                          </span>
+                        </button>
+                        <div className="mt-3">{rowButton(w)}</div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
+                    {s.rows.map((w) => (
+                      <li key={w.id} className="flex min-h-[76px] flex-wrap items-center justify-between gap-4 px-6 py-4" data-testid="swo-row">
+                        <button type="button" onClick={() => onOpen(w.id)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+                          <PlateBox plate={w.plate} />
+                          <span className="min-w-0">
+                            <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">
+                              {[w.carName, w.driverName].filter(Boolean).join(" · ")}
+                            </span>
+                            <span className="block text-[14px] text-[#475569] dark:text-slate-400">{jobsLine(w)}</span>
+                          </span>
+                        </button>
+                        <div className="flex shrink-0 flex-wrap items-center gap-4">
+                          <StageChip status={w.status} label={w.stageLabel} />
+                          {w.status === "done" && w.approvedTotal != null ? (
+                            <span className="text-[15px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(w.approvedTotal)}</span>
+                          ) : null}
+                          <span className="w-40 text-right text-[13px] text-[#64748b]">{rowWhen(w)}</span>
+                          {rowButton(w)}
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 )}
-              </div>
+              </MCard>
             ))}
           </section>
+
+          <p className="text-[13px] text-[#64748b]">Drafts and earlier work orders stay here until they are finished.</p>
 
           {legacyOpen > 0 ? (
             <section className="space-y-3" data-testid="wo-legacy">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Earlier work orders</h2>
+              <h2 className="text-[18px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[20px]" style={headingFont}>
+                Earlier work orders
+              </h2>
               <WorkOrdersTab canEdit={canEdit} {...legacy} />
             </section>
           ) : null}

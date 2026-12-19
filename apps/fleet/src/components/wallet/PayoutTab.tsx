@@ -1,258 +1,298 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus, Trash2 } from 'lucide-react';
+import { Building2, Plus, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import type { OrgPayoutAccount } from '../../types/orgBilling';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '../ui/utils';
-import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { useIsMobile } from '../ui/use-mobile';
+import {
+  BusyLabel,
+  ConfirmPopup,
+  DiscardChangesPopup,
+  FailStrip,
+  MCard,
+  MoneyDialog,
+  StateEmpty,
+  StateError,
+  btn,
+  headingFont,
+  helpCls,
+  inputCls,
+  labelCls,
+} from '../money/moneyLook';
+import { CardsLoading, CheckRow, SaveFooter, WalletNote } from './walletPieces';
+
+function freshForm(hasAccounts: boolean) {
+  return {
+    bankName: '',
+    accountHolderName: '',
+    accountType: 'checking' as 'checking' | 'savings',
+    accountNumber: '',
+    isDefault: !hasAccounts,
+  };
+}
 
 export function PayoutTab() {
   const qc = useQueryClient();
+  const phone = useIsMobile();
   const [open, setOpen] = useState(false);
-  const [bankName, setBankName] = useState('');
-  const [accountHolderName, setAccountHolderName] = useState('');
-  const [accountType, setAccountType] = useState<'checking' | 'savings'>('checking');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [isDefault, setIsDefault] = useState(true);
+  const [form, setForm] = useState(() => freshForm(false));
+  const [initialForm, setInitialForm] = useState(form);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  const [toRemove, setToRemove] = useState<OrgPayoutAccount | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [defaultError, setDefaultError] = useState(false);
 
   const listQuery = useQuery({
     queryKey: ['org-payout-accounts'],
     queryFn: () => api.getOrgPayoutAccounts(),
     staleTime: 15_000,
   });
-
   const accounts = listQuery.data?.data ?? [];
 
   const createMut = useMutation({
     mutationFn: () =>
       api.createOrgPayoutAccount({
-        bankName: bankName.trim(),
-        accountHolderName: accountHolderName.trim(),
-        accountType,
-        accountNumber: accountNumber.replace(/\D/g, ''),
-        isDefault,
+        bankName: form.bankName.trim(),
+        accountHolderName: form.accountHolderName.trim(),
+        accountType: form.accountType,
+        accountNumber: form.accountNumber.replace(/\D/g, ''),
+        isDefault: form.isDefault,
       }),
     onSuccess: async () => {
       toast.success('Bank account saved');
       setOpen(false);
-      setBankName('');
-      setAccountHolderName('');
-      setAccountNumber('');
+      // Never keep the full account number in memory after saving.
+      setForm(freshForm(true));
       await qc.invalidateQueries({ queryKey: ['org-payout-accounts'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Could not save account'),
+    onError: () => setSaveFailed(true),
   });
 
   const patchMut = useMutation({
     mutationFn: (id: string) => api.patchOrgPayoutAccount(id, { isDefault: true }),
+    onMutate: () => setDefaultError(false),
     onSuccess: async () => {
       toast.success('Default payout account updated');
       await qc.invalidateQueries({ queryKey: ['org-payout-accounts'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Update failed'),
+    onError: () => setDefaultError(true),
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.deleteOrgPayoutAccount(id),
+    onMutate: () => setRemoveError(null),
     onSuccess: async () => {
       toast.success('Bank account removed');
+      setToRemove(null);
       await qc.invalidateQueries({ queryKey: ['org-payout-accounts'] });
     },
-    onError: (e: Error) => toast.error(e.message || 'Remove failed'),
+    onError: () => setRemoveError("Couldn't remove this bank account. Check your connection and try again."),
   });
 
+  const openAdd = () => {
+    const f = freshForm(accounts.length > 0);
+    setForm(f);
+    setInitialForm(f);
+    setSaveFailed(false);
+    setOpen(true);
+  };
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const close = () => {
+    setOpen(false);
+    setForm(freshForm(accounts.length > 0));
+  };
+  const requestClose = () => {
+    if (createMut.isPending) return;
+    if (dirty) setAskDiscard(true);
+    else close();
+  };
+  const reason =
+    !form.bankName.trim() || !form.accountHolderName.trim() || form.accountNumber.length < 4
+      ? 'Enter the bank name, account holder and an account number of at least 4 digits.'
+      : null;
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-        Roam will deposit period payouts here once org payout is live. Deposits are not enabled yet.
-      </div>
+    <div className="flex flex-col gap-5" data-testid="wallet-payout">
+      <WalletNote>Roam will deposit period payouts here once org payout is live. Deposits are not enabled yet.</WalletNote>
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Bank accounts for Roam period deposits (JMD).
-        </p>
-        <Button type="button" className="min-h-11" onClick={() => setOpen(true)}>
-          <Plus className="mr-1.5 h-4 w-4" />
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-[15px] text-[#475569] dark:text-slate-400">Bank accounts for Roam period deposits (JMD).</p>
+        <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={openAdd} data-testid="add-bank">
+          <Plus className="h-4 w-4" aria-hidden />
           Add bank account
-        </Button>
+        </button>
       </div>
 
-      {listQuery.isError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          Could not load payout accounts.
-        </div>
-      ) : null}
+      {defaultError ? <FailStrip>Couldn&apos;t change the default payout account. Check your connection and try again.</FailStrip> : null}
 
       {listQuery.isLoading ? (
-        <ListSkeleton rows={2} itemClassName="h-28 rounded-xl" className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2" />
+        <CardsLoading label="Loading bank accounts…" />
+      ) : listQuery.isError ? (
+        <StateError title="Couldn't load bank accounts" message="Check your connection and try again." onRetry={() => listQuery.refetch()} />
       ) : accounts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-500 dark:border-slate-600">
-          No bank accounts yet. Add one for future Roam deposits.
-        </div>
+        <StateEmpty icon="account_balance" title="No bank accounts yet" message="Add one for future Roam deposits." />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {accounts.map((a) => (
-            <AccountCard
-              key={a.id}
-              account={a}
-              onMakeDefault={() => patchMut.mutate(a.id)}
-              onRemove={() => {
-                if (confirm('Remove this bank account?')) deleteMut.mutate(a.id);
-              }}
-            />
+            <MCard key={a.id} data-testid="bank-tile">
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1]">
+                  <Building2 className="h-5 w-5" />
+                </span>
+                <h3 className="min-w-0 flex-1 truncate text-[18px] font-bold text-[#0F172A] dark:text-slate-50" style={headingFont}>
+                  {a.bankName}
+                </h3>
+                {a.isDefault ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e0e7ff] px-3 py-1 text-[13px] font-semibold text-[#4338ca]">
+                    <Star className="h-3.5 w-3.5" aria-hidden />
+                    Default
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-4 text-[15px] text-[#475569] dark:text-slate-400">{a.accountHolderName}</p>
+              <p className="mt-1 text-[22px] font-bold tracking-wide text-[#0F172A] dark:text-slate-50" aria-label={`Account ending ${a.accountLast4}`}>
+                ••••••••{a.accountLast4}
+              </p>
+              <p className="text-[14px] capitalize text-[#475569] dark:text-slate-400">
+                {a.accountType} · {a.currency || 'JMD'}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                {!a.isDefault ? (
+                  <button
+                    type="button"
+                    className={btn.secondary}
+                    disabled={patchMut.isPending}
+                    onClick={() => patchMut.mutate(a.id)}
+                    aria-label={`Make ${a.bankName} account ending ${a.accountLast4} the default`}
+                  >
+                    <BusyLabel busy={patchMut.isPending && patchMut.variables === a.id}>Make default</BusyLabel>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={btn.danger}
+                  onClick={() => {
+                    setRemoveError(null);
+                    setToRemove(a);
+                  }}
+                  aria-label={`Remove ${a.bankName} account ending ${a.accountLast4}`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Remove
+                </button>
+              </div>
+            </MCard>
           ))}
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add bank account</DialogTitle>
-            <DialogDescription>
-              Account number is used once to save the last four digits — full number is not stored.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <div className="grid gap-1.5">
-              <Label>Bank name</Label>
-              <Input
-                className="min-h-11"
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                placeholder="Sagicor Bank Jamaica"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Account holder</Label>
-              <Input
-                className="min-h-11"
-                value={accountHolderName}
-                onChange={(e) => setAccountHolderName(e.target.value)}
-                placeholder="Fleet company name"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Account type</Label>
-              <Select
-                value={accountType}
-                onValueChange={(v) => setAccountType(v as 'checking' | 'savings')}
-              >
-                <SelectTrigger className="min-h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="checking">Checking</SelectItem>
-                  <SelectItem value="savings">Savings</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Account number</Label>
-              <Input
-                className="min-h-11"
-                inputMode="numeric"
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34))}
-                placeholder="Digits only"
-              />
-            </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={isDefault}
-                onChange={(e) => setIsDefault(e.target.checked)}
-              />
-              Set as default
+      <MoneyDialog
+        open={open}
+        onOpenChange={(o) => (!o ? requestClose() : undefined)}
+        title="Add bank account"
+        description="We only keep the last four digits of the account number."
+        size="sm"
+        locked={createMut.isPending}
+        testId="add-bank-dialog"
+        footer={
+          <SaveFooter
+            reason={reason}
+            busy={createMut.isPending}
+            saveLabel="Save account"
+            onSave={() => {
+              setSaveFailed(false);
+              createMut.mutate();
+            }}
+            onCancel={requestClose}
+            testId="save-bank"
+          />
+        }
+      >
+        <div className="space-y-5">
+          {saveFailed ? <FailStrip>Couldn&apos;t save this bank account. Check your connection and try again.</FailStrip> : null}
+          <div>
+            <label className={labelCls} htmlFor="bank-name">
+              Bank name
             </label>
+            <input id="bank-name" className={inputCls} value={form.bankName} onChange={(e) => set({ bankName: e.target.value })} placeholder="Sagicor Bank Jamaica" />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                !bankName.trim() ||
-                !accountHolderName.trim() ||
-                accountNumber.replace(/\D/g, '').length < 4 ||
-                createMut.isPending
-              }
-              onClick={() => createMut.mutate()}
-            >
-              Save account
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function AccountCard({
-  account,
-  onMakeDefault,
-  onRemove,
-}: {
-  account: OrgPayoutAccount;
-  onMakeDefault: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        'rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-900',
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {account.bankName}
-            {account.isDefault ? (
-              <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Default
-              </span>
-            ) : null}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">{account.accountHolderName}</p>
-          <p className="mt-3 font-mono text-base text-slate-800 dark:text-slate-100">
-            ••••••••{account.accountLast4}
-          </p>
-          <p className="mt-1 text-xs capitalize text-slate-500">
-            {account.accountType} · {account.currency || 'JMD'}
-          </p>
+          <div>
+            <label className={labelCls} htmlFor="bank-holder">
+              Account holder
+            </label>
+            <input
+              id="bank-holder"
+              className={inputCls}
+              value={form.accountHolderName}
+              onChange={(e) => set({ accountHolderName: e.target.value })}
+              placeholder="Fleet company name"
+            />
+          </div>
+          <div>
+            <span className={labelCls} id="bank-type-label">Account type</span>
+            <Select value={form.accountType} onValueChange={(v) => set({ accountType: v as 'checking' | 'savings' })}>
+              <SelectTrigger aria-labelledby="bank-type-label" className="!h-12 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="checking">Checking</SelectItem>
+                <SelectItem value="savings">Savings</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="bank-number">
+              Account number
+            </label>
+            <input
+              id="bank-number"
+              type="password"
+              className={inputCls}
+              inputMode="numeric"
+              autoComplete="new-password"
+              value={form.accountNumber}
+              onChange={(e) => set({ accountNumber: e.target.value.replace(/\D/g, '').slice(0, 34) })}
+              placeholder="Digits only"
+            />
+            <p className={helpCls}>Digits only. Hidden as you type; only the last 4 are kept.</p>
+          </div>
+          <CheckRow checked={form.isDefault} onChange={(v) => set({ isDefault: v })}>
+            Set as default
+          </CheckRow>
         </div>
-        <Building2 className="h-6 w-6 text-slate-400" />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {!account.isDefault ? (
-          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={onMakeDefault}>
-            Make default
-          </Button>
+      </MoneyDialog>
+
+      <DiscardChangesPopup
+        open={askDiscard}
+        onKeep={() => setAskDiscard(false)}
+        onDiscard={() => {
+          setAskDiscard(false);
+          close();
+        }}
+      />
+
+      <ConfirmPopup
+        open={!!toRemove}
+        onOpenChange={(o) => !o && !deleteMut.isPending && setToRemove(null)}
+        title="Remove this bank account?"
+        confirmLabel="Remove account"
+        danger
+        busy={deleteMut.isPending}
+        error={removeError}
+        onConfirm={() => toRemove && deleteMut.mutate(toRemove.id)}
+        testId="remove-bank"
+      >
+        {toRemove ? (
+          <>
+            Roam won&apos;t send payouts to {toRemove.bankName} ••••{toRemove.accountLast4}. You can add it again later.
+          </>
         ) : null}
-        <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={onRemove}>
-          <Trash2 className="mr-1 h-3.5 w-3.5" />
-          Remove
-        </Button>
-      </div>
+      </ConfirmPopup>
     </div>
   );
 }

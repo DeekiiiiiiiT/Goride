@@ -1,70 +1,80 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Info } from 'lucide-react';
 import { EarningsPolicyList } from './EarningsPolicyList';
 import { EarningsPolicySchedulePanel } from './EarningsPolicySchedulePanel';
 import type { EarningsPolicy } from '../../types/earningsPolicy';
+import { MoneyHeader, MoneyPageStrip, Panel, PillTabs, readParam, writeParams } from '../money/moneyLook';
+
+type PolicyTab = 'rules' | 'schedule';
 
 export function EarningsPolicyConfiguration({
   policies,
   onPoliciesChange,
+  onNavigate,
 }: {
   /** Parent-owned policies for sync across components. */
   policies?: EarningsPolicy[];
   onPoliciesChange?: (policies: EarningsPolicy[]) => void;
+  onNavigate?: (page: string) => void;
 }) {
-  const [tab, setTab] = useState('rules');
-  const [schedulePolicyId, setSchedulePolicyId] = useState<string | null>(null);
+  const [tab, setTabState] = useState<PolicyTab>(() => (readParam('tab') === 'schedule' ? 'schedule' : 'rules'));
+  const [schedulePolicyId, setSchedulePolicyId] = useState<string | null>(() => readParam('policy'));
+
+  const setTab = (next: PolicyTab) => {
+    setTabState(next);
+    writeParams({ tab: next === 'rules' ? null : next, policy: next === 'schedule' ? schedulePolicyId : null });
+  };
+
+  const pickPolicy = (policyId: string) => {
+    setSchedulePolicyId(policyId);
+    writeParams({ tab: 'schedule', policy: policyId });
+  };
 
   return (
-    <Card className="border-0 shadow-none">
-      <CardHeader className="hidden px-0 pt-0 md:block">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle>Earnings Policy Configuration</CardTitle>
-            <CardDescription>
-              Manage driver tier ladders, earning quotas, and personal allowance splits.
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="px-0 space-y-6">
-        <Alert className="bg-slate-50 border-slate-200 text-slate-900">
-          <Info className="h-4 w-4 text-indigo-600" />
-          <AlertTitle>How policies work</AlertTitle>
-          <AlertDescription className="text-slate-700">
-            Rules set the tier ladder, quotas, and personal allowance bands. Schedule sets Monday
-            periods and which drivers use each version. Drivers with no version assignment use
-            Default. Changes apply to reconciliation immediately.
-          </AlertDescription>
-        </Alert>
+    <div className="mx-auto w-full max-w-[1200px] space-y-6" data-testid="earnings-policy-page">
+      <MoneyPageStrip current="earnings-policy" onNavigate={onNavigate} />
+      <MoneyHeader title="Earnings Policy" subtitle="Manage driver tier ladders, earning quotas, and personal allowance splits." />
 
-        <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList>
-            <TabsTrigger value="rules">Rules</TabsTrigger>
-            <TabsTrigger value="schedule">Schedule</TabsTrigger>
-          </TabsList>
-          <TabsContent value="rules" className="mt-6">
-            <EarningsPolicyList
-              policies={policies}
-              onPoliciesChange={onPoliciesChange}
-              onViewSchedule={(policyId) => {
-                setSchedulePolicyId(policyId);
-                setTab('schedule');
-              }}
-            />
-          </TabsContent>
-          <TabsContent value="schedule" className="mt-6">
-            <EarningsPolicySchedulePanel
-              initialPolicyId={schedulePolicyId}
-              policies={policies}
-              onPoliciesChange={onPoliciesChange}
-            />
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+      <Panel className="flex gap-3 p-4">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
+        <div>
+          <p className="text-[15px] font-semibold text-[#0F172A] dark:text-slate-100">How policies work</p>
+          <p className="mt-1 text-[14px] leading-[21px] text-[#475569] dark:text-slate-300">
+            Rules set the tier ladder, weekly earnings quota and personal allowance bands. Schedule makes a Monday version that freezes a
+            copy of the Rules and shows which drivers use each version. Drivers with no version assignment use Default. A frozen version
+            keeps the rules it was saved with.
+          </p>
+        </div>
+      </Panel>
+
+      <PillTabs<PolicyTab>
+        label="Earnings policy sections"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'rules', label: 'Rules' },
+          { id: 'schedule', label: 'Schedule' },
+        ]}
+      />
+
+      {tab === 'rules' ? (
+        <EarningsPolicyList
+          policies={policies}
+          onPoliciesChange={onPoliciesChange}
+          onViewSchedule={(policyId) => {
+            setSchedulePolicyId(policyId);
+            setTabState('schedule');
+            writeParams({ tab: 'schedule', policy: policyId });
+          }}
+        />
+      ) : (
+        <EarningsPolicySchedulePanel
+          initialPolicyId={schedulePolicyId}
+          policies={policies}
+          onPoliciesChange={onPoliciesChange}
+          onSelectPolicy={pickPolicy}
+        />
+      )}
+    </div>
   );
 }

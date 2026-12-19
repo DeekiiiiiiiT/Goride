@@ -1,54 +1,50 @@
 import React from 'react';
 import type { EarningsPolicy } from '../../types/earningsPolicy';
+import { Panel, headingFont, jd } from '../money/moneyLook';
 
 interface Props {
-  policy: EarningsPolicy;
+  policy: Pick<EarningsPolicy, 'tiers' | 'quotas' | 'personalAllowance'>;
   compact?: boolean;
 }
 
-export function EarningsPolicyCardPreview({ policy, compact }: Props) {
-  const topTier = policy.tiers.reduce(
-    (max, t) => (t.sharePercentage > max.sharePercentage ? t : max),
-    policy.tiers[0],
-  );
-  const paEnabled = policy.personalAllowance?.enabled;
-  const topPaKm = paEnabled
-    ? Math.max(...(policy.personalAllowance.bands || []).map((b) => b.earnedKm))
-    : 0;
+/** Weekly quota, top tier (highest share) and personal allowance. Money is J$ with two decimals. */
+export function policyPreviewFacts(policy: Props['policy']) {
+  const tiers = policy.tiers || [];
+  const topTier = tiers.length ? tiers.reduce((max, t) => (t.sharePercentage > max.sharePercentage ? t : max), tiers[0]) : null;
+  const paEnabled = !!policy.personalAllowance?.enabled;
+  const bands = policy.personalAllowance?.bands || [];
+  const topPaKm = paEnabled && bands.length ? Math.max(...bands.map((b) => b.earnedKm)) : 0;
   const weeklyQuota = policy.quotas?.weekly?.enabled ? policy.quotas.weekly.amount : 0;
+  return { topTier, paEnabled, topPaKm, weeklyQuota };
+}
+
+export function EarningsPolicyCardPreview({ policy, compact }: Props) {
+  const { topTier, paEnabled, topPaKm, weeklyQuota } = policyPreviewFacts(policy);
 
   if (compact) {
     return (
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-        {weeklyQuota > 0 && <span>Weekly: ${weeklyQuota.toLocaleString()}</span>}
-        {topTier && <span>Top share: {topTier.sharePercentage}%</span>}
-        <span>PA: {paEnabled ? `${topPaKm} km` : 'Off'}</span>
-      </div>
+      <Panel className="px-4 py-3 text-[14px] font-semibold leading-5 text-[#0b1026] dark:text-slate-100">
+        {weeklyQuota > 0 ? `Weekly target ${jd(weeklyQuota)}` : 'Weekly quota off'}
+        {topTier ? ` · Top share ${topTier.sharePercentage}%` : ''}
+        {` · Personal allowance ${paEnabled ? `${topPaKm} km` : 'Off'}`}
+      </Panel>
     );
   }
 
-  return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
-      <div className="grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Weekly Quota</p>
-          <p className="font-semibold text-slate-900">
-            {weeklyQuota > 0 ? `$${weeklyQuota.toLocaleString()}` : 'Disabled'}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Top Tier</p>
-          <p className="font-semibold text-slate-900">
-            {topTier?.name || '—'} ({topTier?.sharePercentage || 0}%)
-          </p>
-        </div>
-        <div>
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Personal Allow.</p>
-          <p className="font-semibold text-slate-900">
-            {paEnabled ? `${topPaKm} km max` : 'Disabled'}
-          </p>
-        </div>
-      </div>
+  const cell = (label: string, value: string) => (
+    <div className="min-w-0">
+      <p className="text-[13px] text-[#475569] dark:text-slate-400">{label}</p>
+      <p className="mt-1 truncate text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+        {value}
+      </p>
     </div>
+  );
+
+  return (
+    <Panel className="grid grid-cols-3 gap-4 px-4 py-4">
+      {cell('Weekly quota', weeklyQuota > 0 ? jd(weeklyQuota) : 'Disabled')}
+      {cell('Top tier', topTier ? `${topTier.name} (${topTier.sharePercentage}%)` : '—')}
+      {cell('Personal allowance', paEnabled ? `${topPaKm} km max` : 'Disabled')}
+    </Panel>
   );
 }

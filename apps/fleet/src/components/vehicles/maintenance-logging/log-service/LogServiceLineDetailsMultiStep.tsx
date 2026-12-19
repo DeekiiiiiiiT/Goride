@@ -58,7 +58,7 @@ export function LogServiceLineDetailsMultiStep({
           </span>
           .
         </p>
-        <span className={`hidden sm:block uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>Step 3 of 4</span>
+        <span className={`hidden sm:block ${LT.labelSm} ${LS.muted}`}>Step 3 of 4</span>
       </div>
 
       {banner ?? null}

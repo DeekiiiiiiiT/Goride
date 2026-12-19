@@ -97,11 +97,7 @@ export async function runDoneTest01(page: Page) {
   await expect(page.getByRole('heading', { name: /Receive stock/i })).toBeVisible({ timeout: 60_000 });
   await page.locator('#in4-receive-first-item').selectOption({ label: 'Tyre pump' });
   await page.locator('#receive-line-0-qty').fill('2');
-  const priceInput = page
-    .locator('.grid.grid-cols-12')
-    .filter({ has: page.locator('#receive-line-0-qty') })
-    .locator('input[type="text"]')
-    .nth(1);
+  const priceInput = page.locator('#receive-line-0-price');
   await priceInput.fill('6500');
   await saveLiveScreenshot(page, 'inventory_asset_management_receive_dialog');
   await page.getByRole('button', { name: /^Receive$/i }).last().click();
@@ -116,7 +112,7 @@ export async function runDoneTest02(page: Page) {
   expect(before).toBe(2);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await page.getByRole('button', { name: /^Matrix$/i }).click();
+  await page.getByRole('tab', { name: /^Matrix$/i }).click();
   // Completion audit IV-09: a Missing cell opens the Issue dialog with that line ticked (it never posts by itself).
   await page.getByRole('button', { name: /^Missing: Tyre pump on / }).first().click();
   await expect(page.getByRole('heading', { name: /Issue to cars/i })).toBeVisible({ timeout: 30_000 });
@@ -171,7 +167,7 @@ export async function runDoneTest04(page: Page) {
   await expect(page.getByRole('heading', { name: /Write off stock/i })).toBeVisible({ timeout: 60_000 });
   await page.locator('#custody-reason').selectOption('damaged');
   await saveLiveScreenshot(page, 'inventory_asset_management_approval_review_drawer');
-  await page.getByRole('button', { name: /Confirm write-off/i }).click();
+  await page.getByRole('button', { name: /^Write off \d/i }).click();
   await expect.poll(() => balanceQty(INV_DONE_ORG, 'ZZ-TEST-PUMP'), { timeout: 30_000 }).toBe(stockBefore - 1);
 }
 
@@ -279,7 +275,7 @@ export async function runDoneTest07(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'alerts');
   // Driver reports show in Alerts (IV-11); the detail panel opens the report.
-  await page.getByRole('button').filter({ hasText: /driver reports/i }).first().click();
+  await page.getByTestId('alert-card').filter({ hasText: /driver reports/i }).first().click();
   await page.getByRole('button', { name: 'Open record' }).last().click();
   await page.getByRole('radio', { name: /no stock used/i }).click();
   await page.locator('#driver-message-input').fill('Fixed during done-test 07');
@@ -311,7 +307,7 @@ export async function runDoneTest08(page: Page) {
   await expect.poll(() => vestComplianceMissingCount(INV_DONE_ORG, VEH2), { timeout: 60_000 }).toBe(1);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await page.getByRole('button', { name: /^Matrix$/i }).click();
+  await page.getByRole('tab', { name: /^Matrix$/i }).click();
   await expect(
     page.locator('[data-stitch-data-stitch-id="matrix-container"]').getByText(/Reflective vest|vest/i).first(),
   ).toBeVisible({ timeout: 60_000 });
@@ -331,7 +327,7 @@ export async function runDoneTest09(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
   // Cards view → car 1 → Issue missing ticks every missing item line the store covers (IV-07).
-  await page.getByRole('button', { name: /^Cards$/i }).click();
+  await page.getByRole('tab', { name: /^Cards$/i }).click();
   await page.locator('div').filter({ hasText: /^TEST-001/ }).getByRole('button', { name: 'Issue missing' }).first().click();
   await page.getByRole('button', { name: /^Issue \d+ lines?$/ }).click();
   await expect.poll(() => roadClearanceBlockCount(INV_DONE_ORG, VEH1), { timeout: 60_000 }).toBe(0);
@@ -407,7 +403,7 @@ export async function runDoneTest13(page: Page) {
   const registerOnce = async () => {
     await page.getByRole('button', { name: 'Register asset', exact: true }).first().click();
     await page.locator('#register-asset-form-root select').first().selectOption({ label: 'Dash camera' });
-    await page.getByLabel(/serial/i).fill('ZZ-DT13-SN-001');
+    await page.locator('#register-asset-serial').fill('ZZ-DT13-SN-001');
     await page.getByRole('button', { name: 'Register asset', exact: true }).last().click();
   };
   await registerOnce();
@@ -461,19 +457,15 @@ export async function runDoneTest17(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'overview');
   // Setup guide only auto-opens for an empty inventory now; open it from the More menu.
-  await page.getByTitle('More Options').first().click();
-  await page.getByText('Setup guide', { exact: true }).click();
+  await page.getByRole('button', { name: /^More (options|actions)$/i }).filter({ visible: true }).first().click();
+  await page.getByRole('menuitem', { name: /Setup guide/i }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: /Add location/i }).click();
   await page.getByRole('button', { name: /Finish setup/i }).click();
   await gotoFleetInventory(page);
   await page.getByRole('button', { name: /^Receive$/i }).first().click();
   await page.locator('#in4-receive-first-item').selectOption({ label: 'Tyre pump' });
   await page.locator('#receive-line-0-qty').fill('2');
-  const priceInput = page
-    .locator('.grid.grid-cols-12')
-    .filter({ has: page.locator('#receive-line-0-qty') })
-    .locator('input[type="text"]')
-    .nth(1);
+  const priceInput = page.locator('#receive-line-0-price');
   await priceInput.fill('6500');
   const receiveSaved = page.waitForResponse(
     (r) => r.request().method() === 'POST' && /\/inventory\/receive/.test(r.url()),

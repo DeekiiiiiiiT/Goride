@@ -92,6 +92,12 @@ const ResponsiveDialogContent = React.forwardRef<
           marginBottom: keyboardInset > 0 ? keyboardInset : undefined,
         }}
         {...props}
+        onScroll={(e) => {
+          // The sheet's frame never scrolls (the inside does). Focusing a box near the bottom, or the phone
+          // keyboard, can still push it; the next step then shows cut off at the top. Snap it back.
+          if (e.target === e.currentTarget && e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
+          props.onScroll?.(e);
+        }}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2 pt-1">
           {children}

@@ -1,0 +1,206 @@
+/*
+ * Stitch Maintenance look (17 Dec). Scoped to .rmt (the Maintenance hub root and every Maintenance pop-up),
+ * so nothing outside Maintenance changes. Look only.
+ */
+
+/* No monospace or typewriter font, no uppercase labels: numbers use the normal font with even figures. */
+.rmt .font-mono,
+.rmt.font-mono {
+  font-family: "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+.rmt .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Pop-ups: white, 28px corners, 22px bold titles. */
+[data-slot="dialog-content"].rmt,
+[data-slot="sheet-content"].rmt {
+  border-color: #eef0f6;
+}
+[data-slot="dialog-content"].rmt {
+  border-radius: 28px;
+}
+.rmt [data-slot="dialog-title"],
+.rmt [data-slot="sheet-title"] {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: #0b1026;
+}
+.dark .rmt [data-slot="dialog-title"],
+.dark .rmt [data-slot="sheet-title"] {
+  color: #f8fafc;
+}
+
+/* Main buttons: Roam dusk gradient, 14px corners, at least 44px tall. */
+.rmt button.bg-primary,
+.rmt a.bg-primary {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  border-radius: 14px;
+  min-height: 44px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.rmt button.bg-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+/* Secondary (bordered) buttons. */
+.rmt button.border.bg-background,
+.rmt button.border.bg-white,
+.rmt button.bg-surface-container,
+.rmt button.bg-surface-container-lowest {
+  border: 1.5px solid #d7dbe8;
+  background-color: #fff;
+  color: #0b1026;
+  border-radius: 14px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.rmt button.border.bg-background:hover:not(:disabled),
+.rmt button.bg-surface-container:hover:not(:disabled) {
+  background-color: #f8f9fe;
+}
+.dark .rmt button.border.bg-background,
+.dark .rmt button.bg-surface-container,
+.dark .rmt button.bg-surface-container-lowest {
+  background-color: #0f172a;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+/* Danger buttons: rose. */
+.rmt button.bg-destructive {
+  background-color: #e11d48;
+  color: #fff;
+  border-radius: 14px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* Inputs: 14px corners, 1.5px border, soft indigo focus ring. */
+.rmt input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.rmt textarea,
+.rmt [data-slot="select-trigger"] {
+  border-radius: 14px;
+  border: 1.5px solid #d7dbe8;
+  min-height: 44px;
+}
+.rmt input:not([type="checkbox"]):not([type="radio"]):focus,
+.rmt textarea:focus,
+.rmt [data-slot="select-trigger"]:focus {
+  border-color: #4f46e5;
+  outline: none;
+  box-shadow: 0 0 0 3px #c7d2fe;
+}
+.dark .rmt input:not([type="checkbox"]):not([type="radio"]),
+.dark .rmt textarea,
+.dark .rmt [data-slot="select-trigger"] {
+  border-color: #475569;
+}
+
+/* Cards and tables. */
+.rmt [data-slot="card"] {
+  border-radius: 24px;
+  border-color: #eef0f6;
+  box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+}
+.rmt table thead tr {
+  background: #f5f6fe;
+}
+.rmt table thead th {
+  color: #64748b;
+  font-weight: 600;
+}
+.rmt table tbody tr {
+  border-color: #f0f2f8;
+}
+.dark .rmt table thead tr {
+  background: #111827;
+}
+
+/* Sub-tab strips inside Maintenance: pill strip in a soft white track. */
+.rmt [data-slot="tabs-list"]:not([aria-label="Maintenance sections"]) {
+  justify-content: flex-start;
+  height: auto;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 9999px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: inset 0 0 0 1px #e9ecf5;
+  scrollbar-width: none;
+}
+.rmt [data-slot="tabs-list"]:not([aria-label="Maintenance sections"]) > [data-slot="tabs-trigger"] {
+  flex: 0 0 auto;
+  min-height: 40px;
+  border-radius: 9999px;
+  border: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+.rmt [data-slot="tabs-list"]:not([aria-label="Maintenance sections"]) > [data-slot="tabs-trigger"][data-state="active"] {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.dark .rmt [data-slot="tabs-list"] {
+  background: #0f172a;
+  box-shadow: inset 0 0 0 1px #1e293b;
+}
+
+/* Pop-up close button: 44px touch target. */
+[data-slot="dialog-content"].rmt > button.absolute.top-4.right-4:has(> .sr-only) {
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  opacity: 1;
+}
+[data-slot="dialog-content"].rmt > button.absolute.top-4.right-4:has(> .sr-only):hover {
+  background: #f1f5f9;
+}
+
+/* Phone bottom drawers get a grab handle. */
+@media (max-width: 767px) {
+  [data-slot="dialog-content"].rmt.max-md\:bottom-0::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 6px;
+    margin: -8px auto 8px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+  }
+}
+
+/* Pop-up titles sit on the left, as in Stitch. */
+.rmt [data-slot="dialog-header"],
+.rmt [data-slot="sheet-header"] {
+  text-align: left;
+}
+
+/* An input that sits inside its own bordered box (e.g. "Last done km" + "km") draws no second border. */
+.rmt input.rmt-bare,
+.rmt input.rmt-bare:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+.rmt input[aria-invalid="true"] {
+  border-color: #f43f5e;
+}
+.rmt label:has(> input.rmt-bare):focus-within {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px #c7d2fe;
+}

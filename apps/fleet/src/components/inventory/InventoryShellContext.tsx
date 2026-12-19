@@ -43,6 +43,8 @@ export type IssueRequest = {
   kitLineIds: string[];
   /** Tick every car's missing lines (Vehicle kits → Issue missing). */
   allMissing: boolean;
+  /** Tick this item in every car that is missing it (Stock row → Issue). */
+  itemId?: string | null;
 };
 
 export type InventoryGapContext = {
@@ -52,6 +54,10 @@ export type InventoryGapContext = {
   vehicleId?: string | null;
   /** Kit editor opens on this kit. */
   kitTemplateId?: string | null;
+  /** Import items opens with the starter list already filled in. */
+  starter?: boolean;
+  /** Back returns to this pop-up (e.g. Settings) instead of closing. */
+  returnTo?: InventoryModalId;
 };
 
 export type InventoryShellState = {
@@ -72,6 +78,9 @@ export type InventoryShellState = {
   setSelectedAlertId: (id: string | null) => void;
   selectedVehicleId: string | null;
   selectedKitTemplateId: string | null;
+  importStarter: boolean;
+  /** Where Back goes from the open pop-up (null = close). */
+  returnTo: InventoryModalId | null;
   issueRequest: IssueRequest;
   openIssue: (req?: Partial<IssueRequest>) => void;
   /** Movements filtered to one item (Item editor → View history). */
@@ -155,6 +164,8 @@ export function InventoryShellProvider({
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [selectedKitTemplateId, setSelectedKitTemplateId] = useState<string | null>(null);
+  const [importStarter, setImportStarter] = useState(false);
+  const [returnTo, setReturnTo] = useState<InventoryModalId | null>(null);
   const [issueRequest, setIssueRequest] = useState<IssueRequest>({
     vehicleId: null,
     kitLineIds: [],
@@ -263,6 +274,9 @@ export function InventoryShellProvider({
   const closeModal = useCallback(() => setModal('none'), []);
 
   const openModal = useCallback((next: InventoryModalId) => {
+    // A plain Receive starts with no item picked; the item panel uses openGap('receive', { itemId }).
+    if (next === 'receive') setSelectedItemId(null);
+    setReturnTo(null);
     setModal(next);
   }, []);
 
@@ -280,6 +294,8 @@ export function InventoryShellProvider({
     if (ctx?.reportId !== undefined) setSelectedReportId(ctx.reportId);
     if (ctx?.vehicleId !== undefined) setSelectedVehicleId(ctx.vehicleId);
     if (ctx?.kitTemplateId !== undefined) setSelectedKitTemplateId(ctx.kitTemplateId);
+    setImportStarter(ctx?.starter === true);
+    setReturnTo(ctx?.returnTo ?? null);
     setModal(next);
   }, []);
 
@@ -288,6 +304,7 @@ export function InventoryShellProvider({
       vehicleId: req?.vehicleId ?? null,
       kitLineIds: req?.kitLineIds ?? [],
       allMissing: req?.allMissing ?? false,
+      itemId: req?.itemId ?? null,
     });
     setModal('issue');
   }, []);
@@ -320,6 +337,8 @@ export function InventoryShellProvider({
       setSelectedAlertId,
       selectedVehicleId,
       selectedKitTemplateId,
+      importStarter,
+      returnTo,
       issueRequest,
       openIssue,
       movementItemId,
@@ -372,6 +391,8 @@ export function InventoryShellProvider({
       closeAndGoToTab,
       selectedVehicleId,
       selectedKitTemplateId,
+      importStarter,
+      returnTo,
       issueRequest,
       openIssue,
       movementItemId,

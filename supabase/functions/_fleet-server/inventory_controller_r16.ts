@@ -148,12 +148,35 @@ export function registerInventoryR16Routes(app: Hono<InvEnv>) {
     }
   });
 
+  const DEFAULT_ALERT_RULES = [
+    { alert_type: "ledger_variance", default_snooze_days: 0, can_snooze: false },
+    { alert_type: "kit_gap", default_snooze_days: 7, can_snooze: false },
+    { alert_type: "safety_kit", default_snooze_days: 0, can_snooze: false },
+    { alert_type: "urgent_safety", default_snooze_days: 0, can_snooze: false },
+    { alert_type: "driver_report", default_snooze_days: 3, can_snooze: true },
+    { alert_type: "low_stock", default_snooze_days: 7, can_snooze: true },
+    { alert_type: "reorder", default_snooze_days: 7, can_snooze: true },
+  ];
+  /** Safety items stop a car going on the road: never snoozable. */
+  const LOCKED_ALERT_TYPES = new Set(["safety_kit", "urgent_safety"]);
+
   app.get(`${PREFIX}/alert-rules`, requirePermission("inventory.view"), async (c) => {
     const org = orgOrForbid(c);
     if (org instanceof Response) return org;
-    const { data, error } = await fleetDb().from("fleet_inv_alert_rule").select("*")
+    const read = () => fleetDb().from("fleet_inv_alert_rule").select("*")
       .eq("organization_id", org).order("alert_type");
+    let { data, error } = await read();
     if (error) return c.json({ error: error.message }, 500);
+    if ((data ?? []).length === 0) {
+      // Companies made after the rules shipped have none: add the same defaults the first time.
+      const { error: seedErr } = await fleetDb().from("fleet_inv_alert_rule").upsert(
+        DEFAULT_ALERT_RULES.map((r) => ({ ...r, organization_id: org, notify_roles: ["inventory.approve"] })),
+        { onConflict: "organization_id,alert_type", ignoreDuplicates: true },
+      );
+      if (seedErr) return c.json({ error: seedErr.message }, 500);
+      ({ data, error } = await read());
+      if (error) return c.json({ error: error.message }, 500);
+    }
     return c.json({ rules: data ?? [] });
   });
 
@@ -167,8 +190,8 @@ export function registerInventoryR16Routes(app: Hono<InvEnv>) {
         const alertType = String(row.alert_type ?? "");
         if (!alertType) continue;
         const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-        if ("can_snooze" in row) patch.can_snooze = row.can_snooze;
-        if ("default_snooze_days" in row) patch.default_snooze_days = row.default_snooze_days;
+        if ("can_snooze" in row) patch.can_snooze = LOCKED_ALERT_TYPES.has(alertType) ? false : row.can_snooze === true;
+        if ("default_snooze_days" in row) patch.default_snooze_days = Math.max(0, Math.round(Number(row.default_snooze_days) || 0));
         if ("severity" in row) patch.severity = row.severity;
         const { error } = await fleetDb().from("fleet_inv_alert_rule").update(patch)
           .eq("organization_id", org).eq("alert_type", alertType);

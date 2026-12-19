@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 // Build stability ping: 2026-03-17 transaction-review-wizard
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import { BusinessConfigProvider } from './components/auth/BusinessConfigContext';
@@ -216,6 +216,9 @@ function AppContent() {
   } | null>(null);
   /** Vehicle deep link into Expense Hub (register or recurring) */
   const [expenseHubVehicleId, setExpenseHubVehicleId] = useState<string | null>(null);
+  /** Vehicles ⋯ → Log fuel: car to open the Fuel Log fuel pop-up for. */
+  const [fuelLogVehicleId, setFuelLogVehicleId] = useState<string | null>(null);
+  const clearFuelLogVehicle = useCallback(() => setFuelLogVehicleId(null), []);
   const [expenseHubSubview, setExpenseHubSubview] = useState<ExpenseHubSubview | null>(null);
   /** Deep link from Tag Inventory → Toll Reconciliation */
   const [tollReconFocus, setTollReconFocus] = useState<{
@@ -924,7 +927,13 @@ function AppContent() {
         {currentPage === 'vehicles' && (
           <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
             <Suspense fallback={<PageSkeleton />}>
-              <VehiclesPage onNavigateToExpenseHub={openExpenseHubForVehicle} />
+              <VehiclesPage
+                onNavigateToExpenseHub={openExpenseHubForVehicle}
+                onLogFuel={canView("fuel-logs") ? (vehicleId) => {
+                  setFuelLogVehicleId(vehicleId);
+                  setCurrentPage("fuel-logs");
+                } : undefined}
+              />
             </Suspense>
           </PermissionGate>
         )}
@@ -1041,7 +1050,7 @@ function AppContent() {
         )}
         {currentPage === 'earnings' && (
           <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
-            <EarningsPage />
+            <EarningsPage onNavigate={handleNavigate} />
           </PermissionGate>
         )}
         {currentPage === 'wallet' && (
@@ -1053,15 +1062,15 @@ function AppContent() {
           </PermissionGate>
         )}
         {currentPage === 'owed-to-drivers' && (
-          <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
+          <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
             <Suspense fallback={<PageSkeleton />}>
-              <OwedToDriversPage />
+              <OwedToDriversPage onNavigate={handleNavigate} />
             </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'earnings-policy' && (
           <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
-            <EarningsPolicyConfiguration />
+            <EarningsPolicyConfiguration onNavigate={handleNavigate} />
           </PermissionGate>
         )}
         {currentPage === 'fleet-statements' && (
@@ -1151,6 +1160,8 @@ function AppContent() {
           <PermissionGate permission={PAGE_PERMISSION_MAP[currentPage] || 'nav.fuel_overview'} onNavigate={setCurrentPage}>
             <Suspense fallback={<PageSkeleton />}>
               <FuelManagement 
+                  logFuelForVehicleId={fuelLogVehicleId}
+                  onLogFuelOpened={clearFuelLogVehicle}
                   defaultTab={
                       currentPage === 'fuel-reimbursements' ? 'reimbursements' :
                       currentPage === 'fuel-cards' ? 'cards' :

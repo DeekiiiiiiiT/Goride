@@ -182,7 +182,7 @@ export function DriverWeekFuelCard({
           <button
             type="button"
             onClick={() => onViewWeek(weekStart)}
-            className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+            className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
           >
             <CalendarDays className="h-4 w-4" aria-hidden /> View week
           </button>

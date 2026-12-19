@@ -109,7 +109,7 @@ export function mmFormatDueLine(row: MmDueRow): string {
 export function mmStatusLabel(status?: string): string {
   if (status === "overdue") return "Overdue";
   if (status === "due_soon") return "Due soon";
-  if (status === "history_unknown") return "History unknown";
+  if (status === "history_unknown") return "Last done unknown";
   if (status === "no_rule") return "No schedule";
   return "OK";
 }
@@ -124,28 +124,32 @@ export function MmSourceChip({ source }: { source?: string | null }) {
 
 export function MmDueStatusChip({ status }: { status?: string }) {
   const label = mmStatusLabel(status);
+  // Stitch colours: rose = overdue, amber = due soon, violet = last done unknown, emerald = OK.
   const cls =
     status === "overdue"
-      ? "border-red-200 bg-red-50 text-red-800"
+      ? "bg-[#ffe4e6] text-[#be123c]"
       : status === "due_soon"
-        ? "border-amber-200 bg-amber-50 text-amber-900"
+        ? "bg-[#fef3c7] text-[#b45309]"
         : status === "history_unknown"
-          ? "border-violet-200 bg-violet-50 text-violet-800"
+          ? "bg-[#ede9fe] text-[#6d28d9]"
           : status === "no_rule"
-            ? "border-slate-300 bg-slate-50 text-slate-700"
-          : "border-emerald-200 bg-emerald-50 text-emerald-900";
+            ? "bg-[#f1f5f9] text-[#334155]"
+          : "bg-[#d1fae5] text-[#047857]";
   return (
-    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{label}</span>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${cls}`}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {label}
+    </span>
   );
 }
 
 export function MmMetaChip({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "indigo" | "amber" }) {
   const map = {
-    slate: "border-slate-300 bg-slate-100 text-slate-700",
-    indigo: "border-indigo-200 bg-indigo-50 text-indigo-800",
-    amber: "border-amber-200 bg-amber-50 text-amber-900",
+    slate: "bg-[#f1f5f9] text-[#334155]",
+    indigo: "bg-[#e0e7ff] text-[#4338ca]",
+    amber: "bg-[#fef3c7] text-[#b45309]",
   };
   return (
-    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${map[tone]}`}>{children}</span>
+    <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${map[tone]}`}>{children}</span>
   );
 }

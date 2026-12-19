@@ -1,6 +1,7 @@
-/** Ported from Stitch gap screen — drawer only, real report + timeline (IV-11, IV-14, IV-15). */
+/** Driver report drawer (Stitch "driver_report_update" desktop + phone). Real report + timeline (IV-11, IV-14, IV-15). */
+import type { ReactNode } from 'react';
 import { GapLoadState, GapSubmitError } from './GapLoadState';
-import { GapModalShell } from './GapModalShell';
+import { GapDrawerShell } from './GapDrawerShell';
 import { useGapDriverReportUpdateForm } from './useGapDriverReportUpdateForm';
 import { useInventoryShell } from '../InventoryShellContext';
 import { useFleetTimezone, formatInFleetTz } from '../../../utils/timezoneDisplay';
@@ -22,7 +23,7 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
   const reportRef = report ? String(report.report_no ?? String(report.id ?? '').slice(0, 8)) : '—';
   const itemLabel = report ? String(report.item_name ?? 'Kit item') : '—';
   const issue = report ? String(report.issue ?? 'missing') : 'missing';
-  const plate = report ? String(report.license_plate ?? report.vehicle_id ?? '—') : '—';
+  const plate = report ? String(report.license_plate || report.plate || 'the car') : '—';
   const status = report ? String(report.status ?? 'sent') : 'sent';
   const photos = Array.isArray(report?.photo_paths) ? (report!.photo_paths as unknown[]).map(String) : [];
   const hasGps = report?.gps_lat != null && report?.gps_lng != null;
@@ -32,204 +33,176 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
     { key: 'fixed', label: 'Fixed', at: report?.fixed_at },
   ];
   const readOnly = shell.readOnly || form.isFixed;
+  const chip = (on: boolean) =>
+    `min-h-[48px] px-4 rounded-full border text-[15px] font-semibold flex items-center gap-2 disabled:opacity-50 ${on ? 'border-[#4f46e5] bg-[rgba(226,223,255,0.5)] text-[#4f46e5]' : 'border-[#e6e8f0] bg-white text-on-surface hover:bg-[#f6f7fb]'}`;
+  const radio = (value: 'stock' | 'nostock', title: string, sub: ReactNode) => {
+    const on = form.resolutionType === value;
+    return (
+      <label className={`flex items-start gap-4 p-4 rounded-[16px] border cursor-pointer ${on ? 'border-[#4f46e5] bg-[rgba(226,223,255,0.35)]' : 'border-[#e6e8f0] bg-white'}`}>
+        <input checked={on} onChange={() => form.setResolutionType(value)} className="mt-1 w-5 h-5 accent-[#4f46e5]" name="resolution_type" type="radio" value={value} aria-label={title} />
+        <span className="flex flex-col flex-1">
+          <span className="text-[16px] font-semibold text-on-surface">{title}</span>
+          <span className="text-[14px] text-on-surface-variant mt-0.5">{sub}</span>
+        </span>
+      </label>
+    );
+  };
   return (
-    <GapModalShell onClose={p.onClose} ariaLabel="Driver report">
-      <GapSubmitError message={form.submit.error} />
-      <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
-      <div className="fleet-inventory-stitch inventory-stitch-root">
-        <div className="inventory-stitch-main"><div className="flex flex-col w-full relative">
+    <GapDrawerShell onClose={p.onClose} ariaLabel="Driver report">
+      <div className="fleet-inventory-stitch flex flex-col h-full min-h-0" id="report-drawer">
+        <div className="px-5 md:px-8 pt-6 pb-4 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[14px] text-on-surface-variant">Driver report</p>
+            <h2 className="font-headline-lg text-headline-lg text-on-surface" id="drawer-title">Update reported item</h2>
+          </div>
+          <button type="button" onClick={p.onClose} aria-label="Close drawer" className="w-11 h-11 rounded-[14px] bg-surface-container-lowest flex items-center justify-center shrink-0" id="btn-close-drawer">
+            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
+          </button>
+        </div>
+        <GapSubmitError message={form.submit.error} />
+        <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
+          {!report ? (
+            <div className="flex-1 px-5 md:px-8 py-6 flex flex-col items-start gap-4">
+              <div className="w-full rounded-[20px] border border-[#e6e8f0] p-6 flex flex-col gap-2">
+                <span className="w-11 h-11 rounded-full bg-[#f2f3f7] text-on-surface-variant flex items-center justify-center">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[22px]">search_off</span>
+                </span>
+                <p className="text-[17px] font-semibold text-on-surface">This report could not be found</p>
+                <p className="text-[15px] text-on-surface-variant">It may have been fixed and closed already. Check Alerts for the latest.</p>
+              </div>
+              <button onClick={p.onClose} className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" id="btn-close-action" type="button">Close</button>
+            </div>
+          ) : (
+            <>
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6 flex flex-col gap-6">
+                <div className="rounded-[20px] border border-[#e6e8f0] p-5 flex flex-col gap-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex flex-col gap-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[16px] font-semibold text-on-surface">Report {reportRef} · {itemLabel}</span>
+                        <span className="h-7 px-2.5 rounded-full bg-[#ffe4e6] text-[#e11d48] text-[13px] font-semibold inline-flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                          {ISSUE_WORD[issue] ?? issue}
+                        </span>
+                      </div>
+                      <span className="text-[14px] text-on-surface-variant">{when(report.created_at)}</span>
+                    </div>
+                    <span className="inv-plate shrink-0">{plate}</span>
+                  </div>
+                  <div className="border-t border-[#eef0f6] pt-4 grid grid-cols-3 gap-3">
+                    {steps.map((s) => {
+                      const on = status === s.key;
+                      return (
+                        <div key={s.key} className="flex flex-col gap-0.5 min-w-0">
+                          <span className={`flex items-center gap-2 text-[14px] font-semibold ${on ? 'text-[#4f46e5]' : 'text-on-surface'}`}>
+                            <span className={`w-2 h-2 rounded-full ${on ? 'bg-[#4f46e5]' : 'bg-[#cbd5e1]'}`} aria-hidden="true" />
+                            {s.label}
+                          </span>
+                          <span className="text-[13px] text-on-surface-variant pl-4">{s.at ? when(s.at) : '—'}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
-        <div className="fixed inset-0 bg-primary/30 backdrop-blur-[2px] z-50 transition-opacity" id="drawer-backdrop" onClick={p.onClose}></div>
+                <div className="rounded-[20px] border border-[#c7d2fe] bg-[rgba(226,223,255,0.3)] p-5 flex flex-col gap-3">
+                  <span className="text-[14px] font-semibold text-[#4f46e5]">Driver&apos;s submission</span>
+                  <p className="text-[16px] text-on-surface italic">{report.note ? `"${String(report.note)}"` : 'No note added.'}</p>
+                  {photos.length || hasGps ? (
+                    <div className="flex flex-wrap gap-2">
+                      {photos.length ? (
+                        <span className="h-9 px-3 rounded-full bg-white border border-[#e6e8f0] text-[14px] font-semibold inline-flex items-center gap-2">
+                          <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-[#4f46e5]">photo_camera</span>
+                          {photos.length} photo{photos.length === 1 ? '' : 's'} attached
+                        </span>
+                      ) : null}
+                      {hasGps ? (
+                        <span className="h-9 px-3 rounded-full bg-white border border-[#e6e8f0] text-[14px] font-semibold inline-flex items-center gap-2">
+                          <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-[#4f46e5]">location_on</span>
+                          GPS {Number(report.gps_lat).toFixed(4)}, {Number(report.gps_lng).toFixed(4)}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
 
-        <aside aria-labelledby="drawer-title" aria-modal="true" className="fixed top-0 right-0 bottom-0 w-full max-w-[580px] bg-surface-container-lowest z-50 flex flex-col shadow-2xl overflow-hidden" id="report-drawer" role="dialog">
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[17px] font-semibold text-on-surface">Activity log</span>
+                    <span className="h-7 px-2.5 rounded-full bg-[#f2f3f7] text-[13px] font-semibold inline-flex items-center">{form.updates.length + 1} event{form.updates.length === 0 ? '' : 's'}</span>
+                  </div>
+                  <div className="border-l-2 border-[#e6e8f0] pl-4 flex flex-col gap-3">
+                    <p className="text-[15px] text-on-surface"><span className="font-semibold">Driver</span> · {when(report.created_at)}: Reported {itemLabel} {(ISSUE_WORD[issue] ?? issue).toLowerCase()}.</p>
+                    {form.updates.map((u) => {
+                      const byFleet = String(u.by_role ?? '') === 'fleet';
+                      const kind = String(u.kind ?? '');
+                      return (
+                        <p key={String(u.id)} className="text-[15px] text-on-surface">
+                          <span className="font-semibold">{byFleet ? 'Fleet' : 'Driver'}</span> · {when(u.created_at)}: {u.note ? String(u.note) : KIND_WORD[kind] ?? kind}
+                        </p>
+                      );
+                    })}
+                  </div>
+                </div>
 
-        <div className="px-space-xl pt-space-lg pb-space-md bg-surface-container-lowest flex items-start justify-between">
-        <div className="flex flex-col gap-1 min-w-0 pr-space-md">
-        <div className="flex items-center gap-space-xs font-label-code text-caption text-on-surface-variant uppercase tracking-wider">
-        <span className="inline-block w-2 h-2 rounded-full bg-on-tertiary-container"></span>
-        <span>Driver report</span>
-        </div>
-        <h2 className="font-headline-lg text-headline-lg text-on-surface tracking-tight" id="drawer-title">Update reported item</h2>
-        </div>
-        <button type="button" onClick={p.onClose} aria-label="Close drawer" className="w-9 h-9 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors focus:outline-none" id="btn-close-drawer">
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
-        </button>
-        </div>
+                {!readOnly ? (
+                  <>
+                    <div className="flex flex-col gap-3">
+                      <span className="text-[17px] font-semibold text-on-surface">Quick replies</span>
+                      <div className="flex flex-wrap gap-2" id="quick-choices-group">
+                        <button type="button" onClick={() => void form.applyChip('replacement').catch(() => undefined)} disabled={form.submit.saving} className={chip(false)}>Replacement on the way</button>
+                        <button type="button" onClick={() => void form.applyChip('hub-pickup').catch(() => undefined)} disabled={form.submit.saving} className={chip(false)}>Ready to collect at the hub</button>
+                        <button type="button" onClick={() => void form.applyChip('urgent').catch(() => undefined)} disabled={form.submit.saving} className={chip(false)}>
+                          <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-[#e11d48]">warning</span>
+                          Urgent safety item
+                        </button>
+                      </div>
+                      <p className="text-[13px] text-on-surface-variant">A quick reply is sent to the driver straight away.</p>
+                    </div>
 
-        {!report ? (
-        <div className="px-space-xl py-space-lg font-body-md text-on-surface-variant">This report could not be found.</div>
-        ) : (
-        <>
-        <div className="px-space-xl py-space-md bg-surface-container-low flex flex-col gap-space-md">
-        <div className="flex items-center justify-between gap-space-sm flex-wrap">
-        <div className="flex items-baseline gap-space-xs flex-wrap">
-        <span className="font-label-code text-label-code font-bold text-on-surface">Report {reportRef}</span>
-        <span className="text-on-surface-variant font-caption text-caption">·</span>
-        <span className="font-body-md text-body-md font-semibold text-on-surface">{itemLabel}</span>
-        <span className="text-on-surface-variant font-caption text-caption">·</span>
-        <span className="px-1.5 py-0.5 rounded text-caption font-caption font-bold bg-error-container text-on-error-container uppercase tracking-wide">{ISSUE_WORD[issue] ?? issue}</span>
-        </div>
-        <div className="font-label-code text-caption text-on-surface-variant">{when(report.created_at)}</div>
-        </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[17px] font-semibold text-on-surface" htmlFor="driver-message-input">Message to the driver</label>
+                      <textarea className="w-full min-h-[104px] px-4 py-3 rounded-[14px] text-[15px] resize-none" id="driver-message-input" rows={3} placeholder="For example: your new first-aid kit is on the way from Main store." value={form.driverMessage} onChange={(e) => form.setDriverMessage(e.target.value)} />
+                      <span className="text-[13px] text-on-surface-variant">Shown to the driver in the driver app.</span>
+                    </div>
 
-        <div className="flex items-center justify-between p-space-md rounded-lg bg-surface-container-lowest shadow-sm">
-        <div className="flex flex-col">
-        <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider">Vehicle Plate</span>
-        <span className="font-label-plate text-label-plate px-2 py-0.5 mt-0.5 rounded bg-surface-container-high text-on-surface tracking-widest font-bold self-start">{plate}</span>
-        </div>
-        </div>
+                    <div className="flex flex-col gap-3">
+                      <span className="text-[17px] font-semibold text-on-surface">How was it fixed?</span>
+                      <div aria-label="Resolution" className="flex flex-col gap-3" role="radiogroup">
+                        {radio('stock', 'Mark fixed — issue from stock', <>Then opens Issue for <span className="font-semibold">{plate}</span> with {itemLabel} ticked.</>)}
+                        {radio('nostock', 'Mark fixed — no stock used', 'The driver found the item, or it was fixed without the store.')}
+                      </div>
+                      <div className="flex items-center justify-between gap-4 pt-1">
+                        <div className="flex flex-col">
+                          <span className="text-[16px] font-semibold text-on-surface">Driver is responsible</span>
+                          <span className="text-[14px] text-on-surface-variant">Recorded on this report.</span>
+                        </div>
+                        <button type="button" aria-checked={form.driverLiable} aria-label="Driver is responsible" onClick={() => form.setDriverLiable(!form.driverLiable)} className="min-h-[44px] flex items-center shrink-0" id="cost-deduction-toggle" role="switch">
+                          <span className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${form.driverLiable ? 'bg-[#4f46e5]' : 'bg-[#e6e8f0]'}`}>
+                            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${form.driverLiable ? 'translate-x-6' : 'translate-x-1'}`} />
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="rounded-[16px] bg-[#f6f7fb] px-4 py-3 text-[15px] text-on-surface-variant">{form.isFixed ? 'This report is fixed. Nothing more to do.' : 'You can view this report but not change it.'}</p>
+                )}
+              </div>
 
-        <div className="flex items-center justify-between pt-space-xs flex-wrap gap-space-sm">
-        <span className="font-caption text-caption uppercase tracking-wider font-semibold text-on-surface-variant">Report Lifecycle</span>
-        <div className="flex items-center p-0.5 rounded-lg bg-surface-container">
-        {steps.map((s) => (
-        <div key={s.key} className={`px-space-md py-1 rounded text-caption font-caption flex items-center gap-1.5 ${status === s.key ? 'font-semibold bg-surface-container-lowest text-on-surface shadow-sm' : s.at ? 'font-medium text-on-surface-variant' : 'font-medium text-on-surface-variant opacity-60'}`}>
-        <span>{s.label}</span>
-        {s.at ? <span className="text-[10px] font-label-code">{when(s.at)}</span> : null}
-        </div>
-        ))}
-        </div>
-        </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-space-xl py-space-lg flex flex-col gap-space-xl">
-
-        <div className="flex flex-col gap-space-sm p-space-lg rounded-xl bg-surface-container-low shadow-sm">
-        <div className="flex items-center gap-space-xs text-on-surface">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-on-surface-variant">quickreply</span>
-        <span className="font-headline-sm text-body-lg font-semibold text-on-surface">Driver&apos;s Submission</span>
-        </div>
-        <p className="font-body-md text-body-md text-on-surface leading-relaxed bg-surface-container-lowest p-space-md rounded-lg">
-                  {report.note ? String(report.note) : 'No note added.'}
-                </p>
-        {photos.length || hasGps ? (
-        <div className="flex flex-wrap gap-space-sm font-caption text-caption text-on-surface-variant">
-        {photos.length ? (
-        <span className="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded">
-        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">photo_camera</span>
-        {photos.length} photo{photos.length === 1 ? '' : 's'} attached
-        </span>
-        ) : null}
-        {hasGps ? (
-        <span className="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded font-label-code">
-        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">location_on</span>
-        GPS {Number(report.gps_lat).toFixed(4)}, {Number(report.gps_lng).toFixed(4)}
-        </span>
-        ) : null}
-        </div>
-        ) : null}
-        </div>
-
-        <div className="flex flex-col gap-space-sm">
-        <div className="flex items-center justify-between">
-        <span className="font-caption text-caption uppercase tracking-wider font-semibold text-on-surface-variant">Activity log</span>
-        <span className="font-label-code text-caption text-on-surface-variant">{form.updates.length + 1} event{form.updates.length === 0 ? '' : 's'}</span>
-        </div>
-        <div className="relative pl-6 flex flex-col gap-space-md before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
-        <div className="relative flex flex-col">
-        <span className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-error ring-4 ring-surface-container-lowest"></span>
-        <div className="flex items-baseline justify-between">
-        <span className="font-body-sm text-body-sm font-semibold text-on-surface">Driver</span>
-        <span className="font-label-code text-caption text-on-surface-variant">{when(report.created_at)}</span>
-        </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Reported {itemLabel} {(ISSUE_WORD[issue] ?? issue).toLowerCase()}.</p>
-        </div>
-        {form.updates.map((u) => {
-          const byFleet = String(u.by_role ?? '') === 'fleet';
-          const kind = String(u.kind ?? '');
-          return (
-        <div key={String(u.id)} className="relative flex flex-col">
-        <span className={`absolute -left-6 top-1 w-2.5 h-2.5 rounded-full ring-4 ring-surface-container-lowest ${byFleet ? 'bg-on-surface' : 'bg-error'}`}></span>
-        <div className="flex items-baseline justify-between">
-        <span className="font-body-sm text-body-sm font-semibold text-on-surface">{byFleet ? 'Fleet' : 'Driver'}</span>
-        <span className="font-label-code text-caption text-on-surface-variant">{when(u.created_at)}</span>
-        </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{u.note ? String(u.note) : KIND_WORD[kind] ?? kind}</p>
-        </div>
-          );
-        })}
-        </div>
-        </div>
-
-        {!readOnly ? (
-        <>
-        <div className="flex flex-col gap-space-sm pt-space-xs">
-        <label className="font-caption text-caption uppercase tracking-wider font-semibold text-on-surface-variant">Quick replies</label>
-        <div className="flex flex-wrap gap-space-sm" id="quick-choices-group">
-        <button type="button" onClick={() => void form.applyChip('replacement').catch(() => undefined)} disabled={form.submit.saving} className="px-space-md py-1.5 rounded-full text-body-sm font-body-sm font-semibold transition-all bg-primary text-on-primary shadow-xs flex items-center gap-1.5">
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">check_circle</span>
-        <span>Replacement on the way</span>
-        </button>
-        <button type="button" onClick={() => void form.applyChip('hub-pickup').catch(() => undefined)} disabled={form.submit.saving} className="px-space-md py-1.5 rounded-full text-body-sm font-body-sm transition-all bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center gap-1.5">
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">warehouse</span>
-        <span>Ready to collect at the hub</span>
-        </button>
-        <button type="button" onClick={() => void form.applyChip('urgent').catch(() => undefined)} disabled={form.submit.saving} className="px-space-md py-1.5 rounded-full text-body-sm font-body-sm transition-all bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center gap-1.5">
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-error">warning</span>
-        <span>Urgent safety item</span>
-        </button>
-        </div>
-        </div>
-
-        <div className="flex flex-col gap-space-xs">
-        <label className="font-caption text-caption uppercase tracking-wider font-semibold text-on-surface-variant flex items-center gap-1" htmlFor="driver-message-input">
-        <span aria-hidden="true" className="material-symbols-outlined text-[15px]">send_to_mobile</span>
-                    Message to the Driver
-                  </label>
-        <textarea className="w-full p-space-md rounded-lg bg-surface-container-lowest text-body-md font-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm resize-none" id="driver-message-input" rows={3} value={form.driverMessage} onChange={(e) => form.setDriverMessage(e.target.value)} />
-        <span className="font-caption text-caption text-on-surface-variant">Shown to the driver in the driver app.</span>
-        </div>
-
-        <div className="p-space-lg rounded-xl bg-surface-container-low flex flex-col gap-space-md shadow-sm">
-        <span className="font-caption text-caption uppercase tracking-wider font-semibold text-on-surface-variant">How was it fixed?</span>
-        <div aria-label="Resolution" className="flex flex-col gap-space-sm" role="radiogroup">
-        <label className="flex items-start gap-space-md p-space-md rounded-lg bg-surface-container-lowest cursor-pointer shadow-xs">
-        <input checked={form.resolutionType === 'stock'} onChange={() => form.setResolutionType('stock')} className="mt-1 accent-primary" name="resolution_type" type="radio" value="stock"/>
-        <div className="flex flex-col flex-1">
-        <span className="font-body-md text-body-md font-semibold text-on-surface">Mark fixed — issue from stock</span>
-        <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Then opens the Issue dialog for <span className="font-label-plate text-caption font-bold">{plate}</span> with {itemLabel} ticked.</p>
-        </div>
-        </label>
-        <label className="flex items-start gap-space-md p-space-md rounded-lg bg-surface-container-lowest cursor-pointer shadow-xs">
-        <input checked={form.resolutionType === 'nostock'} onChange={() => form.setResolutionType('nostock')} className="mt-1 accent-primary" name="resolution_type" type="radio" value="nostock"/>
-        <div className="flex flex-col flex-1">
-        <span className="font-body-md text-body-md font-semibold text-on-surface">Mark fixed — no stock used</span>
-        <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">The driver found the item, or it was fixed without the store.</p>
-        </div>
-        </label>
-        </div>
-        <div className="pt-space-xs flex items-start justify-between gap-space-md">
-        <div className="flex flex-col">
-        <span className="font-body-md text-body-md font-semibold text-on-surface">Driver is responsible</span>
-        <span className="font-body-sm text-body-sm text-on-surface-variant">Recorded on this report.</span>
-        </div>
-        <button type="button" aria-checked={form.driverLiable} onClick={() => form.setDriverLiable(!form.driverLiable)} className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${form.driverLiable ? 'bg-primary' : 'bg-surface-container-highest'}`} id="cost-deduction-toggle" role="switch">
-        <span className="sr-only">Toggle driver responsibility</span>
-        <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out mt-0.5 ${form.driverLiable ? 'translate-x-5' : 'translate-x-0.5'}`}></span>
-        </button>
-        </div>
-        </div>
-        </>
-        ) : null}
-        </div>
-
-        <div className="px-space-xl py-space-lg bg-surface-container-lowest flex items-center justify-end gap-space-md shadow-md">
-        <button onClick={p.onClose} className="px-space-lg py-2 rounded-lg bg-error-container text-error hover:bg-error-container/80 font-body-sm text-body-sm font-semibold transition-colors" id="btn-close-action" type="button">
-                  Close
-                </button>
-        {!readOnly ? (
-        <button type="button" disabled={!form.canSend || form.submit.saving} onClick={() => void form.sendUpdate().catch(() => undefined)} className="px-space-xl py-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-body-sm text-body-sm font-semibold shadow-md flex items-center gap-space-xs transition-transform active:scale-95 disabled:opacity-60" id="btn-send-update">
-        <span>{form.submit.saving ? 'Sending…' : 'Send & mark fixed'}</span>
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_forward</span>
-        </button>
-        ) : null}
-        </div>
-        </>
-        )}
-        </aside>
-        </div></div>
+              <div className="px-5 md:px-8 py-4 border-t border-[#eef0f6] bg-white flex items-center justify-between gap-3">
+                <button onClick={p.onClose} className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" id="btn-close-action" type="button">Close</button>
+                {!readOnly ? (
+                  <button type="button" disabled={!form.canSend || form.submit.saving} onClick={() => void form.sendUpdate().catch(() => undefined)} className="h-12 px-6 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold flex items-center gap-2 disabled:opacity-50" id="btn-send-update">
+                    {form.submit.saving ? 'Sending…' : 'Send & mark fixed'}
+                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                  </button>
+                ) : null}
+              </div>
+            </>
+          )}
+        </GapLoadState>
       </div>
-      </GapLoadState>
-    </GapModalShell>
+    </GapDrawerShell>
   );
 }

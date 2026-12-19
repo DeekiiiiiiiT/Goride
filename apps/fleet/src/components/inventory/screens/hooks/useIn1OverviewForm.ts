@@ -9,10 +9,10 @@ export function useIn1OverviewForm() {
 
   const headerMoreMenuItems: OverflowMenuItem[] = useMemo(
     () => [
-      { label: 'Export', onClick: () => void downloadInventoryExportCsv() },
-      { label: 'Settings', onClick: () => shell.openModal('inventory-settings') },
-      { label: 'Locations', onClick: () => shell.openModal('locations-bins') },
-      { label: 'Setup guide', onClick: () => shell.openModal('first-time-setup') },
+      { label: 'Export', icon: 'download', onClick: () => void downloadInventoryExportCsv() },
+      { label: 'Settings', icon: 'settings', onClick: () => shell.openModal('inventory-settings') },
+      { label: 'Locations', icon: 'warehouse', onClick: () => shell.openModal('locations-bins') },
+      { label: 'Setup guide', icon: 'menu_book', onClick: () => shell.openModal('first-time-setup') },
     ],
     [shell],
   );

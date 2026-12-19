@@ -45,15 +45,15 @@ function Sym({ name, size, className = "" }: { name: string; size: number; class
 }
 
 const BTN_SECONDARY =
-  "border border-[#cbd5e1] dark:border-[#47464c] bg-white dark:bg-[#15161d] hover:bg-[#f4f2fd] dark:hover:bg-[#23242e] text-[#1a1b22] dark:text-[#e4e1ec] shadow-xs transition-colors";
-const BTN_PRIMARY = "bg-black hover:bg-[#1f1f24] text-white dark:bg-white dark:text-black dark:hover:bg-[#e4e1ec] shadow-sm transition-colors";
+  "border-[1.5px] border-[#d7dbe8] dark:border-[#47464c] bg-white dark:bg-[#15161d] hover:bg-[#f5f6fe] dark:hover:bg-[#23242e] text-[#0b1026] dark:text-[#e4e1ec] transition-colors";
+const BTN_PRIMARY = "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105 transition";
 const BTN_DONE = "bg-[#047857] hover:bg-[#065f46] text-white dark:bg-[#34d399] dark:text-[#022c22] dark:hover:bg-[#6ee7b7] shadow-sm transition-colors";
 const INPUT =
-  "w-full h-11 rounded-lg border border-[#cbd5e1] dark:border-[#47464c] bg-white dark:bg-[#15161d] px-3 text-[15px] text-[#1a1b22] dark:text-[#e4e1ec] focus:outline-none focus:ring-2 focus:ring-[#4338ca]/40";
-const LABEL = "text-[13px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]";
-const MUTED = "text-[12px] text-[#47464c] dark:text-[#c9c5cd]";
+  "w-full h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] dark:border-[#47464c] bg-white dark:bg-[#15161d] px-3 text-[15px] text-[#0b1026] dark:text-[#e4e1ec] focus:outline-none focus:ring-2 focus:ring-[#c7d2fe]";
+const LABEL = "text-[13px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]";
+const MUTED = "text-[12px] text-[#475569] dark:text-[#c9c5cd]";
 
-const jmd = (n: number) => `J$ ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const jmd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const FOUND_JOB_COPY = {
   editTitle: (job: string) => `Edit quote · ${job}`,
@@ -119,8 +119,8 @@ function MoneyBox({
   return (
     <label className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
       <span className={LABEL}>{label}</span>
-      <span className={`flex items-center ${INPUT} ${err ? "border-[#d4183d] dark:border-[#f87171]" : ""}`}>
-        <span className="text-[#47464c] dark:text-[#c9c5cd] mr-1.5 text-[14px]">J$</span>
+      <span className={`flex items-center ${INPUT} ${err ? "border-[#e11d48] dark:border-[#f87171]" : ""}`}>
+        <span className="text-[#475569] dark:text-[#c9c5cd] mr-1.5 text-[14px]">J$</span>
         <input
           inputMode="decimal"
           data-testid={testId}
@@ -131,7 +131,7 @@ function MoneyBox({
           placeholder="0"
         />
       </span>
-      {err ? <span className="text-[12px] text-[#d4183d] dark:text-[#f87171]">{err}</span> : hint ? <span className={MUTED}>{hint}</span> : null}
+      {err ? <span className="text-[12px] text-[#e11d48] dark:text-[#f87171]">{err}</span> : hint ? <span className={MUTED}>{hint}</span> : null}
     </label>
   );
 }
@@ -168,20 +168,20 @@ function Header({ icon, title, helper, sub, onClose, busy }: {
 }) {
   return (
     <div className="flex items-start gap-4">
-      <div className="w-11 h-11 rounded-lg bg-[#eeedf7] dark:bg-[#23242e] text-[#1a1b22] dark:text-[#e4e1ec] flex items-center justify-center shrink-0">
+      <div className="w-11 h-11 rounded-[14px] bg-[#eef2ff] dark:bg-[#23242e] text-[#0b1026] dark:text-[#e4e1ec] flex items-center justify-center shrink-0">
         <Sym name={icon} size={22} />
       </div>
       <div className="flex-1 min-w-0">
-        <DialogTitle className="text-[20px] leading-7 font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">{title}</DialogTitle>
-        {sub ? <p className="text-[13px] font-medium text-[#1a1b22] dark:text-[#e4e1ec] mt-0.5">{sub}</p> : null}
-        <DialogDescription className="mt-1 text-[14px] leading-5 text-[#47464c] dark:text-[#c9c5cd]">{helper}</DialogDescription>
+        <DialogTitle className="text-[20px] leading-7 font-semibold text-[#0b1026] dark:text-[#e4e1ec]">{title}</DialogTitle>
+        {sub ? <p className="text-[13px] font-medium text-[#0b1026] dark:text-[#e4e1ec] mt-0.5">{sub}</p> : null}
+        <DialogDescription className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-[#c9c5cd]">{helper}</DialogDescription>
       </div>
       <button
         type="button"
         aria-label="Close"
         onClick={onClose}
         disabled={busy}
-        className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${BTN_SECONDARY}`}
+        className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ${BTN_SECONDARY}`}
       >
         <Sym name="close" size={20} />
       </button>
@@ -261,7 +261,7 @@ export function EditQuoteDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent hideCloseButton className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5" data-testid="found-edit-quote-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0" data-testid="found-edit-quote-dialog">
         <Header
           icon="request_quote"
           title={FOUND_JOB_COPY.editTitle(item.jobName)}
@@ -287,9 +287,9 @@ export function EditQuoteDialog({
             className={`${INPUT} h-auto py-2`}
           />
         </label>
-        <div className="flex items-center justify-between rounded-lg bg-[#f4f2fd] dark:bg-[#1c1d26] px-4 py-3">
+        <div className="flex items-center justify-between rounded-[14px] bg-[#f5f6fe] dark:bg-[#1c1d26] px-4 py-3">
           <span className={LABEL}>{FOUND_JOB_COPY.quoteTotal}</span>
-          <span className="text-[16px] font-semibold tabular-nums text-[#1a1b22] dark:text-[#e4e1ec]" data-testid="found-edit-quote-total">
+          <span className="text-[16px] font-semibold tabular-nums text-[#0b1026] dark:text-[#e4e1ec]" data-testid="found-edit-quote-total">
             {jmd(result.quote ?? 0)}
           </span>
         </div>
@@ -302,7 +302,7 @@ export function EditQuoteDialog({
                 onClose();
                 onOpenFullForm(item);
               }}
-              className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}
+              className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}
               data-testid="found-edit-quote-full"
             >
               {FOUND_JOB_COPY.openFullForm}
@@ -311,7 +311,7 @@ export function EditQuoteDialog({
             <span />
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} disabled={busy} className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}>
+            <button type="button" onClick={onClose} disabled={busy} className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}>
               {FOUND_JOB_COPY.cancel}
             </button>
             <button
@@ -319,7 +319,7 @@ export function EditQuoteDialog({
               onClick={() => void save()}
               disabled={busy || hasError}
               data-testid="found-edit-quote-save"
-              className={`h-11 px-5 rounded-lg text-[14px] font-semibold disabled:opacity-60 ${BTN_PRIMARY}`}
+              className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold disabled:opacity-60 ${BTN_PRIMARY}`}
             >
               {busy ? FOUND_JOB_COPY.saving : FOUND_JOB_COPY.saveQuote}
             </button>
@@ -576,11 +576,11 @@ export function DoneJobDialog({
     };
     return (
       <Dialog open onOpenChange={(o) => !o && finishFollow([])}>
-        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4" data-testid="found-done-followup">
-          <DialogTitle className="text-[20px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">
+        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="found-done-followup">
+          <DialogTitle className="text-[20px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]">
             {followUp.kind === "warranty" ? FOUND_JOB_COPY.warrantyTitle : FOUND_JOB_COPY.fitTitle}
           </DialogTitle>
-          <DialogDescription className="text-[14px] text-[#47464c] dark:text-[#c9c5cd]">
+          <DialogDescription className="text-[14px] text-[#475569] dark:text-[#c9c5cd]">
             {followUp.kind === "warranty" ? FOUND_JOB_COPY.warrantyBody : FOUND_JOB_COPY.fitBody}
           </DialogDescription>
           <div className="flex flex-wrap gap-2">
@@ -588,7 +588,7 @@ export function DoneJobDialog({
               <>
                 <button
                   type="button"
-                  className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_PRIMARY}`}
+                  className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_PRIMARY}`}
                   onClick={async () => {
                     try {
                       await api.createWarrantyClaim({ partId: followUp.partId, supplierId: followUp.supplierId, vehicleId: item.vehicleId, workOrderLineId: followUp.workOrderLineId });
@@ -604,7 +604,7 @@ export function DoneJobDialog({
                 </button>
                 <button
                   type="button"
-                  className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}
+                  className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}
                   onClick={() => setFollow((q) => (q.length ? [{ ...q[0], kind: "fit" }, ...q.slice(1)] : q))}
                 >
                   It was a new buy
@@ -612,13 +612,13 @@ export function DoneJobDialog({
               </>
             ) : (
               <>
-                <button type="button" className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_PRIMARY}`} onClick={() => void answerFit("fit")}>
+                <button type="button" className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_PRIMARY}`} onClick={() => void answerFit("fit")}>
                   Yes
                 </button>
-                <button type="button" className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`} onClick={() => void answerFit("no_fit")}>
+                <button type="button" className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`} onClick={() => void answerFit("no_fit")}>
                   No
                 </button>
-                <button type="button" className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`} onClick={() => void answerFit("modified")}>
+                <button type="button" className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`} onClick={() => void answerFit("modified")}>
                   Had to modify
                 </button>
               </>
@@ -638,7 +638,7 @@ export function DoneJobDialog({
         onClose();
         onOpenFullForm(item);
       }}
-      className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}
+      className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}
       data-testid="found-done-full"
     >
       {FOUND_JOB_COPY.openFullForm}
@@ -649,7 +649,7 @@ export function DoneJobDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent hideCloseButton className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5" data-testid="found-done-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0" data-testid="found-done-dialog">
         <Header
           icon="task_alt"
           title={FOUND_JOB_COPY.doneTitle(item.jobName)}
@@ -662,17 +662,17 @@ export function DoneJobDialog({
         {load.kind === "loading" ? (
           <div className="space-y-3 animate-pulse" data-testid="found-done-loading" aria-label={FOUND_JOB_COPY.loading}>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-11 rounded-lg bg-[#eeedf7] dark:bg-[#23242e]" />
+              <div key={i} className="h-11 rounded-[14px] bg-[#eef2ff] dark:bg-[#23242e]" />
             ))}
           </div>
         ) : load.kind === "error" ? (
           <div className="rounded-xl bg-[#fff1f2] dark:bg-[#450a0a] p-4 flex flex-col gap-3" data-testid="found-done-error">
-            <p className="text-[14px] font-semibold text-[#d4183d] dark:text-[#f87171]">
+            <p className="text-[14px] font-semibold text-[#e11d48] dark:text-[#f87171]">
               {load.gone ? FOUND_JOB_COPY.jobGone : FOUND_JOB_COPY.loadFailed}
             </p>
             <div className="flex flex-wrap gap-2">
               {!load.gone ? (
-                <button type="button" onClick={() => fetchJob()} className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}>
+                <button type="button" onClick={() => fetchJob()} className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}>
                   {FOUND_JOB_COPY.tryAgain}
                 </button>
               ) : null}
@@ -706,7 +706,7 @@ export function DoneJobDialog({
                   className={`${INPUT} tabular-nums ${(tried && !(odoNum > 0)) || showOdoCheck ? "border-[#d97706] dark:border-[#fbbf24]" : ""}`}
                 />
                 {odoChecking ? (
-                  <Sym name="progress_activity" size={18} className="absolute right-3 animate-spin text-[#47464c] dark:text-[#c9c5cd]" />
+                  <Sym name="progress_activity" size={18} className="absolute right-3 animate-spin text-[#475569] dark:text-[#c9c5cd]" />
                 ) : null}
                 </span>
                 {showOdoCheck && odoCheck?.expected != null ? (
@@ -771,7 +771,7 @@ export function DoneJobDialog({
                       data-testid="found-done-part-number"
                       value={form.partNumber}
                       onChange={(e) => set({ partNumber: e.target.value, partId: null, partConfirmedFit: false })}
-                      className={`${INPUT} font-mono`}
+                      className={`${INPUT}`}
                     />
                   </label>
                 </div>
@@ -812,9 +812,9 @@ export function DoneJobDialog({
 
             {/* Items used already shows "Job + items = total"; this row is only for jobs without it. */}
             {!showItems ? (
-              <div className="flex items-center justify-between rounded-lg bg-[#f4f2fd] dark:bg-[#1c1d26] px-4 py-3">
+              <div className="flex items-center justify-between rounded-[14px] bg-[#f5f6fe] dark:bg-[#1c1d26] px-4 py-3">
                 <span className={LABEL}>{FOUND_JOB_COPY.total}</span>
-                <span className="text-[16px] font-semibold tabular-nums text-[#1a1b22] dark:text-[#e4e1ec]" data-testid="found-done-total">
+                <span className="text-[16px] font-semibold tabular-nums text-[#0b1026] dark:text-[#e4e1ec]" data-testid="found-done-total">
                   {jmd(grand)}
                 </span>
               </div>
@@ -824,7 +824,7 @@ export function DoneJobDialog({
               className={`rounded-xl p-4 flex flex-col gap-2 ${missing.length ? "bg-[#fffbeb] dark:bg-[#451a03]" : "bg-[#ecfdf5] dark:bg-[#064e3b]"}`}
               data-testid="found-done-missing"
             >
-              <p className="text-[14px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">{FOUND_JOB_COPY.beforeSave}</p>
+              <p className="text-[14px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]">{FOUND_JOB_COPY.beforeSave}</p>
               {missing.length ? (
                 <ul className="flex flex-col gap-1.5">
                   {missing.map((m) => (
@@ -832,9 +832,9 @@ export function DoneJobDialog({
                       <Sym
                         name={m.blocks ? "error" : "info"}
                         size={16}
-                        className={`mt-0.5 ${m.blocks ? "text-[#d4183d] dark:text-[#f87171]" : "text-[#b45309] dark:text-[#fbbf24]"}`}
+                        className={`mt-0.5 ${m.blocks ? "text-[#e11d48] dark:text-[#f87171]" : "text-[#b45309] dark:text-[#fbbf24]"}`}
                       />
-                      <span className="text-[#1a1b22] dark:text-[#e4e1ec]">{m.text}</span>
+                      <span className="text-[#0b1026] dark:text-[#e4e1ec]">{m.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -852,7 +852,7 @@ export function DoneJobDialog({
           <div className="flex flex-wrap items-center justify-between gap-2">
             {fullFormButton}
             <div className="flex gap-2">
-              <button type="button" onClick={onClose} disabled={busy} className={`h-11 px-4 rounded-lg text-[14px] font-semibold ${BTN_SECONDARY}`}>
+              <button type="button" onClick={onClose} disabled={busy} className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold ${BTN_SECONDARY}`}>
                 {FOUND_JOB_COPY.cancel}
               </button>
               <button
@@ -860,7 +860,7 @@ export function DoneJobDialog({
                 onClick={() => void save()}
                 disabled={busy || blocked}
                 data-testid="found-done-save"
-                className={`h-11 px-5 rounded-lg text-[14px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 ${BTN_DONE}`}
+                className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 ${BTN_DONE}`}
               >
                 <Sym name="check_circle" size={18} />
                 {busy ? FOUND_JOB_COPY.saving : FOUND_JOB_COPY.saveDone}

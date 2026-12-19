@@ -29,20 +29,20 @@ const SUB_VIEW_LABEL: Partial<Record<InventoryTabId, string>> = {
 
 type Variant = 'pill' | 'segment' | 'ledger';
 
+/** Stitch: one white pill track, the open tab a gradient pill (look lives in inventory.css → .inv-tabs). */
 const WRAP: Record<Variant, string> = {
-  ledger: 'flex items-center gap-space-xs overflow-x-auto py-1 w-full max-w-full',
-  segment: 'flex items-center gap-space-xs bg-surface-container-high p-1 rounded-lg overflow-x-auto w-full max-w-full',
-  pill: 'flex items-center overflow-x-auto p-1 bg-surface-container rounded-xl w-fit max-w-full',
+  ledger: 'inv-tabs w-fit',
+  segment: 'inv-tabs w-fit',
+  pill: 'inv-tabs w-fit',
 };
 
 const ACTIVE: Record<Variant, string> = {
-  ledger: 'bg-primary text-on-primary font-semibold shadow-sm',
-  segment: 'bg-surface-container-lowest text-primary font-semibold shadow-sm',
-  pill: 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm',
+  ledger: '',
+  segment: '',
+  pill: '',
 };
 
-const BASE =
-  'min-h-[36px] px-space-lg py-1.5 rounded-lg font-body-sm text-body-sm whitespace-nowrap flex items-center gap-space-xs transition-colors';
+const BASE = 'transition-colors';
 
 export function InventoryPrimaryTabs({ variant = 'pill' }: { variant?: Variant }) {
   const shell = useInventoryShell();
@@ -61,12 +61,12 @@ export function InventoryPrimaryTabs({ variant = 'pill' }: { variant?: Variant }
             role="tab"
             aria-selected={active}
             onClick={() => shell.setTab(t.id)}
-            className={`${BASE} ${active ? ACTIVE[variant] : 'text-on-surface-variant hover:text-on-surface font-medium'}`}
+            className={`${BASE} ${active ? ACTIVE[variant] : ''}`}
           >
             {t.label}
             {t.id === 'overview' && live.openAlertCount > 0 ? (
               <span
-                className="px-1.5 py-0.2 rounded-full bg-error text-on-error font-label-code text-[10px] font-bold"
+                className="min-w-[22px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full bg-[#e11d48] text-white text-[11px] font-bold tabular-nums"
                 title={`${live.openAlertCount} open alert${live.openAlertCount === 1 ? '' : 's'}`}
               >
                 {live.openAlertCount}
@@ -83,7 +83,7 @@ export function InventoryPrimaryTabs({ variant = 'pill' }: { variant?: Variant }
             onClick={() => shell.setTab(parentTabOf(shell.tab) ?? 'overview')}
             aria-label={`Close ${subLabel}`}
             title={`Close ${subLabel}`}
-            className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-surface-container-high"
+            className="w-11 h-11 -my-1 -mr-3 rounded-full flex items-center justify-center hover:bg-white/20"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
           </button>
@@ -104,9 +104,9 @@ export function InventoryHistoryButton({ className = '' }: { className?: string 
         shell.setTab('movements');
       }}
       title="Every stock change, kept forever"
-      className={`h-9 px-space-lg flex items-center gap-space-xs rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-colors shadow-sm font-body-sm text-body-sm font-medium ${className}`}
+      className={`h-12 px-4 flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-on-surface transition-colors text-[15px] font-semibold ${className}`}
     >
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">history</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">history</span>
       <span>History</span>
     </button>
   );
@@ -116,18 +116,16 @@ export function InventoryHistoryButton({ className = '' }: { className?: string 
 export function StockViewSwitch() {
   const shell = useInventoryShell();
   const serial = shell.tab === 'assets';
-  const btn = (on: boolean) =>
-    `min-h-[36px] px-space-md py-1.5 rounded-md font-body-sm text-body-sm whitespace-nowrap flex items-center gap-space-xs transition-colors ${
-      on ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'
-    }`;
+  // Look: inventory.css → .inv-tabs (white track, gradient pill for the open view).
+  const btn = (_on: boolean) => 'transition-colors';
   return (
-    <div className="flex items-center gap-space-xs bg-surface-container p-1 rounded-lg w-fit" role="tablist" aria-label="Stock view">
+    <div className="inv-tabs w-fit" role="tablist" aria-label="Stock view">
       <button type="button" role="tab" aria-selected={!serial} className={btn(!serial)} onClick={() => shell.setTab('stock')}>
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">inventory_2</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">inventory_2</span>
         Store items
       </button>
       <button type="button" role="tab" aria-selected={serial} className={btn(serial)} onClick={() => shell.setTab('assets')}>
-        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">qr_code_2</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">qr_code_2</span>
         Serial-numbered
       </button>
     </div>

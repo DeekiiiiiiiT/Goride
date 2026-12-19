@@ -4,6 +4,8 @@ export type OverflowMenuItem = {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  /** Material symbol shown in a small square before the label (Stitch menus). */
+  icon?: string;
 };
 
 type Props = {
@@ -37,10 +39,11 @@ export function InventoryOverflowMenu({
       <button
         type="button"
         title={title}
+        aria-label={title}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={menuId}
-        className="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+        className="w-11 h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white flex items-center justify-center text-on-surface hover:bg-[#f2f3f7] transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{icon}</span>
@@ -49,7 +52,7 @@ export function InventoryOverflowMenu({
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 top-full z-50 mt-1 min-w-[180px] rounded-lg bg-surface-container-lowest shadow-lg border border-surface-container py-1"
+          className="absolute right-0 top-full z-50 mt-2 min-w-[240px] rounded-[20px] bg-white border border-[#eef0f6] p-2 shadow-[0_24px_48px_-16px_rgba(15,23,42,0.28)]"
         >
           {items.map((item) => (
             <button
@@ -57,12 +60,17 @@ export function InventoryOverflowMenu({
               type="button"
               role="menuitem"
               disabled={item.disabled}
-              className="w-full text-left px-3 py-2 font-body-sm text-body-sm text-on-surface hover:bg-surface-container disabled:opacity-50"
+              className="w-full min-h-[48px] text-left px-3 rounded-[14px] flex items-center gap-3 text-[15px] font-medium text-on-surface hover:bg-[#f2f3f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] disabled:opacity-50"
               onClick={() => {
                 setOpen(false);
                 item.onClick();
               }}
             >
+              {item.icon ? (
+                <span className="w-8 h-8 shrink-0 rounded-[10px] bg-[#f2f3f7] flex items-center justify-center text-on-surface">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{item.icon}</span>
+                </span>
+              ) : null}
               {item.label}
             </button>
           ))}

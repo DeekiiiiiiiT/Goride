@@ -154,7 +154,7 @@ function PositionButtons({
             className={`min-h-11 min-w-11 px-3 rounded-lg border-2 text-sm font-semibold transition-colors ${
               on
                 ? "border-primary bg-primary text-on-primary"
-                : "border-outline-variant/40 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40"
+                : "border-outline-variant/40 bg-white text-[#475569] hover:border-primary/40"
             }`}
           >
             {pos}
@@ -169,7 +169,7 @@ function PositionButtons({
           className={`min-h-11 px-4 rounded-lg border-2 text-sm font-semibold transition-colors ${
             allOn
               ? "border-primary bg-primary text-on-primary"
-              : "border-outline-variant/40 bg-surface-container-lowest text-on-surface hover:border-primary/40"
+              : "border-outline-variant/40 bg-white text-[#0b1026] hover:border-primary/40"
           }`}
         >
           {LOG_SERVICE_COPY.allFourWheels}
@@ -194,18 +194,18 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
           </div>
         ) : null}
         <div
-          className="bg-surface-container-low/50 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+          className="bg-[#f5f6fe]/50 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
           data-testid="log-service-service-charge"
         >
           <div className="flex flex-col">
-            <Label htmlFor="service-amount" className="text-sm font-semibold text-on-surface">
+            <Label htmlFor="service-amount" className="text-sm font-semibold text-[#0b1026]">
               {LOG_SERVICE_COPY.serviceChargeLabel}
             </Label>
-            <span className="text-[13px] leading-[18px] text-on-surface-variant">{LOG_SERVICE_COPY.serviceChargeHelper}</span>
+            <span className="text-[13px] leading-[18px] text-[#475569]">{LOG_SERVICE_COPY.serviceChargeHelper}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {showPositions ? (
-              <div className="bg-surface-container-high p-1 rounded-xl flex items-center gap-1">
+              <div className="bg-[#eef0f6]-high p-1 rounded-xl flex items-center gap-1">
                 {(["total", "per_wheel"] as const).map((mode) => (
                   <button
                     key={mode}
@@ -213,7 +213,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
                     aria-pressed={sf.costMode === mode}
                     onClick={() => sf.onCostModeChange(mode)}
                     className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                      sf.costMode === mode ? "bg-black text-white shadow-xs" : "text-on-surface-variant hover:text-on-surface"
+                      sf.costMode === mode ? "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-xs" : "text-[#475569] hover:text-[#0b1026]"
                     }`}
                   >
                     {mode === "total" ? LOG_SERVICE_COPY.costModeTotal : LOG_SERVICE_COPY.costModePerWheel}
@@ -222,7 +222,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
               </div>
             ) : null}
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-on-surface-variant">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-[#475569]">
                 {currency === "JMD" ? "J$" : currency}
               </span>
               <Input
@@ -231,7 +231,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
                 min={0}
                 inputMode="decimal"
                 disabled={complimentary}
-                className="w-40 h-10 pl-9 bg-surface-container-lowest border-0 rounded-xl text-[15px] font-semibold tabular-nums shadow-xs"
+                className="w-40 h-10 pl-9 bg-white border-0 rounded-xl text-[15px] font-semibold tabular-nums shadow-xs"
                 placeholder={perWheel ? LOG_SERVICE_COPY.perWheelPlaceholder : LOG_SERVICE_COPY.totalPlaceholder}
                 value={sf.amount ?? ""}
                 onChange={(e) => sf.onAmountChange(e.target.value === "" ? null : Number(e.target.value))}
@@ -243,12 +243,12 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
                 checked={complimentary}
                 onCheckedChange={(checked: boolean | "indeterminate") => onComplimentaryChange(checked === true)}
               />
-              <span className="text-[13px] text-on-surface-variant">{LOG_SERVICE_COPY.noChargeLabel}</span>
+              <span className="text-[13px] text-[#475569]">{LOG_SERVICE_COPY.noChargeLabel}</span>
             </label>
           </div>
         </div>
         {perWheel && showPositions ? (
-          <p className="text-xs text-stitch-secondary -mt-2">
+          <p className="text-xs text-[#64748b] -mt-2">
             {wheelCount === 0
               ? LOG_SERVICE_COPY.pickWheelsForPerWheel
               : LOG_SERVICE_COPY.perWheelMath(currency, sf.amount ?? 0, wheelCount)}
@@ -270,7 +270,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
       <div className="space-y-2">
         <Label htmlFor="service-amount" className={`${LT.labelMd} ${LS.muted}`}>{LOG_SERVICE_COPY.serviceCostLabel}</Label>
         {showPositions ? (
-          <div className="inline-flex rounded-lg border border-outline-variant/40 p-1 bg-surface-container-low gap-1">
+          <div className="inline-flex rounded-lg border border-outline-variant/40 p-1 bg-[#f5f6fe] gap-1">
             {(["total", "per_wheel"] as const).map((mode) => (
               <button
                 key={mode}
@@ -280,7 +280,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
                 className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${
                   sf.costMode === mode
                     ? "bg-primary text-on-primary shadow-sm"
-                    : "bg-surface-container-lowest text-on-surface hover:bg-surface-container"
+                    : "bg-white text-[#0b1026] hover:bg-[#eef0f6]"
                 }`}
               >
                 {mode === "total" ? LOG_SERVICE_COPY.costModeTotal : LOG_SERVICE_COPY.costModePerWheel}
@@ -289,7 +289,7 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
           </div>
         ) : null}
         <div className="relative max-w-xs">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-stitch-secondary">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#64748b]">
             {currency}
           </span>
           <Input
@@ -298,14 +298,14 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
             min={0}
             inputMode="decimal"
             disabled={complimentary}
-            className="pl-12 bg-surface-container-lowest border-outline-variant/40"
+            className="pl-12 bg-white border-outline-variant/40"
             placeholder={perWheel ? LOG_SERVICE_COPY.perWheelPlaceholder : LOG_SERVICE_COPY.totalPlaceholder}
             value={sf.amount ?? ""}
             onChange={(e) => sf.onAmountChange(e.target.value === "" ? null : Number(e.target.value))}
           />
         </div>
         {perWheel && showPositions ? (
-          <p className="text-xs text-stitch-secondary">
+          <p className="text-xs text-[#64748b]">
             {wheelCount === 0
               ? LOG_SERVICE_COPY.pickWheelsForPerWheel
               : LOG_SERVICE_COPY.perWheelMath(currency, sf.amount ?? 0, wheelCount)}
@@ -327,8 +327,8 @@ function ServiceJobForm(props: LogServiceLineDetailsStepProps & { serviceForm: N
       {props.foundSlot ?? null}
 
       <div className={`rounded-lg px-4 py-3 flex justify-between items-center ${LS.low}`}>
-        <span className="text-sm text-stitch-secondary">{lineTotalLabel}</span>
-        <span className="font-semibold text-on-surface">
+        <span className="text-sm text-[#64748b]">{lineTotalLabel}</span>
+        <span className="font-semibold text-[#0b1026]">
           {currency} {lineTotal.toLocaleString()}
         </span>
       </div>
@@ -382,8 +382,8 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
               onClick={() => onTogglePosition(pos)}
               className={`min-h-11 min-w-11 px-3 rounded-lg border text-sm font-semibold ${
                 on
-                  ? "border-primary bg-primary/10 text-on-surface"
-                  : "border-outline-variant/40 bg-surface-container-lowest text-on-surface-variant"
+                  ? "border-primary bg-primary/10 text-[#0b1026]"
+                  : "border-outline-variant/40 bg-white text-[#475569]"
               }`}
             >
               {posLabel}
@@ -397,8 +397,8 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
     <div className="space-y-5">
       {props.hideHeading ? null : (
         <div>
-          <h2 className="text-2xl font-semibold text-on-surface">{LOG_SERVICE_COPY.lineDetailsTitle}</h2>
-          <p className="text-sm text-stitch-secondary mt-1">{LOG_SERVICE_COPY.lineDetailsSubtitle}</p>
+          <h2 className="text-2xl font-semibold text-[#0b1026]">{LOG_SERVICE_COPY.lineDetailsTitle}</h2>
+          <p className="text-sm text-[#64748b] mt-1">{LOG_SERVICE_COPY.lineDetailsSubtitle}</p>
         </div>
       )}
 
@@ -419,7 +419,7 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
             </span>
           ) : null}
           {systemName && !props.itemsSlot ? (
-            <span className="text-xs text-stitch-secondary">{systemName}</span>
+            <span className="text-xs text-[#64748b]">{systemName}</span>
           ) : null}
         </div>
       </div>
@@ -551,11 +551,11 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
       <div className="space-y-2">
         <Label className={`${LT.labelMd} ${LS.muted}`}>Link part (optional)</Label>
         {partsLoading ? (
-          <p className="text-xs text-stitch-secondary flex items-center gap-2">
+          <p className="text-xs text-[#64748b] flex items-center gap-2">
             <Loader2 className="w-3 h-3 animate-spin" /> Loading compatible parts…
           </p>
         ) : compatibleParts.length === 0 ? (
-          <p className="text-xs text-stitch-secondary">No compatible parts for this vehicle/component.</p>
+          <p className="text-xs text-[#64748b]">No compatible parts for this vehicle/component.</p>
         ) : (
           <Select
             value={partId || "__none__"}
@@ -595,9 +595,9 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
       {props.itemsSlot ? null : props.foundSlot ?? null}
       {props.plannedHints && props.itemsSlot ? <PlannedHint text={PLANNED_HINTS.partWhere} testId="planned-hint-part" /> : null}
       {props.itemsSlot ?? (
-        <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low px-4 py-3 flex justify-between items-center">
-          <span className="text-sm text-stitch-secondary">{lineTotalLabel}</span>
-          <span className="font-semibold text-on-surface">
+        <div className="rounded-lg border border-outline-variant/40 bg-[#f5f6fe] px-4 py-3 flex justify-between items-center">
+          <span className="text-sm text-[#64748b]">{lineTotalLabel}</span>
+          <span className="font-semibold text-[#0b1026]">
             {currency} {lineTotal.toLocaleString()}
           </span>
         </div>

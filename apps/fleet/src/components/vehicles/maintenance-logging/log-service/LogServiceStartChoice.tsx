@@ -21,34 +21,34 @@ export function LogServiceStartChoice({
     "flex min-h-[44px] w-full items-start gap-4 rounded-xl border p-5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a1b22]";
   return (
     <section className="mb-6" data-testid="log-service-start-choice">
-      <h3 className="font-semibold text-on-surface">How do you want to start?</h3>
+      <h3 className="font-semibold text-[#0b1026]">How do you want to start?</h3>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <button
           type="button"
           disabled={scanning}
           onClick={() => fileRef.current?.click()}
-          className={`${tile} ${scanned ? "border-[#1a1b22] bg-indigo-50/50 dark:border-white dark:bg-indigo-950/30" : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low"}`}
+          className={`${tile} ${scanned ? "border-[#1a1b22] bg-indigo-50/50 dark:border-white dark:bg-indigo-950/30" : "border-outline-variant bg-white hover:bg-[#f5f6fe]"}`}
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#1a1b22] dark:bg-indigo-950/50 dark:text-white">
             {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
           </span>
           <span>
-            <span className="block font-medium text-on-surface">Scan the bill</span>
-            <span className="mt-1 block text-sm text-on-surface-variant">Photograph what the shop gave you and we'll fill this in.</span>
+            <span className="block font-medium text-[#0b1026]">Scan the bill</span>
+            <span className="mt-1 block text-sm text-[#475569]">Photograph what the shop gave you and we'll fill this in.</span>
           </span>
         </button>
         {/* "Type it in" is the start when no bill is scanned: shown as chosen, nothing else to do. */}
         <button
           type="button"
           aria-pressed={!scanned}
-          className={`${tile} ${!scanned ? "border-[#1a1b22] bg-indigo-50/50 dark:border-white dark:bg-indigo-950/30" : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low"}`}
+          className={`${tile} ${!scanned ? "border-[#1a1b22] bg-indigo-50/50 dark:border-white dark:bg-indigo-950/30" : "border-outline-variant bg-white hover:bg-[#f5f6fe]"}`}
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#1a1b22] dark:bg-indigo-950/50 dark:text-white">
             <Pencil className="h-5 w-5" aria-hidden />
           </span>
           <span>
-            <span className="block font-medium text-on-surface">Type it in</span>
-            <span className="mt-1 block text-sm text-on-surface-variant">Enter the date and mileage yourself.</span>
+            <span className="block font-medium text-[#0b1026]">Type it in</span>
+            <span className="mt-1 block text-sm text-[#475569]">Enter the date and mileage yourself.</span>
           </span>
         </button>
       </div>

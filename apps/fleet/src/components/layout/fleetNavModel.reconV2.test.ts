@@ -26,7 +26,7 @@ describe('recon_v2 switch-over (audit §9)', () => {
     expect(financeIds(true)).toContain('week-reconciliation');
   });
 
-  it('toll health under Money when recon and toll v2 are on', () => {
+  it('toll health under Toll Management when recon and toll v2 are on', () => {
     const model = buildFleetNavModel({
       canView: () => true,
       isModuleEnabled: () => true,
@@ -38,8 +38,10 @@ describe('recon_v2 switch-over (audit §9)', () => {
       reconV2Enabled: true,
     });
     const moneyIds = model.money.items.map((i) => i.id);
+    const tollIds = (model.fleetOps.toll?.items ?? []).map((i) => i.id);
     const financeIdsOn = model.businessFinance.items.map((i) => i.id);
-    expect(moneyIds).toContain('toll-health');
+    expect(tollIds).toContain('toll-health');
+    expect(moneyIds).not.toContain('toll-health');
     expect(financeIdsOn).not.toContain('toll-health');
   });
 });

@@ -32,6 +32,7 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     permission: 'nav.tier_config',
   },
   wallet: { id: 'wallet', path: '/wallet', permission: 'nav.tier_config' },
+  'owed-to-drivers': { id: 'owed-to-drivers', path: '/owed-to-drivers', permission: 'nav.tier_config' },
   settings: { id: 'settings', path: '/settings', permission: 'nav.settings' },
   'user-management': { id: 'user-management', path: '/team', permission: 'nav.user_management' },
   couriers: { id: 'couriers', path: '/couriers', permission: 'nav.couriers' },
@@ -94,11 +95,18 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     path: '/toll-tags',
     permission: 'nav.toll_reconciliation',
   },
+  'tag-inventory': {
+    id: 'tag-inventory',
+    path: '/toll-management/tag-inventory',
+    permission: 'nav.toll_tag_inventory',
+  },
   'toll-health': {
     id: 'toll-health',
-    path: '/money/tolls',
+    path: '/toll-management/tolls',
     permission: 'nav.toll_reconciliation',
   },
+  /** Legacy bookmark — Tolls lived under Money until 18 Dec 2026. */
+  'money-tolls': { id: 'toll-health', path: '/money/tolls', permission: 'nav.toll_reconciliation' },
 };
 
 const PATH_TO_PAGE = Object.values(FLEET_PAGE_REGISTRY)

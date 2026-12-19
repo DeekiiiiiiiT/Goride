@@ -1228,7 +1228,7 @@ export function LogMaintenanceServiceDialog({
     const cur = formMeta.currency || "JMD";
     return (
       <div className="flex items-baseline justify-between gap-2 tabular-nums">
-        <span className="text-[13px] text-on-surface-variant">
+        <span className="text-[13px] text-[#475569]">
           Job {money(cur, Math.round((total - items) * 100) / 100)} + items {money(cur, items)}
         </span>
         <span className="text-lg font-bold text-[#a73a00]">= {money(cur, total)}</span>
@@ -2169,17 +2169,17 @@ export function LogMaintenanceServiceDialog({
   };
   const warrantyNow = warrantyFromValues(fieldValues);
   const warrantyNote = warrantyNow ? (
-    <div className="flex items-center gap-2 -mt-2 text-[13px] text-on-surface-variant" data-testid="warranty-note">
+    <div className="flex items-center gap-2 -mt-2 text-[13px] text-[#475569]" data-testid="warranty-note">
       <span className="material-symbols-outlined text-[16px] text-[#059669] dark:text-[#34d399]" aria-hidden>
         verified_user
       </span>
       <span>
-        Warranty: <span className="font-semibold text-on-surface">{warrantyText(warrantyNow)}</span>
+        Warranty: <span className="font-semibold text-[#0b1026]">{warrantyText(warrantyNow)}</span>
       </span>
       <button
         type="button"
         onClick={() => setWarrantyAsk(true)}
-        className="ml-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-on-surface"
+        className="ml-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef0f6] hover:bg-[#eef0f6]-high text-[#0b1026]"
       >
         Edit
       </button>
@@ -2396,7 +2396,7 @@ export function LogMaintenanceServiceDialog({
             value={selectVal}
             onValueChange={(v: string) => setFieldValue(field.key, v)}
           >
-            <SelectTrigger id={id} className="bg-surface-container-lowest border-outline-variant/40">
+            <SelectTrigger id={id} className="bg-white border-outline-variant/40">
               <SelectValue placeholder="Select…" />
             </SelectTrigger>
             <SelectContent>
@@ -2422,7 +2422,7 @@ export function LogMaintenanceServiceDialog({
           <Input
             id={id}
             type="number"
-            className="bg-surface-container-lowest border-outline-variant/40"
+            className="bg-white border-outline-variant/40"
             value={raw == null || raw === "" ? "" : String(raw)}
             onChange={(e) => {
               const v = e.target.value;
@@ -2430,7 +2430,7 @@ export function LogMaintenanceServiceDialog({
             }}
           />
           {plannedCostHint(field.key) ? (
-            <p className="flex items-center gap-1 text-[13px] text-on-surface-variant" data-testid="planned-cost-hint">
+            <p className="flex items-center gap-1 text-[13px] text-[#475569]" data-testid="planned-cost-hint">
               <span className="material-symbols-outlined text-[15px] text-[#4b41e1] dark:text-[#c3c0ff]" aria-hidden>info</span>
               {plannedCostHint(field.key)}
             </p>
@@ -2448,7 +2448,7 @@ export function LogMaintenanceServiceDialog({
         <Input
           id={id}
           type="text"
-          className="bg-surface-container-lowest border-outline-variant/40"
+          className="bg-white border-outline-variant/40"
           value={raw == null ? "" : String(raw)}
           onChange={(e) => setFieldValue(field.key, e.target.value)}
         />
@@ -2485,7 +2485,7 @@ export function LogMaintenanceServiceDialog({
     !paperCheck ? (
       wizard
     ) : (
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-surface-container-low p-4 lg:overflow-hidden" data-testid="paper-check">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-[#f5f6fe] p-4 lg:overflow-hidden" data-testid="paper-check">
         <PaperBillBanner
           text={billBanner(paperCheck)}
           onTypeInstead={typePaperInstead}
@@ -2496,7 +2496,7 @@ export function LogMaintenanceServiceDialog({
           <div className="min-h-0 lg:overflow-y-auto">
             <PaperSidePanel paper={paperCheck} jobNames={allComponents.map((c) => c.name)} />
           </div>
-          <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-2xl border border-outline-variant/60 bg-surface-container-lowest lg:min-h-0">
+          <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-2xl border border-outline-variant/60 bg-white lg:min-h-0">
             {!paperTwinAnswered ? (
               <div className="px-4 pt-4 empty:hidden">
                 <PaperTwinBanner
@@ -2522,7 +2522,7 @@ export function LogMaintenanceServiceDialog({
   if (followUp) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent className="rvd">
+        <ResponsiveDialogContent className="rvd rvd-wizard">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>
               {followUp.kind === "warranty" ? "Claim warranty?" : "Did the part fit?"}
@@ -2569,7 +2569,7 @@ export function LogMaintenanceServiceDialog({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent
         hideCloseButton
-        className={`rvd ${paperMode ? "sm:max-w-[1240px] max-h-[94vh]" : "sm:max-w-[760px] max-h-[90vh]"} flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl`}
+        className={`rvd rvd-wizard ${paperMode ? "sm:max-w-[1240px] max-h-[94vh]" : "sm:max-w-[760px] max-h-[90vh]"} flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl`}
       >
         {paperFrame(<LogServiceWizardChrome
           activeStep={dialogWizardStep(step)}
@@ -2580,12 +2580,12 @@ export function LogMaintenanceServiceDialog({
           title={editMode ? SERVICE_EDIT_COPY.title : undefined}
           footer={
             <>
-              {/* Stitch powertrain 01 footer: soft red Cancel left; grey Back + black Continue right. */}
+              {/* Stitch powertrain 01 footer: soft red Cancel left; Back + gradient Continue right. */}
               <button
                 type="button"
                 data-testid="log-service-cancel"
                 onClick={clearDraftAndClose}
-                className={`h-10 px-4 max-sm:h-12 rounded-lg ${LT.titleSm} transition-colors ${LS.btnCancel}`}
+                className={`h-12 px-5 max-sm:h-[52px] rounded-[14px] text-[15px] font-semibold transition-colors ${LS.btnCancel}`}
               >
                 {LOG_SERVICE_COPY.cancelLabel}
               </button>
@@ -2595,7 +2595,7 @@ export function LogMaintenanceServiceDialog({
                     type="button"
                     onClick={handleBack}
                     aria-label={LOG_SERVICE_COPY.backLabel}
-                    className={`h-10 flex items-center gap-1 px-4 max-sm:h-12 max-sm:w-12 max-sm:justify-center max-sm:p-0 rounded-lg ${LT.titleSm} transition-colors bg-[#e8e7f1] text-[#1a1b22] hover:bg-[#eeedf7] dark:bg-[#2a2b36] dark:text-[#e4e1ec]`}
+                    className={`h-12 flex items-center gap-1 px-5 max-sm:h-[52px] max-sm:w-[52px] max-sm:justify-center max-sm:p-0 rounded-[14px] text-[15px] font-semibold transition-colors ${LS.btnBack}`}
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span className="hidden sm:inline">
@@ -2738,7 +2738,7 @@ export function LogMaintenanceServiceDialog({
                 search
               </span>
               <div className="flex flex-col min-w-0">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#4338ca] dark:text-[#c7d2fe]">
+                <span className="text-[11px] font-semibold text-[#4338ca] dark:text-[#c7d2fe]">
                   {editQuoteLine ? ADD_TO_INSPECTION_COPY.bannerEditLabel : ADD_TO_INSPECTION_COPY.bannerLabel}
                 </span>
                 <span className="text-[13px] leading-snug text-[#1e1b4b] dark:text-[#e0e7ff]">{addToInspection.inspectionLine}</span>
@@ -3275,7 +3275,7 @@ export function LogMaintenanceServiceDialog({
               markPackageComplete={markPackageComplete}
               onMarkPackageCompleteChange={setMarkPackageComplete}
               whatHappensNext={
-                <p className="text-sm text-on-surface-variant">
+                <p className="text-sm text-[#475569]">
                   Schedule rows update after save. Overdue counts refresh on the fleet overview.
                 </p>
               }
@@ -3285,7 +3285,7 @@ export function LogMaintenanceServiceDialog({
             <>
               <PaperRedBox lines={paperRed} />
               {paperCheck.workOrderId ? (
-                <p className="mt-4 rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant" data-testid="paper-wo-money">
+                <p className="mt-4 rounded-xl bg-[#f5f6fe] p-4 text-sm text-[#475569]" data-testid="paper-wo-money">
                   Paid as agreed on the work order. Anything owed to or from the driver shows on Owed to drivers.
                 </p>
               ) : null}

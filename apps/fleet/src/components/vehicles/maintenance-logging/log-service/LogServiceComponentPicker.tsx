@@ -30,7 +30,7 @@ export function LogServiceComponentPicker({
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-stitch-secondary">
+      <p className="text-sm text-[#64748b]">
         {packageLabel}: {selectedCount} selected · {loggedCount} logged
       </p>
       {grouped.length === 0 ? (
@@ -45,8 +45,8 @@ export function LogServiceComponentPicker({
                 onClick={() => onComponentTap(cat)}
                 className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border transition-colors text-center min-h-[108px] ${
                   selected || logged
-                    ? "border-primary/40 bg-surface-container-low"
-                    : "border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary/30"
+                    ? "border-primary/40 bg-[#f5f6fe]"
+                    : "border-outline-variant/40 bg-white hover:bg-[#f5f6fe] hover:border-primary/30"
                 }`}
               >
                 {(selected || logged) && (
@@ -58,10 +58,10 @@ export function LogServiceComponentPicker({
                     <CheckCircle2 className="w-4 h-4" />
                   </span>
                 )}
-                <div className="bg-surface-container p-3 rounded-xl text-on-surface">
+                <div className="bg-[#eef0f6] p-3 rounded-xl text-[#0b1026]">
                   <MaintenanceIcon iconKey={cat.icon_key} className="w-6 h-6" />
                 </div>
-                <span className="text-sm font-medium text-on-surface leading-tight">{cat.name}</span>
+                <span className="text-sm font-medium text-[#0b1026] leading-tight">{cat.name}</span>
               </button>
               </JobTooltip>
             );
@@ -71,7 +71,7 @@ export function LogServiceComponentPicker({
         grouped.map(({ system, components }) =>
           components.length === 0 ? null : (
             <section key={system.id} className="space-y-3">
-              <h3 className="text-sm font-semibold text-on-surface flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-[#0b1026] flex items-center gap-2">
                 <MaintenanceIcon iconKey={system.icon_key} className="w-4 h-4 text-primary" />
                 {system.name}
               </h3>
@@ -86,8 +86,8 @@ export function LogServiceComponentPicker({
                       onClick={() => onComponentTap(cat)}
                       className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border transition-colors text-center min-h-[108px] ${
                         selected || logged
-                          ? "border-primary/40 bg-surface-container-low"
-                          : "border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low"
+                          ? "border-primary/40 bg-[#f5f6fe]"
+                          : "border-outline-variant/40 bg-white hover:bg-[#f5f6fe]"
                       }`}
                     >
                       {(selected || logged) && (
@@ -99,10 +99,10 @@ export function LogServiceComponentPicker({
                           <CheckCircle2 className="w-4 h-4" />
                         </span>
                       )}
-                      <div className="bg-surface-container p-3 rounded-xl text-on-surface">
+                      <div className="bg-[#eef0f6] p-3 rounded-xl text-[#0b1026]">
                         <MaintenanceIcon iconKey={cat.icon_key} className="w-6 h-6" />
                       </div>
-                      <span className="text-sm font-medium text-on-surface leading-tight">{cat.name}</span>
+                      <span className="text-sm font-medium text-[#0b1026] leading-tight">{cat.name}</span>
                     </button>
                     </JobTooltip>
                   );

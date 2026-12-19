@@ -1,265 +1,348 @@
-/** Ported from Stitch — do not simplify layout (audit §0.4). */
-import { useIn13AlertsForm } from './hooks/useIn13AlertsForm';
+/** Alerts (Stitch "Alerts" desktop + "alerts_phone_loaded" + card sheet). */
+import { useEffect, useState, type ReactNode } from 'react';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { inventoryApi } from '../inventoryApi';
+import { useIn13AlertsForm, isStoredAlert } from './hooks/useIn13AlertsForm';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
-import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
+import { InventoryActionSheet, InventoryDesktopHeader, InventorySheet, InventoryTabsRow, type ActionSheetRow } from '../InventoryHeader';
+import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
 import { strField } from '../inventoryData';
-import { isStoredAlert } from './hooks/useIn13AlertsForm';
 import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
+import { InAlertSnoozeDialog } from './InAlertSnoozeDialog';
+import type { AlertRow } from '../inventoryTypes';
+
+/** Never snoozable, whatever the rules say (the server refuses these too). */
+const NEVER_SNOOZED = ['safety_kit', 'urgent_safety', 'ledger_variance', 'integrity'];
+
+function kindLabel(row: AlertRow, type = ''): string {
+  const k = (row.kind || type || '').toLowerCase();
+  if (k.includes('driver')) return 'Driver report';
+  if (k.includes('low') || k.includes('out') || k.includes('stock')) return 'Low stock';
+  if (k.includes('check') || k.includes('inspection') || k.includes('asset') || k.includes('serial') || k.includes('faulty') || k.includes('repair')) return 'Equipment';
+  if (k.includes('kit')) return 'Car kit';
+  return k ? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ') : 'Alert';
+}
+
+function statusText(s: string): string {
+  const t = (s || 'open').replace(/_/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function Pill({ tone, children }: { tone: 'rose' | 'grey'; children: ReactNode }) {
+  const cls = tone === 'rose' ? 'bg-[#ffe4e6] text-[#e11d48]' : 'bg-[#eef0f6] text-on-surface-variant';
+  return (
+    <span className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-semibold ${cls}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
 export function In13Alerts() {
+  const { isPhone } = useInventoryPhone();
   const form = useIn13AlertsForm();
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
+  const [snoozeId, setSnoozeId] = useState<string | null>(null);
+  const [sheetRow, setSheetRow] = useState<AlertRow | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   /** Nothing loaded yet: numbers and the list wait as placeholders. */
   const pending = form.firstLoading || (form.loadingData && shell.alerts.length === 0);
   const alertRecord = (id: string) => form.filtered.find((a) => strField(a, 'id', '') === id) ?? {};
-  const alertMenu = (id: string) => {
+  /** Mark done and Snooze need the stock approver right (the server refuses without it). */
+  const { can } = usePermissions();
+  const canApprove = !shell.readOnly && can('inventory.approve');
+  /** Alert types that can't be snoozed: safety and stock-count types always, plus any rule switched off. */
+  const [noSnooze, setNoSnooze] = useState<Set<string>>(() => new Set(NEVER_SNOOZED));
+  useEffect(() => {
+    let live = true;
+    inventoryApi
+      .alertRules()
+      .then((data) => {
+        const rules = ((data as { rules?: Record<string, unknown>[] }).rules ?? []) as Record<string, unknown>[];
+        const off = new Set(NEVER_SNOOZED);
+        for (const r of rules) if (r.can_snooze === false) off.add(String(r.alert_type ?? ''));
+        if (live) setNoSnooze(off);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const canAct = (id: string) => isStoredAlert(alertRecord(id)) && canApprove;
+  const canSnooze = (id: string) => canAct(id) && form.tab !== 'snoozed' && !noSnooze.has(strField(alertRecord(id), 'type', ''));
+  const alertActions = (id: string): ActionSheetRow[] => {
     const a = alertRecord(id);
-    const open = { label: form.openLabel(a), onClick: () => form.openRelated(a) };
-    if (!isStoredAlert(a) || shell.readOnly) return [open];
-    return [{ label: 'Mark done', onClick: () => void form.markDone(id).catch(() => undefined) }, open];
+    const rows: ActionSheetRow[] = [];
+    if (canAct(id)) {
+      rows.push({ label: 'Mark done', icon: 'check', onClick: () => void form.markDone(id).catch(() => undefined) });
+      if (canSnooze(id)) rows.push({ label: 'Snooze', icon: 'schedule', onClick: () => setSnoozeId(id) });
+    }
+    rows.push({ label: form.openLabel(a), icon: 'open_in_new', onClick: () => form.openRelated(a) });
+    return rows;
   };
+  const snoozeRow = snoozeId ? form.alertRows.find((r) => r.id === snoozeId) ?? null : null;
+  const subtitle = pending ? '' : `${form.counts.open} open alert${form.counts.open === 1 ? '' : 's'}${form.counts.critical ? ` · ${form.counts.critical} critical` : ''}.`;
+  const emptyText = form.search.trim() ? 'No alerts match your search.' : form.tab === 'open' ? 'All clear. No open alerts.' : form.tab === 'snoozed' ? 'Nothing snoozed.' : 'Nothing marked done yet.';
+
+  const search = (
+    <div className="relative flex-1 min-w-0 md:w-[300px] md:flex-none">
+      <span aria-hidden="true" className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant pointer-events-none">search</span>
+      <input aria-label="Search alerts" className="w-full h-12 pl-11 pr-4 rounded-[14px] text-[15px]" placeholder="Search alerts" type="search" value={form.search} onChange={(e) => form.setSearch(e.target.value)} />
+    </div>
+  );
+
+  const snoozeSettingsBtn = (
+    <button type="button" onClick={() => shell.openModal('snooze-settings')} className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center justify-center gap-2">
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">alarm</span>
+      Snooze settings
+    </button>
+  );
+  const markAllBtn = (
+    <button type="button" className="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center justify-center gap-2" onClick={() => void form.markAllViewed().catch(() => undefined)}>
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">done_all</span>
+      Mark all viewed
+    </button>
+  );
+
+  const tabs = (
+    <div className="inv-tabs" role="tablist" aria-label="Alert list">
+      {(['open', 'snoozed', 'done'] as const).map((t) => (
+        <button key={t} type="button" role="tab" aria-selected={form.tab === t} className="h-10 px-4 text-[14px] font-semibold" onClick={() => form.setTab(t)}>
+          {t === 'open' ? 'Open' : t === 'snoozed' ? 'Snoozed' : 'Done'} {pending ? '' : form.tabCounts[t]}
+        </button>
+      ))}
+    </div>
+  );
+
+  const stat = (label: string, value: ReactNode, sub: ReactNode, extra?: ReactNode) => (
+    <div className="inv-card p-5 md:p-6 flex flex-col gap-2 min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[14px] md:text-[15px] text-on-surface">{label}</span>
+        {extra}
+      </div>
+      <span className="font-headline-lg text-headline-lg text-on-surface">{pending ? <ValueSkeleton className="h-8 w-12" /> : value}</span>
+      <span className="text-[13px] text-on-surface-variant line-clamp-2">{pending ? null : sub}</span>
+    </div>
+  );
+  const stats = (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+      {stat(
+        'Open alerts',
+        form.counts.open,
+        <span className={form.counts.critical ? 'text-[#e11d48]' : ''}>{form.counts.critical} critical</span>,
+        <span className="hidden md:flex w-11 h-11 rounded-full bg-[#ffe4e6] text-[#e11d48] items-center justify-center shrink-0">
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">warning</span>
+        </span>,
+      )}
+      {stat('Driver reports open', form.counts.driverReports, 'From the driver app')}
+      {stat('Equipment needing attention', live.assetsFaulty + live.assetsLost + live.assetsInRepair, `${live.assetsFaulty} faulty · ${live.assetsLost} lost · ${live.assetsInRepair} in repair`)}
+      {stat('Low or out', live.lowStockCount, live.lowStockCount ? live.lowStockLabel : 'The store covers the cars')}
+    </div>
+  );
+
+  const card = (row: AlertRow, phone: boolean) => {
+    const raw = alertRecord(row.id);
+    const selected = !phone && form.selectedAlertId === row.id;
+    const critical = row.severity === 'critical';
+    const assigned = row.assigneeLabel || 'Unassigned';
+    return (
+      <div
+        key={row.id}
+        className={`inv-card p-5 md:p-6 flex flex-col gap-3 ${phone ? 'border-l-4 border-l-[#e11d48]' : 'cursor-pointer'} ${selected ? '!border-[#4f46e5] ring-1 ring-[#4f46e5]' : ''}`}
+        data-testid="alert-card"
+        onClick={phone ? undefined : () => form.selectAlert(row.id)}
+        tabIndex={phone ? undefined : 0}
+        aria-label={phone ? undefined : `Show details for ${row.title}`}
+        onKeyDown={phone ? undefined : (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); form.selectAlert(row.id); } }}
+      >
+        <div className="flex items-start gap-4">
+          {!phone ? (
+            <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${critical ? 'bg-[#ffe4e6] text-[#e11d48]' : 'bg-[rgba(226,223,255,0.7)] text-[#4f46e5]'}`}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">notifications</span>
+            </span>
+          ) : null}
+          <div className="flex-1 min-w-0 flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              {row.vehiclePlate && row.vehiclePlate !== '—' ? <span className="inv-plate">{row.vehiclePlate}</span> : null}
+              <span className="text-[17px] font-semibold text-on-surface">{row.title}</span>
+            </div>
+            {row.message ? <p className="text-[15px] text-on-surface">{row.message}</p> : null}
+            <p className="text-[13px] text-on-surface-variant">
+              Assigned to {assigned}{phone ? ` · ${kindLabel(row, strField(raw, 'type', ''))}` : ''}
+              {row.sku ? ` · ${row.sku}` : ''}
+            </p>
+            <div className="flex items-center gap-2 flex-wrap mt-1">
+              {!phone ? <span className="text-[13px] text-on-surface-variant">{kindLabel(row, strField(raw, 'type', ''))}</span> : null}
+              {critical ? <Pill tone="rose">Critical</Pill> : null}
+              {phone ? <Pill tone="grey">{statusText(row.status)}</Pill> : null}
+            </div>
+          </div>
+          {!phone ? (
+            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+              <InventoryOverflowMenu title={`More for ${row.title}`} items={alertActions(row.id).map((r) => ({ label: r.label, icon: r.icon, onClick: r.onClick }))} />
+            </div>
+          ) : null}
+        </div>
+        {phone ? (
+          <div className="flex items-center gap-3">
+            <button type="button" className="flex-1 h-12 rounded-[14px] bg-surface-container-lowest text-[16px] font-semibold" onClick={() => form.openRelated(raw)}>
+              {form.openLabel(raw)}
+            </button>
+            <button type="button" aria-label={`More for ${row.title}`} onClick={() => setSheetRow(row)} className="w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">more_horiz</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const list = pending ? (
+    <ListSkeleton rows={3} itemClassName="h-28 rounded-[24px]" />
+  ) : form.alertRows.length === 0 ? (
+    <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">{emptyText}</div>
+  ) : (
+    form.alertRows.map((row) => card(row, isPhone))
+  );
+
+  const resolved = (
+    <div className="inv-card p-5 md:p-7 flex flex-col gap-3">
+      <h3 className="font-headline-md text-headline-md text-on-surface">Recently resolved</h3>
+      {pending ? (
+        <ListSkeleton rows={2} itemClassName="h-10" />
+      ) : form.resolvedAlertRows.length === 0 ? (
+        <p className="text-[15px] text-on-surface-variant">Nothing resolved yet.</p>
+      ) : (
+        <div className="flex flex-col divide-y divide-[#eef0f6]">
+          {form.resolvedAlertRows.map((row) => (
+            <div key={row.id} className="py-3 flex flex-col md:flex-row md:items-center justify-between gap-1">
+              <span className="text-[15px] text-on-surface">{row.title}</span>
+              <span className="text-[13px] text-on-surface-variant">Resolved by {row.resolverLabel} · {row.whenLabel}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const snoozeDialog = snoozeId ? (
+    <InAlertSnoozeDialog alertId={snoozeId} title={snoozeRow?.title ?? 'Alert'} subtitle={snoozeRow?.message || undefined} onClose={() => setSnoozeId(null)} />
+  ) : null;
+
+  if (isPhone) {
+    return (
+      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
+        <InventoryPhoneSectionHeader title="Alerts" subtitle={subtitle} />
+        <div className="grid grid-cols-2 gap-3 [&>button]:!px-2 [&>button]:!text-[14px] [&>button]:whitespace-nowrap [&>button]:!gap-1.5">
+          {snoozeSettingsBtn}
+          {markAllBtn}
+        </div>
+        <div className="flex items-center gap-3">
+          {search}
+          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Show open, snoozed or done" className="relative w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
+            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">tune</span>
+            {form.tab !== 'open' ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#4f46e5]" aria-hidden="true" /> : null}
+          </button>
+        </div>
+        {stats}
+        {form.tab !== 'open' ? <p className="text-[14px] text-on-surface-variant">Showing {form.tab === 'snoozed' ? 'snoozed' : 'done'} alerts.</p> : null}
+        {list}
+        {resolved}
+        <InventorySheet open={filtersOpen} title="Show" onClose={() => setFiltersOpen(false)}>
+          <div className="[&_.inv-tabs]:!grid [&_.inv-tabs]:!w-full [&_.inv-tabs]:grid-cols-3">{tabs}</div>
+        </InventorySheet>
+        <InventoryActionSheet
+          open={sheetRow != null}
+          title={sheetRow?.title ?? ''}
+          subtitle={sheetRow?.message || undefined}
+          onClose={() => setSheetRow(null)}
+          rows={sheetRow ? alertActions(sheetRow.id) : []}
+        />
+        {snoozeDialog}
+      </div>
+    );
+  }
+
+  const sel = form.selectedAlertRow;
+  const selRaw = form.selectedAlert;
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">
-      <div className="inventory-stitch-main"><div className="flex flex-col w-full">
+      <div className="max-w-[1440px] w-full mx-auto px-8 py-10 flex flex-col gap-8">
+        <InventoryDesktopHeader />
+        <InventoryTabsRow />
 
-      <div className="w-full bg-surface-container-lowest px-margin-desktop py-space-xl shadow-sm">
-      <div className="max-w-[1440px] mx-auto flex flex-col gap-space-lg">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
-      <div>
-      <div className="flex items-center gap-space-xs font-caption text-caption text-secondary uppercase tracking-wider mb-1">
-      <span>Fleet Operations</span>
-      <span>/</span>
-      <span>Asset Control</span>
-      <span>/</span>
-      <span className="text-on-surface font-semibold">Storeroom</span>
-      </div>
-      <h1 className="font-headline-xl text-headline-xl text-on-surface font-bold tracking-tight">Inventory & Asset Management</h1>
-      <p className="font-body-md text-body-md text-on-surface-variant mt-1">What you have, where it is, and what every car is missing.</p>
-      </div>
-      <div className="flex items-center gap-space-sm self-start md:self-auto">
-      {!shell.readOnly ? (
-      <button type="button" className="flex items-center gap-space-xs bg-primary text-on-primary px-space-lg py-2 rounded-lg font-body-sm text-body-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm" onClick={() => shell.openModal('receive')}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">move_to_inbox</span>
-      <span>Receive stock</span>
-      </button>
-      ) : null}
-      </div>
-      </div>
+        <div className="inv-card p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-headline-md text-headline-md text-on-surface">Inventory &amp; storeroom alerts</h2>
+            <p className="text-[15px] text-on-surface-variant mt-1">{subtitle}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {search}
+            {snoozeSettingsBtn}
+            {markAllBtn}
+          </div>
+        </div>
 
-      <InventoryPrimaryTabs variant="pill" />
-      </div>
-      </div>
+        {stats}
+        <div>{tabs}</div>
 
-      <div className="w-full px-margin-desktop py-space-xl">
-      <div className="max-w-[1440px] mx-auto flex flex-col gap-space-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 flex flex-col gap-4">{list}</div>
+          <div className="lg:col-span-4 inv-card p-6 flex flex-col gap-4 lg:sticky lg:top-6">
+            <h3 className="font-headline-md text-headline-md text-on-surface">Alert detail</h3>
+            {sel && selRaw ? (
+              <>
+                <div>
+                  <p className="text-[16px] font-semibold text-on-surface">{sel.title}</p>
+                  {sel.message ? <p className="text-[15px] text-on-surface-variant mt-1">{sel.message}</p> : null}
+                </div>
+                <dl className="border-t border-[#eef0f6] pt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
+                  <dt className="text-on-surface-variant">Status</dt>
+                  <dd className="text-right text-on-surface">{statusText(sel.status)}</dd>
+                  {sel.sku ? (
+                    <>
+                      <dt className="text-on-surface-variant">Item</dt>
+                      <dd className="text-right text-on-surface">{sel.sku}</dd>
+                    </>
+                  ) : null}
+                  <dt className="text-on-surface-variant">Assigned to</dt>
+                  <dd className="text-right text-on-surface">{sel.assigneeLabel || 'Unassigned'}</dd>
+                </dl>
+                {canAct(sel.id) ? (
+                  <>
+                    <button
+                      type="button"
+                      className="h-12 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold disabled:opacity-60"
+                      disabled={!form.selectedAlertId}
+                      title={form.markDoneSelectedDisabledReason || 'Mark selected alert done'}
+                      onClick={() => form.selectedAlertId && void form.markDone(form.selectedAlertId).catch(() => undefined)}
+                    >
+                      Mark done
+                    </button>
+                    {canSnooze(sel.id) ? (
+                      <button type="button" className="h-12 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => setSnoozeId(sel.id)}>
+                        Snooze
+                      </button>
+                    ) : null}
+                  </>
+                ) : null}
+                <button type="button" className="h-12 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => form.openRelated(selRaw)}>
+                  {form.openLabel(selRaw)}
+                </button>
+                {!isStoredAlert(selRaw) ? <p className="text-[13px] text-on-surface-variant">This alert clears by itself when the stock changes.</p> : null}
+              </>
+            ) : (
+              <p className="text-[15px] text-on-surface-variant">Pick an alert to see what to do next.</p>
+            )}
+          </div>
+        </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg bg-surface-container-lowest p-space-xl rounded-xl shadow-sm">
-      <div>
-      <div className="flex items-center gap-space-sm mb-1">
-      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Inventory & Storeroom Alerts</h2>
-      {form.counts.critical > 0 ? (
-      <span className="bg-error-container text-on-error-container font-label-code text-caption font-bold px-2 py-0.5 rounded">{form.counts.critical} CRITICAL</span>
-      ) : null}
+        {resolved}
       </div>
-      <p className="font-body-md text-body-md text-on-surface-variant">{form.counts.open} open alert{form.counts.open === 1 ? '' : 's'}.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-space-sm">
-      <div className="relative min-w-[240px]">
-      <span aria-hidden="true" className="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
-      <input className="w-full bg-surface-container-low pl-9 pr-space-md py-2 rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest transition-colors" placeholder="Search alerts..." type="text" value={form.search} onChange={(e) => form.setSearch(e.target.value)}/>
-      </div>
-      <button type="button" onClick={() => shell.openModal('snooze-settings')} className="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container text-on-surface px-space-md py-2 rounded-lg font-body-sm text-body-sm font-semibold transition-colors">
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-on-surface-variant">schedule</span>
-      <span>Snooze settings</span>
-      </button>
-      <button type="button" className="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container text-on-surface px-space-md py-2 rounded-lg font-body-sm text-body-sm font-semibold transition-colors" onClick={() => void form.markAllViewed().catch(() => undefined)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-on-surface-variant">done_all</span>
-      <span>Mark all viewed</span>
-      </button>
-      </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
-      <div>
-      <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Open alerts</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : form.counts.open}</div>
-      <span className="font-caption text-caption text-error font-medium">{pending ? null : <>{form.counts.critical} critical</>}</span>
-      </div>
-      <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">warning</span>
-      </div>
-      </div>
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
-      <div>
-      <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Driver reports open</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : form.counts.driverReports}</div>
-      <span className="font-caption text-caption text-on-surface-variant">From the driver app</span>
-      </div>
-      <div className="w-10 h-10 rounded-lg bg-surface-container text-primary flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">campaign</span>
-      </div>
-      </div>
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
-      <div>
-      <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Equipment needing attention</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : live.assetsFaulty + live.assetsLost + live.assetsInRepair}</div>
-      <span className="font-caption text-caption text-on-surface-variant" hidden={pending}>{live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair</span>
-      </div>
-      <div className="w-10 h-10 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">build</span>
-      </div>
-      </div>
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
-      <div>
-      <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Low or out</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : live.lowStockCount}</div>
-      <span className="font-caption text-caption text-on-surface-variant" hidden={pending}>{live.lowStockCount ? live.lowStockLabel : 'The store covers the cars'}</span>
-      </div>
-      <div className="w-10 h-10 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
-      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inventory</span>
-      </div>
-      </div>
-      </div>
-
-      <div className="flex items-center justify-between flex-wrap gap-space-md">
-      <div className="flex items-center gap-space-xs bg-surface-container p-1 rounded-lg">
-      <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-all ${form.tab === 'open' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('open')}>
-      <span>Open</span>
-      <span className="bg-primary text-on-primary font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.open}</span>
-      </button>
-      <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-colors ${form.tab === 'snoozed' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('snoozed')}>
-      <span>Snoozed</span>
-      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.snoozed}</span>
-      </button>
-      <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-colors ${form.tab === 'done' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('done')}>
-      <span>Done</span>
-      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.done}</span>
-      </button>
-      </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-space-lg">
-      <div className="flex flex-col gap-space-md flex-1 min-w-0">
-      {pending ? (
-      <ListSkeleton rows={3} itemClassName="h-24 rounded-xl" />
-      ) : form.alertRows.length === 0 ? (
-      <div className="bg-surface-container-lowest p-space-xl rounded-xl shadow-sm text-center text-on-surface-variant font-body-md">
-      No alerts in this view. Try another tab or clear your search.
-      </div>
-      ) : (
-      form.alertRows.map((row) => {
-        const raw = alertRecord(row.id);
-        const selected = form.selectedAlertId === row.id;
-        return (
-      <button
-        key={row.id}
-        type="button"
-        className={`bg-surface-container-lowest p-space-lg rounded-xl shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg text-left w-full ${selected ? 'ring-2 ring-primary' : ''}`}
-        onClick={() => form.selectAlert(row.id)}
-      >
-      <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-primary"></div>
-      <div className="flex items-start gap-space-lg pl-space-xs min-w-0">
-      <div className="w-10 h-10 rounded-full bg-surface-container text-on-surface flex items-center justify-center shrink-0 mt-0.5">
-      <span aria-hidden="true" className="material-symbols-outlined text-[22px]">notifications</span>
-      </div>
-      <div className="flex flex-col gap-1 min-w-0">
-      <div className="flex items-center flex-wrap gap-space-sm">
-      <span className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">{row.title}</span>
-      {row.sku ? (
-      <span className="bg-surface-container text-on-surface-variant font-label-code text-caption px-2 py-0.5 rounded font-medium">SKU: {row.sku}</span>
-      ) : null}
-      {row.vehiclePlate ? (
-      <span className="bg-surface-container text-on-surface-variant font-label-plate text-caption px-2 py-0.5 rounded tracking-widest font-bold">{row.vehiclePlate}</span>
-      ) : null}
-      </div>
-      <p className="font-body-md text-body-md text-on-surface-variant">{row.message || row.kind}</p>
-      {row.assigneeLabel ? (
-      <span className="font-caption text-caption text-secondary mt-1">Assigned: {row.assigneeLabel}</span>
-      ) : null}
-      </div>
-      </div>
-      <div className="flex items-center gap-space-xs shrink-0" onClick={(e) => e.stopPropagation()}>
-      <InventoryOverflowMenu icon="more_vert" title="More options" items={alertMenu(row.id)} className="shrink-0" />
-      </div>
-      </button>
-        );
-      })
-      )}
-      </div>
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm lg:w-[320px] shrink-0">
-      <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold mb-space-md">Alert detail</h3>
-      {form.selectedAlertRow ? (
-      <div className="flex flex-col gap-space-sm font-body-sm text-body-sm">
-      <div className="font-semibold text-on-surface">{form.selectedAlertRow.title}</div>
-      <div className="text-on-surface-variant">{form.selectedAlertRow.message}</div>
-      <div className="font-label-code text-caption text-secondary">Status: {form.selectedAlertRow.status}</div>
-      {form.selectedAlertRow.sku ? (
-      <div className="font-label-code text-caption">SKU: {form.selectedAlertRow.sku}</div>
-      ) : null}
-      {form.selectedAlert && isStoredAlert(form.selectedAlert) && !shell.readOnly ? (
-      <button
-        type="button"
-        className="mt-space-md h-9 px-space-md rounded-lg bg-primary text-on-primary font-semibold disabled:opacity-60"
-        disabled={!form.selectedAlertId}
-        title={form.markDoneSelectedDisabledReason || 'Mark selected alert done'}
-        onClick={() => form.selectedAlertId && void form.markDone(form.selectedAlertId).catch(() => undefined)}
-      >
-        Mark done
-      </button>
-      ) : (
-      <p className="mt-space-md font-caption text-caption text-on-surface-variant">This alert clears by itself when the record behind it changes.</p>
-      )}
-      <button
-        type="button"
-        className="h-9 px-space-md rounded-lg bg-surface-container text-on-surface font-semibold"
-        onClick={() => form.selectedAlert && form.openRelated(form.selectedAlert)}
-      >
-        {form.selectedAlert ? form.openLabel(form.selectedAlert) : 'Open record'}
-      </button>
-      </div>
-      ) : (
-      <p className="font-body-sm text-body-sm text-on-surface-variant">Select an alert to see details and actions.</p>
-      )}
-      </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
-      <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm lg:col-span-2">
-      <div className="flex items-center justify-between mb-space-md">
-      <div className="flex items-center gap-space-sm">
-      <span aria-hidden="true" className="material-symbols-outlined text-on-surface text-[20px]">history</span>
-      <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">Recently resolved</h3>
-      </div>
-      </div>
-      <div className="space-y-space-sm">
-      {pending ? (
-      <ListSkeleton rows={2} itemClassName="h-10" />
-      ) : form.resolvedAlertRows.length === 0 ? (
-      <p className="font-body-sm text-on-surface-variant p-space-sm">No recently resolved alerts.</p>
-      ) : (
-      form.resolvedAlertRows.map((row) => (
-      <div key={row.id} className="p-space-sm bg-surface-container-low rounded-lg flex items-center justify-between text-body-sm font-body-sm">
-      <div className="flex items-center gap-space-md min-w-0">
-      <span aria-hidden="true" className="material-symbols-outlined text-secondary text-[18px]">check_circle</span>
-      <span className="truncate"><strong className="font-semibold text-on-surface">{row.title}</strong></span>
-      </div>
-      <div className="flex items-center gap-space-md shrink-0">
-      <span className="font-label-code text-caption text-on-surface-variant">Resolved by {row.resolverLabel}</span>
-      <span className="font-label-code text-caption text-secondary">{row.whenLabel}</span>
-      </div>
-      </div>
-      ))
-      )}
-      </div>
-      </div>
-      </div>
-
-      </div>
-      </div>
-      </div></div>
+      {snoozeDialog}
     </div>
   );
 }

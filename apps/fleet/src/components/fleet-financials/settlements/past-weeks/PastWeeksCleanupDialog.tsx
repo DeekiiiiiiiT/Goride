@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PAST_WEEKS_CLOSE } from '@roam/finance-core';
 import { toast } from 'sonner';
@@ -12,13 +12,13 @@ import {
   openCloseWeeksFromStatus,
   PAST_WEEK_STEP_TITLES,
 } from '../../../../utils/pastWeeksCleanupCopy';
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from '../../../ui/responsive-dialog';
+import { X } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../ui/dialog';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../../../ui/sheet';
+import { useIsMobile } from '../../../ui/use-mobile';
+import { cn } from '../../../ui/utils';
+import { btn, Grabber, headingFont } from '../settlementsLook';
+import { CleanupFooterContext, StepWarn } from './cleanupLook';
 import { AllDoneStep } from './AllDoneStep';
 import { ListSkeleton } from '../../../ui/LoadingSkeletons';
 import { CloseWeeksStep } from './CloseWeeksStep';
@@ -165,7 +165,7 @@ export function PastWeeksCleanupDialog({
   const outlookName = lookedUpName || (driverName && driverName !== 'Driver' ? driverName : '') || 'Driver';
   const historyNet = Number(correctionsQuery.data?.net) || 0;
   const outlook = correctionsQuery.isSuccess && outlookWeeks.length > 0 ? (
-    <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+    <p className="rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 text-[14px] leading-[21px] text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
       {outlookSentence({
         weeks: outlookWeeks,
         actions,
@@ -243,13 +243,13 @@ export function PastWeeksCleanupDialog({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl">
-        <ResponsiveDialogHeader className="space-y-3 border-b border-slate-100 px-4 py-4">
-          <ResponsiveDialogTitle>Past-week clean-up for {outlookName}</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription className="sr-only">
-            Four steps. Nothing is posted until you confirm that step.
-          </ResponsiveDialogDescription>
+    <CleanupShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Past-week clean-up"
+      driverName={outlookName}
+      finished={!loading && !failed && finished}
+      stepper={
           <PastWeeksStepper
             step={step}
             progress={progress}
@@ -259,15 +259,15 @@ export function PastWeeksCleanupDialog({
               setStep(next);
             }}
           />
-        </ResponsiveDialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      }
+    >
           {!loading && !serverLive ? (
-            <p className="mb-3 text-sm text-amber-900">This update isn't live yet. Nothing was posted.</p>
+            <div className="mb-4">
+              <StepWarn>This update isn't live yet. Nothing was posted.</StepWarn>
+            </div>
           ) : null}
-          {loading ? <ListSkeleton rows={4} itemClassName="h-16 rounded-xl" /> : null}
-          {failed ? (
-            <p className="text-sm text-amber-900">Past-week clean-up couldn't load. Close this and try again.</p>
-          ) : null}
+          {loading ? <ListSkeleton rows={4} itemClassName="h-16 rounded-2xl" /> : null}
+          {failed ? <StepWarn>Past-week clean-up couldn't load. Close this and try again.</StepWarn> : null}
           {!loading && !failed && finished ? <AllDoneStep driverName={outlookName} /> : null}
           {!loading && !failed && !finished && step === 1 ? (
             <OlderWeeksStep
@@ -339,8 +339,106 @@ export function PastWeeksCleanupDialog({
           {!loading && !failed && !finished ? (
             <p className="sr-only">{PAST_WEEK_STEP_TITLES[step]}</p>
           ) : null}
+    </CleanupShell>
+  );
+}
+
+/**
+ * Phone: full-height bottom sheet. Desktop: 720px pop-up. Title + ×, the driver line, the step pills,
+ * a scrolling body and a sticky footer (Close + the open step's main button, sent in by StepAction).
+ */
+function CleanupShell({
+  open,
+  onOpenChange,
+  title,
+  driverName,
+  finished,
+  stepper,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  driverName: string;
+  finished: boolean;
+  stepper: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const phone = useIsMobile();
+  const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
+  const Title = phone ? SheetTitle : DialogTitle;
+  const Description = phone ? SheetDescription : DialogDescription;
+
+  const body = (
+    <>
+      <div className={cn('shrink-0 px-5 md:px-7', phone ? 'pt-3' : 'pt-7')}>
+        {phone ? <Grabber /> : null}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Title className="!text-[24px] !font-extrabold !leading-8 tracking-[-0.01em] !text-[#0b1026] dark:!text-slate-50" style={headingFont}>
+              {finished ? 'All done' : title}
+            </Title>
+            <Description className="mt-1 !text-[15px] !leading-[22px] !text-[#475569] dark:!text-slate-300">
+              <span className="font-semibold text-[#0b1026] dark:text-slate-100">{driverName}</span>
+              {' · '}Four steps. Nothing is posted until you confirm that step.
+            </Description>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => onOpenChange(false)}
+            className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f5f6fe] text-[#475569] hover:bg-[#e0e7ff] dark:bg-slate-800 dark:text-slate-300"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
         </div>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+        {finished ? null : <div className="mt-4">{stepper}</div>}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-5 md:px-7">
+        <CleanupFooterContext.Provider value={footerEl}>{children}</CleanupFooterContext.Provider>
+      </div>
+      <div
+        className={cn(
+          'flex shrink-0 gap-3 border-t border-[#eef0f6] bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 md:px-7',
+          phone ? 'flex-row pb-[max(16px,env(safe-area-inset-bottom,0px))]' : 'justify-end',
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => onOpenChange(false)}
+          className={cn(finished ? btn.primary : btn.secondary, phone && (finished ? 'flex-1' : 'shrink-0'))}
+        >
+          Close
+        </button>
+        <div ref={setFooterEl} className={cn('flex empty:hidden', phone && 'min-w-0 flex-1 [&>button]:w-full')} />
+      </div>
+    </>
+  );
+
+  if (phone) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side="bottom"
+          hideCloseButton
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="flex h-[94dvh] max-h-[94dvh] flex-col gap-0 rounded-t-[28px] border-0 bg-white !p-0 dark:bg-slate-900"
+          data-testid="past-weeks-cleanup"
+        >
+          {body}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        hideCloseButton
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-[28px] border-0 bg-white p-0 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[720px] dark:bg-slate-900"
+        data-testid="past-weeks-cleanup"
+      >
+        {body}
+      </DialogContent>
+    </Dialog>
   );
 }

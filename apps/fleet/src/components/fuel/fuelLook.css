@@ -62,3 +62,44 @@
     background: #f1f5f9;
   }
 }
+
+/* Stitch rules for every Fuel page and pop-up (18 Dec check): every tap target at least 44px tall,
+   no CAPITALS labels, no typewriter text. Look only. */
+.rfu button,
+.rfu [role="tab"],
+.rfu [role="combobox"],
+.rfu a[href] { min-height: 44px; }
+.rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { min-height: 44px; }
+.rfu .uppercase { text-transform: none; letter-spacing: normal; }
+.rfu .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: normal; }
+/* Tick boxes: 44px tap area, the box itself stays 20px in the middle. */
+.rfu button[role="checkbox"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent !important;
+  box-shadow: none;
+}
+.rfu button[role="checkbox"]::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid #94a3b8;
+  background: #fff;
+}
+.rfu button[role="checkbox"][data-state="checked"]::before,
+.rfu button[role="checkbox"][data-state="indeterminate"]::before {
+  border-color: transparent;
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+}
+.rfu button[role="checkbox"] > * { position: relative; z-index: 1; color: #fff; }
+.rfu button[role="checkbox"]:focus-visible::before { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.rfu th { text-transform: none; letter-spacing: normal; }

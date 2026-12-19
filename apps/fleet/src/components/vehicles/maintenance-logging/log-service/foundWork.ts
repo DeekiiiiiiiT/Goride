@@ -110,11 +110,11 @@ export const FOUND_COPY = {
   doneToday: "Done today",
   notDoneYet: "Not done yet",
   todayHelper: "Will be added as its own job below, with its cost and parts",
-  notCharged: (cur: string) => `${cur === "JMD" ? "J$" : cur} 0 · not charged`,
+  notCharged: (cur: string) => (cur === "JMD" ? "J$0.00 · not charged" : `${cur} 0.00 · not charged`),
   notePlaceholder: "Note (optional)",
   quoteLabel: "Garage quote (optional)",
   bannerQuote: (amount: number) =>
-    `Garage quote: J$ ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })} — enter what you actually paid below.`,
+    `Garage quote: J$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} — enter what you actually paid below.`,
   quotePlaceholder: "What it will cost",
   quoteHelper: "Not paid — it fills in the price when you mark it Done.",
   remove: "Remove",
