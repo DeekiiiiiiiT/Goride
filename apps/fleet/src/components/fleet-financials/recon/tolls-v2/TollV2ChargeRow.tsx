@@ -34,11 +34,11 @@ export type TollV2RowActions = {
 function TollRowIcon({ charge }: { charge: TollV2Charge }) {
   const cash = charge.paidBy?.toLowerCase() === 'cash';
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e5eeff]">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef2ff] dark:bg-indigo-950/40">
       {cash ? (
-        <Banknote className="h-[18px] w-[18px] text-[#47464c]" aria-hidden />
+        <Banknote className="h-[18px] w-[18px] text-[#4f46e5]" aria-hidden />
       ) : (
-        <Tag className="h-[18px] w-[18px] text-[#47464c]" aria-hidden />
+        <Tag className="h-[18px] w-[18px] text-[#4f46e5]" aria-hidden />
       )}
     </div>
   );
@@ -49,23 +49,23 @@ function ChargeMeta({ charge }: { charge: TollV2Charge }) {
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="whitespace-nowrap text-sm font-medium tabular-nums text-[#0b1c30]">{chargeWhen(charge.occurredAt)}</span>
+        <span className="whitespace-nowrap text-[15px] font-medium tabular-nums text-[#0b1026]">{chargeWhen(charge.occurredAt)}</span>
         <span className="text-[#cbd5e1]">·</span>
-        <span className="truncate text-sm font-medium text-[#0b1c30]">{charge.plazaName || 'Toll'}</span>
+        <span className="truncate text-[15px] font-medium text-[#0b1026]">{charge.plazaName || 'Toll'}</span>
       </div>
       {charge.plate || charge.driverName ? (
         <div className="flex min-w-0 items-center gap-2">
           {charge.plate ? (
-            <span className="shrink-0 rounded bg-[#dce9ff] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#0b1c30]">
+            <span className="shrink-0 rounded-md border-[1.5px] border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
               {charge.plate}
             </span>
           ) : null}
-          {charge.driverName ? <span className="truncate text-sm text-[#47464c]">{charge.driverName}</span> : null}
+          {charge.driverName ? <span className="truncate text-[15px] text-[#475569]">{charge.driverName}</span> : null}
         </div>
       ) : null}
       <div className="flex items-center gap-2">
-        <span className="text-base font-bold tabular-nums text-[#0b1c30]">{fmtTollMinor(charge.amountMinor)}</span>
-        <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[11px] font-semibold text-[#47464c]">
+        <span className="text-[17px] font-bold tabular-nums text-[#0b1026]">{fmtTollMinor(charge.amountMinor)}</span>
+        <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
           {paidByChipLabel(charge.paidBy)}
         </span>
       </div>
@@ -83,34 +83,34 @@ export function TollV2ChargeRow({ charge, actions }: { charge: TollV2Charge; act
   if (charge.section === 'pick') {
     const whenLine = (
       <>
-        <span className="whitespace-nowrap text-sm font-medium tabular-nums text-[#0b1c30]" data-testid="toll-v2-pick-when">
+        <span className="whitespace-nowrap text-[15px] font-medium tabular-nums text-[#0b1026]" data-testid="toll-v2-pick-when">
           {chargeWhen(charge.occurredAt)}
         </span>
         <span className="text-[#cbd5e1]">·</span>
-        <span className="text-sm font-medium text-[#0b1c30]">{charge.plazaName || 'Toll'}</span>
+        <span className="text-[15px] font-medium text-[#0b1026]">{charge.plazaName || 'Toll'}</span>
       </>
     );
     return (
-      <li className="flex flex-col gap-3 border-t border-[#eff4ff] px-4 py-3 first:border-t-0 xl:flex-row xl:items-center xl:justify-between">
+      <li className="flex flex-col gap-3 rounded-[20px] border border-[#e9ecf5] bg-[#fbfbff] p-4 dark:border-slate-700 dark:bg-slate-900/60 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <TollRowIcon charge={charge} />
           {whenLine}
           {charge.plate ? (
-            <span className="rounded bg-[#dce9ff] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#0b1c30]">
+            <span className="rounded-md border-[1.5px] border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
               {charge.plate}
             </span>
           ) : null}
-          {charge.driverName ? <span className="text-sm text-[#47464c]">{charge.driverName}</span> : null}
-          <span className="text-base font-bold tabular-nums text-[#0b1c30]">{fmtTollMinor(charge.amountMinor)}</span>
+          {charge.driverName ? <span className="text-[15px] text-[#475569]">{charge.driverName}</span> : null}
+          <span className="text-[17px] font-bold tabular-nums text-[#0b1026]">{fmtTollMinor(charge.amountMinor)}</span>
           {conf ? (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${confidenceChipClass(charge.confidence)}`}>
+            <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${confidenceChipClass(charge.confidence)}`}>
               {conf}
             </span>
           ) : null}
         </div>
         {!sealed ? (
           <div className="flex w-full min-w-0 flex-col gap-2 xl:w-auto xl:max-w-md xl:shrink-0">
-            <span className="text-xs font-medium text-[#47464c]">Choose trip:</span>
+            <span className="text-[13px] font-medium text-[#475569]">Choose trip:</span>
             <div className="flex flex-wrap items-center gap-2">
               {(charge.suggestions ?? []).map((s) => (
                 <TollV2SecondaryButton
@@ -120,7 +120,7 @@ export function TollV2ChargeRow({ charge, actions }: { charge: TollV2Charge; act
                   onClick={() => actions.onPickSuggestion?.(charge, s)}
                 >
                   <span className="inline-flex items-center gap-1">
-                    <Check className="h-3.5 w-3.5 text-[#47464c]" aria-hidden />
+                    <Check className="h-3.5 w-3.5 text-[#475569]" aria-hidden />
                     {formatTripChoiceLabel(s.trip)}
                   </span>
                 </TollV2SecondaryButton>
@@ -147,25 +147,25 @@ export function TollV2ChargeRow({ charge, actions }: { charge: TollV2Charge; act
     const kind = charge.decision?.kind;
     const trip = charge.decision?.trip ?? topSug?.trip;
     return (
-      <li className="flex flex-col gap-3 border-t border-[#eff4ff] px-4 py-3 first:border-t-0 lg:flex-row lg:items-center lg:justify-between">
+      <li className="flex flex-col gap-3 rounded-[20px] border border-[#e9ecf5] bg-[#fbfbff] p-4 dark:border-slate-700 dark:bg-slate-900/60 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${decisionChipClass(kind)}`}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${decisionChipClass(kind)}`}
           >
             {kind === 'matched' ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
             {decisionKindLabel(kind)}
           </span>
-          <span className="text-sm font-medium tabular-nums text-[#0b1c30]">{chargeWhen(charge.occurredAt)}</span>
-          <span className="text-sm text-[#0b1c30]">{charge.plazaName || 'Toll'}</span>
-          <span className="text-sm font-bold tabular-nums">{fmtTollMinor(charge.amountMinor)}</span>
+          <span className="text-[15px] font-medium tabular-nums text-[#0b1026]">{chargeWhen(charge.occurredAt)}</span>
+          <span className="text-[15px] text-[#0b1026]">{charge.plazaName || 'Toll'}</span>
+          <span className="text-[15px] font-bold tabular-nums">{fmtTollMinor(charge.amountMinor)}</span>
           {trip ? (
-            <span className="rounded-lg border border-[#cbd5e1] bg-white px-2 py-1 text-xs text-[#0b1c30]">
+            <span className="rounded-xl border border-[#cbd5e1] bg-white px-2 py-1 text-[13px] text-[#0b1026]">
               Uber trip {formatTimeJm(trip.requestAt)}–{formatTimeJm(trip.dropoffAt || trip.pickupAt)}
             </span>
           ) : null}
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <span className="text-xs text-[#47464c]">
+          <span className="text-[13px] text-[#475569]">
             {charge.decision?.kind === 'duplicate' && !charge.decision?.at && !charge.decision?.by
               ? 'Found automatically'
               : formatDecidedAt(charge.decision?.at, charge.decision?.by)}
@@ -181,53 +181,53 @@ export function TollV2ChargeRow({ charge, actions }: { charge: TollV2Charge; act
   }
 
   return (
-    <li className="flex flex-col gap-3 border-t border-[#eff4ff] px-4 py-3 first:border-t-0 xl:flex-row xl:items-center xl:justify-between">
+    <li className="flex flex-col gap-3 rounded-[20px] border border-[#e9ecf5] bg-[#fbfbff] p-4 dark:border-slate-700 dark:bg-slate-900/60 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex min-w-0 flex-1 gap-3">
         <TollRowIcon charge={charge} />
         <div className="min-w-0 flex-1 space-y-2">
           <ChargeMeta charge={charge} />
           {charge.offlineFlag ? (
             <p
-              className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#ffdad6] px-2.5 py-0.5 text-xs font-semibold text-[#93000a]"
+              className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#ffe4e6] px-2.5 py-0.5 text-[13px] font-semibold text-[#be123c]"
               data-testid="toll-v2-offline-flag"
             >
               <UserX className="h-3.5 w-3.5" aria-hidden />
               Driver offline at {formatTimeJm(charge.occurredAt)} · likely personal
             </p>
           ) : charge.section === 'no_trip' && charge.driverStatus === 'online' ? (
-            <p className="text-xs text-[#47464c]" data-testid="toll-v2-status-online">
+            <p className="text-[13px] text-[#475569]" data-testid="toll-v2-status-online">
               Driver was online on Uber, waiting or driving to a pickup
             </p>
           ) : charge.section === 'no_trip' && charge.driverStatus === 'no_timeline' ? (
-            <p className="text-xs text-[#47464c]" data-testid="toll-v2-status-no-timeline">
+            <p className="text-[13px] text-[#475569]" data-testid="toll-v2-status-no-timeline">
               No activity timeline for this day
             </p>
           ) : null}
           {charge.section === 'part_paid' || (charge.openMinor > 0 && charge.openMinor < charge.amountMinor) ? (
-            <p className="text-sm text-[#0b1c30]" data-testid="toll-v2-part-paid-line">
+            <p className="text-[15px] text-[#0b1026]" data-testid="toll-v2-part-paid-line">
               {fmtTollMinor(charge.amountMinor)} · paid back {fmtTollMinor(charge.allocatedMinor ?? charge.amountMinor - charge.openMinor)} ·{' '}
               <span className="font-semibold">{fmtTollMinor(charge.openMinor)} left</span>
             </p>
           ) : null}
           {charge.section === 'awaiting_cash' ? (
-            <p className="text-xs font-medium text-amber-800">Waiting for the rider&apos;s cash</p>
+            <p className="text-[13px] font-medium text-[#92400e]">Waiting for the rider&apos;s cash</p>
           ) : null}
           {topSug && (charge.section === 'suggested' || charge.section === 'no_trip') ? (
-            <div className="flex max-w-lg items-start gap-2 rounded-lg border border-[#cbd5e1] bg-[#f8f9ff] px-2.5 py-2 text-xs text-[#0b1c30]">
-              <Car className="mt-0.5 h-4 w-4 shrink-0 text-[#47464c]" aria-hidden />
+            <div className="flex max-w-lg items-start gap-2 rounded-xl border border-[#bae6fd] bg-[#f0f9ff] px-3 py-2 dark:border-sky-900 dark:bg-sky-950/30 text-[13px] text-[#0b1026]">
+              <Car className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]" aria-hidden />
               <span>
                 Uber trip {tripPill(topSug.trip, topSug.paidBackMinor)}
               </span>
             </div>
           ) : null}
           {charge.decision?.kind === 'receipt_rejected' && charge.decision.reasonCode ? (
-            <p className="text-xs text-[#47464c]">{rejectReasonLabel(charge.decision.reasonCode)}</p>
+            <p className="text-[13px] text-[#475569]">{rejectReasonLabel(charge.decision.reasonCode)}</p>
           ) : null}
         </div>
       </div>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
         {conf && charge.section !== 'decided' ? (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${confidenceChipClass(charge.confidence)}`}>
+          <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${confidenceChipClass(charge.confidence)}`}>
             {conf}
           </span>
         ) : null}

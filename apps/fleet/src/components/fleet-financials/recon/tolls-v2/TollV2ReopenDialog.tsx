@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../../../ui/alert-dialog';
-import { Textarea } from '../../../ui/textarea';
-import { Label } from '../../../ui/label';
+import { LockOpen } from 'lucide-react';
 import { TollV2DangerOutlineButton, TollV2SecondaryButton } from './TollV2Buttons';
+import { TollV2Popup } from './TollV2Popup';
 
 export function TollV2ReopenDialog({
   open,
@@ -27,44 +19,46 @@ export function TollV2ReopenDialog({
   const [reason, setReason] = useState('');
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Reopen tolls for this week?</AlertDialogTitle>
-        </AlertDialogHeader>
-        <p className="text-sm text-[#47464c]">
-          Reopening lets you change this week&apos;s tolls again.
-        </p>
-        {reopenInsteadMessage ? (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            {reopenInsteadMessage}
-          </p>
-        ) : (
-          <div className="space-y-2">
-            <Label htmlFor="reopen-reason">Reason</Label>
-            <Textarea
-              id="reopen-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Why reopen?"
-            />
-          </div>
-        )}
-        <AlertDialogFooter>
+    <TollV2Popup
+      busy={busy}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Reopen tolls for this week?"
+      description="Reopening lets you change this week's tolls again."
+      icon={<LockOpen className="h-5 w-5" />}
+      footer={
+        <>
           <TollV2SecondaryButton type="button" onClick={() => onOpenChange(false)}>
             Cancel
           </TollV2SecondaryButton>
           {!reopenInsteadMessage ? (
-            <TollV2DangerOutlineButton
-              type="button"
-              disabled={busy || !reason.trim()}
-              onClick={() => onConfirm(reason.trim())}
-            >
+            <TollV2DangerOutlineButton type="button" disabled={busy || !reason.trim()} onClick={() => onConfirm(reason.trim())}>
               Reopen tolls
             </TollV2DangerOutlineButton>
           ) : null}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </>
+      }
+    >
+      {reopenInsteadMessage ? (
+        <p className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[15px] text-[#78350f] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {reopenInsteadMessage}
+        </p>
+      ) : (
+        <div>
+          <label htmlFor="reopen-reason" className="mb-2 block text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">
+            Reason
+          </label>
+          <textarea
+            id="reopen-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Why reopen?"
+            rows={3}
+            className="w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 py-3 text-[15px] text-[#0b1026] outline-none placeholder:text-[#94a3b8] focus:border-[#4f46e5] focus:ring-4 focus:ring-[#4f46e5]/15 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          />
+          <p className="mt-1.5 text-[13px] text-[#64748b]">Everyone sees this reason in the week's history.</p>
+        </div>
+      )}
+    </TollV2Popup>
   );
 }

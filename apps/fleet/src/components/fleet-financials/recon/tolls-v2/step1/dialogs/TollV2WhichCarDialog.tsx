@@ -2,15 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Car } from 'lucide-react';
 import { ListSkeleton } from '../../../../../ui/LoadingSkeletons';
 import { toast } from 'sonner';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../../../../ui/dialog';
 import { api } from '../../../../../../services/api';
-import { TollV2DangerOutlineButton, TollV2PrimaryButton } from '../../TollV2Buttons';
+import { btn } from '../../../../../settings/settingsLook';
+import { TollPopup as SettlePopup } from '../../../../../toll-tags/tollLook';
+import { cn } from '../../../../../ui/utils';
 import type { TollV2ImportReportRow } from '../tollV2ImportTypes';
 import { normalizePlateAlias } from '../tollV2ImportReportFormat';
 
@@ -86,57 +81,64 @@ export function TollV2WhichCarDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Which car is this?</DialogTitle>
-        </DialogHeader>
-        <div className="rounded-xl border border-[#e5eeff] bg-[#eff4ff]/50 p-3 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#47464c]">From the Uber file</p>
-          <p className="mt-1 font-medium text-[#0b1c30]">{filePlate}</p>
-          <p className="text-[#47464c]">Seen on trips this week</p>
+    <SettlePopup
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Which car is this?"
+      description="Roam will remember this plate for this car."
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
+            Cancel
+          </button>
+          <button type="button" className={btn.primary} disabled={!selected || busy} onClick={() => void save()}>
+            Use this car
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-[#e0e7ff] bg-[#f5f6fe] px-4 py-3 dark:border-indigo-900 dark:bg-indigo-950/30">
+          <p className="text-[13px] font-semibold text-[#4f46e5] dark:text-indigo-300">From the Uber file</p>
+          <p className="mt-1 text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">{filePlate}</p>
+          <p className="text-[14px] text-[#475569] dark:text-slate-400">Seen on trips this week</p>
         </div>
-        <p className="text-xs text-[#47464c]">Roam will remember this plate for this car.</p>
-        <div className="max-h-56 space-y-2 overflow-y-auto">
+        <div className="max-h-64 space-y-2 overflow-y-auto" role="radiogroup" aria-label="Your cars">
           {loading ? (
-            <ListSkeleton rows={4} itemClassName="h-12 rounded-xl" className="space-y-2" />
+            <ListSkeleton rows={4} itemClassName="h-14 rounded-2xl" className="space-y-2" />
           ) : (
             vehicles.map((v) => (
               <label
                 key={v.id}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${
-                  selected === v.id ? 'border-[#030213] bg-[#eff4ff]' : 'border-[#e5eeff]'
-                }`}
+                className={cn(
+                  'flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 transition',
+                  selected === v.id
+                    ? 'border-[#4f46e5] bg-[#f5f6fe] dark:bg-indigo-950/40'
+                    : 'border-[#e2e8f0] bg-white hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900',
+                )}
               >
                 <input
                   type="radio"
                   name="vehicle-pick"
+                  className="h-5 w-5 accent-[#4f46e5]"
                   checked={selected === v.id}
                   onChange={() => setSelected(v.id)}
                 />
-                <Car className="h-5 w-5 text-[#47464c]" aria-hidden />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e0e7ff] text-[#4338ca]" aria-hidden>
+                  <Car className="h-5 w-5" />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
+                  <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
                     {[v.make, v.model].filter(Boolean).join(' ') || 'Vehicle'}
                   </span>
-                  {v.plate ? (
-                    <span className="mt-0.5 inline-block rounded bg-white px-1.5 text-xs text-[#47464c]">{v.plate}</span>
-                  ) : null}
+                  {v.plate ? <span className="text-[13px] text-[#475569] dark:text-slate-400">{v.plate}</span> : null}
                 </span>
               </label>
             ))
           )}
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <TollV2DangerOutlineButton type="button" onClick={() => onOpenChange(false)}>
-            Cancel
-          </TollV2DangerOutlineButton>
-          <TollV2PrimaryButton type="button" disabled={!selected || busy} onClick={() => void save()}>
-            Use this car
-          </TollV2PrimaryButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SettlePopup>
   );
 }
 

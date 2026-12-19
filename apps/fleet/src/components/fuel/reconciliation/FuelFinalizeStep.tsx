@@ -150,7 +150,7 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
                 </p>
               )}
               <label className="block space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <span className="text-[12px] font-semibold text-slate-500">
                   Accept reason{' '}
                   <span className="font-normal normal-case text-slate-400">(required, 8+ characters)</span>
                 </span>
@@ -189,17 +189,17 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
     <div className="space-y-3">
       {/* Desk: the "Still open" list (with Go to) and the Fuel seal reason already say what blocks. */}
       {closableBlockMessages.length > 0 && !desk && (
-        <div className="space-y-2 text-sm text-[#0b1c30]" role="alert">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#ba1a1a]">Finalize is blocked</p>
+        <div className="space-y-2 text-sm text-[#0b1026]" role="alert">
+          <p className="text-[12px] font-semibold text-[#be123c]">Finalize is blocked</p>
           {stopToStopSummary &&
           hasStopToStopBlock &&
           !/is clear/i.test(stopToStopSummary) ? (
-            <p className="text-[#47464c]">{stopToStopSummary}</p>
+            <p className="text-[#475569]">{stopToStopSummary}</p>
           ) : null}
           <ul className="space-y-2">
             {closableBlockMessages.map((m) => (
-              <li key={m} className="flex items-start gap-3 rounded-2xl bg-[#eff4ff] px-4 py-3 text-[15px]">
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#ba1a1a]" aria-hidden />
+              <li key={m} className="flex items-start gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 text-[15px]">
+                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#e11d48]" aria-hidden />
                 {m}
               </li>
             ))}
@@ -233,7 +233,7 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
       {desk ? implausibleAcceptNode : null}
       {provenance && (
         <div className="space-y-2" role="status" aria-live="polite">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">What this week used</p>
+          <p className="text-[12px] font-semibold text-[#475569]">What this week used</p>
           <ul className="flex flex-wrap gap-2 text-[13px]">
             {[
               {
@@ -248,10 +248,10 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
                 key={item.label}
                 className={`rounded-full px-3 py-1 ${
                   item.state === 'failed'
-                    ? 'bg-[#fff1f2] text-[#ba1a1a]'
+                    ? 'bg-[#fff1f2] text-[#be123c]'
                     : item.state === 'loading'
                       ? 'bg-[#f1f5f9] text-[#475569]'
-                      : 'bg-[#ecfdf5] text-[#069669]'
+                      : 'bg-[#ecfdf5] text-[#059669]'
                 }`}
               >
                 {item.state === 'failed' || item.state === 'loading' ? '' : '✓ '}
@@ -277,7 +277,7 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
         </>
       )}
       {(desk ? !periodLocked : hasBlockingWarnings && !hasExceptionBlockers && !hasUnapprovedFuelTxBlockers) && (
-        <label className="flex items-center gap-3 rounded-2xl bg-[#f8f9ff] px-4 py-4 text-[15px] text-[#0b1c30]">
+        <label className="flex items-center gap-3 rounded-2xl bg-[#f8f9fe] px-4 py-4 text-[15px] text-[#0b1026]">
           <Checkbox
             checked={financeWarningAcknowledged}
             onCheckedChange={(v) => onFinanceWarningChange(!!v)}
@@ -316,19 +316,19 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
       {settlementRows.length > 0 && desk ? (
         <ul className="space-y-2" data-testid="fuel-finalize-cars">
           {settlementRows.map((r) => (
-            <li key={r.id} className="grid grid-cols-2 gap-3 rounded-2xl bg-[#eff4ff] px-4 py-3 md:grid-cols-4 md:items-center">
-              <span className="w-fit rounded-xl bg-white px-3 py-1 text-[15px] font-semibold text-[#0b1c30]">{r.plate}</span>
-              <span className="text-sm text-[#47464c]">
+            <li key={r.id} className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 md:grid-cols-4 md:items-center">
+              <span className="w-fit rounded-xl bg-white px-3 py-1 text-[15px] font-semibold text-[#0b1026]">{r.plate}</span>
+              <span className="text-sm text-[#475569]">
                 Cash from earnings
-                <span className="block text-[15px] font-semibold tabular-nums text-[#0b1c30]">{formatFuelMoney(r.cashFromEarnings)}</span>
+                <span className="block text-[15px] font-semibold tabular-nums text-[#0b1026]">{formatFuelMoney(r.cashFromEarnings)}</span>
               </span>
-              <span className="text-sm text-[#0051d5]">
+              <span className="text-sm text-[#4338ca]">
                 Driver pays
                 <span className="block text-[15px] font-semibold tabular-nums">{formatFuelMoney(r.driverShare)}</span>
               </span>
-              <span className="text-sm text-[#47464c]">
+              <span className="text-sm text-[#475569]">
                 Net
-                <span className="block text-[15px] font-semibold tabular-nums text-[#0b1c30]">{formatFuelMoney(r.netPay)}</span>
+                <span className="block text-[15px] font-semibold tabular-nums text-[#0b1026]">{formatFuelMoney(r.netPay)}</span>
               </span>
             </li>
           ))}

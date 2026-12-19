@@ -8,7 +8,7 @@ import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './tollV2Read
 export function TollV2EmptyCard() {
   return (
     <div
-      className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-900"
+      className="flex items-start gap-3 rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] p-4 text-[15px] text-[#065f46]"
       data-testid="toll-v2-empty"
     >
       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
@@ -28,7 +28,7 @@ export function TollV2ErrorCard({ onRetry, error }: { onRetry: () => void; error
   const noAccess = isTollReadAccessRefusal(error);
   return (
     <div
-      className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-4 text-[15px] text-[#9f1239] sm:flex-row sm:items-center sm:justify-between"
       data-testid="toll-v2-error"
     >
       <div className="flex items-start gap-2">
@@ -52,7 +52,7 @@ export function TollV2WeeksErrorCard({ error, onRetry }: { error: unknown; onRet
   const noAccess = isTollReadAccessRefusal(error);
   return (
     <div
-      className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-3 text-[15px] text-[#9f1239] sm:flex-row sm:items-center sm:justify-between"
       role="alert"
       data-testid="toll-v2-weeks-error"
     >
@@ -79,13 +79,13 @@ export function TollV2LoadingState() {
       {/* Tolls step shape: count tiles, then the list of tolls. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-xl border border-[#e5eeff] bg-white p-3">
+          <div key={i} className="rounded-2xl border border-[#e9ecf5] bg-white p-4">
             <Skeleton className="mb-2 h-3 w-20" />
             <Skeleton className="h-6 w-12" />
           </div>
         ))}
       </div>
-      <ListSkeleton rows={5} itemClassName="h-14 rounded-xl" />
+      <ListSkeleton rows={5} itemClassName="h-14 rounded-2xl" />
     </div>
   );
 }

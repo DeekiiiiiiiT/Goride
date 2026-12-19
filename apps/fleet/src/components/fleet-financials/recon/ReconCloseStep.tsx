@@ -10,7 +10,7 @@
 import React, { useMemo, useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Lock, Unlock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, Loader2, Lock, Unlock } from 'lucide-react';
 import { MONEY_EPS, RECON_STEP_LABELS, type CloseBlocker, type RunStepId } from '@roam/finance-core';
 import { blockingCount, humanBlockerLabel, wizardStepForBlockerCode } from '../../../utils/weekCloseBlockers';
 import {
@@ -27,12 +27,10 @@ import { ReconApprovalDialog } from './ReconApprovalDialog';
 import { approvalErrorMessage, assertWeekUnchanged, useReconApprovals } from './useReconApprovals';
 import { formatWeekRange } from './weekListFormat';
 import { ReconWeekResult } from './ReconWeekResult';
+import { cn } from '../../ui/utils';
+import { btn, Chip, headingFont, jd, Panel, SCard, StatusBox } from './reconLook';
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${n < 0 ? '−' : ''}J$${body}`;
-};
+const MONEY = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : jd(n));
 
 function collectOwedMajor(r: {
   amountOwed?: number | null;
@@ -207,8 +205,11 @@ export function ReconCloseStep({
     const amount = isCount || b.delta == null || Math.abs(b.delta) <= MONEY_EPS ? null : MONEY(b.delta);
     const days = isSource && b.delta != null && b.delta > 0 ? Math.round(b.delta) : null;
     return (
-      <li key={`${b.code}-${b.driverId ?? ''}-${b.sourceId ?? ''}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2">
-        <span className="text-sm text-[#0b1c30]">
+      <li
+        key={`${b.code}-${b.driverId ?? ''}-${b.sourceId ?? ''}-${i}`}
+        className="flex flex-col gap-3 rounded-2xl border border-[#eef0f6] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900"
+      >
+        <span className="min-w-0 text-[15px] leading-[22px] text-[#0b1026] dark:text-slate-100">
           {step ? <span className="font-semibold">{RECON_STEP_LABELS[step]}: </span> : null}
           {itemLabel(b)}
           {who ? ` — ${who}` : ''}
@@ -216,11 +217,7 @@ export function ReconCloseStep({
           {days ? ` (${days} day${days === 1 ? '' : 's'})` : ''}
         </span>
         {onGoToStep && step && step !== 'close' ? (
-          <button
-            type="button"
-            onClick={() => onGoToStep(step)}
-            className="h-8 rounded-lg bg-[#e5eeff] px-3 text-[13px] font-semibold text-[#0b1c30] hover:bg-[#d3e4fe]"
-          >
+          <button type="button" onClick={() => onGoToStep(step)} className={cn(btn.secondary, 'w-full shrink-0 sm:w-auto')}>
             Go to {RECON_STEP_LABELS[step]}
           </button>
         ) : null}
@@ -314,13 +311,24 @@ export function ReconCloseStep({
   const personCorrections = corrections.filter((c) => !c.raisedAutomatically);
   const dataCorrections = corrections.filter((c) => c.raisedAutomatically);
 
+  const sourceChip = (status: string) =>
+    status === 'received' ? (
+      <Chip tone="emerald">Received</Chip>
+    ) : status === 'attested_none' ? (
+      <Chip tone="neutral">No activity</Chip>
+    ) : status === 'waived' ? (
+      <Chip tone="neutral">Waived</Chip>
+    ) : (
+      <Chip tone="amber">{status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ')}</Chip>
+    );
+
   return (
-    <div className="space-y-5" data-testid="recon-close-step">
+    <div className="space-y-6" data-testid="recon-close-step">
       {state.closed ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1b192e] px-4 py-4 text-white shadow-sm" data-testid="recon-closed-badge">
-          <p className="flex items-center gap-3 text-sm font-medium">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10" aria-hidden>
-              <Lock className="h-[18px] w-[18px]" />
+        <Panel className="flex flex-col gap-3 border border-[#e2e8f0] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
+          <div data-testid="recon-closed-badge" className="flex items-center gap-3 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#475569] dark:bg-slate-900 dark:text-slate-300" aria-hidden>
+              <Lock className="h-5 w-5" />
             </span>
             <span>
               Closed
@@ -328,30 +336,32 @@ export function ReconCloseStep({
                 <> · {new Date(closedRow.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} by {closedRow.by}</>
               ) : null}
             </span>
-          </p>
+          </div>
           {canChange && !legacyClosed ? (
-          <button
-            type="button"
-            onClick={() => { setRiskAck(false); setDialog('reopen'); }}
-            disabled={busy}
-            data-testid="recon-reopen"
-            className="flex h-10 items-center gap-2 rounded-xl border border-[#ba1a1a] bg-white px-4 text-sm font-semibold text-[#ba1a1a] shadow-sm hover:bg-[#ffdad6] hover:text-[#93000a]"
-          >
-            <Unlock className="h-4 w-4" aria-hidden /> Reopen week
-          </button>
+            <button
+              type="button"
+              onClick={() => { setRiskAck(false); setDialog('reopen'); }}
+              disabled={busy}
+              data-testid="recon-reopen"
+              className={cn(btn.danger, 'w-full sm:w-auto')}
+            >
+              <Unlock className="h-4 w-4" aria-hidden /> Reopen week
+            </button>
           ) : null}
-        </div>
+        </Panel>
       ) : null}
 
       {state.closed && corrections.length > 0 ? (
-        <section className="space-y-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-5" data-testid="recon-corrections">
-          <p className="text-lg font-semibold text-[#0b1c30]">Corrections waiting to be signed</p>
-          <p className="text-sm text-[#47464c]">The closed figures stay as they are until a correction is signed.</p>
-          <ul className="space-y-2">
+        <section className="space-y-3 rounded-[20px] border border-[#fde68a] bg-[#fffbeb] p-4 md:p-6 dark:border-amber-900 dark:bg-amber-950/30" data-testid="recon-corrections">
+          <div>
+            <p style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Corrections waiting to be signed</p>
+            <p className="mt-0.5 text-[14px] text-[#475569] dark:text-slate-300">The closed figures stay as they are until a correction is signed.</p>
+          </div>
+          <ul className="space-y-3">
             {dataCorrections.map((c) => (
-              <li key={c.statementId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm">
-                <span>
-                  {c.kind} — raised automatically{c.raisedAt ? ` on ${new Date(c.raisedAt).toLocaleDateString()}` : ''}
+              <li key={c.statementId} className="flex flex-col gap-3 rounded-2xl border border-[#eef0f6] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900">
+                <span className="text-[15px] leading-[22px] text-[#0b1026] dark:text-slate-100">
+                  {c.kind} — raised automatically{c.raisedAt ? ` on ${new Date(c.raisedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
                   {c.driverId && drivers.get(c.driverId) ? ` · ${drivers.get(c.driverId)!.name}` : ''}
                 </span>
                 {approvals.canApprove ? (
@@ -359,27 +369,23 @@ export function ReconCloseStep({
                     type="button"
                     disabled={!!signingId}
                     onClick={() => void signDataCorrection(c)}
-                    className="flex h-9 items-center gap-2 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white"
+                    className={cn(btn.primary, 'w-full shrink-0 sm:w-auto')}
                   >
                     {signingId === c.statementId ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
                     Sign correction
                   </button>
                 ) : (
-                  <span className="text-[13px] text-[#47464c]">An approver signs this.</span>
+                  <span className="text-[13px] text-[#64748b]">An approver signs this.</span>
                 )}
               </li>
             ))}
             {personCorrections.map((c) => (
-              <li key={c.statementId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm">
-                <span>
+              <li key={c.statementId} className="flex flex-col gap-3 rounded-2xl border border-[#eef0f6] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900">
+                <span className="text-[15px] leading-[22px] text-[#0b1026] dark:text-slate-100">
                   {c.kind}{c.closeReason ? ` — “${c.closeReason}”` : ''}
                   {c.driverId && drivers.get(c.driverId) ? ` · ${drivers.get(c.driverId)!.name}` : ''}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setDialog('sign_restatement')}
-                  className="h-9 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white"
-                >
+                <button type="button" onClick={() => setDialog('sign_restatement')} className={cn(btn.primary, 'w-full shrink-0 sm:w-auto')}>
                   Sign correction
                 </button>
               </li>
@@ -391,36 +397,42 @@ export function ReconCloseStep({
       {!state.closed ? (
         <>
           {state.waiting ? (
-            <p className="flex items-center gap-2 rounded-2xl bg-[#eff4ff] px-4 py-3 text-sm text-[#0b1c30]" data-testid="recon-close-waiting">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Waiting for the calculator to check this week.
+            <p className="flex items-center gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 text-[15px] text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200" data-testid="recon-close-waiting">
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> Waiting for the calculator to check this week.
             </p>
           ) : null}
           {state.failed ? (
-            <p className="rounded-2xl bg-[#fff1f2] px-4 py-3 text-sm text-[#93000a]">
-              Could not load this week&apos;s checks, so Close stays off. Reload the week.
-            </p>
+            <StatusBox tone="bad" title="Couldn't load this week's checks">
+              Close stays off. Reload the week.
+            </StatusBox>
           ) : null}
           {blocks.length > 0 ? (
-            <section className="space-y-2 rounded-2xl border border-[#ffdad6] bg-[#fff1f2] p-4" data-testid="recon-close-fix">
-              <p className="font-semibold text-[#93000a]">Fix before closing</p>
-              <ul className="space-y-2">{blocks.map(renderItem)}</ul>
+            <section className="space-y-3 rounded-[20px] border border-[#fecdd3] bg-[#fff1f2] p-4 md:p-5 dark:border-rose-900 dark:bg-rose-950/30" data-testid="recon-close-fix">
+              <p className="flex items-center gap-2 text-[16px] font-semibold text-[#be123c] dark:text-rose-300">
+                <CircleAlert className="h-5 w-5" aria-hidden /> Fix before closing
+              </p>
+              <ul className="space-y-3">{blocks.map(renderItem)}</ul>
             </section>
           ) : null}
           {warnings.length > 0 ? (
-            <section className="space-y-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4">
-              <p className="font-semibold text-[#92400e]">Worth a look (does not stop Close)</p>
-              <ul className="space-y-2">{warnings.map(renderItem)}</ul>
+            <section className="space-y-3 rounded-[20px] border border-[#ddd6fe] bg-[#f5f3ff] p-4 md:p-5 dark:border-violet-900 dark:bg-violet-950/30">
+              <p className="flex items-center gap-2 text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">
+                <AlertTriangle className="h-5 w-5 text-[#4f46e5]" aria-hidden /> Worth a look (does not stop Close)
+              </p>
+              <ul className="space-y-3">{warnings.map(renderItem)}</ul>
             </section>
           ) : null}
         </>
       ) : null}
 
       {oddResults.length > 0 ? (
-        <section className="space-y-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4" data-testid="recon-close-odd-results">
-          <p className="font-semibold text-[#92400e]">Odd results this week (does not stop Close)</p>
-          <ul className="space-y-2">
+        <section className="space-y-2 rounded-[20px] border border-[#ddd6fe] bg-[#f5f3ff] p-4 md:p-5 dark:border-violet-900 dark:bg-violet-950/30" data-testid="recon-close-odd-results">
+          <p className="flex items-center gap-2 text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">
+            <AlertTriangle className="h-5 w-5 text-[#4f46e5]" aria-hidden /> Odd results this week (does not stop Close)
+          </p>
+          <ul className="space-y-1 pl-7">
             {oddResults.map((o, i) => (
-              <li key={`${o.driverId}-${o.kind}-${i}`} className="text-sm text-[#0b1c30]">
+              <li key={`${o.driverId}-${o.kind}-${i}`} className="text-[15px] leading-[22px] text-[#4338ca] dark:text-indigo-300">
                 <span className="font-semibold">{o.driverName || drivers.get(o.driverId)?.name || 'A driver'}:</span> {o.message}
               </li>
             ))}
@@ -431,66 +443,61 @@ export function ReconCloseStep({
       {resultView ? <ReconWeekResult weekKey={weekKey} version={version} /> : null}
 
       {!resultView ? (
-      <section className="rounded-2xl border border-[#e5eeff] bg-white p-5">
-        <p className="text-lg font-semibold text-[#0b1c30]">Evidence</p>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-          {(run.sources || [])
-            .filter((s) => s.requirement !== 'not_applicable' && s.status !== 'not_applicable')
-            .map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-[#f8f9ff] px-3 py-2 text-[13px]">
-                <span className="font-medium text-[#0b1c30]">{s.label}</span>
-                <span className={s.status === 'received' ? 'font-semibold text-[#069669]' : 'text-[#47464c]'}>
-                  {s.status === 'received' ? 'Received' : s.status === 'attested_none' ? 'No activity' : s.status === 'waived' ? 'Waived' : s.status.replace(/_/g, ' ')}
-                </span>
-              </li>
-            ))}
-        </ul>
-        {(run.attribution?.rowCount ?? 0) > 0 ? (
-          <p className="mt-2 text-[13px] text-[#92400e]">
-            {run.attribution!.rowCount} shared row(s) still need a service line.
-          </p>
-        ) : null}
-      </section>
+        <section>
+          <p style={headingFont} className={cn('mb-3 text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Evidence</p>
+          <SCard className="!p-4 md:!p-5">
+            <ul className="grid gap-x-6 sm:grid-cols-2">
+              {(run.sources || [])
+                .filter((s) => s.requirement !== 'not_applicable' && s.status !== 'not_applicable')
+                .map((s) => (
+                  <li key={s.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-[#e9ecf5] py-2 dark:border-slate-700">
+                    <span className="text-[15px] text-[#0b1026] dark:text-slate-100">{s.label}</span>
+                    {sourceChip(String(s.status))}
+                  </li>
+                ))}
+            </ul>
+            {(run.attribution?.rowCount ?? 0) > 0 ? (
+              <p className="mt-3 text-[14px] text-[#b45309]">
+                {run.attribution!.rowCount} shared row{run.attribution!.rowCount === 1 ? '' : 's'} still need a service line.
+              </p>
+            ) : null}
+          </SCard>
+        </section>
       ) : null}
 
       {!state.closed ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5eeff] bg-[#f8f9ff] p-5">
-          <div className="text-sm">
-            <p className="font-semibold text-[#0b1c30]">
+        <Panel className="flex flex-col gap-4 border border-[#e0e7ff] p-4 sm:flex-row sm:items-center sm:justify-between md:p-5 dark:border-slate-700">
+          <div className="min-w-0">
+            <p style={headingFont} className={cn('text-[16px] font-bold leading-6 text-[#0b1026] dark:text-slate-50')}>
               {drivers.size} driver{drivers.size === 1 ? '' : 's'} · Fleet owes {MONEY(fleetOwes)} · Drivers owe {MONEY(driversOwe)}
             </p>
-            <p className={state.canClose ? 'text-[#069669]' : 'text-[#47464c]'}>
+            <p className={cn('mt-0.5 text-[14px]', state.canClose ? 'text-[#059669]' : 'text-[#4338ca] dark:text-indigo-300')}>
               {state.canClose ? (
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" aria-hidden /> Every step is done and every driver ties.</span>
               ) : state.why}
             </p>
           </div>
           {canChange ? (
-          <button
-            type="button"
-            disabled={!state.canClose || busy}
-            onClick={() => setDialog('close')}
-            data-testid="recon-close-week"
-            className="flex h-11 items-center gap-2 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
-            {busy && progress ? progress : state.blocking > 0 ? `Fix ${state.blocking} item${state.blocking === 1 ? '' : 's'}` : 'Close week'}
-          </button>
+            <button
+              type="button"
+              disabled={!state.canClose || busy}
+              onClick={() => setDialog('close')}
+              data-testid="recon-close-week"
+              className={cn(btn.primary, 'w-full shrink-0 sm:w-auto')}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
+              {busy && progress ? progress : state.blocking > 0 ? `Fix ${state.blocking} item${state.blocking === 1 ? '' : 's'}` : 'Close week'}
+            </button>
           ) : null}
-        </div>
+        </Panel>
       ) : resultView ? null : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {[
             { page: 'driver-settlements', label: 'Open Driver Settlements' },
             { page: 'business-finance', label: 'Open Business P&L' },
             { page: 'transaction-list', label: 'Open Ledgers' },
           ].map((o) => (
-            <button
-              key={o.page}
-              type="button"
-              onClick={() => onNavigate?.(o.page)}
-              className="h-10 rounded-xl bg-[#e5eeff] px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#d3e4fe]"
-            >
+            <button key={o.page} type="button" onClick={() => onNavigate?.(o.page)} className={cn(btn.secondary, 'w-full sm:w-auto')}>
               {o.label}
             </button>
           ))}
@@ -539,8 +546,8 @@ export function ReconCloseStep({
         onSend={(reason) => send('reopen', reason)}
         onSelfApprove={selfReopen}
         extra={
-          <label className="flex items-start gap-2 rounded-xl bg-[#fffbeb] p-3 text-sm text-[#92400e]">
-            <input type="checkbox" className="mt-1" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} />
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[14px] leading-5 text-[#78350f] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#4f46e5]" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} />
             <span>If money was already paid or collected this week, I understand reopening can let it be paid or collected twice.</span>
           </label>
         }

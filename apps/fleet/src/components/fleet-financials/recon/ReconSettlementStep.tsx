@@ -1,40 +1,30 @@
 /**
- * Read-only per-driver settlement amounts (Close Week confirm pattern) — R2-26.
- * Cash desk link lives here — after fuel/tolls — not on Trips & earnings.
+ * Step 7 Settlement preview (Stitch "step_7_settlement_preview_loaded", 18 Dec): read-only.
+ * Who owes whom this week. Pay / Collect / Write off only LINK to Driver Settlements:
+ * no money moves from this step. Closing is the next step.
  */
 import React, { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { MONEY_EPS, periodEndForAnchor } from '@roam/finance-core';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import { useSettlementQueue } from '../../../hooks/useSettlementQueue';
-import { collectCashPayment, payDriverWeek } from '../../../hooks/useCashCollection';
-import { settlementCommandsApi, isPeriodFrozenError } from '../../../services/settlementCommandsApi';
-import { CashWriteOffModal, type CashWriteOffSavePayload } from '../../drivers/CashWriteOffModal';
-import { newIdempotencyKey } from '../../../services/reconApi';
+import { settlementCommandsApi } from '../../../services/settlementCommandsApi';
 import { useReconApprovals } from './useReconApprovals';
 import { resolvePayQueueOwed } from '../../../utils/driverSettlementsPayAmount';
 import { computeSettlementLaneMetrics } from '../../../utils/settlementLaneMetrics';
 import { humanBlockerLabel } from '../../../utils/weekCloseBlockers';
-import { LogCashPaymentModal } from '../../drivers/LogCashPaymentModal';
-import { RecordPayoutModal, type RecordPayoutSavePayload } from '../../drivers/RecordPayoutModal';
 import { formatWeekRange } from './weekListFormat';
-import { Button } from '../../ui/button';
-import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
-import { toast } from 'sonner';
+import { ChevronDown, ExternalLink, TriangleAlert } from 'lucide-react';
+import { cn } from '../../ui/utils';
+import { useIsMobile } from '../../ui/use-mobile';
+import { DriverAvatar, headingFont, jd, Money, rowBtn, StatusBox, tableCls, btn } from './reconLook';
 import {
   reconDriverSettlementBreakdown,
   type ReconDriverSettlementBreakdown,
 } from '../../../utils/reconDriverSettlementBreakdown';
 
-const MONEY = (n: number | null | undefined) => {
-  if (n == null || !Number.isFinite(n)) return '—';
-  const body = Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '−' : ''}J$${body}`;
-};
+const MONEY = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : jd(n));
 
 function collectOwedMajor(r: {
   amountOwed?: number | null;
@@ -72,23 +62,8 @@ export function ReconSettlementStep({
   };
   const collectQuery = useSettlementQueue({ view: 'collect', ...queueParams });
   const payQuery = useSettlementQueue({ view: 'pay', ...queueParams });
-  const qc = useQueryClient();
-  const [payTarget, setPayTarget] = useState<{
-    driverId: string;
-    name: string;
-    amount: number;
-  } | null>(null);
-  const [collectTarget, setCollectTarget] = useState<{
-    driverId: string;
-    name: string;
-    amount: number;
-  } | null>(null);
+  const isMobile = useIsMobile();
   const { canApprove } = useReconApprovals();
-  const [writeOffTarget, setWriteOffTarget] = useState<{
-    driverId: string;
-    name: string;
-    amount: number;
-  } | null>(null);
   const [correctionsOpen, setCorrectionsOpen] = useState<Set<string>>(() => new Set());
 
   const movementsQuery = useQuery({
@@ -196,282 +171,240 @@ export function ReconSettlementStep({
   }, [collectQuery.data?.rows, payQuery.data?.rows, weekKey]);
 
   const loading = collectQuery.isLoading || payQuery.isLoading;
+  const failed = !!(collectQuery as { isError?: boolean }).isError || !!(payQuery as { isError?: boolean }).isError;
+
+  /** Pay / Collect / Write off all happen in Driver Settlements; this step only links there. */
+  const openSettlements = (driverId?: string) =>
+    onNavigate?.('driver-settlements', {
+      startYmd: weekKey,
+      endYmd: periodEndForAnchor(weekKey),
+      ...(driverId ? { driverId } : {}),
+    });
+
+  const toggleCorrections = (driverId: string) =>
+    setCorrectionsOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(driverId)) next.delete(driverId);
+      else next.add(driverId);
+      return next;
+    });
+
+  const intro = (
+    <>
+      <p className="text-[15px] leading-6 text-[#475569] dark:text-slate-300">
+        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect in Driver Settlements. A bank payout
+        stays open until it clears. Closing is the next step.
+      </p>
+      <button type="button" onClick={() => openSettlements()} className={cn(btn.secondary, 'w-full sm:w-auto')}>
+        <ExternalLink className="h-4 w-4" aria-hidden /> Open in Driver Settlements
+      </button>
+    </>
+  );
+
+  const tiles = (values: { fleet?: number; owe?: number; held?: number } | null) => (
+    <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+      {[
+        { label: 'Fleet owes', v: values?.fleet, cls: 'border-[#c7d2fe] bg-[#eef2ff] text-[#4338ca] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-300' },
+        { label: 'Drivers owe', v: values?.owe, cls: 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c] dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300' },
+        { label: 'Cash held', v: values?.held, cls: 'border-[#ddd6fe] bg-[#f5f3ff] text-[#6d28d9] dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-300' },
+      ].map((t) => (
+        <div key={t.label} className={cn('min-w-0 rounded-2xl border px-3 py-3 sm:px-4', t.cls)}>
+          <dt className="text-[13px] font-medium sm:text-[14px]">{t.label}</dt>
+          <dd style={headingFont} className={cn('mt-1 truncate text-[15px] font-extrabold tabular-nums text-[#0b1026] sm:text-[22px] dark:text-slate-50')}>
+            {values ? MONEY(t.v) : <span className="block h-6 w-20 animate-pulse rounded-lg bg-white/70 dark:bg-slate-700" aria-hidden />}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
 
   if (loading) {
     // First load: keep the intro and button; the three totals and the driver rows wait.
     return (
-      <div className="space-y-4" aria-busy="true">
-        <p className="text-sm text-slate-600">
-          Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect here. A bank payout stays open until
-          it clears. Closing is the next step.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            onNavigate?.('driver-settlements', {
-              startYmd: weekKey,
-              endYmd: periodEndForAnchor(weekKey),
-            })
-          }
-        >
-          Open in Driver Settlements
-        </Button>
-        <dl className="grid gap-2 sm:grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-sm">
-          {['Fleet owes', 'Drivers owe', 'Cash held'].map((label) => (
-            <div key={label}>
-              <dt className="text-xs text-slate-500">{label}</dt>
-              <dd>
-                <ValueSkeleton className="h-5 w-24" />
-              </dd>
-            </div>
+      <div className="space-y-5" aria-busy="true">
+        {intro}
+        {tiles(null)}
+        <div className="space-y-3" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[76px] animate-pulse rounded-[20px] bg-[#f5f6fe] dark:bg-slate-800/60" />
           ))}
-        </dl>
-        <ListSkeleton rows={4} itemClassName="h-12" />
+        </div>
       </div>
     );
   }
 
+  const shown = drivers.filter(
+    (d) => d.owed > MONEY_EPS || d.fleet > MONEY_EPS || d.held > MONEY_EPS || awaitingDriverIds.has(d.driverId),
+  );
+
+  const actions = (d: (typeof shown)[number], full: boolean) => (
+    <div className={cn('flex gap-2', full ? 'flex-col' : 'flex-wrap justify-end')}>
+      {d.fleet > MONEY_EPS ? (
+        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? btn.primary : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && 'w-full')}>
+          Pay
+        </button>
+      ) : null}
+      {d.owed > MONEY_EPS ? (
+        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? btn.secondary : rowBtn.secondary, full && 'w-full')}>
+          Collect
+        </button>
+      ) : null}
+      {d.held > MONEY_EPS && canApprove ? (
+        <button
+          type="button"
+          data-testid="recon-write-off"
+          onClick={() => openSettlements(d.driverId)}
+          className={cn(full ? btn.danger : rowBtn.danger, full && 'w-full')}
+        >
+          Write off
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const extra = (d: (typeof shown)[number]) => (
+    <>
+      {awaitingDriverIds.has(d.driverId) ? (
+        <span className="mt-1 inline-flex rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[13px] font-semibold text-[#92400e]">
+          Awaiting bank clear
+        </span>
+      ) : null}
+      {d.breakdown ? (
+        <div className="mt-2 space-y-2 text-[14px] text-[#475569] dark:text-slate-300">
+          <p className="tabular-nums">
+            This week: <span className="font-semibold text-[#0b1026] dark:text-slate-100">{MONEY(d.breakdown.thisWeek)}</span>
+          </p>
+          <button
+            type="button"
+            aria-expanded={correctionsOpen.has(d.driverId)}
+            className={cn(rowBtn.soft, 'w-full justify-between sm:w-auto')}
+            onClick={() => toggleCorrections(d.driverId)}
+          >
+            Earlier corrections ({d.breakdown.correctionCount})
+            <ChevronDown className={cn('h-4 w-4 transition', correctionsOpen.has(d.driverId) && 'rotate-180')} aria-hidden />
+          </button>
+          {correctionsOpen.has(d.driverId) ? (
+            <ul className="max-w-md space-y-1.5 rounded-2xl bg-[#f5f6fe] p-3 text-[#475569] dark:bg-slate-800/60 dark:text-slate-300">
+              {d.breakdown.lines.map((line, idx) => (
+                <li key={`${line.sourceWeek}-${line.kind}-${idx}`}>
+                  <span>{line.sentence}</span>{' '}
+                  <span className="font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{MONEY(line.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+
+  const headline = (d: (typeof shown)[number]) =>
+    d.fleet > MONEY_EPS ? (
+      <>Fleet owes <Money n={d.fleet} tone="fleet" /></>
+    ) : d.owed > MONEY_EPS ? (
+      <>Driver owes <Money n={d.owed} tone="owes" /></>
+    ) : d.held > MONEY_EPS ? (
+      <>Cash held <Money n={d.held} tone="held" /></>
+    ) : (
+      <>Nothing left</>
+    );
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-slate-600">
-        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect here. A bank payout stays open until
-        it clears. Closing is the next step.
-      </p>
+    <div className="space-y-5">
+      {intro}
+      {tiles({ fleet: settlement.fleetOwes, owe: settlement.driversOwe, held: settlement.cashHeld })}
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          onNavigate?.('driver-settlements', {
-            startYmd: weekKey,
-            endYmd: periodEndForAnchor(weekKey),
-          })
-        }
-      >
-        Open in Driver Settlements
-      </Button>
-
-      <dl className="grid gap-2 sm:grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-sm">
-        <div>
-          <dt className="text-xs text-slate-500">Fleet owes</dt>
-          <dd className="font-semibold tabular-nums text-slate-900">{MONEY(settlement.fleetOwes)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-slate-500">Drivers owe</dt>
-          <dd className="font-semibold tabular-nums text-slate-900">{MONEY(settlement.driversOwe)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-slate-500">Cash held</dt>
-          <dd className="font-semibold tabular-nums text-slate-900">{MONEY(settlement.cashHeld)}</dd>
-        </div>
-      </dl>
+      {failed ? (
+        <StatusBox tone="bad" title="Couldn't load who owes whom">
+          Reload the week to try again.
+        </StatusBox>
+      ) : null}
 
       {overReturnNotes.length > 0 ? (
-        <ul className="space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          {overReturnNotes.map((b, i) => (
-            <li key={`${b.driverId || 'week'}-${i}`}>
-              {humanBlockerLabel(b)}
-              {Number.isFinite(Number(b.persisted)) ? ` (${MONEY(Number(b.persisted))})` : ''}. Pay
-              and Collect do not clear this.
+        <section className="flex gap-3 rounded-[20px] border border-[#fecdd3] bg-[#fff1f2] p-4 dark:border-rose-900 dark:bg-rose-950/30">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#e11d48]" aria-hidden />
+          <ul className="space-y-1 text-[15px] leading-6 text-[#881337] dark:text-rose-200">
+            {overReturnNotes.map((b, i) => (
+              <li key={`${b.driverId || 'week'}-${i}`}>
+                {humanBlockerLabel(b)}
+                {Number.isFinite(Number(b.persisted)) ? ` (${MONEY(Number(b.persisted))})` : ''}. Pay and Collect do
+                not clear this.
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {shown.length === 0 ? (
+        failed ? null : (
+          <StatusBox tone="good" title="All square">
+            Nothing left to pay or collect for this week.
+          </StatusBox>
+        )
+      ) : isMobile ? (
+        <ul className="space-y-3">
+          {shown.map((d) => (
+            <li
+              key={d.driverId}
+              className="rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-start gap-3">
+                <DriverAvatar id={d.driverId} name={d.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[16px] font-semibold text-[#0b1026] dark:text-slate-50">{d.name}</p>
+                  <p className="text-[14px] text-[#475569] dark:text-slate-300">{headline(d)}</p>
+                  {d.held > MONEY_EPS && (d.fleet > MONEY_EPS || d.owed > MONEY_EPS) ? (
+                    <p className="text-[14px] text-[#475569] dark:text-slate-300">Cash held <Money n={d.held} tone="held" /></p>
+                  ) : null}
+                  {d.fleet > MONEY_EPS && d.owed > MONEY_EPS ? (
+                    <p className="text-[14px] text-[#475569] dark:text-slate-300">Driver owes <Money n={d.owed} tone="owes" /></p>
+                  ) : null}
+                </div>
+              </div>
+              <div className="mt-2">{extra(d)}</div>
+              <div className="mt-3">{actions(d, true)}</div>
             </li>
           ))}
         </ul>
-      ) : null}
-
-      {drivers.filter((d) => d.owed > MONEY_EPS || d.fleet > MONEY_EPS || d.held > MONEY_EPS || awaitingDriverIds.has(d.driverId)).length === 0 ? (
-        <p className="text-sm text-slate-500">Nothing left to pay or collect for this week.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[28rem] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-3 py-2 font-medium">Driver</th>
-                <th className="px-3 py-2 font-medium tabular-nums">Driver owes</th>
-                <th className="px-3 py-2 font-medium tabular-nums">Fleet owes</th>
-                <th className="px-3 py-2 font-medium tabular-nums">Cash held</th>
-                <th className="px-3 py-2 font-medium"> </th>
-              </tr>
-            </thead>
-            <tbody>
-              {drivers
-                .filter((d) => d.owed > MONEY_EPS || d.fleet > MONEY_EPS || d.held > MONEY_EPS || awaitingDriverIds.has(d.driverId))
-                .map((d) => (
-                <tr key={d.driverId} className="border-t border-slate-100 text-slate-800">
-                  <td className="px-3 py-2 font-medium">
-                    {d.name}
-                    {awaitingDriverIds.has(d.driverId) ? (
-                      <span className="mt-1 block text-xs font-normal text-amber-800">Awaiting bank clear</span>
-                    ) : null}
-                    {d.breakdown ? (
-                      <div className="mt-2 space-y-1 text-xs font-normal text-slate-600">
-                        <p className="tabular-nums">
-                          This week: <span className="font-medium text-slate-800">{MONEY(d.breakdown.thisWeek)}</span>
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-auto min-h-0 px-2 py-1 text-xs font-medium"
-                          onClick={() =>
-                            setCorrectionsOpen((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(d.driverId)) next.delete(d.driverId);
-                              else next.add(d.driverId);
-                              return next;
-                            })
-                          }
-                        >
-                          Earlier corrections ({d.breakdown.correctionCount})
-                        </Button>
-                        {correctionsOpen.has(d.driverId) ? (
-                          <ul className="mt-1 max-w-md space-y-1 rounded-lg border border-slate-200 bg-white/80 p-2 text-slate-700">
-                            {d.breakdown.lines.map((line, idx) => (
-                              <li key={`${line.sourceWeek}-${line.kind}-${idx}`}>
-                                <span>{line.sentence}</span>{' '}
-                                <span className="tabular-nums font-medium text-slate-900">{MONEY(line.amount)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {d.owed > MONEY_EPS ? MONEY(d.owed) : '—'}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {d.fleet > MONEY_EPS ? MONEY(d.fleet) : '—'}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {d.held > MONEY_EPS ? MONEY(d.held) : '—'}
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex flex-wrap gap-2">
-                      {d.fleet > MONEY_EPS ? (
-                        <Button type="button" size="sm" className="h-11" onClick={() => setPayTarget({ driverId: d.driverId, name: d.name, amount: d.fleet })}>
-                          Pay
-                        </Button>
-                      ) : null}
-                      {d.owed > MONEY_EPS ? (
-                        <Button type="button" size="sm" variant="outline" className="h-11" onClick={() => setCollectTarget({ driverId: d.driverId, name: d.name, amount: d.owed })}>
-                          Collect
-                        </Button>
-                      ) : null}
-                      {d.held > MONEY_EPS && canApprove ? (
-                        <button
-                          type="button"
-                          className="h-11 rounded-xl bg-[#fff1f2] px-4 text-sm font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]"
-                          data-testid="recon-write-off"
-                          onClick={() => setWriteOffTarget({ driverId: d.driverId, name: d.name, amount: d.held })}
-                        >
-                          Write off
-                        </button>
-                      ) : null}
-                    </div>
-                  </td>
+        <div className={tableCls.wrap}>
+          <div className={tableCls.scroll}>
+            <table className={cn(tableCls.table, '!min-w-[640px]')}>
+              <thead className={tableCls.head}>
+                <tr>
+                  <th className={tableCls.th}>Driver</th>
+                  <th className={cn(tableCls.th, 'text-right')}>Driver owes</th>
+                  <th className={cn(tableCls.th, 'text-right')}>Fleet owes</th>
+                  <th className={cn(tableCls.th, 'text-right')}>Cash held</th>
+                  <th className={tableCls.th}>
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((d) => (
+                  <tr key={d.driverId} className={tableCls.row}>
+                    <td className={cn(tableCls.td, 'font-semibold')}>
+                      {d.name}
+                      <div className="font-normal">{extra(d)}</div>
+                    </td>
+                    <td className={cn(tableCls.td, 'text-right font-semibold')}>
+                      {d.owed > MONEY_EPS ? <Money n={d.owed} tone="owes" /> : '—'}
+                    </td>
+                    <td className={cn(tableCls.td, 'text-right font-semibold')}>
+                      {d.fleet > MONEY_EPS ? <Money n={d.fleet} tone="fleet" /> : '—'}
+                    </td>
+                    <td className={cn(tableCls.td, 'text-right font-semibold')}>
+                      {d.held > MONEY_EPS ? <Money n={d.held} tone="held" /> : '—'}
+                    </td>
+                    <td className={tableCls.td}>{actions(d, false)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-
-      <RecordPayoutModal
-        isOpen={!!payTarget}
-        onClose={() => setPayTarget(null)}
-        driverName={payTarget?.name || ''}
-        maxAmount={payTarget?.amount || 0}
-        workPeriodStart={weekKey}
-        workPeriodEnd={periodEnd}
-        onSave={async (payload: RecordPayoutSavePayload) => {
-          if (!payTarget) return;
-          try {
-            const { needsApproval } = await payDriverWeek(qc, {
-              driverId: payTarget.driverId,
-              weekAnchor: weekKey,
-              amount: Math.abs(Number(payload.amount) || 0),
-              method: payload.paymentMethod,
-              reference: payload.referenceNumber,
-              note: payload.notes,
-              expectedOutstanding: payTarget.amount,
-            });
-            if (needsApproval) toast.info('Sent for approval');
-            else if (String(payload.paymentMethod || '') !== 'Cash') {
-              toast.message('Payout logged — awaiting bank clear');
-            }
-            await qc.invalidateQueries({ queryKey: ['recon-run'] });
-          } catch (err) {
-            if (isPeriodFrozenError(err)) {
-              toast.error('Reopen the week first');
-              return;
-            }
-            toast.error(err instanceof Error ? err.message : 'Pay failed');
-            throw err;
-          }
-        }}
-      />
-
-      <LogCashPaymentModal
-        isOpen={!!collectTarget}
-        onClose={() => setCollectTarget(null)}
-        driverName={collectTarget?.name || ''}
-        cashOwed={collectTarget?.amount || 0}
-        initialAmount={collectTarget?.amount}
-        initialWorkPeriodStart={`${weekKey}T12:00:00.000Z`}
-        initialWorkPeriodEnd={`${periodEnd}T12:00:00.000Z`}
-        allowedTypes={['payment']}
-        onSave={async (payment) => {
-          if (!collectTarget) return;
-          await collectCashPayment(qc, {
-            driverId: collectTarget.driverId,
-            weekAnchor: weekKey,
-            amount: Math.abs(Number(payment.amount) || 0),
-            method: payment.paymentMethod,
-            reference: payment.referenceNumber,
-            note: payment.notes,
-            expectedOutstanding: collectTarget.amount,
-          });
-          await qc.invalidateQueries({ queryKey: ['recon-run'] });
-        }}
-      />
-
-      <CashWriteOffModal
-        isOpen={!!writeOffTarget}
-        onClose={() => setWriteOffTarget(null)}
-        driverName={writeOffTarget?.name || ''}
-        maxAmount={writeOffTarget?.amount || 0}
-        workPeriodStart={weekKey}
-        workPeriodEnd={periodEnd}
-        weekLabel={formatWeekRange(weekKey)}
-        onSave={async (payload: CashWriteOffSavePayload) => {
-          if (!writeOffTarget) return;
-          if (!String(payload.reason || '').trim()) throw new Error('A reason is required to write off cash.');
-          try {
-            await settlementCommandsApi.writeOff({
-              driverId: writeOffTarget.driverId,
-              weekAnchor: weekKey,
-              amount: Math.abs(Number(payload.amount) || 0),
-              reason: payload.reason,
-              idempotencyKey: newIdempotencyKey(),
-              expectedOutstanding: writeOffTarget.amount,
-            });
-            toast.success(`Wrote off ${MONEY(Math.abs(Number(payload.amount) || 0))} for ${writeOffTarget.name}`);
-            await qc.invalidateQueries({ queryKey: ['settlements'] });
-            await qc.invalidateQueries({ queryKey: ['recon-run'] });
-            await collectQuery.refetch();
-          } catch (err) {
-            if (isPeriodFrozenError(err)) {
-              toast.error('Reopen the week first');
-              throw err;
-            }
-            toast.error(err instanceof Error ? err.message : 'Write off failed');
-            throw err;
-          }
-        }}
-      />
     </div>
   );
 }

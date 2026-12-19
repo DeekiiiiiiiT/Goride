@@ -193,17 +193,17 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
   return (
     <div className="space-y-3">
       {showChecks && referenceOutOfBand && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           This car’s usual economy came out impossible, so the driver was not charged for unexplained fuel.
         </p>
       )}
       {showChecks && referenceTooThin && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           There isn’t enough earlier fuel history to know this car’s usual economy, so the driver was not charged for unexplained fuel.
         </p>
       )}
       {showChecks && openPriorMessage && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           {openPriorMessage}
         </p>
       )}
@@ -217,14 +217,14 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         </p>
       )}
       {showMore && (referenceNumbers.length > 0 || routingHealth?.ok || varianceRows.length > 0 || sourceNotes.length > 0) ? (
-        <details className="group rounded-2xl bg-[#f8f9ff] px-4 py-3" data-testid="fuel-distance-details">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1c30]">
+        <details className="group rounded-2xl bg-[#f8f9fe] px-4 py-3" data-testid="fuel-distance-details">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1026]">
             <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
-            More details <span className="text-[#47464c]">(usual economy, routes, recent weeks)</span>
+            More details <span className="text-[#475569]">(usual economy, routes, recent weeks)</span>
           </summary>
           <div className="mt-3 space-y-2">
       {referenceNumbers.length > 0 && (
-        <p className="rounded-2xl bg-[#f8f9ff] px-4 py-3 text-sm text-[#0b1c30]">
+        <p className="rounded-2xl bg-[#f8f9fe] px-4 py-3 text-sm text-[#0b1026]">
           Usual economy for this car: {referenceNumbers.map((value) => value.toFixed(1)).join(', ')} km/L.
         </p>
       )}
@@ -245,7 +245,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         const driverAdded = Number(balance.driverAdded) || 0;
         const covered = creditIn < 0 && snap.misc > 0 && Number(balance.billable) === 0;
         return (
-          <div key={`balance-${snap.vehicleId}`} className="rounded-2xl bg-[#f8f9ff] px-4 py-3 text-sm text-[#0b1c30]">
+          <div key={`balance-${snap.vehicleId}`} className="rounded-2xl bg-[#f8f9fe] px-4 py-3 text-sm text-[#0b1026]">
             {plate && <p className="font-medium text-slate-900">{plate}</p>}
             <p>Carried from recent weeks: {formatJMDDelta(creditIn, 2)}</p>
             <p>This week’s fuel difference: {formatJMDDelta(snap.misc, 2)}</p>
@@ -269,12 +269,12 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         </details>
       ) : null}
       {showChecks && clockAssumed && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           A fill has no time. We treated it as the end of that day. Add a time or link the gas card.
         </p>
       )}
       {showChecks && homeMissing && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           Home is not set. Commute stays unexplained until you pin a home on the driver profile.
           {homeDrivers.length > 0 && (
             <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -292,7 +292,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         </p>
       )}
       {showChecks && streetHomeDrivers.length > 0 && (
-        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e]">
+        <p className="rounded-2xl bg-[#fffbeb] px-4 py-3 text-sm text-[#b45309]">
           Commute is using the street address on file, not a confirmed home.
           <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             {streetHomeDrivers.map((driver) => (
@@ -308,10 +308,10 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         </p>
       )}
       {showMore && periodId && onSaveLeftoverOverride && !periodLocked && (
-        <details className="group rounded-2xl bg-[#f8f9ff] px-4 py-3" data-testid="fuel-leftover-split">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1c30]">
+        <details className="group rounded-2xl bg-[#f8f9fe] px-4 py-3" data-testid="fuel-leftover-split">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1026]">
             <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
-            Change the leftover split for this week <span className="text-[#47464c]">(optional)</span>
+            Change the leftover split for this week <span className="text-[#475569]">(optional)</span>
           </summary>
           <div className="mt-3 space-y-2">
           <p className="text-[12px] text-slate-500">
@@ -408,7 +408,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
                 gate.
               </p>
               <label className="block space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <span className="text-[12px] font-semibold text-slate-500">
                   Reason{' '}
                   <span className="font-normal normal-case text-slate-400">(8+ characters)</span>
                 </span>
@@ -445,7 +445,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
 
       {!showChecks ? null : moneyResidualActive ? (
         <>
-          <h3 className="px-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="px-1 text-[12px] font-semibold text-slate-500">
             Vehicles with {unexplainedLabel(leakage).toLowerCase()} gaps
           </h3>
           <CompactVehicleList rows={leakageRows} />
@@ -477,12 +477,12 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
             })}
           </div>
           {showDispositionForm ? (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[12px] text-slate-400">
               Accept acknowledges leftover fuel spend; the unexplained amount stays on the week (not
               zeroed). Choose a disposition and reason below, then press Mark reviewed &amp; continue.
             </p>
           ) : overExplained ? (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[12px] text-slate-400">
               Do not accept this week — modelled costs exceed spend. Fix odometer / efficiency data
               first.
             </p>
@@ -502,7 +502,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
             Accept unexplained fuel (required to continue)
           </p>
           <label className="block space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[12px] font-semibold text-slate-500">
               Residual disposition
             </span>
             <select
@@ -522,7 +522,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[12px] font-semibold text-slate-500">
               Accept reason{' '}
               <span className="font-normal normal-case text-slate-400">(required, 8+ characters)</span>
             </span>
@@ -536,7 +536,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
               aria-required
             />
           </label>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[12px] text-slate-500">
             Choose a disposition and type a reason, then press Mark reviewed &amp; continue.
           </p>
           {onMarkLeakageReviewed ? (
@@ -558,17 +558,17 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
 
       {showChecks && vehicles.length > 0 && (
         <div className="space-y-2" data-testid="fuel-stop-to-stop">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Fill to fill (odometer check)</p>
+          <p className="text-[12px] font-semibold text-[#475569]">Fill to fill (odometer check)</p>
           {stopToStopBlocking ? (
             <div className="flex flex-col gap-3 rounded-2xl bg-[#fffbeb] p-4 md:flex-row md:items-center md:justify-between">
-              <p className="text-[15px] font-semibold text-[#0b1c30]">
+              <p className="text-[15px] font-semibold text-[#0b1026]">
                 {stopToStopSummary || 'Some fill windows have trip km larger than the odometer moved.'}
               </p>
               <div className="flex shrink-0 flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={onToggleGapDetail}
-                  className="h-10 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff]"
+                  className="h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-[#0b1026] hover:bg-[#f5f6fe]"
                 >
                   View gap detail
                 </button>
@@ -577,7 +577,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
                     type="button"
                     onClick={onFixStopToStop}
                     disabled={periodLocked}
-                    className="h-10 rounded-xl bg-[#030213] px-4 text-sm font-semibold text-white hover:bg-[#213145] disabled:opacity-50"
+                    className="h-11 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
                   >
                     Fix stop-to-stop blockers
                   </button>
@@ -585,15 +585,15 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-3 rounded-2xl bg-[#eff4ff] p-4 md:flex-row md:items-center md:justify-between">
-              <p className="text-[15px] text-[#0b1c30]">
-                <span className="mr-2 text-[#069669]" aria-hidden>✓</span>
+            <div className="flex flex-col gap-3 rounded-2xl bg-[#f5f6fe] p-4 md:flex-row md:items-center md:justify-between">
+              <p className="text-[15px] text-[#0b1026]">
+                <span className="mr-2 text-[#059669]" aria-hidden>✓</span>
                 Every fill window adds up, or its gap was accepted.
               </p>
               <button
                 type="button"
                 onClick={onToggleGapDetail}
-                className="h-10 shrink-0 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0b1c30] hover:bg-[#f8f9ff]"
+                className="h-11 shrink-0 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-[#0b1026] hover:bg-[#f8f9fe]"
               >
                 View gap detail
               </button>
@@ -609,7 +609,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         }}
       >
         <DialogContent
-          className="flex h-[min(92vh,920px)] w-[min(96vw,1400px)] max-w-[min(96vw,1400px)] sm:max-w-[min(96vw,1400px)] flex-col gap-0 overflow-hidden p-0"
+          className="rfu flex h-[min(92vh,920px)] w-[min(96vw,1400px)] max-w-[min(96vw,1400px)] sm:max-w-[min(96vw,1400px)] flex-col gap-0 overflow-hidden p-0"
           aria-describedby="stop-to-stop-gap-detail-desc"
         >
           <DialogHeader className="shrink-0 space-y-1 border-b border-slate-200 px-5 py-4 text-left sm:px-6">
@@ -625,7 +625,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
               </div>
               {bucketVehicle && vehicles.length > 1 && !periodLocked ? (
                 <label className="flex shrink-0 items-center gap-2 text-sm text-slate-600">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <span className="text-[12px] font-semibold text-slate-500">
                     Vehicle
                   </span>
                   <select

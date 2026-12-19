@@ -4,15 +4,13 @@ import { toast } from 'sonner';
 import { fromMoneyMinor, type MoneyMinor } from '@roam/finance-core';
 import { api } from '../../../services/api';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { Button } from '../../ui/button';
-import { Label } from '../../ui/label';
+import { cn } from '../../ui/utils';
+import { btn, BusyLabel, headingFont as headingFontStyle, jd, labelCls } from './reconLook';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
 
+/** J$ with 2 decimals and a true minus. */
 function money(minor: number): string {
-  return fromMoneyMinor(minor as MoneyMinor).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return jd(fromMoneyMinor(minor as MoneyMinor));
 }
 
 type CarOption = { id: string; label: string; currentDriverId: string };
@@ -112,24 +110,35 @@ export function ReconUnexplainedTagUse({
     }
   };
 
+  const trigger =
+    'h-12 min-h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
   return (
-    <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4" data-testid="unexplained-tag-use">
+    <div
+      className="space-y-4 rounded-[24px] border border-[#fde68a] bg-[#fffbeb] p-4 md:p-6 dark:border-amber-900 dark:bg-amber-950/30"
+      data-testid="unexplained-tag-use"
+    >
       <div>
-        <p className="text-sm font-semibold text-slate-900">Tag use with no records: J${money(gapMinor)}</p>
-        <p className="mt-1 text-sm text-slate-700">
+        <p className="text-[18px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFontStyle}>
+          Tag use with no records: {money(gapMinor)}
+        </p>
+        <p className="mt-1 text-[15px] leading-6 text-[#92400e] dark:text-amber-200">
           The tag account balance shows more spent than the toll files explain. If it was tag use from a
           week whose usage file you couldn&apos;t get, add it as a tag charge, then decide who pays it in
           step 3, Tolls. If it was a provider fee, use Provider fee below instead.
         </p>
       </div>
       {lists.isError ? (
-        <p className="text-sm text-red-700">Couldn&apos;t load your cars and drivers. Refresh the page and try again.</p>
+        <p className="rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-[14px] text-[#9f1239]">
+          Couldn&apos;t load your cars and drivers. Refresh the page and try again.
+        </p>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="space-y-1.5 sm:w-64">
-          <Label htmlFor="unexplained-tag-car">Car with the tag</Label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="unexplained-tag-car" className={labelCls}>
+            Car with the tag
+          </label>
           <Select value={vehicleId} onValueChange={pickCar} disabled={busy || lists.isLoading}>
-            <SelectTrigger id="unexplained-tag-car" className="min-h-11">
+            <SelectTrigger id="unexplained-tag-car" className={trigger}>
               <SelectValue placeholder={lists.isLoading ? 'Loading cars…' : 'Choose the car'} />
             </SelectTrigger>
             <SelectContent>
@@ -141,10 +150,12 @@ export function ReconUnexplainedTagUse({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5 sm:w-64">
-          <Label htmlFor="unexplained-tag-driver">Driver that week</Label>
+        <div className="space-y-1.5">
+          <label htmlFor="unexplained-tag-driver" className={labelCls}>
+            Driver that week
+          </label>
           <Select value={driverId} onValueChange={setDriverId} disabled={busy || lists.isLoading || !vehicleId}>
-            <SelectTrigger id="unexplained-tag-driver" className="min-h-11">
+            <SelectTrigger id="unexplained-tag-driver" className={trigger}>
               <SelectValue placeholder={vehicleId ? 'Choose the driver' : 'Choose the car first'} />
             </SelectTrigger>
             <SelectContent>
@@ -156,10 +167,15 @@ export function ReconUnexplainedTagUse({
             </SelectContent>
           </Select>
         </div>
-        <Button type="button" className="min-h-11" disabled={busy || !vehicleId || !driverId} onClick={() => void add()}>
-          {busy ? 'Adding…' : 'Add as a tag charge'}
-        </Button>
       </div>
+      <button
+        type="button"
+        className={cn(btn.primary, 'w-full sm:w-auto')}
+        disabled={busy || !vehicleId || !driverId}
+        onClick={() => void add()}
+      >
+        <BusyLabel busy={busy} busyText="Adding…">Add as a tag charge</BusyLabel>
+      </button>
     </div>
   );
 }

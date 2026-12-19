@@ -29,19 +29,19 @@ function TripTimelineRow({
   const leadStart = requestMs - 45 * 60_000;
   return (
     <div className="space-y-1" data-testid="toll-v2-timeline-row">
-      <p className="text-[11px] font-medium text-[#0b1c30]">{label}</p>
+      <p className="text-[12px] font-medium text-[#0b1026]">{label}</p>
       <div className="relative h-10 w-full">
         <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-[#cbd5e1]" />
         <div
-          className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-[#dce9ff]/80"
+          className="absolute top-1/2 h-3 -translate-y-1/2 rounded-md border border-dashed border-[#cbd5e1] bg-[#e2e8f0]"
           style={{
             left: `${pct(Math.max(minT, leadStart))}%`,
             width: `${Math.max(0, pct(requestMs) - pct(Math.max(minT, leadStart)))}%`,
           }}
         />
         <div
-          className={`absolute top-1/2 h-4 -translate-y-1/2 rounded-md ${
-            cash ? 'border border-amber-200 bg-[#fffbeb]' : 'border border-[#93c5fd] bg-[#eff6ff]'
+          className={`absolute top-1/2 h-7 -translate-y-1/2 rounded-xl ${
+            cash ? 'bg-[#38bdf8]' : 'bg-[#4f46e5]'
           }`}
           style={{
             left: `${pct(startMs)}%`,
@@ -103,7 +103,7 @@ export function TollV2PickTripTimeline({
   const tickLabel = (t: number) => formatTimeJm(new Date(t).toISOString());
 
   return (
-    <div className="mb-4 rounded-xl border border-[#e5eeff] bg-[#f8f9ff] p-3" data-testid="toll-v2-pick-timeline">
+    <div className="rounded-[20px] border border-[#e2e8f0] bg-[#f5f6fe] p-4 dark:border-slate-700 dark:bg-slate-800/60" data-testid="toll-v2-pick-timeline">
       <div className="relative">
         {/* the toll: a label at the top and a line down through every trip row */}
         <div
@@ -111,10 +111,10 @@ export function TollV2PickTripTimeline({
           style={{ left: `${layout.pct(layout.tollMs)}%` }}
           data-testid="toll-v2-timeline-toll"
         >
-          <span className="whitespace-nowrap rounded bg-[#030213] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          <span className="whitespace-nowrap rounded-full bg-[#0b1026] px-2.5 py-1 text-[12px] font-semibold text-white">
             {tollLabel}
           </span>
-          <div className="w-0.5 flex-1 bg-[#030213]" />
+          <div className="w-0.5 flex-1 bg-[#0b1026]" />
         </div>
         <div className="space-y-3 pt-7">
           {layout.rows.map((r, i) => (
@@ -134,7 +134,7 @@ export function TollV2PickTripTimeline({
           {ticks.map((t, i) => (
             <span
               key={i}
-              className="absolute top-1 whitespace-nowrap text-[10px] text-[#47464c]"
+              className="absolute top-1 whitespace-nowrap text-[12px] text-[#475569]"
               style={{
                 left: `${(i / (ticks.length - 1)) * 100}%`,
                 transform: i === 0 ? 'none' : i === ticks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
@@ -145,10 +145,10 @@ export function TollV2PickTripTimeline({
           ))}
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-[#47464c]" data-testid="toll-v2-timeline-legend">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm border border-amber-200 bg-[#fffbeb]" /> Cash trip</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm border border-[#93c5fd] bg-[#eff6ff]" /> Card trip</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-[#dce9ff]/80" /> Driving to the pickup</span>
+      <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-[#e2e8f0] pt-3 text-[13px] text-[#475569]" data-testid="toll-v2-timeline-legend">
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-[#38bdf8]" /> Cash trip</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-[#4f46e5]" /> Card trip</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-md border border-dashed border-[#cbd5e1] bg-[#e2e8f0]" /> Driving to the pickup</span>
       </div>
     </div>
   );

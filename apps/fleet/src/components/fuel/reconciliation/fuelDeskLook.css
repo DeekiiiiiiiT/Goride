@@ -1,0 +1,143 @@
+/* Week Reconciliation step 5 Fuel (Stitch "Week Reconciliation" 18 Dec). Look only.
+   Builds on ../fuelLook.css (.rfu): every fuel recon card, button and pop-up carries .rfu. */
+
+/* Buttons: 14px corners, Stitch secondary for outline buttons. */
+.rfu [data-slot="button"] { border-radius: 14px; font-weight: 600; }
+.rfu [data-slot="button"].border:not(.bg-primary) {
+  border-width: 1.5px;
+  border-color: #d7dbe8;
+  background: #fff;
+  color: #0b1026;
+}
+.dark .rfu [data-slot="button"].border:not(.bg-primary) { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+
+/* Pop-ups (dialog-content / sheet-content with .rfu): white, 24px corners, soft colourful shadow. */
+[data-slot="dialog-content"].rfu,
+[data-slot="sheet-content"].rfu {
+  border-color: #eef0f6;
+  background: #fff;
+  box-shadow: 0 30px 60px -20px rgba(15, 23, 42, 0.35);
+}
+[data-slot="dialog-content"].rfu { border-radius: 24px; padding: 28px; }
+.dark [data-slot="dialog-content"].rfu,
+.dark [data-slot="sheet-content"].rfu { background: #0f172a; border-color: #1e293b; }
+[data-slot="dialog-content"].rfu [data-slot="dialog-title"],
+[data-slot="sheet-content"].rfu [data-slot="sheet-title"] {
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0b1026;
+}
+.dark [data-slot="dialog-content"].rfu [data-slot="dialog-title"],
+.dark [data-slot="sheet-content"].rfu [data-slot="sheet-title"] { color: #f8fafc; }
+[data-slot="dialog-content"].rfu [data-slot="dialog-description"],
+[data-slot="sheet-content"].rfu [data-slot="sheet-description"] { font-size: 15px; line-height: 22px; color: #475569; }
+
+/* Phone: every fuel pop-up is a bottom sheet (grabber, rounded top, full width, scrolls inside). */
+@media (max-width: 767px) {
+  [data-slot="dialog-content"].rfu {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-radius: 28px 28px 0 0;
+    padding: 28px 20px max(20px, env(safe-area-inset-bottom));
+  }
+  [data-slot="dialog-content"].rfu::before,
+  [data-slot="sheet-content"].rfu[data-side="bottom"]::before,
+  [data-slot="sheet-content"].rfu.rfu-sheet-bottom::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 9999px;
+    background: #d7dbe8;
+  }
+  [data-slot="dialog-content"].rfu [data-slot="dialog-footer"] { flex-direction: column-reverse; gap: 12px; }
+  [data-slot="dialog-content"].rfu [data-slot="dialog-footer"] > button,
+  [data-slot="sheet-content"].rfu [data-slot="sheet-footer"] > button { width: 100%; min-height: 52px; }
+  [data-slot="dialog-content"].rfu > button.absolute.top-4.right-4:has(> .sr-only),
+  [data-slot="sheet-content"].rfu > button.absolute.top-4.right-4:has(> .sr-only) {
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    opacity: 1;
+    background: #f1f5f9;
+  }
+}
+/* Desktop close button: 44px too. */
+@media (min-width: 768px) {
+  [data-slot="dialog-content"].rfu > button.absolute.top-4.right-4:has(> .sr-only),
+  [data-slot="sheet-content"].rfu > button.absolute.top-4.right-4:has(> .sr-only) {
+    top: 16px;
+    right: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    opacity: 1;
+  }
+  [data-slot="dialog-content"].rfu > button.absolute.top-4.right-4:has(> .sr-only):hover { background: #f1f5f9; }
+}
+
+/* Inputs inside fuel pop-ups: 48px, 14px corners. */
+[data-slot="dialog-content"].rfu input:not([type="checkbox"]):not([type="radio"]),
+[data-slot="dialog-content"].rfu select,
+[data-slot="sheet-content"].rfu input:not([type="checkbox"]):not([type="radio"]),
+[data-slot="sheet-content"].rfu select,
+[data-slot="dialog-content"].rfu [role="combobox"],
+[data-slot="sheet-content"].rfu [role="combobox"] {
+  min-height: 48px;
+  border-radius: 14px;
+  border-color: #d7dbe8;
+  font-size: 15px;
+}
+[data-slot="dialog-content"].rfu textarea,
+[data-slot="sheet-content"].rfu textarea { border-radius: 14px; border-color: #d7dbe8; font-size: 15px; }
+
+/* Phone: side panels (right/left sheets) become bottom sheets too. */
+@media (max-width: 767px) {
+  [data-slot="sheet-content"].rfu.inset-y-0 {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-left: 0;
+    border-radius: 28px 28px 0 0;
+    padding-top: 28px;
+  }
+  [data-slot="sheet-content"].rfu.inset-y-0::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 9999px;
+    background: #d7dbe8;
+  }
+  [data-slot="sheet-content"].rfu.inset-x-0.bottom-0 { border-radius: 28px 28px 0 0; max-height: 92dvh; overflow-y: auto; }
+}

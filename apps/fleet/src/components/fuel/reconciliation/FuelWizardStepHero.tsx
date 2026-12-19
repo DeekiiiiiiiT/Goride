@@ -30,9 +30,9 @@ export function FuelWizardStepHero({
   }, [focusKey]);
 
   return (
-    <section className="rounded-xl border border-slate-200 border-l-4 border-l-[#3525cd] bg-white p-4 shadow-sm">
+    <section className="rounded-xl border border-slate-200 border-l-4 border-l-[#4f46e5] bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#3525cd]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#4f46e5]">
           <Lightbulb className="h-5 w-5" aria-hidden />
         </div>
         <div className="min-w-0">
@@ -51,7 +51,7 @@ export function FuelWizardStepHero({
             <Button
               type="button"
               variant="link"
-              className="mt-2 h-auto min-h-11 px-0 text-sm font-semibold text-[#3525cd]"
+              className="mt-2 h-auto min-h-11 px-0 text-sm font-semibold text-[#4f46e5]"
               disabled={actionDisabled}
               onClick={onAction}
             >

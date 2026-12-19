@@ -1,18 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { Loader2, UploadCloud, Fuel } from 'lucide-react';
+import { FileText, Loader2, UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog';
-import { Button } from '../../ui/button';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { Alert, AlertDescription } from '../../ui/alert';
+import { cn } from '../../ui/utils';
+import { btn, headingFont, SettlePopup } from './reconLook';
 import {
   createReconImport,
   isReconUnavailable,
@@ -258,70 +250,73 @@ export function FuelCardSelfUploader({ isOpen, onClose, onSuccess, weekKey, sour
     (preview?.duplicate?.byRef?.length ?? 0) + (preview?.duplicate?.byFingerprint?.length ?? 0);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Fuel className="h-5 w-5 text-amber-600" />
-            {sourceId === 'fuel_card_self' ? 'Own fuel card statement' : 'Roam fuel card statement'}
-          </DialogTitle>
-          <DialogDescription>
-            Week of {weekKey.slice(0, 10)} — JAA StatementDetails or fuel CSV. Rows outside this week
-            are flagged as spill.
-          </DialogDescription>
-        </DialogHeader>
-
-        {!fileData ? (
-          <div
-            {...getRootProps()}
-            className={`cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
-              isDragActive ? 'border-amber-400 bg-amber-50' : 'border-slate-200 hover:border-amber-300'
-            }`}
-          >
-            <input {...getInputProps()} />
-            {busy ? (
-              <Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-600" />
-            ) : (
-              <UploadCloud className="mx-auto h-8 w-8 text-slate-400" />
-            )}
-            <p className="mt-2 text-sm text-slate-600">Drop statement file or click to browse</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-slate-900">{fileData.name}</p>
-            <Alert>
-              <AlertDescription className="text-sm">
-                {newCount} new · {dupCount} duplicate · {rejectedCount} rejected · {spillCount} outside
-                week
-              </AlertDescription>
-            </Alert>
-            <StatementCoverageFields
-              coverageStart={coverageStart}
-              coverageEnd={coverageEnd}
-              dataStart={preview?.data_start}
-              dataEnd={preview?.data_end}
-              savedStart={preview?.saved_start || preview?.data_start}
-              savedEnd={preview?.saved_end || preview?.data_end}
-              weekKey={weekKey}
-              allowWide={allowWide}
-              onCoverageStart={setCoverageStart}
-              onCoverageEnd={setCoverageEnd}
-            />
-          </div>
-        )}
-
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button type="button" variant="outline" onClick={handleClose} disabled={busy}>
+    <SettlePopup
+      open={isOpen}
+      onOpenChange={(o) => !o && handleClose()}
+      title={sourceId === 'fuel_card_self' ? 'Own fuel card statement' : 'Roam fuel card statement'}
+      description={`Week of ${weekKey.slice(0, 10)}. Rows outside this week are flagged as spill.`}
+      footer={
+        <>
+          <button type="button" className={btn.secondary} onClick={handleClose} disabled={busy}>
             Cancel
-          </Button>
+          </button>
           {fileData ? (
-            <Button type="button" onClick={() => void commit()} disabled={busy || newCount === 0 || !!coverageError}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <button
+              type="button"
+              className={btn.primary}
+              onClick={() => void commit()}
+              disabled={busy || newCount === 0 || !!coverageError}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Commit import
-            </Button>
+            </button>
           ) : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      {!fileData ? (
+        <div
+          {...getRootProps()}
+          className={cn(
+            'flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors',
+            isDragActive
+              ? 'border-[#4f46e5] bg-[#eef2ff] dark:bg-indigo-950/40'
+              : 'border-[#c7cde0] bg-[#fafbff] hover:border-[#4f46e5] dark:border-slate-700 dark:bg-slate-900/60',
+          )}
+        >
+          <input {...getInputProps()} />
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]" aria-hidden>
+            {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
+          </span>
+          <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-100" style={headingFont}>
+            Choose the fuel card statement
+          </p>
+          <p className="mt-1 text-[13px] text-[#475569] dark:text-slate-400">JAA StatementDetails or fuel CSV · or drop it here</p>
+          <span className={cn(btn.secondary, 'mt-4')}>Choose file</span>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+            <FileText className="h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden />
+            <p className="min-w-0 truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{fileData.name}</p>
+          </div>
+          <p className="rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 text-[15px] text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            {newCount} new · {dupCount} duplicate · {rejectedCount} rejected · {spillCount} outside week
+          </p>
+          <StatementCoverageFields
+            coverageStart={coverageStart}
+            coverageEnd={coverageEnd}
+            dataStart={preview?.data_start}
+            dataEnd={preview?.data_end}
+            savedStart={preview?.saved_start || preview?.data_start}
+            savedEnd={preview?.saved_end || preview?.data_end}
+            weekKey={weekKey}
+            allowWide={allowWide}
+            onCoverageStart={setCoverageStart}
+            onCoverageEnd={setCoverageEnd}
+          />
+        </div>
+      )}
+    </SettlePopup>
   );
 }

@@ -54,16 +54,16 @@ export function TollPolicyTab() {
 
   if (query.isLoading || !s || !draft) {
     if (query.isError) {
-      return <p className="py-10 text-center text-sm text-[#47464c]">Toll settings could not be loaded.</p>;
+      return <p className="py-10 text-center text-[15px] text-[#475569]">Toll settings could not be loaded.</p>;
     }
     // First load: placeholders shaped like the settings sections.
     return (
       <div className="flex flex-col gap-6" aria-busy="true">
-        <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-          <h3 className="text-lg font-semibold text-[#0b1c30]">When a dispute doesn&apos;t work out</h3>
+        <section className="rounded-2xl bg-white p-4 sm:p-6">
+          <h3 className="text-[20px] font-bold text-[#0b1026]">When a dispute doesn&apos;t work out</h3>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <Skeleton className="h-28 w-full rounded-xl" />
-            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
           </div>
         </section>
         <Skeleton className="h-32 w-full rounded-2xl" />
@@ -87,8 +87,8 @@ export function TollPolicyTab() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="toll-policy-tab">
-      <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-        <h3 className="text-lg font-semibold text-[#0b1c30]">When a dispute doesn&apos;t work out</h3>
+      <section className="rounded-2xl bg-white p-4 sm:p-6">
+        <h3 className="text-[20px] font-bold text-[#0b1026]">When a dispute doesn&apos;t work out</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <BearerQuestion
             q="When a dispute is lost, who pays?"
@@ -103,15 +103,15 @@ export function TollPolicyTab() {
             testId="toll-policy-expired"
           />
         </div>
-        <p className="mt-4 flex items-center gap-2 text-sm text-[#47464c]">
+        <p className="mt-4 flex items-center gap-2 text-[15px] text-[#475569]">
           <Info className="h-4 w-4 shrink-0" aria-hidden />
           This also applies when Roam only finds the short payment after Uber's 9 days.
         </p>
       </section>
 
-      <div className="sticky bottom-4 z-20 rounded-2xl border border-[#e5eeff] bg-white/95 px-4 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:px-6">
+      <div className="sticky bottom-4 z-20 rounded-2xl border border-[#eef0f6] bg-white/95 px-4 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-[#47464c]" data-testid="toll-policy-change-count">
+          <span className="text-[15px] text-[#475569]" data-testid="toll-policy-change-count">
             {nChanges === 0 ? 'No changes' : `${nChanges} change${nChanges === 1 ? '' : 's'}`}
           </span>
           <div className="flex gap-2">
@@ -146,9 +146,9 @@ function BearerQuestion({
   testId: string;
 }) {
   return (
-    <div className="rounded-xl bg-[#f8f9ff] p-4" data-testid={testId}>
-      <p className="text-sm font-medium text-[#0b1c30]">{q}</p>
-      <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#eff4ff] p-1" role="radiogroup" aria-label={q}>
+    <div className="rounded-2xl bg-[#f5f6fe] p-4" data-testid={testId}>
+      <p className="text-[15px] font-medium text-[#0b1026]">{q}</p>
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#f5f6fe] p-1" role="radiogroup" aria-label={q}>
         {(['fleet', 'driver'] as const).map((b) => (
           <button
             key={b}
@@ -156,7 +156,7 @@ function BearerQuestion({
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(b)}
-            className={`h-9 rounded-lg text-sm font-semibold ${value === b ? 'bg-[#030213] text-white' : 'text-[#47464c]'}`}
+            className={`min-h-[44px] rounded-xl text-[15px] font-semibold transition ${value === b ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.6)]' : 'text-[#475569] hover:bg-white dark:text-slate-300'}`}
           >
             {b === 'fleet' ? 'The fleet' : 'The driver'}
           </button>

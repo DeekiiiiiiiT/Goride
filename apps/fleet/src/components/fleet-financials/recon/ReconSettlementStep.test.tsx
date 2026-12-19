@@ -80,7 +80,7 @@ describe('ReconSettlementStep driver-owes breakdown', () => {
     expect(screen.getByText(/8,987.62/)).toBeTruthy();
 
     const earlier = screen.getByRole('button', { name: /Earlier corrections \(1\)/ });
-    expect(earlier.className).toMatch(/outline/);
+    expect(earlier.getAttribute('aria-expanded')).toBe('false');
 
     await user.click(earlier);
     expect(screen.getByText(/rest of his balance/)).toBeTruthy();

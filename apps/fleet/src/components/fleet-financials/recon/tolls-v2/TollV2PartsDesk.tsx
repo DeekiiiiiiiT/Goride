@@ -15,6 +15,8 @@ import { chargeWhen, fmtTollMinor, formatTripWindow } from './tollV2Format';
 import { TollV2Sections } from './TollV2Sections';
 import { TollV2ChargeRow, type TollV2RowActions } from './TollV2ChargeRow';
 import { TollV2PrimaryButton, TollV2SecondaryButton } from './TollV2Buttons';
+import { cn } from '../../../ui/utils';
+import { headingFont } from '../../../settings/settingsLook';
 
 /** The six-pill progress row (Stitch `tolls_part_3_disputes_with_uber_12_to_send` pill style for every part). */
 export function TollV2PartsRow({
@@ -27,13 +29,8 @@ export function TollV2PartsRow({
   onGo: (p: TollV2PartNo) => void;
 }) {
   return (
-    <nav
-      className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.04)] sm:p-5"
-      aria-label="Toll parts"
-      data-testid="toll-v2-parts-row"
-    >
-      <ol className="relative flex items-center justify-between gap-1 sm:gap-2">
-        <span className="absolute left-4 right-4 top-1/2 z-0 h-0.5 -translate-y-1/2 bg-[#e5eeff]" aria-hidden />
+    <nav aria-label="Toll parts" data-testid="toll-v2-parts-row" className="space-y-2">
+      <ol className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:grid md:grid-cols-6 md:overflow-visible">
         {PART_NOS.map((n) => {
           const pill = pillFor(desk, n);
           const on = n === current;
@@ -41,7 +38,7 @@ export function TollV2PartsRow({
           const status = pillStatusLabel(pill, desk.disputes);
           const hot = pill?.status === 'todo' || pill?.status === 'blocked';
           return (
-            <li key={n} className="relative z-10">
+            <li key={n} className="shrink-0 md:min-w-0">
               <button
                 type="button"
                 onClick={() => onGo(n)}
@@ -49,41 +46,43 @@ export function TollV2PartsRow({
                 aria-label={`Part ${n} ${PART_META[n].pill}: ${status}`}
                 data-testid={`toll-v2-pill-${n}`}
                 data-status={pill?.status ?? 'clear'}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium sm:px-3 ${
+                className={cn(
+                  'flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-left transition md:min-h-[64px] md:w-full md:flex-col md:items-start md:justify-center md:gap-1 md:rounded-2xl md:px-3',
                   on
-                    ? 'bg-[#030213] text-white shadow-md'
-                    : clear
-                      ? 'bg-white text-[#0b1c30] shadow-sm'
-                      : 'bg-[#eff4ff] text-[#47464c]'
-                }`}
+                    ? 'bg-gradient-to-br from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                    : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
+                )}
               >
-                {clear && !on ? (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#069669] text-white">
-                    <Check className="h-3 w-3" aria-hidden />
+                <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold md:w-full">
+                  {clear && !on ? <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden /> : null}
+                  {n === 6 && !on && !clear ? <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
+                  <span className="md:truncate">
+                    {n} {PART_META[n].pill}
                   </span>
-                ) : n === 6 && !on ? (
-                  <Lock className="h-3.5 w-3.5" aria-hidden />
-                ) : null}
-                <span className={`whitespace-nowrap ${on ? 'font-semibold' : ''}`}>
-                  {n}
-                  <span className="hidden sm:inline"> {PART_META[n].pill}</span>
                 </span>
-                {on && (hot || pill?.status === 'waiting') ? (
-                  <span
-                    className={`hidden whitespace-nowrap rounded-full px-1.5 text-[10px] font-bold md:inline ${
-                      pill?.status === 'waiting' ? 'bg-[#dbeafe] text-[#1d4ed8]' : 'bg-amber-400 text-amber-950'
-                    }`}
-                  >
-                    {status}
-                  </span>
-                ) : null}
+                <span
+                  className={cn(
+                    'whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold md:max-w-full md:truncate',
+                    on
+                      ? 'bg-white/20 text-white'
+                      : hot
+                        ? 'bg-[#fef3c7] text-[#92400e]'
+                        : pill?.status === 'waiting'
+                          ? 'bg-[#e0e7ff] text-[#4338ca]'
+                          : clear
+                            ? 'bg-[#d1fae5] text-[#047857]'
+                            : 'bg-[#f1f5f9] text-[#475569]',
+                  )}
+                >
+                  {status}
+                </span>
               </button>
             </li>
           );
         })}
       </ol>
-      <div className="h-1 w-full overflow-hidden rounded-full bg-[#e5eeff]">
-        <div className="h-full rounded-full bg-[#030213] transition-all" style={{ width: `${(current / 6) * 100}%` }} />
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] dark:bg-slate-800" aria-hidden>
+        <div className="h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] transition-all" style={{ width: `${(current / 6) * 100}%` }} />
       </div>
     </nav>
   );
@@ -109,20 +108,20 @@ export function TollV2PartCard({
   const prev = part > 1 ? ((part - 1) as TollV2PartNo) : null;
   return (
     <section
-      className="mt-4 flex flex-col gap-6 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.04)] sm:p-6"
+      className="mt-4 flex flex-col gap-6 rounded-[24px] border border-[#e9ecf5] bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
       data-testid={`toll-v2-part-card-${part}`}
       aria-labelledby={`toll-v2-part-title-${part}`}
     >
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h2 id={`toll-v2-part-title-${part}`} className="text-xl font-semibold tracking-tight text-[#0b1c30]">
+          <h2 id={`toll-v2-part-title-${part}`} className="text-[22px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
             {meta.title}
           </h2>
-          <p className="mt-1 text-sm text-[#47464c]">{meta.subtitle}</p>
+          <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-400">{meta.subtitle}</p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-            hot ? 'bg-amber-100 text-amber-900' : pill?.status === 'waiting' ? 'bg-[#dbeafe] text-[#1d4ed8]' : 'bg-[#ecfdf5] text-[#069669]'
+          className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold ${
+            hot ? 'bg-[#fef3c7] text-[#92400e]' : pill?.status === 'waiting' ? 'bg-[#e0e7ff] text-[#4338ca]' : 'bg-[#d1fae5] text-[#047857]'
           }`}
           data-testid="toll-v2-part-chip"
         >
@@ -130,7 +129,7 @@ export function TollV2PartCard({
         </span>
       </header>
       {children}
-      <footer className="flex items-center justify-between gap-2 rounded-lg bg-[#f8f9ff] px-3 py-3 sm:px-4">
+      <footer className="flex items-center justify-between gap-2 border-t border-[#eef0f6] pt-4 dark:border-slate-800">
         <TollV2SecondaryButton
           type="button"
           className="w-auto"
@@ -140,7 +139,7 @@ export function TollV2PartCard({
         >
           <ArrowLeft className="mr-1 h-4 w-4" aria-hidden /> Back
         </TollV2SecondaryButton>
-        <span className="text-xs font-medium text-[#47464c]">Part {part} of 6</span>
+        <span className="text-[13px] font-medium text-[#475569]">Part {part} of 6</span>
         {next ? (
           <TollV2PrimaryButton type="button" className="w-auto" onClick={() => onGo(next)} data-testid="toll-v2-part-next">
             <span className="hidden sm:inline">Next: {PART_META[next].title}</span>
@@ -183,9 +182,9 @@ export function TollV2MatchesPart({
     <div className="flex flex-col gap-6" data-testid="toll-v2-part-matches">
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-[#0b1c30]">
+          <h3 className="flex items-center gap-2 text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
             Uber paid it back
-            <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-xs font-medium text-[#47464c]">
+            <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
               {payback.length} match{payback.length === 1 ? '' : 'es'}
             </span>
           </h3>
@@ -198,7 +197,7 @@ export function TollV2MatchesPart({
         {payback.length === 0 ? (
           <EmptyRow text="Nothing to confirm" testId="toll-v2-empty-matches" />
         ) : (
-          <ul className="overflow-hidden rounded-xl border border-[#eff4ff] bg-white">
+          <ul className="flex flex-col gap-3">
             {payback.map((c) => (
               <TollV2ChargeRow key={c.id} charge={c} actions={rowActions} />
             ))}
@@ -209,13 +208,13 @@ export function TollV2MatchesPart({
       {riderRows.length > 0 ? (
         <section className="flex flex-col gap-3" data-testid="toll-v2-rider-matches">
           <div className="flex flex-col gap-1">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#0b1c30]">
+            <h3 className="flex items-center gap-2 text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
               InDrive: rider pays the driver
-              <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-xs font-medium text-[#47464c]">
+              <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">
                 {riderRows.length} match{riderRows.length === 1 ? '' : 'es'}
               </span>
             </h3>
-            <p className="text-sm text-[#47464c]">
+            <p className="text-[15px] text-[#475569]">
               On an InDrive cash trip, the rider owes the toll and the driver collects it in cash.
             </p>
           </div>
@@ -230,7 +229,7 @@ export function TollV2MatchesPart({
               <Check className="mr-1 h-4 w-4" aria-hidden /> Confirm all Driver pays ({riderRows.length})
             </TollV2PrimaryButton>
           ) : null}
-          <ul className="overflow-hidden rounded-xl border border-[#eff4ff] bg-white">
+          <ul className="flex flex-col gap-3">
             {riderRows.map((c) => (
               <RiderRow key={c.id} charge={c} sealed={sealed} busy={busy} rider={rider} />
             ))}
@@ -255,31 +254,31 @@ function RiderRow({
   const s = topSuggestion(charge)!;
   return (
     <li
-      className="flex flex-col gap-3 border-t border-[#eff4ff] px-4 py-3 first:border-t-0 xl:flex-row xl:items-center xl:justify-between"
+      className="flex flex-col gap-3 rounded-[20px] border border-[#e9ecf5] bg-[#fbfbff] p-4 dark:border-slate-700 dark:bg-slate-900/60 xl:flex-row xl:items-center xl:justify-between"
       data-testid={`toll-v2-rider-row-${charge.id}`}
     >
       <div className="flex min-w-0 flex-1 gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e5eeff]">
-          <Banknote className="h-[18px] w-[18px] text-[#47464c]" aria-hidden />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef2ff] dark:bg-indigo-950/40">
+          <Banknote className="h-[18px] w-[18px] text-[#4f46e5]" aria-hidden />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="whitespace-nowrap text-sm font-medium tabular-nums text-[#0b1c30]">{chargeWhen(charge.occurredAt)}</span>
+            <span className="whitespace-nowrap text-[15px] font-medium tabular-nums text-[#0b1026]">{chargeWhen(charge.occurredAt)}</span>
             <span className="text-[#cbd5e1]">·</span>
-            <span className="truncate text-sm font-medium text-[#0b1c30]">{charge.plazaName || 'Toll'}</span>
+            <span className="truncate text-[15px] font-medium text-[#0b1026]">{charge.plazaName || 'Toll'}</span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {charge.plate ? (
-              <span className="rounded bg-[#dce9ff] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#0b1c30]">{charge.plate}</span>
+              <span className="rounded-md border-[1.5px] border-[#d7dbe8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">{charge.plate}</span>
             ) : null}
-            {charge.driverName ? <span className="truncate text-sm text-[#47464c]">{charge.driverName}</span> : null}
-            <span className="text-base font-bold tabular-nums text-[#0b1c30]">{fmtTollMinor(charge.amountMinor)}</span>
+            {charge.driverName ? <span className="truncate text-[15px] text-[#475569]">{charge.driverName}</span> : null}
+            <span className="text-[17px] font-bold tabular-nums text-[#0b1026]">{fmtTollMinor(charge.amountMinor)}</span>
           </div>
-          <div className="flex max-w-lg items-start gap-2 rounded-lg border border-[#cbd5e1] bg-[#f8f9ff] px-2.5 py-2 text-xs text-[#0b1c30]">
-            <Car className="mt-0.5 h-4 w-4 shrink-0 text-[#47464c]" aria-hidden />
+          <div className="flex max-w-lg items-start gap-2 rounded-xl border border-[#bae6fd] bg-[#f0f9ff] px-3 py-2 dark:border-sky-900 dark:bg-sky-950/30 text-[13px] text-[#0b1026]">
+            <Car className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]" aria-hidden />
             <span>InDrive trip {formatTripWindow(s.trip)}</span>
           </div>
-          <p className="text-xs italic text-[#47464c]" data-testid="toll-v2-rider-reason">
+          <p className="text-[13px] italic text-[#475569]" data-testid="toll-v2-rider-reason">
             Rider owed it, driver collects in cash
           </p>
         </div>
@@ -300,8 +299,8 @@ function RiderRow({
 
 function EmptyRow({ text, testId }: { text: string; testId: string }) {
   return (
-    <p className="flex items-center gap-2 rounded-xl bg-[#f8f9ff] px-4 py-4 text-sm text-[#47464c]" data-testid={testId}>
-      <Check className="h-4 w-4 shrink-0 text-[#069669]" aria-hidden />
+    <p className="flex items-center gap-2 rounded-2xl bg-[#f5f6fe] px-4 py-4 text-[15px] text-[#475569]" data-testid={testId}>
+      <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
       {text}
     </p>
   );

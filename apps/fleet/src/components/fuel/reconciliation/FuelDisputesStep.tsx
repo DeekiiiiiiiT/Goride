@@ -37,7 +37,7 @@ export function FuelDisputesStep({
                   <Button
                     type="button"
                     size="sm"
-                    className="min-h-11 bg-[#3525cd] text-white hover:bg-[#2a1ea4]"
+                    className="min-h-11 bg-[#4f46e5] text-white hover:bg-[#4338ca]"
                     onClick={() => onResolveDispute(d)}
                   >
                     Resolve

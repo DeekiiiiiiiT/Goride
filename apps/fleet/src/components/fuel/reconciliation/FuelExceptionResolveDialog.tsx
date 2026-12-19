@@ -59,7 +59,7 @@ export function FuelExceptionResolveDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="rfu sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-rose-900">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
@@ -98,7 +98,7 @@ export function FuelExceptionResolveDialog({
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button
             type="button"
-            className="min-h-11 w-full bg-[#3525cd] text-white hover:bg-[#2a1ea4]"
+            className="min-h-11 w-full bg-[#4f46e5] text-white hover:bg-[#4338ca]"
             disabled={busy || !noteOk}
             onClick={() => void onAccept(blocker, note.trim())}
           >
