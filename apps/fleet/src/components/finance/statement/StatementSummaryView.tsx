@@ -105,7 +105,7 @@ function HelpDot({ text }: { text: string }) {
         aria-label={text}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center justify-center w-11 h-11 -m-3 sm:w-8 sm:h-8 sm:-m-1.5 rounded-full text-[#777587] hover:text-[#131b2e] dark:hover:text-[#f8fafc]"
+        className="inline-flex items-center justify-center w-11 h-11 -m-3 rounded-full text-[#777587] hover:text-[#131b2e] dark:hover:text-[#f8fafc]"
       >
         <Info className="w-4 h-4" />
       </button>

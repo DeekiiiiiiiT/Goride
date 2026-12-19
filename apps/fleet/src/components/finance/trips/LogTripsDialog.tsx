@@ -1302,7 +1302,7 @@ export function LogTripsDialog({
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <span className={cx(r.small, r.muted)}>Need the route drawn on a map?</span>
-          <button type="button" className={cx(r.btn, '!min-h-[40px]')} onClick={() => leave('one')} data-testid="log-trips-one">
+          <button type="button" className={r.btn} onClick={() => leave('one')} data-testid="log-trips-one">
             Log one trip on a map
           </button>
         </div>

@@ -372,7 +372,7 @@ export function ManualTripForm({
             <div className="space-y-2">
               <Label>Select Driver</Label>
               <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
-                <SelectTrigger>
+                <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                   <SelectValue placeholder="Search or select a driver" />
                 </SelectTrigger>
                 <SelectContent>
@@ -469,7 +469,7 @@ export function ManualTripForm({
                    value={formData.vehicleId} 
                    onValueChange={(val) => handleInputChange('vehicleId', val)}
                  >
-                   <SelectTrigger>
+                   <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                      <div className="flex items-center gap-2">
                         <Car className="h-4 w-4 text-slate-500" />
                         <SelectValue placeholder="Select Vehicle" />
@@ -526,7 +526,7 @@ export function ManualTripForm({
                   value={formData.platform} 
                   onValueChange={(val: any) => handleInputChange('platform', val)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -544,7 +544,7 @@ export function ManualTripForm({
                 value={formData.paymentMethod} 
                 onValueChange={(val: any) => handleInputChange('paymentMethod', val)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -612,7 +612,7 @@ export function ManualTripForm({
                 }
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -640,7 +640,7 @@ export function ManualTripForm({
                     handleInputChange('cancellationReason', undefined); // Reset reason when switching
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                     <SelectValue placeholder="Who cancelled?" />
                   </SelectTrigger>
                   <SelectContent>
@@ -658,7 +658,7 @@ export function ManualTripForm({
                     value={formData.cancellationReason || ''}
                     onValueChange={(val) => handleInputChange('cancellationReason', val)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="data-[size=default]:h-[52px] md:data-[size=default]:h-11">
                       <SelectValue placeholder="Select a reason" />
                     </SelectTrigger>
                     <SelectContent>

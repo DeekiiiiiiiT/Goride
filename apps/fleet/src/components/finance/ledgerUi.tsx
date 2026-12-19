@@ -104,7 +104,7 @@ export function PillSwitch<T extends string>({
               window.requestAnimationFrame(() => (list?.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus());
             }}
             className={cx(
-              'min-h-[44px] lg:min-h-[40px] px-4 rounded-full text-[14px] transition-colors',
+              'min-h-[44px] px-4 rounded-full text-[14px] transition-colors',
               on
                 ? 'font-semibold max-lg:bg-gradient-to-r max-lg:from-[#4f46e5] max-lg:to-[#0ea5e9] max-lg:text-white max-lg:shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] lg:bg-[#ffffff] lg:text-[#131b2e] lg:shadow-[0_1px_2px_rgba(19,27,46,0.08),0_4px_12px_rgba(19,27,46,0.06)] dark:lg:bg-[#16161f] dark:lg:text-[#f8fafc]'
                 : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc]',

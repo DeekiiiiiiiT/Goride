@@ -547,7 +547,7 @@ export function FuelFillsView({
                         {col.sortKey ? (
                           <button
                             type="button"
-                            className={cx('inline-flex items-center gap-1 min-h-[32px] hover:text-[#131b2e] dark:hover:text-[#f8fafc]', col.align === 'right' && 'flex-row-reverse')}
+                            className={cx('inline-flex items-center gap-1 min-h-[44px] hover:text-[#131b2e] dark:hover:text-[#f8fafc]', col.align === 'right' && 'flex-row-reverse')}
                             onClick={() => toggleSort(col)}
                           >
                             {col.label}

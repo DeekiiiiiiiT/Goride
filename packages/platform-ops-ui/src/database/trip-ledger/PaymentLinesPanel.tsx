@@ -6,13 +6,10 @@ import { api } from '../../services/ledgerApi';
 import { linesToUberCsv } from '../../utils/exportUberPaymentLinesCsv';
 
 function formatCurrency(value: number | null | undefined): string {
-  if (value == null) return '—';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  if (value == null || !Number.isFinite(Number(value))) return '—';
+  const v = Math.round(Number(value) * 100) / 100;
+  const body = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < 0 ? '−' : '') + 'J$' + body;
 }
 
 function formatWhen(iso: string | null | undefined) {
