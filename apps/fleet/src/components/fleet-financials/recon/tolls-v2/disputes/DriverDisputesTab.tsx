@@ -286,7 +286,7 @@ function DriverChip({
       className={cn(
         'flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold transition',
         on
-          ? 'bg-[#0b1026] text-white dark:bg-slate-100 dark:text-slate-900'
+          ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
           : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
       )}
       data-testid={`toll-v2-driver-chip-${label}`}

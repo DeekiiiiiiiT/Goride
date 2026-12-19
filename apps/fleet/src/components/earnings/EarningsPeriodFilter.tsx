@@ -61,18 +61,24 @@ export function PeriodPickerBody({
   value,
   onPick,
   onClose,
+  windowCount = SETTLEMENT_WINDOW_COUNT,
+  startOnList = false,
 }: {
   value: EarningsPeriodValue;
   onPick: (next: EarningsPeriodValue) => void;
   onClose?: () => void;
+  /** How many settlement weeks to list (Earnings 8, Driver Settlements 16). */
+  windowCount?: number;
+  /** Open on the week list even when the current period is a custom range. */
+  startOnList?: boolean;
 }) {
-  const windows = useMemo(() => generateEarningsSettlementWindows(), []);
+  const windows = useMemo(() => generateEarningsSettlementWindows(windowCount), [windowCount]);
   const matched = useMemo(
     () => findPeriodWeekOptionByRange(windows, value.startDate, value.endDate),
     [windows, value.startDate, value.endDate],
   );
   const phone = useIsMobile();
-  const [tab, setTab] = useState<'settlement' | 'custom'>(matched ? 'settlement' : 'custom');
+  const [tab, setTab] = useState<'settlement' | 'custom'>(matched || startOnList ? 'settlement' : 'custom');
   const [listOpen, setListOpen] = useState(true);
   const [draft, setDraft] = useState<DateRange | undefined>(() => ({
     from: value.startDate ? ymdToLocalDate(value.startDate) : undefined,
@@ -179,7 +185,7 @@ export function PeriodPickerBody({
 }
 
 /** Period button. Desktop: pop-over under the button. Phone: "Choose period" bottom sheet. */
-export function EarningsPeriodFilter({ value, onChange, className }: Props) {
+export function EarningsPeriodFilter({ value, onChange, className, windowCount, startOnList }: Props & { windowCount?: number; startOnList?: boolean }) {
   const [open, setOpen] = useState(false);
   const phone = useIsMobile();
   const label = value.startDate && value.endDate ? periodLabel(value.startDate, value.endDate) : 'Pick a period';
@@ -211,7 +217,7 @@ export function EarningsPeriodFilter({ value, onChange, className }: Props) {
       <>
         {trigger}
         <MoneyPopup open={open} onOpenChange={setOpen} title="Choose period">
-          {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} /> : null}
+          {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} windowCount={windowCount} startOnList={startOnList} /> : null}
         </MoneyPopup>
       </>
     );
@@ -224,7 +230,7 @@ export function EarningsPeriodFilter({ value, onChange, className }: Props) {
         align="end"
         className="w-[min(100vw-2rem,360px)] rounded-[24px] border-[#eef0f6] p-4 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] dark:border-slate-800"
       >
-        {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} /> : null}
+        {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} windowCount={windowCount} startOnList={startOnList} /> : null}
       </PopoverContent>
     </Popover>
   );

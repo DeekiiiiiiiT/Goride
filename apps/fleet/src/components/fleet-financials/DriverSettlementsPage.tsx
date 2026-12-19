@@ -510,6 +510,11 @@ export function DriverSettlementsPage({
   const disputesOn = tollSwitchesQuery.data?.tollDisputes === true;
   const disputesQuery = useTollV2Disputes(disputesOn);
   const disputesToSend = (disputesQuery.data?.active ?? []).filter((d) => d.state === 'to_send').length;
+  // A saved link can point at a tab this company doesn't have (Disputes off, or Close Week while closing lives
+  // in Week Reconciliation): open the Cash desk instead of an empty page.
+  useEffect(() => {
+    if (hubTab === 'disputes' && tollSwitchesQuery.isSuccess && !disputesOn) setHubTab('cash');
+  }, [hubTab, tollSwitchesQuery.isSuccess, disputesOn]);
   const restatementDraftCount = (restatementBadgeQuery.data || []).filter(
     (r) => String(r.status || 'draft').toLowerCase() === 'draft',
   ).length;
@@ -2419,6 +2424,7 @@ export function DriverSettlementsPage({
         onOpenChange={(open) => {
           if (!open) setPeriodFrozenDialog(null);
         }}
+        openLabel={wizardEnabled ? undefined : 'Open Close Week'}
         onOpenCloseWeek={(weekKey) => {
           setPeriodFrozenDialog(null);
           handleHubNavigate('close-week', { weekKey });
@@ -2430,6 +2436,7 @@ export function DriverSettlementsPage({
         onOpenChange={(open) => {
           if (!open) setMoneyLockedDialog(null);
         }}
+        openLabel={wizardEnabled ? undefined : 'Open Close Week'}
         onOpenCloseWeek={(weekKey) => {
           setMoneyLockedDialog(null);
           handleHubNavigate('close-week', { weekKey });

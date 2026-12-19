@@ -36,6 +36,8 @@ export function SettlementFilters({
         <div className={cn(allOpen && 'opacity-60')} title={allOpen ? 'Picking a period turns All open off' : undefined}>
           <EarningsPeriodFilter
             value={{ startDate: weekFrom, endDate: weekTo }}
+            windowCount={16}
+            startOnList
             onChange={(next) => {
               if (!next.startDate || !next.endDate) return;
               // Picking a period means scoped weeks, not "all open".

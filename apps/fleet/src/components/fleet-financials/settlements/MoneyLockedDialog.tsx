@@ -15,10 +15,12 @@ export function MoneyLockedDialog({
   state,
   onOpenChange,
   onOpenCloseWeek,
+  openLabel,
 }: {
   state: MoneyLockedDialogState;
   onOpenChange: (open: boolean) => void;
   onOpenCloseWeek: (weekKey: string) => void;
+  openLabel?: string;
 }) {
   const weekKey = state?.weekKey?.slice(0, 10) || '';
   return (
@@ -32,6 +34,7 @@ export function MoneyLockedDialog({
       onOpenWeek={() => {
         if (weekKey) onOpenCloseWeek(weekKey);
       }}
+      openLabel={openLabel}
       testId="residual-provisional-popup"
     >
       Fuel and toll reconciliation for this week is not finished yet, so who owes what may still change. You can still

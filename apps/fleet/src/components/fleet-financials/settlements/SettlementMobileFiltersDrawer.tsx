@@ -50,6 +50,8 @@ export function SettlementMobileFiltersDrawer({
       {open ? (
         <PeriodPickerBody
           value={{ startDate: weekFrom, endDate: weekTo }}
+          windowCount={16}
+          startOnList
           onPick={(next) => {
             if (!next.startDate || !next.endDate) return;
             onAllOpenChange(false);

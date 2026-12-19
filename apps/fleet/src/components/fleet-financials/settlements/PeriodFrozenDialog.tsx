@@ -36,6 +36,7 @@ export function WeekGatePopup({
   weekKey,
   children,
   onOpenWeek,
+  openLabel = 'Open in Week Reconciliation',
   testId,
 }: {
   open: boolean;
@@ -46,6 +47,8 @@ export function WeekGatePopup({
   weekKey: string;
   children: React.ReactNode;
   onOpenWeek: () => void;
+  /** Main button words ("Open Close Week" while recon_v2 is off). */
+  openLabel?: string;
   testId?: string;
 }) {
   const phone = useIsMobile();
@@ -93,7 +96,7 @@ export function WeekGatePopup({
             className={cn(btn.primary, phone && 'w-full')}
             data-testid={testId ? `${testId}-open-week` : undefined}
           >
-            Open in Week Reconciliation
+            {openLabel}
           </button>
         </div>
       </DialogContent>
@@ -105,10 +108,12 @@ export function PeriodFrozenDialog({
   state,
   onOpenChange,
   onOpenCloseWeek,
+  openLabel,
 }: {
   state: PeriodFrozenDialogState;
   onOpenChange: (open: boolean) => void;
   onOpenCloseWeek: (weekKey: string) => void;
+  openLabel?: string;
 }) {
   const weekKey = state?.weekKey?.slice(0, 10) || '';
   return (
@@ -122,6 +127,7 @@ export function PeriodFrozenDialog({
       onOpenWeek={() => {
         if (weekKey) onOpenCloseWeek(weekKey);
       }}
+      openLabel={openLabel}
       testId="week-closed-popup"
     >
       Log cash and Pay are locked on a closed week. Open the week in Week Reconciliation and use Re-open week if you
