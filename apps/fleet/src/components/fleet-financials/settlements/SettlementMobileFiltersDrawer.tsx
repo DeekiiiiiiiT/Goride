@@ -40,12 +40,12 @@ export function SettlementMobileFiltersDrawer({
         </button>
       }
     >
-      <label className="mb-4 flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 dark:bg-slate-800/60">
+      <label htmlFor="settlements-all-open-phone" className="mb-4 flex min-h-[56px] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 dark:bg-slate-800/60">
         <span>
           <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">All open</span>
           <span className="block text-[13px] text-[#64748b] dark:text-slate-400">Every open week, dates ignored</span>
         </span>
-        <Switch checked={allOpen} onCheckedChange={onAllOpenChange} aria-label="All open weeks" />
+        <Switch id="settlements-all-open-phone" checked={allOpen} onCheckedChange={onAllOpenChange} />
       </label>
       {open ? (
         <PeriodPickerBody

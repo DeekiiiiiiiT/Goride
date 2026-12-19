@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { chooseLane, isPhone, openSettlements, phoneMenu, top } from "./fleetSettlementsCheckHelpers";
+import { chooseLane, isPhone, openFirstGroup, openSettlements, phoneMenu, reconciledRow, top } from "./fleetSettlementsCheckHelpers";
 import { registerSideBySide, type Shot } from "./fleetSideBySidePage";
 
 /**
@@ -85,6 +85,7 @@ const SHOTS: Shot[] = [
     key: "pay-driver", title: "Pay driver · step 1 of 2", stitch: { phone: "full_screen_step_pay_driver_step_1_of_2_phone", desktop: "pay_driver_step_1_of_2" },
     go: async (p) => {
       await openSettlements(p, "?desk=pay");
+      if (!isPhone(p)) await openFirstGroup(p, /^Pay\b/);
       await firstVisible(p, /^Pay\b(?!.*selected)/);
     },
   },
@@ -93,7 +94,7 @@ const SHOTS: Shot[] = [
     go: async (p) => {
       await openSettlements(p);
       if (isPhone(p)) await firstVisible(p, /^Weeks/);
-      else await firstVisible(p, /^(Show|Expand) weeks|^Weeks/);
+      else await openFirstGroup(p, /^Write off/);
       await firstVisible(p, /^Write off/);
     },
   },
@@ -118,9 +119,7 @@ const SHOTS: Shot[] = [
     key: "fleet-vs-driver", title: "Fleet vs Driver", stitch: { phone: "full_height_bottom_sheet_fleet_vs_driver_loaded_phone", desktop: "fleet_vs_driver_loaded" },
     go: async (p) => {
       await openSettlements(p, "?desk=reconciled");
-      const row = isPhone(p)
-        ? p.getByRole("button", { name: /Fleet vs Driver|Open .* week/ }).filter({ visible: true })
-        : p.locator("tbody tr").filter({ visible: true });
+      const row = reconciledRow(p);
       if (await row.count()) {
         await row.first().click();
         await p.waitForTimeout(1500);

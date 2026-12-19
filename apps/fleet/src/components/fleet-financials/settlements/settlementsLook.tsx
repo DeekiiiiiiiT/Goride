@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Info } from 'lucide-react';
+import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
+import { ArrowDownLeft, ArrowUpRight, Check, CheckCircle2, Info } from 'lucide-react';
 import { cn } from '../../ui/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { ValueSkeleton } from '../../ui/LoadingSkeletons';
@@ -132,7 +133,7 @@ export function HubTabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label="Driver Settlements" className={cn('flex flex-wrap items-center gap-3', className)}>
+    <div role="tablist" aria-label="Driver Settlements" className={cn('inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[#eef0f6] bg-white p-1.5 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900', className)}>
       {items.map((t) => {
         const on = t.id === value;
         return (
@@ -147,7 +148,7 @@ export function HubTabs<T extends string>({
               'inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-[15px] font-semibold transition',
               on
                 ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
-                : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
+                : 'text-[#0b1026] hover:bg-[#f5f6fe] dark:text-slate-100 dark:hover:bg-slate-800',
             )}
           >
             {t.label}
@@ -225,7 +226,7 @@ export function DirectionSwitch({
         data-testid={`direction-${id}`}
         onClick={() => onChange(id)}
         className={cn(
-          'flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-[14px] px-2 text-[15px] font-semibold transition',
+          'flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-[14px] px-2 text-[15px] font-semibold tracking-[-0.01em] transition',
           on
             ? id === 'collect'
               ? 'bg-[#ffe4e6] text-[#be123c] dark:bg-rose-950/50 dark:text-rose-300'
@@ -236,7 +237,7 @@ export function DirectionSwitch({
         {id === 'collect' ? <ArrowDownLeft className="h-4 w-4 shrink-0" aria-hidden /> : <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />}
         <span className="truncate">
           {id === 'collect' ? 'Collect' : 'Pay'}
-          {on ? <span className="font-medium"> · {id === 'collect' ? 'Money in' : 'Money out'}</span> : null}
+          {on ? <span className="font-medium max-[429px]:sr-only"> · {id === 'collect' ? 'Money in' : 'Money out'}</span> : null}
         </span>
       </button>
     );
@@ -246,7 +247,7 @@ export function DirectionSwitch({
       role="tablist"
       aria-label="Collect or pay"
       className={cn(
-        'grid grid-cols-2 gap-1 rounded-[18px] border border-[#eef0f6] bg-white p-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900',
+        cn('grid gap-1 rounded-[18px] border border-[#eef0f6] bg-white p-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900', value === 'collect' ? 'grid-cols-[1.75fr_1fr]' : 'grid-cols-[1fr_1.75fr]'),
         className,
       )}
     >
@@ -481,3 +482,39 @@ export const rowBtn = {
     'inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[14px] bg-[#eef0fb] px-4 text-[14px] font-semibold text-[#0b1026] transition hover:bg-[#e0e7ff] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100',
   ),
 };
+
+/** Tick box with a 44px tap area; the drawn box stays 20px. */
+export function TapCheckbox({
+  checked,
+  disabled,
+  onCheckedChange,
+  className,
+  ...aria
+}: {
+  checked: boolean | 'indeterminate';
+  disabled?: boolean;
+  onCheckedChange: () => void;
+  className?: string;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
+}) {
+  return (
+    <CheckboxPrimitive.Root
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onCheckedChange}
+      onClick={(e) => e.stopPropagation()}
+      className={cn(
+        'group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl outline-none hover:bg-[#f5f6fe] focus-visible:ring-2 focus-visible:ring-[#4f46e5]/40 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-slate-800',
+        className,
+      )}
+      {...aria}
+    >
+      <span className="flex h-5 w-5 items-center justify-center rounded-md border-[1.5px] border-[#c7cde0] bg-white text-white group-data-[state=checked]:border-[#4f46e5] group-data-[state=checked]:bg-[#4f46e5] group-data-[state=indeterminate]:border-[#4f46e5] group-data-[state=indeterminate]:bg-[#4f46e5] dark:border-slate-600 dark:bg-slate-900">
+        <CheckboxPrimitive.Indicator>
+          {checked === 'indeterminate' ? <span className="block h-0.5 w-2.5 rounded bg-white" /> : <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+        </CheckboxPrimitive.Indicator>
+      </span>
+    </CheckboxPrimitive.Root>
+  );
+}

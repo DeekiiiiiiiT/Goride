@@ -228,7 +228,7 @@ export function EarningsPeriodFilter({ value, onChange, className, windowCount, 
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(100vw-2rem,360px)] rounded-[24px] border-[#eef0f6] p-4 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] dark:border-slate-800"
+        className="max-h-[min(var(--radix-popover-content-available-height),640px)] w-[min(100vw-2rem,360px)] overflow-y-auto rounded-[24px] border-[#eef0f6] p-4 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] dark:border-slate-800"
       >
         {open ? <PeriodPickerBody value={value} onPick={pick} onClose={() => setOpen(false)} windowCount={windowCount} startOnList={startOnList} /> : null}
       </PopoverContent>

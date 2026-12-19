@@ -43,3 +43,22 @@ export async function expectOnlyJd(page: Page) {
   });
   expect(bad, "plain $ amounts").toEqual([]);
 }
+
+/** Desktop lists group rows by driver or week; open the first group so its row buttons show. */
+export async function openFirstGroup(page: Page, until?: RegExp) {
+  for (let i = 0; i < 6; i++) {
+    if (until && (await page.getByRole("button", { name: until }).filter({ visible: true }).count())) return;
+    const g = page.locator('[data-testid="cash-desk"] tr[aria-expanded="false"]').filter({ visible: true });
+    if (!(await g.count())) return;
+    await g.first().click();
+    await page.waitForTimeout(700);
+    if (!until) return;
+  }
+}
+
+/** A reconciled week: phone card or desktop table row. */
+export function reconciledRow(page: Page) {
+  return isPhone(page)
+    ? page.getByRole("button", { name: /Settled|Overpaid/ }).filter({ visible: true })
+    : page.locator("tbody tr").filter({ visible: true });
+}

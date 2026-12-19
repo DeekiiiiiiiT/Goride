@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { Checkbox } from '../../ui/checkbox';
 import { cn } from '../../ui/utils';
 import { agingBucket, daysOverdue, type AgingBucket } from '../../../utils/settlementAging';
 import { resolvePayQueueOwed } from '../../../utils/driverSettlementsPayAmount';
@@ -11,7 +10,7 @@ import {
 } from '../../../utils/settlementPeriodGate';
 import type { SettlementQueueRow } from '../../../hooks/useSettlementQueue';
 import { useWindowedRows } from './useWindowedRows';
-import { DriverAvatar, MChip, StateEmpty, StateLoading, jd, moneyTone, rowBtn, tableCls } from './settlementsLook';
+import { DriverAvatar, MChip, StateEmpty, StateLoading, TapCheckbox, jd, moneyTone, rowBtn, tableCls } from './settlementsLook';
 
 function weekActionable(r: Pick<SettlementQueueRow, 'periodAnchor' | 'periodEnd'>): boolean {
   return isSettlementPeriodEnded({
@@ -413,19 +412,13 @@ export function SettlementQueueTable({
     label: string;
     describedBy?: string;
   }) => (
-    <label
-      className={cn('inline-flex h-11 w-11 items-center justify-center rounded-xl', props.disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f5f6fe] dark:hover:bg-slate-800')}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <Checkbox
-        className="h-5 w-5 rounded-md border-[1.5px] border-[#c7cde0]"
-        checked={props.checked}
-        disabled={props.disabled}
-        onCheckedChange={props.onChange}
-        aria-label={props.label}
-        aria-describedby={props.describedBy}
-      />
-    </label>
+    <TapCheckbox
+      checked={props.checked}
+      disabled={props.disabled}
+      onCheckedChange={props.onChange}
+      aria-label={props.label}
+      aria-describedby={props.describedBy}
+    />
   );
 
   const driverCell = (driverId: string, name: string, seal?: { label: string; className: 'rose' | 'neutral' }, stop = false) => (

@@ -27,7 +27,7 @@ export function SettlementDirectionBar({ deskMode, onDeskModeChange, onLogCash, 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <DeskModeSwitch value={deskMode} onChange={onDeskModeChange} />
         {onLogCash ? (
-          <button type="button" className={btn.primary} onClick={onLogCash} data-testid="log-cash-open">
+          <button type="button" className={btn.secondary} onClick={onLogCash} data-testid="log-cash-open">
             <Plus className="h-4 w-4" aria-hidden />
             Log cash
           </button>
