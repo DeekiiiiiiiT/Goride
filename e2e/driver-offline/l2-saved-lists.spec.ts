@@ -133,7 +133,7 @@ async function expectLastUpdatedOnce(page: Page) {
 
 async function openTrips(page: Page) {
   await page.getByRole('button', { name: 'Trips', exact: true }).last().click();
-  await expect(page.getByRole('heading', { name: 'Trip history' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trips', exact: true })).toBeVisible();
 }
 
 async function openExpenseList(page: Page) {
