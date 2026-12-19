@@ -1,6 +1,6 @@
-# The Screens Playbook — moved to the App Factory
+# The Screens Playbook — moved to the Vibe Coder App Factory
 
-This method now lives in the **App Factory**, so every app (not only Roam) uses the same one. Roam's own choices and commands are in this repository's app pack.
+This method now lives in the **Vibe Coder App Factory**, so every app (not only Roam) uses the same one. Roam's own choices and commands are in this repository's app pack.
 
 | What | Where |
 |---|---|

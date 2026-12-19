@@ -1,6 +1,6 @@
 # Roam — app pack
 
-This repository is built with the **App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Read this file and `runbook.md` first, then follow the factory playbook (`core/playbook.md`). **This pack and `CLAUDE.md` win over factory rules.** The short binding project rules (worktrees, test copy, migrations, Disk IO guardrails) stay in the root `CLAUDE.md`; this pack doesn't repeat them.
+This repository is built with the **Vibe Coder App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Read this file and `runbook.md` first, then follow the factory playbook (`core/playbook.md`). **This pack and `CLAUDE.md` win over factory rules.** The short binding project rules (worktrees, test copy, migrations, Disk IO guardrails) stay in the root `CLAUDE.md`; this pack doesn't repeat them.
 
 ## What it is
 - **One sentence:** a Jamaican rideshare fleet owner runs cars, drivers, trips, fuel, tolls, maintenance and money from one place, and drivers do their part from their phone.

@@ -1,6 +1,6 @@
 # Project rules
 
-This repository is built with the **App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Before any job read `docs/app-pack/app.md` (Roam's choices and domain rules) and `docs/app-pack/runbook.md` (commands, ports, test copy, phone build, deploy), then follow the factory playbook `core/playbook.md`. These project rules and the app pack win over factory rules.
+This repository is built with the **Vibe Coder App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Before any job read `docs/app-pack/app.md` (Roam's choices and domain rules) and `docs/app-pack/runbook.md` (commands, ports, test copy, phone build, deploy), then follow the factory playbook `core/playbook.md`. These project rules and the app pack win over factory rules.
 
 ## Focus apps
 
