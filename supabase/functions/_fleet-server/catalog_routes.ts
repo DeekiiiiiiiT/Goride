@@ -40,8 +40,48 @@ type RouteApp = {
 };
 
 function fail(c: Context, error: unknown) {
-  const message = error instanceof Error ? error.message : "Could not read the catalog.";
+  const dbMessage = error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string"
+    ? String((error as { message: string }).message)
+    : "";
+  const message = error instanceof Error ? error.message : dbMessage || "Could not read the catalog.";
+  console.error(`catalog route failed: ${message}`);
   return c.json({ error: message }, 500);
+}
+
+/** One row of public.find_parts_car_lines(): one line per maker + model, added up in the database. */
+export type CarLineRow = {
+  make?: string | null;
+  model?: string | null;
+  year_from?: number | null;
+  year_to?: number | null;
+  ongoing?: boolean | null;
+  versions?: number | null;
+  frames?: string[] | null;
+  has_parts?: boolean | null;
+};
+
+/** Shapes the database lines for Find parts (same fields the app has always read). */
+export function toCarLines(rows: CarLineRow[]) {
+  const cars = rows
+    .filter((row) => String(row.make ?? "").trim() && String(row.model ?? "").trim())
+    .map((row) => ({
+      make: String(row.make).trim(),
+      model: String(row.model).trim(),
+      yearFrom: row.year_from ?? null,
+      yearTo: row.ongoing ? null : (row.year_to ?? null),
+      versions: Number(row.versions ?? 0),
+      frames: [...(row.frames ?? [])].filter(Boolean).sort(),
+      hasParts: Boolean(row.has_parts),
+    }));
+  const makes = [...new Set(cars.map((car) => car.make))].sort();
+  const models = [...new Set(cars.map((car) => car.model))].sort();
+  const years = new Set<number>();
+  for (const car of cars) {
+    if (!car.yearFrom) continue;
+    const to = car.yearTo ?? car.yearFrom;
+    for (let year = car.yearFrom; year <= Math.max(to, car.yearFrom); year += 1) years.add(year);
+  }
+  return { makes, models, years: [...years].sort((a, b) => b - a), cars };
 }
 
 let storageDepsOverride: FlowDeps | null = null;
@@ -920,6 +960,16 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       const make = (c.req.query("make") ?? "").trim();
       const model = (c.req.query("model") ?? "").trim();
       const withCars = c.req.query("cars") === "1";
+      if (withCars) {
+        // The database adds up one line per maker + model (find_parts_car_lines), so this stays one small
+        // request however many cars or parts there are (was ~11 requests and a 500 on live, 20 Dec 2026).
+        const { data, error } = await supabase.rpc("find_parts_car_lines");
+        if (error) throw error;
+        const same = (a: unknown, b: string) => !b || String(a ?? "").trim().toLowerCase() === b.toLowerCase();
+        // One json array (not rows), so the API's 1,000-row answer limit never cuts the list.
+        const lines = (Array.isArray(data) ? data as CarLineRow[] : []).filter((row) => same(row.make, make) && same(row.model, model));
+        return staffJson(c, toCarLines(lines));
+      }
       // Every car, not the first 500 (plan F-05): read in pages of 1,000.
       type OptionRow = { id?: string; make?: string; model?: string; production_start_year?: number; production_end_year?: number; chassis_code?: string | null };
       const rows: OptionRow[] = [];
@@ -943,40 +993,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
         if (!from) continue;
         for (let year = from; year <= (to || from); year += 1) years.add(year);
       }
-      if (!withCars) return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a) });
-      // One line per maker + model for Find parts: years, frame codes, versions, and whether any version has parts.
-      const ready = new Set<string>();
-      const ids = rows.map((row) => String(row.id ?? "")).filter(Boolean);
-      for (let i = 0; i < ids.length; i += 500) {
-        const { data, error } = await supabase
-          .from("variant_parts_readiness")
-          .select("variant_id, components_ready")
-          .in("variant_id", ids.slice(i, i + 500))
-          .gt("components_ready", 0);
-        if (error) throw error;
-        for (const row of (data || []) as Array<{ variant_id?: string }>) if (row.variant_id) ready.add(String(row.variant_id));
-      }
-      const byModel = new Map<string, { make: string; model: string; from: number | null; to: number | null; ongoing: boolean; versions: number; frames: Set<string>; hasParts: boolean }>();
-      for (const row of rows) {
-        const mk = String(row.make ?? "").trim();
-        const md = String(row.model ?? "").trim();
-        if (!mk || !md) continue;
-        const key = `${mk.toLowerCase()}|${md.toLowerCase()}`;
-        const hit = byModel.get(key) ?? { make: mk, model: md, from: null, to: null, ongoing: false, versions: 0, frames: new Set<string>(), hasParts: false };
-        hit.versions += 1;
-        const a = Number(row.production_start_year ?? 0) || null;
-        const b = Number(row.production_end_year ?? 0) || null;
-        if (a && (hit.from == null || a < hit.from)) hit.from = a;
-        if (b && (hit.to == null || b > hit.to)) hit.to = b;
-        if (!b && a) hit.ongoing = true;
-        if (row.chassis_code) hit.frames.add(String(row.chassis_code));
-        if (ready.has(String(row.id ?? ""))) hit.hasParts = true;
-        byModel.set(key, hit);
-      }
-      const cars = [...byModel.values()]
-        .map((row) => ({ make: row.make, model: row.model, yearFrom: row.from, yearTo: row.ongoing ? null : row.to, versions: row.versions, frames: [...row.frames].sort(), hasParts: row.hasParts }))
-        .sort((x, y) => x.make.localeCompare(y.make) || x.model.localeCompare(y.model));
-      return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a), cars });
+      return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a) });
     } catch (error) {
       return fail(c, error);
     }
