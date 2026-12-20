@@ -25,7 +25,8 @@ async function guard(page: Page, fail: { catalog?: boolean; dashboard?: boolean 
   await page.route(/\/functions\/v1\//, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
-    if (req.method() !== "GET") {
+    const vehiclesWrite = /vehicle|catalog|maker|picture|powertrain|spec|research/i.test(path) && !/mfa|auth|session|audit/i.test(path);
+    if (req.method() !== "GET" && vehiclesWrite) {
       writes.push(`${req.method()} ${path}`);
       return route.fulfill({ status: 500, json: { error: "Stopped by the check: nothing is saved." } });
     }
@@ -43,6 +44,7 @@ async function open(page: Page, query = "") {
   await page.waitForTimeout(600);
 }
 
+const vis = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:visible`).first();
 const visibleDialog = (page: Page) => page.locator('[role="dialog"]:visible').last();
 
 async function roomyCarId(page: Page): Promise<string> {
@@ -130,11 +132,11 @@ test.describe("Maker and model", () => {
     await guard(page);
     await open(page, "&v=maker&make=Toyota");
     await expect(page.getByTestId("maker-screen")).toBeVisible();
-    await expect(page.getByTestId("maker-model-card").first()).toBeVisible();
+    await expect(vis(page, "maker-model-card")).toBeVisible();
     await expectGoodLook(page, info, "maker");
     await shot(page, info, "03-maker");
     await page.getByTestId("maker-search").fill("zzqx");
-    await expect(page.getByTestId("maker-model-card")).toHaveCount(0);
+    await expect(page.locator("[data-testid=maker-model-card]:visible")).toHaveCount(0);
     await expectGoodLook(page, info, "maker-no-match");
   });
 
@@ -171,7 +173,7 @@ test.describe("Maker and model", () => {
     await guard(page);
     await open(page, "&v=model&make=Toyota&model=Roomy");
     if (isPhone(page)) {
-      await page.getByTestId("model-filter").click();
+      await page.getByRole("button", { name: /^Filter/ }).click();
       const s = page.getByTestId("model-filter-sheet");
       await expect(s).toBeVisible();
       await expectGoodLook(page, info, "model-filter-sheet");
@@ -238,7 +240,7 @@ test.describe("Car page", () => {
     await open(page, "&v=car&car=00000000-0000-4000-8000-000000000000");
     await expect(page.getByText("We couldn't find that car.")).toBeVisible();
     await expectGoodLook(page, info, "car-not-found");
-    await page.getByRole("button", { name: /Back to Vehicles/ }).click();
+    await page.getByRole("button", { name: /Back to Vehicles/ }).last().click();
     await expect(page.getByTestId("home-screen")).toBeVisible({ timeout: 20_000 });
   });
 
@@ -342,29 +344,28 @@ test.describe("Add a car", () => {
     await expectGoodLook(page, info, "add-maker");
     await shot(page, info, "07-add-maker");
     await page.getByTestId("add-maker-tile").filter({ hasText: "Toyota" }).first().click();
-    await page.getByTestId("add-next").click();
     await expect(page.getByTestId("add-step-model")).toBeVisible();
     await page.getByTestId("add-model-input").fill("Checkcar");
-    await page.getByTestId("add-next").click();
+    await vis(page, "add-next").click();
     await expect(page.getByTestId("add-step-years")).toBeVisible();
     await expect(page.getByTestId("add-year-from")).toHaveValue("");
     await page.getByTestId("add-year-from").fill("2018");
     await page.getByTestId("add-year-to").fill("2015");
-    await expect(page.getByTestId("add-next")).toBeDisabled();
+    await expect(vis(page, "add-next")).toBeDisabled();
     await expectGoodLook(page, info, "add-years-wrong");
     await page.getByTestId("add-year-to").fill("2021");
-    await page.getByTestId("add-next").click();
+    await vis(page, "add-next").click();
     await expect(page.getByTestId("add-step-different")).toBeVisible();
     await page.getByTestId("add-drive-2wd").click();
     await page.getByTestId("add-update-after").click();
-    await page.getByTestId("add-next").click();
+    await vis(page, "add-next").click();
     await expect(page.getByTestId("add-step-codes")).toBeVisible();
-    await page.getByTestId("add-skip").click();
+    await vis(page, "add-skip").click();
     await expect(page.getByTestId("add-step-check")).toBeVisible();
     await expectGoodLook(page, info, "add-check");
     await shot(page, info, "12-add-check");
-    await page.getByTestId("add-submit").click();
-    await expect(page.getByText(/Couldn't add the car/)).toBeVisible({ timeout: 15_000 });
+    await vis(page, "add-submit").click();
+    await expect(page.getByText(/Couldn't add the car/).locator("visible=true").first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("add-step-check")).toBeVisible();
     expect(writes.length).toBeGreaterThan(0);
   });
@@ -372,9 +373,9 @@ test.describe("Add a car", () => {
   test("Another maker lets a new maker name be typed", async ({ page }) => {
     await guard(page);
     await open(page, "&v=add");
-    await page.getByTestId("add-another-maker").click();
+    await vis(page, "add-another-maker").click();
     await page.getByTestId("add-other-maker-input").fill("Proton");
-    await expect(page.getByTestId("add-next")).toBeEnabled();
+    await expect(vis(page, "add-next")).toBeEnabled();
   });
 });
 
@@ -398,5 +399,92 @@ test.describe("Car pictures", () => {
     await expect(page.getByText(/GEMINI_API_KEY/)).toHaveCount(0);
     await expectGoodLook(page, info, "pictures");
     await shot(page, info, "35-pictures");
+  });
+});
+
+async function openTools(page: Page) {
+  await open(page);
+  if (isPhone(page)) {
+    await page.getByTestId("vehicles-more").getByRole("button").click();
+    await page.getByTestId("home-menu-import").click();
+  } else {
+    await page.getByTestId("home-import-tools").click();
+  }
+  await expect(page.getByTestId("import-and-tools")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("tools-loading")).toBeHidden({ timeout: 30_000 });
+}
+
+test.describe("Import and tools", () => {
+  test("lists every car version with no error; back goes to Vehicles", async ({ page }, info) => {
+    await guard(page);
+    await openTools(page);
+    await expect(page.getByTestId("tools-count")).toContainText("13");
+    await expect(page.locator('[data-testid="tools-row"]:visible, [data-testid="tools-card"]:visible').first()).toBeVisible();
+    await expect(page.getByTestId("tools-list-warning")).toHaveCount(0);
+    await expectGoodLook(page, info, "tools");
+    await shot(page, info, "29-tools");
+  });
+
+  test("search with no match shows No match + Clear search", async ({ page }, info) => {
+    await guard(page);
+    await openTools(page);
+    await page.getByTestId("tools-search").fill("zzqx nothing");
+    await expect(page.getByText(/No car matches/i).first()).toBeVisible();
+    await expectGoodLook(page, info, "tools-no-match");
+    await page.getByRole("button", { name: "Clear search" }).first().click();
+    await expect(page.getByTestId("tools-search")).toHaveValue("");
+  });
+
+  test("Delete asks first; Keep it closes, nothing deleted", async ({ page }, info) => {
+    const writes = await guard(page);
+    await openTools(page);
+    if (isPhone(page)) {
+      await page.getByTestId("tools-card").first().getByRole("button", { name: /^More for/ }).click();
+      await page.getByTestId("tools-menu-delete").click();
+    } else {
+      await page.getByTestId("tools-row").first().getByRole("button", { name: "Delete" }).click();
+    }
+    await expect(page.getByTestId("delete-car")).toBeVisible();
+    await expect(page.getByTestId("linked-card")).toBeVisible({ timeout: 15_000 });
+    await expectGoodLook(page, info, "delete-car");
+    await shot(page, info, "33-delete");
+    await page.getByTestId("delete-keep").click();
+    await expect(page.getByTestId("delete-car")).toBeHidden();
+    expect(writes).toEqual([]);
+  });
+
+  test("Import CSV: picking a file shows the check step; Cancel closes, nothing imported", async ({ page }, info) => {
+    const writes = await guard(page);
+    await openTools(page);
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "cars.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("make,model,production_start_year,production_end_year\nCheckmaker,Checkcar,2018,2020\n"),
+    });
+    await expect(page.getByTestId("import-dialog")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("import-check").or(page.getByTestId("import-run")).first()).toBeVisible({ timeout: 20_000 });
+    await expectGoodLook(page, info, "import-check");
+    await shot(page, info, "30-import-check");
+    await page.getByTestId("import-cancel").click();
+    await expect(page.getByTestId("import-dialog")).toBeHidden();
+    expect(writes.filter((w) => !w.includes("dry"))).toEqual([]);
+  });
+});
+
+test.describe("Car pictures (open)", () => {
+  test("a picture opens in its side sheet; Escape closes it", async ({ page }, info) => {
+    await guard(page);
+    await page.goto("/?page=vehicle-pictures");
+    const card = page.locator('[data-testid="pictures-card"]:visible').first();
+    const any = await card.waitFor({ timeout: 20_000 }).then(() => true, () => false);
+    test.skip(!any, "the test copy has no car pictures yet");
+    if (isPhone(page)) await card.click();
+    else await card.getByRole("button", { name: "Open" }).first().click();
+    const sheet = page.getByTestId("pictures-sheet");
+    await expect(sheet).toBeVisible();
+    await expectGoodLook(page, info, "picture-sheet");
+    await shot(page, info, "36-picture-sheet");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
   });
 });

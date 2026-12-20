@@ -556,6 +556,7 @@ export function VehiclesAddCarFlow({
           <Btn
             className="w-full"
             icon="add"
+            data-testid="add-another-maker"
             onClick={() => {
               setOtherMaker(true);
               set({ make: "", model: "" });
@@ -564,16 +565,16 @@ export function VehiclesAddCarFlow({
             Another maker
           </Btn>
         ) : step === 6 ? (
-          <Btn kind="primary" className="w-full" icon={saveError ? "refresh" : "add"} busy={saving} onClick={() => void finish()}>
+          <Btn kind="primary" className="w-full" icon={saveError ? "refresh" : "add"} busy={saving} onClick={() => void finish()} data-testid="add-submit">
             {addLabel}
           </Btn>
         ) : (
           <>
-            <Btn kind="primary" className="w-full" disabled={!valid[step]} onClick={() => setStep((step + 1) as Step)}>
+            <Btn kind="primary" className="w-full" disabled={!valid[step]} onClick={() => setStep((step + 1) as Step)} data-testid="add-next">
               Next
             </Btn>
             {step === 5 ? (
-              <Btn className="w-full" onClick={() => setStep(6)}>
+              <Btn className="w-full" onClick={() => setStep(6)} data-testid="add-skip">
                 Skip
               </Btn>
             ) : null}

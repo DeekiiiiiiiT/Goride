@@ -345,7 +345,7 @@ export function VehiclesHomeScreen(props: Props) {
                 <div className="flex flex-col divide-y divide-[var(--pdb-border)]">
                   {shownComplete.map(({ car, keyParts, specCount }) => (
                     <div key={car.id} data-testid="home-complete-row" className="flex flex-col gap-2 py-3 md:flex-row md:items-center md:gap-4">
-                      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenCar(car)}>
+                      <button type="button" className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenCar(car)}>
                         <MakerDot make={car.make} />
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate text-[15px] font-semibold">{car.make} {car.model}</span>

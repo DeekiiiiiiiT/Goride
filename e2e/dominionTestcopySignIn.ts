@@ -67,14 +67,16 @@ export default async function signIn(config: FullConfig) {
   const signedIn = page.getByRole("button", { name: "Sign out" }).first();
   const code = page.getByText("Authenticator code");
   await Promise.race([signedIn.waitFor({ timeout: 45_000 }), code.waitFor({ timeout: 45_000 })]).catch(() => {});
-  if (!(await signedIn.isVisible().catch(() => false)) && (await code.isVisible().catch(() => false))) {
+  // The code screen also has a Sign out button, so look for the code box itself, not Sign out.
+  if (await code.isVisible().catch(() => false)) {
     await page.waitForTimeout(3000);
-    if (!(await signedIn.isVisible().catch(() => false))) {
+    if (await code.isVisible().catch(() => false)) {
       await page.getByPlaceholder("6-digit code").fill(totp(secret));
       await page.getByRole("button", { name: "Continue" }).first().click();
     }
   }
   try {
+    await code.waitFor({ state: "hidden", timeout: 45_000 });
     await signedIn.waitFor({ timeout: 45_000 });
   } catch {
     await browser.close();
