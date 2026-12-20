@@ -1,3 +1,4 @@
+import "../parts-database/kit/pdb.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
@@ -640,6 +641,7 @@ export function VehiclesStitchFlow({
           />
         ) : null}
         {tab === "specs" ? (
+          <div className="pdb">
           <VehiclesCarSpecsTab
             car={car}
             specKeys={cap ? VEHICLES_CAPTURE_SPEC_KEYS : (specKeysQuery.data?.items ?? [])}
@@ -647,11 +649,14 @@ export function VehiclesStitchFlow({
             onAddSpec={() => setSpecPanel(true)}
             onEditSpec={() => setSpecPanel(true)}
           />
+          </div>
         ) : null}
         {tab === "schedule" ? <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} /> : null}
         {tab === "parts" ? <VehiclesPartsOnFileTab car={car} jobs={jobs} otherParts={otherParts as Parameters<typeof VehiclesPartsOnFileTab>[0]["otherParts"]} /> : null}
         {tab === "coverage" ? (
-          <CarCoverageTab carId={car.id} make={car.make} model={car.model} onOpenParts={() => setTab("parts")} />
+          <div className="pdb">
+            <CarCoverageTab carId={car.id} make={car.make} model={car.model} onOpenParts={() => setTab("parts")} />
+          </div>
         ) : null}
         {tab === "sisters" ? (
           <VehiclesSisterTab car={car} sisters={sisters} items={items} logoByMake={logoByMake} onOpenCar={openCar} />

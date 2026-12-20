@@ -71,6 +71,7 @@ import {
   keptSources,
   placeLabel,
   proposalChecks,
+  partNameOnly,
   proposalConfirmed,
   specConfirmed,
   readOnLabel,
@@ -159,7 +160,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
   }
 
   const job = detail?.job ?? null;
-  const itemName = detail?.spec?.label || detail?.partType?.name || fallbackTitle || "Part";
+  const itemName = detail?.spec?.label || fallbackTitle || partNameOnly(detail?.partType?.name) || "Part";
   const place = placeLabel(job?.fit_descriptor);
   const carName = detail?.car ? carLabel(detail.car) : fallbackCar || "";
   const openConflict = (detail?.conflicts ?? []).find((c) => !c.closed_at) ?? null;
@@ -229,7 +230,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
   const header = (
     <div className="flex min-w-0 flex-col">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className={`truncate text-[18px] font-semibold tracking-tight ${D_TXT}`} data-testid="drawer-title">
+        <h2 className={`pdb-head truncate text-[22px] font-bold tracking-tight md:text-[26px] ${D_TXT}`} data-testid="drawer-title">
           {itemName}
         </h2>
         {job ? <ReStatePill pill={pill} testId="drawer-state-pill" /> : null}
@@ -262,6 +263,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
         ) : (
         <PartsButton
           variant="primary"
+          className="w-full"
           disabled={busy}
           data-testid="looks-right"
           onClick={() =>
@@ -277,7 +279,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
           <DIcon name="check" className="text-[16px]" /> Looks right — add it
         </PartsButton>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <PhoneMore>
           {reviewProposal ? (
             <PartsButton variant="secondary" disabled={busy} onClick={() => setEditing((v) => !v)} data-testid="edit-and-add">
               Edit and add
@@ -289,7 +291,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
           <PartsButton variant="danger" disabled={busy} data-testid="couldnt-find" onClick={() => void run("Couldn't find", () => researchApi.notFound(token, jobId!), { message: `${itemName} marked Couldn't find.` })}>
             Couldn&apos;t find it
           </PartsButton>
-        </div>
+        </PhoneMore>
       </>
     );
   } else if (state === "auto_added") {
@@ -345,7 +347,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
 
   const footerNode = footer || groupFooter ? (
     <div className="flex w-full flex-col gap-3">
-      {footer ? <div className="flex w-full flex-wrap items-center justify-between gap-2">{footer}</div> : null}
+      {footer ? <div className="flex w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">{footer}</div> : null}
       {groupFooter}
     </div>
   ) : undefined;
@@ -414,7 +416,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
           </PartsButton>
           {browserChecks ? (
             <p className={`text-[13px] ${D_MUTED}`}>
-              Browser checks waiting for you: {browserChecks.open} of {browserChecks.max} · a check left for 30 days closes as Couldn&apos;t find.
+              Browser checks open: {browserChecks.open} · a check left for 30 days closes as Couldn&apos;t find.
             </p>
           ) : null}
         </div>
@@ -467,12 +469,12 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
             <ReSection title="Checks">
               <div className={`${D_CARD} flex flex-col gap-1 p-2`} data-testid="checks-list">
                 {proposalChecks(reviewProposal).map((row) => (
-                  <div key={row.label} className="flex items-center gap-2 rounded-xl px-4 py-2">
+                  <div key={row.label} className="flex items-center gap-2 rounded-[20px] px-4 py-2">
                     {row.ok ? (
-                      <DIcon name="check_circle" filled className="text-[18px] text-[#006e31] dark:text-[#4ade80]" />
+                      <DIcon name="check_circle" filled className="text-[18px] text-[var(--pdb-ok)]" />
                     ) : (
                       <span className="flex h-[18px] w-[18px] items-center justify-center" data-testid="check-amber-dot">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[var(--pdb-warn)]" />
                       </span>
                     )}
                     <span className={`text-[14px] ${D_TXT}`}>{row.label}</span>
@@ -578,7 +580,7 @@ function useCardPicture(slot: { value: PartPicture | null; onChanged: (p: PartPi
     footer: (
       <>
         {buttons ? <div data-testid="card-picture-buttons">{buttons}</div> : null}
-        {actions.error ? <p className="text-[13px] text-[#a83836] dark:text-[#f87171]">{actions.error}</p> : null}
+        {actions.error ? <p className="text-[13px] text-[var(--pdb-danger)]">{actions.error}</p> : null}
         {actions.confirm}
         {open && picture ? <PartPictureOverlay picture={picture} onClose={() => setOpen(false)} actions={buttons} /> : null}
       </>
@@ -627,7 +629,7 @@ function RoamFoundCard({
           </div>
         </div>
       </div>
-      <div className={`rounded-xl p-4 ${RE_SOFT}`}>
+      <div className={`rounded-[20px] p-4 ${RE_SOFT}`}>
         <p className={`text-[14px] ${D_TXT}`}>
           <span className={`font-medium ${D_MUTED}`}>Fits:</span> {fit}
         </p>
@@ -638,10 +640,10 @@ function RoamFoundCard({
             kept.map((s) => (
               <span
                 key={`${s.domain}-${s.readId}`}
-                className={`inline-flex items-center gap-1.5 rounded-md bg-[#ededf9] px-2 py-1 text-[13px] ${D_MONO} ${D_TXT} dark:bg-[#1e293b]`}
+                className={`inline-flex items-center gap-1.5 rounded-[12px] bg-[var(--pdb-raised)] px-2 py-1 text-[13px] ${D_MONO} ${D_TXT}`}
                 data-testid="found-site"
               >
-                <DIcon name="language" className="text-[14px] text-[#0153dc]" />
+                <DIcon name="language" className="text-[14px] text-[var(--pdb-accent)]" />
                 {s.domain}
               </span>
             ))
@@ -659,7 +661,7 @@ function RoamFoundCard({
       {showText && first?.block ? (
         <ReSavedText title={`Saved page text · ${first.domain}`} text={kept.map((s) => `${s.domain}: ${s.block}`).join("\n\n")} onHide={() => setShowText(false)} />
       ) : null}
-      <div className={`flex items-start gap-2 rounded-lg px-4 py-2 ${RE_SOFT}`}>
+      <div className={`flex items-start gap-2 rounded-[16px] px-4 py-2 ${RE_SOFT}`}>
         <DIcon name="info" className={`mt-0.5 text-[18px] ${D_MUTED}`} />
         <p className={`text-[13px] ${D_MUTED}`} data-testid="how-sure">
           {howSureLine(p)}
@@ -679,7 +681,7 @@ function SpecFoundCard({ p, carName, readAt }: { p: SpecProposal; carName: strin
         <span className={`text-[18px] font-semibold ${D_MONO} ${D_TXT}`}>{[p.value, p.unit].filter(Boolean).join(" ")}</span>
         {p.status === "promoted" ? <RePill tone="green" icon="check">Added</RePill> : <RePill tone="amber">Needs checking</RePill>}
       </div>
-      <div className={`rounded-xl p-4 ${RE_SOFT}`}>
+      <div className={`rounded-[20px] p-4 ${RE_SOFT}`}>
         <p className={`text-[14px] ${D_TXT}`}>
           <span className={`font-medium ${D_MUTED}`}>For:</span> {carName}
         </p>
@@ -708,7 +710,7 @@ function EditAndAdd({
   const [url, setUrl] = useState(firstUrl);
   const urlOk = /^https:\/\//.test(url.trim());
   const input =
-    "h-10 w-full rounded-lg border border-[#c5c6d0] bg-white px-3 text-[14px] text-[#30323b] outline-none focus:ring-2 focus:ring-[#0153dc] dark:border-[#334155] dark:bg-[#0b1220] dark:text-[#e2e8f0]";
+    "h-12 w-full rounded-[16px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-3 text-[14px] text-[var(--pdb-text)] outline-none focus:ring-2 focus:ring-[var(--pdb-primary)]";
   return (
     <div className={`${D_CARD} flex flex-col gap-3 p-5`} data-testid="edit-and-add-form">
       <h3 className={RE_LABEL}>Edit and add</h3>
@@ -723,7 +725,7 @@ function EditAndAdd({
       <label className={`flex flex-col gap-1 text-[13px] ${D_MUTED}`}>
         Catalogue page it is on
         <input className={input} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
-        {url && !urlOk ? <span className="text-[12px] text-[#a83836]">Needs https</span> : null}
+        {url && !urlOk ? <span className="text-[12px] text-[var(--pdb-danger)]">Needs https</span> : null}
       </label>
       <div className="flex justify-end gap-2">
         <PartsButton variant="secondary" disabled={busy} onClick={onCancel}>
@@ -901,7 +903,7 @@ function BrowserCheckCard({
     return out;
   })();
   const input =
-    `h-10 w-full rounded-lg bg-white px-3 text-[14px] text-[#30323b] shadow-sm outline-none focus:ring-2 focus:ring-[#0153dc] dark:bg-[#0b1220] dark:text-[#e2e8f0] ${D_MONO}`;
+    `h-12 w-full rounded-[16px] bg-[var(--pdb-solid)] px-3 text-[14px] text-[var(--pdb-text)] shadow-sm outline-none focus:ring-2 focus:ring-[var(--pdb-primary)] ${D_MONO}`;
 
   const numberPick = (k: string, testid: string) => (
     <>
@@ -914,7 +916,7 @@ function BrowserCheckCard({
             <span key={sug} className="inline-flex items-center gap-1">
               <PartsButton
                 variant={pv(k).picked === sug ? "primary" : "secondary"}
-                className={`!min-h-[32px] ${D_MONO}`}
+                className={` ${D_MONO}`}
                 onClick={() => setPv(k, { picked: pv(k).picked === sug ? "" : sug, typed: "", again: "" })}
                 data-testid={`${testid}-suggestion`}
               >
@@ -943,7 +945,7 @@ function BrowserCheckCard({
             className={input}
             data-testid={`${testid}-again`}
           />
-          {pv(k).again.trim() && !posAgainOk(k) ? <p className="text-[#a83836]">They don&apos;t match.</p> : null}
+          {pv(k).again.trim() && !posAgainOk(k) ? <p className="text-[var(--pdb-danger)]">They don&apos;t match.</p> : null}
         </>
       ) : null}
     </>
@@ -983,10 +985,10 @@ function BrowserCheckCard({
   );
   const yesNo = (v: boolean | null, set: (b: boolean) => void, id: string, noLabel = "No") => (
     <div className="flex gap-2">
-      <PartsButton variant={v === true ? "primary" : "secondary"} className="!min-h-[32px]" onClick={() => set(true)} data-testid={`${id}-yes`}>
+      <PartsButton variant={v === true ? "primary" : "secondary"} onClick={() => set(true)} data-testid={`${id}-yes`}>
         Yes
       </PartsButton>
-      <PartsButton variant={v === false ? "danger" : "secondary"} className="!min-h-[32px]" onClick={() => set(false)} data-testid={`${id}-no`}>
+      <PartsButton variant={v === false ? "danger" : "secondary"} onClick={() => set(false)} data-testid={`${id}-no`}>
         {noLabel}
       </PartsButton>
     </div>
@@ -997,13 +999,13 @@ function BrowserCheckCard({
     const rd = rdOf(k);
     const state = posValue(k) ? rowState(k) : "ok";
     return (
-      <div key={k} className="flex flex-col gap-2 rounded-xl bg-white/60 p-3 dark:bg-[#0b1220]/40" data-testid="q-row">
+      <div key={k} className="flex flex-col gap-2 rounded-[20px] bg-[var(--pdb-solid)]/60 p-3" data-testid="q-row">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-medium">Number {i + 1}</span>
           {count > 1 ? (
             <PartsButton
               variant="secondary"
-              className="!min-h-[32px]"
+             
               data-testid="q-remove-number"
               onClick={() => setRows((old) => ({ ...old, [pk]: rowIdsOf(pk).filter((x) => x !== id) }))}
             >
@@ -1021,16 +1023,16 @@ function BrowserCheckCard({
         <div>
           <PartsButton
             variant={rd.none ? "primary" : "secondary"}
-            className="!min-h-[32px]"
+           
             data-testid="q-row-no-dates"
             onClick={() => setRd(k, { none: !rd.none })}
           >
             No dates shown
           </PartsButton>
         </div>
-        {state === "backwards" ? <p className="text-[#a83836]">The end date is before the start date.</p> : null}
+        {state === "backwards" ? <p className="text-[var(--pdb-danger)]">The end date is before the start date.</p> : null}
         {state === "outside" ? (
-          <p className="text-[#a83836]">
+          <p className="text-[var(--pdb-danger)]">
             These dates are outside your car&apos;s build ({dates}). Remove this number if it isn&apos;t for your car.
           </p>
         ) : null}
@@ -1308,12 +1310,12 @@ function BrowserCheckCard({
                 </PartsButton>
               </div>
               {s.covered === true && build.start ? (
-                <p className="text-[13px] font-medium text-[#1f7a3a] dark:text-[#86efac]" data-testid="q-cover">
+                <p className="text-[13px] font-medium text-[var(--pdb-ok)]" data-testid="q-cover">
                   These dates cover your car&apos;s build ({dates}).
                 </p>
               ) : null}
               {s.covered === false ? (
-                <p className="font-medium text-[#a83836]" data-testid="q-cover">
+                <p className="font-medium text-[var(--pdb-danger)]" data-testid="q-cover">
                   Missing: {s.missing.join(", ")}. Your car was built {dates}; add the number for those dates, or press Not on this
                   page.
                 </p>
@@ -1340,7 +1342,7 @@ function BrowserCheckCard({
                   data-testid="q-page-link"
                 />
                 {pageLink.trim() && !pageLinkOk ? (
-                  <span className="text-[#a83836]">Paste the page&apos;s own link (starting https://), not the search page.</span>
+                  <span className="text-[var(--pdb-danger)]">Paste the page&apos;s own link (starting https://), not the search page.</span>
                 ) : null}
               </label>
             ) : null}
@@ -1354,7 +1356,7 @@ function BrowserCheckCard({
                   <span key={s} className="inline-flex items-center gap-1">
                     <PartsButton
                       variant={picked === s ? "primary" : "secondary"}
-                      className={`!min-h-[32px] ${D_MONO}`}
+                      className={` ${D_MONO}`}
                       onClick={() => {
                         setPicked(picked === s ? "" : s);
                         setTyped("");
@@ -1390,7 +1392,7 @@ function BrowserCheckCard({
                   className={input}
                   data-testid="q-value-again"
                 />
-                {typedAgain.trim() && !againOk ? <p className="text-[#a83836]">They don&apos;t match.</p> : null}
+                {typedAgain.trim() && !againOk ? <p className="text-[var(--pdb-danger)]">They don&apos;t match.</p> : null}
               </>
             ) : null}
           </div>
@@ -1436,7 +1438,7 @@ function BrowserCheckCard({
 
   return (
     <div className="flex flex-col gap-6" data-testid="browser-check-card">
-      <div className="flex flex-col gap-4 rounded-2xl bg-[#dbe1ff] p-6 text-[14px] text-[#00174b] dark:bg-[#1e3a8a]/40 dark:text-[#dbe1ff]">
+      <div className="flex flex-col gap-4 rounded-2xl bg-[var(--pdb-tint)] p-6 text-[14px] text-[var(--pdb-text)]">
         <p className="text-[13px] font-medium" data-testid="browser-check-step-count">
           Step {at + 1} of {steps.length}
         </p>
@@ -1445,16 +1447,16 @@ function BrowserCheckCard({
           {cur.node}
         </div>
         {cur.no ? (
-          <p className="font-semibold text-[#a83836]" data-testid="q-no-hint">
+          <p className="font-semibold text-[var(--pdb-danger)]" data-testid="q-no-hint">
             Then press Not on this page.
           </p>
         ) : null}
       </div>
 
-      <div className="sticky bottom-0 -mx-6 -mb-6 mt-auto flex flex-col gap-3 bg-white px-6 py-4 shadow-[0_-4px_16px_rgba(1,83,220,0.04)] dark:bg-[#111a2e]">
+      <div className="sticky bottom-0 -mx-5 -mb-4 mt-auto flex flex-col gap-3 border-t border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-5 py-4 md:-mx-8 md:px-8">
         {browserChecks ? (
           <p className={`text-[13px] ${D_MUTED}`} data-testid="browser-check-counter">
-            Browser checks waiting for you: <span className={`font-medium ${D_TXT}`}>{browserChecks.open} of {browserChecks.max}</span> · a check
+            Browser checks open: <span className={`font-medium ${D_TXT}`}>{browserChecks.open}</span> · a check
             left for 30 days closes as <span className={`font-medium ${D_TXT}`}>Couldn&apos;t find</span>.
           </p>
         ) : null}
@@ -1509,8 +1511,8 @@ function BrowserCheckCard({
         </div>
         {/* Owner 26 Nov: offer the upload once the user is on the parts page (the number steps), not on step 1. */}
         {cur?.id.startsWith("numbers") && onUseSavedPage ? (
-          <div className="mt-2 flex flex-col gap-3 rounded-2xl border border-[#e6e7ee] p-4 sm:flex-row sm:items-center dark:border-[#1e293b]" data-testid="use-saved-page-card">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+          <div className="mt-2 flex flex-col gap-3 rounded-2xl border border-[var(--pdb-border)] p-4 sm:flex-row sm:items-center" data-testid="use-saved-page-card">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
               <DIcon name="upload_file" className="text-[20px]" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -1541,7 +1543,7 @@ function CopyIcon({ text }: { text: string }) {
           .then(() => toast.success(`Copied ${text}`))
           .catch(() => toast.error("Couldn't copy"));
       }}
-      className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle text-[#0153dc] hover:bg-white/70 dark:text-[#93c5fd] dark:hover:bg-[#0b1220]/60"
+      className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle text-[var(--pdb-accent)] hover:bg-[var(--pdb-solid)]/70"
     >
       <DIcon name="content_copy" className="text-[15px]" />
     </button>
@@ -1550,7 +1552,7 @@ function CopyIcon({ text }: { text: string }) {
 
 function StepDot({ n }: { n: number }) {
   return (
-    <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0153dc] text-[12px] font-medium text-white">
+    <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-primary)] text-[12px] font-medium text-[#ffffff]">
       {n}
     </span>
   );
@@ -1588,7 +1590,7 @@ function MakersDisagree({
           return (
             <div key={p.id} className={`${D_CARD} flex flex-col justify-between gap-4 p-6`} data-testid="maker-card">
               <div className="flex flex-col gap-4">
-                <div className="flex h-11 min-w-[44px] items-center justify-center self-start rounded-lg bg-[#ededf9] px-2 text-[16px] font-semibold text-[#30323b] dark:bg-[#1e293b] dark:text-[#e2e8f0]">
+                <div className="flex h-11 min-w-[44px] items-center justify-center self-start rounded-[16px] bg-[var(--pdb-raised)] px-2 text-[16px] font-semibold text-[var(--pdb-text)]">
                   {p.brand || siteName(first?.domain)}
                 </div>
                 <div className="flex flex-col gap-1">
@@ -1622,5 +1624,21 @@ function MakersDisagree({
         <p className={`text-center text-[13px] ${D_MUTED}`}>Nothing is added until you choose. The other number is set aside.</p>
       </div>
     </div>
+  );
+}
+
+/** Phone: the main button stays, the rest sit behind ⋯ (one tap). Desktop: one row. */
+function PhoneMore({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="hidden flex-wrap items-center gap-2 md:flex">{children}</div>
+      <div className="flex flex-col gap-2 md:hidden" data-testid="drawer-more">
+        {open ? <div className="flex flex-col gap-2 [&>button]:w-full">{children}</div> : null}
+        <PartsButton variant="secondary" className="w-full" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <DIcon name={open ? "expand_more" : "more_horiz"} className="text-[18px]" /> {open ? "Fewer actions" : "More actions"}
+        </PartsButton>
+      </div>
+    </>
   );
 }

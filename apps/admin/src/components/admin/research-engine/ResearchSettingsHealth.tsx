@@ -14,6 +14,7 @@ import {
   type ResearchSummary,
   type TrustedSite,
 } from "../../../services/researchEngineService";
+import { Btn, Dialog } from "../parts-database/kit/pdbKit";
 import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon, PartsButton, RE_SOFT, ReError, RePill, ReSkeleton, pauseReasonText } from "./ReKit";
 import { openTrustedSources } from "./ResearchNoticeBanners";
 import { onTrack, shortDate, siteName, usd } from "./researchModel";
@@ -36,10 +37,10 @@ function Toggle({ checked, onChange, disabled, testId, label }: { checked: boole
       data-testid={testId}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${
-        checked ? "border-[#0153dc] bg-[#0153dc]" : "border-[#c5c6d0] bg-[#e1e1ed] dark:border-[#334155] dark:bg-[#1e293b]"
+        checked ? "border-[var(--pdb-primary)] bg-[var(--pdb-primary)]" : "border-[var(--pdb-control)] bg-[var(--pdb-raised)]"
       } disabled:opacity-50`}
     >
-      <span className={`absolute top-[2px] h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-[2px]"}`} />
+      <span className={`absolute top-[2px] h-5 w-5 rounded-full bg-[var(--pdb-solid)] shadow transition-all ${checked ? "left-[22px]" : "left-[2px]"}`} />
     </button>
   );
 }
@@ -47,9 +48,11 @@ function Toggle({ checked, onChange, disabled, testId, label }: { checked: boole
 function CardHead({ icon, title, right }: { icon: string; title: string; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
-        <DIcon name={icon} className="text-[20px] text-[#0153dc] dark:text-[#93b4ff]" />
-        <h2 className={`text-[16px] font-semibold ${D_TXT}`}>{title}</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#6d4aff] to-[#a855f7] text-[#ffffff]">
+          <DIcon name={icon} className="text-[20px]" />
+        </span>
+        <h2 className={`pdb-head text-[18px] font-bold ${D_TXT}`}>{title}</h2>
       </div>
       {right}
     </div>
@@ -149,8 +152,8 @@ export function ResearchSettingsHealth() {
   return (
     <div className="flex flex-col gap-6" data-testid="research-settings">
       <div className="flex justify-end">
-        <span className="flex items-center gap-2 rounded-full bg-[#ededf9] px-3 py-1.5 dark:bg-[#1e293b]" data-testid="queue-pending">
-          <span className={`h-2.5 w-2.5 rounded-full ${paused || !on ? "bg-[#94a3b8]" : "animate-pulse bg-[#006e31]"}`} />
+        <span className="flex items-center gap-2 rounded-full bg-[var(--pdb-raised)] px-3 py-1.5" data-testid="queue-pending">
+          <span className={`h-2.5 w-2.5 rounded-full ${paused || !on ? "bg-[var(--pdb-faint)]" : "animate-pulse bg-[var(--pdb-ok)]"}`} />
           <span className={`text-[12px] font-medium ${D_TXT}`}>
             Queue · {pending.toLocaleString("en-GB")} {pending === 1 ? "item" : "items"} pending
           </span>
@@ -176,7 +179,7 @@ export function ResearchSettingsHealth() {
                 )
               }
             />
-            <div className={`flex items-center justify-between rounded-lg p-4 ${RE_SOFT}`}>
+            <div className={`flex items-center justify-between rounded-[16px] p-4 ${RE_SOFT}`}>
               <div className="flex flex-col">
                 <span className={`text-[13px] font-semibold ${D_TXT}`}>Research engine on</span>
                 <span className={`text-[13px] ${D_MUTED}`}>Roam looks up cars, specs and parts by itself</span>
@@ -221,7 +224,7 @@ export function ResearchSettingsHealth() {
               title="Auto-add"
               right={settings.shadow_mode ? <RePill tone="grey" icon="school">Practice</RePill> : <RePill tone="green" icon="check">On</RePill>}
             />
-            <div className={`flex items-center justify-between rounded-lg p-4 ${RE_SOFT}`}>
+            <div className={`flex items-center justify-between rounded-[16px] p-4 ${RE_SOFT}`}>
               <div className="flex flex-col pr-2">
                 <span className={`text-[13px] font-semibold ${D_TXT}`}>Practice mode</span>
                 <span className={`text-[13px] ${D_MUTED}`}>Roam suggests, you approve everything</span>
@@ -237,18 +240,18 @@ export function ResearchSettingsHealth() {
             <div className="flex flex-col gap-2 pt-1">
               <div className="flex items-center justify-between">
                 <span className={`text-[13px] font-medium ${D_TXT}`}>Good answers in a row</span>
-                <span className={`text-[13px] font-semibold text-[#0153dc] dark:text-[#93b4ff] ${D_MONO}`} data-testid="streak">
+                <span className={`text-[13px] font-semibold text-[var(--pdb-accent)] ${D_MONO}`} data-testid="streak">
                   {streak} of {SHADOW_GOAL}
                 </span>
               </div>
               <p className={`text-[12px] ${D_MUTED}`}>Ready to add on its own after {SHADOW_GOAL} good answers in a row.</p>
-              <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[#ededf9] dark:bg-[#1e293b]">
-                <div className="h-full rounded-full bg-[#0153dc]" style={{ width: `${(streak / SHADOW_GOAL) * 100}%` }} />
+              <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[var(--pdb-raised)]">
+                <div className="h-full rounded-full bg-[var(--pdb-primary)]" style={{ width: `${(streak / SHADOW_GOAL) * 100}%` }} />
               </div>
             </div>
           </div>
           <div className={`mt-6 flex items-start gap-2 pt-2 ${D_MUTED}`}>
-            <DIcon name="verified" className="mt-0.5 shrink-0 text-[16px] text-[#006e31]" />
+            <DIcon name="verified" className="mt-0.5 shrink-0 text-[16px] text-[var(--pdb-ok)]" />
             <p className="text-[13px] leading-snug">
               After practice, only items the source rule confirms are added on their own. Everything else still comes to you.
             </p>
@@ -261,12 +264,12 @@ export function ResearchSettingsHealth() {
             icon="payments"
             title="Cost and progress"
             right={
-              <span className={`rounded bg-[#ededf9] px-2 py-0.5 text-[13px] dark:bg-[#1e293b] ${D_MONO} ${D_MUTED}`} data-testid="cost-per-job">
+              <span className={`rounded bg-[var(--pdb-raised)] px-2 py-0.5 text-[13px] ${D_MONO} ${D_MUTED}`} data-testid="cost-per-job">
                 {summary.costPerJob7dUsd != null ? `${usd(summary.costPerJob7dUsd, 3)} / job` : "No jobs this week"}
               </span>
             }
           />
-          <div className={`flex flex-col gap-2 rounded-lg p-4 ${RE_SOFT}`}>
+          <div className={`flex flex-col gap-2 rounded-[16px] p-4 ${RE_SOFT}`}>
             <div className="flex items-center justify-between">
               <span className={`text-[13px] ${D_MUTED}`}>Spent today</span>
               <span className={`text-[13px] font-semibold ${D_MONO} ${D_TXT}`} data-testid="spend-today">
@@ -280,7 +283,7 @@ export function ResearchSettingsHealth() {
               {editCap ? null : (
                 <PartsButton
                   variant="secondary"
-                  className="!min-h-[32px] !px-2"
+                  className=" !px-2"
                   data-testid="cap-change"
                   onClick={() => {
                     setCapInput(String(cap));
@@ -302,12 +305,12 @@ export function ResearchSettingsHealth() {
                     step="0.05"
                     value={capInput}
                     onChange={(e) => setCapInput(e.target.value)}
-                    className="h-10 w-28 rounded-lg border border-[#c5c6d0] bg-white px-2 text-[13px] dark:border-[#334155] dark:bg-[#0b1220] dark:text-[#e2e8f0]"
+                    className="h-12 w-28 rounded-[16px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-2 text-[13px]"
                     data-testid="cap-input"
                   />
                 </label>
                 {capTooHigh ? (
-                  <p className="text-[13px] text-[#a83836]" data-testid="cap-too-high">
+                  <p className="text-[13px] text-[var(--pdb-danger)]" data-testid="cap-too-high">
                     The most that helps is {usd(CAP_CEILING_USD)} a day: Google allows 1,500 searches a day. A higher cap only buys pauses.
                   </p>
                 ) : !capBad && perJob > 0 ? (
@@ -332,26 +335,26 @@ export function ResearchSettingsHealth() {
                 </div>
               </div>
             ) : null}
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ededf9] dark:bg-[#1e293b]">
-              <div className="h-full rounded-full bg-[#003ea9] dark:bg-[#5b8def]" style={{ width: `${spentPct}%` }} />
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--pdb-raised)]">
+              <div className="h-full rounded-full bg-[var(--pdb-accent)]" style={{ width: `${spentPct}%` }} />
             </div>
             <span className={`text-[12px] ${D_MUTED}`}>Cost per job is the last 7 days, searches included.</span>
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <DIcon name="flag" className="text-[16px] text-[#0153dc]" />
+                <DIcon name="flag" className="text-[16px] text-[var(--pdb-accent)]" />
                 {editGoal ? (
                   <span className="flex items-center gap-2">
                     <input
                       type="date"
                       value={goal}
                       onChange={(e) => setGoal(e.target.value)}
-                      className="h-8 rounded-lg border border-[#c5c6d0] bg-white px-2 text-[13px] dark:border-[#334155] dark:bg-[#0b1220] dark:text-[#e2e8f0]"
+                      className="h-12 rounded-[16px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-2 text-[13px]"
                     />
                     <PartsButton
                       variant="primary"
-                      className="!min-h-[30px]"
+                     
                       disabled={busy || !goal}
                       onClick={() => {
                         setEditGoal(false);
@@ -360,7 +363,7 @@ export function ResearchSettingsHealth() {
                     >
                       Save
                     </PartsButton>
-                    <PartsButton variant="secondary" className="!min-h-[30px]" onClick={() => setEditGoal(false)}>
+                    <PartsButton variant="secondary" onClick={() => setEditGoal(false)}>
                       Cancel
                     </PartsButton>
                   </span>
@@ -369,7 +372,7 @@ export function ResearchSettingsHealth() {
                     <span className={`text-[13px] font-medium ${D_TXT}`} data-testid="fill-goal">
                       {summary.fillTargetDate ? `Fill most-used cars by ${shortDate(summary.fillTargetDate)}` : "No fill goal set"}
                     </span>
-                    <PartsButton variant="secondary" className="!min-h-[26px] !px-2" onClick={() => setEditGoal(true)}>
+                    <PartsButton variant="secondary" className=" !px-2" onClick={() => setEditGoal(true)}>
                       Change
                     </PartsButton>
                   </>
@@ -382,9 +385,9 @@ export function ResearchSettingsHealth() {
                 ? `At this week's pace the queue is done by ${shortDate(summary.expectedFinishDate)}.`
                 : "No finish date yet — nothing has run this week."}
             </p>
-            <div className={`flex items-center justify-between rounded-lg bg-[#e7e7f3]/40 p-2.5 text-[13px] dark:bg-[#1e293b] ${D_MUTED}`} data-testid="identity-first">
+            <div className={`flex items-center justify-between rounded-[16px] bg-[var(--pdb-raised)] p-2.5 text-[13px] ${D_MUTED}`} data-testid="identity-first">
               <span>Cars without a frame code (identity first):</span>
-              <span className={`font-bold text-[#0153dc] dark:text-[#93b4ff] ${D_MONO}`}>{summary.carsWithoutFrameCode.toLocaleString("en-GB")}</span>
+              <span className={`font-bold text-[var(--pdb-accent)] ${D_MONO}`}>{summary.carsWithoutFrameCode.toLocaleString("en-GB")}</span>
             </div>
           </div>
         </div>
@@ -398,9 +401,9 @@ export function ResearchSettingsHealth() {
           />
           <div className="flex flex-col gap-2">
             {problemNotices.map((n) => (
-              <div key={n.id} className={`flex flex-col justify-between gap-2 rounded-lg p-2 sm:flex-row sm:items-center ${RE_SOFT}`} data-testid="problem-notice">
+              <div key={n.id} className={`flex flex-col justify-between gap-2 rounded-[16px] p-2 sm:flex-row sm:items-center ${RE_SOFT}`} data-testid="problem-notice">
                 <div className="flex items-start gap-2.5">
-                  <DIcon name={n.kind === "site_blocked" ? "block" : "schedule"} className="mt-0.5 shrink-0 text-[18px] text-[#8a5a00]" />
+                  <DIcon name={n.kind === "site_blocked" ? "block" : "schedule"} className="mt-0.5 shrink-0 text-[18px] text-[var(--pdb-warn)]" />
                   <span className={`text-[13px] font-medium ${D_TXT}`}>
                     {n.kind === "site_blocked"
                       ? `${siteName(n.subject)} blocks Roam — its items are now browser checks`
@@ -410,16 +413,16 @@ export function ResearchSettingsHealth() {
                 {n.kind === "site_blocked" ? (
                   <RePill tone="blue">Browser check site</RePill>
                 ) : paused ? (
-                  <PartsButton variant="secondary" className="!min-h-[30px]" disabled={busy} onClick={() => void patch({ paused: false }, "Research resumed")}>
+                  <PartsButton variant="secondary" disabled={busy} onClick={() => void patch({ paused: false }, "Research resumed")}>
                     Resume
                   </PartsButton>
                 ) : null}
               </div>
             ))}
             {incidents.map((i) => (
-              <div key={i.id} className={`flex flex-col justify-between gap-2 rounded-lg p-2 sm:flex-row sm:items-center ${RE_SOFT}`} data-testid="problem-incident">
+              <div key={i.id} className={`flex flex-col justify-between gap-2 rounded-[16px] p-2 sm:flex-row sm:items-center ${RE_SOFT}`} data-testid="problem-incident">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <DIcon name="error" className="mt-0.5 shrink-0 text-[18px] text-[#a83836]" />
+                  <DIcon name="error" className="mt-0.5 shrink-0 text-[18px] text-[var(--pdb-danger)]" />
                   <div className="flex min-w-0 flex-col">
                     <span className={`truncate text-[13px] font-medium ${D_TXT}`}>{i.last_error ?? "A job stopped"}</span>
                     <span className={`text-[12px] ${D_MUTED}`}>
@@ -427,7 +430,7 @@ export function ResearchSettingsHealth() {
                     </span>
                   </div>
                 </div>
-                <PartsButton variant="secondary" className="!min-h-[30px] shrink-0" disabled={busy} onClick={() => void retry(i.id)} data-testid="incident-retry">
+                <PartsButton variant="secondary" className=" shrink-0" disabled={busy} onClick={() => void retry(i.id)} data-testid="incident-retry">
                   <DIcon name="refresh" className="text-[14px]" /> Retry
                 </PartsButton>
               </div>
@@ -440,47 +443,49 @@ export function ResearchSettingsHealth() {
       {/* Trusted sources link (S5) */}
       <div className={`${D_CARD} flex flex-col items-start justify-between gap-4 p-6 md:flex-row md:items-center`} data-testid="trusted-link-card">
         <div className="flex items-center gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/40 dark:text-[#93b4ff]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
             <DIcon name="verified_user" className="text-[20px]" />
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
               <span className={`text-[16px] font-semibold ${D_TXT}`}>Trusted sources</span>
-              <span className={`rounded-full bg-[#ededf9] px-2 py-0.5 text-[11px] dark:bg-[#1e293b] ${D_MONO} ${D_MUTED}`}>{sites.length} sites</span>
+              <span className={`rounded-full bg-[var(--pdb-raised)] px-2 py-0.5 text-[11px] ${D_MONO} ${D_MUTED}`}>{sites.length} sites</span>
             </div>
             <p className={`mt-0.5 text-[13px] ${D_MUTED}`}>
               {groups.car_maker} car maker · {groups.part_maker} part maker · {groups.reference} reference
             </p>
           </div>
         </div>
-        <PartsButton variant="secondary" className="!min-h-[40px]" onClick={openTrustedSources} data-testid="manage-trusted-sites">
-          <DIcon name="tune" className="text-[16px]" /> Manage trusted sites <DIcon name="arrow_forward" className="text-[16px]" />
+        <PartsButton variant="secondary" className="w-full md:w-auto" onClick={openTrustedSources} data-testid="manage-trusted-sites">
+          <DIcon name="tune" className="text-[16px]" /> Manage trusted sites
         </PartsButton>
       </div>
 
       {confirmOff ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#191b24]/40 p-4" role="dialog" aria-modal data-testid="engine-off-dialog">
-          <div className={`${D_CARD} flex w-full max-w-md flex-col gap-3 p-5 shadow-xl`}>
-            <h2 className={`text-[16px] font-semibold ${D_TXT}`}>Turn the research engine off?</h2>
-            <p className={`text-[13px] ${D_MUTED}`}>Running jobs finish safely. Waiting jobs stay in the queue until you turn it back on.</p>
-            <div className="flex justify-end gap-2 pt-2">
-              <PartsButton variant="secondary" onClick={() => setConfirmOff(false)}>
-                Keep it on
-              </PartsButton>
-              <PartsButton
-                variant="danger"
-                confirm
-                disabled={busy}
+        <Dialog
+          title="Turn the research engine off?"
+          onClose={() => setConfirmOff(false)}
+          busy={busy}
+          width={520}
+          testId="engine-off-dialog"
+          footer={
+            <>
+              <Btn onClick={() => setConfirmOff(false)}>Keep it on</Btn>
+              <Btn
+                kind="dangerSolid"
+                busy={busy}
                 onClick={() => {
                   setConfirmOff(false);
                   void patch({ enabled: false }, "Research engine off");
                 }}
               >
                 Turn off
-              </PartsButton>
-            </div>
-          </div>
-        </div>
+              </Btn>
+            </>
+          }
+        >
+          <p className="text-[15px] text-[var(--pdb-muted)]">Running jobs finish safely. Waiting jobs stay in the queue until you turn it back on.</p>
+        </Dialog>
       ) : null}
     </div>
   );

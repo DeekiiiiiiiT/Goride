@@ -23,6 +23,8 @@
   --pdb-danger: #be123c;
   --pdb-danger-border: #e11d48;
   --pdb-danger-bg: #fff1f2;
+  --pdb-info: #1d4ed8;
+  --pdb-info-bg: #e0e9ff;
   --pdb-overlay: rgba(26, 24, 55, 0.45);
   --pdb-disabled: #a49fb8;
   --pdb-shadow: 0 20px 40px -12px rgba(109, 74, 255, 0.18);
@@ -59,6 +61,8 @@
   --pdb-danger: #fb7185;
   --pdb-danger-border: #fb7185;
   --pdb-danger-bg: rgba(251, 113, 133, 0.1);
+  --pdb-info: #93c5fd;
+  --pdb-info-bg: rgba(147, 197, 253, 0.14);
   --pdb-overlay: rgba(6, 4, 18, 0.65);
   --pdb-disabled: #6b6496;
   --pdb-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.45);

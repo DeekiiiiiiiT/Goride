@@ -74,31 +74,22 @@ export function ResearchNoticeBanners({
 
   if (items.length === 0) return null;
   return (
-    <div className="mb-4 flex flex-col gap-1" data-testid="research-notice-banners">
+    <div className="flex flex-col gap-3" data-testid="research-notice-banners">
       {items.map((n) => {
         const t = noticeText(n);
         const amber = t.tone === "amber";
         return (
-          <div
-            key={n.id}
-            data-testid={`notice-${n.kind}`}
-            className={`flex items-center justify-between gap-3 rounded-lg px-4 py-2.5 shadow-sm ${
-              amber
-                ? "bg-[#fff4dc] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]"
-                : "bg-[#dbe1ff] text-[#00174b] dark:bg-[#1e3a8a]/50 dark:text-[#dbe1ff]"
-            }`}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <DIcon name={amber ? "warning" : "shield_lock"} className={`shrink-0 text-[18px] ${amber ? "" : "text-[#0153dc] dark:text-[#93b4ff]"}`} />
-              <p className="truncate text-[13px] font-medium">{t.text}</p>
-            </div>
-            <PartsButton
-              variant="secondary"
-              className="!min-h-[28px] shrink-0"
-              onClick={t.target === "settings" ? onOpenSettings : onOpenTrustedSources}
+          <div key={n.id} data-testid={`notice-${n.kind}`} className="pdb-glass flex flex-col gap-3 rounded-[16px] p-4 md:flex-row md:items-center">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                amber ? "bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]" : "bg-[var(--pdb-info-bg)] text-[var(--pdb-info)]"
+              }`}
             >
-              {t.target === "settings" ? "Open research settings" : "Open trusted sources"}
-              <DIcon name={t.target === "settings" ? "arrow_forward" : "tune"} className="text-[14px]" />
+              <DIcon name={amber ? "pause" : "shield"} className="text-[20px]" />
+            </span>
+            <p className="min-w-0 flex-1 text-[14px] text-[var(--pdb-text)]">{t.text}</p>
+            <PartsButton variant="secondary" className="w-full shrink-0 md:w-auto" onClick={t.target === "settings" ? onOpenSettings : onOpenTrustedSources}>
+              {t.target === "settings" ? "Open settings" : "Open trusted sources"}
             </PartsButton>
           </div>
         );

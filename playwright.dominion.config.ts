@@ -13,7 +13,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     actionTimeout: 20_000,
   },
-  webServer: {
+  // PW_NO_WEBSERVER=1: a copy is already served on this port (in a git worktree the vite dev server cannot start).
+  webServer: process.env.PW_NO_WEBSERVER ? undefined : {
     command: `pnpm --filter @roam/admin dev --host 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,

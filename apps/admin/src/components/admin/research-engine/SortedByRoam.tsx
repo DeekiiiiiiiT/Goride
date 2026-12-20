@@ -72,13 +72,13 @@ export function SortedByRoam({ token, owner }: { token: string; owner: boolean }
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-[0_0_0_1px_#e6e7ee] dark:bg-[#111a2e] dark:shadow-[0_0_0_1px_#1e293b]" data-testid="sorted-by-roam">
+    <section className="flex flex-col gap-4 rounded-2xl bg-[var(--pdb-solid)] p-6 border border-[var(--pdb-border)]" data-testid="sorted-by-roam">
       <div className="flex flex-col gap-1">
         <h3 className={`text-[18px] font-semibold ${D_TXT}`}>Sorted by Roam</h3>
         <p className={`text-[14px] ${D_MUTED}`}>Roam decides which parts on a saved page are worth keeping. Change any answer here — it applies to every car.</p>
       </div>
 
-      <div className={`flex gap-1 rounded-xl px-2 ${RE_SOFT}`} role="tablist">
+      <div className={`flex gap-1 rounded-[20px] px-2 ${RE_SOFT}`} role="tablist">
         {(["added", "not_tracked"] as const).map((which) => (
           <button
             key={which}
@@ -88,28 +88,28 @@ export function SortedByRoam({ token, owner }: { token: string; owner: boolean }
             onClick={() => setTab(which)}
             data-testid={`sorted-tab-${which}`}
             className={`flex min-h-[44px] items-center gap-2 border-b-2 px-3 text-[14px] font-medium ${
-              tab === which ? "border-[#0153dc] text-[#0153dc] dark:border-[#93b4ff] dark:text-[#93b4ff]" : `border-transparent ${D_MUTED}`
+              tab === which ? "border-[var(--pdb-primary)] text-[var(--pdb-accent)]" : `border-transparent ${D_MUTED}`
             }`}
           >
             {which === "added" ? "Added" : "Not tracked"}
-            {count(which) !== null ? <span className="rounded-full bg-white px-2 text-[12px] font-semibold dark:bg-[#0b1220]">{count(which)}</span> : null}
+            {count(which) !== null ? <span className="rounded-full bg-[var(--pdb-solid)] px-2 text-[12px] font-semibold">{count(which)}</span> : null}
           </button>
         ))}
       </div>
 
       {!owner ? (
-        <p className={`flex items-center gap-2 rounded-xl p-3 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="sorted-owner-only">
+        <p className={`flex items-center gap-2 rounded-[20px] p-3 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="sorted-owner-only">
           <DIcon name="lock" className="text-[18px]" /> Only the owner can change this
         </p>
       ) : null}
 
       {current.status === "loading" ? (
         <div className="flex flex-col gap-2" aria-busy data-testid="sorted-loading">
-          <div className="h-16 animate-pulse rounded-xl bg-[#e1e1ed] dark:bg-[#1e293b]" />
-          <div className="h-16 animate-pulse rounded-xl bg-[#e1e1ed] opacity-60 dark:bg-[#1e293b]" />
+          <div className="h-16 animate-pulse rounded-[20px] bg-[var(--pdb-raised)]" />
+          <div className="h-16 animate-pulse rounded-[20px] bg-[var(--pdb-raised)] opacity-60" />
         </div>
       ) : current.status === "error" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdecec] p-4 text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]" data-testid="sorted-error">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-[var(--pdb-danger-bg)] p-4 text-[var(--pdb-danger)]" data-testid="sorted-error">
           <span className="flex items-center gap-2 text-[14px] font-medium">
             <DIcon name="error" className="text-[18px]" /> Couldn&apos;t load Roam&apos;s answers.
           </span>
@@ -119,15 +119,15 @@ export function SortedByRoam({ token, owner }: { token: string; owner: boolean }
         </div>
       ) : current.items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-8 text-center" data-testid="sorted-empty">
-          <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${RE_SOFT}`}>
-            <DIcon name="category" className="text-[24px] text-[#0153dc] dark:text-[#93b4ff]" />
+          <span className={`flex h-12 w-12 items-center justify-center rounded-[20px] ${RE_SOFT}`}>
+            <DIcon name="category" className="text-[24px] text-[var(--pdb-accent)]" />
           </span>
           <p className={`text-[15px] font-semibold ${D_TXT}`}>Nothing sorted yet.</p>
           <p className={`text-[14px] ${D_MUTED}`}>When you upload a saved page, Roam&apos;s answers show here.</p>
         </div>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-[#e6e7ee] dark:divide-[#1e293b]">
+          <ul className="flex flex-col divide-y divide-[var(--pdb-border)]">
             {current.items.map((item) => {
               const state = rows[item.key];
               const showPhrase = tab === "not_tracked" || item.phrase.trim().toLowerCase() !== String(item.name ?? "").trim().toLowerCase();
@@ -155,7 +155,7 @@ export function SortedByRoam({ token, owner }: { token: string; owner: boolean }
                         ? ["You set this", shortDate(item.at)].filter(Boolean).join(" · ")
                         : [item.reason, uploadsWord(item.uploads), shortDate(item.at)].filter(Boolean).join(" · ")}
                     </span>
-                    {state?.error ? <span className="text-[13px] font-medium text-[#a83836] dark:text-[#f87171]">{state.error}</span> : null}
+                    {state?.error ? <span className="text-[13px] font-medium text-[var(--pdb-danger)]">{state.error}</span> : null}
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                     {tracked ? (

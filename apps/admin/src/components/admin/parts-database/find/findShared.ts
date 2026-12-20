@@ -108,19 +108,7 @@ export function yearsText(from: number | null | undefined, to: number | null | u
 }
 
 /** "1.0 L petrol" from the version's engine size and fuel. */
-/**
- * One plain drive name per kind, whatever spelling the catalogue uses (live has "FF" and "2WD" for the
- * same front-wheel-drive Roomy). FF / FWD / 2WD → "2WD"; FR / RWD → "2WD (rear)"; 4WD / AWD / 4x4 → "4WD".
- */
-export function driveName(raw: string | null | undefined): string {
-  const t = String(raw ?? "").trim();
-  const k = t.toUpperCase().replace(/[\s-]/g, "");
-  if (!k) return "";
-  if (["FF", "FWD", "2WD", "FRONT", "FRONTWHEELDRIVE"].includes(k)) return "2WD";
-  if (["FR", "RWD", "MR", "RR", "REARWHEELDRIVE"].includes(k)) return "2WD (rear)";
-  if (["4WD", "AWD", "4X4", "FULLTIME4WD", "PARTTIME4WD", "ALLWHEELDRIVE"].includes(k)) return "4WD";
-  return t;
-}
+export { driveName } from "../driveName";
 
 /** Engine words plus the maker's engine code, e.g. "1.0 L turbo petrol · 1KR-VET". */
 export function engineLine(row: { engine_displacement_l?: number | null; fuel_type?: string | null; engine_type?: string | null; engine_code?: string | null }) {

@@ -126,11 +126,11 @@ export function QuestionCard({
   const grid = choices.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
   return (
     <div
-      className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-[#f1d9a6] bg-white p-5 pl-6 dark:border-[#78350f] dark:bg-[#111a2e]"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--pdb-warn)] bg-[var(--pdb-solid)] p-5 pl-6"
       data-testid={testId}
       data-kind={row.question.kind}
     >
-      <span className="absolute inset-y-0 left-0 w-1 bg-[#8a5a00] dark:bg-[#fbbf24]" aria-hidden />
+      <span className="absolute inset-y-0 left-0 w-1 bg-[var(--pdb-warn)]" aria-hidden />
       <h4 className={`text-[16px] font-semibold ${D_TXT}`} data-testid="question-title">
         {cardTitle(row, others)}
       </h4>
@@ -143,13 +143,13 @@ export function QuestionCard({
       {[row, ...others].map((r, i) => (
         <div key={i} className="flex flex-col gap-2">
           {r.lineText ? (
-            <p className={`break-words rounded-lg bg-[#f3f4fb] px-3 py-2.5 text-[13px] ${D_MONO} ${D_TXT} dark:bg-[#0b1220]`} data-testid="question-row-text">
+            <p className={`break-words rounded-[16px] bg-[var(--pdb-raised)] px-3 py-2.5 text-[13px] ${D_MONO} ${D_TXT}`} data-testid="question-row-text">
               {r.lineText}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
             {r.number ? (
-              <span className={`rounded-md bg-[#f1f5f9] px-2 py-1 text-[14px] font-semibold ${D_MONO} ${D_TXT} dark:bg-[#1e293b]`} data-testid="question-number">
+              <span className={`rounded-[12px] bg-[var(--pdb-raised)] px-2 py-1 text-[14px] font-semibold ${D_MONO} ${D_TXT}`} data-testid="question-number">
                 {r.number}
               </span>
             ) : null}
@@ -158,7 +158,7 @@ export function QuestionCard({
           </div>
         </div>
       ))}
-      <p className={`border-t border-[#e6e7ee] pt-3 text-[15px] font-semibold dark:border-[#1e293b] ${D_TXT}`} data-testid="question-ask">
+      <p className={`border-t border-[var(--pdb-border)] pt-3 text-[15px] font-semibold ${D_TXT}`} data-testid="question-ask">
         {ask}
       </p>
       <div className={`grid grid-cols-1 gap-2 ${grid}`}>
@@ -178,7 +178,7 @@ export function QuestionCard({
       </div>
       {!canAnswer ? <p className={`text-[13px] ${D_MUTED}`}>Only the owner can answer this.</p> : null}
       {failed ? (
-        <p className="flex items-center gap-2 rounded-lg bg-[#fdecec] px-3 py-2.5 text-[14px] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]" data-testid="question-error">
+        <p className="flex items-center gap-2 rounded-[16px] bg-[var(--pdb-danger-bg)] px-3 py-2.5 text-[14px] text-[var(--pdb-danger)]" data-testid="question-error">
           <DIcon name="error" className="text-[18px]" /> That didn&apos;t save. Try again.
         </p>
       ) : null}
@@ -190,7 +190,7 @@ export function QuestionCard({
 export function AnsweredLine({ row, testId = "question-answered" }: { row: QuestionRow & { group?: string; reason?: string | null }; testId?: string }) {
   if (row.question.answer === "no") {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-[#e6e7ee] bg-white p-4 text-[14px] dark:border-[#1e293b] dark:bg-[#111a2e]" data-testid={testId} data-answer="no">
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 text-[14px]" data-testid={testId} data-answer="no">
         <DIcon name="info" className={`text-[20px] ${D_MUTED}`} />
         <span className={D_MUTED}>Not saved. It&apos;s in Pending catalog as a browser check.</span>
       </div>
@@ -200,22 +200,22 @@ export function AnsweredLine({ row, testId = "question-answered" }: { row: Quest
   if (!saved) {
     // Answered, but the page still can't prove the save (its dates don't cover the car): the server's own reason.
     return (
-      <div className="flex items-start gap-3 rounded-2xl border border-[#f1d9a6] bg-white p-4 text-[14px] dark:border-[#78350f] dark:bg-[#111a2e]" data-testid={testId} data-answer="held">
-        <DIcon name="warning" className="text-[20px] text-[#8a5a00] dark:text-[#fbbf24]" />
+      <div className="flex items-start gap-3 rounded-2xl border border-[var(--pdb-warn)] bg-[var(--pdb-solid)] p-4 text-[14px]" data-testid={testId} data-answer="held">
+        <DIcon name="warning" className="text-[20px] text-[var(--pdb-warn)]" />
         <span className="flex flex-col gap-0.5">
           <span className={D_TXT}>{[row.number, placeWords(row.place)].filter(Boolean).join(" · ")}</span>
-          {row.reason ? <span className="font-medium text-[#8a5a00] dark:text-[#fbbf24]">{row.reason}</span> : null}
+          {row.reason ? <span className="font-medium text-[var(--pdb-warn)]">{row.reason}</span> : null}
           {row.question.note ? <span className={D_MUTED}>{row.question.note}</span> : null}
         </span>
       </div>
     );
   }
   return (
-    <div className="relative flex items-start gap-3 overflow-hidden rounded-2xl border border-[#b7e1c4] bg-[#f3fbf5] p-4 pl-6 dark:border-[#14532d] dark:bg-[#052e16]/40" data-testid={testId} data-answer="yes">
-      <span className="absolute inset-y-0 left-0 w-1 bg-[#006e31] dark:bg-[#4ade80]" aria-hidden />
-      <DIcon name="check_circle" className="text-[20px] text-[#006e31] dark:text-[#4ade80]" />
+    <div className="relative flex items-start gap-3 overflow-hidden rounded-2xl border border-[var(--pdb-ok)] bg-[var(--pdb-ok-bg)] p-4 pl-6" data-testid={testId} data-answer="yes">
+      <span className="absolute inset-y-0 left-0 w-1 bg-[var(--pdb-ok)]" aria-hidden />
+      <DIcon name="check_circle" className="text-[20px] text-[var(--pdb-ok)]" />
       <span className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-semibold text-[#006e31] dark:text-[#4ade80]">
+        <span className="text-[15px] font-semibold text-[var(--pdb-ok)]">
           Saved {[row.number, placeWords(row.place)].filter(Boolean).join(" · ")}
         </span>
         {row.question.note ? <span className={`text-[14px] ${D_TXT}`}>{row.question.note}</span> : null}

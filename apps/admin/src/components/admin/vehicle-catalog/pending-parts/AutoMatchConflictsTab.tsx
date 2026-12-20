@@ -1,6 +1,8 @@
+// Pending catalog → Matches to check (Stitch screens 29–31; phone 29–31 + 39 match review sheet).
+// Same data and actions as before: Keep / Remove / merge with a note, Decide all open, status and type filters.
+// PC-6: no made-up numbers; the drawing card shows only when the match carries a real drawing.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   conflictDetailSummary,
@@ -21,6 +23,7 @@ import {
   unmergeSamePartConflict,
   type MatchConflictRow,
 } from "../../../../services/partsAutoMatchApi";
+import { Btn, Chip, CouldNotLoad, Empty, NoMatch, PIcon, SearchBox, Sheet } from "../../parts-database/kit/pdbKit";
 import { ConflictReviewDrawer } from "./ConflictReviewDrawer";
 import { BatchResolveRulesModal } from "./BatchResolveRulesModal";
 
@@ -40,11 +43,11 @@ const STATUS_SEGMENTS = [
   { id: "superseded", label: "No longer applies" },
 ];
 
-function minutesUntil(iso: string | undefined): string {
-  if (!iso) return "—";
+function minutesUntil(iso: string | undefined): number | null {
+  if (!iso) return null;
   const ms = Date.parse(iso) - Date.now();
-  if (!Number.isFinite(ms)) return "—";
-  return String(Math.max(0, Math.round(ms / 60000)));
+  if (!Number.isFinite(ms)) return null;
+  return Math.max(0, Math.round(ms / 60000));
 }
 
 function formatFoundShort(row: MatchConflictRow): string {
@@ -59,78 +62,29 @@ function partGroupCell(row: MatchConflictRow): string {
   const gc = String(row.group_code || "");
   const pn = String(row.part_name || "");
   if (gc && pn) return `${gc} · ${pn}`;
-  return gc || pn || "—";
+  return gc || pn || "";
 }
 
-/** Type label for the table cell; one text run so it wraps between words only. */
-function conflictTypeTableLabel(_typeKey: string, label: string) {
-  return label;
+function statusChip(status: string) {
+  if (status === "open") return <Chip tone="warn">Open</Chip>;
+  if (status === "kept") return <Chip tone="ok">Kept</Chip>;
+  if (status === "removed") return <Chip tone="slate">Removed</Chip>;
+  if (status === "superseded") return <Chip tone="slate">No longer applies</Chip>;
+  return <Chip tone="plain">{status}</Chip>;
 }
 
-function GeometryVerificationThumb({
-  imageUrl,
-  title,
-}: {
-  imageUrl?: string | null;
-  title: string;
-}) {
+function DrawingThumb({ imageUrl, title }: { imageUrl?: string | null; title: string }) {
   const [failed, setFailed] = useState(false);
   const src = String(imageUrl || "").trim();
-  const showImage = Boolean(src) && !failed;
-
-  if (!showImage) {
+  if (!src || failed) {
     return (
-      <div className="am-conflict-geometry-placeholder w-24 h-24 rounded-lg bg-surface-container-high shrink-0 flex flex-col items-center justify-center gap-1 px-1 text-center">
-        <span className="material-symbols-outlined text-[28px] text-on-surface-variant">image_not_supported</span>
-        <span className="font-label-xs text-label-xs text-on-surface-variant leading-tight">No drawing on file</span>
+      <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] bg-[var(--pdb-raised)] px-1 text-center">
+        <PIcon name="image_not_supported" className="text-[28px] text-[var(--pdb-muted)]" />
+        <span className="text-[11px] leading-tight text-[var(--pdb-muted)]">No drawing on file</span>
       </div>
     );
   }
-
-  return (
-    <img
-      src={src}
-      alt={title}
-      decoding="sync"
-      loading="eager"
-      className="am-conflict-geometry-image w-24 h-24 rounded-lg object-cover bg-surface-container-high shrink-0"
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-function statusBadge(status: string) {
-  if (status === "open") {
-    return (
-      <span className="am-conflict-status-badge inline-flex items-center gap-1 font-mono-sm text-mono-sm px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 font-semibold">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-        Open
-      </span>
-    );
-  }
-  if (status === "kept") {
-    return (
-      <span className="am-conflict-status-badge am-conflict-badge-kept inline-flex items-center gap-1 font-mono-sm text-mono-sm px-2 py-0.5 rounded-full font-semibold">
-        <span className="am-conflict-badge-kept-dot w-1.5 h-1.5 rounded-full" />
-        Kept
-      </span>
-    );
-  }
-  if (status === "removed") {
-    return (
-      <span className="am-conflict-status-badge inline-flex items-center gap-1 font-mono-sm text-mono-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant line-through">
-        Removed
-      </span>
-    );
-  }
-  if (status === "superseded") {
-    return (
-      <span className="am-conflict-status-badge inline-flex items-center gap-1 font-mono-sm text-mono-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant italic">
-        No longer applies
-      </span>
-    );
-  }
-  return <span className="font-mono-sm text-mono-sm">{status}</span>;
+  return <img src={src} alt={title} className="h-24 w-24 shrink-0 rounded-[16px] bg-[var(--pdb-raised)] object-cover" onError={() => setFailed(true)} />;
 }
 
 export function AutoMatchConflictsTab({
@@ -169,7 +123,6 @@ export function AutoMatchConflictsTab({
   const totalsByType = list.data?.totalsByType ?? {};
   const totalsByStatus = list.data?.totalsByStatus ?? {};
   const openByType = heatmap.data?.byType ?? totalsByType;
-  const openCount = heatmap.data?.openCount ?? totalsByStatus.open ?? 0;
   const drawer = rows.find((r: MatchConflictRow) => String(r.id) === drawerId)
     ?? rows.find((r: MatchConflictRow) => String(r.status) === "open");
 
@@ -184,35 +137,38 @@ export function AutoMatchConflictsTab({
     if (!drawerId && drawer?.id) setDrawerId(String(drawer.id));
   }, [drawer?.id, drawerId]);
 
-  const pulseMinutes = minutesUntil(schedule.data?.nextRun);
+  const nextRun = minutesUntil(schedule.data?.nextRun);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     if (!onHeaderActions) return;
     onHeaderActions(
       <>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface">
-          <span className="material-symbols-outlined text-[16px] text-primary">sync</span>
-          <span className="font-mono-sm text-mono-sm whitespace-nowrap">
-            ENGINE PULSE: <strong className="text-primary font-semibold">T-MINUS {pulseMinutes}M</strong>
+        {nextRun != null ? (
+          <span className="pdb-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-[var(--pdb-text)]" data-testid="next-match-run">
+            <PIcon name="schedule" className="text-[18px] text-[var(--pdb-accent)]" />
+            Next match run in {nextRun} min
           </span>
-        </div>
-        <button
-          type="button"
-          className="auto-match-conflicts-primary flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md shadow-sm hover:opacity-95 transition-opacity disabled:opacity-40"
-          disabled={!type}
-          onClick={() => setBatchOpen(true)}
-        >
-          <span className="material-symbols-outlined text-[16px]">rule</span>
-          Batch Resolve Rules
-        </button>
+        ) : null}
+        <span className="hidden md:inline-flex">
+          <Btn kind="primary" icon="rule" disabled={!type} onClick={() => setBatchOpen(true)} data-testid="decide-all-open-button">
+            Decide all open
+          </Btn>
+        </span>
+        <span className="md:hidden">
+          <Btn icon="more_horiz" aria-label="More" onClick={() => setMoreOpen(true)}>
+            More
+          </Btn>
+        </span>
       </>,
     );
     return () => { onHeaderActions(null); };
-  }, [onHeaderActions, pulseMinutes, type]);
+  }, [onHeaderActions, nextRun, type]);
 
   async function resolve(action: "keep" | "remove" | "merge", id = drawerId) {
     if (!id || !note.trim()) {
-      toast.message("Add a note for the audit trail.");
+      toast.message("Add a note first.");
       return;
     }
     setBusy(true);
@@ -255,13 +211,13 @@ export function AutoMatchConflictsTab({
     setBusy(true);
     try {
       await resolveAutoMatchConflictsBatch(token, built.items);
-      toast.success(`Batch ${action === "keep" ? "kept" : "removed"} ${built.items.length} conflicts`);
+      toast.success(`${action === "keep" ? "Kept" : "Removed"} ${built.items.length} matches`);
       setBatchOpen(false);
       setNote("");
       await client.invalidateQueries({ queryKey: ["auto-match-conflicts"] });
       await client.invalidateQueries({ queryKey: ["conflict-heatmap"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Batch resolve failed");
+      toast.error(e instanceof Error ? e.message : "Couldn't apply it. Nothing was changed.");
     } finally {
       setBusy(false);
     }
@@ -272,8 +228,6 @@ export function AutoMatchConflictsTab({
     count: totalsByStatus[seg.id] ?? 0,
   })), [totalsByStatus]);
 
-  const heatmapPct = openCount > 0 ? Math.min(99, Math.round((openCount / Math.max(openCount + 1, 5)) * 100)) : 0;
-
   const geometrySource = drawer ?? rows.find((r) => conflictGeometryVerification(r));
   const geometry = geometrySource ? conflictGeometryVerification(geometrySource) : null;
 
@@ -281,12 +235,29 @@ export function AutoMatchConflictsTab({
     const st = String(r.status);
     return (st === "kept" || st === "removed") && conflictResolvedFooter(r);
   });
-
   const lastResolvedLine = lastResolved ? conflictResolvedFooter(lastResolved) : null;
   const lastResolvedWho = lastResolved ? String((lastResolved as { resolved_by_display?: string }).resolved_by_display || "") : "";
+  const lastResolvedAt = lastResolved ? String((lastResolved as { resolved_at?: string }).resolved_at || "") : "";
+
+  const reviewPanel = (inSheet: boolean) =>
+    drawer ? (
+      <ConflictReviewDrawer
+        row={drawer}
+        note={note}
+        busy={busy}
+        onNote={setNote}
+        onClose={() => { setDrawerId(null); setSheetOpen(false); }}
+        onKeep={() => { void resolve("keep"); }}
+        onRemove={() => { void resolve("remove"); }}
+        onMerge={() => { void resolve("merge"); }}
+        onUnmerge={() => { void unmergeSamePart(); }}
+        canMergeSamePart={owner}
+        inSheet={inSheet}
+      />
+    ) : null;
 
   return (
-    <div className="auto-match-conflicts-workspace flex flex-col gap-space-md">
+    <div className="flex flex-col gap-6" data-testid="matches-tab">
       <BatchResolveRulesModal
         open={batchOpen}
         conflictType={type}
@@ -296,7 +267,7 @@ export function AutoMatchConflictsTab({
         onSubmit={(action, batchNote) => { void resolveBatch(action, batchNote); }}
       />
 
-      <div className="flex flex-wrap items-center gap-space-sm overflow-x-auto pb-1">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="tablist" aria-label="Kind of match">
         {TYPE_CHIPS.map((chip) => {
           const count = openByType[chip.id] ?? totalsByType[chip.id] ?? 0;
           const active = type === chip.id;
@@ -304,11 +275,18 @@ export function AutoMatchConflictsTab({
             <button
               key={chip.id}
               type="button"
-              className={`am-conflict-type-chip flex items-center gap-2 px-3 py-1.5 rounded-full font-label-md text-label-md whitespace-nowrap ${active ? "am-conflict-type-chip-active bg-primary-fixed text-on-primary-fixed shadow-sm font-semibold" : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"}`}
+              role="tab"
+              aria-selected={active}
+              data-testid={`match-type-${chip.id}`}
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition ${
+                active
+                  ? "bg-gradient-to-r from-[#6d4aff] via-[#5427e6] to-[#8127cf] text-[#ffffff] shadow-[var(--pdb-shadow-raised)]"
+                  : "border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-text)] hover:bg-[var(--pdb-raised)]"
+              }`}
               onClick={() => setType(active ? "" : chip.id)}
             >
-              <span>{chip.label}</span>
-              <span className={`font-mono-sm text-mono-sm px-1.5 py-0.2 rounded-full ${active ? "bg-primary-container text-on-primary" : "bg-surface-container-high text-outline"}`}>
+              {chip.label}
+              <span className={`pdb-num rounded-full px-2 py-0.5 text-[12px] ${active ? "bg-[#ffffff]/25 text-[#ffffff]" : count > 0 ? "bg-[#f97316] text-[#ffffff]" : "bg-[var(--pdb-raised)] text-[var(--pdb-muted)]"}`}>
                 {count}
               </span>
             </button>
@@ -316,169 +294,135 @@ export function AutoMatchConflictsTab({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-space-md p-space-sm bg-surface-container-lowest rounded-xl shadow-sm">
-        <div className="flex flex-wrap items-center gap-space-xs">
+      <div className="pdb-glass flex flex-col gap-3 rounded-[24px] p-3 md:flex-row md:items-center md:justify-between">
+        <div className="-mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:px-0">
           {statusCounts.map((seg) => (
             <button
               key={seg.id}
               type="button"
               aria-pressed={status === seg.id}
-              className={`px-3 py-1 rounded-lg font-label-md text-label-md transition-colors ${status === seg.id ? "bg-surface-container-high text-on-surface font-semibold" : "text-on-surface-variant hover:bg-surface-container-low"}`}
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition ${
+                status === seg.id ? "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]" : "text-[var(--pdb-muted)] hover:bg-[var(--pdb-raised)]"
+              }`}
               onClick={() => setStatus(seg.id)}
             >
-              {seg.label} ({seg.count})
+              {seg.label} <span className="pdb-num">{seg.count}</span>
             </button>
           ))}
         </div>
-        <div className="relative w-full sm:w-[380px]">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">filter_list</span>
-          <input
-            className="auto-match-conflicts-search w-full h-8 pl-8 pr-3 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest"
-            placeholder="Search conflicts by car, number or group…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="w-full md:w-[380px]">
+          <SearchBox value={search} onChange={setSearch} placeholder="Search car, number or group" label="Search matches" testId="matches-search" />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter items-start">
-        <div className="xl:col-span-7 flex flex-col gap-space-md min-w-0">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           {list.isLoading ? (
-            <p className="flex items-center gap-2 text-secondary"><Loader2 className="h-4 w-4 animate-spin" /> Loading conflicts…</p>
-          ) : (
-            <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden min-w-0">
-              <div className="overflow-x-auto">
-                <table className="auto-match-conflicts-table w-full text-left table-fixed">
-                  <thead>
-                    <tr className="bg-surface-container-low font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider h-9">
-                      <th className="am-conflict-th px-3 py-2 w-[14%]">Type</th>
-                      <th className="am-conflict-th px-3 py-2 w-[12%]">Car</th>
-                      <th className="am-conflict-th px-3 py-2 w-[15%]">Part / group</th>
-                      <th className="am-conflict-th px-3 py-2 w-[13%]">Matched number</th>
-                      <th className="am-conflict-th px-3 py-2 w-[22%]">Detail</th>
-                      <th className="am-conflict-th px-3 py-2 w-[10%]">Found</th>
-                      <th className="am-conflict-th px-3 py-2 w-[14%]">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="font-body-sm text-body-sm divide-y divide-outline-variant/30">
-                    {rows.map((row: MatchConflictRow) => {
-                      const st = String(row.status || "");
-                      const active = String(row.id) === String(drawer?.id);
-                      const typeKey = String(row.conflict_type || "");
-                      const typeLabel = conflictTypeLabel(typeKey);
-                      return (
-                        <tr
-                          key={String(row.id)}
-                          className={`am-conflict-row cursor-pointer transition-colors ${active ? "am-conflict-row-active bg-primary-fixed/30 hover:bg-primary-fixed/40" : "bg-surface-container-lowest hover:bg-surface-container-low"}`}
-                          onClick={() => { setDrawerId(String(row.id)); setNote(""); }}
-                        >
-                          <td className="px-3 py-3 align-top font-label-md text-label-md font-semibold text-on-surface">
-                            <div className={`flex items-center gap-1.5 ${active ? "text-primary" : ""}`}>
-                              {active ? <span className="w-1.5 h-1.5 rounded-full bg-primary-container" /> : null}
-                              <span className="min-w-0">{conflictTypeTableLabel(typeKey, typeLabel)}</span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3 align-top font-mono-sm text-mono-sm font-medium text-on-surface">{String(row.vehicle_label || "—")}</td>
-                          <td className="px-3 py-3 align-top font-mono-sm text-mono-sm text-on-surface-variant">{partGroupCell(row)}</td>
-                          <td className="px-3 py-3 align-top font-mono-sm text-mono-sm font-semibold text-on-surface">{String(row.matched_key || "—")}</td>
-                          <td className="px-3 py-3 align-top text-on-surface-variant max-w-[12rem]">{conflictDetailSummary(row)}</td>
-                          <td className="px-3 py-3 align-top font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap">{formatFoundShort(row)}</td>
-                          <td className="px-3 py-3 align-top">{statusBadge(st)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            <div className="flex flex-col gap-3" data-testid="research-loading" aria-busy aria-label="Loading">
+              {[0, 1, 2, 3].map((i) => <div key={i} className="pdb-skel h-[96px] rounded-[24px]" />)}
+            </div>
+          ) : list.isError ? (
+            <CouldNotLoad onRetry={() => void list.refetch()} />
+          ) : rows.length === 0 ? (
+            search.trim() ? (
+              <NoMatch text={`Nothing matches “${search.trim()}”`} onClear={() => setSearch("")} />
+            ) : status === "open" ? (
+              <div className="pdb-glass flex flex-col items-center gap-3 rounded-[24px] px-6 py-12 text-center" data-testid="nothing-to-decide">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]">
+                  <PIcon name="check" className="text-[30px]" />
+                </span>
+                <h2 className="pdb-head text-[22px] font-bold text-[var(--pdb-text)]">Nothing to decide</h2>
+                <p className="text-[14px] text-[var(--pdb-muted)]">Every match of this kind is settled.</p>
               </div>
+            ) : (
+              <Empty title="Nothing here." />
+            )
+          ) : (
+            <div className="flex flex-col gap-3" data-testid="matches-list">
+              {rows.map((row: MatchConflictRow) => {
+                const st = String(row.status || "");
+                const active = String(row.id) === String(drawer?.id);
+                return (
+                  <button
+                    key={String(row.id)}
+                    type="button"
+                    data-testid="match-card"
+                    aria-pressed={active}
+                    className={`relative flex w-full flex-col gap-2 overflow-hidden rounded-[24px] p-4 pl-5 text-left transition md:p-5 md:pl-6 ${
+                      active ? "bg-[var(--pdb-solid)] shadow-[var(--pdb-shadow-raised)]" : "pdb-glass hover:bg-[var(--pdb-raised)]"
+                    }`}
+                    onClick={() => { setDrawerId(String(row.id)); setNote(""); setSheetOpen(true); }}
+                  >
+                    {active ? <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-[#6d4aff] to-[#8127cf]" /> : null}
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-[15px] font-bold text-[var(--pdb-text)]">{conflictTypeLabel(String(row.conflict_type || ""))}</span>
+                      {statusChip(st)}
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[14px]">
+                      {row.vehicle_label ? <span className="font-semibold text-[var(--pdb-text)]">{String(row.vehicle_label)}</span> : null}
+                      {partGroupCell(row) ? <span className="text-[var(--pdb-muted)]">{partGroupCell(row)}</span> : null}
+                      {row.matched_key ? <span className="pdb-num font-semibold text-[var(--pdb-text)]">{String(row.matched_key)}</span> : null}
+                    </div>
+                    <p className="line-clamp-2 text-[13px] text-[var(--pdb-muted)]">{conflictDetailSummary(row)}</p>
+                    {formatFoundShort(row) ? <span className="text-[12px] text-[var(--pdb-faint)]">Found {formatFoundShort(row)}</span> : null}
+                  </button>
+                );
+              })}
               {lastResolvedLine ? (
-                <div className="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm border-t border-outline-variant/40">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="material-symbols-outlined text-[18px] text-primary shrink-0">verified_user</span>
-                    <span className="font-body-sm text-body-sm text-on-surface font-medium">
+                <div className="pdb-glass flex flex-col gap-3 rounded-[24px] p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex min-w-0 items-center gap-2 text-[14px] text-[var(--pdb-text)]">
+                    <PIcon name="verified_user" className="shrink-0 text-[18px] text-[var(--pdb-accent)]" />
+                    <span>
                       {lastResolvedWho ? (
                         <>
-                          Resolved by <strong>{lastResolvedWho}</strong>
-                          {(lastResolved as { resolved_at?: string }).resolved_at ? (
-                            <>
-                              {" "}on{" "}
-                              {new Date(String((lastResolved as { resolved_at?: string }).resolved_at)).toLocaleDateString("en-GB", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </>
-                          ) : null}
-                          {lastResolved?.resolution_note ? (
-                            <>
-                              {" "}· <span className="text-on-surface-variant italic">&quot;{String(lastResolved.resolution_note)}&quot;</span>
-                            </>
-                          ) : null}
+                          Last decided by <strong>{lastResolvedWho}</strong>
+                          {lastResolvedAt ? ` on ${new Date(lastResolvedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : null}
+                          {lastResolved?.resolution_note ? <span className="text-[var(--pdb-muted)]"> · “{String(lastResolved.resolution_note)}”</span> : null}
                         </>
                       ) : (
                         lastResolvedLine
                       )}
                     </span>
                   </div>
-                  <a className="font-mono-sm text-mono-sm text-primary hover:underline font-semibold flex items-center gap-1 shrink-0" href="/?page=activity-log&filter=conflict">
-                    View audit trail
-                    <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                  </a>
+                  <Btn icon="history" onClick={() => window.location.assign("/?page=activity-log&filter=conflict")} data-testid="view-activity-log">
+                    View in activity log
+                  </Btn>
                 </div>
               ) : null}
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md min-w-0">
-            <div className="p-space-md bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between min-w-0">
-              <div className="flex items-center justify-between mb-space-sm gap-2 flex-wrap">
-                <span className="am-conflict-section-label font-label-xs text-label-xs uppercase tracking-wider whitespace-normal">Conflict heatmap / Chassis</span>
-                <span className="font-mono-sm text-mono-sm text-primary font-bold whitespace-normal">M900 Platform ({heatmapPct}%)</span>
-              </div>
-              <div className="flex items-center gap-space-md min-w-0">
-                <div className="relative w-20 h-20 shrink-0">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36" aria-hidden>
-                    <path className="text-surface-container-high" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="4" />
-                    <path className="text-primary-container" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeDasharray={`${heatmapPct}, 100`} strokeLinecap="round" strokeWidth="4" />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center font-mono-sm text-mono-sm font-bold text-on-surface">{openCount} / {Math.max(openCount + 1, 5)}</div>
-                </div>
-                <div className="flex flex-col gap-1 min-w-0">
-                  <p className="font-body-sm text-body-sm text-on-surface font-semibold">Shared Daihatsu/Toyota caliper</p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">Front brake disc assemblies on M900A, M900S, and M900F share OE casting marks.</p>
-                </div>
+          {geometry ? (
+            <div className="pdb-glass flex min-w-0 items-center gap-4 rounded-[24px] p-4" data-testid="match-drawing">
+              <DrawingThumb imageUrl={geometry.image_url} title={geometry.title} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Drawing</span>
+                <span className="text-[15px] font-semibold text-[var(--pdb-text)]">{geometry.title}</span>
+                <p className="text-[13px] text-[var(--pdb-muted)]">{geometry.spec_line}</p>
               </div>
             </div>
-            <div className="p-space-md bg-surface-container-lowest rounded-xl shadow-sm flex items-center gap-space-md min-w-0">
-              <GeometryVerificationThumb
-                imageUrl={geometry?.image_url}
-                title={geometry?.title || "Part geometry"}
-              />
-              <div className="flex flex-col gap-1 min-w-0">
-                <span className="am-conflict-section-label font-mono-sm text-mono-sm font-semibold uppercase whitespace-normal">Geometry verification</span>
-                <div className="font-body-sm text-body-sm text-on-surface font-semibold whitespace-normal">{geometry?.title || "Akebono AN-761WK Spec"}</div>
-                <p className="font-body-sm text-body-sm text-on-surface-variant text-xs whitespace-normal">{geometry?.spec_line || "Width: 108.5mm · Height: 44.0mm · Thickness: 15.0mm. Confirm thickness tolerance before Keep commit."}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="xl:col-span-5 flex flex-col gap-space-md min-w-0">
-          {drawer ? (
-            <ConflictReviewDrawer
-              row={drawer}
-              note={note}
-              busy={busy}
-              onNote={setNote}
-              onClose={() => setDrawerId(null)}
-              onKeep={() => { void resolve("keep"); }}
-              onRemove={() => { void resolve("remove"); }}
-              onMerge={() => { void resolve("merge"); }}
-              onUnmerge={() => { void unmergeSamePart(); }}
-              canMergeSamePart={owner}
-            />
           ) : null}
         </div>
+
+        <div className="hidden min-w-0 flex-col gap-4 xl:col-span-5 xl:flex">{reviewPanel(false)}</div>
       </div>
+
+      {/* Below xl the review panel opens as a sheet (bottom sheet on a phone). */}
+      {sheetOpen && drawer ? (
+        <div className="xl:hidden">
+          <Sheet label="Review match" onClose={() => setSheetOpen(false)} testId="match-review-sheet">
+            {reviewPanel(true)}
+          </Sheet>
+        </div>
+      ) : null}
+
+      {moreOpen ? (
+        <Sheet label="More" onClose={() => setMoreOpen(false)} testId="matches-more-sheet" footer={<Btn onClick={() => setMoreOpen(false)}>Close</Btn>}>
+          <Btn kind="primary" icon="rule" className="w-full" disabled={!type} onClick={() => { setMoreOpen(false); setBatchOpen(true); }}>
+            Decide all open
+          </Btn>
+        </Sheet>
+      ) : null}
     </div>
   );
 }

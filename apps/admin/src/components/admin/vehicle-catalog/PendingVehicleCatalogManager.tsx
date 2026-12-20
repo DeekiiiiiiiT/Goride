@@ -10,7 +10,7 @@ import { AutoMatchConflictsTab } from "./pending-parts/AutoMatchConflictsTab";
 import { ResearchPartsTab } from "../research-engine/ResearchPartsTab";
 import { ResearchVehiclesTab } from "../research-engine/ResearchVehiclesTab";
 import { ResearchSettingsHealth } from "../research-engine/ResearchSettingsHealth";
-import "./pending-parts/pendingParts.css";
+import { goDominionPage } from "../parts-database/partsCatalogUrl";
 
 function readCatalogTabFromUrl(): PendingCatalogTabId {
   if (typeof window === "undefined") return "parts";
@@ -37,6 +37,7 @@ export function PendingVehicleCatalogManager() {
   const [vehiclesCount, setVehiclesCount] = useState(0);
   const [conflictsCount, setConflictsCount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
+  const [engineOff, setEngineOff] = useState(false);
 
   // Tab counts: what needs the owner (needs review + open browser checks; vehicles needing review).
   const loadCounts = useCallback(async () => {
@@ -45,6 +46,7 @@ export function PendingVehicleCatalogManager() {
       const s = await researchApi.summary(token);
       setPartsCount(s.needsReview + s.browserCheckOpen);
       setVehiclesCount(s.vehiclesNeedsReview);
+      setEngineOff(s.enabled === false);
     } catch {
       /* the tab bodies show their own errors */
     }
@@ -74,7 +76,7 @@ export function PendingVehicleCatalogManager() {
   };
 
   return (
-    <div className={`pending-parts-stitch min-h-[600px] flex-1${catalogTab === "conflicts" ? " auto-match-conflicts" : ""}`}>
+    <div className="min-h-[600px] flex-1" data-testid="pending-catalog">
       <PendingCatalogShell
         catalogTab={catalogTab}
         onTabChange={setTab}
@@ -82,6 +84,8 @@ export function PendingVehicleCatalogManager() {
         partsCount={partsCount}
         conflictsCount={conflictsCount}
         conflictsHeaderActions={conflictsHeaderActions}
+        engineOff={engineOff}
+        onVehicles={() => goDominionPage("vehicles-home")}
         onAfterRerun={() => setReloadKey((k) => k + 1)}
       >
         {catalogTab === "parts" ? (

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  partNameOnly,
+  jobItemName,
   carCodes,
   carLabel,
   filterForState,
@@ -31,7 +33,8 @@ const roomy = {
 
 describe("cars and places", () => {
   it("labels a car version and its codes", () => {
-    expect(carLabel(roomy)).toBe("Toyota Roomy 2016–2020 2WD");
+    expect(carLabel(roomy)).toBe("Toyota Roomy 2WD 2016–2020");
+    expect(carLabel({ ...roomy, drivetrain: "FF" })).toBe("Toyota Roomy 2WD 2016–2020");
     expect(carCodes(roomy)).toBe("M900A · 1KR-FE");
     expect(carLabel(null)).toBe("Car not on file");
   });
@@ -323,5 +326,15 @@ describe("step 3 words from the car maker's own part name", () => {
   it("no maker name → as before", async () => {
     const { partFinder } = await import("./researchModel");
     expect(partFinder("Wheel bearing", "Toyota", "rear", null)).toEqual({ search: "wheel bearing", rowName: null, section: "rear wheel bearing" });
+  });
+});
+
+describe("part names (PC-3)", () => {
+  it("shows the part, never the job", () => {
+    expect(partNameOnly("Tire Change", "Tires")).toBe("Tires");
+    expect(partNameOnly("Windscreen Replacement")).toBe("Windscreen");
+    expect(partNameOnly("Front brake pads")).toBe("Front brake pads");
+    expect(partNameOnly(null)).toBe("Part");
+    expect(jobItemName({ jobType: "part", partTypeName: "Tire Change", specLabel: null }, "Tires")).toBe("Tires");
   });
 });

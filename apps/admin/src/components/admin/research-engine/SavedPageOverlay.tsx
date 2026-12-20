@@ -142,10 +142,10 @@ function stopLines(stop: Stop): { line: string; box: string | null } {
 }
 
 const TONE_CIRCLE = {
-  red: "bg-[#fdecec] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]",
-  amber: "bg-[#fff4dc] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]",
-  slate: "bg-[#f1f5f9] text-[#475569] dark:bg-[#1e293b] dark:text-[#94a3b8]",
-  green: "bg-[#e6f4ea] text-[#006e31] dark:bg-[#14532d]/60 dark:text-[#4ade80]",
+  red: "bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]",
+  amber: "bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]",
+  slate: "bg-[var(--pdb-raised)] text-[var(--pdb-muted)]",
+  green: "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]",
 } as const;
 
 export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, onClose, onChanged, onCheckPart, owner = false }: Props) {
@@ -327,7 +327,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
     body = (
       <>
         <Header title="Add parts from a saved page" sub={carLabel} />
-        <div className={`flex flex-col gap-3 rounded-xl p-5 ${RE_SOFT}`} data-testid="saved-page-howto">
+        <div className={`flex flex-col gap-3 rounded-[20px] p-5 ${RE_SOFT}`} data-testid="saved-page-howto">
           <p className={`text-[13px] font-semibold ${D_TXT}`}>How to save the page</p>
           <HowStep n={1}>Open the page for this car on the catalogue website.</HowStep>
           <HowStep n={2}>
@@ -347,11 +347,11 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
           onChange={(e) => void pickFile(e.target.files?.[0] ?? null)}
         />
         {file ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-[#c5c6d0] p-4 sm:flex-row sm:items-center dark:border-[#334155]" data-testid="saved-page-file">
+          <div className="flex flex-col gap-3 rounded-[20px] border border-[var(--pdb-control)] p-4 sm:flex-row sm:items-center" data-testid="saved-page-file">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
                 <DIcon name="description" className="text-[22px]" />
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#006e31] text-white">
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--pdb-ok)] text-[#ffffff]">
                   <DIcon name="check" className="text-[13px]" />
                 </span>
               </span>
@@ -366,7 +366,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
           </div>
         ) : (
           <div
-            className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-[#c5c6d0] px-4 py-8 text-center dark:border-[#334155]"
+            className="flex flex-col items-center gap-3 rounded-[20px] border-2 border-dashed border-[var(--pdb-control)] px-4 py-8 text-center"
             data-testid="saved-page-dropzone"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -374,7 +374,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
               void pickFile(e.dataTransfer.files?.[0] ?? null);
             }}
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-[20px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
               <DIcon name="upload_file" className="text-[22px]" />
             </span>
             <p className={`text-[14px] ${D_MUTED}`}>Drop the saved page here, or</p>
@@ -389,8 +389,8 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
           <span
             className={`flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 ${
               urlError || (urlTouched && urlMissing)
-                ? "border-[#a83836] bg-[#fdecec]/40 dark:border-[#f87171]"
-                : "border-[#c5c6d0] bg-white dark:border-[#334155] dark:bg-[#0b1220]"
+                ? "border-[var(--pdb-danger)] bg-[var(--pdb-danger-bg)]/40"
+                : "border-[var(--pdb-control)] bg-[var(--pdb-solid)]"
             }`}
           >
             <DIcon name="link" className={`text-[18px] ${D_MUTED}`} />
@@ -409,20 +409,20 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
             />
           </span>
           {urlFound ? (
-            <span className="flex items-center gap-1 text-[13px] font-medium text-[#006e31] dark:text-[#4ade80]" data-testid="saved-page-url-found">
+            <span className="flex items-center gap-1 text-[13px] font-medium text-[var(--pdb-ok)]" data-testid="saved-page-url-found">
               <DIcon name="check" className="text-[16px]" /> Found in the file
             </span>
           ) : file && (urlTouched || url) && !linkOk ? (
-            <span className="flex items-center gap-1 text-[13px] font-medium text-[#a83836] dark:text-[#f87171]" data-testid="saved-page-url-error">
+            <span className="flex items-center gap-1 text-[13px] font-medium text-[var(--pdb-danger)]" data-testid="saved-page-url-error">
               <DIcon name="error" className="text-[16px]" /> Paste the page&apos;s link from the address bar.
             </span>
           ) : null}
         </label>
 
-        <div className="flex items-start gap-3 rounded-xl bg-[#dbe1ff] p-4 text-[14px] text-[#00174b] dark:bg-[#1e3a8a]/40 dark:text-[#dbe1ff]">
-          <DIcon name="verified_user" className="text-[20px] text-[#0153dc] dark:text-[#93b4ff]" />
+        <div className="flex items-start gap-3 rounded-[20px] bg-[var(--pdb-tint)] p-4 text-[14px] text-[var(--pdb-text)]">
+          <DIcon name="verified_user" className="text-[20px] text-[var(--pdb-accent)]" />
           <p>
-            Rows that pass every check are saved as <span className="font-semibold text-[#006e31] dark:text-[#4ade80]">Confirmed</span>. Each Roam
+            Rows that pass every check are saved as <span className="font-semibold text-[var(--pdb-ok)]">Confirmed</span>. Each Roam
             part also gets a picture a minute or two later.
           </p>
         </div>
@@ -449,7 +449,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
     body = (
       <>
         <Header title="Reading the page…" sub="Checking each number against the page. This takes up to a minute." />
-        <ol className="flex flex-col gap-5 rounded-2xl bg-[#dbe1ff]/50 p-6 dark:bg-[#1e3a8a]/30" data-testid="saved-page-reading">
+        <ol className="flex flex-col gap-5 rounded-2xl bg-[var(--pdb-tint)]/50 p-6" data-testid="saved-page-reading">
           {steps.map((s, i) => {
             const done = i < step;
             const current = i === step;
@@ -458,24 +458,24 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                     done
-                      ? "bg-[#006e31] text-white"
+                      ? "bg-[var(--pdb-ok)] text-[#ffffff]"
                       : current
-                        ? "bg-[#0153dc] text-white ring-4 ring-[#0153dc]/20"
-                        : "bg-[#eef0f6] text-[#5d5f68] dark:bg-[#1e293b] dark:text-[#94a3b8]"
+                        ? "bg-[var(--pdb-primary)] text-[#ffffff] ring-4 ring-[var(--pdb-primary)]/20"
+                        : "bg-[var(--pdb-raised)] text-[var(--pdb-muted)]"
                   }`}
                 >
                   {done ? <DIcon name="check" className="text-[18px]" /> : current ? <DIcon name="progress_activity" className="animate-spin text-[18px]" /> : <span className="h-2 w-2 rounded-full bg-current" />}
                 </span>
                 <div className="flex flex-col">
-                  <span className={`text-[16px] font-semibold ${current ? "text-[#0153dc] dark:text-[#93b4ff]" : done ? D_TXT : D_MUTED}`}>{s.title}</span>
+                  <span className={`text-[16px] font-semibold ${current ? "text-[var(--pdb-accent)]" : done ? D_TXT : D_MUTED}`}>{s.title}</span>
                   <span className={`text-[13px] ${D_MUTED}`}>{s.sub}</span>
                 </div>
               </li>
             );
           })}
         </ol>
-        <div className="h-2 overflow-hidden rounded-full bg-[#e1e1ed] dark:bg-[#1e293b]">
-          <div className="h-full rounded-full bg-[#0153dc] transition-all duration-700" style={{ width: `${[20, 45, 70, 90][step]}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--pdb-raised)]">
+          <div className="h-full rounded-full bg-[var(--pdb-primary)] transition-all duration-700" style={{ width: `${[20, 45, 70, 90][step]}%` }} />
         </div>
         <p className={`flex items-center justify-center gap-1.5 text-center text-[13px] ${D_MUTED}`}>
           <DIcon name="info" className="text-[16px]" /> You can keep this open. Nothing is saved until every check is done.
@@ -558,8 +558,8 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
     body = (
       <>
         <Header title="You've read this page before" sub={carLabel} />
-        <div className="flex flex-col gap-3 rounded-xl border border-[#e6e7ee] p-4 sm:flex-row sm:items-center dark:border-[#1e293b]" data-testid="saved-page-earlier">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+        <div className="flex flex-col gap-3 rounded-[20px] border border-[var(--pdb-border)] p-4 sm:flex-row sm:items-center" data-testid="saved-page-earlier">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
             <DIcon name="description" className="text-[22px]" />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -570,8 +570,8 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
             <CountPills counts={counts} />
           </div>
         </div>
-        <div className={`flex items-start gap-3 rounded-xl p-4 text-[14px] ${RE_SOFT} ${D_TXT}`}>
-          <DIcon name="sync" className="text-[20px] text-[#0153dc] dark:text-[#93b4ff]" />
+        <div className={`flex items-start gap-3 rounded-[20px] p-4 text-[14px] ${RE_SOFT} ${D_TXT}`}>
+          <DIcon name="sync" className="text-[20px] text-[var(--pdb-accent)]" />
           <p>
             Reading it again checks every row once more. Parts already saved show as <span className="font-semibold">Already on file</span>, and
             nothing is added twice.
@@ -606,7 +606,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
         <h2 className={`text-[22px] font-semibold ${D_TXT}`}>{card.title}</h2>
         <p className={`text-[15px] ${D_MUTED}`}>{lines.line}</p>
         {lines.box ? (
-          <div className={`w-full rounded-xl p-4 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="saved-page-stop-detail">
+          <div className={`w-full rounded-[20px] p-4 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="saved-page-stop-detail">
             {lines.box}
           </div>
         ) : null}
@@ -629,9 +629,9 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
   } else if (view.kind === "loading") {
     body = (
       <div className="flex flex-col gap-3 py-4" data-testid="saved-page-loading" aria-busy>
-        <div className="h-6 w-48 animate-pulse rounded bg-[#e1e1ed] dark:bg-[#1e293b]" />
-        <div className="h-16 animate-pulse rounded-xl bg-[#e1e1ed] dark:bg-[#1e293b]" />
-        <div className="h-16 animate-pulse rounded-xl bg-[#e1e1ed] opacity-60 dark:bg-[#1e293b]" />
+        <div className="h-6 w-48 animate-pulse rounded bg-[var(--pdb-raised)]" />
+        <div className="h-16 animate-pulse rounded-[20px] bg-[var(--pdb-raised)]" />
+        <div className="h-16 animate-pulse rounded-[20px] bg-[var(--pdb-raised)] opacity-60" />
       </div>
     );
   } else {
@@ -657,27 +657,27 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#191b24]/40 md:items-center md:p-4" data-testid="saved-page-overlay">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[var(--pdb-overlay)] md:items-center md:p-4" data-testid="saved-page-overlay">
       <div
         role="dialog"
         aria-modal
         aria-label="Add parts from a saved page"
-        className="relative flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:max-h-[92vh] md:max-w-[640px] md:rounded-[20px] dark:bg-[#111a2e]"
+        className="relative flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-[var(--pdb-solid)] shadow-2xl md:max-h-[92vh] md:max-w-[640px] md:rounded-[20px]"
       >
-        <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-[#e1e1ed] md:hidden dark:bg-[#334155]" />
+        <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-[var(--pdb-raised)] md:hidden" />
         {!reading && view.kind !== "result" ? (
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-lg border border-[#c5c6d0] bg-white text-[#5d5f68] hover:bg-[#ededf9] dark:border-[#334155] dark:bg-[#111a2e] dark:text-[#94a3b8]"
+            className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-[16px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)] hover:bg-[var(--pdb-raised)]"
           >
             <DIcon name="close" className="text-[18px]" />
           </button>
         ) : null}
         <div className="flex flex-col gap-6 overflow-y-auto p-6 md:p-8">{body}</div>
         {footer ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e7ee] px-6 py-4 md:px-8 dark:border-[#1e293b]">{footer}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pdb-border)] px-6 py-4 md:px-8">{footer}</div>
         ) : null}
       </div>
     </div>
@@ -698,14 +698,14 @@ function Header({ title, sub }: { title: string; sub: string }) {
 function HowStep({ n, children }: { n: number; children: ReactNode }) {
   return (
     <div className={`flex items-center gap-3 text-[15px] ${D_TXT}`}>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0153dc] text-[13px] font-semibold text-white">{n}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-primary)] text-[13px] font-semibold text-[#ffffff]">{n}</span>
       <span>{children}</span>
     </div>
   );
 }
 
 function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className={`rounded border border-[#c5c6d0] bg-white px-1.5 py-0.5 text-[12px] ${D_MONO} ${D_TXT} dark:border-[#334155] dark:bg-[#0b1220]`}>{children}</kbd>;
+  return <kbd className={`rounded border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-1.5 py-0.5 text-[12px] ${D_MONO} ${D_TXT}`}>{children}</kbd>;
 }
 
 /** Saved / Already on file / Needs you / Not a Roam part type. A count of 0 is slate (SP-32). */
@@ -830,7 +830,7 @@ function Result({
 
       {page.result?.learned ? (
         <div
-          className="flex items-center gap-3 rounded-xl border border-[#b7e1c4] bg-[#e6f4ea] px-4 py-3 text-[15px] text-[#006e31] dark:border-[#14532d] dark:bg-[#14532d]/40 dark:text-[#4ade80]"
+          className="flex items-center gap-3 rounded-[20px] border border-[var(--pdb-ok)] bg-[var(--pdb-ok-bg)] px-4 py-3 text-[15px] text-[var(--pdb-ok)]"
           data-testid="saved-page-learned"
         >
           <DIcon name="school" className="text-[20px]" />
@@ -841,8 +841,8 @@ function Result({
       ) : null}
 
       {aiOn && needsDrawing(page) ? (
-        <div className="flex items-start gap-3 rounded-xl bg-[#dbe1ff] p-4 text-[14px] text-[#00174b] dark:bg-[#1e3a8a]/40 dark:text-[#dbe1ff]" data-testid="saved-page-needs-drawing">
-          <DIcon name="info" className="text-[20px] text-[#0153dc] dark:text-[#93b4ff]" />
+        <div className="flex items-start gap-3 rounded-[20px] bg-[var(--pdb-tint)] p-4 text-[14px] text-[var(--pdb-text)]" data-testid="saved-page-needs-drawing">
+          <DIcon name="info" className="text-[20px] text-[var(--pdb-accent)]" />
           <p>
             <span className="font-semibold">Pictures need the drawing.</span> Next time, save the page in Chrome as Webpage, Single File and upload that.
           </p>
@@ -851,7 +851,7 @@ function Result({
 
       {/* Owner 27 Nov: one tab per kind of row, so nothing needs a long scroll; Needs you opens first when it has rows. */}
       {tabs.length ? (
-        <div className={`flex flex-wrap gap-1 rounded-xl px-2 ${RE_SOFT}`} role="tablist" data-testid="saved-page-tabs">
+        <div className={`flex flex-wrap gap-1 rounded-[20px] px-2 ${RE_SOFT}`} role="tablist" data-testid="saved-page-tabs">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -861,13 +861,13 @@ function Result({
               onClick={() => setTab(t.key)}
               data-testid={`result-tab-${t.key}`}
               className={`flex min-h-[44px] items-center gap-2 border-b-2 px-3 text-[14px] font-medium ${
-                tab === t.key ? "border-[#0153dc] text-[#0153dc] dark:border-[#93b4ff] dark:text-[#93b4ff]" : `border-transparent ${D_MUTED}`
+                tab === t.key ? "border-[var(--pdb-primary)] text-[var(--pdb-accent)]" : `border-transparent ${D_MUTED}`
               }`}
             >
               {t.label}
               <span
                 className={`rounded-full px-2 text-[12px] font-semibold ${
-                  t.key === "held" && t.count ? "bg-[#fff4dc] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]" : "bg-white dark:bg-[#0b1220]"
+                  t.key === "held" && t.count ? "bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]" : "bg-[var(--pdb-solid)]"
                 }`}
               >
                 {t.count}
@@ -921,7 +921,7 @@ function Result({
         <section className="flex flex-col gap-2" data-testid="group-held">
           <div className="flex items-center gap-2">
             <h3 className={`text-[18px] font-semibold ${D_TXT}`}>Needs you</h3>
-            <span className="rounded-full bg-[#fff4dc] px-2 text-[12px] font-semibold text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]">{counts.held}</span>
+            <span className="rounded-full bg-[var(--pdb-warn-bg)] px-2 text-[12px] font-semibold text-[var(--pdb-warn)]">{counts.held}</span>
           </div>
           {asked.filter((r) => r.question?.answer).map((r) => (
             <AnsweredLine key={`q${r.lineNo}`} row={{ ...r, question: r.question! }} />
@@ -937,7 +937,7 @@ function Result({
             />
           ))}
           {heldPlain.length ? (
-            <div className="flex flex-col divide-y divide-[#e6e7ee] overflow-hidden rounded-xl border border-[#e6e7ee] dark:divide-[#1e293b] dark:border-[#1e293b]">
+            <div className="flex flex-col divide-y divide-[var(--pdb-border)] overflow-hidden rounded-[20px] border border-[var(--pdb-border)]">
               {heldPlain.map(heldLine)}
             </div>
           ) : null}
@@ -946,14 +946,14 @@ function Result({
 
       {tab === "skipped" && skipped > 0 ? (
         <section className="flex flex-col gap-2">
-          <div className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="saved-page-skipped">
+          <div className={`flex items-center gap-3 rounded-[20px] px-4 py-3 text-[14px] ${RE_SOFT} ${D_TXT}`} data-testid="saved-page-skipped">
             <DIcon name="block" className={`text-[20px] ${D_MUTED}`} />
             <span>
               Roam skipped {skipped} {skipped === 1 ? "row" : "rows"} it couldn&apos;t prove from the page.
             </span>
           </div>
           {of("left_for_later").length ? (
-            <div className="flex flex-col divide-y divide-[#e6e7ee] overflow-hidden rounded-xl border border-[#e6e7ee] dark:divide-[#1e293b] dark:border-[#1e293b]" data-testid="group-skipped">
+            <div className="flex flex-col divide-y divide-[var(--pdb-border)] overflow-hidden rounded-[20px] border border-[var(--pdb-border)]" data-testid="group-skipped">
               {of("left_for_later").map((r, i) => (
                 <ResultLine key={`k${i}`} row={r} reason={r.waitReason ?? null} quiet right={<RePill tone="grey">Skipped</RePill>} />
               ))}
@@ -967,7 +967,7 @@ function Result({
       ) : learning ? (
         <SavedPageSuggestions page={page} owner={owner} groups={groups} aiOn={aiOn} onAct={onAct} renderHeldRow={heldLine} />
       ) : other.length ? (
-        <div className={`rounded-xl ${RE_SOFT}`} data-testid="group-other">
+        <div className={`rounded-[20px] ${RE_SOFT}`} data-testid="group-other">
           <button
             type="button"
             className={`flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-3 text-left ${D_TXT}`}
@@ -1008,7 +1008,7 @@ function Group({ title, count, testId, children }: { title: string; count: numbe
         <h3 className={`text-[18px] font-semibold ${D_TXT}`}>{title}</h3>
         <span className={`rounded-full px-2 text-[12px] font-semibold ${RE_SOFT} ${D_TXT}`}>{count}</span>
       </div>
-      <div className="flex flex-col divide-y divide-[#e6e7ee] overflow-hidden rounded-xl border border-[#e6e7ee] dark:divide-[#1e293b] dark:border-[#1e293b]">
+      <div className="flex flex-col divide-y divide-[var(--pdb-border)] overflow-hidden rounded-[20px] border border-[var(--pdb-border)]">
         {children}
       </div>
     </section>
@@ -1080,12 +1080,12 @@ function ResultLine({
   // A "waits" line and a Not saved fact are plain information (grey, info icon); only a held row is a warning.
   const waits = Boolean(reason && (quiet || /^Waits\b/.test(reason) || row.group === "not_saved"));
   return (
-    <div className="flex flex-col gap-3 bg-white p-4 sm:flex-row sm:items-center dark:bg-[#111a2e]" data-testid="saved-page-row">
+    <div className="flex flex-col gap-3 bg-[var(--pdb-solid)] p-4 sm:flex-row sm:items-center" data-testid="saved-page-row">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {word ? (
           <PartPictureFrame picture={row.picture ?? null} size={40} icon={rowIcon(row.partType)} />
         ) : (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
             <DIcon name={rowIcon(row.partType)} className="text-[20px]" />
           </span>
         )}
@@ -1105,7 +1105,7 @@ function ResultLine({
           <span className={`text-[13px] ${D_MONO} ${D_MUTED}`}>{[row.number, row.dates].filter(Boolean).join(" · ")}</span>
           {reason ? (
             <span
-              className={`mt-1 flex items-start gap-1 text-[13px] font-medium ${waits ? D_MUTED : "text-[#8a5a00] dark:text-[#fbbf24]"}`}
+              className={`mt-1 flex items-start gap-1 text-[13px] font-medium ${waits ? D_MUTED : "text-[var(--pdb-warn)]"}`}
               data-testid="saved-page-reason"
             >
               <DIcon name={waits ? "info" : "warning"} className="text-[16px]" />
