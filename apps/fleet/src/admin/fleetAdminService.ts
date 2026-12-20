@@ -3,7 +3,7 @@ import { withProductLineHeaders } from '../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 
 /** Edge gateway needs apikey; Authorization must be the user JWT for product-admin routes. */
-function authHeaders(accessToken: string, extra?: Record<string, string>): Record<string, string> {
+export function authHeaders(accessToken: string, extra?: Record<string, string>): Record<string, string> {
   return withProductLineHeaders(
     supabaseAnonFunctionHeaders({
       Authorization: `Bearer ${accessToken}`,

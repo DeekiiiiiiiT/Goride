@@ -12,6 +12,8 @@ interface AddTollTagModalProps {
   onClose: () => void;
   onSave: (data: { provider: TollProvider; tagNumber: string; status: TollTagStatus; dateAdded?: string }) => Promise<void>;
   initialData?: TollTag;
+  /** New tag, filled in (e.g. a T-Tag tag a pull found on the account). */
+  prefill?: { provider: TollProvider; tagNumber: string };
 }
 
 /** Big, finger-sized calendar (Stitch "Choose date"). */
@@ -47,7 +49,7 @@ function SelectBox({ id, value, onChange, children }: { id: string; value: strin
   );
 }
 
-export function AddTollTagModal({ isOpen, onClose, onSave, initialData }: AddTollTagModalProps) {
+export function AddTollTagModal({ isOpen, onClose, onSave, initialData, prefill }: AddTollTagModalProps) {
   const phone = useIsMobile();
   const [provider, setProvider] = useState<TollProvider>('JRC');
   const [tagNumber, setTagNumber] = useState('');
@@ -67,13 +69,13 @@ export function AddTollTagModal({ isOpen, onClose, onSave, initialData }: AddTol
         setStatus(initialData.status);
         setDateAdded(initialData.dateAdded ? new Date(initialData.dateAdded) : undefined);
       } else {
-        setProvider('JRC');
-        setTagNumber('');
+        setProvider(prefill?.provider ?? 'JRC');
+        setTagNumber(prefill?.tagNumber ?? '');
         setStatus('Active');
         setDateAdded(undefined);
       }
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, prefill]);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -140,7 +142,7 @@ export function AddTollTagModal({ isOpen, onClose, onSave, initialData }: AddTol
             <label className={labelCls} htmlFor="toll-provider">Provider</label>
             <SelectBox id="toll-provider" value={provider} onChange={(v) => setProvider(v as TollProvider)}>
               <option value="JRC">JRC (Jamaica Infrastructure)</option>
-              <option value="T-Tag">T-Tag (NROCC)</option>
+              <option value="T-Tag">T-Tag (TransJam Highways)</option>
               <option value="Other">Other</option>
             </SelectBox>
           </div>

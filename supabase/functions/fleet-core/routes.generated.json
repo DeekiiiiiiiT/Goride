@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-19T07:59:07.335Z",
-  "routeCount": 846,
+  "generatedAt": "2026-12-20T17:57:25.930Z",
+  "routeCount": 847,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -195,6 +195,7 @@
     "GET ${P}/audit-log",
     "GET ${P}/audit-log.csv",
     "GET ${P}/staff",
+    "GET ${TTAG_ADMIN_PREFIX}/log",
     "GET ${base}/customers",
     "GET ${base}/customers/:orgId/modules",
     "GET ${base}/lookup/:name",

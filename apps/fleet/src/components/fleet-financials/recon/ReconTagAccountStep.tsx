@@ -15,6 +15,7 @@ import { RECON_WEEK_CHANGED_EVENT } from '../../../services/reconWeekContext';
 import { toast } from 'sonner';
 import { cn } from '../../ui/utils';
 import { btn, headingFont, inputCls, jd, labelCls, StatusBox } from './reconLook';
+import { ReconTtagRow } from '../../toll-tags/ttagPull/ReconTtagRow';
 
 /** Done-test 9b: a refused save says so. 409 = someone else changed (or closed) the week. */
 export function reportTagAccountSaveError(err: unknown) {
@@ -257,6 +258,7 @@ export function ReconTagAccountStep({
 
   return (
     <div className="space-y-5">
+      <ReconTtagRow weekKey={weekKey} onPulled={() => { void rollQuery.refetch(); onRefresh(); }} />
       {intro}
 
       {hasOpeningReset && data.openingReset ? (

@@ -1,0 +1,183 @@
+ROAM FLEET — PULL FROM T-TAG — DESKTOP (WEB) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Do not reuse any older Roam Fleet Stitch project: they carry the old look.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 7. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet - Pull from T-Tag (desktop web, 1440 wide):
+
+Roam Fleet is the web app a Jamaican fleet owner and their managers use to run their cars, drivers and money. This set adds "Pull from T-Tag" to the Tag Inventory page: a fleet owner or manager signs in to their T-Tag toll account in their own browser, and Roam reads that fleet's T-Tag tolls, top-ups and balances. It covers the changed Tag Inventory page, the pull pop-ups, the small Roam bar shown on the T-Tag website, and the changed Tag account step of Week Reconciliation. Use the newest Roam Fleet look: an airy colour-washed canvas, crisp white 24px cards, the Roam dusk gradient, friendly bold type and generous white space. Every screen is desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 360px from periwinkle #e0e7ff on the left through sky #e0f2fe to blush #fce7f3 on the right, fading into the canvas. Two large soft blurred glows: violet #8b5cf6 at 10% top right and cyan #22d3ee at 8% lower left.
+- Cards: pure white, 24px rounded corners, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25), 28px padding, 24px between cards. Inner panels are very light lavender #f5f6fe with 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9, used for the one main button, the selected step, progress bars and key numbers, with a soft glow 0 10px 24px -8px rgba(79,70,229,0.45). Headings #0b1026. Body #475569. Small print #64748b. Lines #e9ecf5.
+- Status colours: emerald text #047857 on #d1fae5 for good or done; amber text #b45309 on #fef3c7 for waiting or needs a look; rose text #be123c on #ffe4e6 for a problem or empty; sky #0369a1 on #e0f2fe; indigo #4338ca on #e0e7ff; neutral #334155 on #f1f5f9. Every status chip has a small dot or icon and its word; colour is never the only signal.
+- Type: Plus Jakarta Sans for headings and every number or amount, with tabular figures. Inter for body. Page title 36px extra bold; section title 22px bold; card title 17px bold; body 15px; small print 13px, never below 12px. No monospace font anywhere.
+- Frame: a plain white top bar 56px tall with a hairline #e9ecf5 bottom border; at the left the small Roam Fleet mark and wordmark; then the quiet menu words Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance. A 3px Roam dusk underline sits under the section that owns the page: Fleet Operations for Tag Inventory, Money for Week Reconciliation. No left side menu. At the right, two 44px round bell buttons and a 40px gradient avatar "MB" with a small caret. Page content is 1200px wide and centred, except Tag Inventory, which widens to 1320px so its two new columns fit.
+- Buttons: 48px tall, 14px rounded, always visibly buttons. Primary = Roam dusk gradient, white text, soft glow. Secondary = white with a 1.5px #d7dbe8 border and ink text. Disabled = #f8f9fc fill, #eef0f6 border, #94a3b8 text and icon, with its reason in 12px slate directly under it. Never two primary buttons on one screen or pop-up.
+- Chips: fully rounded pills, 13px semibold, a small dot before the word, never wrapping.
+- Inputs: 48px tall, 14px rounded, 1.5px #d7dbe8 border, label above in 14px semibold ink.
+- Pop-ups: white card, 28px rounded, 32px padding, over a soft blurred ink scrim with the page still recognisable behind. 48px tinted icon circle top left, title 22px bold, buttons at the bottom right. Either a 44px round X at top right or one secondary Close button in the footer, never both. No browser alert windows.
+- Icons: rounded Material Symbols outline, often in a 40px soft-tinted circle. No other company logos.
+- NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars, receipts or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
+- Sample data (use it everywhere): today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd". Signed in: Marcia Bennett (MB), Owner. The week just ended is "Mon 15 – Sun 21 Dec 2025". Money is always J$ with commas. Dates read "Sun 14 Dec", "20 Dec 11:41".
+- Sample tags (nine live tags):
+  1. T-Tag ••••6450 · Active · 5179KZ Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag balance J$2,179 · 20 Dec 11:41 · pulled up to Sun 14 Dec
+  2. T-Tag ••••2109 · Active · Low balance · 1505LM Toyota Axio 2019 · added 14 Oct 2025 · J$365 · 20 Dec 11:41 · Sun 14 Dec
+  3. T-Tag ••••9081 · Active · Empty · 2841GH Nissan Note 2018 · added 5 Nov 2025 · J$0 · 20 Dec 11:41 · Sun 14 Dec
+  4. T-Tag ••••7736 · Active · Low balance · 7710QT Honda Fit 2021 · added 30 Oct 2025 · J$460 · 20 Dec 11:41 · Sun 14 Dec
+  5. JRC ••••4417 · Active · 4023CD Toyota Axio 2019 · added 21 Aug 2025 · — · —
+  6. T-Tag ••••5520 · Inactive · Unassigned · added 12 Sep 2025 · — · —
+  7. T-Tag ••••1234 · Active · Unassigned · added 7 Nov 2025 · — · —
+  8. JRC ••••1185 · Active · Unassigned · added 9 Nov 2025 · — · —
+  9. Other ••••8874 · Active · Unassigned · added 3 Sep 2025 · — · —
+  Counts: 9 total tags, 5 assigned, 4 unassigned, 3 low balance, 2 unknown balance.
+
+THE EXISTING TAG INVENTORY PAGE (KEEP IT EXACTLY; ONLY ADD WHAT EACH SCREEN NAMES)
+- Heading "Tag Inventory" 36px extra bold, subtitle "Manage your toll tags and which car each one is in." At the right: Export CSV (secondary, download icon), Import tags (secondary, upload icon) and Add tag (primary, plus icon, the only primary).
+- "Alert settings" card, helper "Used to flag low balances and what a day off the road costs." Two columns: "Low-balance alert (J$)" input 500.00 with secondary "Save alert" and helper "Alert when a tag's balance falls below this amount."; "Car off the road (J$ / day)" input 8,500.00 with secondary "Save daily cost" and helper "What a day without the car costs the fleet."
+- Five number cards in one row, each with a 44px tinted icon circle, a 4px coloured top edge, the big number, label and helper: 9 Total tags / All live tags (indigo); 5 Assigned / Linked to a car (sky); 4 Unassigned / Waiting for a car (sky); 3 Low balance / Low or empty (rose); 2 Unknown balance / No balance recorded yet (slate).
+- "Inventory" card, helper "Every toll tag your fleet owns and the car it is in.", neutral chip "9 tags" at right, a 48px search box "Search tag or vehicle" and a select "All providers". A rounded table with a light lavender header, 76px rows and faint dividers. Row actions for an assigned tag: 44px history icon button, secondary "Unassign", 44px edit icon button, 44px rose-outline retire icon button. For an unassigned tag: secondary "Assign", edit and retire icon buttons.
+
+
+DESIGN PRINCIPLES
+- One job per screen, one main thing top left, one primary button where the eye ends. Close, Cancel and Done are secondary when there is a primary next step.
+- Keep every existing part of Tag Inventory and Week Reconciliation exactly as described; only add what a screen names.
+- Plain short words, no codes or ids. Numbers look real and add up. Status always has a word and a dot or icon.
+- One view per screen. Do not invent extra sections, buttons or states.
+
+
+SCREEN 1: TAG INVENTORY — READY TO PULL (1440 wide)
+Same Roam Fleet frame, colours, cards and style as described above. Fleet Operations is underlined. The existing Tag Inventory page exactly as described, with these additions only:
+- Header buttons, in one row: Export CSV, Import tags, the NEW "Pull from T-Tag" (secondary, rounded sync icon), then Add tag (still the only primary).
+- A NEW slim status strip directly below the heading and above Alert settings: a white 24px rounded card, 16px vertical padding. At the left a 32px soft indigo circle with a sync icon, then 15px ink text "T-Tag pulled up to Sun 14 Dec." followed on the same line by bold indigo "Last week is ready to pull." At the far right a 44px round (i) button. The (i) tip is open in this drawing: a small white 360px rounded popover under it reading "Roam reads your tolls, top-ups and balance from your T-Tag account. Only tags added here are read."
+- The Inventory table has eight columns in this order: Provider, Tag number, Status, Assigned car, T-Tag balance, Pulled up to, Added on, Actions. Show the nine sample tags. T-Tag balance shows the amount on line one and the time in 12px slate under it ("J$2,179" / "20 Dec 11:41"), or "—" for rows 5–9. Pulled up to shows "Sun 14 Dec" for rows 1–4 and "—" for rows 5–9. Low balance and Empty chips sit in the Status column for rows 2, 3 and 4.
+
+
+SCREEN 2: GET THE ROAM EXTENSION (pop-up, 1440 canvas)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The loaded Tag Inventory page from Screen 1 is behind a soft blurred ink scrim. A centred white pop-up 560px wide. Top left a 48px soft indigo circle with a puzzle-piece outline icon; title "Get the Roam extension" 22px bold. No X. Body in 15px slate: "To read your T-Tag account, add the free Roam extension to Chrome or Edge. Your T-Tag password stays in your browser; Roam never sees it." Footer at the right: secondary "Close", secondary "I've added it", primary "Add to Chrome".
+
+==================================== END OF FIRST PASTE ====================================
+
+
+SCREEN 3: PULL IN PROGRESS (pop-up, 1440 canvas)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 wide, tall enough to show everything, no inner scrolling. The loaded Tag Inventory page (heading, Alert settings card, five number cards and the tag table) is behind a soft blurred ink scrim.
+A centred white pop-up 600px wide, 28px rounded, 32px padding. Top left a 48px soft indigo circle with a sync icon; title "Pulling from T-Tag" 22px bold; under it in 13px slate "Mon 15 – Sun 21 Dec 2025". No X.
+Inside a light lavender #f5f6fe 16px rounded panel, three stacked steps with 24px between them:
+1. A green check circle and "Sign in to T-Tag in the tab we opened." in 15px ink. Under it a 44px secondary "Open T-Tag again" button with an open-in-new-tab icon.
+2. A 24px indigo circle "2", bold "Reading your tags" and under it in 13px slate "5179KZ: day 3 of 8". A 10px rounded progress bar below, about 35% filled with the Roam dusk gradient, the rest #e9ecf5. No percentage written.
+3. A 24px pale grey circle "3" and muted "Saving to Roam."
+Footer: one secondary "Cancel" button at the right with a small stop-square icon. No primary button.
+
+
+SCREEN 4: ROAM BAR ON THE T-TAG WEBSITE (browser tab, 1440 wide)
+Same Roam Fleet colours and style as the earlier screens in this project. Desktop, 1440 wide.
+A simple light-grey browser strip 44px tall at the top with one rounded tab labelled "T-Tag" and three small round window dots at the left; no branded browser parts. Below it a quiet, muted toll-account web page: a plain heading "Passage History", a small date line "Sun 21 Dec 2025" and four short grey placeholder lines. No real toll data, no logos, no people.
+Across the very top of that page, just under the browser strip, the Roam bar: full width, 56px tall, white, with a 3px Roam dusk top edge and a soft shadow. At the left a 28px rounded Roam dusk tile with a white car outline icon, then a small indigo sync dot and "Roam is reading 5179KZ… please keep this tab open." in 15px semibold ink. At the far right a 44px secondary "Stop" button with a small stop-square icon. The page under the bar stays muted so the bar is clearly on top.
+
+
+SCREEN 5: PULL SUMMARY (pop-up, 1440 canvas)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 wide, tall enough to show everything, no inner scrolling. The loaded Tag Inventory page is behind a soft blurred ink scrim.
+A centred white pop-up 700px wide, 28px rounded, 32px padding. Top left a 48px soft emerald circle with a check icon; title "Pull summary" 22px bold; under it in 13px slate "Mon 15 – Sun 21 Dec 2025". A 44px round X at the top right.
+Four stacked light lavender #f5f6fe 16px rounded tag blocks. Each shows the plate in 16px extra bold ink, the car in 15px slate, the masked tag, then one 15px ink line:
+- 5179KZ · Toyota Roomy 2019 · ••••6450 — "23 new tolls · 1 top-up · 4 already in Roam · balance J$2,179"
+- 1505LM · Toyota Axio 2019 · ••••2109 — "11 new tolls · 0 top-ups · 2 already in Roam · balance J$365"
+- 2841GH · Nissan Note 2018 · ••••9081 — "6 new tolls · 0 top-ups · 1 already in Roam · balance J$0"
+- 7710QT · Honda Fit 2021 · ••••7736 — "8 new tolls · 0 top-ups · 3 already in Roam · balance J$460"
+Then a soft amber #fffbeb 16px rounded panel: 32px amber clock icon, heading "Not finished" 17px bold, line "15–16 Dec weren't finished. Pull again to finish."
+Then section heading "On your T-Tag account but not in Roam" 17px bold with small slate helper "Nothing is read for these tags." One outlined row: "••••6430 · Toyota CHR 2018" at the left and a secondary "Add" button at the right.
+Then section heading "In Roam but not on this T-Tag account" 17px bold. One row: "••••1234" in 15px semibold and under it in 13px slate "Signed in to a different T-Tag account? Pull again with that account."
+Then a soft amber rounded callout: 32px amber clock icon, "2 tolls belong to weeks already closed. They're waiting in week recon." and a secondary "Open closed week" button at the right.
+Footer at the bottom right: secondary "Done", then primary "Go to week recon".
+
+
+SCREEN 6: PULL PROBLEM (pop-up, 1440 canvas)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 wide. The loaded Tag Inventory page is behind a soft blurred ink scrim.
+A centred white pop-up 560px wide, 28px rounded, 32px padding. Top left a 48px soft amber circle with a warning-triangle icon. Title "T-Tag website changed" 22px bold. No X. Body in 15px slate: "T-Tag has changed its website, so Roam can't read it right now. Use Import tags for now." Footer at the right: one secondary "Close" button.
+
+
+SCREEN 7: WEEK RECONCILIATION — TAG ACCOUNT STEP, NOT FULLY PULLED (1440 wide)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 wide, tall enough to show everything, no inner scrolling. Money is underlined in the top bar.
+Page title "Week Reconciliation" 36px extra bold, and under it "Week of 15 Dec 2025 · Rideshare · Mon 15 – Sun 21 Dec 2025". Three columns: a white left step card headed "Settlement steps" with 1 Upload inputs, 2 Service lines, 3 Tolls, 4 Tag account (selected, Roam dusk pill), 5 Fuel, 6 Trips & earnings, 7 Settlement, 8 Close week; a wide middle step card; a narrow week summary card on the right (Tolls J$6,941.00, Fuel J$18,420.00, Trips 312, Driver pay J$96,300.00).
+Middle card: eyebrow "Step 4 of 8", title "Tag account" 22px bold.
+- A NEW row: at the left a 20px indigo sync icon and "T-Tag pulled up to Sun 14 Dec." in 15px semibold ink; at the far right a secondary "Pull from T-Tag" button with a sync icon.
+- The helper in 15px slate: "Match your toll provider's prepaid balance: opening (from last closed week) plus top-ups, minus tag usage, should equal the statement closing balance."
+- A NEW soft indigo #eef2ff 16px rounded note with a small sync icon: "T-Tag says J$2,179 (22 Dec 10:22)" in 15px semibold indigo.
+- Four light lavender tiles in a 2×2 grid: Opening balance J$1,920.00; Top-ups this week (money in) J$7,200.00 in emerald; Tag usage this week (money out) −J$6,941.00; Expected closing J$2,179.00 in indigo.
+- A confirm card: "Balance at the end of this week", big "J$2,179.00", helper "Worked out from last week's closing, this week's top-ups and tolls. Check it matches your TransJam balance, then confirm." Buttons: primary "Confirm J$2,179.00", secondary "TransJam shows a different balance", secondary "I don't know".
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+Plan: docs/plans/ttag-pull.md (sections 5–6). Server contract: docs/plans/ttag-pull-build-contract.md. Phone screens are in ttag-pull-fleet-phone-prompt.txt; Fleet Admin in ttag-pull-fleet-admin-prompt.txt.
+
+ADDITIONAL UI COMPONENTS:
+- Status strip (Screen 1) states, same strip, wording only:
+  - loading: a grey #e9ecf5 rounded skeleton bar about 320px wide, no words
+  - couldn't load: "Couldn't load T-Tag status" + secondary "Try again"; the rest of the page stays usable
+  - never pulled: "Never pulled from T-Tag."
+  - up to date: "T-Tag pulled up to Sun 21 Dec." with no bold sentence
+  - ready: from Monday 06:00 Jamaica (Fleet Admin setting) until last week is pulled, add "Last week is ready to pull." in bold
+- Pull button disabled reasons (12px slate under the grey button), first that applies:
+  - "T-Tag pulls are paused"
+  - "Pull running, started by Marcia at 10:18 AM"
+  - "Add a T-Tag tag first."
+  - "Next pull available at 11:22 AM" (the time comes from the server, never worked out in the browser)
+  - Accountant and viewer: no Pull button at all.
+- Get the Roam extension variants (Screen 2 look):
+  - Safari/Firefox: body "Use Chrome or Edge on a computer for this." with only secondary Close.
+  - Still not found: the same pop-up plus an amber line "Still not found. Refresh this page after adding it."
+  - On Edge, the primary reads "Add to Edge".
+- Roam bar variants (Screen 4 look):
+  - before sign-in: "Roam is waiting for you to sign in." with Stop
+  - done: "Done. You can close this tab." on a soft mint bar with a green check and no Stop
+- Pull summary (Screen 5) shows each section only when it has something:
+  - Stopped early: an amber panel "Pull stopped: T-Tag sign-in wasn't finished." and "15–21 Dec weren't finished. Pull again to finish.", footer secondary Done + primary "Pull again".
+  - Nothing new: body "No new tolls since Sun 14 Dec. Balance J$2,179." with one primary "Done".
+  - The plan's wording "Not finished: 15–16 Dec. Pull again to finish." is shortened on Screen 5; use the Screen 5 sentence.
+- Pull problems (Screen 6 look, one action each):
+
+  | Problem | Title | Body | Action |
+  |---|---|---|---|
+  | Signed out | "Signed out of T-Tag" | "T-Tag signed you out. Finished days are saved." | primary "Pull again" + X |
+  | Not answering | "T-Tag isn't answering" | "T-Tag isn't answering. Try again later." | Close |
+  | Extension too old | "Update the Roam extension" | "Update the Roam extension to keep pulling." | primary "Update" (opens the store) + X |
+  | Paused | "T-Tag pulls are paused" | "T-Tag pulls are paused right now." | Close |
+  | Limit reached | "Pull limit reached" | "You've used today's 3 pulls. Next pull: tomorrow 12:00 AM." (server time) | Close |
+- Week recon fully pulled: the line reads "T-Tag pulled up to Sun 21 Dec." and there's no Pull button. The "T-Tag says" note shows only when there is a T-Tag balance taken at or after the week's end (Monday 00:00 Jamaica); otherwise the existing typed closing path stays.
+- Export CSV: append "T-Tag balance" and "Pulled up to" columns at the end.
+- Unknown balance card: a tag with a T-Tag balance is not Unknown. Low balance uses the T-Tag balance when it is newer than the last ledger change.
+
+INTERACTIONS:
+- Pull from T-Tag → is the extension there?
+  - No → Screen 2.
+  - Yes → the server's "start pull" (limits checked there) → Screen 3, and the extension opens https://atopup.h2k-jio.com/sign-in in a new normal tab.
+- "Add to Chrome" opens the Chrome Web Store listing in a new tab. "I've added it" checks again.
+- Screen 3: "Open T-Tag again" opens the sign-in tab again. Cancel (and Stop on the Roam bar) stops reading; saved rows and finished days stay. No sign-in within 10 minutes → stopped-early summary.
+- The extension never types the password, never ticks the robot box and never keeps cookies. When done, it brings the Roam tab back to the front, and the overlay moves to Screen 5.
+- Screen 5:
+  - Add → the existing Add tag form, filled with provider T-Tag and that tag number.
+  - Open closed week → that week in Week Reconciliation.
+  - Go to week recon → the week just pulled.
+  - Done → closes.
+- Screen 7: Pull from T-Tag opens the same Screen 2–6 overlays over Week Reconciliation, then refreshes the step.
+- Focus moves into each pop-up and back to the button that opened it. Escape and X close unless a pull is running. Icon buttons have names, e.g. "Information about T-Tag pulls". The status strip is role=status.
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Tag Inventory desktop, status strip, Pull button, two new columns (plan Screen 1) |
+| 2 | Get the Roam extension (plan Screen 2) |
+| 3 | Pull in progress (plan Screen 3) |
+| 4 | Roam bar on the T-Tag tab (plan Screen 4) |
+| 5 | Pull summary, all sections (plan Screen 5) |
+| 6 | Pull problem, one shared look (plan Screen 6) |
+| 7 | Week recon Tag account step (plan Screen 8) |

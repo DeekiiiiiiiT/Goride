@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { History, Link as LinkIcon, MoreHorizontal, Pencil, Tag, Trash2, UserMinus } from 'lucide-react';
+import { History, Link as LinkIcon, MoreHorizontal, Pencil, RefreshCw, Tag, Trash2, UserMinus } from 'lucide-react';
+import type { TtagStatusTag } from "../../services/ttagPullApi";
+import { dayLabel, effectiveTagBalance, isTtag, jmd, stampLabel } from "./ttagPull/ttagPullFormat";
 import { TollTag } from "../../types/vehicle";
 import { formatJMD } from "../../utils/formatJMD";
 import { classifyTagBalance, isLowBalance, resolveLowBalanceThreshold } from "../../utils/tollTagBurnRate";
@@ -20,6 +22,8 @@ interface TollTagListProps {
   emptyDescription?: string;
   /** Empty-state button (Add tag) when the fleet has no tags at all. */
   emptyAction?: React.ReactNode;
+  /** Pull from T-Tag status per tag id (balance snapshot + pulled up to). */
+  pulled?: Map<string, TtagStatusTag>;
 }
 
 const statusTone: Record<string, 'emerald' | 'amber' | 'rose' | 'neutral'> = {
@@ -40,14 +44,15 @@ function addedLabel(iso?: string): string | null {
 /** Status chip plus the balance chip (Low balance / Empty / Unknown balance) when there is one. */
 function TagChips({ tag }: { tag: TollTag }) {
   const threshold = resolveLowBalanceThreshold(tag.lowBalanceThreshold, tag.resolvedLowBalanceThreshold);
-  const attention = classifyTagBalance(tag.lastCalculatedBalance, threshold);
-  const low = isLowBalance(tag.lastCalculatedBalance, threshold);
+  const balance = effectiveTagBalance(tag);
+  const attention = classifyTagBalance(balance, threshold);
+  const low = isLowBalance(balance, threshold);
   return (
     <span className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
       <Chip tone={statusTone[tag.status] ?? 'neutral'}>{tag.status}</Chip>
       {attention === 'unknown' ? <Chip tone="neutral">Unknown balance</Chip> : null}
       {attention !== 'unknown' && low ? (
-        <span title={`Balance ${formatJMD(tag.lastCalculatedBalance ?? 0, 2)}, below the ${formatJMD(threshold)} alert`}>
+        <span title={`Balance ${formatJMD(balance ?? 0, 2)}, below the ${formatJMD(threshold)} alert`}>
           <Chip tone={attention === 'empty' ? 'rose' : 'amber'}>{attention === 'empty' ? 'Empty' : 'Low balance'}</Chip>
         </span>
       ) : null}
@@ -56,12 +61,26 @@ function TagChips({ tag }: { tag: TollTag }) {
 }
 
 function ManualCheck({ tag }: { tag: TollTag }) {
+  if (isTtag(tag)) return null; // T-Tag balances now come from pulls (own column / line).
   if (tag.providerBalance === undefined || tag.providerBalance === null) return null;
   const when = addedLabel(tag.providerBalanceDate);
   return (
     <p className="text-[13px] text-[#64748b] dark:text-slate-400">
       Last checked in the {tag.provider} app: {formatJMD(tag.providerBalance, 2)}
       {when ? ` on ${when}` : ''} — not a live balance.
+    </p>
+  );
+}
+
+/** Phone card line: "T-Tag J$2,179 · pulled up to Sun 14 Dec" / "T-Tag — · not pulled yet". */
+function TtagLine({ tag, pulled }: { tag: TollTag; pulled?: TtagStatusTag }) {
+  if (!isTtag(tag)) return null;
+  const bal = pulled?.providerBalance ?? tag.providerBalance ?? null;
+  const upTo = pulled?.pulledUpTo ?? null;
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[#64748b] dark:text-slate-400">
+      <RefreshCw className="h-3.5 w-3.5 text-[#4f46e5]" aria-hidden />
+      T-Tag {bal != null ? jmd(bal) : '—'} · {upTo ? `pulled up to ${dayLabel(upTo)}` : 'not pulled yet'}
     </p>
   );
 }
@@ -85,6 +104,7 @@ export function TollTagList({
   emptyTitle = 'No tags found',
   emptyDescription = 'Get started by adding your first toll tag.',
   emptyAction,
+  pulled,
 }: TollTagListProps) {
   const isMobile = useIsMobile();
   const [sheetTag, setSheetTag] = useState<TollTag | null>(null);
@@ -161,6 +181,7 @@ export function TollTagList({
                 <div className="mt-2">{linked ? <CarLabel name={tag.assignedVehicleName} /> : <Unassigned />}</div>
                 {added ? <p className="mt-2 text-[13px] text-[#64748b] dark:text-slate-400">Added {added}</p> : null}
                 <ManualCheck tag={tag} />
+                <TtagLine tag={tag} pulled={pulled?.get(tag.id)} />
                 <div className="mt-4 flex gap-3">
                   {linked ? (
                     <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onViewHistory(tag)}>
@@ -219,6 +240,8 @@ export function TollTagList({
             <th scope="col" className="px-4 py-3">Tag number</th>
             <th scope="col" className="px-4 py-3">Status</th>
             <th scope="col" className="px-4 py-3">Assigned car</th>
+            <th scope="col" className="px-4 py-3 text-right">T-Tag balance</th>
+            <th scope="col" className="px-4 py-3">Pulled up to</th>
             <th scope="col" className="px-4 py-3">Added on</th>
             <th scope="col" className="px-4 py-3 text-right">Actions</th>
           </tr>
@@ -227,6 +250,7 @@ export function TollTagList({
           {tags.map((tag) => {
             const last4 = tagLast4(tag.tagNumber);
             const linked = Boolean(tag.assignedVehicleId);
+            const pulledRow = pulled?.get(tag.id);
             return (
               <tr key={tag.id} className="align-middle">
                 <td className="px-4 py-4 font-semibold">{tag.provider}</td>
@@ -236,6 +260,19 @@ export function TollTagList({
                 </td>
                 <td className="px-4 py-4"><TagChips tag={tag} /></td>
                 <td className="px-4 py-4">{linked ? <CarLabel name={tag.assignedVehicleName} /> : <Unassigned />}</td>
+                <td className="px-4 py-4 text-right tabular-nums">
+                  {isTtag(tag) && (pulledRow?.providerBalance ?? tag.providerBalance) != null ? (
+                    <>
+                      <span className={cn('block font-semibold', (pulledRow?.providerBalance ?? tag.providerBalance ?? 0) <= 0 && 'text-[#be123c]')}>
+                        {jmd(pulledRow?.providerBalance ?? tag.providerBalance ?? 0)}
+                      </span>
+                      <span className="block text-[12px] text-[#64748b]">{stampLabel(pulledRow?.providerBalanceDate ?? tag.providerBalanceDate)}</span>
+                    </>
+                  ) : <span className="text-[#64748b]">—</span>}
+                </td>
+                <td className="px-4 py-4 text-[#475569] dark:text-slate-300">
+                  {isTtag(tag) && pulledRow?.pulledUpTo ? dayLabel(pulledRow.pulledUpTo) : <span className="text-[#64748b]">—</span>}
+                </td>
                 <td className="px-4 py-4 tabular-nums text-[#475569] dark:text-slate-300">{addedLabel(tag.dateAdded) ?? '—'}</td>
                 <td className="px-4 py-4">
                   <div className="flex items-center justify-end gap-2">

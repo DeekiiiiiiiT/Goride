@@ -1,0 +1,93 @@
+ROAM FLEET ADMIN — T-TAG PULLS — DESKTOP (WEB) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Do not reuse the Roam Fleet projects: Fleet Admin has its own look.
+1) Paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1). That is the whole drawing.
+2) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet Admin - T-Tag pulls (Desktop Web App, for Roam staff only):
+
+Roam Fleet Admin is the staff portal Roam uses to look after every company on Roam Fleet and the rules all companies share. Fleets can now pull their T-Tag toll account into Roam. Roam staff need one place to switch this on or off for everyone, set how often a fleet may pull, and see a log of recent pulls. This adds a "T-Tag pulls" card and a "Pull log" card to the existing Toll platforms page. The person using it is Roam support staff, not an engineer: plain words, no codes. Use the Roam Fleet Admin look: a fresh airy canvas, crisp white cards with soft colourful depth, big clear type and big obvious buttons. Desktop web, 1440 px wide, light mode, one full page tall enough to show everything, no inner scrolling. Draw only the screen asked for in this message.
+
+
+BRAND IDENTITY:
+- Canvas: cool white #f6f8fb, with a soft wash from sky #e0f2fe to mint #dcfce7 across the top 320 px (fading to the canvas), and two large blurred glows behind the content (teal #14b8a6 at 10% top right, sky #38bdf8 at 8% bottom left).
+- Primary: a "harbour" gradient from teal #0d9488 to sky #0ea5e9 (main button, switch when on, active menu pill). Headings deep ink #0f172a. Body slate #475569. Small print #64748b. Lines #e2e8f0.
+- Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22). Inner panels light #f8fafc with 16 px corners.
+- Left menu: a white floating panel 264 px wide, 24 px rounded, 16 px from the window's top, left and bottom edges, soft shadow. Top: a 40 px rounded harbour-gradient tile with a white "R", "Roam Fleet" 16 px extra bold and "Admin" in small slate. Groups with 11 px uppercase slate headings and 44 px menu pills (rounded 14 px, two-tone icon + 15 px label): "Overview"; CUSTOMERS "Companies", "Sign-up requests" (amber bubble "1"), "People"; FLEET SETUP "Toll platforms" (active: harbour gradient, white text), "Trackers"; SYSTEM "Health", "Audit log"; ROAM STAFF "Staff & access", "Settings". Bottom: secondary "Driver admin", then a round gradient avatar "DT", "Deeki T", a small chip "Owner" and a secondary "Sign out".
+- Top bar right of the menu: a wide rounded search box "Search companies, people, plates…" with a "Ctrl K" hint, and a bell button with a small amber dot.
+- Page layout: content max 1240 px with 40 px padding. Title row: page title left, the page's main button right, a one-line slate description under the title.
+- Chips: fully rounded, 13 px semibold, a dot before the word. Done / On: emerald #047857 on #d1fae5. Stopped / changes waiting: amber #b45309 on #fef3c7. Failed: rose #be123c on #ffe4e6. Neutral: slate #334155 on #f1f5f9.
+- Buttons: 48 px tall, 14 px rounded, always look like buttons. Primary = harbour gradient, white text. Secondary = white with a 1.5 px #cbd5e1 border and ink text. Disabled = light grey with grey text. Only one primary on the page.
+- Inputs: 48 px tall, 14 px rounded, 1.5 px #cbd5e1 border, label above in 14 px semibold ink, unit in slate at the right inside the box.
+- Switch: 52 × 32 px, harbour gradient when on, with its label beside it.
+- Type: Manrope for headings and numbers (page title 36 px extra bold, card titles 22 px bold), Inter body 15 px, small print 13 px.
+- Icons: rounded two-tone Material Symbols, often in 40 px soft-tinted circles.
+- NO PICTURES: no people, faces, hands, photos, illustrations or generated pictures anywhere. Avatars and company tiles are initials only.
+- Company tiles (rounded squares with white initials): Kingston Rides Ltd indigo #6366f1 → sky #38bdf8; Montego Bay Cabs orange #f97316 → yellow #facc15; Island Movers rose #f43f5e → orange #fb923c; Quick Taxi JA lime #84cc16 → emerald #10b981.
+- Sample data: today is Mon 22 Dec 2025. Signed in: Deeki T (DT), Owner.
+
+
+DESIGN PRINCIPLES:
+- One page, one primary button (the existing "Save changes" in the title row). Every other button is secondary.
+- Keep the existing Toll platforms cards exactly as described; only add the two new cards.
+- Plain words staff would say out loud. No codes, no database words.
+- Every number has its unit written next to it.
+
+
+SCREEN 1: TOLL PLATFORMS — WITH T-TAG PULLS AND PULL LOG (1440 wide)
+Same Roam Fleet Admin app frame, colours, cards and style as described above. "Toll platforms" is the active menu pill.
+Title row: "Toll platforms" 36 px extra bold, under it "One set of rules for every company. Saving updates all companies." At the right an amber chip "2 changes" and the existing primary "Save changes" button.
+
+NEW card "T-Tag pulls", full width, directly under the title row:
+- Top left a 44 px teal-tint circle with a sync icon and the title "T-Tag pulls" 22 px bold. Top right the switch "Allow T-Tag pulls", on.
+- A row "Weekly pull opens" with a day select "Monday" and a time box "06:00", and the slate helper "Jamaica time".
+- Two light #f8fafc panels side by side:
+  - Left, "Limits per fleet": five labelled inputs in a grid. Gap between pulls 60 minutes; Per day 3 pulls; Per week 10 pulls; Per month 25 pulls; Pages per pull 120 pages.
+  - Right, "Limits across all fleets": Pull starts per hour 10; Running at once 3.
+- Below the panels: "Earliest extension version allowed" with an input showing 1.2.0.
+- Bottom left a 44 px (i) button; bottom right a secondary "Save T-Tag pulls" button.
+
+The EXISTING platform cards, unchanged, in a two-column grid below the new card. Each card has the platform name, a switch "Pays tolls back", a select "How", a switch "Takes disputes" and "Days to dispute":
+- Uber: on · "In weekly adjustments" · on · 14
+- InDrive: on · "On each trip" · on · 30
+- Bolt: off · "Not paid back" · off · —
+- Roam: on · "Roam charges the rider" · off · —
+- Cash rides: off · "The rider pays the driver" · off · —
+
+NEW card "Pull log", full width, at the bottom: title "Pull log" 22 px bold, helper "The last 100 pulls across every fleet.", a neutral chip "28 pulls" at the top right. Small slate column labels: Fleet, Who, Started, Finished, Result, Pages, New rows. Five 64 px rows, each starting with the company tile and name:
+- Kingston Rides Ltd · Marlon Reid · Mon 22 Dec, 10:12 AM · 10:14 AM · Done · 9 pages · 84 new rows
+- Montego Bay Cabs · Kerry-Ann Thompson · Mon 22 Dec, 9:58 AM · 10:01 AM · Done · 14 pages · 136 new rows
+- Island Movers · Rohan Campbell · Mon 22 Dec, 9:40 AM · 9:41 AM · Stopped · 3 pages · 18 new rows
+- Quick Taxi JA · Andre Clarke · Sun 21 Dec, 4:15 PM · 4:17 PM · Done · 7 pages · 52 new rows
+- Montego Bay Cabs · Kerry-Ann Thompson · Sun 21 Dec, 11:05 AM · 11:06 AM · Failed · 2 pages · 0 new rows
+At the bottom right: secondary "Previous" (disabled), "1–5 of 28", secondary "Next".
+
+==================================== END OF FIRST PASTE ====================================
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+Plan: docs/plans/ttag-pull.md (Screen 9). Server: Fleet Admin T-Tag settings + pull log routes in supabase/functions/_fleet-server/ttag_pull_admin_routes.ts; settings live in the one-row toll.ttag_pull_settings.
+
+ADDITIONAL UI COMPONENTS:
+- (i) tip: "All numbers must be whole and above 0. Per day must be no more than per week, and per week no more than per month."
+- Field errors sit under the field, e.g. "Enter a whole number above 0." or "Per week must be at least 3." What was typed is kept.
+- After saving: a toast "T-Tag pulls saved". On failure: "Couldn't save T-Tag pulls. Try again." with a Try again button.
+- Pull log empty: "No pulls yet." Couldn't load: the shared Fleet Admin couldn't-load card with Try again.
+- Phone: Fleet Admin has no phone drawings (same as the Fleet Admin revamp). On a narrow screen the cards stack in one column and the log rows become cards; build that in code.
+
+INTERACTIONS:
+- "Save T-Tag pulls" saves only this card. It is checked on the server, and the change is written to the existing admin audit trail.
+- Switching "Allow T-Tag pulls" off is the stop switch: new pulls are refused and running pulls stop after the current page.
+- The weekly opening day and time only drive the "Last week is ready to pull" reminder; fleets can pull any time within the limits.
+- Pull log: newest first, paged 5 at a time on this screen (up to 100 kept). Result chips: Done emerald, Stopped amber, Failed rose.
+- Staff only (product admin guard), same as the rest of Toll platforms.
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Fleet Admin Toll platforms: T-Tag pulls card + Pull log (plan Screen 9) |

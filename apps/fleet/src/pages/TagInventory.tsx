@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle, Download, HelpCircle, Link as LinkIcon, MoreHorizontal, Plus, Search, Settings2, SlidersHorizontal, Tag, Upload, Car } from "lucide-react";
+import { AlertTriangle, Download, HelpCircle, Link as LinkIcon, MoreHorizontal, Plus, RefreshCw, Search, Settings2, SlidersHorizontal, Tag, Upload, Car } from "lucide-react";
+import { useTtagPull } from "../components/toll-tags/ttagPull/useTtagPull";
+import { TtagNeedsComputerSheet, TtagPullOverlays } from "../components/toll-tags/ttagPull/TtagPullOverlays";
+import { TtagStatusStrip } from "../components/toll-tags/ttagPull/TtagStatusStrip";
+import { disabledReasonText, effectiveTagBalance, isTtag } from "../components/toll-tags/ttagPull/ttagPullFormat";
 import { tollErrorMessage } from "../services/tollApiError";
 import { TollLoadError } from "../components/toll-tags/TollLoadError";
 import { classifyTagBalance, isLowBalance, resolveLowBalanceThreshold } from "../utils/tollTagBurnRate";
@@ -83,6 +87,8 @@ function TagInventoryInner({
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [alertSheetOpen, setAlertSheetOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [addPrefill, setAddPrefill] = useState<{ provider: TollProvider; tagNumber: string } | undefined>(undefined);
+  const [needsComputerOpen, setNeedsComputerOpen] = useState(false);
 
   const fetchTags = async () => {
     setIsLoading(true);
@@ -100,6 +106,17 @@ function TagInventoryInner({
       setIsLoading(false);
     }
   };
+
+  const ttag = useTtagPull({ onFinished: () => void fetchTags() });
+  const pulledById = new Map((ttag.status?.tags ?? []).map((t) => [t.id, t]));
+  const ttagButtonHidden = !ttag.status || ttag.status.buttonState.hidden;
+  const ttagCanPull = Boolean(ttag.status?.buttonState.canPull);
+  const ttagReason = disabledReasonText(ttag.status);
+  const openWeek = (weekKey: string | null) =>
+    (_onNavigate as ((page: string, opts?: Record<string, unknown>) => void) | undefined)?.(
+      'week-reconciliation',
+      { ...(weekKey ? { weekKey } : {}), step: 'tag_account' },
+    );
 
   useEffect(() => {
     fetchTags();
@@ -252,6 +269,7 @@ function TagInventoryInner({
   const liveTags = tags.filter((tag) => tag.status !== 'Retired');
   const countOf = (pick: (tag: TollTag) => boolean) => (loadError || isLoading ? '—' : String(liveTags.filter(pick).length));
   const thresholdOf = (tag: TollTag) => resolveLowBalanceThreshold(tag.lowBalanceThreshold, tag.resolvedLowBalanceThreshold);
+  const balanceOf = (tag: TollTag) => effectiveTagBalance(tag);
   const providers = [...new Set(liveTags.map((tag) => tag.provider).filter(Boolean))].sort();
   const query = search.trim().toLowerCase();
   const visibleTags = liveTags.filter((tag) => {
@@ -262,7 +280,7 @@ function TagInventoryInner({
 
   const exportCsv = () => {
     const lines = [
-      ['Provider', 'Tag number', 'Status', 'Vehicle', 'Balance', 'Alert at'],
+      ['Provider', 'Tag number', 'Status', 'Vehicle', 'Balance', 'Alert at', 'T-Tag balance', 'Pulled up to'],
       ...visibleTags.map((tag) => [
         tag.provider,
         tag.tagNumber,
@@ -270,6 +288,12 @@ function TagInventoryInner({
         tag.assignedVehicleName || '',
         tag.lastCalculatedBalance == null ? '' : String(tag.lastCalculatedBalance),
         String(thresholdOf(tag)),
+        (() => {
+          if (!isTtag(tag)) return '';
+          const bal = pulledById.get(tag.id)?.providerBalance ?? tag.providerBalance;
+          return bal == null ? '' : String(bal);
+        })(),
+        isTtag(tag) ? (pulledById.get(tag.id)?.pulledUpTo ?? '') : '',
       ]),
     ];
     const csv = lines.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -282,14 +306,15 @@ function TagInventoryInner({
     URL.revokeObjectURL(url);
   };
 
-  const openAdd = () => { setEditingTag(null); setIsAddModalOpen(true); };
+  const openAdd = () => { setEditingTag(null); setAddPrefill(undefined); setIsAddModalOpen(true); };
+  const openAddPrefilled = (tagNumber: string) => { setEditingTag(null); setAddPrefill({ provider: 'T-Tag', tagNumber }); setIsAddModalOpen(true); };
 
   const stats = [
     { key: 'total', label: 'Total tags', helper: 'All live tags', value: countOf(() => true), edge: '#4f46e5', tone: 'indigo' as const, icon: <Tag className="h-5 w-5" /> },
     { key: 'assigned', label: 'Assigned', helper: 'Linked to a car', value: countOf((tag) => Boolean(tag.assignedVehicleId)), edge: '#0369a1', tone: 'sky' as const, icon: <Car className="h-5 w-5" /> },
     { key: 'unassigned', label: 'Unassigned', helper: 'Waiting for a car', value: countOf((tag) => !tag.assignedVehicleId), edge: '#0ea5e9', tone: 'sky' as const, icon: <LinkIcon className="h-5 w-5" /> },
-    { key: 'low', label: 'Low balance', helper: 'Low or empty', value: countOf((tag) => isLowBalance(tag.lastCalculatedBalance, thresholdOf(tag))), edge: '#e11d48', tone: 'rose' as const, icon: <AlertTriangle className="h-5 w-5" /> },
-    { key: 'unknown', label: 'Unknown balance', helper: 'No balance recorded yet', value: countOf((tag) => classifyTagBalance(tag.lastCalculatedBalance, thresholdOf(tag)) === 'unknown'), edge: '#64748b', tone: 'violet' as const, icon: <HelpCircle className="h-5 w-5" /> },
+    { key: 'low', label: 'Low balance', helper: 'Low or empty', value: countOf((tag) => isLowBalance(balanceOf(tag), thresholdOf(tag))), edge: '#e11d48', tone: 'rose' as const, icon: <AlertTriangle className="h-5 w-5" /> },
+    { key: 'unknown', label: 'Unknown balance', helper: 'No balance recorded yet', value: countOf((tag) => classifyTagBalance(balanceOf(tag), thresholdOf(tag)) === 'unknown'), edge: '#64748b', tone: 'violet' as const, icon: <HelpCircle className="h-5 w-5" /> },
   ];
 
   const alertFields = (
@@ -362,7 +387,24 @@ function TagInventoryInner({
       onUnassign={handleUnassignClick}
       onViewHistory={setSelectedTag}
       onEdit={handleEditTag}
+      pulled={pulledById}
     />
+  );
+
+  const pullButton = ttagButtonHidden ? null : (
+    <div className="flex flex-col items-end">
+      <button
+        type="button"
+        className={btn.secondary}
+        disabled={!ttagCanPull || ttag.starting}
+        aria-describedby={ttagReason ? 'ttag-pull-reason' : undefined}
+        onClick={() => void ttag.startPull()}
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden />
+        {ttag.starting ? 'Checking…' : 'Pull from T-Tag'}
+      </button>
+      {ttagReason ? <p id="ttag-pull-reason" className="mt-1 max-w-[220px] text-right text-[12px] text-[#64748b]">{ttagReason}</p> : null}
+    </div>
   );
 
   return (
@@ -379,6 +421,7 @@ function TagInventoryInner({
               <MoreHorizontal className="h-5 w-5" aria-hidden />
             </button>
           </div>
+          <TtagStatusStrip ctl={ttag} phone />
         </>
       ) : (
         <header className="flex flex-wrap items-start justify-between gap-4">
@@ -386,7 +429,7 @@ function TagInventoryInner({
             <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Tag Inventory</h1>
             <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
           </div>
-          <div className="flex shrink-0 gap-3">
+          <div className="flex shrink-0 items-start gap-3">
             <button type="button" className={btn.secondary} onClick={exportCsv} disabled={!visibleTags.length}>
               <Download className="h-4 w-4" aria-hidden />
               Export CSV
@@ -395,6 +438,7 @@ function TagInventoryInner({
               <Upload className="h-4 w-4" aria-hidden />
               Import tags
             </button>
+            {pullButton}
             <button type="button" className={btn.primary} onClick={openAdd}>
               <Plus className="h-4 w-4" aria-hidden />
               Add tag
@@ -402,6 +446,8 @@ function TagInventoryInner({
           </div>
         </header>
       )}
+
+      {!phone ? <TtagStatusStrip ctl={ttag} /> : null}
 
       {!phone ? (
         <SCard>
@@ -472,10 +518,14 @@ function TagInventoryInner({
 
       <AddTollTagModal
         isOpen={isAddModalOpen}
-        onClose={() => { setIsAddModalOpen(false); setEditingTag(null); }}
+        onClose={() => { setIsAddModalOpen(false); setEditingTag(null); setAddPrefill(undefined); }}
         onSave={handleSaveTag}
         initialData={editingTag || undefined}
+        prefill={editingTag ? undefined : addPrefill}
       />
+
+      <TtagPullOverlays ctl={ttag} tags={tags} onAddTag={openAddPrefilled} onOpenWeek={openWeek} />
+      <TtagNeedsComputerSheet open={needsComputerOpen} onOpenChange={setNeedsComputerOpen} ctl={ttag} tags={tags} />
 
       <BulkImportTagsModal
         isOpen={isImportModalOpen}
@@ -490,6 +540,7 @@ function TagInventoryInner({
         onOpenChange={setPageMenuOpen}
         title="Tag Inventory"
         actions={[
+          ...(ttagButtonHidden ? [] : [{ key: 'ttag', label: 'Pull from T-Tag', icon: <RefreshCw className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setNeedsComputerOpen(true) }]),
           { key: 'alerts', label: 'Alert settings', icon: <Settings2 className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => setAlertSheetOpen(true) },
           { key: 'import', label: 'Import tags', icon: <Upload className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setIsImportModalOpen(true) },
           { key: 'export', label: 'Export CSV', icon: <Download className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', disabled: !visibleTags.length, onSelect: exportCsv },

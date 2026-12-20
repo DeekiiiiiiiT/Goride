@@ -236,6 +236,9 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
         run: pnpm --filter @roam/admin exec vitest run src/utils/partsCatalogCsvImport.test.ts
 
+      - name: Test T-Tag extension reader and fake site
+        run: pnpm --filter @roam/ttag-extension test
+
       - name: Check courier fleet stamp
         run: node scripts/check-courier-fleet-stamp.mjs
 
@@ -454,6 +457,8 @@ jobs:
           supabase/functions/_fleet-server/toll_route_auth.test.ts
           supabase/functions/_fleet-server/toll_v2_command_errors.test.ts
           supabase/functions/_fleet-server/toll_v2_driver_disputes_controller.test.ts
+          supabase/functions/_fleet-server/ttag_pull_handlers.test.ts
+          supabase/functions/_fleet-server/ttag_pull_route_auth.test.ts
           supabase/functions/_fleet-server/period_projector.test.ts
           supabase/functions/rides/tolls/nativeTollPayload.test.ts
           supabase/functions/rides/tolls/nativeTollSync.test.ts

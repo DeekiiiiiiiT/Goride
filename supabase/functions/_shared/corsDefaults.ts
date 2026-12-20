@@ -24,6 +24,8 @@ export const CORS_DEFAULT_HEADERS = [
   "Idempotency-Key",
   "If-Match",
   "X-Fuel-Force-Client-Money",
+  // T-Tag extension ticket-only save/state routes (no user session in the extension).
+  "X-TTag-Pull-Ticket",
   // WRA-27: Week Reconciliation sends the open week's version on toll / fuel / settlement changes.
   "x-recon-week",
 ] as const;

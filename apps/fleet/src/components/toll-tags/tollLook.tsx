@@ -95,6 +95,7 @@ export function TollPopup({
   label?: string;
 }) {
   const phone = useIsMobile();
+  const swipeStartY = React.useRef<number | null>(null);
   const head = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -138,8 +139,23 @@ export function TollPopup({
           className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3 dark:bg-slate-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Grabber />
-          {head}
+          {/* Swipe down on the grabber/title row closes the sheet; drags in the body never do. */}
+          <div
+            className="touch-none"
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+              swipeStartY.current = e.clientY;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            }}
+            onPointerUp={(e) => {
+              if (swipeStartY.current != null && e.clientY - swipeStartY.current >= 64) onOpenChange(false);
+              swipeStartY.current = null;
+            }}
+            onPointerCancel={() => { swipeStartY.current = null; }}
+          >
+            <Grabber />
+            {head}
+          </div>
           <div className="mt-5">{children}</div>
           {footer ? <div className="mt-6 flex flex-col-reverse gap-3">{footer}</div> : null}
         </SheetContent>
