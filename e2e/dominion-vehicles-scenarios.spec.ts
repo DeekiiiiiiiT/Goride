@@ -281,6 +281,28 @@ test.describe("Car page", () => {
     expect(writes.some((w) => w.startsWith("DELETE"))).toBe(true);
   });
 
+  test("Parts: Open on an area goes to Find parts on that car and area", async ({ page }) => {
+    await guard(page);
+    // The fake Roomy has no parts sorted into areas: add one area to the read answers (nothing is saved).
+    await page.route(/\/parts\/browse(\?|$)/, (route) =>
+      route.fulfill({ json: { systems: [{ id: "sys-brakes-check", name: "Brakes", plainName: "Brakes", components: [] }], common: [] } }));
+    await page.route(/\/variants\/[^/]+\/checklist/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json().catch(() => ({}));
+      await route.fulfill({ response: res, json: { ...body, otherParts: [{ category: "Brakes", parts: [{ name: "Front brake pads", partNumber: "TC-1" }] }] } });
+    });
+    const id = await roomyCarId(page);
+    await page.getByTestId("car-tab-parts").click();
+    const open = page.getByTestId("parts-area-open").first();
+    await expect(open).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    await open.click();
+    await expect(page).toHaveURL(/page=parts-catalog/);
+    const u = new URL(page.url()).searchParams;
+    expect(u.get("car")).toBe(id);
+    expect(u.get("area")).toBe("sys-brakes-check");
+  });
+
   test("Add spec opens empty (no sample values) and Cancel closes", async ({ page }, info) => {
     await guard(page);
     await roomyCarId(page);

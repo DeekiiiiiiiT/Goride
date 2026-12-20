@@ -1,12 +1,16 @@
 /**
  * Car page → Parts. Stitch: vehicles desktop 18 (car_page_parts), phone 19.
  * Key parts card (ready of KEY_PARTS_TOTAL, one row per key part) + one card per area of other parts on file.
- * "Open" goes to Parts database → Find parts on THIS car; "Add parts" opens Add parts with this car picked.
+ * "Open" goes to Parts database → Find parts on THIS car, on the area / key part when the parts browse can name it;
+ * "Add parts" opens Add parts with this car picked.
  */
+import { useQuery } from "@tanstack/react-query";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
+import { fetchPartsBrowse } from "../../parts-database/partsDatabaseApi";
 import { Blob, Card, Chip, CouldNotLoad, Empty, LoadingTiles, PIcon, RowBtn, areaWorld } from "../../parts-database/kit/pdbKit";
 import { Bar, Code } from "./vehKit";
 import { buildKeyPartRows, KEY_PARTS_TOTAL, keyPartsVerifiedCount, type KeyPartJob, type KeyPartRow } from "./keyPartsRows";
+import { areaOpenFindParams, keyPartOpenFindParams } from "./partsOpenTarget";
 
 type AreaPart = { name?: string; partNumber?: string };
 
@@ -21,7 +25,7 @@ type Props = {
   onOpenPage: (page: string, params?: Record<string, string>) => void;
 };
 
-/** Find parts → this car's page (fp=car). Find parts areas are keyed by system id, which this tab doesn't have. */
+/** Find parts → this car's page (fp=car). The area / part ids come from fetchPartsBrowse (see partsOpenTarget). */
 export function findPartsForCarParams(car: Pick<VehicleCatalogRecord, "id" | "make" | "model">): Record<string, string> {
   return { fp: "car", make: car.make, model: car.model, car: car.id };
 }
@@ -53,13 +57,19 @@ function StatusChip({ status }: { status: KeyPartRow["status"] }) {
 }
 
 export function VehiclesPartsOnFileTab({ car, jobs, loading, error, onRetry, otherParts, onOpenPage }: Props) {
+  // Same key and cache time as Find parts, so the two screens share one parts browse.
+  const browse = useQuery({ queryKey: ["parts-browse"], queryFn: fetchPartsBrowse, staleTime: 10 * 60_000 });
+
   if (loading) return <LoadingTiles count={6} testId="parts-loading" />;
   if (error) return <CouldNotLoad onRetry={onRetry} />;
 
   const rows = buildKeyPartRows(jobs);
   const ready = keyPartsVerifiedCount(rows);
   const total = KEY_PARTS_TOTAL;
-  const openFind = () => onOpenPage("parts-catalog", findPartsForCarParams(car));
+  const openAreaFind = (areaName: string) =>
+    onOpenPage("parts-catalog", areaOpenFindParams(findPartsForCarParams(car), browse.data, areaName));
+  const openKeyPartFind = (row: KeyPartRow) =>
+    onOpenPage("parts-catalog", keyPartOpenFindParams(findPartsForCarParams(car), browse.data, row.label, row.opCode));
   const openAdd = () => onOpenPage("parts-catalog", addPartsForCarParams(car.id));
 
   return (
@@ -86,7 +96,7 @@ export function VehiclesPartsOnFileTab({ car, jobs, loading, error, onRetry, oth
                   </span>
                 </div>
                 {onFile ? (
-                  <RowBtn onClick={openFind} aria-label={`Open ${row.label} in Find parts`} data-testid="parts-key-open">
+                  <RowBtn onClick={() => openKeyPartFind(row)} aria-label={`Open ${row.label} in Find parts`} data-testid="parts-key-open">
                     Open
                   </RowBtn>
                 ) : (
@@ -114,7 +124,7 @@ export function VehiclesPartsOnFileTab({ car, jobs, loading, error, onRetry, oth
                   <p className="text-[14px] text-[var(--pdb-muted)]">{count > 0 ? `${count} on file` : "Not on file"}</p>
                 </div>
                 {count > 0 ? (
-                  <RowBtn onClick={openFind} aria-label={`Open ${cat} in Find parts`} data-testid="parts-area-open">
+                  <RowBtn onClick={() => openAreaFind(cat)} aria-label={`Open ${cat} in Find parts`} data-testid="parts-area-open">
                     Open
                   </RowBtn>
                 ) : (
