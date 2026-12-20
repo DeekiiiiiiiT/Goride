@@ -1,6 +1,6 @@
-// Stitch AP13
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import { Btn, Dialog, FIELD, NotAllowed } from "../../kit/pdbKit";
 import { toast } from "sonner";
 import { fetchSpecKeys } from "../../partsDatabaseApi";
 import {
@@ -10,7 +10,7 @@ import {
   upsertPartType,
 } from "../addPartsApi";
 import type { FitMode } from "../addPartsTypes";
-import { groupPartTypesByArea, AddPartsBreadcrumb, fitModeLabel, positionSchemeLabel } from "../addPartsShared";
+import { groupPartTypesByArea, fitModeLabel, positionSchemeLabel } from "../addPartsShared";
 import { PartsButton } from "../../PartsButton";
 import { listTemplates } from "../../../part-pictures/partPicturesApi";
 import { SortedByRoam } from "../../../research-engine/SortedByRoam";
@@ -20,15 +20,15 @@ import { useAuth } from "../../../../auth/AuthContext";
 /** S2 (docs/part-type-learning-audit.md): every part type sits in a part group — required, no default. */
 function PartGroupPicker({ value, onChange, groups, testId }: { value: string; onChange: (id: string) => void; groups: Array<{ id: string; name: string; pictures: boolean }>; testId: string }) {
   return (
-    <label className="flex flex-col gap-1 font-label-md">
+    <label className="flex flex-col gap-1 text-[13px] font-semibold">
       Part group
-      <select className="min-h-[44px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant/50" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId}>
+      <select className="min-h-[44px] px-3 rounded-lg bg-[var(--pdb-solid)] border border-[var(--pdb-border)]" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId}>
         <option value="">Choose a part group</option>
         {groups.map((g) => (
           <option key={g.id} value={g.id}>{g.pictures ? g.name : `${g.name} — no picture`}</option>
         ))}
       </select>
-      <span className="font-body-sm text-on-surface-variant">Every part type sits in a part group. Its pictures use that group&apos;s materials.</span>
+      <span className="text-[14px] text-[var(--pdb-muted)]">Every part type sits in a part group. Its pictures use that group&apos;s materials.</span>
     </label>
   );
 }
@@ -82,6 +82,24 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
   const [reqCreateOpCode, setReqCreateOpCode] = useState("");
   const [reqCreateFitMode, setReqCreateFitMode] = useState<FitMode>("specific");
   const [reqCreateSpecFields, setReqCreateSpecFields] = useState<SpecFieldDraft[]>([]);
+  const [declineTarget, setDeclineTarget] = useState<{ id: string; name: string } | null>(null);
+  const [declineReason, setDeclineReason] = useState("");
+  const [declineBusy, setDeclineBusy] = useState(false);
+
+  async function confirmDecline() {
+    if (!declineTarget || !declineReason.trim() || declineBusy) return;
+    setDeclineBusy(true);
+    try {
+      await decidePartTypeRequest(declineTarget.id, { action: "decline", declineReason: declineReason.trim() });
+      toast.success("Request declined");
+      setDeclineTarget(null);
+      void requests.refetch();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't decline. Try again.");
+    } finally {
+      setDeclineBusy(false);
+    }
+  }
 
   function loadTypeIntoEditor(t: NonNullable<typeof selectedType>) {
     setEditName(t.name);
@@ -105,13 +123,16 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
     setEditSpecFields((rows) => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
 
+  // F-16: every hook runs before the owner-only early return.
+  useEffect(() => {
+    const t = (types.data ?? []).find((x) => x.id === selectedTypeId);
+    if (t) loadTypeIntoEditor(t);
+  }, [selectedTypeId, types.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!owner) {
     return (
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/25 p-6 parts-database-stitch">
-        <div className="bg-surface-container-lowest rounded-2xl p-6 max-w-md">
-          <p className="font-body-md text-body-md">Part type settings are owner-only.</p>
-          <button type="button" className="mt-4 h-10 px-4 rounded-xl border" onClick={onClose}>Close</button>
-        </div>
+      <div className="pdb fixed inset-0 z-40 flex items-center justify-center bg-[var(--pdb-overlay)] p-6">
+        <div className="max-w-md rounded-[24px] bg-[var(--pdb-solid)] p-6"><NotAllowed onBack={onClose} /></div>
       </div>
     );
   }
@@ -119,11 +140,6 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
   function updateSpecField(index: number, patch: Partial<SpecFieldDraft>) {
     setSpecFields((rows) => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
-
-  useEffect(() => {
-    const t = (types.data ?? []).find((x) => x.id === selectedTypeId);
-    if (t) loadTypeIntoEditor(t);
-  }, [selectedTypeId, types.data]);
 
   const POSITION_SCHEMES = [
     "none",
@@ -137,22 +153,21 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
   ] as const;
 
   return (
-    <div className={fullPage ? "parts-database-stitch add-parts-flow w-full max-w-[1520px] mx-auto py-space-lg px-margin" : "fixed inset-0 z-40 flex items-start justify-center bg-black/25 p-6 overflow-y-auto parts-database-stitch add-parts-flow"}>
-      <div className={fullPage ? "flex flex-col gap-space-lg" : "w-full max-w-4xl bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-xl p-space-lg my-8"}>
+    <div className={fullPage ? "  w-full max-w-[1520px] mx-auto py-6 " : "fixed inset-0 z-40 flex items-start justify-center bg-[var(--pdb-overlay)] p-6 overflow-y-auto  "}>
+      <div className={fullPage ? "flex flex-col gap-6" : "w-full max-w-4xl bg-[var(--pdb-solid)] rounded-2xl border border-[var(--pdb-border)] shadow-xl p-6 my-8"}>
         {fullPage ? (
-          <div className="col-span-full flex flex-col gap-space-sm mb-space-md">
-            <AddPartsBreadcrumb ap="AP13" />
-            <h1 className="font-headline-xl text-headline-xl text-on-surface">Part types</h1>
-            <p className="font-body-sm text-on-surface-variant">Owner settings — taxonomy, fit mode, position scheme, and spec fields.</p>
+          <div className="col-span-full flex flex-col gap-2 mb-4">
+            <h1 className="pdb-head text-[26px] font-bold  text-[var(--pdb-text)]">Part types</h1>
+            <p className="text-[14px] text-[var(--pdb-muted)]">The kinds of parts Roam knows, where each one goes on the car, and the sizes to record.</p>
           </div>
         ) : null}
-        <div className={fullPage ? "grid lg:grid-cols-[1fr_1.1fr] gap-space-xl" : ""}>
-        <div className="flex items-center justify-between mb-space-md col-span-full">
-          {!fullPage ? <h2 className="font-headline-lg text-headline-lg text-on-surface">Part types</h2> : null}
+        <div className={fullPage ? "grid lg:grid-cols-[1fr_1.1fr] gap-8" : ""}>
+        <div className="flex items-center justify-between mb-4 col-span-full">
+          {!fullPage ? <h2 className="pdb-head text-[24px] font-bold  text-[var(--pdb-text)]">Part types</h2> : null}
           <div className="flex gap-2">
             <button
               type="button"
-              className="px-3 h-9 rounded-lg bg-primary-container text-on-primary font-semibold"
+              className="parts-btn parts-btn--primary"
               onClick={() => {
                 setFormOpen(true);
                 setSpecFields(defaultFitMode === "spec" ? [emptySpecField()] : []);
@@ -160,18 +175,18 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
             >
               Create part type
             </button>
-            <button type="button" className="px-3 h-9 rounded-lg border border-outline-variant/60" onClick={onClose}>Close</button>
+            <button type="button" className="parts-btn parts-btn--secondary" onClick={onClose}>Close</button>
           </div>
         </div>
         {formOpen ? (
-          <div className="mb-space-md p-space-md rounded-xl border border-outline-variant/40 flex flex-col gap-space-md bg-surface-container-low/40">
-            <input className="h-10 px-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <input className="h-10 px-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest font-mono-sm" placeholder="Op code e.g. BRK-PADS" value={opCode} onChange={(e) => setOpCode(e.target.value)} />
+          <div className="mb-4 p-4 rounded-xl border border-[var(--pdb-border)] flex flex-col gap-4 bg-[var(--pdb-raised)]">
+            <input className="h-10 px-3 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)]" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="h-10 px-3 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)]" placeholder="Op code e.g. BRK-PADS" value={opCode} onChange={(e) => setOpCode(e.target.value)} />
             <PartGroupPicker value={areaId} onChange={setAreaId} groups={partGroups.data ?? []} testId="create-part-group" />
-            <label className="flex flex-col gap-1 font-label-md">
+            <label className="flex flex-col gap-1 text-[13px] font-semibold">
               How it usually fits
               <select
-                className="h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant/50"
+                className="h-10 px-3 rounded-lg bg-[var(--pdb-solid)] border border-[var(--pdb-border)]"
                 value={defaultFitMode}
                 onChange={(e) => {
                   const mode = e.target.value as FitMode;
@@ -186,20 +201,20 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
               </select>
             </label>
             {defaultFitMode === "spec" ? (
-              <div className="flex flex-col gap-space-sm">
+              <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-label-md text-label-md font-semibold text-on-surface">Size or spec fields</span>
-                  <PartsButton variant="secondary" className="font-mono-sm" onClick={() => setSpecFields((r) => [...r, emptySpecField()])}>
+                  <span className="text-[13px] font-semibold  font-semibold text-[var(--pdb-text)]">Size or spec fields</span>
+                  <PartsButton variant="secondary" className="" onClick={() => setSpecFields((r) => [...r, emptySpecField()])}>
                     + Add field
                   </PartsButton>
                 </div>
-                <div className="rounded-lg bg-surface-container-low overflow-hidden divide-y divide-surface-container-high">
+                <div className="rounded-lg bg-[var(--pdb-raised)] overflow-hidden divide-y divide-surface-container-high">
                   {specFields.map((field, idx) => (
-                    <div key={idx} className="p-space-md grid grid-cols-1 md:grid-cols-2 gap-space-sm">
-                      <label className="flex flex-col gap-1 font-body-sm">
+                    <div key={idx} className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1 text-[14px]">
                         Spec key
                         <select
-                          className="h-9 px-2 rounded-lg bg-surface-container-lowest text-body-sm"
+                          className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)] "
                           value={field.specKey}
                           onChange={(e) => {
                             const specKey = e.target.value;
@@ -217,27 +232,27 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                           ))}
                         </select>
                       </label>
-                      <label className="flex flex-col gap-1 font-body-sm">
+                      <label className="flex flex-col gap-1 text-[14px]">
                         Label
-                        <input className="h-9 px-2 rounded-lg bg-surface-container-lowest" value={field.label} onChange={(e) => updateSpecField(idx, { label: e.target.value })} />
+                        <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.label} onChange={(e) => updateSpecField(idx, { label: e.target.value })} />
                       </label>
-                      <label className="flex flex-col gap-1 font-body-sm">
+                      <label className="flex flex-col gap-1 text-[14px]">
                         Unit
-                        <input className="h-9 px-2 rounded-lg bg-surface-container-lowest font-mono-sm" value={field.unit} onChange={(e) => updateSpecField(idx, { unit: e.target.value })} placeholder="mm, W, code…" />
+                        <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.unit} onChange={(e) => updateSpecField(idx, { unit: e.target.value })} placeholder="mm, W, code…" />
                       </label>
-                      <label className="flex flex-col gap-1 font-body-sm">
+                      <label className="flex flex-col gap-1 text-[14px]">
                         Data type
-                        <select className="h-9 px-2 rounded-lg bg-surface-container-lowest" value={field.dataType} onChange={(e) => updateSpecField(idx, { dataType: e.target.value })}>
+                        <select className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.dataType} onChange={(e) => updateSpecField(idx, { dataType: e.target.value })}>
                           <option value="text">text</option>
                           <option value="number">number</option>
                           <option value="enum">enum</option>
                         </select>
                       </label>
-                      <label className="flex flex-col gap-1 font-body-sm md:col-span-2">
+                      <label className="flex flex-col gap-1 text-[14px] md:col-span-2">
                         Example
-                        <input className="h-9 px-2 rounded-lg bg-surface-container-lowest font-mono-sm" value={field.example} onChange={(e) => updateSpecField(idx, { example: e.target.value })} placeholder="H16, 525 mm…" />
+                        <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.example} onChange={(e) => updateSpecField(idx, { example: e.target.value })} placeholder="H16, 525 mm…" />
                       </label>
-                      <label className="flex items-center gap-2 font-body-sm md:col-span-2">
+                      <label className="flex items-center gap-2 text-[14px] md:col-span-2">
                         <input type="checkbox" checked={field.required} onChange={(e) => updateSpecField(idx, { required: e.target.checked })} />
                         Required for catalog editors
                       </label>
@@ -248,7 +263,7 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
             ) : null}
             <button
               type="button"
-              className="h-10 rounded-xl bg-primary-container text-on-primary font-semibold disabled:opacity-50"
+              className="parts-btn parts-btn--primary"
               disabled={!areaId}
               data-testid="create-part-type-publish"
               onClick={() => {
@@ -290,31 +305,31 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
           </div>
         ) : null}
         {(requests.data?.items?.length ?? 0) > 0 ? (
-          <div className="mb-space-md px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-body-sm">
+          <div className="mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[14px]">
             {requests.data!.items.length} request(s) to add a part type — review below.
           </div>
         ) : null}
-        <div className={fullPage ? "grid lg:grid-cols-[1fr_1.1fr] gap-space-xl col-span-full" : "grid md:grid-cols-2 gap-space-lg"}>
-          <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-space-md">
-            <h3 className="font-headline-md text-headline-md text-on-surface mb-2">Catalog types</h3>
-            <div className="max-h-[520px] overflow-y-auto flex flex-col gap-space-md">
+        <div className={fullPage ? "grid lg:grid-cols-[1fr_1.1fr] gap-8 col-span-full" : "grid md:grid-cols-2 gap-6"}>
+          <div className="rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4">
+            <h3 className="pdb-head text-[20px] font-bold  text-[var(--pdb-text)] mb-2">Catalog types</h3>
+            <div className="max-h-[520px] overflow-y-auto flex flex-col gap-4">
               {groupPartTypesByArea(types.data ?? []).map(({ area, types: areaTypes }) => (
                 <div key={area ? String(area.num) : "other"}>
-                  <p className="font-label-xs text-label-xs uppercase text-outline font-bold mb-1">
+                  <p className="text-[13px] font-semibold text-[var(--pdb-muted)] mb-1">
                     {area ? `${area.num}. ${area.label}` : "Other"}
                   </p>
-                  <ul className="divide-y divide-outline-variant/20">
+                  <ul className="divide-y divide-[var(--pdb-border)]">
                     {areaTypes.map((t) => (
                       <li key={t.id}>
                         <button
                           type="button"
-                          className={`w-full py-2 font-body-sm flex flex-wrap items-center gap-2 text-left rounded-lg px-2 ${selectedTypeId === t.id ? "bg-primary-fixed/20 ring-1 ring-primary/30" : "hover:bg-surface-container-low"}`}
+                          className={`w-full min-h-[44px] py-2 text-[14px] flex flex-wrap items-center gap-2 text-left rounded-lg px-2 ${selectedTypeId === t.id ? "bg-[var(--pdb-tint)] ring-1 ring-[var(--pdb-primary)]" : "hover:bg-[var(--pdb-raised)]"}`}
                           onClick={() => setSelectedTypeId(t.id)}
                         >
-                        <span className="font-mono-sm text-on-surface-variant text-xs">{t.opCode}</span>
+                        <span className=" text-[var(--pdb-muted)] text-xs">{t.opCode}</span>
                         <span className="font-semibold">{t.name}</span>
-                        <span className="font-mono-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">{fitModeLabel(t.defaultFitMode)}</span>
-                        <span className="font-mono-sm text-[10px] text-outline">{positionSchemeLabel(t.positionScheme)}</span>
+                        <span className=" text-[12px] px-1.5 py-0.5 rounded bg-[var(--pdb-raised)] text-[var(--pdb-muted)]">{fitModeLabel(t.defaultFitMode)}</span>
+                        <span className=" text-[12px] text-[var(--pdb-faint)]">{positionSchemeLabel(t.positionScheme)}</span>
                         </button>
                       </li>
                     ))}
@@ -323,64 +338,64 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
               ))}
             </div>
           </div>
-          <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-space-md flex flex-col gap-space-md">
-            <h3 className="font-headline-md text-headline-md text-on-surface">Edit part type</h3>
+          <div className="rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 flex flex-col gap-4">
+            <h3 className="pdb-head text-[20px] font-bold  text-[var(--pdb-text)]">Edit part type</h3>
             {selectedType ? (
-              <div className="flex flex-col gap-space-md font-body-sm">
-                <label className="flex flex-col gap-1 font-label-md">
+              <div className="flex flex-col gap-4 text-[14px]">
+                <label className="flex flex-col gap-1 text-[13px] font-semibold">
                   Name
-                  <input className="h-10 px-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                  <input className="h-10 px-3 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)]" value={editName} onChange={(e) => setEditName(e.target.value)} />
                 </label>
-                <label className="flex flex-col gap-1 font-label-md">
+                <label className="flex flex-col gap-1 text-[13px] font-semibold">
                   Op code
-                  <input className="h-10 px-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest font-mono-sm" value={editOpCode} onChange={(e) => setEditOpCode(e.target.value)} />
+                  <input className="h-10 px-3 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)]" value={editOpCode} onChange={(e) => setEditOpCode(e.target.value)} />
                 </label>
-                <label className="flex flex-col gap-1 font-label-md">
+                <label className="flex flex-col gap-1 text-[13px] font-semibold">
                   How it fits
-                  <select className="h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant/50" value={editFitMode} onChange={(e) => setEditFitMode(e.target.value as FitMode)}>
+                  <select className="h-10 px-3 rounded-lg bg-[var(--pdb-solid)] border border-[var(--pdb-border)]" value={editFitMode} onChange={(e) => setEditFitMode(e.target.value as FitMode)}>
                     <option value="specific">Specific cars</option>
                     <option value="engine">By engine</option>
                     <option value="spec">By size or spec</option>
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 font-label-md">
+                <label className="flex flex-col gap-1 text-[13px] font-semibold">
                   Position scheme
-                  <select className="h-10 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant/50" value={editPositionScheme} onChange={(e) => setEditPositionScheme(e.target.value)}>
+                  <select className="h-10 px-3 rounded-lg bg-[var(--pdb-solid)] border border-[var(--pdb-border)]" value={editPositionScheme} onChange={(e) => setEditPositionScheme(e.target.value)}>
                     {POSITION_SCHEMES.map((s) => (
                       <option key={s} value={s}>{positionSchemeLabel(s)}</option>
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 font-label-md">
+                <label className="flex flex-col gap-1 text-[13px] font-semibold">
                   Editor hint
-                  <textarea className="min-h-[60px] px-3 py-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest" value={editHint} onChange={(e) => setEditHint(e.target.value)} />
+                  <textarea className="min-h-[60px] px-3 py-2 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)]" value={editHint} onChange={(e) => setEditHint(e.target.value)} />
                 </label>
                 {editFitMode === "spec" ? (
-                  <div className="flex flex-col gap-space-sm">
+                  <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-label-md font-semibold">Spec fields</span>
-                      <PartsButton variant="secondary" className="font-mono-sm" onClick={() => setEditSpecFields((r) => [...r, emptySpecField()])}>
+                      <span className="text-[13px] font-semibold">Spec fields</span>
+                      <PartsButton variant="secondary" className="" onClick={() => setEditSpecFields((r) => [...r, emptySpecField()])}>
                         + Add field
                       </PartsButton>
                     </div>
-                    <div className="rounded-lg bg-surface-container-low overflow-hidden divide-y divide-surface-container-high">
+                    <div className="rounded-lg bg-[var(--pdb-raised)] overflow-hidden divide-y divide-surface-container-high">
                       {editSpecFields.map((field, idx) => (
-                        <div key={idx} className="p-space-md grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+                        <div key={idx} className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2">
                           <label className="flex flex-col gap-1">
                             Spec key
-                            <input className="h-9 px-2 rounded-lg bg-surface-container-lowest font-mono-sm" value={field.specKey} onChange={(e) => updateEditSpecField(idx, { specKey: e.target.value })} />
+                            <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.specKey} onChange={(e) => updateEditSpecField(idx, { specKey: e.target.value })} />
                           </label>
                           <label className="flex flex-col gap-1">
                             Label
-                            <input className="h-9 px-2 rounded-lg bg-surface-container-lowest" value={field.label} onChange={(e) => updateEditSpecField(idx, { label: e.target.value })} />
+                            <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.label} onChange={(e) => updateEditSpecField(idx, { label: e.target.value })} />
                           </label>
                           <label className="flex flex-col gap-1">
                             Unit
-                            <input className="h-9 px-2 rounded-lg bg-surface-container-lowest font-mono-sm" value={field.unit} onChange={(e) => updateEditSpecField(idx, { unit: e.target.value })} />
+                            <input className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.unit} onChange={(e) => updateEditSpecField(idx, { unit: e.target.value })} />
                           </label>
                           <label className="flex flex-col gap-1">
                             Data type
-                            <select className="h-9 px-2 rounded-lg bg-surface-container-lowest" value={field.dataType} onChange={(e) => updateEditSpecField(idx, { dataType: e.target.value })}>
+                            <select className="h-9 px-2 rounded-lg bg-[var(--pdb-solid)]" value={field.dataType} onChange={(e) => updateEditSpecField(idx, { dataType: e.target.value })}>
                               <option value="text">text</option>
                               <option value="number">number</option>
                               <option value="enum">enum</option>
@@ -393,7 +408,7 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                 ) : null}
                 <button
                   type="button"
-                  className="h-10 rounded-xl bg-primary-container text-on-primary font-semibold self-start px-6"
+                  className="parts-btn parts-btn--primary"
                   onClick={() => {
                     const payload: Record<string, unknown> = {
                       name: editName,
@@ -425,18 +440,18 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                 </button>
               </div>
             ) : (
-              <p className="font-body-sm text-on-surface-variant">Select a type from the catalog list to edit fit mode, position, and spec fields.</p>
+              <p className="text-[14px] text-[var(--pdb-muted)]">Select a type from the catalog list to edit fit mode, position, and spec fields.</p>
             )}
-            <h3 className="font-headline-md text-headline-md text-on-surface pt-2 border-t border-outline-variant/30">Requests queue</h3>
-            <ul className="divide-y divide-outline-variant/30 max-h-96 overflow-y-auto">
+            <h3 className="pdb-head text-[20px] font-bold  text-[var(--pdb-text)] pt-2 border-t border-[var(--pdb-border)]">Requests queue</h3>
+            <ul className="divide-y divide-[var(--pdb-border)] max-h-96 overflow-y-auto">
               {(requests.data?.items ?? []).map((r) => (
-                <li key={String(r.id)} className="py-2 font-body-sm flex flex-col gap-2">
+                <li key={String(r.id)} className="py-2 text-[14px] flex flex-col gap-2">
                   <span className="font-semibold">{String(r.name)}</span>
-                  <span className="block text-on-surface-variant">{String(r.reason)}</span>
+                  <span className="block text-[var(--pdb-muted)]">{String(r.reason)}</span>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="text-xs px-2 py-1 rounded-lg bg-primary-container text-on-primary"
+                      className="parts-btn parts-btn--primary"
                       onClick={() => {
                         setRequestCreateId(String(r.id));
                         setReqCreateName(String(r.name));
@@ -450,12 +465,8 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                     </button>
                     <button
                       type="button"
-                      className="text-xs px-2 py-1 rounded-lg border border-outline-variant/60"
-                      onClick={() => {
-                        void decidePartTypeRequest(String(r.id), { action: "decline", declineReason: "Declined" })
-                          .then(() => { toast.success("Declined"); void requests.refetch(); })
-                          .catch((e) => toast.error(e instanceof Error ? e.message : "Failed"));
-                      }}
+                      className="parts-btn parts-btn--secondary"
+                      onClick={() => { setDeclineTarget({ id: String(r.id), name: String(r.name) }); setDeclineReason(""); }}
                     >
                       Decline
                     </button>
@@ -463,40 +474,40 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                 </li>
               ))}
               {(requests.data?.items?.length ?? 0) === 0 ? (
-                <li className="py-4 text-on-surface-variant text-body-sm">No pending requests.</li>
+                <li className="py-4 text-[var(--pdb-muted)] ">No pending requests.</li>
               ) : null}
             </ul>
             {fullPage && requestCreateId ? (
-              <div className="border-t border-outline-variant/30 pt-space-md flex flex-col gap-space-md">
-                <h4 className="font-label-md font-semibold">Create from request</h4>
-                <input className="h-10 px-3 rounded-lg border bg-surface-container-lowest" value={reqCreateName} onChange={(e) => setReqCreateName(e.target.value)} placeholder="Name" />
-                <input className="h-10 px-3 rounded-lg border bg-surface-container-lowest font-mono-sm" value={reqCreateOpCode} onChange={(e) => setReqCreateOpCode(e.target.value)} placeholder="Op code" />
+              <div className="border-t border-[var(--pdb-border)] pt-4 flex flex-col gap-4">
+                <h4 className="text-[13px] font-semibold">Create from request</h4>
+                <input className="h-10 px-3 rounded-lg border bg-[var(--pdb-solid)]" value={reqCreateName} onChange={(e) => setReqCreateName(e.target.value)} placeholder="Name" />
+                <input className="h-10 px-3 rounded-lg border bg-[var(--pdb-solid)]" value={reqCreateOpCode} onChange={(e) => setReqCreateOpCode(e.target.value)} placeholder="Op code" />
                 <PartGroupPicker value={reqCreateAreaId} onChange={setReqCreateAreaId} groups={partGroups.data ?? []} testId="request-part-group" />
-                <select className="h-10 px-3 rounded-lg border bg-surface-container-lowest" value={reqCreateFitMode} onChange={(e) => setReqCreateFitMode(e.target.value as FitMode)}>
+                <select className="h-10 px-3 rounded-lg border bg-[var(--pdb-solid)]" value={reqCreateFitMode} onChange={(e) => setReqCreateFitMode(e.target.value as FitMode)}>
                   <option value="specific">Specific cars</option>
                   <option value="engine">By engine</option>
                   <option value="spec">By size or spec</option>
                 </select>
                 {reqCreateFitMode === "spec" ? (
-                  <div className="rounded-lg bg-surface-container-low divide-y">
+                  <div className="rounded-lg bg-[var(--pdb-raised)] divide-y">
                     {reqCreateSpecFields.map((field, idx) => (
-                      <div key={idx} className="p-space-sm grid grid-cols-2 gap-2">
-                        <input className="h-9 px-2 rounded bg-surface-container-lowest font-mono-sm" placeholder="spec_key" value={field.specKey} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, specKey: e.target.value } : r)))} />
-                        <input className="h-9 px-2 rounded bg-surface-container-lowest" placeholder="Label" value={field.label} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))} />
-                        <input className="h-9 px-2 rounded bg-surface-container-lowest font-mono-sm" placeholder="Unit" value={field.unit} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r)))} />
-                        <select className="h-9 px-2 rounded bg-surface-container-lowest" value={field.dataType} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, dataType: e.target.value } : r)))}>
+                      <div key={idx} className="p-2 grid grid-cols-2 gap-2">
+                        <input className="h-9 px-2 rounded bg-[var(--pdb-solid)]" placeholder="spec_key" value={field.specKey} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, specKey: e.target.value } : r)))} />
+                        <input className="h-9 px-2 rounded bg-[var(--pdb-solid)]" placeholder="Label" value={field.label} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))} />
+                        <input className="h-9 px-2 rounded bg-[var(--pdb-solid)]" placeholder="Unit" value={field.unit} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r)))} />
+                        <select className="h-9 px-2 rounded bg-[var(--pdb-solid)]" value={field.dataType} onChange={(e) => setReqCreateSpecFields((rows) => rows.map((r, i) => (i === idx ? { ...r, dataType: e.target.value } : r)))}>
                           <option value="text">text</option>
                           <option value="number">number</option>
                         </select>
                       </div>
                     ))}
-                    <PartsButton variant="secondary" className="w-full font-mono-sm justify-start rounded-none border-0 border-t border-outline-variant/30" onClick={() => setReqCreateSpecFields((r) => [...r, emptySpecField()])}>+ Add field</PartsButton>
+                    <PartsButton variant="secondary" className="w-full justify-start rounded-none border-0 border-t border-[var(--pdb-border)]" onClick={() => setReqCreateSpecFields((r) => [...r, emptySpecField()])}>+ Add field</PartsButton>
                   </div>
                 ) : null}
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="h-9 px-4 rounded-lg bg-primary-container text-on-primary font-semibold text-sm disabled:opacity-50"
+                    className="parts-btn parts-btn--primary"
                     disabled={!reqCreateAreaId}
                     onClick={() => {
                       void decidePartTypeRequest(requestCreateId, {
@@ -520,13 +531,13 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
                   >
                     Publish from request
                   </button>
-                  <button type="button" className="h-9 px-3 rounded-lg border text-sm" onClick={() => setRequestCreateId(null)}>Cancel</button>
+                  <button type="button" className="parts-btn parts-btn--secondary" onClick={() => setRequestCreateId(null)}>Cancel</button>
                 </div>
               </div>
             ) : fullPage ? (
-              <div className="border-t border-outline-variant/30 pt-space-md">
-                <h4 className="font-label-md font-semibold mb-2">Create from request</h4>
-                <p className="font-body-sm text-on-surface-variant">Choose Create part type on a pending row to open the form.</p>
+              <div className="border-t border-[var(--pdb-border)] pt-4">
+                <h4 className="text-[13px] font-semibold mb-2">Create from request</h4>
+                <p className="text-[14px] text-[var(--pdb-muted)]">Choose Create part type on a pending row to open the form.</p>
               </div>
             ) : null}
             <SortedByRoam token={session?.access_token ?? ""} owner={owner} />
@@ -536,6 +547,24 @@ export function PartTypesSettings({ owner, onClose, fullPage }: { owner: boolean
         </div>
         </div>
       </div>
+      {declineTarget ? (
+        <Dialog
+          title={`Decline "${declineTarget.name}"?`}
+          onClose={() => { if (!declineBusy) setDeclineTarget(null); }}
+          busy={declineBusy}
+          width={480}
+          testId="decline-request"
+          footer={<>
+            <Btn onClick={() => setDeclineTarget(null)} disabled={declineBusy}>Keep it</Btn>
+            <Btn kind="dangerSolid" busy={declineBusy} disabled={!declineReason.trim()} onClick={() => { void confirmDecline(); }}>Decline</Btn>
+          </>}
+        >
+          <label className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Reason (the person who asked sees this)</span>
+            <textarea className={`${FIELD} min-h-[96px] py-3`} value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} />
+          </label>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

@@ -1,10 +1,9 @@
-// Stitch: dominion-redesign/parts_import_check_results
+// Stitch: Add parts screen 19 (Bulk upload: check rows).
 import { useMemo, useState } from "react";
 import { ImportCheckKpis } from "./ImportCheckKpis";
 import { ImportLineInspector, type ImportRowInspectPayload } from "./ImportLineInspector";
 import { ImportRowTable } from "./ImportRowTable";
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+import { Btn, FIELD, PIcon, Pill, SearchBox } from "../kit/pdbKit";
 import { fetchImportRowInspect, type ImportBatchSummary } from "./partsImportApi";
 
 export { ImportCheckKpis } from "./ImportCheckKpis";
@@ -24,18 +23,22 @@ type BatchCounts = {
 const STATUS_TABS = [
   { key: "", label: "All" },
   { key: "valid", label: "Ready" },
-  { key: "labelled", label: "Ready with label" },
-  { key: "error", label: "Error" },
-  { key: "duplicate", label: "Duplicate" },
+  { key: "labelled", label: "Ready, needs a label" },
+  { key: "error", label: "Problems" },
+  { key: "duplicate", label: "Repeated rows" },
   { key: "unchanged", label: "Unchanged" },
 ] as const;
 
+/** Issue codes come from the checker (e.g. MISSING_FIELD); show them as plain words. */
+function plainIssue(code: string) {
+  const t = code.replace(/_/g, " ").toLowerCase().trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export function ImportCheckStep({
   batchId,
-  batchCode,
   fileName,
   areaName,
-  templateVersion,
   batch,
   rows,
   total,
@@ -94,6 +97,7 @@ export function ImportCheckStep({
   const [inspectLine, setInspectLine] = useState<number | null>(null);
   const [inspectPayload, setInspectPayload] = useState<ImportRowInspectPayload | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   async function openInspector(lineNo: number) {
     setInspectLine(lineNo);
@@ -103,7 +107,7 @@ export function ImportCheckStep({
       const data = await fetchImportRowInspect(batchId, lineNo);
       setInspectPayload(data as ImportRowInspectPayload);
     } catch (e) {
-      setInspectPayload({ error: e instanceof Error ? e.message : "Inspect failed" });
+      setInspectPayload({ error: e instanceof Error ? e.message : "Couldn't load this row." });
     } finally {
       setInspectLoading(false);
     }
@@ -141,128 +145,117 @@ export function ImportCheckStep({
   const willAddFits = Number(actions.add_fit ?? 0);
   const willUpdate = Number(actions.update_part ?? 0) + Number(actions.update_fit ?? 0);
 
-  const titleFile = fileName ?? "import.csv";
-  const checkedLabel = batch?.checked_at
-    ? new Date(String(batch.checked_at)).toLocaleString()
-    : batchSummary?.checkedAt
-      ? new Date(String(batchSummary.checkedAt)).toLocaleString()
-      : "—";
-  const engineVersion = batchSummary?.engineVersion ?? "2.4.0";
+  const titleFile = fileName || "your file";
+  const checkedAt = batch?.checked_at ?? batchSummary?.checkedAt ?? null;
+  const checkedLabel = checkedAt ? new Date(String(checkedAt)).toLocaleString() : null;
 
   function applyFilters(next: { status?: string; issue?: string; q?: string }) {
     onFilterChange?.(next);
   }
 
+  function tabCount(key: string) {
+    if (key === "") return counts.all;
+    if (key === "valid") return counts.valid;
+    if (key === "labelled") return counts.labelled;
+    if (key === "error") return counts.error;
+    if (key === "duplicate") return counts.duplicate;
+    return counts.unchanged;
+  }
+
+  const hasSecondary = Boolean(onDownloadFailed || onCheckAgain || onCancel);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap justify-between gap-2 items-start">
-        <div>
-          <h2 className="text-lg font-semibold text-on-surface">Check {titleFile}</h2>
-          <p className="text-xs font-mono text-secondary">
-            {areaName} · {counts.all} rows · checked {checkedLabel}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="pdb-head truncate text-[22px] font-bold text-[var(--pdb-text)]">Check rows in {titleFile}</h2>
+          <p className="text-[14px] text-[var(--pdb-muted)]">
+            {[areaName, `${counts.all} rows`, checkedLabel ? `checked ${checkedLabel}` : null].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className="text-xs font-mono text-outline">TX ID: #{batchCode}</span>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <PartsButton variant="secondary" className="text-xs inline-flex items-center gap-1" onClick={onExportRaw}>
-          <MaterialIcon name="download" className="text-[14px]" />
-          Export raw CSV
-        </PartsButton>
-        <PartsButton variant="secondary" className="text-xs inline-flex items-center gap-1" onClick={onAuditTrail}>
-          <MaterialIcon name="sync" className="text-[14px]" />
-          Audit trail
-        </PartsButton>
+        {onExportRaw || onAuditTrail ? (
+          <div className="flex flex-wrap gap-2">
+            {onExportRaw ? (
+              <Btn icon="download" onClick={onExportRaw}>
+                Download my file
+              </Btn>
+            ) : null}
+            {onAuditTrail ? (
+              <Btn icon="history" onClick={onAuditTrail}>
+                Activity log
+              </Btn>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {priorImport?.promoted_at ? (
-        <div className="rounded-xl bg-surface-container-low px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2">
-          <span>This file was imported on {new Date(String(priorImport.promoted_at)).toLocaleString()}</span>
-          <PartsButton variant="secondary" onClick={onViewPriorImport}>
-            View that import →
-          </PartsButton>
+        <div className="flex flex-col gap-3 rounded-[16px] bg-[var(--pdb-warn-bg)] p-4 text-[14px] text-[var(--pdb-text)] sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex items-start gap-2">
+            <PIcon name="info" className="shrink-0 text-[18px] text-[var(--pdb-warn)]" />
+            This file was already imported on {new Date(String(priorImport.promoted_at)).toLocaleString()}.
+          </span>
+          {onViewPriorImport ? <Btn onClick={onViewPriorImport}>See that import</Btn> : null}
         </div>
       ) : null}
 
-      <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm space-y-2">
-        <div className="flex flex-wrap gap-2">
-          {STATUS_TABS.map((tab) => {
-            const n =
-              tab.key === ""
-                ? counts.all
-                : tab.key === "valid"
-                  ? counts.valid
-                  : tab.key === "labelled"
-                    ? counts.labelled
-                    : tab.key === "error"
-                      ? counts.error
-                      : tab.key === "duplicate"
-                        ? counts.duplicate
-                        : counts.unchanged;
-            const active = statusFilter === tab.key;
-            return (
-              <button
-                key={tab.key || "all"}
-                type="button"
-                className={`px-3 py-1 rounded-lg text-xs font-semibold ${active ? "bg-primary-container text-on-primary" : "bg-surface-container-low"}`}
-                onClick={() => {
-                  setStatusFilter(tab.key);
-                  applyFilters({ status: tab.key || undefined, issue: issueFilter || undefined, q: search || undefined });
-                }}
-              >
-                {tab.label} ({n})
-              </button>
-            );
-          })}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 shadow-[var(--pdb-shadow)] md:p-5">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Show rows">
+          {STATUS_TABS.map((tab) => (
+            <Pill
+              key={tab.key || "all"}
+              on={statusFilter === tab.key}
+              onClick={() => {
+                setStatusFilter(tab.key);
+                applyFilters({ status: tab.key || undefined, issue: issueFilter || undefined, q: search || undefined });
+              }}
+            >
+              {tab.label} ({tabCount(tab.key)})
+            </Pill>
+          ))}
         </div>
-        <p className="text-xs text-on-surface-variant">
+        <p className="text-[15px] text-[var(--pdb-text)]">
           Will create {willCreate} parts · add {willAddFits} fits · update {willUpdate}
         </p>
-        <p className="text-[10px] font-mono text-outline">
-          Validation engine: Dominion Matcher Core v{engineVersion}
-        </p>
-      </div>
-
-      <div className="rounded-xl bg-surface-container-lowest p-3 shadow-sm flex flex-wrap gap-3 items-center">
-        <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
-          Issue:
-          <select
-            className="rounded-lg border border-outline-variant px-2 py-1 text-xs bg-surface-container-lowest"
-            value={issueFilter}
-            onChange={(e) => {
-              setIssueFilter(e.target.value);
-              applyFilters({ status: statusFilter || undefined, issue: e.target.value || undefined, q: search || undefined });
-            }}
-          >
-            <option value="">All issues ({issueOptions.reduce((s, [, c]) => s + c, 0) || counts.error})</option>
-            {issueOptions.map(([code, c]) => (
-              <option key={code} value={code}>
-                {code} ({c})
-              </option>
-            ))}
-          </select>
-        </label>
-        {onSelectAllAccepted ? (
-          <PartsButton variant="secondary" className="text-xs" onClick={() => onSelectAllAccepted(true)}>
-            Select all importable
-          </PartsButton>
-        ) : null}
-        <div className="relative flex-1 min-w-[200px]">
-          <MaterialIcon name="search" className="absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-outline" />
-          <input
-            className="w-full h-8 pl-8 pr-3 rounded-lg border border-outline-variant text-xs"
-            placeholder="Search car or part number…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                applyFilters({ status: statusFilter || undefined, issue: issueFilter || undefined, q: search || undefined });
-              }
-            }}
-          />
+        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <label className="flex flex-col gap-1 md:w-64">
+            <span className="text-[14px] font-semibold text-[var(--pdb-muted)]">Problem type</span>
+            <select
+              className={FIELD}
+              value={issueFilter}
+              onChange={(e) => {
+                setIssueFilter(e.target.value);
+                applyFilters({ status: statusFilter || undefined, issue: e.target.value || undefined, q: search || undefined });
+              }}
+            >
+              <option value="">All problems ({issueOptions.reduce((s, [, c]) => s + c, 0) || counts.error})</option>
+              {issueOptions.map(([code, c]) => (
+                <option key={code} value={code}>
+                  {plainIssue(code)} ({c})
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex-1">
+            <SearchBox
+              label="Search rows"
+              placeholder="Search car or part number…"
+              value={search}
+              onChange={setSearch}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  applyFilters({ status: statusFilter || undefined, issue: issueFilter || undefined, q: search || undefined });
+                }
+              }}
+            />
+          </div>
+          {onSelectAllAccepted ? (
+            <Btn icon="done_all" onClick={() => onSelectAllAccepted(true)}>
+              Tick all ready rows
+            </Btn>
+          ) : null}
         </div>
-      </div>
+      </section>
 
       <ImportCheckKpis valid={counts.valid + counts.labelled} total={counts.all} errors={counts.error} />
       <ImportRowTable
@@ -281,45 +274,56 @@ export function ImportCheckStep({
           lineNo={inspectLine}
           payload={inspectPayload}
           loading={inspectLoading}
+          onRetry={() => { void openInspector(inspectLine); }}
+          onCheckRow={onPatchRow ? () => onPatchRow(inspectLine) : undefined}
           onDismiss={() => {
             setInspectLine(null);
             setInspectPayload(null);
           }}
         />
       ) : null}
-      <div className="sticky bottom-0 bg-surface-container-lowest border-t border-outline-variant/30 p-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-on-surface-variant flex items-center gap-1 max-w-md">
-          <MaterialIcon name="shield" className="text-[16px] text-primary" />
-          Errors are left out. You can import the ready rows now and fix the rest later.
+      <div className="sticky bottom-0 z-10 flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 shadow-[var(--pdb-shadow)] md:flex-row md:items-center md:justify-between">
+        <p className="flex items-start gap-2 text-[14px] text-[var(--pdb-muted)] md:max-w-md">
+          <PIcon name="info" className="shrink-0 text-[18px] text-[var(--pdb-accent)]" />
+          Rows with problems are left out. You can import the ready rows now and fix the rest later.
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <PartsButton variant="secondary" className="text-sm inline-flex items-center gap-1" onClick={onDownloadFailed}>
-            <MaterialIcon name="download" className="text-[16px]" />
-            Download failed rows ({counts.error})
-          </PartsButton>
-          <PartsButton variant="secondary" className="text-sm inline-flex items-center gap-1" onClick={onCheckAgain}>
-            <MaterialIcon name="sync" className="text-[16px]" />
-            Check again
-          </PartsButton>
-          {onCancel ? (
-            <button
-              type="button"
-              disabled={promoting}
-              className="h-10 px-5 rounded-xl border border-outline-variant text-on-surface font-semibold disabled:opacity-50"
-              onClick={onCancel}
-            >
-              Cancel
-            </button>
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+          {hasSecondary ? (
+            <div className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2 md:flex md:flex-row md:flex-wrap`}>
+              {onDownloadFailed ? (
+                <Btn icon="download" onClick={onDownloadFailed}>
+                  Download problem rows ({counts.error})
+                </Btn>
+              ) : null}
+              {onCheckAgain ? (
+                <Btn icon="sync" onClick={onCheckAgain}>
+                  Check again
+                </Btn>
+              ) : null}
+              {onCancel ? (
+                <Btn disabled={promoting} onClick={onCancel}>
+                  Cancel
+                </Btn>
+              ) : null}
+            </div>
           ) : null}
-          <button
-            type="button"
-            disabled={promoting || importableCount === 0}
-            className="h-10 px-6 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50 inline-flex items-center gap-1"
-            onClick={onPromote}
-          >
-            {promoting ? "Importing…" : `Import ${importableCount} rows`}
-            <MaterialIcon name="arrow_forward" className="text-[18px]" />
-          </button>
+          <div className="flex gap-2">
+            {hasSecondary ? (
+              <Btn
+                kind="quiet"
+                className="md:hidden"
+                aria-label={moreOpen ? "Fewer actions" : "More actions"}
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((v) => !v)}
+              >
+                <PIcon name={moreOpen ? "expand_more" : "more_horiz"} className="text-[22px]" />
+              </Btn>
+            ) : null}
+            <Btn kind="primary" className="flex-1" busy={promoting} disabled={importableCount === 0} onClick={onPromote}>
+              {promoting ? "Importing…" : `Import ${importableCount} rows`}
+              {!promoting ? <PIcon name="arrow_forward" className="text-[18px]" /> : null}
+            </Btn>
+          </div>
         </div>
       </div>
     </div>

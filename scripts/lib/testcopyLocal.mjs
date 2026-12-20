@@ -217,6 +217,8 @@ export function applyLogins(data) {
  */
 export function writeAppEnvFiles(root, status) {
   const key = status?.PUBLISHABLE_KEY || status?.ANON_KEY;
+  // Dominion test copy types the test owner's 6-digit code itself (apps/admin/src/components/auth/testcopyCode.ts).
+  const dominionTotpSecret = ensureLogins().data.dominionTotpSecret || '';
   if (!key) throw new Error('Local Supabase did not report a publishable key.');
   for (const a of APP_LINKS) {
     const lines = [
@@ -229,6 +231,7 @@ export function writeAppEnvFiles(root, status) {
     ];
     if (a.folder === 'fleet') lines.push('VITE_FLEET_USE_FUEL_BRAIN=0', 'VITE_FLEET_USE_TOLL_BRAIN=0', 'VITE_RECON_WIZARD=1');
     if (a.folder === 'plug') lines.push(`VITE_PLUG_PUBLIC_ORIGIN=http://127.0.0.1:${a.port}`);
+    if (a.folder === 'admin' && dominionTotpSecret) lines.push(`VITE_TESTCOPY_TOTP_SECRET=${dominionTotpSecret}`);
     writeFileSync(join(root, 'apps', a.folder, '.env.testcopy'), lines.join('\n') + '\n', 'utf8');
   }
 }

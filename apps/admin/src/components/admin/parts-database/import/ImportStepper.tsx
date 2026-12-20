@@ -1,32 +1,17 @@
-// Stitch: dominion-redesign PI2 step rail (single layout for all import steps)
-import { MaterialIcon } from "./MaterialIcon";
+// Stitch: Add parts bulk upload step rail (A16–A21). One rail for every step; plain words only.
+import { PIcon } from "../kit/pdbKit";
 
 const STEPS = [
-  { n: 1 as const, title: "Area", defaultDetail: "Select domain" },
-  { n: 2 as const, title: "Upload", defaultDetail: "Source file" },
-  { n: 3 as const, title: "Check", defaultDetail: "Check & Reconcile" },
-  { n: 4 as const, title: "Done", defaultDetail: "Done & Ingest" },
+  { n: 1 as const, title: "Choose an area" },
+  { n: 2 as const, title: "Upload" },
+  { n: 3 as const, title: "Check rows" },
+  { n: 4 as const, title: "Done" },
 ];
 
-function railKicker(step: 1 | 2 | 3 | 4, itemN: number, done: boolean, active: boolean) {
-  if (active) return "Active Phase";
-  if (done) return `Step 0${itemN}`;
-  if (itemN === 3) return "Validation";
-  if (itemN === 4) return "Commit";
-  return `Step 0${itemN}`;
-}
-
-function railDetail(
-  step: 1 | 2 | 3 | 4,
-  itemN: number,
-  defaultDetail: string,
-  areaName?: string,
-  fileName?: string,
-) {
-  if (itemN === 1 && step > 1 && areaName) return `Area Selected: ${areaName}`;
-  if (itemN === 2 && step === 2) return "Upload · SELECT FILE";
+function stepDetail(step: 1 | 2 | 3 | 4, itemN: number, areaName?: string, fileName?: string) {
+  if (itemN === 1 && step > 1 && areaName) return areaName;
   if (itemN === 2 && step > 2 && fileName) return fileName;
-  return defaultDetail;
+  return null;
 }
 
 export function ImportStepper({
@@ -38,130 +23,61 @@ export function ImportStepper({
   areaName?: string;
   fileName?: string;
 }) {
+  const current = STEPS.find((s) => s.n === step) ?? STEPS[0];
   return (
-    <section className="w-full bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
-      <div className="hidden min-[900px]:flex items-stretch gap-0">
+    <nav
+      aria-label="Bulk upload steps"
+      className="w-full rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 shadow-[var(--pdb-shadow)] md:p-5"
+    >
+      {/* Phone: the current step and a progress bar. */}
+      <div className="flex flex-col gap-2 md:hidden">
+        <p className="text-[14px] text-[var(--pdb-muted)]">
+          Step {step} of {STEPS.length}
+        </p>
+        <p className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">{current.title}</p>
+        <div className="flex gap-1.5" aria-hidden>
+          {STEPS.map((s) => (
+            <span key={s.n} className={`h-1.5 flex-1 rounded-full ${s.n <= step ? "bg-[var(--pdb-primary)]" : "bg-[var(--pdb-raised)]"}`} />
+          ))}
+        </div>
+      </div>
+
+      {/* Tablet and desktop: all four steps in a row. */}
+      <ol className="hidden items-stretch gap-2 md:flex">
         {STEPS.map((item, idx) => {
           const active = step === item.n;
           const done = step > item.n;
-          const detail = railDetail(step, item.n, item.defaultDetail, areaName, fileName);
-          const stepTitle =
-            item.n === 4 ? "Done & Sync" : item.n === 3 ? "In Review / Check FITMENT MATRIX" : item.title;
+          const detail = stepDetail(step, item.n, areaName, fileName);
           return (
-            <div key={item.n} className="flex flex-1 items-center min-w-0">
-              <div
-                className={`flex flex-1 items-center gap-space-md p-space-sm rounded-lg min-w-0 ${
-                  active
-                    ? "bg-primary text-on-primary shadow-sm"
-                    : done
-                      ? "bg-surface-container-low"
-                      : "bg-surface-container-lowest"
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-mono-md text-mono-md font-bold border-2 ${
+            <li key={item.n} className="flex min-w-0 flex-1 items-center gap-2" aria-current={active ? "step" : undefined}>
+              <div className={`flex min-w-0 flex-1 items-center gap-3 rounded-[16px] px-3 py-2.5 ${active ? "bg-[var(--pdb-tint)]" : ""}`}>
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${
                     active
-                      ? "bg-on-primary text-primary border-on-primary"
+                      ? "bg-[var(--pdb-primary)] text-[var(--pdb-on-primary)]"
                       : done
-                        ? "bg-surface-container-highest text-on-surface border-secondary"
-                        : "bg-surface-container text-outline border-outline-variant"
+                        ? "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]"
+                        : "bg-[var(--pdb-raised)] text-[var(--pdb-faint)]"
                   }`}
                 >
-                  {done ? <MaterialIcon name="check" className="text-[18px] font-bold" /> : `0${item.n}`.slice(-2)}
-                </div>
-                <div className="flex flex-col min-w-0">
+                  {done ? <PIcon name="check" className="text-[18px]" /> : item.n}
+                </span>
+                <span className="flex min-w-0 flex-col">
                   <span
-                    className={`font-label-xs text-label-xs uppercase tracking-wider font-semibold truncate ${
-                      active ? "text-on-primary/80" : done ? "text-secondary" : "text-outline"
+                    className={`truncate text-[15px] font-semibold ${
+                      active ? "text-[var(--pdb-accent)]" : done ? "text-[var(--pdb-text)]" : "text-[var(--pdb-muted)]"
                     }`}
                   >
-                    {railKicker(step, item.n, done, active)}
+                    {item.title}
                   </span>
-                  <span
-                    className={`font-label-md text-label-md font-semibold truncate ${
-                      active ? "text-on-primary" : done ? "text-on-surface" : "text-outline"
-                    }`}
-                  >
-                    {stepTitle}
-                  </span>
-                  <span className={`font-body-sm text-body-sm truncate ${active ? "text-on-primary/90" : "text-on-surface-variant"}`}>
-                    {detail}
-                  </span>
-                </div>
-              </div>
-              {idx < STEPS.length - 1 ? (
-                <div className="w-6 h-0.5 bg-outline-variant shrink-0 mx-1" aria-hidden />
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 min-[900px]:hidden gap-space-md">
-        {STEPS.map((item) => {
-          const active = step === item.n;
-          const done = step > item.n;
-          const detail = railDetail(step, item.n, item.defaultDetail, areaName, fileName);
-          const stepTitle =
-            item.n === 1
-              ? item.title
-              : item.n === 2
-                ? "Upload Source"
-                : item.n === 3
-                  ? step >= 3
-                    ? "In Review / Check FITMENT MATRIX"
-                    : "Check"
-                  : "Done & Sync";
-          const stepLabel =
-            item.n === 1 && step > 1
-              ? `Step 1 Area & Domain ✓`
-              : item.n === 2 && step > 2
-                ? `Step 2 Upload Source ✓`
-                : item.n === 3 && step > 3
-                  ? `Step 3 ✓`
-                  : stepTitle;
-
-          return (
-            <div
-              key={item.n}
-              className={`flex items-center gap-space-md p-space-sm rounded-lg min-w-0 ${
-                active
-                  ? "bg-primary text-on-primary shadow-sm"
-                  : done
-                    ? "bg-surface-container-low"
-                    : "bg-surface-container-lowest"
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-mono-md text-mono-md font-bold ${
-                  active
-                    ? "bg-on-primary text-primary"
-                    : done
-                      ? "bg-surface-container-highest text-on-surface"
-                      : "bg-surface-container text-outline"
-                }`}
-              >
-                {done ? <MaterialIcon name="check" className="text-[18px] font-bold" /> : `0${item.n}`.slice(-2)}
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span
-                  className={`font-label-xs text-label-xs uppercase tracking-wider font-semibold truncate ${
-                    active ? "text-on-primary/80" : done ? "text-secondary" : "text-outline"
-                  }`}
-                >
-                  {railKicker(step, item.n, done, active)}
-                </span>
-                <span
-                  className={`font-label-md text-label-md font-semibold truncate ${
-                    active ? "text-on-primary" : done ? "text-on-surface" : "text-outline"
-                  }`}
-                >
-                  {stepLabel}
+                  {detail ? <span className="truncate text-[14px] text-[var(--pdb-muted)]">{detail}</span> : null}
                 </span>
               </div>
-            </div>
+              {idx < STEPS.length - 1 ? <span className="h-0.5 w-4 shrink-0 bg-[var(--pdb-border)]" aria-hidden /> : null}
+            </li>
           );
         })}
-      </div>
-    </section>
+      </ol>
+    </nav>
   );
 }

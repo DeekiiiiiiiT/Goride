@@ -1,4 +1,4 @@
-// Stitch: dominion-redesign/parts_import_pick_area
+// Stitch: Add parts screens 16–24 (Bulk upload). Router for every step; logic unchanged.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { goDominionPage } from "../partsCatalogUrl";
 import { ImportAreaPicker } from "./ImportAreaPicker";
 import { ImportCheckStep } from "./ImportCheckStep";
 import { ImportDoneStep, ImportBatchRecordsTable } from "./ImportDoneStep";
-import { ImportLedger } from "./ImportLedger";
+import { ImportLedger, ImportUndoDialog } from "./ImportLedger";
 import { ImportStates } from "./ImportStates";
 import { ImportStepper } from "./ImportStepper";
 import { ImportUploadStep } from "./ImportUploadStep";
@@ -108,7 +108,12 @@ export function ImportByAreaFlow() {
     conflictCount: number;
     reasons: Array<{ line?: number | null; reason?: string }>;
   } | undefined>();
+  const [drawerError, setDrawerError] = useState(false);
   const [undoPreflightForDone, setUndoPreflightForDone] = useState<Record<string, unknown> | null>(null);
+  // F-19: the Done step's undo opens the real undo dialog (after the pre-check passes).
+  const [doneUndoOpen, setDoneUndoOpen] = useState(false);
+  const [doneUndoBusy, setDoneUndoBusy] = useState(false);
+  const [doneUndoError, setDoneUndoError] = useState<string | null>(null);
   const [batchSummary, setBatchSummary] = useState<ImportBatchSummary | null>(null);
   const [fileBytes, setFileBytes] = useState<number | undefined>();
   const [uploadFailMeta, setUploadFailMeta] = useState<{ hexPrefix?: string; detectedType?: string } | null>(null);
@@ -178,7 +183,7 @@ export function ImportByAreaFlow() {
         mode="no-access"
         onRequestAccess={() => {
           void requestImportAccess()
-            .then(() => toast.success("Access request sent to owner"))
+            .then(() => toast.success("Request sent to the owner"))
             .catch((e) => toast.error(e instanceof Error ? e.message : "Request failed"));
         }}
       />
@@ -398,7 +403,7 @@ export function ImportByAreaFlow() {
       void queryClient.invalidateQueries({ queryKey: ["parts-import-areas"] });
       toast.success("Import complete");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Promote failed");
+      toast.error(e instanceof Error ? e.message : "Couldn't import. Nothing was changed.");
     } finally {
       setPromoting(false);
     }
@@ -407,6 +412,7 @@ export function ImportByAreaFlow() {
   async function loadDrawer(batch: Record<string, unknown>) {
     const id = String(batch.id ?? "");
     setDrawerChanges(null);
+    setDrawerError(false);
     setDrawerUndoBlocked(undefined);
     try {
       const [changes, preflight] = await Promise.all([
@@ -424,7 +430,8 @@ export function ImportByAreaFlow() {
         });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load batch detail");
+      setDrawerError(true);
+      toast.error(e instanceof Error ? e.message : "Couldn't load this import. Try again.");
     }
   }
 
@@ -435,12 +442,32 @@ export function ImportByAreaFlow() {
       setUndoPreflightForDone(preflight);
       if (preflight.ok === false) {
         const reasons = (preflight.reasons as Array<{ line?: number | null; reason?: string }>) ?? [];
-        toast.error(`Undo blocked — ${reasons.length} conflicts`);
+        toast.error(`Can't undo: ${reasons.length} later change${reasons.length === 1 ? "" : "s"} use these rows`);
         return;
       }
-      toast.message("Undo preflight OK — use Import ledger to confirm");
+      setDoneUndoError(null);
+      setDoneUndoOpen(true);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Preflight failed");
+      toast.error(e instanceof Error ? e.message : "Couldn't check. Try again.");
+    }
+  }
+
+  async function confirmDoneUndo() {
+    if (!batchId || doneUndoBusy) return;
+    setDoneUndoBusy(true);
+    setDoneUndoError(null);
+    try {
+      await undoImportBatch(batchId);
+      toast.success("Import undone");
+      void queryClient.invalidateQueries({ queryKey: ["parts-import-ledger"] });
+      void queryClient.invalidateQueries({ queryKey: ["parts-import-areas"] });
+      void queryClient.invalidateQueries({ queryKey: ["parts-import-meta"] });
+      setDoneUndoOpen(false);
+      setView("ledger");
+    } catch (e) {
+      setDoneUndoError(e instanceof Error ? e.message : "Couldn't undo. Nothing was changed.");
+    } finally {
+      setDoneUndoBusy(false);
     }
   }
 
@@ -451,7 +478,7 @@ export function ImportByAreaFlow() {
     "";
 
   return (
-    <div className="find-parts-flow space-y-6 px-space-xl pb-space-xl">
+    <div className="find-parts-flow flex flex-col gap-6 pb-8">
       {view === "areas" ? (
         <ImportStepper step={step} areaName={area?.name} fileName={fileName || undefined} />
       ) : null}
@@ -461,6 +488,10 @@ export function ImportByAreaFlow() {
           areas={areasQuery.data?.areas ?? []}
           items={ledgerQuery.data?.items ?? []}
           ledgerMeta={metaQuery.data}
+          loading={ledgerQuery.isLoading}
+          error={ledgerQuery.isError}
+          onRetry={() => { void ledgerQuery.refetch(); }}
+          drawerError={drawerError}
           onBackToAreas={() => { setView("areas"); setStep(1); }}
           onNewBatch={() => { setView("areas"); setStep(1); }}
           onSync={() => { void ledgerQuery.refetch(); void areasQuery.refetch(); }}
@@ -494,6 +525,9 @@ export function ImportByAreaFlow() {
         <ImportAreaPicker
           areas={areasQuery.data?.areas ?? []}
           specialTemplates={specialTemplatesQuery.data?.templates ?? []}
+          loading={areasQuery.isLoading}
+          error={areasQuery.isError}
+          onRetry={() => { void areasQuery.refetch(); }}
           onPick={(picked) => {
             // Every template starts clean — a file chosen for another template is never carried over.
             resetToAreas();
@@ -646,7 +680,7 @@ export function ImportByAreaFlow() {
               void refreshImportReadiness(batchId ?? undefined)
                 .then(() => {
                   setRefreshWarning(null);
-                  toast.success("Find parts refresh queued");
+                  toast.success("Find parts will update in a moment");
                 })
                 .catch((e) => toast.error(e instanceof Error ? e.message : "Refresh failed"));
             }}
@@ -672,6 +706,18 @@ export function ImportByAreaFlow() {
           />
         </>
       ) : null}
+      <ImportUndoDialog
+        open={doneUndoOpen}
+        areaName={String(area?.name ?? "Area")}
+        fileName={fileName || undefined}
+        partsCount={Number((promoteResult as Record<string, unknown> | null)?.parts_created ?? batchMeta?.parts_created ?? 0)}
+        fitsCount={Number((promoteResult as Record<string, unknown> | null)?.fits_created ?? batchMeta?.fits_created ?? 0)}
+        previousBatchCode={null}
+        errorMessage={doneUndoError}
+        confirming={doneUndoBusy}
+        onCancel={() => { if (!doneUndoBusy) setDoneUndoOpen(false); }}
+        onConfirm={() => { void confirmDoneUndo(); }}
+      />
     </div>
   );
 }

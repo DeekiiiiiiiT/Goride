@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Copy, KeyRound, Loader2 } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
+import { TESTCOPY_OWNER_EMAIL, testcopyTotpSecret, totpNow } from './testcopyCode';
 
 const ENROLL_NAME = 'Roam Dominion';
 const ISSUER = 'Roam Dominion';
@@ -111,6 +112,19 @@ export function StaffMfaStep({
         if (verified) {
           setFactorId(verified.id);
           setMode('verify');
+          // Local test copy only: type the test owner's code for them (see testcopyCode.ts).
+          // Only for the test owner (other accounts have their own key), and once more with a fresh
+          // code if the first one was made just before the 30-second switch.
+          const testSecret = testcopyTotpSecret();
+          const { data: who } = await supabase.auth.getUser();
+          if (testSecret && who.user?.email?.toLowerCase() === TESTCOPY_OWNER_EMAIL) {
+            for (const wait of [0, 1500]) {
+              if (wait) await new Promise((r) => setTimeout(r, wait));
+              const testCode = await totpNow(testSecret);
+              setCode(testCode);
+              if (await verifyCode(verified.id, testCode)) break;
+            }
+          }
           return;
         }
         await beginEnroll();
@@ -129,6 +143,10 @@ export function StaffMfaStep({
       setError('Enter the 6-digit code from your authenticator app.');
       return;
     }
+    await verifyCode(factorId, trimmed);
+  };
+
+  async function verifyCode(factorId: string, trimmed: string): Promise<boolean> {
     setBusy(true);
     setError('');
     try {
@@ -146,12 +164,14 @@ export function StaffMfaStep({
         throw new Error('That code was not accepted. Try the next one.');
       }
       onVerified();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That code was not accepted.');
+      return false;
     } finally {
       setBusy(false);
     }
-  };
+  }
 
   const restart = async () => {
     setBusy(true);

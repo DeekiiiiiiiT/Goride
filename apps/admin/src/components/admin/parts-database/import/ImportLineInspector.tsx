@@ -1,6 +1,5 @@
-// Stitch: dominion-redesign/parts_import_check_results — Line N Inspection panel
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+// Stitch: Add parts screen 20 (Bulk upload: row details sheet).
+import { Btn, Chip, CloseX, CouldNotLoad, Sheet } from "../kit/pdbKit";
 
 export type ImportRowInspectPayload = {
   lineNo?: number;
@@ -15,73 +14,116 @@ export type ImportRowInspectPayload = {
   error?: string;
 };
 
+function plainKey(key: string) {
+  const t = key.replace(/_/g, " ").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function plainValue(v: unknown): string {
+  if (v == null || v === "") return "—";
+  if (Array.isArray(v)) return v.map(plainValue).join(", ");
+  if (typeof v === "object") {
+    return Object.entries(v as Record<string, unknown>)
+      .map(([k, val]) => `${plainKey(k)}: ${plainValue(val)}`)
+      .join(" · ");
+  }
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  return String(v);
+}
+
 export function ImportLineInspector({
   lineNo,
   payload,
   loading,
   onDismiss,
+  onRetry,
+  onCheckRow,
 }: {
   lineNo: number;
   payload: ImportRowInspectPayload | null;
   loading?: boolean;
   onDismiss: () => void;
+  onRetry?: () => void;
+  onCheckRow?: () => void;
 }) {
   const schema = payload?.schemaValidation;
   const refs = Array.isArray(payload?.crossReferences) ? payload.crossReferences : [];
+  const facts = Object.entries(payload?.fitmentAttributes ?? {});
+  const schemaIssues = (schema?.issues as Array<{ code?: string; message?: string }> | undefined) ?? [];
 
   return (
-    <aside className="fixed top-0 right-0 z-40 h-full w-full max-w-md border-l border-outline-variant/40 bg-surface-container-lowest shadow-2xl flex flex-col">
-      <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant/30">
-        <h3 className="text-sm font-semibold">Line {lineNo} Inspection</h3>
-        <PartsButton variant="secondary" className="text-xs inline-flex items-center gap-1" onClick={onDismiss}>
-          <MaterialIcon name="close" className="text-[18px]" />
-          Dismiss Inspector
-        </PartsButton>
+    <Sheet
+      label={`Row ${lineNo} details`}
+      onClose={onDismiss}
+      width={520}
+      footer={
+        <>
+          <Btn onClick={onDismiss}>Close</Btn>
+          {onCheckRow ? (
+            <Btn kind="primary" icon="sync" onClick={onCheckRow}>
+              Check row again
+            </Btn>
+          ) : null}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4 text-[14px]">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="pdb-head text-[20px] font-bold text-[var(--pdb-text)]">Row {lineNo} details</h2>
+          <CloseX onClick={onDismiss} />
+        </div>
+          {loading ? (
+            <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-3">
+              <div className="pdb-skel h-20 rounded-[16px]" />
+              <div className="pdb-skel h-32 rounded-[16px]" />
+            </div>
+          ) : payload?.error ? (
+            onRetry ? (
+              <CouldNotLoad onRetry={onRetry} />
+            ) : (
+              <p role="alert" className="text-[var(--pdb-danger)]">{payload.error}</p>
+            )
+          ) : payload ? (
+            <>
+              <section className="flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4">
+                <h3 className="pdb-head text-[15px] font-bold text-[var(--pdb-text)]">Checks</h3>
+                <div>{schema?.passed ? <Chip tone="ok" icon="check">All checks passed</Chip> : <Chip tone="warn" icon="error">Some checks failed</Chip>}</div>
+                {schemaIssues.map((issue, i) => (
+                  <p key={i} className="text-[var(--pdb-muted)]">{issue.message ?? issue.code}</p>
+                ))}
+              </section>
+              <section className="flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4">
+                <h3 className="pdb-head text-[15px] font-bold text-[var(--pdb-text)]">Car match</h3>
+                {facts.length === 0 ? (
+                  <p className="text-[var(--pdb-muted)]">Nothing found for this row.</p>
+                ) : (
+                  <dl className="flex flex-col gap-2">
+                    {facts.map(([k, v]) => (
+                      <div key={k} className="flex flex-wrap justify-between gap-2">
+                        <dt className="text-[var(--pdb-muted)]">{plainKey(k)}</dt>
+                        <dd className="text-right font-semibold text-[var(--pdb-text)]">{plainValue(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+              <section className="flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4">
+                <h3 className="pdb-head text-[15px] font-bold text-[var(--pdb-text)]">Other numbers for this part</h3>
+                {refs.length === 0 ? (
+                  <p className="text-[var(--pdb-muted)]">None</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {refs.slice(0, 8).map((ref, i) => (
+                      <li key={i} className="rounded-[12px] bg-[var(--pdb-raised)] px-3 py-2 text-[var(--pdb-text)]">
+                        {plainValue(ref)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          ) : null}
       </div>
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        {loading ? (
-          <p className="text-on-surface-variant inline-flex items-center gap-2">
-            <MaterialIcon name="progress_activity" className="text-[16px] animate-spin" />
-            Loading inspection…
-          </p>
-        ) : payload?.error ? (
-          <p className="text-error">{payload.error}</p>
-        ) : payload ? (
-          <>
-            <section className="space-y-1">
-              <p className="font-mono uppercase text-outline text-[10px]">Schema validation</p>
-              <p className={schema?.passed ? "text-[#166534] font-semibold" : "text-error font-semibold"}>
-                {schema?.passed ? "Passed" : "Failed"}
-              </p>
-              {(schema?.issues as Array<{ code?: string; message?: string }> | undefined)?.map((issue, i) => (
-                <p key={i} className="text-on-surface-variant">
-                  {issue.code}: {issue.message}
-                </p>
-              ))}
-            </section>
-            <section className="space-y-1">
-              <p className="font-mono uppercase text-outline text-[10px]">Fitment attributes</p>
-              <pre className="rounded-lg bg-surface-container-low p-2 overflow-x-auto text-[10px] font-mono">
-                {JSON.stringify(payload.fitmentAttributes ?? {}, null, 2)}
-              </pre>
-            </section>
-            <section className="space-y-1">
-              <p className="font-mono uppercase text-outline text-[10px]">Cross-references</p>
-              {refs.length === 0 ? (
-                <p className="text-on-surface-variant">None</p>
-              ) : (
-                <ul className="space-y-1">
-                  {refs.slice(0, 8).map((ref, i) => (
-                    <li key={i} className="rounded-lg bg-surface-container-low px-2 py-1 font-mono text-[10px]">
-                      {typeof ref === "object" ? JSON.stringify(ref) : String(ref)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
-        ) : null}
-      </div>
-    </aside>
+    </Sheet>
   );
 }

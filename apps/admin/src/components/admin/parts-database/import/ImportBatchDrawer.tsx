@@ -1,7 +1,7 @@
-// Stitch: dominion-redesign/parts_import_ledger_drawer
+// Stitch: Add parts screen 23 (Bulk upload: import detail sheet).
 import { useState } from "react";
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+import { Btn, Chip, CloseX, CouldNotLoad, PIcon, Sheet } from "../kit/pdbKit";
+import { materialIconForArea } from "./importAreaIcons";
 import { ImportStates } from "./ImportStates";
 
 type ChangesPayload = {
@@ -10,11 +10,22 @@ type ChangesPayload = {
   leftOut: Array<Record<string, unknown>>;
 };
 
+function statusChip(status: string) {
+  const s = status.toLowerCase();
+  if (s === "imported") return <Chip tone="ok" icon="check">Imported</Chip>;
+  if (s === "undone") return <Chip>Undone</Chip>;
+  if (s === "failed") return <Chip tone="warn">Failed</Chip>;
+  if (s === "checked") return <Chip tone="violet">Checked</Chip>;
+  return status ? <Chip>{status}</Chip> : null;
+}
+
 export function ImportBatchDrawer({
   batch,
   areaName,
   iconKey,
   changes,
+  changesError,
+  onRetryChanges,
   undoBlocked,
   onClose,
   onDownloadFailed,
@@ -25,6 +36,8 @@ export function ImportBatchDrawer({
   areaName?: string;
   iconKey?: string | null;
   changes?: ChangesPayload | null;
+  changesError?: boolean;
+  onRetryChanges?: () => void;
   undoBlocked?: { batchCode: string; conflictCount: number; reasons: Array<{ line?: number | null; reason?: string }> };
   onClose: () => void;
   onDownloadFailed?: () => void;
@@ -34,129 +47,140 @@ export function ImportBatchDrawer({
   const [fitsCollapsed, setFitsCollapsed] = useState(false);
   if (!batch) return null;
   const name = areaName ?? String(batch.area_name ?? "Area");
-  const file = String(batch.file_name ?? "import.csv");
+  const file = String(batch.file_name ?? "Import file");
   const code = String(batch.code ?? "");
-  const promotedAt = batch.promoted_at ? new Date(String(batch.promoted_at)).toLocaleString() : "—";
+  const promotedAt = batch.promoted_at ? new Date(String(batch.promoted_at)).toLocaleString() : null;
   const by = String(batch.promoted_by_name ?? batch.imported_by ?? "Staff");
   const status = String(batch.status ?? "");
   const leftOut = changes?.leftOut ?? [];
   const parts = changes?.parts ?? [];
   const fits = changes?.fits ?? [];
+  const canUndo = batch.undo_open === true || batch.can_undo === true;
+
+  const tiles: Array<[string, unknown]> = [
+    ["Rows", batch.rows_total],
+    ["Ready", batch.rows_valid],
+    ["Ready, needs a label", batch.rows_labelled],
+    ["Problems", batch.rows_error],
+    ["Repeated rows", batch.rows_duplicate],
+  ];
 
   return (
-    <aside className="fixed inset-y-0 right-0 w-full max-w-md bg-surface-container-lowest shadow-xl z-40 overflow-y-auto flex flex-col">
-      <div className="p-6 space-y-4 flex-1">
-        <div className="flex justify-between items-start gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0">
-              <MaterialIcon name={iconKey ?? "category"} className="text-[18px]" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-base font-semibold truncate">
+    <Sheet label="Import details" onClose={onClose} width={560} testId="import-batch-sheet">
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
+              <PIcon name={materialIconForArea(iconKey, name)} className="text-[22px]" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="pdb-head break-words text-[20px] font-bold text-[var(--pdb-text)]">
                 {name} · {file}
-              </h3>
-              {status === "imported" ? (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">Imported</span>
-              ) : null}
+              </h2>
+              <div>{statusChip(status)}</div>
             </div>
           </div>
-          <button type="button" className="p-2 rounded-lg hover:bg-surface-container-high shrink-0" aria-label="Close drawer" onClick={onClose}>
-            <MaterialIcon name="close" className="text-[20px]" />
-          </button>
+          <CloseX onClick={onClose} />
         </div>
-        <p className="text-xs text-on-surface-variant">
-          Imported {promotedAt} · by {by} · ID #{code}
+        <p className="text-[14px] text-[var(--pdb-muted)]">
+          {[promotedAt ? `Imported ${promotedAt}` : null, `by ${by}`, code ? `Import ${code}` : null].filter(Boolean).join(" · ")}
         </p>
 
-        <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-mono">
-          {(
-            [
-              ["ROWS", batch.rows_total],
-              ["READY", batch.rows_valid],
-              ["READY W/ LBL", batch.rows_labelled],
-              ["ERRORS", batch.rows_error],
-              ["DUPLICATES", batch.rows_duplicate],
-            ] as Array<[string, unknown]>
-          ).map(([label, val]) => (
-            <div key={String(label)} className="rounded-lg bg-surface-container-low p-2">
-              <div className="text-outline uppercase">{label}</div>
-              <div className="font-bold text-on-surface">{String(val ?? 0)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {tiles.map(([label, val]) => (
+            <div key={label} className="flex flex-col gap-1 rounded-[16px] bg-[var(--pdb-solid)] p-3">
+              <span className="text-[14px] text-[var(--pdb-muted)]">{label}</span>
+              <span className="pdb-num text-[17px] text-[var(--pdb-text)]">{String(val ?? 0)}</span>
             </div>
           ))}
         </div>
 
-        <div>
-          <h4 className="text-sm font-semibold uppercase tracking-wide">WHAT CHANGED IN CATALOG</h4>
-          <p className="text-xs font-mono text-primary mt-1">+{parts.length + fits.length} Mutations Applied</p>
-        </div>
-
-        {parts.length ? (
-          <div className="space-y-1">
-            <p className="text-xs font-semibold">{parts.length} parts created</p>
-            <ul className="text-xs space-y-1 max-h-40 overflow-y-auto">
-              {parts.map((p) => (
-                <li key={String(p.line_no)} className="font-mono">
-                  {String(p.brand ?? "")} {String(p.part_number ?? "")} · {String(p.part_type ?? "")} → {String(p.vehicle ?? "")}
-                  {p.position ? ` · ${String(p.position)}` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {fits.length ? (
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold">{fits.length} fits added</p>
-              <PartsButton variant="icon" className="text-xs min-h-[32px] h-8 w-auto px-2" onClick={() => setFitsCollapsed((v) => !v)}>
-                {fitsCollapsed ? "Expand" : "Collapse"}
-              </PartsButton>
+        <section className="flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4">
+          <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">What changed</h3>
+          {changesError && onRetryChanges ? (
+            <CouldNotLoad onRetry={onRetryChanges} />
+          ) : !changes ? (
+            <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2">
+              <div className="pdb-skel h-6 rounded-[12px]" />
+              <div className="pdb-skel h-6 rounded-[12px]" />
+              <div className="pdb-skel h-6 w-2/3 rounded-[12px]" />
             </div>
-            {!fitsCollapsed ? (
-              <ul className="text-xs space-y-1 max-h-32 overflow-y-auto">
-                {fits.map((f, i) => (
-                  <li key={`${f.vehicle}-${i}`}>
-                    {String(f.vehicle ?? "")} · {String(f.positions ?? "—")} ({String(f.count ?? 1)})
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
+          ) : parts.length === 0 && fits.length === 0 && leftOut.length === 0 ? (
+            <p className="text-[14px] text-[var(--pdb-muted)]">Nothing was added by this import.</p>
+          ) : (
+            <>
+              {parts.length ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-[15px] font-semibold text-[var(--pdb-text)]">{parts.length} parts created</p>
+                  <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto text-[14px] text-[var(--pdb-muted)]">
+                    {parts.map((p, i) => (
+                      <li key={`${String(p.line_no)}-${i}`}>
+                        {[`${String(p.brand ?? "")} ${String(p.part_number ?? "")}`.trim(), String(p.part_type ?? ""), String(p.vehicle ?? ""), p.position ? String(p.position) : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
-        {leftOut.length ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-error">LEFT OUT FROM CATALOG ({leftOut.length} ROWS)</p>
-              <PartsButton variant="secondary" className="text-xs" onClick={onDownloadFailed}>
-                Download failed rows ({leftOut.length})
-              </PartsButton>
-            </div>
-            <ul className="text-xs space-y-1 max-h-36 overflow-y-auto">
-              {leftOut.map((row) => (
-                <li key={String(row.line_no)} className="font-mono">
-                  L{String(row.line_no)} · {String(row.part_number ?? "")} · {String(row.code ?? "")} · {String(row.message ?? "")}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+              {fits.length ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[15px] font-semibold text-[var(--pdb-text)]">{fits.length} fits added</p>
+                    <Btn kind="quiet" aria-expanded={!fitsCollapsed} onClick={() => setFitsCollapsed((v) => !v)}>
+                      {fitsCollapsed ? "Show" : "Hide"}
+                    </Btn>
+                  </div>
+                  {!fitsCollapsed ? (
+                    <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-[14px] text-[var(--pdb-muted)]">
+                      {fits.map((f, i) => (
+                        <li key={`${String(f.vehicle)}-${i}`}>
+                          {String(f.vehicle ?? "")} · {String(f.positions ?? "—")} ({String(f.count ?? 1)})
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {leftOut.length ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-[15px] font-semibold text-[var(--pdb-warn)]">Left out ({leftOut.length} rows)</p>
+                  <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-[14px] text-[var(--pdb-muted)]">
+                    {leftOut.map((row, i) => (
+                      <li key={`${String(row.line_no)}-${i}`}>
+                        Row {String(row.line_no)} · {[String(row.part_number ?? ""), String(row.message ?? "")].filter(Boolean).join(" · ")}
+                      </li>
+                    ))}
+                  </ul>
+                  {onDownloadFailed ? (
+                    <div>
+                      <Btn icon="download" onClick={onDownloadFailed}>
+                        Download problem rows ({leftOut.length})
+                      </Btn>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
+        </section>
 
         {undoBlocked ? (
           <ImportStates mode="undo-blocked" undoBlocked={undoBlocked} onConflictLink={onConflictLink} />
-        ) : batch.undo_open === true || batch.can_undo === true ? (
-          <div className="rounded-xl bg-[#fce7f3] border border-[#f9a8d4]/40 p-4 space-y-2">
-            <p className="text-sm font-semibold text-error">Undo this import</p>
-            <p className="text-xs text-on-surface-variant">
-              Removes the {String(batch.parts_created ?? 0)} parts and {String(batch.fits_created ?? 0)} fits this import
-              added. Nothing older is touched.
+        ) : canUndo && onUndo ? (
+          <section className="flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)] p-4">
+            <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-danger)]">Undo this import</h3>
+            <p className="text-[14px] text-[var(--pdb-text)]">
+              Removes the {String(batch.parts_created ?? 0)} parts and {String(batch.fits_created ?? 0)} fits this import added. Nothing older is touched.
             </p>
-            <button type="button" className="w-full h-10 rounded-xl bg-error text-on-error font-semibold" onClick={onUndo}>
+            <Btn kind="dangerSolid" icon="undo" onClick={onUndo}>
               Undo this import
-            </button>
-          </div>
+            </Btn>
+          </section>
         ) : null}
       </div>
-    </aside>
+    </Sheet>
   );
 }

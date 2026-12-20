@@ -1,59 +1,82 @@
+// Stitch: Add parts screen A10 (Ask for a part type). Opens as a dialog; the error shows if sending fails.
 import { useState } from "react";
-import { MaterialIcon } from "../../import/MaterialIcon";
+import { Btn, Dialog, FIELD, PIcon } from "../../kit/pdbKit";
 
 export function AskPartTypePanel({ onSubmit }: { onSubmit: (p: { name: string; area?: string; exampleNumber?: string; reason: string }) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [area, setArea] = useState("");
   const [reason, setReason] = useState("");
-  if (!open) {
-    return (
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  function close() {
+    if (busy) return;
+    setOpen(false);
+    setError("");
+  }
+
+  async function send() {
+    if (!name.trim() || !reason.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit({ name: name.trim(), area: area.trim() || undefined, reason: reason.trim() });
+      setOpen(false);
+      setName("");
+      setArea("");
+      setReason("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't send. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
       <button
         type="button"
-        className="w-full p-4 rounded-xl border border-dashed border-outline-variant/80 hover:border-primary-container bg-surface-container-low/40 hover:bg-surface-container-low flex items-center justify-between gap-space-md transition-all text-left"
         onClick={() => setOpen(true)}
+        className="flex min-h-[56px] w-full items-center gap-4 rounded-[16px] border border-dashed border-[var(--pdb-control)] bg-[var(--pdb-solid)] p-4 text-left hover:bg-[var(--pdb-raised)]"
       >
-        <div className="flex items-center gap-space-md min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
-            <MaterialIcon name="add" className="text-[20px]" />
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="font-label-md text-label-md font-semibold text-on-surface">Can&apos;t find it? Ask to add a part type</span>
-            <span className="font-body-sm text-body-sm text-on-surface-variant">Submit schema addition request to master taxonomy database</span>
-          </div>
-        </div>
-        <span className="px-2.5 py-1 rounded bg-surface-container-highest text-on-surface-variant font-mono-sm text-mono-sm font-medium shrink-0 hidden sm:inline">
-          REQUEST
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
+          <PIcon name="add" className="text-[22px]" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[15px] font-semibold text-[var(--pdb-text)]">Can&apos;t find the part type?</span>
+          <span className="text-[14px] text-[var(--pdb-muted)]">Ask the owner to add it.</span>
         </span>
       </button>
-    );
-  }
-  return (
-    <div className="p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest flex flex-col gap-space-md shadow-sm">
-      <div className="flex items-center gap-2">
-        <MaterialIcon name="add" className="text-primary-container text-[20px]" />
-        <span className="font-headline-md text-headline-md text-on-surface">Ask to add a part type</span>
-      </div>
-      <input className="h-10 px-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest font-body-md" placeholder="Part type name" value={name} onChange={(e) => setName(e.target.value)} />
-      <textarea className="min-h-[80px] p-3 rounded-lg border border-outline-variant/50 bg-surface-container-lowest font-body-sm" placeholder="Why do you need it?" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <div className="flex gap-2 flex-wrap">
-        <button type="button" className="h-10 px-4 rounded-lg border border-outline-variant/50 font-label-md" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="h-10 px-6 rounded-lg bg-primary-container text-on-primary font-label-md font-semibold"
-          onClick={() => {
-            if (!name.trim() || !reason.trim()) return;
-            void onSubmit({ name: name.trim(), reason: reason.trim() }).then(() => {
-              setOpen(false);
-              setName("");
-              setReason("");
-            });
-          }}
+      {open ? (
+        <Dialog
+          title="Ask for a part type"
+          onClose={close}
+          busy={busy}
+          width={520}
+          testId="ask-part-type"
+          footer={<>
+            <Btn onClick={close} disabled={busy}>Cancel</Btn>
+            <Btn kind="primary" busy={busy} disabled={!name.trim() || !reason.trim()} onClick={() => { void send(); }}>Send request</Btn>
+          </>}
         >
-          Submit request
-        </button>
-      </div>
-    </div>
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-2">
+              <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Name of the type</span>
+              <input className={FIELD} placeholder="e.g. Door check strap" value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Where on the car (optional)</span>
+              <input className={FIELD} placeholder="e.g. Front doors" value={area} onChange={(e) => setArea(e.target.value)} />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">A short note</span>
+              <textarea className={`${FIELD} min-h-[96px] py-3`} placeholder="Why do you need it?" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            {error ? <p role="alert" className="text-[14px] text-[var(--pdb-danger)]">{error}</p> : null}
+          </div>
+        </Dialog>
+      ) : null}
+    </>
   );
 }

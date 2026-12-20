@@ -13,14 +13,17 @@ function stitchRowPorted(id: string): boolean {
   return /^Ported/.test(status);
 }
 
-/** CSV import moved under Add parts → "Bulk upload (advanced)" in the add-a-part redesign. */
+/** CSV import is the "Bulk upload" choice on the Add parts home (Parts database revamp, 19 Dec 2026). */
 async function openBulkImport(page: import("@playwright/test").Page) {
   await page.goto("/?page=parts-catalog&tab=add-parts");
-  await page.getByRole("button", { name: /Bulk upload \(advanced\)/i }).click({ timeout: 30_000 });
+  await page.getByTestId("ap-choice-bulk").getByRole("button").click({ timeout: 30_000 });
 }
 
 const stitchDir = join(repo, "docs", "stitch", "dominion-redesign", "html");
-const shotsDir = join(repo, "docs", "stitch", "dominion-redesign", "screenshots");
+/** Pictures go to test-results on a computer; only CI (or SAVE_STITCH_SHOTS=1) writes the committed copies. */
+const shotsDir = process.env.CI || process.env.SAVE_STITCH_SHOTS === "1"
+  ? join(repo, "docs", "stitch", "dominion-redesign", "screenshots")
+  : join(repo, "test-results", "stitch-shots", "dominion-redesign");
 
 function token() {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -257,7 +260,7 @@ test.describe("Dominion parts import Stitch fidelity", () => {
     await openBulkImport(page);
     await expect(page.getByRole("heading", { name: "Which area are you importing?" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Each area has its own template and checks")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Import ledger/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Import history/i })).toBeVisible();
     await page.screenshot({ path: join(shotsDir, "PI1-app.png"), fullPage: true });
     // Full Stitch text parity is enforced once PI1 is marked Ported (same rule as scripts/stitch-fidelity.mjs).
     if (!stitchRowPorted("PI1")) {
@@ -274,16 +277,14 @@ test.describe("Dominion parts import Stitch fidelity", () => {
     await openBulkImport(page);
     await page.getByRole("button", { name: /Brakes/i }).click();
     await expect(page.getByText("Columns in this template")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("SECURITY: ISOLATED PARSER SANDBOX")).toBeVisible();
     await page.screenshot({ path: join(shotsDir, "PI2-app.png"), fullPage: true });
   });
 
   test("PI5 ledger opens from picker", async ({ page }) => {
     await mockPartsImportApi(page, "pi1");
     await openBulkImport(page);
-    await page.getByRole("button", { name: /Import ledger/i }).click();
-    await expect(page.getByText(/Batch History|Import ledger/i).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/PARSER ENGINE:/i)).toBeVisible();
+    await page.getByRole("button", { name: /Import history/i }).click();
+    await expect(page.getByText(/Import history/i).first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: join(shotsDir, "PI5-app.png"), fullPage: true });
   });
 
@@ -298,7 +299,7 @@ test.describe("Dominion parts import Stitch fidelity", () => {
     await expect(page.getByText("Will create")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: /Import \d+ rows/i })).toBeVisible();
     await page.getByRole("button", { name: "Inspect line 2" }).click();
-    await expect(page.getByText("Line 2 Inspection")).toBeVisible();
+    await expect(page.getByText("Row 2 details")).toBeVisible();
     await page.screenshot({ path: join(shotsDir, "PI3-app.png"), fullPage: true });
   });
 
@@ -312,17 +313,16 @@ test.describe("Dominion parts import Stitch fidelity", () => {
     await expect(page.getByRole("button", { name: /Import \d+ rows/i })).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: /Import \d+ rows/i }).click();
     await expect(page.getByText(/Imported .* rows into Brakes/i)).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/LEDGER HASH:/i)).toBeVisible();
     await page.screenshot({ path: join(shotsDir, "PI4-app.png"), fullPage: true });
   });
 
-  test("PI6 empty ledger area chip", async ({ page }) => {
+  test("PI6 empty import history", async ({ page }) => {
     await mockPartsImportApi(page, "pi6");
     await openBulkImport(page);
-    await page.getByRole("button", { name: /Import ledger/i }).click();
-    await page.getByRole("button", { name: /Brakes 0/i }).click();
-    await expect(page.getByText("No Brakes imports yet")).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({ path: join(shotsDir, "PI6-app.png"), fullPage: true });
+    await page.getByRole("button", { name: /Import history/i }).click();
+    // No imports at all: one plain empty state with a way to start (area chips show once there are imports).
+    await expect(page.getByTestId("pdb-empty")).toContainText("No imports yet.", { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Start an import" })).toBeVisible();
   });
 
   test("PI6 no-access hidden for owner", async ({ page }) => {

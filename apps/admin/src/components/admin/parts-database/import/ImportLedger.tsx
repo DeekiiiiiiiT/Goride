@@ -1,10 +1,10 @@
-// Stitch: dominion-redesign/parts_import_ledger_drawer
+// Stitch: Add parts screen 22 (Bulk upload: import history). Table on desktop, cards on phone.
 import { useMemo, useState } from "react";
 import { ImportBatchDrawer } from "./ImportBatchDrawer";
 import { ImportUndoDialog } from "./ImportUndoDialog";
 import { ImportStates } from "./ImportStates";
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+import { materialIconForArea } from "./importAreaIcons";
+import { Btn, Chip, CouldNotLoad, Empty, LoadingTiles, NoMatch, PIcon, Pill, RowBtn, SearchBox } from "../kit/pdbKit";
 import type { ImportAreaSummary } from "./partsImportApi";
 
 export { ImportBatchDrawer } from "./ImportBatchDrawer";
@@ -12,28 +12,20 @@ export { ImportUndoDialog } from "./ImportUndoDialog";
 
 function statusChip(status: string) {
   const s = status.toLowerCase();
-  const map: Record<string, string> = {
-    imported: "bg-[#dcfce7] text-[#166534]",
-    undone: "bg-surface-container-high text-on-surface-variant",
-    failed: "bg-error-container text-error",
-    checked: "bg-primary-fixed/30 text-primary",
-  };
-  const label = s === "imported" ? "Imported" : s === "undone" ? "Undone" : s === "failed" ? "Failed" : s === "checked" ? "Checked" : status;
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase ${map[s] ?? "bg-surface-container-high"}`}>
-      {label}
-    </span>
-  );
+  if (s === "imported") return <Chip tone="ok" icon="check">Imported</Chip>;
+  if (s === "undone") return <Chip>Undone</Chip>;
+  if (s === "failed") return <Chip tone="warn">Failed</Chip>;
+  if (s === "checked") return <Chip tone="violet">Checked</Chip>;
+  return <Chip>{status || "—"}</Chip>;
 }
 
 function rowsBreakdown(row: Record<string, unknown>) {
-  if (row.status === "failed") return "Could not read this file";
-  const parts = [
+  if (row.status === "failed") return "Couldn't read this file";
+  return [
     `${Number(row.rows_valid ?? 0)} ready`,
-    `${Number(row.rows_error ?? 0)} errors`,
-    `${Number(row.rows_duplicate ?? 0)} dupes`,
-  ];
-  return parts.join(" · ");
+    `${Number(row.rows_error ?? 0)} problems`,
+    `${Number(row.rows_duplicate ?? 0)} repeated`,
+  ].join(" · ");
 }
 
 function changesCell(row: Record<string, unknown>) {
@@ -41,46 +33,31 @@ function changesCell(row: Record<string, unknown>) {
   const matchesCreated = Number(row.matches_created ?? 0);
   const matchesNeedChecking = Number(row.matches_need_checking ?? 0);
   const matchLine =
-    matchesCreated > 0 || matchesNeedChecking > 0
-      ? `${matchesCreated} matches created · ${matchesNeedChecking} need checking`
-      : null;
+    matchesCreated > 0 || matchesNeedChecking > 0 ? `${matchesCreated} auto-matches · ${matchesNeedChecking} need checking` : null;
   const reasons = row.undo_blocked_reasons as unknown[] | undefined;
-  if (Array.isArray(reasons) && reasons.length > 0) {
-    return (
-      <span>
-        {base}
-        {matchLine ? <> · {matchLine}</> : null}{" "}
-        <span className="text-[#b45309]">{reasons.length} fits changed later</span>
-      </span>
-    );
-  }
-  if (matchLine) {
-    return (
-      <span>
-        {base} · {matchLine}
-      </span>
-    );
-  }
-  return base;
+  return (
+    <span>
+      {base}
+      {matchLine ? <> · {matchLine}</> : null}
+      {Array.isArray(reasons) && reasons.length > 0 ? (
+        <>
+          {" "}
+          <span className="text-[var(--pdb-warn)]">· {reasons.length} fits changed later</span>
+        </>
+      ) : null}
+    </span>
+  );
 }
 
-function areaIconKey(iconKey?: string | null) {
-  const map: Record<string, string> = {
-    brakes: "album",
-    tires: "tire_repair",
-    belts: "cable",
-    suspension: "swap_driving_apps",
-    transmission: "motion_sensor_active",
-    hvac: "air",
-    lighting: "lightbulb",
-  };
-  return map[iconKey ?? ""] ?? "category";
+function whenLabel(row: Record<string, unknown>) {
+  if (row.promoted_at) return new Date(String(row.promoted_at)).toLocaleString();
+  if (row.created_at) return new Date(String(row.created_at)).toLocaleString();
+  return "—";
 }
 
 export function ImportLedger({
   areas,
   items,
-  ledgerMeta,
   onBackToAreas,
   onNewBatch,
   onExportLedger,
@@ -89,8 +66,12 @@ export function ImportLedger({
   onUndoBatch,
   onLoadDrawer,
   drawerChanges,
+  drawerError,
   drawerUndoBlocked,
   onConflictLink,
+  loading,
+  error,
+  onRetry,
 }: {
   areas?: ImportAreaSummary[];
   items: Array<Record<string, unknown>>;
@@ -103,8 +84,12 @@ export function ImportLedger({
   onUndoBatch?: (batch: Record<string, unknown>) => void;
   onLoadDrawer?: (batch: Record<string, unknown>) => void;
   drawerChanges?: { parts: Array<Record<string, unknown>>; fits: Array<Record<string, unknown>>; leftOut: Array<Record<string, unknown>> } | null;
+  drawerError?: boolean;
   drawerUndoBlocked?: { batchCode: string; conflictCount: number; reasons: Array<{ line?: number | null; reason?: string }> };
   onConflictLink?: (line: number) => void;
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
 }) {
   const [drawer, setDrawer] = useState<Record<string, unknown> | null>(null);
   const [undoOpen, setUndoOpen] = useState(false);
@@ -138,19 +123,6 @@ export function ImportLedger({
     return list;
   }, [items, areaFilter, textFilter]);
 
-  const integrityLabel = useMemo(() => {
-    const ratio = ledgerMeta?.integrityRatio;
-    if (ratio == null || Number.isNaN(Number(ratio))) return "—";
-    return `${Math.round(Number(ratio) * 100)}%`;
-  }, [ledgerMeta?.integrityRatio]);
-
-  const workspaceLabel =
-    ledgerMeta?.workspaceId?.trim() ||
-    (import.meta.env.VITE_DOMINION_WORKSPACE_ID as string | undefined)?.trim() ||
-    "DOMINION";
-
-  const parserEngine = ledgerMeta?.engineVersion?.trim() || "—";
-
   function openDrawer(row: Record<string, unknown>) {
     setDrawer(row);
     onLoadDrawer?.(row);
@@ -163,151 +135,183 @@ export function ImportLedger({
   }
 
   const filteredArea = areas?.find((a) => a.id === areaFilter);
-  const showEmpty = areaFilter && filtered.length === 0;
+  const showAreaEmpty = Boolean(areaFilter) && filtered.length === 0 && !textFilter.trim();
+
+  function rowActions(row: Record<string, unknown>) {
+    return (
+      <>
+        {row.undo_open === true ? (
+          <RowBtn onClick={() => openUndo(row)}>
+            <span className="text-[var(--pdb-danger)]">Undo</span>
+          </RowBtn>
+        ) : null}
+        <RowBtn onClick={() => openDrawer(row)}>Details</RowBtn>
+      </>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
         {onBackToAreas ? (
-          <PartsButton variant="secondary" className="text-sm inline-flex items-center gap-1" onClick={onBackToAreas}>
-            <MaterialIcon name="chevron_left" className="text-[18px]" />
-            All areas
-          </PartsButton>
-        ) : null}
-        <span className="text-sm font-semibold text-on-surface">/ Import ledger</span>
-      </div>
-      <p className="text-sm text-on-surface-variant max-w-2xl">
-        Audit trail of all domain imports with fitment verification and rollback capabilities. Zero mutation tolerance on
-        verified logs.
-      </p>
-      <div className="flex flex-wrap justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <PartsButton variant="secondary" className="text-sm" onClick={onExportLedger}>
-            Export Full Ledger
-          </PartsButton>
-          <PartsButton variant="primary" className="text-sm" onClick={onNewBatch}>
-            New Batch Import
-          </PartsButton>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 text-xs font-mono">
-        <span className="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40">
-          ACTIVE WORKSPACE {workspaceLabel}
-        </span>
-        <span className="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40">ROLLBACK WINDOW 72H ACTIVE</span>
-      </div>
-
-      <div className="flex flex-wrap gap-2 items-center">
-        <button
-          type="button"
-          className={`px-3 py-1 rounded-full text-xs font-semibold ${!areaFilter ? "bg-primary text-on-primary" : "bg-surface-container-low"}`}
-          onClick={() => setAreaFilter("")}
-        >
-          All areas {items.length}
-        </button>
-        {(areas ?? []).map((area) => {
-          const n = areaCounts.get(area.id) ?? 0;
-          return (
-            <button
-              key={area.id}
-              type="button"
-              className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${areaFilter === area.id ? "bg-primary text-on-primary" : "bg-surface-container-low"}`}
-              onClick={() => setAreaFilter(area.id)}
-            >
-              <MaterialIcon name={areaIconKey(area.iconKey)} className="text-[14px]" />
-              {area.name} {n}
-            </button>
-          );
-        })}
-        <PartsButton variant="secondary" className="text-xs ml-auto" onClick={onSync}>
-          Sync
-        </PartsButton>
-      </div>
-
-      <div className="relative max-w-md">
-        <MaterialIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline" />
-        <input
-          className="w-full h-9 pl-9 pr-3 rounded-xl border border-outline-variant text-sm"
-          placeholder="Filter batches or files…"
-          value={textFilter}
-          onChange={(e) => setTextFilter(e.target.value)}
-        />
-      </div>
-
-      {showEmpty && filteredArea ? (
-        <ImportStates
-          mode="empty"
-          areaName={filteredArea.name}
-          areaCode={filteredArea.opCode ?? undefined}
-          partTypes={filteredArea.partTypes}
-          onStartImport={onNewBatch}
-        />
-      ) : (
-        <div className="rounded-xl border border-outline-variant/30 overflow-hidden">
-          <div className="flex flex-wrap justify-between gap-2 p-3 bg-surface-container-low text-xs font-mono">
-            <span>{filtered.length} Records Displayed</span>
-            <PartsButton variant="secondary" className="text-xs" onClick={onSync}>
-              Sync
-            </PartsButton>
+          <div>
+            <Btn kind="quiet" icon="arrow_back" onClick={onBackToAreas}>
+              All areas
+            </Btn>
           </div>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-outline font-mono uppercase bg-surface-container-high">
-                <th className="p-2">Date / Time</th>
-                <th className="p-2">Area</th>
-                <th className="p-2">File Name</th>
-                <th className="p-2">By</th>
-                <th className="p-2">Rows Breakdown</th>
-                <th className="p-2">Changes</th>
-                <th className="p-2">Batch Status</th>
-                <th className="p-2">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
-                <tr key={String(row.id)} className="border-t border-outline-variant/20">
-                  <td className="p-2">{row.promoted_at ? new Date(String(row.promoted_at)).toLocaleString() : row.created_at ? new Date(String(row.created_at)).toLocaleString() : "—"}</td>
-                  <td className="p-2">{String(row.area_name ?? "")}</td>
-                  <td className="p-2 font-mono">{String(row.file_name ?? "")}</td>
-                  <td className="p-2">{String(row.promoted_by_name ?? row.imported_by ?? "—")}</td>
-                  <td className="p-2">{rowsBreakdown(row)}</td>
-                  <td className="p-2">{changesCell(row)}</td>
-                  <td className="p-2">{statusChip(String(row.status ?? ""))}</td>
-                  <td className="p-2 space-x-2 whitespace-nowrap">
-                    {row.undo_open === true ? (
-                      <PartsButton variant="danger" className="min-h-[32px] h-8 px-2" onClick={() => openUndo(row)}>
-                        Undo
-                      </PartsButton>
-                    ) : (
-                      <span className="text-outline">—</span>
-                    )}
-                    <PartsButton variant="secondary" className="min-h-[32px] h-8 px-2" onClick={() => openDrawer(row)}>
-                      View drawer
-                    </PartsButton>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="p-2 text-[10px] font-mono text-outline border-t border-outline-variant/20">
-            PARSER ENGINE: {parserEngine} · INTEGRITY VERIFIED: {integrityLabel} · Showing {filtered.length} of {items.length} batches
-          </p>
+        ) : null}
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 className="pdb-head text-[22px] font-bold text-[var(--pdb-text)]">Import history</h2>
+            <p className="max-w-2xl text-[15px] text-[var(--pdb-muted)]">
+              Every bulk upload, with what it added. You can undo an import while undo is still open.
+            </p>
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            {onExportLedger ? (
+              <Btn icon="download" onClick={onExportLedger}>
+                Download history
+              </Btn>
+            ) : null}
+            {onSync ? (
+              <Btn icon="refresh" onClick={onSync}>
+                Refresh
+              </Btn>
+            ) : null}
+            <Btn kind="primary" icon="add" onClick={onNewBatch}>
+              New import
+            </Btn>
+          </div>
         </div>
+      </div>
+
+      {loading ? (
+        <LoadingTiles count={3} />
+      ) : error && onRetry ? (
+        <CouldNotLoad onRetry={onRetry} />
+      ) : items.length === 0 ? (
+        <Empty
+          title="No imports yet."
+          action={
+            <Btn kind="primary" icon="add" onClick={onNewBatch}>
+              Start an import
+            </Btn>
+          }
+        >
+          Each bulk upload shows here once it is imported.
+        </Empty>
+      ) : (
+        <>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by area">
+            <Pill on={!areaFilter} onClick={() => setAreaFilter("")}>
+              All areas {items.length}
+            </Pill>
+            {(areas ?? []).map((area) => (
+              <Pill key={area.id} on={areaFilter === area.id} onClick={() => setAreaFilter(area.id)}>
+                <PIcon name={materialIconForArea(area.iconKey, area.name)} className="text-[16px]" />
+                {area.name} {areaCounts.get(area.id) ?? 0}
+              </Pill>
+            ))}
+          </div>
+
+          <div className="md:max-w-md">
+            <SearchBox label="Search imports" placeholder="Search by file or import code…" value={textFilter} onChange={setTextFilter} />
+          </div>
+
+          {showAreaEmpty && filteredArea ? (
+            <ImportStates
+              mode="empty"
+              areaName={filteredArea.name}
+              partTypes={filteredArea.partTypes}
+              onStartImport={onNewBatch}
+            />
+          ) : filtered.length === 0 ? (
+            <NoMatch text="No imports match your search." onClear={() => setTextFilter("")} />
+          ) : (
+            <>
+              {/* Phone: one card per import. */}
+              <ul className="flex flex-col gap-3 md:hidden">
+                {filtered.map((row) => (
+                  <li
+                    key={String(row.id)}
+                    className="flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 shadow-[var(--pdb-shadow)]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="break-words text-[15px] font-semibold text-[var(--pdb-text)]">{String(row.file_name ?? "")}</span>
+                        <span className="text-[14px] text-[var(--pdb-muted)]">
+                          {String(row.area_name ?? "")} · {whenLabel(row)}
+                        </span>
+                      </div>
+                      {statusChip(String(row.status ?? ""))}
+                    </div>
+                    <div className="flex flex-col gap-1 text-[14px] text-[var(--pdb-muted)]">
+                      <span>By {String(row.promoted_by_name ?? row.imported_by ?? "—")}</span>
+                      <span>{rowsBreakdown(row)}</span>
+                      <span className="text-[var(--pdb-text)]">{changesCell(row)}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">{rowActions(row)}</div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tablet and desktop: table. */}
+              <div className="hidden overflow-x-auto rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] shadow-[var(--pdb-shadow)] md:block">
+                <table className="w-full text-left text-[14px]">
+                  <thead className="bg-[var(--pdb-raised)] font-semibold text-[var(--pdb-muted)]">
+                    <tr>
+                      <th className="px-3 py-3">When</th>
+                      <th className="px-3 py-3">Area</th>
+                      <th className="px-3 py-3">File</th>
+                      <th className="px-3 py-3">By</th>
+                      <th className="px-3 py-3">Rows</th>
+                      <th className="px-3 py-3">What changed</th>
+                      <th className="px-3 py-3">Status</th>
+                      <th className="px-3 py-3"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((row) => (
+                      <tr key={String(row.id)} className="border-t border-[var(--pdb-border)] align-top text-[var(--pdb-text)]">
+                        <td className="px-3 py-3 whitespace-nowrap">{whenLabel(row)}</td>
+                        <td className="px-3 py-3">{String(row.area_name ?? "")}</td>
+                        <td className="max-w-[220px] break-words px-3 py-3 font-semibold">{String(row.file_name ?? "")}</td>
+                        <td className="px-3 py-3">{String(row.promoted_by_name ?? row.imported_by ?? "—")}</td>
+                        <td className="px-3 py-3 text-[var(--pdb-muted)]">{rowsBreakdown(row)}</td>
+                        <td className="px-3 py-3">{changesCell(row)}</td>
+                        <td className="px-3 py-3">{statusChip(String(row.status ?? ""))}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex justify-end gap-2">{rowActions(row)}</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[14px] text-[var(--pdb-muted)]">
+                Showing {filtered.length} of {items.length} imports
+              </p>
+            </>
+          )}
+        </>
       )}
 
       <ImportBatchDrawer
         batch={drawer}
         areaName={drawer ? String(drawer.area_name ?? "") : undefined}
+        iconKey={drawer ? (areas?.find((a) => a.id === String(drawer.area_id ?? ""))?.iconKey ?? null) : null}
         changes={drawerChanges ?? undefined}
+        changesError={drawerError}
+        onRetryChanges={drawer && onLoadDrawer ? () => onLoadDrawer(drawer) : undefined}
         undoBlocked={drawerUndoBlocked}
         onClose={() => setDrawer(null)}
-        onDownloadFailed={() => { if (drawer) onDownloadFailed?.(drawer); }}
+        onDownloadFailed={onDownloadFailed ? () => { if (drawer) onDownloadFailed(drawer); } : undefined}
         onUndo={() => { if (drawer) openUndo(drawer); }}
         onConflictLink={onConflictLink}
       />
       <ImportUndoDialog
         open={undoOpen}
-        areaName={String(undoTarget?.area_name ?? "Area")}
+        areaName={String(undoTarget?.area_name ?? "area")}
         fileName={undoTarget?.file_name ? String(undoTarget.file_name) : undefined}
         fileDateLabel={
           undoTarget?.promoted_at
@@ -339,7 +343,7 @@ export function ImportLedger({
               onSync?.();
             })
             .catch((e) => {
-              setUndoError(e instanceof Error ? e.message : "Undo failed");
+              setUndoError(e instanceof Error ? e.message : "Couldn't undo. Nothing was changed.");
             })
             .finally(() => {
               setUndoConfirming(false);

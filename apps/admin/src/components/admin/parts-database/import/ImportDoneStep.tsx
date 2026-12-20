@@ -1,15 +1,25 @@
-// Stitch: dominion-redesign/parts_import_done
-import { MaterialIcon } from "./MaterialIcon";
-import { PartsButton } from "../PartsButton";
+// Stitch: Add parts screen 21 (Bulk upload: done).
+import { Btn, PIcon } from "../kit/pdbKit";
 import type { ImportPromoteResult } from "./partsImportApi";
 
 export { ImportBatchRecordsTable } from "./ImportBatchRecordsTable";
+
+function Line({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+  return (
+    <li className="flex items-start justify-between gap-3 border-t border-[var(--pdb-border)] py-3 first:border-t-0">
+      <span className="flex flex-col">
+        <span className="text-[15px] text-[var(--pdb-text)]">{label}</span>
+        {hint ? <span className="text-[14px] text-[var(--pdb-muted)]">{hint}</span> : null}
+      </span>
+      <span className="pdb-num text-[17px] text-[var(--pdb-text)]">{value}</span>
+    </li>
+  );
+}
 
 export function ImportDoneStep({
   areaName,
   batchCode,
   fileName,
-  templateVersion,
   refreshWarning,
   promoteResult,
   batch,
@@ -19,9 +29,6 @@ export function ImportDoneStep({
   onImportMore,
   onBackToAreas,
   onUndoIngestion,
-  shaPrefix,
-  signedBy,
-  signedRole,
   commitTime,
 }: {
   areaName: string;
@@ -51,139 +58,79 @@ export function ImportDoneStep({
   const rowsDuplicate = Number(batch?.rows_duplicate ?? 0);
   const importedRows = Number(batch?.rows_valid ?? 0) + Number(batch?.rows_labelled ?? 0);
   const leftOut = rowsError + rowsDuplicate;
-  const when = commitTime ?? (batch?.promoted_at ? new Date(String(batch.promoted_at)).toUTCString() : new Date().toUTCString());
+  const whenRaw = batch?.promoted_at ? String(batch.promoted_at) : commitTime;
+  const when = whenRaw ? new Date(whenRaw).toLocaleString() : null;
 
   return (
-    <div className="space-y-4">
-      <p className="text-xs font-mono uppercase text-outline flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-        INGESTION PIPELINE V{templateVersion} / ● DB TRANSACTION COMMITTED
-      </p>
-      <h1 className="text-xl font-semibold text-on-surface">Import Complete — {areaName} Domain Ingested</h1>
-      <p className="text-sm text-on-surface-variant">
-        Batch #{batchCode} committed to core cluster. Audit log entry recorded in ledger.
-      </p>
-      <div className="flex flex-wrap gap-2 text-[10px] font-mono">
-        <span className="px-2 py-1 rounded bg-surface-container-high">TX ID: #{batchCode}</span>
-        <span className="px-2 py-1 rounded bg-surface-container-high">INDEX: +{fitsCreated} FITMENTS</span>
-        <span className="px-2 py-1 rounded bg-surface-container-high">{when}</span>
-      </div>
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-5 rounded-[24px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-5 shadow-[var(--pdb-shadow)] md:p-6">
+        <div className="flex items-start gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]">
+            <PIcon name="check_circle" fill className="text-[30px]" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="pdb-head text-[24px] font-bold text-[var(--pdb-text)]">Import done</h1>
+            <h2 className="text-[17px] font-semibold text-[var(--pdb-text)]">
+              Imported {importedRows || partsCreated + fitsCreated} rows into {areaName}
+            </h2>
+            <p className="text-[14px] text-[var(--pdb-muted)]">
+              {[fileName, batchCode ? `Import ${batchCode}` : null, when ? `saved ${when}` : null].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
 
-      <div className="rounded-xl bg-surface-container-lowest p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#dcfce7] flex items-center justify-center text-[#166534]">
-            <MaterialIcon name="check_circle" className="text-[28px]" filled />
-          </div>
-          <div className="space-y-2 flex-1">
-            <h2 className="text-lg font-semibold">Imported {importedRows || partsCreated + fitsCreated} rows into {areaName}</h2>
-            {fileName ? (
-              <span className="inline-flex text-xs font-mono px-2 py-1 rounded bg-surface-container-high">
-                {fileName} · Batch #{batchCode}
-              </span>
+        <div className="flex flex-col gap-1">
+          <h3 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">What changed</h3>
+          <ul className="flex flex-col">
+            <Line label="Parts created" value={partsCreated} />
+            <Line label="Fits added" value={fitsCreated} hint="A fit links a part to a car." />
+            {matchesCreated != null ? (
+              <Line label="Auto-matches made" value={matchesCreated} hint={`${matchesNeedChecking ?? 0} need checking`} />
             ) : null}
-          </div>
+            <Line label="Parts updated" value={partsUpdated} />
+            <Line label="Rows left out" value={leftOut} hint={`${rowsError} with problems · ${rowsDuplicate} repeated`} />
+          </ul>
         </div>
-        <ul className="space-y-2 text-sm">
-          <li className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              Parts created
-            </span>
-            <span>
-              <span className="font-mono mr-2">{partsCreated}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#dcfce7] text-[#166534]">+{partsCreated} NEW</span>
-            </span>
-          </li>
-          <li className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              Fitments linked
-            </span>
-            <span>
-              <span className="font-mono mr-2">{fitsCreated}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary-fixed/30 text-primary">+{fitsCreated} FITMENTS</span>
-            </span>
-          </li>
-          {matchesCreated != null ? (
-            <li className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9]" />
-                Auto-match rows touched
-              </span>
-              <span className="font-mono text-sm">
-                {matchesCreated} matches created · {matchesNeedChecking ?? 0} need checking
-              </span>
-            </li>
+
+        <p className="flex items-start gap-2 rounded-[16px] bg-[var(--pdb-raised)] p-3 text-[14px] text-[var(--pdb-muted)]">
+          <PIcon name="info" className="shrink-0 text-[18px] text-[var(--pdb-accent)]" />
+          New parts show as Needs checking until you confirm them in Data quality.
+        </p>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Btn kind="primary" onClick={onDataQuality}>
+            Open Data quality
+            <PIcon name="arrow_forward" className="text-[18px]" />
+          </Btn>
+          {onImportMore ? (
+            <Btn icon="add" onClick={onImportMore}>
+              Import more {areaName} parts
+            </Btn>
           ) : null}
-          <li className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-outline" />
-              Master records updated
-            </span>
-            <span>
-              <span className="font-mono mr-2">{partsUpdated}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-high">{partsUpdated} UNCHANGED</span>
-            </span>
-          </li>
-          <li className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-error" />
-              Left out records ({rowsError} errors, {rowsDuplicate} duplicates)
-            </span>
-            <span>
-              <span className="font-mono mr-2">{leftOut}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-error-container text-error">{leftOut} EXCLUDED</span>
-            </span>
-          </li>
-        </ul>
-        <p className="text-sm text-on-surface-variant flex items-start gap-2">
-          <MaterialIcon name="shield" className="text-[18px] text-primary shrink-0" />
-          New parts show as <code className="font-mono text-xs bg-surface-container-high px-1 rounded">Needs checking</code> until
-          confirmed in the Data Quality queue.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="h-10 px-5 rounded-xl bg-primary text-on-primary font-semibold inline-flex items-center gap-1"
-            onClick={onDataQuality}
-          >
-            View in Data quality
-            <MaterialIcon name="arrow_forward" className="text-[18px]" />
-          </button>
-          <button type="button" className="h-10 px-5 rounded-xl border border-outline-variant font-semibold" onClick={onImportMore}>
-            ⊕ Import more {areaName} parts
-          </button>
-          <PartsButton variant="secondary" className="h-10 px-5 rounded-xl" onClick={onBackToAreas}>
-            Back to areas
-          </PartsButton>
+          {onBackToAreas ? <Btn onClick={onBackToAreas}>Back to areas</Btn> : null}
         </div>
-        <p className="text-[11px] font-mono text-outline pt-2 border-t border-outline-variant/30">
-          LEDGER HASH: 0x{shaPrefix || "—"} · SIGNED: {signedBy ?? "Staff"} ({signedRole ?? "catalog editor"})
-        </p>
-      </div>
+      </section>
 
       {refreshWarning ? (
-        <div className="rounded-xl bg-[#fef3c7] border border-[#f59e0b]/30 p-4 space-y-2">
-          <p className="text-sm font-semibold text-[#92400e]">Find parts hasn&apos;t refreshed yet.</p>
-          <p className="text-sm text-[#78350f]">{refreshWarning}</p>
-          <button
-            type="button"
-            className="h-9 px-4 rounded-xl bg-[#ea580c] text-white font-semibold text-sm"
-            onClick={onRefresh}
-          >
-            Refresh now
-          </button>
+        <div role="status" className="flex flex-col gap-3 rounded-[24px] bg-[var(--pdb-warn-bg)] p-4 md:p-5">
+          <p className="pdb-head text-[15px] font-bold text-[var(--pdb-warn)]">Find parts hasn&apos;t updated yet.</p>
+          <p className="text-[14px] text-[var(--pdb-text)]">{refreshWarning}</p>
+          <div>
+            <Btn icon="refresh" onClick={onRefresh}>
+              Refresh now
+            </Btn>
+          </div>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2 text-sm">
-        <PartsButton variant="secondary" onClick={onLedger}>
-          View Import Ledger (Batch #{batchCode})
-        </PartsButton>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Btn icon="history" onClick={onLedger}>
+          See it in Import history
+        </Btn>
         {onUndoIngestion ? (
-          <PartsButton variant="danger" onClick={onUndoIngestion}>
-            Revert / Undo Ingestion
-          </PartsButton>
+          <Btn kind="danger" icon="undo" onClick={onUndoIngestion}>
+            Undo this import
+          </Btn>
         ) : null}
       </div>
     </div>

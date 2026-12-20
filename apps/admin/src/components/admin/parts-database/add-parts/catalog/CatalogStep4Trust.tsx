@@ -62,7 +62,7 @@ export function CatalogStep4Trust({
   );
 
   const selectCls =
-    "h-9 rounded-lg border border-[#c5c6d0] bg-white px-2 text-[14px] dark:border-[#1e293b] dark:bg-[#111a2e]";
+    "h-9 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-2 text-[14px]  ";
 
   return (
     <div className="flex flex-col">
@@ -81,8 +81,8 @@ export function CatalogStep4Trust({
           />
 
           {!showTable && allVerified ? (
-            <div className="flex flex-col gap-3 rounded-xl border border-[#b7dfc4] bg-[#e6f4ea] p-5 dark:border-[#14532d] dark:bg-[#14532d]/30">
-              <p className="flex items-start gap-2 text-[15px] text-[#006e31] dark:text-[#4ade80]">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#b7dfc4] bg-[var(--pdb-ok-bg)] p-5 ">
+              <p className="flex items-start gap-2 text-[15px] text-[var(--pdb-ok)] ">
                 <MaterialIcon name="verified" className="text-[22px]" />
                 All {cars} car{cars === 1 ? " is" : "s are"} Verified — {maker}&apos;s own catalogue lists {cars === 1 ? "it" : "them"}.
               </p>
@@ -91,9 +91,9 @@ export function CatalogStep4Trust({
               </PartsButton>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-[#e6e7ee] dark:border-[#1e293b]">
+            <div className="overflow-hidden rounded-xl border border-[var(--pdb-border)] ">
               {bulkTicked.size > 0 ? (
-                <div className="flex flex-wrap items-center gap-2 bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
+                <div className="flex flex-wrap items-center gap-2 bg-[var(--pdb-raised)] p-4 ">
                   <DPill tone="blue" icon="check_box">{bulkTicked.size} car{bulkTicked.size === 1 ? "" : "s"} ticked</DPill>
                   <select className={selectCls} value={bulkTrust} onChange={(e) => setBulkTrust(e.target.value as "confirmed" | "needs_checking")}>
                     <option value="confirmed">Verified</option>
@@ -113,20 +113,20 @@ export function CatalogStep4Trust({
               ) : null}
               <table className="w-full text-[14px]">
                 <thead>
-                  <tr className={`bg-[#f3f4fb] text-left text-[13px] font-semibold dark:bg-[#0b1220] ${D_MUTED}`}>
+                  <tr className={`bg-[var(--pdb-raised)] text-left text-[13px] font-semibold  ${D_MUTED}`}>
                     <th className="w-10 p-3" />
                     <th className="p-3">Car</th>
                     <th className="p-3">Years</th>
                     <th className="p-3">Trust</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e6e7ee] dark:divide-[#1e293b]">
+                <tbody className="divide-y divide-[var(--pdb-border)] ">
                   {draft.vehicleListings.map((l) => (
                     <tr key={l.vehicleId} className="align-top">
                       <td className="p-3">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-[#0153dc]"
+                          className="h-4 w-4 accent-[var(--pdb-primary)]"
                           aria-label={`Tick ${l.make ?? ""} ${l.model ?? ""}`}
                           checked={bulkTicked.has(l.vehicleId)}
                           onChange={() => toggleBulk(l.vehicleId)}
@@ -147,7 +147,7 @@ export function CatalogStep4Trust({
                       <td className="p-3">
                         <div className="flex items-center gap-1">
                           <input
-                            className="h-8 w-[60px] rounded-lg border border-[#c5c6d0] px-1.5 font-mono-sm dark:border-[#1e293b] dark:bg-[#111a2e]"
+                            className="h-8 w-[60px] rounded-lg border border-[var(--pdb-border)] px-1.5 "
                             inputMode="numeric"
                             aria-label="From year"
                             value={l.yearFrom ?? ""}
@@ -155,7 +155,7 @@ export function CatalogStep4Trust({
                           />
                           <span className={D_MUTED}>–</span>
                           <input
-                            className="h-8 w-[60px] rounded-lg border border-[#c5c6d0] px-1.5 font-mono-sm dark:border-[#1e293b] dark:bg-[#111a2e]"
+                            className="h-8 w-[60px] rounded-lg border border-[var(--pdb-border)] px-1.5 "
                             inputMode="numeric"
                             aria-label="To year"
                             value={l.yearTo ?? ""}
@@ -205,7 +205,7 @@ export function CatalogStep4Trust({
           </p>
         </section>
 
-        <aside className="flex flex-col gap-3 rounded-2xl bg-[#f3f4fb] p-5 dark:bg-[#0b1220] lg:col-span-5">
+        <aside className="flex flex-col gap-3 rounded-2xl bg-[var(--pdb-raised)] p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <p className={`flex items-center gap-2 text-[20px] font-semibold ${D_TXT}`}>
               <MaterialIcon name="inventory_2" className="text-[22px]" /> Parts to be added
@@ -213,13 +213,13 @@ export function CatalogStep4Trust({
             <DPill tone="blue">{partsPanel.length} part{partsPanel.length === 1 ? "" : "s"}</DPill>
           </div>
           {partsPanel.map((p) => (
-            <div key={p.key} className="flex flex-col gap-1 rounded-xl bg-white p-4 dark:bg-[#111a2e]">
+            <div key={p.key} className="flex flex-col gap-1 rounded-xl bg-[var(--pdb-solid)] p-4 ">
               <div className="flex items-center justify-between gap-2">
                 <span className={`flex items-center gap-1.5 text-[13px] font-semibold ${D_MUTED}`}>
-                  {p.iconKey ? <PartTypeIcon iconKey={p.iconKey} className="text-[18px] text-[#0153dc]" /> : null}
+                  {p.iconKey ? <PartTypeIcon iconKey={p.iconKey} className="text-[18px] text-[var(--pdb-accent)]" /> : null}
                   {p.typeName ?? "Part"}
                 </span>
-                <span className="text-[12px] font-semibold text-[#0153dc]">{p.fitLine}</span>
+                <span className="text-[12px] font-semibold text-[var(--pdb-accent)]">{p.fitLine}</span>
               </div>
               <p className={`${D_MONO} text-[17px] font-semibold ${D_TXT}`}>{p.numberLine}</p>
               <p className={`text-[13px] ${D_MUTED}`}>Saves as &quot;{p.name}&quot;</p>

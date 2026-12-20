@@ -92,14 +92,14 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
   const byVehicle = new Map((existingSpecs.data ?? []).map((r) => [r.vehicleId, r.value]));
   const specLabel = specField?.label && !/dot|rating|spec|type|size|grade/i.test(specField.label) ? specField.label : picked?.name ?? "Spec";
   const fieldCls =
-    "h-11 w-full rounded-lg border border-[#e6e7ee] bg-[#f3f4fb] px-3 text-[15px] dark:border-[#1e293b] dark:bg-[#0b1220]";
+    "h-11 w-full rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-raised)] px-3 text-[15px]  ";
 
   if (step === "done") {
     return (
-      <div className="parts-database-stitch mx-auto w-full max-w-[900px] px-margin py-space-lg">
+      <div className="mx-auto w-full max-w-[900px] py-6">
         <div className={`${D_CARD} flex flex-col items-center gap-4 p-10 text-center`}>
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e6f4ea] dark:bg-[#14532d]/40">
-            <MaterialIcon name="check" className="text-[36px] text-[#006e31] dark:text-[#4ade80]" />
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--pdb-ok-bg)] ">
+            <MaterialIcon name="check" className="text-[36px] text-[var(--pdb-ok)] " />
           </span>
           <p className={`text-[26px] font-semibold ${D_TXT}`}>1 product saved</p>
           <p className={`text-[16px] ${D_MUTED}`}>
@@ -114,10 +114,10 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
   }
 
   return (
-    <div className="parts-database-stitch add-parts-flow mx-auto w-full max-w-[1100px] px-margin py-space-lg">
+    <div className="mx-auto w-full max-w-[1100px] py-6">
       <div className={`${D_CARD} mb-6 flex items-center gap-4 p-5`}>
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#dbe1ff] dark:bg-[#1e3a8a]/40">
-          <MaterialIcon name="science" className="text-[24px] text-[#0153dc]" />
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--pdb-tint)] ">
+          <MaterialIcon name="science" className="text-[24px] text-[var(--pdb-accent)]" />
         </span>
         <div>
           <p className={`text-[22px] font-semibold ${D_TXT}`}>A fluid, oil or size part</p>
@@ -129,7 +129,7 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
         <div className="flex flex-col gap-6 lg:col-span-7">
           <section className={`${D_CARD} flex flex-col gap-5 p-6`}>
             <p className={`flex items-center gap-3 text-[20px] font-semibold ${D_TXT}`}>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0153dc] text-[13px] text-white">1</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--pdb-primary)] text-[13px] text-white">1</span>
               What is it, and which product?
             </p>
             <div className="flex flex-col gap-2">
@@ -148,8 +148,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                       }}
                       className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-[14px] font-medium transition-all ${
                         on
-                          ? "border-[#0153dc] bg-[#0153dc] text-white"
-                          : `border-[#e6e7ee] bg-[#f3f4fb] hover:border-[#c5c6d0] dark:border-[#1e293b] dark:bg-[#0b1220] ${D_TXT}`
+                          ? "border-[var(--pdb-primary)] bg-[var(--pdb-primary)] text-white"
+                          : `border-[var(--pdb-border)] bg-[var(--pdb-raised)] hover:border-[var(--pdb-border)]   ${D_TXT}`
                       }`}
                     >
                       <PartTypeIcon iconKey={t.iconKey} className="text-[18px]" />
@@ -170,7 +170,7 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                   <label className="flex flex-col gap-1.5">
                     <span className={`text-[14px] font-medium ${D_TXT}`}>Product number</span>
                     <input
-                      className={`${fieldCls} ${D_MONO} text-[#0153dc]`}
+                      className={`${fieldCls} ${D_MONO} text-[var(--pdb-accent)]`}
                       placeholder="e.g. 2500H-A"
                       value={partNumber}
                       onChange={(e) => setPartNumber(e.target.value)}
@@ -185,7 +185,7 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                     value={specValue}
                     onChange={(e) => setSpecValue(e.target.value)}
                   />
-                  <span className={`flex items-start gap-2 rounded-lg bg-[#f3f4fb] px-3 py-2 text-[13px] dark:bg-[#0b1220] ${D_MUTED}`}>
+                  <span className={`flex items-start gap-2 rounded-lg bg-[var(--pdb-raised)] px-3 py-2 text-[13px]  ${D_MUTED}`}>
                     <MaterialIcon name="info" className="text-[16px]" />
                     {specField?.label ?? "Spec"}{specField?.example ? ` — e.g. ${specField.example}` : ""}
                   </span>
@@ -206,8 +206,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                         onClick={() => setMaker(id)}
                         className={`h-10 rounded-lg border px-3.5 text-[14px] font-medium ${
                           maker === id
-                            ? "border-[#0153dc] bg-[#0153dc] text-white"
-                            : `border-[#e6e7ee] bg-[#f3f4fb] dark:border-[#1e293b] dark:bg-[#0b1220] ${D_TXT}`
+                            ? "border-[var(--pdb-primary)] bg-[var(--pdb-primary)] text-white"
+                            : `border-[var(--pdb-border)] bg-[var(--pdb-raised)]   ${D_TXT}`
                         }`}
                       >
                         {label}
@@ -229,8 +229,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                           onClick={() => setBatteryType(t)}
                           className={`h-10 rounded-lg border px-3.5 text-[14px] font-medium ${
                             batteryType === t
-                              ? "border-[#0153dc] bg-[#0153dc] text-white"
-                              : `border-[#e6e7ee] bg-[#f3f4fb] dark:border-[#1e293b] dark:bg-[#0b1220] ${D_TXT}`
+                              ? "border-[var(--pdb-primary)] bg-[var(--pdb-primary)] text-white"
+                              : `border-[var(--pdb-border)] bg-[var(--pdb-raised)]   ${D_TXT}`
                           }`}
                         >
                           {t}
@@ -243,10 +243,10 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                   </div>
                 ) : null}
                 <label className="flex flex-col gap-1.5">
-                  <span className={`text-[14px] font-medium ${D_TXT}`}>The page you found it on <span className="font-normal text-[#5d5f68]">(optional)</span></span>
+                  <span className={`text-[14px] font-medium ${D_TXT}`}>The page you found it on <span className="font-normal text-[var(--pdb-muted)]">(optional)</span></span>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <MaterialIcon name="link" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[#5d5f68]" />
+                      <MaterialIcon name="link" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[var(--pdb-muted)]" />
                       <input
                         className={`${fieldCls} pl-9`}
                         placeholder="https://…"
@@ -272,8 +272,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
 
           {step === "cars" ? (
             <section className={`${D_CARD} flex flex-col gap-4 p-6`}>
-              <div className="flex items-start gap-3 rounded-xl bg-[#f3f6ff] p-4 dark:bg-[#1e3a8a]/20">
-                <MaterialIcon name="sync_alt" className="text-[22px] text-[#0153dc]" />
+              <div className="flex items-start gap-3 rounded-xl bg-[var(--pdb-tint)] p-4 ">
+                <MaterialIcon name="sync_alt" className="text-[22px] text-[var(--pdb-accent)]" />
                 <p className={`text-[14px] ${D_TXT}`}>
                   We&apos;ll also add <b>&quot;{picked?.name ?? "Spec"}: {targetSpecValue || "…"}&quot;</b> to each ticked car&apos;s specs.
                 </p>
@@ -281,7 +281,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
               <CatalogStep2Cars
                 draft={draft}
                 setDraft={setDraft}
-                onNext={() => void save()}
+                onNext={() => undefined}
+                hideNext
                 onBack={() => setStep("details")}
                 framePreTickDone={framePreTickDone}
                 setFramePreTickDone={setFramePreTickDone}
@@ -294,8 +295,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
           <p className={`text-[22px] font-semibold leading-snug ${D_TXT}`}>
             Ready to save 1 product to {draft.vehicleListings.length} car spec{draft.vehicleListings.length === 1 ? "" : "s"}
           </p>
-          <div className="flex items-start gap-3 rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0153dc] text-white">
+          <div className="flex items-start gap-3 rounded-xl bg-[var(--pdb-raised)] p-4 ">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--pdb-primary)] text-white">
               <MaterialIcon name="inventory_2" className="text-[18px]" />
             </span>
             <div>
@@ -306,8 +307,8 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-lg bg-white dark:bg-[#111a2e] ${D_TXT}`}>
+          <div className="flex items-start gap-3 rounded-xl bg-[var(--pdb-raised)] p-4 ">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--pdb-solid)]  ${D_TXT}`}>
               <MaterialIcon name="directions_car" className="text-[18px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -325,7 +326,7 @@ export function FluidPartFlow({ onHome }: { onHome: () => void }) {
                     <li key={l.vehicleId} className={`text-[13px] ${D_MUTED}`}>
                       <span className={`font-medium ${D_TXT}`}>{l.make ?? ""} {l.model ?? l.label ?? "Car"}</span>
                       {change ? (
-                        <span className="text-[#8a5a00] dark:text-[#fbbf24]"> · Change: {old} → {targetSpecValue}</span>
+                        <span className="text-[var(--pdb-warn)] "> · Change: {old} → {targetSpecValue}</span>
                       ) : null}
                     </li>
                   );

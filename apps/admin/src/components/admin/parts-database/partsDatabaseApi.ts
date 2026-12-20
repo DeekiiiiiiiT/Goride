@@ -319,6 +319,8 @@ export function fetchPartGroup(groupId: string, variantId: string) {
     productionEndYear?: number | null;
     brands?: Array<{ manufacturer?: string; partNumber?: string; name?: string; kind?: string }>;
     listedVariantIds?: string[];
+    /** The car the server used (the one asked for, or the first car this part is on). */
+    variantId?: string;
   }>(`parts/group/${groupId}?variantId=${encodeURIComponent(variantId)}`);
 }
 

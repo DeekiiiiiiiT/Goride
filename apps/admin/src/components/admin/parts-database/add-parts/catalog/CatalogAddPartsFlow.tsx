@@ -1,17 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../../../../ui/alert-dialog";
-import { PartsButton } from "../../PartsButton";
+import { Btn, ConfirmDanger } from "../../kit/pdbKit";
 import { emptyCatalogDraft, type CatalogPageDraft } from "../addPartsTypes";
 import { fetchAddPartVehicle, fetchSelfServePartTypes, saveCatalogPage, undoSelfServePart } from "../addPartsApi";
 import { CatalogStepper } from "./CatalogStepper";
@@ -44,6 +34,8 @@ export function CatalogAddPartsFlow({
   const [saveError, setSaveError] = useState("");
   const [saveResult, setSaveResult] = useState<Record<string, unknown> | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [undoAsk, setUndoAsk] = useState(false);
+  const [undoing, setUndoing] = useState(false);
   const [reviewPhase, setReviewPhase] = useState<"trust" | "save">("trust");
   const [preselectLoading, setPreselectLoading] = useState(false);
   const [preselectError, setPreselectError] = useState("");
@@ -197,6 +189,23 @@ export function CatalogAddPartsFlow({
 
   if (step === 5 && saveResult) {
     return (
+      <>
+      {undoAsk ? (
+        <ConfirmDanger
+          title="Undo this save?"
+          body="The parts and car matches from this save will be removed."
+          confirmLabel="Undo save"
+          busy={undoing}
+          onClose={() => { if (!undoing) setUndoAsk(false); }}
+          onConfirm={() => {
+            setUndoing(true);
+            void undoSelfServePart(String(saveResult.batchId))
+              .then(() => { toast.success("Save undone"); setUndoAsk(false); onHome(); })
+              .catch((e) => toast.error(e instanceof Error ? e.message : "Couldn't undo. Nothing was changed."))
+              .finally(() => setUndoing(false));
+          }}
+        />
+      ) : null}
       <CatalogSaved
         saveResult={saveResult}
         draft={draft}
@@ -209,45 +218,42 @@ export function CatalogAddPartsFlow({
         }}
         onFindParts={onFindParts}
         onHome={onHome}
-        onUndo={() => {
-          void undoSelfServePart(String(saveResult.batchId))
-            .then(() => { toast.success("Undone"); onHome(); })
-            .catch((e) => toast.error(e instanceof Error ? e.message : "Undo failed"));
-        }}
+        onUndo={() => setUndoAsk(true)}
       />
+      </>
     );
   }
 
+  const carNames = draft.vehicleListings.map((l) => `${l.make ?? ""} ${l.model ?? l.label ?? ""} ${l.diffLabel ? `· ${l.diffLabel}` : ""}`.replace(/\s+/g, " ").trim());
+  const filledParts = draft.partRows.filter((r) => r.partNumber.trim()).length;
+
   return (
-    <div className="parts-database-stitch add-parts-flow w-full max-w-[960px] mx-auto px-margin py-space-lg catalog-add-parts">
-      <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <AlertDialogContent className="parts-database-stitch">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The {draft.partRows.length} part row{draft.partRows.length === 1 ? "" : "s"} will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel asChild><PartsButton variant="secondary">Keep editing</PartsButton></AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <PartsButton variant="danger" confirm onClick={onHome}>Leave without saving</PartsButton>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+    <div className="catalog-add-parts mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {leaveOpen ? (
+        <ConfirmDanger
+          title="Leave without saving?"
+          body={`The ${draft.partRows.length} part row${draft.partRows.length === 1 ? "" : "s"} will be lost.`}
+          confirmLabel="Leave without saving"
+          keepLabel="Keep editing"
+          onConfirm={onHome}
+          onClose={() => setLeaveOpen(false)}
+        />
+      ) : null}
+      <div className="min-w-0">
       <CatalogStepper
         step={step <= 4 ? (step as 1 | 2 | 3 | 4) : 4}
         singlePart={singlePart}
         onJump={(s) => { if (step <= 4 && s < step) setStep(s); }}
       />
       {step >= 3 && step <= 4 ? (
-        <DSourceStrip
-          source={sourceLabel(draft)}
-          cars={draft.vehicleListings.map((l) => `${l.make ?? ""} ${l.model ?? l.label ?? ""} ${l.diffLabel ? `· ${l.diffLabel}` : ""}`.replace(/\s+/g, " ").trim())}
-          onChangeLink={() => setStep(1)}
-          onEditCars={() => setStep(2)}
-        />
+        <div className="lg:hidden">
+          <DSourceStrip
+            source={sourceLabel(draft)}
+            cars={carNames}
+            onChangeLink={() => setStep(1)}
+            onEditCars={() => setStep(2)}
+          />
+        </div>
       ) : null}
       <div className={`${D_CARD} p-5 sm:p-8`}>
       {step === 1 ? (
@@ -317,6 +323,29 @@ export function CatalogAddPartsFlow({
         />
       ) : null}
       </div>
+      </div>
+      <aside className="hidden lg:block" aria-label="Summary">
+        <div className={`${D_CARD} sticky top-24 flex flex-col gap-5 p-6`} data-testid="catalog-summary">
+          <h3 className="pdb-head text-[17px] font-bold">This save</h3>
+          <div className="flex flex-col gap-2">
+            <p className="text-[13px] font-semibold text-[var(--pdb-muted)]">The page</p>
+            <p className="break-words text-[14px]">{draft.evidenceUrl.trim() ? sourceLabel(draft) : "Not added yet"}</p>
+            {step > 1 && step <= 4 ? <div><Btn onClick={() => setStep(1)}>Change link</Btn></div> : null}
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-[13px] font-semibold text-[var(--pdb-muted)]">Cars · {carNames.length}</p>
+            {carNames.length ? (
+              <ul className="flex flex-col gap-1 text-[14px]">{carNames.slice(0, 8).map((c, i) => <li key={`${c}-${i}`}>{c}</li>)}</ul>
+            ) : <p className="text-[14px]">None ticked yet</p>}
+            {carNames.length > 8 ? <p className="text-[13px] text-[var(--pdb-muted)]">and {carNames.length - 8} more</p> : null}
+            {step > 2 && step <= 4 ? <div><Btn onClick={() => setStep(2)}>Edit cars</Btn></div> : null}
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] font-semibold text-[var(--pdb-muted)]">Parts</p>
+            <p className="text-[14px]">{filledParts ? `${filledParts} part${filledParts === 1 ? "" : "s"}` : "None yet"}</p>
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }

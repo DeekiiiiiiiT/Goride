@@ -1,0 +1,9 @@
+BRAND IDENTITY (theme: Dominion Aurora)
+Mood: joyful, bright, premium: white glass on a lavender-to-peach glow, one violet, a colour world per group.
+Light mode is the default; dark mode keeps the same parts.
+Light colours: canvas #f4f1ff, surface rgba(255, 255, 255, 0.8), raised #f6f2ff, border #e2ddf8, controlBorder #7f72b8, text #1a1837, muted #484556, primary #6d4aff, onPrimary #ffffff, primaryHover #5f3df0, primaryPressed #5427e6, accent #5427e6, success #047857, warning #b45309, danger #be123c, info #1d4ed8, dangerBorder #e11d48, focus #6d4aff.
+Dark colours: canvas #120f26, surface rgba(32, 28, 64, 0.82), raised #262150, border #363064, controlBorder #8a7fd0, text #f4f1ff, muted #bdb6df, primary #a48bff, onPrimary #150d3d, primaryHover #b39dff, primaryPressed #9478ff, accent #c4b5fd, success #4ade80, warning #fbbf24, danger #fb7185, info #93c5fd, dangerBorder #fb7185, focus #c4b5fd.
+Fonts: headings Plus Jakarta Sans, body Inter, numbers Plus Jakarta Sans with tabular figures. Sizes: title 28px, body 15px, labels 12px.
+Corners: cards 24px, buttons 16px, sheets 32px. Spacing only from 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
+Buttons: at least 48px tall on phones. Primary = solid primary colour with onPrimary text. Secondary = raised fill with a visible controlBorder. Danger = danger-coloured text with a dangerBorder outline; the final confirm is solid. Nothing looks like a link.
+Charts use, in order: light #6d4aff, #c2410c, #0e7490, #047857, #be123c, #1d4ed8; dark #a48bff, #fb923c, #22d3ee, #4ade80, #fb7185, #93c5fd.

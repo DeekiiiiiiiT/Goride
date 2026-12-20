@@ -1,6 +1,6 @@
-// Stitch: dominion-redesign/parts_import_template_upload
+// Stitch: Add parts screen 17 (Bulk upload: template columns). Table on desktop, cards on phone.
 import type { ImportColumnRow } from "./importCsvHeader";
-import { MaterialIcon } from "./MaterialIcon";
+import { Chip, type ChipTone } from "../kit/pdbKit";
 
 function statusLabel(row: ImportColumnRow) {
   switch (row.status) {
@@ -9,9 +9,9 @@ function statusLabel(row: ImportColumnRow) {
     case "in_file":
       return "In your file";
     case "missing_required":
-      return "Missing — required";
+      return "Missing, needed";
     case "missing_optional":
-      return "Missing — optional";
+      return "Missing, optional";
     case "extra":
       return "Not in template";
     default:
@@ -19,136 +19,116 @@ function statusLabel(row: ImportColumnRow) {
   }
 }
 
-function rowClass(row: ImportColumnRow) {
+function statusTone(row: ImportColumnRow): ChipTone {
   switch (row.status) {
-    case "template":
-      return row.required
-        ? "bg-[#ecfdf3]/35 border-l-4 border-l-[#006e31]/25"
-        : "bg-[#fef3c7]/25 border-l-4 border-l-[#b45309]/20";
     case "in_file":
-      return "bg-[#ecfdf3] border-l-4 border-l-[#006e31]";
-    case "missing_required":
-      return "bg-error-container/40 border-l-4 border-l-error";
+      return "ok";
     case "missing_optional":
-      return "bg-[#fef3c7]/60 border-l-4 border-l-[#b45309]";
+      return "warn";
+    case "missing_required":
     case "extra":
-      return "bg-[#fce8f3] border-l-4 border-l-[#9c004a]";
+      return "warn";
     default:
-      return "";
+      return "plain";
   }
 }
 
-function badgeClass(row: ImportColumnRow) {
+function statusIcon(row: ImportColumnRow) {
+  if (row.status === "in_file") return "check";
+  if (row.status === "missing_required" || row.status === "extra") return "error";
+  return undefined;
+}
+
+function rowEdge(row: ImportColumnRow) {
   switch (row.status) {
-    case "template":
-      return "bg-surface-container text-secondary";
     case "in_file":
-      return "bg-[#006e31]/10 text-[#006e31]";
+      return "border-l-4 border-l-[var(--pdb-ok)]";
     case "missing_required":
-      return "bg-error/15 text-error";
+      return "border-l-4 border-l-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)]";
     case "missing_optional":
-      return "bg-[#fef3c7] text-[#92400e]";
+      return "border-l-4 border-l-[var(--pdb-warn)]";
     case "extra":
-      return "bg-[#9c004a]/10 text-[#9c004a]";
+      return "border-l-4 border-l-[var(--pdb-danger-border)]";
     default:
-      return "bg-surface-container text-secondary";
+      return "border-l-4 border-l-transparent";
   }
 }
 
-export function ImportTemplateColumns({
-  rows,
-  areaName,
-}: {
-  rows: ImportColumnRow[];
-  areaName?: string;
-}) {
+function needLabel(row: ImportColumnRow) {
+  if (row.status === "extra") return "Remove it";
+  return row.required ? "Needed" : "Optional";
+}
+
+export function ImportTemplateColumns({ rows, areaName }: { rows: ImportColumnRow[]; areaName?: string }) {
   const templateCount = rows.filter((r) => r.status !== "extra").length;
   const inFile = rows.filter((r) => r.status === "in_file").length;
   const fileLoaded = rows.some((r) => r.status !== "template");
 
   return (
-    <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-headline-md text-headline-md font-semibold text-on-surface">Columns in this template</h3>
+        <div className="flex flex-col gap-1">
+          <h4 className="pdb-head text-[15px] font-bold text-[var(--pdb-text)]">Columns in this template</h4>
           {areaName ? (
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
+            <p className="text-[14px] text-[var(--pdb-muted)]">
               {fileLoaded
-                ? `Compared to your uploaded header · ${inFile} of ${templateCount} template fields in file`
-                : `All ${templateCount} fields for this template — upload a file to compare`}
+                ? `Compared with your file: ${inFile} of ${templateCount} columns found.`
+                : `All ${templateCount} columns. Upload a file to compare.`}
             </p>
           ) : null}
         </div>
-        <span className="font-mono-sm text-mono-sm px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant uppercase">
-          {templateCount} fields
-        </span>
+        <Chip>{templateCount} columns</Chip>
       </div>
 
-      <div className="flex flex-wrap gap-space-md font-label-xs text-label-xs">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-[#ecfdf3] border border-[#006e31]/40" aria-hidden />
-          In file
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-error-container/50 border border-error/30" aria-hidden />
-          Missing (required)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-[#fef3c7] border border-[#b45309]/30" aria-hidden />
-          Missing (optional)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-[#fce8f3] border border-[#9c004a]/30" aria-hidden />
-          Extra column
-        </span>
-      </div>
+      {/* Phone: one card per column. */}
+      <ul className="flex flex-col gap-2 md:hidden">
+        {rows.map((row) => (
+          <li
+            key={`${row.status}-${row.name}`}
+            className={`flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-3 ${rowEdge(row)}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[15px] font-semibold text-[var(--pdb-text)]">{row.name}</span>
+              <Chip tone={statusTone(row)} icon={statusIcon(row)}>{statusLabel(row)}</Chip>
+            </div>
+            {row.rawHeader && row.rawHeader !== row.name ? (
+              <span className="text-[14px] text-[var(--pdb-muted)]">Your file calls it &quot;{row.rawHeader}&quot;</span>
+            ) : null}
+            <span className="text-[14px] text-[var(--pdb-muted)]">
+              {needLabel(row)}
+              {row.format ? ` · ${row.format}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
 
-      <div className="overflow-x-auto rounded-lg border border-outline-variant/30">
-        <table className="w-full text-left font-body-sm text-body-sm min-w-[640px]">
-          <thead className="bg-surface-container font-label-xs text-label-xs uppercase tracking-wider text-on-surface-variant">
+      {/* Tablet and desktop: table. */}
+      <div className="hidden overflow-x-auto rounded-[16px] border border-[var(--pdb-border)] md:block">
+        <table className="w-full text-left text-[14px]">
+          <thead className="bg-[var(--pdb-raised)] text-[14px] font-semibold text-[var(--pdb-muted)]">
             <tr>
-              <th className="py-2.5 px-space-md">Column name</th>
-              <th className="py-2.5 px-space-md">Status</th>
-              <th className="py-2.5 px-space-md">Requirement</th>
-              <th className="py-2.5 px-space-md">Format &amp; rules</th>
+              <th className="px-4 py-3">Column</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Needed?</th>
+              <th className="px-4 py-3">What to put in it</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={`${row.status}-${row.name}`} className={`border-t border-outline-variant/20 ${rowClass(row)}`}>
-                <td className="py-2 px-space-md font-mono-md text-mono-md font-semibold text-on-surface">
+              <tr key={`${row.status}-${row.name}`} className={`border-t border-[var(--pdb-border)] ${rowEdge(row)}`}>
+                <td className="px-4 py-2.5 font-semibold text-[var(--pdb-text)]">
+                  {row.name}
                   {row.rawHeader && row.rawHeader !== row.name ? (
-                    <>
-                      {row.name}
-                      <span className="block text-[10px] font-normal text-on-surface-variant">as &quot;{row.rawHeader}&quot;</span>
-                    </>
-                  ) : (
-                    row.name
-                  )}
+                    <span className="block text-[13px] font-normal text-[var(--pdb-muted)]">as &quot;{row.rawHeader}&quot;</span>
+                  ) : null}
                 </td>
-                <td className="py-2 px-space-md">
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-label-xs text-label-xs font-semibold ${badgeClass(row)}`}>
-                    {row.status === "in_file" ? <MaterialIcon name="check" className="text-[14px]" /> : null}
-                    {row.status === "missing_required" || row.status === "extra" ? (
-                      <MaterialIcon name="error" className="text-[14px]" />
-                    ) : null}
-                    {statusLabel(row)}
-                  </span>
+                <td className="px-4 py-2.5">
+                  <Chip tone={statusTone(row)} icon={statusIcon(row)}>{statusLabel(row)}</Chip>
                 </td>
-                <td className="py-2 px-space-md">
-                  {row.status === "extra" ? (
-                    <span className="font-label-xs text-label-xs text-[#9c004a] font-semibold">Remove</span>
-                  ) : (
-                    <span
-                      className={`px-2 py-0.5 rounded font-label-xs text-label-xs font-semibold ${
-                        row.required ? "bg-surface-container text-on-surface" : "bg-surface-container text-secondary font-medium"
-                      }`}
-                    >
-                      {row.required ? "Required" : "Optional"}
-                    </span>
-                  )}
+                <td className={`px-4 py-2.5 ${row.status === "extra" ? "font-semibold text-[var(--pdb-danger)]" : "text-[var(--pdb-text)]"}`}>
+                  {needLabel(row)}
                 </td>
-                <td className="py-2 px-space-md text-secondary">{row.format}</td>
+                <td className="px-4 py-2.5 text-[var(--pdb-muted)]">{row.format}</td>
               </tr>
             ))}
           </tbody>

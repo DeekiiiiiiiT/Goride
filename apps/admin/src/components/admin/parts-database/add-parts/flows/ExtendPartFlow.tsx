@@ -32,7 +32,9 @@ export function ExtendPartFlow({
   const [step, setStep] = useState<ExtendStep>(1);
   const [reviewPhase, setReviewPhase] = useState<ReviewPhase>("trust");
   const [number, setNumber] = useState("");
-  const [brand, setBrand] = useState("Toyota");
+  // F-17: no fixed brand; maker chips help.
+  const [brand, setBrand] = useState("");
+  const [looking, setLooking] = useState(false);
   const [lookup, setLookup] = useState<Record<string, unknown> | null>(null);
   const [draft, setDraft] = useState<CatalogPageDraft>(() => ({ ...emptyCatalogDraft(), extendMode: true }));
   const [framePreTickDone, setFramePreTickDone] = useState(false);
@@ -42,6 +44,8 @@ export function ExtendPartFlow({
   const typesQuery = useQuery({ queryKey: ["self-serve-part-types"], queryFn: fetchSelfServePartTypes });
 
   async function onLookup() {
+    if (!brand.trim() || !number.trim()) return;
+    setLooking(true);
     try {
       const row = await lookupSelfServePart(brand, number);
       if (!row.found || !row.partId) {
@@ -90,7 +94,9 @@ export function ExtendPartFlow({
       });
       setStep(2);
     } catch {
-      setLookup({ found: false });
+      setLookup({ error: true });
+    } finally {
+      setLooking(false);
     }
   }
 
@@ -148,7 +154,7 @@ export function ExtendPartFlow({
   const stepperStep = step <= 3 ? step : 4;
 
   return (
-    <div className="parts-database-stitch add-parts-flow w-full max-w-[960px] mx-auto px-margin py-space-lg catalog-add-parts">
+    <div className="w-full max-w-[960px] mx-auto py-6 catalog-add-parts">
       <CatalogStepper
         step={stepperStep as 1 | 2 | 3 | 4}
         extendMode
@@ -158,8 +164,8 @@ export function ExtendPartFlow({
       />
       {step >= 2 && draft.extendPartLabel ? (
         <div className={`${D_CARD} mb-6 flex flex-wrap items-center gap-4 p-5`}>
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#dbe1ff] dark:bg-[#1e3a8a]/40">
-            <MaterialIcon name="inventory_2" className="text-[24px] text-[#0153dc]" />
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--pdb-tint)] ">
+            <MaterialIcon name="inventory_2" className="text-[24px] text-[var(--pdb-accent)]" />
           </span>
           <div className="min-w-0 flex-1">
             <p className={`text-[20px] font-semibold ${D_TXT}`}>{draft.extendPartLabel}</p>
@@ -185,28 +191,42 @@ export function ExtendPartFlow({
           <div className={`${D_TINT} flex flex-wrap items-center gap-2 p-2`}>
             <input
               aria-label="Brand"
-              className="h-11 w-36 rounded-lg border border-[#e6e7ee] bg-white px-3 text-[15px] dark:border-[#1e293b] dark:bg-[#111a2e]"
+              placeholder="Brand"
+              className="h-12 w-40 rounded-[14px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-3 text-[15px]"
               value={brand}
-              onChange={(e) => setBrand(e.target.value)}
+              onChange={(e) => { setBrand(e.target.value); setLookup(null); }}
             />
             <div className="relative min-w-[220px] flex-1">
-              <MaterialIcon name="manage_search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[22px] text-[#5d5f68]" />
+              <MaterialIcon name="manage_search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[22px] text-[var(--pdb-muted)]" />
               <input
                 aria-label="Part number"
                 placeholder="e.g. 90049-22193"
-                className={`h-11 w-full rounded-lg border border-[#e6e7ee] bg-white pl-11 pr-3 text-[16px] dark:border-[#1e293b] dark:bg-[#111a2e] ${D_MONO}`}
+                className={`h-11 w-full rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] pl-11 pr-3 text-[16px]   ${D_MONO}`}
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") void onLookup(); }}
               />
             </div>
-            <PartsButton variant="primary" className="!h-11" onClick={() => void onLookup()}>
-              <MaterialIcon name="search" className="text-[18px]" /> Find the part
+            <PartsButton variant="primary" disabled={!brand.trim() || !number.trim() || looking} onClick={() => void onLookup()}>
+              <MaterialIcon name={looking ? "progress_activity" : "search"} className={`text-[18px] ${looking ? "animate-spin" : ""}`} /> Find the part
             </PartsButton>
           </div>
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="Makers">
+            {["Toyota", "Honda", "Nissan", "Suzuki", "Mazda", "Mitsubishi"].map((m) => (
+              <button key={m} type="button" aria-pressed={brand === m} onClick={() => { setBrand(m); setLookup(null); }}
+                className={`min-h-[44px] rounded-full border px-4 text-[13px] font-semibold ${brand === m ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]" : "border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]"}`}>
+                {m}
+              </button>
+            ))}
+          </div>
           {lookup?.found === false ? (
-            <p className="mt-3 flex items-center gap-2 rounded-lg bg-[#fff4dc] px-3 py-2 text-[14px] text-[#8a5a00] dark:bg-[#451a03] dark:text-[#fbbf24]">
+            <p className="mt-3 flex items-center gap-2 rounded-lg bg-[var(--pdb-warn-bg)] px-3 py-2 text-[14px] text-[var(--pdb-warn)] ">
               <MaterialIcon name="info" className="text-[18px]" /> Not on file yet — add it from a catalogue page instead.
+            </p>
+          ) : null}
+          {lookup?.error ? (
+            <p role="alert" className="mt-3 flex items-center gap-2 rounded-[14px] bg-[var(--pdb-danger-bg)] px-3 py-2 text-[14px] text-[var(--pdb-danger)]">
+              <MaterialIcon name="error" className="text-[18px]" /> Couldn't check. Try again.
             </p>
           ) : null}
           <DFooter

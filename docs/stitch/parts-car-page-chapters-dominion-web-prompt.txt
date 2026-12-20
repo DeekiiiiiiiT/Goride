@@ -1,0 +1,108 @@
+ROAM DOMINION — PARTS CAR PAGE WITH CHAPTERS — DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Use your Parts database DESKTOP Stitch project (the "Web" one with the Dominion Aurora look), so these screens match the ones you already approved. If Stitch has drifted from that look, start a new "Web" project instead.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste Screen 3 on its own. 3 screens in total: count them.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Parts car page with chapters (desktop):
+
+Dominion is Roam's console for car data. This is the car page of the parts showroom, redrawn like a big online parts catalogue: once you pick your car, every part on file is sorted into four big chapters (Engine & fuel, Power train & chassis, Body & cabin, Electrical), and inside each chapter the areas of the car show as large picture cards, so you find a part by looking, not reading. The feel is a bright, friendly online parts catalogue, clear enough for a beginner, in Dominion's colourful glass look: airy cards, generous spacing, soft elevation, rounded glass panels, big pictures, consumer-grade. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text; accent #5427e6; success #047857; warning #b45309; danger #be123c; focus ring #6d4aff.
+- Toyota colour world (car hero glow): coral #ff5f6d → amber #ffc371.
+- Chapter colours (round gradient icon circle and a thin top stripe on each chapter): Engine & fuel violet #6d4aff → purple #a855f7; Power train & chassis coral #f43f5e → orange #f97316; Body & cabin sky #0ea5e9 → indigo #6366f1; Electrical yellow #eab308 → orange #f97316.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, chapter titles 24 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Part numbers in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18).
+- Area picture cards (the heart of this page): 24 px rounded glass cards, about 280 px wide; the top two thirds is a big picture box, the bottom third holds the area name (17 px bold) and a soft count ("42 parts"), and, if any, an amber chip "3 to check". The whole card is one button.
+- Part tiles: 24 px rounded glass; a 4:3 picture box on top, then the part name bold, a soft line ("8 numbers"), then a status chip.
+- Pictures: never generate photos or illustrations of cars, people, hands, logos or real parts. Every picture box is a plain pale lavender #f6f2ff rounded box with ONE large thin violet outline icon in the middle that hints at the part (a disc for brakes, a battery, a fan, a bulb, a spring, a wheel, a filter, a belt, a seat, a door). These boxes are where Roam's own simple drawings will go later.
+- Chips: fully rounded pills, 12 px semibold. Fact chips: white glass with a soft label on top ("Engine") and a bold value under it ("1.0 L petrol"). Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" / "N to check" amber #b45309 on #fff3d6 with a small clock.
+- Buttons, 48 px tall, 16 px rounded: primary = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border. Every action is a visible button, never a text link. One primary button per screen.
+- Icons: Material Symbols Rounded, filled, often inside small gradient circles.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups in small caps soft text: MASTER DATA (Overview, Vehicles — selected: violet pill with white text —, Places and Maps, Fuel, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section header on every screen: small breadcrumb buttons "Vehicles" › "Parts database"; title "Parts database" (40 px extra bold); on the right one amber chip button "91 need checking"; under it a white glass pill bar of tabs: "Find parts" (selected: violet gradient pill with white text), "All parts", "Add parts", "Problems", "Trusted sources".
+- Car hero (same on every screen): breadcrumb row of small glass buttons "Find parts" › "Toyota" › "Roomy" › "2WD · 1.0 L petrol 2016–2020"; then a wide glass panel with a coral-to-amber Toyota glow on the right. Left: a 200 × 140 pale lavender picture box with an outline car icon. Middle: title "Toyota Roomy" (40 px extra bold), subtitle "2WD · 1.0 L petrol · built Nov 2016 – Sep 2020", small grey "Also sold as Toyota Tank, Daihatsu Thor, Subaru Justy". A row of fact chips: Country "Japan", Engine "1.0 L petrol · 1KR-FE", Gearbox "CVT", Drive "2WD", Doors "5", Built "Nov 2016 – Sep 2020", Frame "M900A", then a secondary pill button "Change version". Top right of the panel: primary button "+ Add a part to this car" and a round ⋯ button.
+- Sample data (use these exact values): this car has 149 parts on file in 4 chapters.
+  - Engine & fuel · 30 parts: Cooling 16, Belts & hoses 10 (1 to check), Engine 2, Exhaust 1, Filters 1.
+  - Power train & chassis · 61 parts: Brakes 42 (1 to check), Suspension & steering 18, Tyres & wheels 1.
+  - Body & cabin · 17 parts: Cabin climate 17.
+  - Electrical · 41 parts: Battery & electrical 32, Lighting 9.
+  - Brakes parts on this car: Front brake pads (8 numbers, 1 to check), Front brake disc (3 numbers), Rear brake shoes (2 numbers), Front brake caliper (2 numbers · left, right), Front ABS wheel sensor (2 numbers · left, right), Rear brake backing plate (2 numbers · left, right), Rear brake spring adjuster lock (2 numbers · left, right), Brake warning switch (1 number), Brake fluid reservoir cap (1 number).
+  - Today is Sat 19 Dec 2026. The owner is Deeki T.
+
+DESIGN PRINCIPLES
+- Look first, read second: big picture cards for every area, sorted under four chapters like a catalogue's chapters.
+- Only what is on file: a chapter or area with no parts for this car is not shown at all.
+- Plain words only: "Brakes", "Cooling", "Front brake pads". No factory group names, codes or numbers like "11400" or "Short Block Assembly".
+- Little text: titles, counts and chips. A small round (i) button holds any explanation.
+- One clear primary button per screen; everything else secondary or behind a ⋯ menu.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of cars, people or real parts; picture boxes are pale with one outline icon.
+
+
+SCREEN 1 — Car page: all chapters
+Dominion frame, section header and car hero as described above. Full page, no inner scrolling.
+- Below the hero, two columns.
+- Left column (300 px glass panel) titled "Chapters": a small search box "Search chapters and areas", then four chapter rows, each 64 px, with its round gradient chapter icon, the chapter name bold and a soft count on the right: "All chapters 149" (selected: violet tint fill and violet text), "Engine & fuel 30", "Power train & chassis 61", "Body & cabin 17", "Electrical 41". A thin divider, then a row with a lightbulb icon "By problem" and a soft "13".
+- Right column: a wide search box "Search a part on this car" (part name, nickname or part number).
+- Then four chapter sections, one under the other. Each starts with a header row: the round gradient chapter icon, the chapter title (24 px bold) and a soft count, and on the right a secondary button "Open chapter".
+  - "Engine & fuel · 30": a row of area picture cards (4 per row): "Cooling" 16 parts (fan icon); "Belts & hoses" 10 parts with amber chip "1 to check" (belt icon); "Engine" 2 parts (engine icon); "Exhaust" 1 part (pipe icon); a second row: "Filters" 1 part (filter icon).
+  - "Power train & chassis · 61": "Brakes" 42 parts with amber chip "1 to check" (brake disc icon); "Suspension & steering" 18 parts (spring icon); "Tyres & wheels" 1 part (wheel icon).
+  - "Body & cabin · 17": "Cabin climate" 17 parts (snowflake icon).
+  - "Electrical · 41": "Battery & electrical" 32 parts (battery icon); "Lighting" 9 parts (bulb icon).
+
+
+SCREEN 2 — Car page: Power train & chassis chapter
+Dominion frame, section header and car hero as described above. Full page, no inner scrolling.
+- Below the hero, two columns.
+- Left column (300 px glass panel) titled "Chapters", same rows as before but "Power train & chassis 61" is selected (violet tint fill, violet text), and under it, indented, its three areas as smaller rows with counts: "Brakes 42", "Suspension & steering 18", "Tyres & wheels 1". The other chapters: "All chapters 149", "Engine & fuel 30", "Body & cabin 17", "Electrical 41"; then a divider and "By problem 13".
+- Right column: breadcrumb buttons "All chapters" › "Power train & chassis"; the chapter title "Power train & chassis" (32 px extra bold) with its coral gradient chapter icon and a soft "61 parts in 3 areas"; a wide search box "Search this chapter".
+- A grid of three large area picture cards (3 per row, each about 360 px wide, picture box 240 px tall): "Brakes" 42 parts with amber chip "1 to check" (brake disc icon); "Suspension & steering" 18 parts (spring icon); "Tyres & wheels" 1 part (wheel icon).
+- Under the grid, a heading "Brakes · 42" with its coral icon and a secondary button "Open Brakes" on the right, then a preview row of the first four part tiles: "Front brake pads" / "8 numbers" / amber chip "1 to check"; "Front brake disc" / "3 numbers" / mint "Confirmed"; "Rear brake shoes" / "2 numbers" / mint "Confirmed"; "Front brake caliper" / "2 numbers · left, right" / mint "Confirmed".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Car page: Brakes area
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project: Dominion Aurora glass look, white glass sidebar with "Vehicles" selected, section header "Parts database" with the "Find parts" tab selected, and the Toyota Roomy car hero (title "Toyota Roomy", "2WD · 1.0 L petrol · built Nov 2016 – Sep 2020", fact chips Country Japan · Engine 1.0 L petrol · 1KR-FE · Gearbox CVT · Drive 2WD · Doors 5 · Built Nov 2016 – Sep 2020 · Frame M900A, primary button "+ Add a part to this car"). Desktop 1440 px, tall enough to show everything, no inner scrolling. No pictures of cars, people or real parts: every picture box is a pale lavender #f6f2ff rounded box with one large thin violet outline icon.
+- Below the hero, two columns.
+- Left column (300 px glass panel) titled "Chapters": "All chapters 149"; "Engine & fuel 30"; "Power train & chassis 61" with its areas indented under it: "Brakes 42" (selected: violet tint fill, violet text), "Suspension & steering 18", "Tyres & wheels 1"; "Body & cabin 17"; "Electrical 41"; a divider; "By problem 13".
+- Right column: breadcrumb buttons "All chapters" › "Power train & chassis" › "Brakes". Title "Brakes" (32 px extra bold) with a coral-to-orange gradient icon circle (brake disc) and a soft "42 parts". A wide search box "Search brakes". A row of filter pills: "All 42" (selected violet), "Front 18", "Rear 20", "Needs checking 1".
+- A grid of part tiles, 3 per row (each 24 px rounded glass: a 4:3 pale lavender picture box with one outline icon, then the part name 17 px bold, a soft line, then a chip): "Front brake pads" / "8 numbers" / amber chip "1 to check"; "Front brake disc" / "3 numbers" / mint "Confirmed"; "Rear brake shoes" / "2 numbers" / mint "Confirmed"; "Front brake caliper" / "2 numbers · left, right" / mint "Confirmed"; "Front ABS wheel sensor" / "2 numbers · left, right" / mint "Confirmed"; "Rear brake backing plate" / "2 numbers · left, right" / mint "Confirmed"; "Rear brake spring adjuster lock" / "2 numbers · left, right" / mint "Confirmed"; "Brake warning switch" / "1 number" / mint "Confirmed"; "Brake fluid reservoir cap" / "1 number" / mint "Confirmed".
+- Under the grid, a secondary button "Show all 42 brake parts".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+WHAT CHANGES (replaces the car page's flat "Areas" list from the approved Parts database Screen 2, desktop + phone)
+- The car page groups areas into 4 chapters. Mapping (by area name, case-insensitive; anything unmatched goes to the closest chapter by keyword, else "Body & cabin"):
+  - Engine & fuel: Engine, Filters, Cooling, Belts & hoses, Exhaust, Fuel, Ignition, Fluids.
+  - Power train & chassis: Brakes, Suspension & steering, Tyres & wheels, Transmission / Gearbox, Drive shafts, Clutch.
+  - Body & cabin: Body, Glass & mirrors, Cabin climate / HVAC, Wipers, Doors, Interior.
+  - Electrical: Battery & electrical, Lighting & visibility, Sensors, Switches.
+  - Keep the mapping in one shared place (kit or findShared) so Fleet's Find parts can reuse it.
+- Empty chapters and empty areas are hidden. "All chapters" is the landing view.
+- URL keeps the existing fp=car&area=<areaId>; add chapter=<key> for Screen 2. Old links without chapter keep working (area alone opens Screen 3 with its chapter expanded).
+- Search, "By problem", Select mode, Change version, ⋯ menu and "+ Add a part to this car" keep their current behaviour.
+
+PICTURES
+- Stitch draws placeholders only. Real pictures = Roam's own simple flat drawings, ONE per area and ONE per part type (maintenance_service_categories row), made with an AI image tool from a written description (never traced from a car maker's diagram), checked by the owner, stored in R2 and looked up by op_code. Until a part type has a drawing, show the area's outline icon in the pale box (today's look).
+- Saved catalogue pages (from Add parts) stay Dominion-only evidence; never shown in Roam Fleet or Roam Plug.
+
+STATES (shared kit, not drawn here): loading = tile skeletons; couldn't load = CouldNotLoad; no parts on this car = Empty with "+ Add a part to this car"; no match in search = NoMatch.
+
+SCREEN → PLAN / CODE
+| Screen | What | Code |
+|---|---|---|
+| 1 | Car page, all chapters | find/CarPage.tsx (new chapter grouping + area picture cards) |
+| 2 | One chapter open | find/CarPage.tsx (chapter view) |
+| 3 | One area open (Brakes) | find/CarPage.tsx (area view, part tiles with pictures) |
+
+SCREEN COUNT: 3 desktop. Phone file: 3.

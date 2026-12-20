@@ -38,7 +38,7 @@ export function CatalogStep4Save({
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="flex flex-col gap-1">
           <h2 className={`text-[30px] font-semibold tracking-tight ${D_TXT}`}>Check and save</h2>
-          <p className="text-[24px] font-semibold tabular-nums text-[#0153dc] dark:text-[#93b4ff]">
+          <p className="text-[24px] font-semibold tabular-nums text-[var(--pdb-accent)] ">
             {rows.length} part{rows.length === 1 ? "" : "s"} × {cars} car{cars === 1 ? "" : "s"} = {fits} fit{fits === 1 ? "" : "s"}
           </p>
           <p className={`text-[14px] ${D_MUTED}`}>All parts go into the shared parts catalogue.</p>
@@ -51,8 +51,8 @@ export function CatalogStep4Save({
       </div>
 
       {saveError ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f3c4c3] bg-[#fdecec] p-4 dark:border-[#7f1d1d] dark:bg-[#450a0a]">
-          <span className="flex items-center gap-2 text-[15px] text-[#a83836] dark:text-[#f87171]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f3c4c3] bg-[var(--pdb-danger-bg)] p-4 ">
+          <span className="flex items-center gap-2 text-[15px] text-[var(--pdb-danger)] ">
             <MaterialIcon name="error" className="text-[20px]" /> Nothing was saved. Your rows are still here.
             {saveError ? <span className="font-normal"> {saveError}</span> : null}
           </span>
@@ -98,19 +98,19 @@ function PartReviewCard({
   const where = plainPlaceLabel(row.position, row.side, row.catalogueNumber);
   const nCars = draft.vehicleListings.length;
   return (
-    <article className="rounded-2xl border border-[#e6e7ee] bg-white p-5 dark:border-[#1e293b] dark:bg-[#111a2e] sm:p-6">
+    <article className="rounded-2xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-5 sm:p-6">
       <div className="flex items-start gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#dbe1ff] dark:bg-[#1e3a8a]/40">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--pdb-tint)] ">
           {type?.iconKey ? (
-            <PartTypeIcon iconKey={type.iconKey} className="text-[24px] text-[#0153dc]" />
+            <PartTypeIcon iconKey={type.iconKey} className="text-[24px] text-[var(--pdb-accent)]" />
           ) : (
-            <MaterialIcon name="build" className="text-[24px] text-[#0153dc]" />
+            <MaterialIcon name="build" className="text-[24px] text-[var(--pdb-accent)]" />
           )}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className={`text-[20px] font-semibold ${D_TXT}`}>{name}</h3>
-            <span className={`rounded-md border border-[#e6e7ee] px-2 py-0.5 text-[15px] font-semibold dark:border-[#1e293b] ${D_MONO} ${D_TXT}`}>
+            <span className={`rounded-md border border-[var(--pdb-border)] px-2 py-0.5 text-[15px] font-semibold  ${D_MONO} ${D_TXT}`}>
               {row.partNumber}
             </span>
             <DPill tone="grey" icon="directions_car">{genuine}</DPill>
@@ -124,7 +124,7 @@ function PartReviewCard({
       </p>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {draft.vehicleListings.map((v) => (
-          <div key={v.vehicleId} className="flex items-center gap-3 rounded-xl bg-[#f3f4fb] px-3 py-2.5 dark:bg-[#0b1220]">
+          <div key={v.vehicleId} className="flex items-center gap-3 rounded-xl bg-[var(--pdb-raised)] px-3 py-2.5 ">
             <MakerLogo make={v.make ?? "?"} size={28} />
             <div className="min-w-0 flex-1">
               <p className={`text-[14px] font-semibold ${D_TXT}`}>
@@ -145,13 +145,13 @@ function PartReviewCard({
       </div>
 
       {row.existingPartId ? (
-        <p className="mt-3 flex items-center gap-2 rounded-lg bg-[#f3f6ff] px-3 py-2 text-[14px] text-[#30323b] dark:bg-[#1e3a8a]/20 dark:text-[#e2e8f0]">
-          <MaterialIcon name="info" className="text-[18px] text-[#0153dc]" />
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-[#f3f6ff] px-3 py-2 text-[14px] text-[var(--pdb-text)] ">
+          <MaterialIcon name="info" className="text-[18px] text-[var(--pdb-accent)]" />
           <span><b>Already on file</b> — adding {nCars} car{nCars === 1 ? "" : "s"} to it.</span>
         </p>
       ) : null}
       {row.factoryNumbers?.length ? (
-        <p className="mt-3 flex items-center gap-2 rounded-lg bg-[#f3f4fb] px-3 py-2 text-[14px] text-[#30323b] dark:bg-[#0b1220] dark:text-[#e2e8f0]">
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-[var(--pdb-raised)] px-3 py-2 text-[14px] text-[var(--pdb-text)] ">
           <MaterialIcon name="swap_horiz" className="text-[18px]" />
           Also sold as {row.factoryNumbers.map((f) => `${f.brand ?? ""} ${f.number}`.trim()).join(", ")}
         </p>

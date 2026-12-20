@@ -1,0 +1,618 @@
+ROAM DOMINION — PARTS DATABASE FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "Web". Don't reuse an older Dominion project.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count the drawings as you go: 54 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Parts database (desktop):
+
+Dominion is Roam's console for car data. This section is a parts showroom: anyone, even someone who has never held a spanner, picks a car maker, then a model, then their version, and lands on a car page that shows every part on file, grouped by area of the car like chapters in a catalogue. Each part opens a page with its catalogue picture and every part number that fits, grouped in plain words. The feel is a bright, friendly online parts catalogue, clear and calm enough for a beginner, in Dominion's colourful glass look: big search, car-maker tiles each with their own colour world, fact chips about the car, airy cards, generous spacing, soft elevation, rounded glass panels, consumer-grade. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text (hover #5f3df0, pressed #5427e6); accent #5427e6; success #047857; warning #b45309; danger #be123c (danger border #e11d48); info #1d4ed8; focus ring #6d4aff; dimmed background behind dialogs rgba(26,24,55,0.45).
+- Dark colours (for dark mode, same parts): canvas #120f26 with the same glows at half strength; surface rgba(32,28,64,0.82); raised #262150; border #363064; control border #8a7fd0; text #f4f1ff; soft text #bdb6df; primary #a48bff with ink text #150d3d; accent #c4b5fd; success #4ade80; warning #fbbf24; danger #fb7185; info #93c5fd.
+- Car-maker colour worlds (tile backgrounds, ribbons, glows): Toyota coral #ff5f6d → amber #ffc371; Honda blue #4776e6 → violet #8e54e9; Nissan teal #11998e → mint #38ef7d; Daihatsu pink #ff5fa2 → orange #ffb86b; Subaru sky #38bdf8 → indigo #6366f1; any other maker one of these last two.
+- Area colours (round gradient icon circles for each area of the car): Brakes coral #f43f5e → orange #f97316; Battery & electrical yellow #eab308 → orange #f97316; Suspension blue #3b82f6 → violet #8b5cf6; Cabin climate sky #0ea5e9 → indigo #6366f1; Cooling teal #14b8a6 → indigo #6366f1; Belts & hoses coral #f43f5e → orange #f97316; Lighting yellow #eab308 → orange #f97316; Engine violet #6d4aff → purple #a855f7; Exhaust teal #14b8a6 → indigo #6366f1; Filters teal #14b8a6 → green #22c55e; Tyres & wheels blue #3b82f6 → violet #8b5cf6.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Part numbers in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs 32 px rounded, centred, over the dimmed page. Side sheets slide in from the right, 560 px wide, 32 px rounded on the left.
+- Rows: 72 px tall glass rows, 16 px rounded, a round icon on the left, bold title, one soft line, a status chip and a button on the right.
+- Chips: fully rounded pills, 12 px semibold. Fact chips: white glass with a soft label on top ("Engine") and a bold value under it ("1.0 L petrol"). Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with a small clock; "Hidden" slate #475569 on #f1f5f9.
+- Buttons, 48 px tall, 16 px rounded: primary = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = white with #be123c text and a #e11d48 border (the final confirm in a dialog is solid #be123c with white text). Every action is a visible button, never a text link. One primary button per screen or dialog.
+- Icons: Material Symbols Rounded, filled, often inside small gradient circles.
+- Pictures: never generate photos or illustrations of cars, people, hands or logos. Every picture spot is a plain pale lavender #f6f2ff rounded box with a thin outline icon in the middle. A part picture is that same box with a thin outline image icon, and a violet rounded rectangle outline marking one spot on it.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups in small caps soft text: MASTER DATA (Overview, Vehicles — selected: violet pill with white text —, Places and Maps, Fuel, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section header on every screen: small breadcrumb buttons "Vehicles" › "Parts database"; title "Parts database" (40 px extra bold); on the right one amber chip button "91 need checking"; under it a white glass pill bar of tabs: "Find parts", "All parts", "Add parts", "Problems", "Trusted sources" (the selected tab is a violet gradient pill with white text).
+- Sample data (use these exact values):
+  - Car makers with parts: Toyota "7 models with parts", Honda "3 models with parts", Daihatsu "1 model with parts", Subaru "1 model with parts", Nissan "1 model with parts". All makers: 119.
+  - Toyota models: Roomy (6 versions, 2016–now, 446 parts on file), Tank (4 versions, 2016–2020, 120 parts), Aqua (5 versions, 2011–now, 64 parts), Passo (4 versions, 2016–now, 38 parts), Vitz (6 versions, 2010–2020, 22 parts), Sienta (4 versions, 2015–now, 15 parts), Probox (3 versions, 2014–now, 9 parts), Corolla Axio (5 versions, 2012–now, no parts yet).
+  - Toyota Roomy versions: "2WD · 1.0 L petrol" built Nov 2016 – Sep 2020, frame M900A, 149 parts; "2WD · 1.0 L petrol" built Sep 2020 – now, frame M900A, 96 parts; "4WD · 1.0 L petrol" built Nov 2016 – Sep 2020, frame M910A, 88 parts; "4WD · 1.0 L petrol" built Sep 2020 – now, frame M910A, 61 parts; "2WD · 1.0 L turbo petrol" built Nov 2016 – Sep 2020, frame M900A, 12 parts; "2WD · 1.0 L turbo petrol" built Sep 2020 – now, frame M900A, 40 parts. Also sold as Toyota Tank, Daihatsu Thor, Subaru Justy.
+  - The car used on most screens: Toyota Roomy 2WD · 1.0 L petrol, built Nov 2016 – Sep 2020. Facts: Country Japan · Engine 1.0 L petrol · Gearbox CVT · Drive 2WD · Doors 5 · Built Nov 2016 – Sep 2020 · Frame M900A. 149 parts in 11 areas: Brakes 42, Battery & electrical 32, Suspension 18, Cabin climate 17, Cooling 16, Belts & hoses 10, Lighting 9, Engine 2, Exhaust 1, Filters 1, Tyres & wheels 1.
+  - Brakes parts on this car (tiles): Front brake pads (8 numbers, 1 to check), Front brake caliper (2 numbers: left, right), Front ABS wheel sensor (2 numbers: left, right), Rear brake backing plate (2 numbers: left, right), Rear brake spring adjuster lock (2 numbers: left, right), Brake warning switch (1 number).
+  - Front brake pads, every number that fits this car: Made for this car — Toyota 04465-B1190 "Front brake pad set", Toyota 04491-B1190 "Front brake pads"; Same car, other badge — Daihatsu 04465-B1190 "Front brake pad set", Daihatsu 04465-B1320 "Front brake pad set"; Other brands — SB Nagamochi BP25562, NiBK PN5562, Akebono AN-754WK, Brembo P 16 013. All Confirmed except Brembo P 16 013: Needs checking, found by Roam. Place: Front, left and right.
+  - Recent cars: Toyota Roomy 2WD 2016–2020; Honda Fit 1.3 L petrol 2017; Nissan Note 1.2 L petrol 2018.
+  - Today is Sat 19 Dec 2026. The owner is Deeki T.
+
+DESIGN PRINCIPLES
+- It is a showroom, not a form: big search first, then colourful maker tiles, then the car page with its fact chips and areas like catalogue chapters.
+- Plain words only. Car versions are named by drive and engine ("2WD · 1.0 L petrol") with the build months; the frame code sits small in grey.
+- Little text: titles, labels and values. No explaining sentences under titles; a small round (i) button holds any explanation.
+- Every number on screen is a real count; nothing decorative like version numbers, codes or system badges.
+- One clear primary button per screen; everything else secondary or behind a ⋯ menu.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of cars or people; picture spots are pale boxes with an outline icon.
+
+
+SCREEN 1 — Find parts home
+Dominion frame and section header as described above, with the "Find parts" tab selected. Full page, no inner scrolling.
+- Hero glass panel, full width, with a soft violet-to-coral glow on the right: big title "Find a part" (40 px extra bold), and a very large rounded search box (64 px tall, white glass, violet magnifier icon) with the placeholder "Type a car, frame code or part number" and a violet gradient round search button at its right end. Under the box, three small example chips: "Toyota Roomy", "M900A", "04465-B1190".
+- "Recent cars" row: three glass pill buttons with a small history icon: "Toyota Roomy 2WD 2016–2020", "Honda Fit 1.3 L petrol 2017", "Nissan Note 1.2 L petrol 2018", and at the end a small secondary button "Clear recent".
+- Section title "Car makers with parts" and five big maker tiles in a row (each 220 × 160 px, 24 px rounded, filled with the maker's gradient, the maker name in white 22 px bold, a white glass pill at the bottom): Toyota "7 models with parts", Honda "3 models with parts", Daihatsu "1 model with parts", Subaru "1 model with parts", Nissan "1 model with parts". Each tile has a white circle top right holding a small outline car icon.
+- Section title "All makers" with a soft count "119" and a small search box "Search makers". Below, a glass panel with letter groups "A", "B", "C" … and maker name buttons in rounded white pills (Alfa Romeo, Audi, BMW, BYD, Chevrolet, Chrysler, Daihatsu, Fiat, Ford, Honda, Hyundai, Isuzu, Kia, Lexus, Mazda, Mercedes-Benz, Mitsubishi, Nissan, Peugeot, Subaru, Suzuki, Toyota, Volkswagen…).
+
+
+SCREEN 2 — Car page: Toyota Roomy 2WD · 1.0 L petrol
+Dominion frame and section header as described above, with the "Find parts" tab selected. Full page, no inner scrolling.
+- Breadcrumb row of small glass buttons: "Find parts" › "Toyota" › "Roomy" › "2WD · 1.0 L petrol 2016–2020".
+- Car hero: a wide glass panel with a coral-to-amber Toyota glow on the right. Left: a 200 × 140 pale lavender picture box with an outline car icon. Middle: title "Toyota Roomy" (40 px extra bold), subtitle "2WD · 1.0 L petrol · built Nov 2016 – Sep 2020", small grey "Also sold as Toyota Tank, Daihatsu Thor, Subaru Justy". Under it a row of fact chips (soft label on top, bold value below): Country "Japan", Engine "1.0 L petrol", Gearbox "CVT", Drive "2WD", Doors "5", Built "Nov 2016 – Sep 2020", Frame "M900A". At the end of the chip row a secondary pill button "Change version". Top right of the panel: primary button "+ Add a part to this car" and a round ⋯ button.
+- Below, two columns.
+- Left column (320 px glass panel) titled "Areas": a small search "Search areas", then rows with a round gradient area icon, the name and a count on the right: "All areas 149" (selected: violet tint fill and violet text), "Brakes 42", "Battery & electrical 32", "Suspension 18", "Cabin climate 17", "Cooling 16", "Belts & hoses 10", "Lighting 9", "Engine 2", "Exhaust 1", "Filters 1", "Tyres & wheels 1". A thin divider, then a row with a lightbulb icon "By problem" and a soft "13".
+- Right column: a wide search box "Search a part on this car" (name, nickname or part number). Then the "Brakes 42" heading with its coral icon circle, and a grid of part tiles, 3 per row (each tile 24 px rounded glass: a 4:3 picture box on top — pale lavender with an outline image icon and a small violet rounded rectangle marking one spot —, then the part name bold, then a soft line, then chips): "Front brake pads" / "8 numbers" / amber chip "1 to check"; "Front brake caliper" / "2 numbers · left, right" / mint chip "Confirmed"; "Front ABS wheel sensor" / "2 numbers · left, right" / mint "Confirmed"; "Rear brake backing plate" / "2 numbers · left, right" / mint "Confirmed"; "Rear brake spring adjuster lock" / "2 numbers · left, right" / mint "Confirmed"; "Brake warning switch" / "1 number" / mint "Confirmed". Then a secondary button "Show all 42 brake parts".
+- Below, the next area heading "Battery & electrical 32" with its yellow icon and the first three tiles: "Battery current sensor" / "1 number"; "Push start switch" / "4 numbers"; "Fuse block" / "3 numbers", all mint "Confirmed", and a secondary button "Show all 32".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Maker: Toyota
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- Breadcrumb buttons "Find parts" › "Toyota".
+- Maker hero: a wide panel filled with the Toyota gradient coral #ff5f6d → amber #ffc371, a white circle with an outline car icon on the left, white title "Toyota" (40 px extra bold), white line "7 models with parts · 33 models in all", and a white glass search box on the right "Search Toyota models".
+- Filter pills: "With parts 7" (selected, violet) and "All models 33".
+- A grid of model cards, 4 per row (glass, 24 px rounded: a pale lavender picture box with an outline car icon, then the model name bold, a soft line, then a chip): "Roomy" / "6 versions · 2016–now" / violet chip "446 parts"; "Tank" / "4 versions · 2016–2020" / "120 parts"; "Aqua" / "5 versions · 2011–now" / "64 parts"; "Passo" / "4 versions · 2016–now" / "38 parts"; "Vitz" / "6 versions · 2010–2020" / "22 parts"; "Sienta" / "4 versions · 2015–now" / "15 parts"; "Probox" / "3 versions · 2014–now" / "9 parts"; and one faded card "Corolla Axio" / "5 versions · 2012–now" / slate chip "No parts yet".
+
+
+SCREEN 4 — Model: choose your Toyota Roomy
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Find parts" › "Toyota" › "Roomy".
+- Title "Which Toyota Roomy?" (40 px extra bold) with a small round (i) button, and a soft line "Also sold as Toyota Tank, Daihatsu Thor, Subaru Justy".
+- A glass panel with three chip groups, each with a small label on the left:
+  - "Years built": chips 2016, 2017, 2018 (selected, violet), 2019, 2020, 2021, 2022, 2023, 2024, 2025.
+  - "Engine": chips "1.0 L petrol" (selected), "1.0 L turbo petrol".
+  - "Drive": chips "2WD" (selected), "4WD".
+  - At the right a small secondary button "Clear".
+- Soft line "1 version matches", then the matching version as a large glass row card: round coral icon circle with an outline car, bold "2WD · 1.0 L petrol", soft "Built Nov 2016 – Sep 2020 · CVT", grey small "M900A", violet chip "149 parts", and a primary button "Open".
+- Divider titled "Every version" and five more slimmer row cards, each with a secondary button "Open": "2WD · 1.0 L petrol" / "Built Sep 2020 – now · CVT" / "M900A" / "96 parts"; "4WD · 1.0 L petrol" / "Built Nov 2016 – Sep 2020 · CVT" / "M910A" / "88 parts"; "4WD · 1.0 L petrol" / "Built Sep 2020 – now · CVT" / "M910A" / "61 parts"; "2WD · 1.0 L turbo petrol" / "Built Nov 2016 – Sep 2020 · CVT" / "M900A" / "12 parts"; "2WD · 1.0 L turbo petrol" / "Built Sep 2020 – now · CVT" / "M900A" / "40 parts".
+- At the bottom, a wide dashed lilac card: "Not sure which one?" and a secondary button "Show parts for every version".
+
+
+SCREEN 5 — Car page with the part search open
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- Background page: the Toyota Roomy car page (car hero with the title "Toyota Roomy", subtitle "2WD · 1.0 L petrol · built Nov 2016 – Sep 2020" and the fact chips Japan, 1.0 L petrol, CVT, 2WD, 5 doors, Nov 2016 – Sep 2020, M900A; the Areas list on the left).
+- The search box "Search a part on this car" is focused and reads "pad", with a clear ✕ at its end.
+- A large glass dropdown under it, 24 px rounded, with two groups:
+  - "Parts" (3 rows, each with a round area icon, the part name with "pad" in bold, the area as a soft line, a count chip on the right): "Front brake pads" / "Brakes" / "8 numbers"; "Steering pad switch" / "Battery & electrical" / "2 numbers"; "Brake pad wear sensor" / "Brakes" / slate chip "Not on file".
+  - "Also called" (1 row): "Brake pads → Front brake pads" / "Brakes".
+- The part tiles grid behind is slightly dimmed.
+
+
+SCREEN 6 — Car page: By problem
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- The Toyota Roomy car hero at the top (title "Toyota Roomy", "2WD · 1.0 L petrol · built Nov 2016 – Sep 2020", the fact chips Japan, 1.0 L petrol, CVT, 2WD, 5 doors, Nov 2016 – Sep 2020, M900A, and "Change version").
+- Left Areas panel with "By problem 13" selected (violet tint) at the bottom of the list.
+- Right column title "What's wrong with the car?" and a search box "Describe the problem".
+- A list of problem rows (glass, 72 px, an area icon circle on the left, the problem bold, the area soft, a chevron): "Squeal when braking" / "Brakes"; "Car pulls to one side when braking" / "Brakes"; "Battery light is on" / "Battery & electrical"; "AC blows warm air" / "Cabin climate"; "Engine runs hot" / "Cooling".
+- The first row is open: under it a soft hint "Most often the front pads, then the front discs." and two part tiles side by side (picture box, name, chips): "Front brake pads" / violet chip "Most likely" / "8 numbers"; "Front brake disc" / "Next" / slate chip "Not on file".
+
+
+SCREEN 7 — Part page: Front brake pads
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: the part picture is a pale box with an outline icon and a violet marked spot.
+- Breadcrumb buttons "Find parts" › "Toyota" › "Roomy" › "2WD · 1.0 L petrol 2016–2020" › "Brakes".
+- Title "Front brake pads" (40 px extra bold) with a coral Brakes icon circle, and a soft line "Toyota Roomy · 2WD · 1.0 L petrol · built Nov 2016 – Sep 2020". Right: an amber chip button "1 needs checking · Review", a secondary button "Filter", and a secondary button "Select".
+- Left column (one third): a large 4:3 picture panel — a pale lavender rounded box with a thin outline image icon and a violet rounded rectangle marking the front wheel area — with a soft caption "From Toyota's catalogue". Under it a glass panel "Where": two chip groups, "Front" (selected) "Back" "Both", and "Left" "Right" "Both sides" (selected).
+- Right column (two thirds), number groups as glass panels, each with a coloured dot, a bold title and a count:
+  - "Made for this car · 2": rows (72 px, brand in a white circle with its initial, the number bold with a small copy icon, the name soft, chips on the right, a secondary button "Details"): "Toyota" / "04465-B1190" / "Front brake pad set" / chips "Front · left and right", mint "Confirmed", "Added by hand"; "Toyota" / "04491-B1190" / "Front brake pads" / "Front · left and right", "Confirmed", "Added by hand".
+  - "Same car, other badge · 2": "Daihatsu" / "04465-B1190" / "Front brake pad set" / "Confirmed" / "Kept by you"; "Daihatsu" / "04465-B1320" / "Front brake pad set" / "Confirmed" / "Kept by you".
+  - "Other brands · 4": "SB Nagamochi" / "BP25562" / "Confirmed" / "Added by hand"; "NiBK" / "PN5562" / "Confirmed" / "Added by hand"; "Akebono" / "AN-754WK" / "Confirmed" / "Added by hand"; "Brembo" / "P 16 013" / amber "Needs checking" / violet chip "Found by Roam" / an extra secondary button "Why it fits".
+
+
+SCREEN 8 — Part page: Select mode
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- The Front brake pads part page for the Toyota Roomy 2WD · 1.0 L petrol 2016–2020 (title "Front brake pads", picture panel on the left with the marked spot, number groups on the right "Made for this car · 2", "Same car, other badge · 2", "Other brands · 4").
+- The top-right buttons are replaced by a secondary button "Cancel".
+- In the "Other brands" group the Brembo "P 16 013" row (amber "Needs checking", violet "Found by Roam") has a ticked round violet checkbox on its left and a violet tint; the other rows show no checkbox (only numbers Roam found can be ticked).
+- A floating glass action bar at the bottom of the page, 24 px rounded with a violet glow: "1 selected", a text box "Why you're keeping these (needed)" filled with "SB and NiBK both list this pad for the Roomy", and a primary button "Keep 1 fit".
+
+
+SCREEN 9 — Part page: not on file yet
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- Breadcrumb buttons "Find parts" › "Toyota" › "Roomy" › "2WD · 1.0 L petrol 2016–2020" › "Brakes".
+- Title "Front brake disc" with a coral Brakes icon circle and a soft line "Toyota Roomy · 2WD · 1.0 L petrol · built Nov 2016 – Sep 2020".
+- A large centred glass card with a dashed lilac #c4b5fd border: a lilac circle with an outline disc icon, title "No front brake discs on file for this car yet", then two buttons: primary "+ Add this part" and secondary "Search another part".
+
+
+SCREEN 10 — Part sheet: Toyota 04465-B1190
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Front brake pads part page, dimmed.
+- A side sheet from the right (560 px, glass, 32 px rounded on the left), with a round ✕ close button top right.
+- Header: chips "Brakes" and "Front · left and right"; title "Toyota 04465-B1190" (28 px bold) with a copy icon button; soft "Front brake pad set"; mint chip "Confirmed".
+- Panel "Why it fits": "Toyota's own catalogue lists it for this car." and a secondary button "Open the source" with an open-in-new icon.
+- Panel "Cars it fits · 12": pills "All 12" (selected), "Confirmed 12", "Needs checking 0". Grouped by maker with a small maker gradient dot:
+  - "Toyota · 8": rows "Roomy 2WD · 1.0 L petrol" / "2016–2020" / chip "Same car" / mint "Confirmed" / round ⋯ button; "Roomy 4WD · 1.0 L petrol" / "2016–2020" / "Same car" / "Confirmed" / ⋯; "Tank 2WD · 1.0 L petrol" / "2016–2020" / chip "Same car, other badge" / "Confirmed" / ⋯; and a soft line "5 more" with a secondary button "Show all".
+  - "Daihatsu · 4": "Thor 2WD · 1.0 L petrol" / "2016–2020" / "Same car, other badge" / "Confirmed" / ⋯; "3 more Daihatsu" collapsed.
+  - A dashed row: "Subaru Justy 2WD · 1.0 L petrol" / "2016–2020" / soft "Same body, not listed yet" / secondary button "Add this car".
+- Panel "Other numbers for the same part": a small table "Factory numbers" (Brand, Number, Kind, Source) with one row "Daihatsu · 04465-B1190 · Replaces · sbparts.jp" and a secondary button "+ Add a factory number"; a small table "Industry numbers" with one row "Industry pad number · 25562 · No wear sensor · sbparts.jp" and a secondary button "+ Add an industry number".
+- A secondary button "See all parts in this group" with a list icon.
+- Panel "Also called": chips "Brake pads", "Disc pads", "Front pads" and a secondary button "+ Add a name".
+- Sticky footer: secondary button "Edit" and, because it's already confirmed, a mint "Confirmed" chip instead of the confirm button.
+
+
+SCREEN 11 — Why it fits: Brembo P 16 013
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Front brake pads part page, dimmed.
+- A side sheet from the right (560 px, glass), round ✕ close top right.
+- Header: title "Brembo P 16 013", soft "Front brake pads", chips amber "Needs checking" and violet "Found by Roam".
+- Panel "Why Roam matched it": one sentence in 17 px "Brembo lists the same industry pad number as the Toyota pad made for this car." Then label → value rows (soft label left, bold value right): "Matched on" → "Industry pad number 25562"; "Same as" → "Toyota 04465-B1190"; "Wear sensor" → "None on both"; "Found on" → "Fri 18 Dec 2026"; "Source" → "brembo.com" with a small secondary button "Open".
+- Sticky footer: danger button "Remove this fit" and primary button "Keep this fit".
+
+
+SCREEN 12 — Remove from this car (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Toyota 04465-B1190 part sheet over the Front brake pads page, dimmed.
+- A centred dialog, 560 px, white glass, 32 px rounded, round ✕ close top right. A coral circle with an outline unlink icon. Title "Remove Toyota 04465-B1190 from the Roomy 4WD 2016–2020?"
+- Field "Reason" (rounded input) filled with "Toyota's catalogue lists a different pad for 4WD".
+- Field "Source link" filled with "https://www.amayama.com/en/part/toyota/0446…".
+- Footer: secondary "Keep it" on the left, solid danger button "Remove" (#be123c, white text) on the right.
+
+
+SCREEN 13 — All parts
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Toolbar: a wide search box "Search a part name, number or brand", a round ⋯ button (menu: "Download CSV", "Raw tables").
+- Quick chips: "All 174" (selected violet), "Need checking 91" (amber), "Made for this car 96", "Same car, other badge 30", "Fits the same engine 12", "Other brands 29", "Fits by size 7".
+- Left glass filter panel (280 px): "Car" with three rounded selects "Toyota", "Roomy", "All years"; "Area" with rows and counts (All areas 174, Brakes 52, Battery & electrical 34, Suspension 20, Cabin climate 18, Cooling 17, Belts & hoses 11, Lighting 10, Other areas 12); "Brand" with tick boxes and counts (Toyota 96, Daihatsu 30, SB Nagamochi 9, NiBK 8, Akebono 6, Brembo 6); "Status" pills "All", "Confirmed", "Needs checking"; a secondary button "Clear filters". Above the panel two removable filter chips "Toyota ✕" and "Roomy ✕".
+- Main: group panels, each with a coloured dot, title, count and a collapse arrow:
+  - "Made for this car · 96": a glass table with columns Part / Number / Brand / Area / Cars it fits / Status / (actions). Rows: "Front brake pad set" / "04465-B1190" / "Toyota" / "Brakes" / "12 cars" / mint "Confirmed" / secondary "Details" + round ⋯; "Front brake caliper, left" / "47750-B1021" / "Toyota" / "Brakes" / "6 cars" / "Confirmed"; "Front ABS wheel sensor, left" / "89543-B1050" / "Toyota" / "Brakes" / "6 cars" / "Confirmed"; "Push start switch" / "89611-B2070" / "Toyota" / "Battery & electrical" / "2 cars" / amber "Needs checking".
+  - "Same car, other badge · 30" collapsed. "Car families · 4" open, with a secondary button "New family" and one row "Roomy family" / "M900A, M910A, M900S" / "4 cars" / secondary "Change cars". "Fits by size · 7" open, with a secondary button "Add a size-based part" and one row "Aerotwin wiper blade 450 mm" / "Bosch 3 397 008 931" / soft "Fits cars with a 450 mm wiper" / secondary "Edit" and danger "Delete".
+- Footer: "Showing 1–25 of 96" and secondary buttons "Previous" (disabled) and "Next".
+
+
+SCREEN 14 — Edit a part (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the All parts list, dimmed.
+- A centred dialog, 760 px, white glass, 32 px rounded, round ✕ close. Title "Edit a part".
+- Section "The part": a select "Category or job" showing "Front brake pads" and a select "Position" showing "Front"; two brand rows, each with fields Brand / Part number / Name and a select "Who made it" ("The car maker" / "Original supplier" / "Another brand"): "Toyota" / "04465-B1190" / "Front brake pad set" / The car maker; "Daihatsu" / "04465-B1190" / "Front brake pad set" / The car maker, with a small round remove button. A secondary button "+ Add another brand".
+- Section "Years": "From 2016" and "To 2020".
+- Section "Other versions in the same catalogue": tick rows "Roomy 2WD · 1.0 L petrol · 2016–2020" (ticked, locked), "Roomy 4WD · 1.0 L petrol · 2016–2020" (ticked), "Roomy 2WD · 1.0 L turbo petrol · 2016–2020" (not ticked).
+- Section "Source": "Source link" filled with "https://www.amayama.com/en/part/toyota/04465b1190", and "Note (optional)".
+- A soft summary line at the bottom "Saves 2 numbers to 2 versions." with a secondary button "Show which cars it reaches".
+- Footer: secondary "Cancel", primary "Save".
+
+
+SCREEN 15 — Car family (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the All parts list, dimmed.
+- A centred dialog, 680 px, white glass, 32 px rounded, round ✕ close. Title "Change cars in a family".
+- Field "Family name": "Roomy family".
+- "Cars in this family" tick list: "Toyota Roomy · M900A" (ticked), "Toyota Roomy · M910A" (ticked), "Toyota Tank · M900A" (ticked), "Daihatsu Thor · M900S" (ticked), "Subaru Justy · M900F" (not ticked, soft "No family yet").
+- Fields "Source link (needed)" filled with "https://www.amayama.com/en/catalog/toyota/roomy" and "Reason" filled with "Justy is the same body".
+- A mint result panel: "Before: 4 cars · After: 5 cars".
+- Footer: secondary "Cancel", secondary "Preview change", primary "Apply change".
+
+
+SCREEN 16 — Size-based part (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the All parts list, dimmed.
+- A centred dialog, 600 px, white glass, 32 px rounded, round ✕ close. Title "Add a size-based part".
+- Fields: select "Size it matches" showing "Wiper blade length (mm)"; "Size" "450"; "Brand" "Bosch"; "Part number" "3 397 008 931"; "Name" "Aerotwin wiper blade 450 mm"; "Connector (wipers only)" "Hook"; "Source link" "https://www.bosch-wiperblades.com/…".
+- Footer: secondary "Cancel", primary "Save".
+
+
+SCREEN 17 — Raw tables
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "All parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A secondary button "← All parts" and title "Raw tables" (28 px bold).
+- Three pill tabs: "Parts 174" (selected), "Same-part brands 172", "Car matches 382".
+- A glass table with columns Part / Area / Name / Factory number / Added: rows "Front brake pad set" / "Brakes" / "Front brake pad set" / "04465-B1190" / "Wed 4 Nov 2026"; "Front brake caliper, left" / "Brakes" / … / "47750-B1021" / "Thu 19 Nov 2026"; "Push start switch" / "Battery & electrical" / … / "89611-B2070" / "Mon 23 Nov 2026"; five more rows in the same style.
+- Footer: "Showing 1–50 of 174", secondary "Previous" (disabled), "Next".
+
+
+SCREEN 18 — Add parts home
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Title "What are you adding?" (40 px extra bold) and on the right a secondary button "Part types".
+- Four big choice cards in a row (glass, 24 px rounded, a large gradient icon circle on top, title bold, one soft line, a button):
+  - violet book icon, violet chip "Recommended", "Parts from a catalogue page", "Several parts from one diagram, for the same cars.", primary button "Start".
+  - coral link icon, "Add cars to a part on file", "Type its number, then pick the cars.", secondary "Find the part".
+  - aqua drop icon, "A fluid, oil or size part", "Oil, brake fluid, wipers, bulbs, batteries.", secondary "Start".
+  - indigo table icon, "Bulk upload", "A spreadsheet of many parts at once.", secondary "Start".
+- A small secondary button under the cards: "Just one part" (opens the catalogue page steps for a single part).
+- Panel "Recently added": rows (round violet icon, bold summary, soft line, chips, two buttons): "2 parts saved to 6 cars" / "Fri 18 Dec 2026, 4:12 pm · Deeki T" / chip "Toyota Roomy" / secondary "Open", danger "Undo"; "1 part saved to 4 cars" / "Thu 17 Dec 2026, 11:05 am · Deeki T" / chip "Toyota Tank" / "Open", "Undo"; "Engine oil 0W-20 saved to 12 cars" / "Wed 16 Dec 2026, 2:30 pm · Deeki T" / chip "Toyota Aqua" / "Open".
+
+
+SCREEN 19 — Catalogue page, step 1: The page
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A step bar of four rounded pills: "1 The page" (selected violet), "2 Cars", "3 Parts", "4 Check and save". A secondary button "Cancel" on the right.
+- Left (two thirds): title "Paste the page you're looking at". A large input with "https://www.amayama.com/en/catalog/toyota/roomy/m900a/brakes" and a secondary button "Paste". A secondary button "How to find the part number" with a small (i) icon.
+- Glass panel "What we worked out": rows "Site" → "amayama.com" + mint chip "Trusted for Toyota" + secondary "Change"; "Whose catalogue" → "Toyota's own catalogue" + secondary "Change".
+- "Which car maker?": tiles in each maker's gradient: Toyota (selected, with a white tick), Daihatsu, Subaru, Suzuki, Honda, Nissan, and a secondary button "Type the maker".
+- "Who made these parts?": two big choice cards: "The car maker" / "Original factory parts" (selected, violet border and tick), "Another brand" / "A part maker's own parts".
+- Right (one third): a sticky glass summary "So far": "Page · amayama.com", "Maker · Toyota", "Parts by · Toyota". Primary button at the bottom "Next: the cars".
+
+
+SCREEN 20 — Catalogue page, step 2: Cars
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 The page" (done, tick), "2 Cars" (selected), "3 Parts", "4 Check and save".
+- Title "Which cars is this page for?"
+- Panel "Years on the page": "From 2016", "To 2020", a toggle "Still made" (off), and a mint line "This page covers Nov 2016 – Sep 2020". Frame code chips "M900A" "M910A" with a soft "From the link".
+- Search box "Search a car by name or frame code" and a toggle "Only versions in these years" (on).
+- Car groups: "Toyota Roomy" with a secondary button "Tick all Roomy" and tick rows "2WD · 1.0 L petrol · Nov 2016 – Sep 2020" (ticked), "4WD · 1.0 L petrol · Nov 2016 – Sep 2020" (ticked), "2WD · 1.0 L turbo petrol · Nov 2016 – Sep 2020" (ticked), and a faded row "2WD · 1.0 L petrol · Sep 2020 – now" with a soft "After Sep 2020 — not on this page".
+- An aqua panel "3 sister cars": "Toyota Tank, Daihatsu Thor, Subaru Justy are the same car." with a secondary button "Add these cars".
+- Right sticky panel "Selected · 3 cars": three rows with a remove ✕, a secondary "Clear all". Footer buttons: secondary "Back", primary "Next: the parts".
+
+
+SCREEN 21 — Catalogue page, step 3: Parts
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Step bar: "1 The page" (done), "2 Cars" (done), "3 Parts" (selected), "4 Check and save". A soft strip under it: "amayama.com · Toyota · 3 cars" with secondary buttons "Change link" and "Edit cars".
+- Title "Add each part on the page", and secondary buttons "+ Add another part" and "Paste several numbers".
+- Part row cards (glass, numbered circles 1, 2):
+  - 1: select "Part type" "Front brake pads"; "Part number" "04465-B1190"; a mint line "Already on file · on 12 cars — these cars will be added to it"; "Where on the car?" chips "Front" (selected), "Back", and a toggle "This part has a left and right" (off).
+  - 2: "Front brake caliper"; "47750-B1021"; "Where on the car?" "Front" (selected) and the toggle on with "Left" (selected) "Right"; a soft line "Saves as: Front brake caliper, left".
+- A small secondary button "Can't find the part type? Ask for it".
+- Right sticky panel "Parts to add · 2" with two short rows. Footer: secondary "Back", primary "Next: check and save".
+
+
+SCREEN 22 — Catalogue page, step 4a: Trust for each car
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 The page" (done), "2 Cars" (done), "3 Parts" (done), "4 Check and save" (selected).
+- Title "Trust for each car", and a secondary button "Mark many".
+- A mint banner: "All 3 cars are Confirmed — Toyota's own catalogue lists them." with a secondary button "Mark some as Needs checking".
+- Car rows: "Toyota Roomy 2WD · 1.0 L petrol" / a two-option switch "Confirmed" (selected) / "Needs checking"; "Toyota Roomy 4WD · 1.0 L petrol" / Confirmed; "Toyota Roomy 2WD · 1.0 L turbo petrol" / switched to "Needs checking" with a select underneath "Why?" showing "Engine differs".
+- Right sticky panel "Parts to add · 2". Footer: secondary "Back", primary "Next: check and save".
+
+
+SCREEN 23 — Catalogue page, step 4b: Check and save
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: all done up to "4 Check and save" (selected).
+- Title "Check and save", and a big line "2 parts × 3 cars = 6 part matches".
+- A glass panel listing the parts: "Front brake pads · Toyota 04465-B1190 · Front"; "Front brake caliper, left · Toyota 47750-B1021 · Front, left". Each with chips for the 3 cars (2 mint "Confirmed", 1 amber "Needs checking").
+- Row "Source · amayama.com" with a secondary button "Open the page".
+- Footer: secondary "Back", primary "Save 2 parts to 3 cars".
+
+
+SCREEN 24 — Catalogue page: Saved
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A centred big glass card with a mint gradient tick badge, title "2 parts saved to 3 cars" (28 px bold).
+- "What next?": three big secondary choice buttons in a row with icons: "Add more from this page", "Same cars, new page", "See them in Find parts".
+- Bottom row: secondary "Back to Add parts" on the left, danger "Undo save" on the right.
+
+
+SCREEN 25 — How to find the part number (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- Background: the "Paste the page you're looking at" step, dimmed.
+- A centred dialog, 600 px, title "Where to find the part number", round ✕ close.
+- Four numbered rows with a violet number circle and one short line each: "1 Open the car on the catalogue site by its frame code." "2 Open the area, like Brakes." "3 Find the part on the drawing — note its number on the picture." "4 Copy the part number next to that number in the list." Each row has a small pale picture box with an outline icon on the right.
+- Footer: primary "Got it".
+
+
+SCREEN 26 — Paste several numbers (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the "Add each part on the page" step, dimmed.
+- A centred dialog, 560 px, title "Paste several numbers", round ✕ close.
+- A large rounded text box with three lines: "04465-B1190", "47750-B1021", "89543-B1050", and a soft count "3 numbers".
+- Footer: secondary "Cancel", primary "Add these numbers".
+
+
+SCREEN 27 — Ask for a part type (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the "Add each part on the page" step, dimmed.
+- A centred dialog, 560 px, title "Ask for a part type", round ✕ close.
+- Fields: "Name" "Brake pad wear sensor"; select "Area" "Brakes"; "Note (optional)" "Clips onto the inner front pad".
+- Footer: secondary "Cancel", primary "Send request".
+
+
+SCREEN 28 — Add cars to a part on file, step 1: Find the part
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 Find the part" (selected), "2 The page", "3 Cars", "4 Check and save". Secondary "Cancel" on the right.
+- Title "Type the part number".
+- Field "Brand" empty with quick chips under it: "Toyota", "Daihatsu", "Honda", "Nissan", "SB Nagamochi", "NiBK"; field "Part number" "04465-B1190"; secondary button "Find the part".
+- A found card (glass, violet border): round coral Brakes icon, "Toyota 04465-B1190", "Front brake pad set", chip "Genuine Toyota", soft "Fits 12 cars already", secondary "Change part".
+- Footer: primary "Next: the page".
+
+
+SCREEN 29 — Add cars to a part on file: check and save
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: done up to "4 Check and save" (selected).
+- Title "Check and save" and a big line "2 new cars for Toyota 04465-B1190".
+- Rows: "Subaru Justy 2WD · 1.0 L petrol · 2016–2020" mint "Confirmed"; "Subaru Justy 4WD · 1.0 L petrol · 2016–2020" mint "Confirmed". A soft collapsed line "12 cars already on file" with a secondary button "Show".
+- Row "Source · amayama.com" with secondary "Open the page".
+- Footer: secondary "Back", primary "Save 2 cars".
+
+
+SCREEN 30 — Part types (owner settings)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Secondary button "← Add parts" and title "Part types" (40 px extra bold).
+- Amber panel "1 request to add a part type": row "Brake pad wear sensor" / "Brakes · asked Sat 19 Dec 2026" / secondary "Decline" / primary "Create part type".
+- Panel "New part type": fields "Name", "Short code" (e.g. "BRK-PADS"), select "Part group" ("Brakes"), a three-option switch "How it fits" ("Specific cars" / "By engine" / "By size or spec"), select "Position" ("Front and back"), "Hint"; "Size or spec fields" with rows (Key, Label, Unit, Kind, Needed tick, Example "525 mm") and a secondary "+ Add a field", primary "Add part type". Each list row's "Edit" opens the same form filled in.
+- Panel "Part types · 64": rows with an area icon, name, area, how it fits, and secondary "Edit": "Front brake pads" / "Brakes" / "Front and back"; "Brake caliper" / "Brakes" / "Front and back, left and right"; "Engine oil" / "Fluids" / "One per car"; "Wiper blade" / "Lighting & visibility" / "Left and right".
+- Two side-by-side panels: "Sorted by Roam" (3 short rows "Roam put 'Disc pads' under Front brake pads") and "Learned from you" (2 rows).
+
+
+SCREEN 31 — Fluid, oil or size part, step 1: What is it
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 What is it" (selected), "2 Which cars". Secondary "Cancel".
+- Title "What is it?" and a grid of choice tiles with gradient icons: "Engine oil" (selected, violet border and tick), "Brake fluid", "Coolant", "Gear oil", "Wiper blade", "Bulb", "Battery", "Spark plug".
+- Fields: "Brand" "Toyota"; "Product number" "08880-13205"; "The spec in plain words" "0W-20"; a two-option switch "The car maker" (selected) / "Another brand"; "The page you found it on (optional)" "https://www.amayama.com/en/part/toyota/0888013205" with a secondary "Open".
+- A faded preview of what shows when "Battery" is picked: "Battery type" with three choices "Standard", "EFB", "AGM" and a soft line "EFB and AGM are for cars with stop-start."
+- Footer: primary "Next: which cars".
+
+
+SCREEN 32 — Fluid, oil or size part, step 2: Which cars
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 What is it" (done), "2 Which cars" (selected).
+- Title "Which cars use Toyota 0W-20 engine oil?" Search "Search a car by name or frame code".
+- Car group "Toyota Roomy" with tick rows (4 ticked): "2WD · 1.0 L petrol · 2016–2020", "4WD · 1.0 L petrol · 2016–2020", "2WD · 1.0 L petrol · 2020–now", "4WD · 1.0 L petrol · 2020–now".
+- Right sticky panel "Ready to save": "1 product · updates 4 car specs", then four short lines "Engine oil: 5W-30 → 0W-20" (one per car, soft). Primary button "Save and update 4 cars". Secondary "Back" under it.
+
+
+SCREEN 33 — Bulk upload, step 1: Choose an area
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 Area" (selected), "2 Upload", "3 Check", "4 Done". On the right secondary buttons "Import history" and "Cancel".
+- Title "Which area are you importing?"
+- A grid of area cards (glass, area gradient icon circle, name bold, one soft line, a status chip, a button): "Brakes" / "52 parts · 120 part matches · last import Fri 18 Dec 2026" / mint "Up to date" / secondary "Start"; "Battery & electrical" / "34 parts · 70 part matches" / amber "4 need checking" / "Start"; "Suspension" / "20 parts · 40 part matches" / mint "Up to date"; "Cooling" / "17 parts · 30 part matches"; "Filters" / "Nothing imported yet" / slate "Empty"; "Lighting & visibility"; "Cabin climate"; "Tyres & wheels".
+- Section "Other data to upload": three smaller cards with a secondary "Start": "Factory numbers" / "Old and new maker numbers for the same part"; "Other-brand numbers" / "Which other brands replace a part"; "Shared car bodies" / "Cars built on the same body".
+
+
+SCREEN 34 — Bulk upload, step 2: Upload
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 Area" (done, "Brakes"), "2 Upload" (selected), "3 Check", "4 Done".
+- Panel "1. Get the template": two secondary buttons with download icons "Brakes template" and "List of cars".
+- Panel "2. Upload your file": a large dashed lilac drop zone with an outline upload icon, "Drop your Brakes file here" and a secondary button "Choose a file", soft "Up to 5,000 rows · 5 MB". Under it a file chip "roomy-brakes.csv · 48 rows" with a remove ✕.
+- A secondary button "Paste rows instead".
+- Footer: secondary "Back", primary "Upload and check".
+
+
+SCREEN 35 — Bulk upload: Checking
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 Area" (done), "2 Upload" (done), "3 Check" (selected), "4 Done".
+- A centred glass card: a large violet progress ring "31 / 48", title "Checking your rows", a thin shimmering violet progress bar, and a soft line "roomy-brakes.csv".
+- Buttons: secondary "View background jobs", secondary "Cancel check".
+
+
+SCREEN 36 — Bulk upload, step 3: Check rows
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: done up to "3 Check" (selected).
+- Title "Check roomy-brakes.csv" and a line "Will add 6 parts · add 40 part matches · update 2".
+- Pill tabs with counts: "All 48" (selected), "Ready 44", "Ready with a note 2", "Problem 1", "Already on file 1".
+- Search "Search a car or part number" and a secondary "Select all ready".
+- A glass table: tick / Line / Car / Part / Brand and number / Where / Status / Note. Rows: "2" / "Toyota Roomy 2WD 2016–2020" / "Front brake pads" / "Toyota 04465-B1190" / "Front" / mint "Ready" / —; "3" / "Toyota Roomy 4WD 2016–2020" / "Front brake pads" / "Toyota 04465-B1190" / "Front" / "Ready"; "17" / "Toyota Roomy 2WD 2016–2020" / "Rear brake shoes" / "Toyota 04495-B2050" / "Back" / amber "Ready with a note" / "Years differ from the catalogue"; "29" / "Toyota Rooomy" / "Front brake disc" / "—" / "Front" / coral "Problem" / "No car called Rooomy"; "33" / "Toyota Roomy 2WD 2016–2020" / "Front brake pads" / "NiBK PN5562" / "Front" / slate "Already on file".
+- Footer: secondary "Download problem rows (1)", secondary "Check again", secondary "Cancel", primary "Import 46 rows".
+
+
+SCREEN 37 — Bulk upload: Row details (sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Check rows table, dimmed.
+- A side sheet from the right (560 px), round ✕ close. Title "Line 29", coral chip "Problem".
+- Panel "What's wrong": "No car called Rooomy." with a soft line "Check the spelling in your file."
+- Panel "What the line says": label → value rows "Car" → "Toyota Rooomy 2016"; "Part" → "Front brake disc"; "Brand" → "—"; "Where" → "Front".
+- Footer: secondary "Close", primary "Check row again".
+
+
+SCREEN 38 — Bulk upload, step 4: Done
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Step bar: all four done.
+- A big glass card with a mint tick badge and the title "Brakes import done" (28 px bold), soft "roomy-brakes.csv · Sat 19 Dec 2026, 10:41 am · Deeki T".
+- Four count tiles: "6 parts added", "40 part matches added", "2 parts updated", "2 rows left out".
+- A soft amber line "New parts show as Needs checking until you confirm them."
+- An amber warning strip (shown only when it happens): "Find parts hasn't refreshed yet" with a secondary "Refresh now".
+- Buttons row: secondary "See them in All parts", secondary "Import more Brakes parts", secondary "Back to areas", danger "Undo this import".
+
+
+SCREEN 39 — Bulk upload: Import history
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Secondary button "← Bulk upload", title "Import history", secondary buttons "Download history" and "Refresh", primary "New import".
+- Area chips: "All 218" (selected), "Brakes 64", "Battery & electrical 40", "Suspension 31", "Cooling 22"… and a search "Search imports".
+- A glass table: Date / Area / File / By / Rows / Changes / Status / (actions). Rows: "Sat 19 Dec 2026" / "Brakes" / "roomy-brakes.csv" / "Deeki T" / "46 ready · 1 problem · 1 already on file" / "—" / mint "Imported" / secondary "View", danger "Undo"; "Fri 18 Dec 2026" / "Battery & electrical" / "roomy-electrical.csv" / "Deeki T" / "32 ready" / "3 part matches changed since" / "Imported" / "View"; "Tue 15 Dec 2026" / "Cooling" / "aqua-cooling.csv" / "Deeki T" / "—" / "—" / slate "Undone" / "View".
+
+
+SCREEN 40 — Bulk upload: Import details (sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Import history table, dimmed.
+- A side sheet from the right (560 px), round ✕ close. Title "Brakes · roomy-brakes.csv", soft "Sat 19 Dec 2026, 10:41 am · Deeki T".
+- Count tiles: "48 rows", "44 ready", "2 with a note", "1 problem", "1 already on file".
+- Panel "What changed": "6 parts added" and "40 part matches added", each with a secondary "Show".
+- Panel "Left out · 2 rows" with secondary "Download them".
+- Footer: danger "Undo this import".
+
+
+SCREEN 41 — Undo import (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Import history page, dimmed.
+- A centred dialog, 560 px, coral circle with an outline undo icon, title "Undo this Brakes import?", chip "roomy-brakes.csv · Sat 19 Dec 2026".
+- Line: "6 parts and 40 part matches will be removed. Parts used in service records are kept."
+- Footer: secondary "Keep it", solid danger "Undo import".
+
+
+SCREEN 42 — Problems
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Problems" tab selected. Tall enough to show everything, no inner scrolling.
+- Title "Problems" (40 px extra bold) with a small (i) button, a search "Search problems", and primary "+ Add a problem".
+- Pills: "All 13" (selected), "Showing 11", "Hidden 2".
+- Problem rows (glass, 72 px, area icon circle, the problem bold, the area soft, ranked part chips "1 Front brake pads" "2 Front brake disc", a status chip, chevron): "Squeal when braking" / "Brakes" / mint "Showing"; "Car pulls to one side when braking" / "Brakes" / "1 Brake caliper" "2 Front brake pads" / "Showing"; "Battery light is on" / "Battery & electrical" / "1 Alternator" "2 Battery" / "Showing"; "AC blows warm air" / "Cabin climate" / "1 AC compressor" "2 Cabin filter" / "Showing"; "Engine runs hot" / "Cooling" / "1 Thermostat" "2 Radiator hose" / slate "Hidden".
+
+
+SCREEN 43 — Problem (sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Problems" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Problems list, dimmed.
+- A side sheet from the right (560 px), round ✕ close. Title "Squeal when braking".
+- Fields: "Problem, in the driver's words" "Squeal when braking"; "Hint" "Most often the front pads, then the front discs."
+- "Likely parts, in order": rows with up and down arrow buttons, a rank number, name and area, and a remove ✕: "1 Front brake pads · Brakes", "2 Front brake disc · Brakes". A select "Add a part…" with secondary "Add".
+- A switch "Show this problem" (on).
+- "Reason for the change (needed)" filled with "Added the disc as second".
+- Footer: secondary "Cancel", secondary "Undo my changes", primary "Save".
+
+
+SCREEN 44 — Trusted sources
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Trusted sources" tab selected. Tall enough to show everything, no inner scrolling.
+- Title "Trusted sources" (40 px extra bold) with a (i) button, and primary "+ Add a site".
+- A mint rule card: "Confirmed when the car maker's catalogue lists it, a part maker lists its own part, or two part makers agree. Reference sites can suggest, never confirm."
+- Group "Part makers · 2": site rows (white circle with the site's first letter, domain bold, chips, buttons): "sbparts.jp" / mint "Roam can read it · checked Mon 7 Dec 2026" / "Pages confirmed: 18" / maker chips "SB Nagamochi" / secondary "Lookup rules (2)", secondary "Last reads", round ⋯ (its menu is shown open: "Rename maker", "Remove maker", "Mark as browser check", "Remove site" in coral); "jnbk-brakes.com" / "Roam can read it · checked Mon 7 Dec 2026" / "Pages confirmed: 11" / "NiBK".
+- Group "Car-maker catalogues · 3": "amayama.com" / amber "Browser check only" / "Pages confirmed: 42" / chips "Toyota", "Daihatsu", "Lexus"; "megazip.net" / "Browser check only" / "Pages confirmed: 9" / "Toyota", "Honda"; "partsouq.com" / slate "Not checked yet" / "Pages confirmed: 0" / "Toyota", "Nissan".
+- The "sbparts.jp" row is open, showing "Last reads": three rows "sbparts.jp/catalog/bp25562" / "Roam, from a saved page" / mint "Row found" / "Fri 18 Dec 2026"; two more alike.
+- Group "Reference only · 1": "brembo.com" / "Not checked yet" / chips "Brembo".
+
+
+SCREEN 45 — Add a trusted site (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trusted sources page, dimmed.
+- A centred dialog, 640 px, round ✕ close. Title "Add a trusted site".
+- "1 Website address": "https://www.akebono-brake.com".
+- "2 What kind of site is it?": three choice cards "Part maker" (selected, violet border, tick) / "Car-maker catalogue" / "Reference only".
+- "3 Which makers does it cover?": chip "Akebono" (selected) and an input "Add another maker" with secondary "Add".
+- "4 Does it allow automatic reading?": two choice cards "Yes — I checked its rules" / "No — browser checks only" (selected), and a date field "Checked on Sat 19 Dec 2026".
+- Footer: secondary "Cancel", primary "Add site".
+
+
+SCREEN 46 — Lookup rules (sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Trusted sources" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Trusted sources page, dimmed.
+- A side sheet from the right (560 px), round ✕ close. Title "sbparts.jp · how Roam looks things up", soft "2 lookup rules on".
+- Lookup rule cards: "Search by pad number" / mint "On" / soft "Worked 14 times · last Fri 18 Dec 2026" / three small numbered steps with icons "Opens the search page", "Types the part number", "Reads the first result" / buttons secondary "Test on a car", secondary "Edit", secondary "Turn off". Second card "Search by frame code" / "On" / "Worked 4 times · last Mon 14 Dec 2026" with the same buttons.
+- Footer: primary "+ Add a lookup rule".
+
+
+SCREEN 47 — Lookup rule form (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the sbparts.jp lookup rules sheet, dimmed.
+- A centred dialog, 640 px, round ✕ close. Title "New lookup rule".
+- Fields: "Name" "Search by pad number"; select "How it looks things up" "Opens a search address"; "Lookup address" "https://www.sbparts.jp/search?q={number}" with a soft line "Use {number}, {frame}, {model}, {make} or {engine}"; "Form fields (optional)"; "Result link contains" "/catalog/"; "Notes".
+- Footer: secondary "Cancel", primary "Save lookup rule".
+
+
+SCREEN 48 — Test on a car (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the sbparts.jp lookup rules sheet, dimmed.
+- A centred dialog, 640 px, round ✕ close. Title "Test on a car", violet chip "Nothing is saved".
+- Four selects in a row: "Toyota", "Roomy", "2018", "2WD · 1.0 L petrol".
+- Field "Part number to look for": a searchable box showing "SB Nagamochi BP25562 · Front brake pads" that also takes a typed number (soft hint "Pick one or type any number").
+- A mint result panel: tick icon, "Row found", soft "BP25562 · Toyota Roomy M900A · front".
+- Footer: secondary "Close", primary "Run test".
+
+
+SCREEN 49 — Loading
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- The car page layout as skeletons only, no words: a wide hero block with a picture box and seven pill-shaped chip skeletons; a left list of eleven row skeletons; a grid of six tile skeletons with a soft shimmer moving across, all in pale lavender #ece7ff on the glass.
+
+
+SCREEN 50 — Couldn't load
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A centred glass card: a coral circle with an outline cloud-off icon, title "Couldn't load this", line "Nothing was changed.", primary button "Try again".
+
+
+SCREEN 51 — No match
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling.
+- The Find parts home hero with the big search box reading "corolla 2030" and its ✕.
+- Under it a centred glass card with a dashed lilac border: lilac circle with an outline search-off icon, title "No car matches “corolla 2030”", buttons secondary "Clear search" and primary "+ Add this car".
+
+
+SCREEN 52 — Not allowed
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Add parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A centred glass card: a slate circle with an outline lock icon, title "Only the owner can do this", button primary "Back".
+
+
+SCREEN 53 — Confirm (danger dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Trusted sources" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Trusted sources page, dimmed.
+- A centred dialog, 520 px, a coral circle with an outline delete icon, title "Remove partsouq.com?", one line "Roam stops using it. Parts it already confirmed stay."
+- Footer: secondary "Keep it", solid danger "Remove".
+
+
+SCREEN 54 — Empty
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Find parts" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: picture spots are pale boxes with an outline icon.
+- The car page hero for "Toyota Corolla Axio" with subtitle "1.5 L petrol · built May 2012 – now" and fact chips Japan, 1.5 L petrol, CVT, 2WD, 4 doors, May 2012 – now, NZE161.
+- Under it a large centred glass card with a dashed lilac border: a lilac circle with an outline box icon, title "No parts on file for this car yet", primary button "+ Add a part to this car".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/dominion-parts-revamp.md (screen ids F/P/A/R/T/S below). Inventory: docs/plans/dominion-parts-revamp-inventory.md. Theme: dominion-aurora (factory), tokens in docs/app-pack/themes/dominion-aurora/.
+
+SCREEN → PLAN / CODE
+| Screen | Plan | Replaces today |
+|---|---|---|
+| 1 | F1 Find parts home | fp/CarStep (selects, quick search, recent) |
+| 2 | F4 Car page | fp/AllPartsView + PartStep (By area) |
+| 3 | F2 Maker | — (new; from vehicle-options) |
+| 4 | F3 Choose version | fp/VariantStep |
+| 5 | F4 search open | fp/PartStep search (parts/term) |
+| 6 | F4 By problem | fp/PartStep By problem (symptoms) |
+| 7 | F5 Part page | fp/ResultsView + PositionStep (place chips) |
+| 8 | F5b Select mode | ResultsView batch mode (auto-match/keep-batch) |
+| 9 | F5c Not on file | fp/MissingPart |
+| 10 | F6 Part sheet | fp/PartDetailDrawer + fd/FullDatabaseDrawer (merged) |
+| 11 | F7 Why it fits | fp/WhyItMatchesDrawer (+ Keep/Remove one row) |
+| 12 | F8 Remove from this car | window.prompt exclude + drawer "Remove this car" dialog |
+| 13 | P1 All parts | fd/FullDatabaseTab, FilterPanel, GroupedTable, SummaryBar |
+| 14 | P2 Edit a part | AddPartDialog (edit only) |
+| 15 | P3 Car family | fd/SisterFamiliesSection editorOnly |
+| 16 | P4 Size-based part | fd/UniversalPartsSection editorOnly |
+| 17 | P5 Raw tables | ImportAdvancedTab raw tables |
+| 18 | A1 Add parts home | ap/AddPartsHome |
+| 19–24 | A2–A7 catalogue flow | ap/catalog/* |
+| 25 | A8 | CatalogHelpBits "Where to find the part number" |
+| 26 | A9 | CatalogStep3Parts paste box |
+| 27 | A10 | states/AskPartTypePanel |
+| 28–29 | A11–A12 extend | ap/flows/ExtendPartFlow |
+| 30 | A13 part types | ap/part-types/PartTypesSettings |
+| 31–32 | A14–A15 fluid | ap/flows/FluidPartFlow |
+| 33–41 | A16–A24 bulk upload | im/* |
+| 42–43 | R1–R2 Problems | fp/ProblemsEditor |
+| 44–48 | T1–T5 Trusted sources | research-engine/TrustedSitesScreen |
+| 49–54 | S1–S6 shared states | PartsDatabaseStates (rewritten) |
+
+ADDITIONAL UI COMPONENTS (not drawn, same look)
+- Dialogs that reuse Screen 12's look: "Mark needs checking" (Reason), "Change years" (From/To, inline error "The end year can't be before the start year."), "Remove from the catalogue" (S5 look), "Delete size-based part" (S5), "Undo this save?" (S5), "Leave without saving?" (S5: "Keep editing" / "Leave without saving"), "Decline part type" (S5 + reason box), "Remove maker from site" (S5).
+- Filter sheet on the part page (Screen 7 "Filter"): right side sheet with Match type pills, Status pills, "How it got here" pills (Added by hand / Kept by you / Found by Roam), "Clear filters", primary "Show {n} numbers".
+- ⋯ menus: glass popover, 48 px rows with icons. Car page ⋯: "Download this car's parts", "Check matches again" (owner), "Open in All parts". All parts ⋯: "Download CSV", "Raw tables". Part sheet car ⋯: "Mark confirmed", "Mark needs checking", "Change years", "Remove from this car".
+- Toasts: glass pill bottom centre; "Marked confirmed · Undo", "Saved", "Couldn't save. Nothing was changed."
+- "Leave without saving?" on every Add parts flow (catalogue, extend, fluid).
+- Match types switched off banner on All parts and the part page (amber): "Only parts made for the car are showing. Other match types are switched off."
+- Header chip "91 need checking" → All parts with status=needs_checking.
+- Owner-only buttons for staff: shown, turned off, tooltip "Only the owner can change parts."
+
+INTERACTIONS (data)
+- F1 search: vehicle-options (no 500 cap) client-matched on make, model, year, frame code; part numbers via parts/term. Recent cars: localStorage dominion-find-parts-recent (keep key).
+- F1 maker tiles "with parts": vehicle-options + has-parts from variant_parts_readiness (D1).
+- F3 chips filter versions client-side; one version → skip to F4. "Show parts for every version" = car=any.
+- F4 tiles: find-parts for the car without a part (items grouped by area), picture from part_picture/part_picture_diagram where one exists (D2). Areas from parts/browse. By problem from symptoms.
+- F5: find-parts with part + pos/side; groups = tiers 1–5 in plain names; "How it got here" from origin (entered by hand / kept / auto-matched). "Review" → pending-motor-vehicles conflicts via goDominionPage (no reload). Select → keepDerivedBatch with note.
+- F6: fetchMasterPart for the part's group; trust/years/exclude/listings routes as today; references, alias, decidePart. Close returns to F5 and refreshes it.
+- F7: matchReasonParams shown as label/value; Keep/Remove = keep-batch for one row.
+- Car page ⋯: exportFindPartsMatrix, runFindPartsRematch (owner).
+- All parts: fetchMasterSearch + area facets; export (fixed server, F-04); body families; universal parts; advanced-tables.
+- Add parts, bulk upload, Problems, Trusted sources: same calls as today (inventory §4–5).
+- URL: see plan §5 and §5.8 (old links redirect).
+
+PER-PAGE STATE WORDING
+- Find parts home empty recent: hide the "Recent cars" row.
+- Maker with no models with parts: pill "With parts 0" and the S6 empty card "No Toyota models have parts yet".
+- Car page area with no parts: hide it from Areas (counts only show areas with parts) — "All areas 0" → Screen 54.
+- Part page all groups filtered away: "Nothing matches these filters" + "Clear filters".
+- All parts no match: "Nothing matches “{q}”" + "Clear filters".
+- Recently added empty: "Nothing saved yet."
+- Import history empty: "No imports yet." + "New import".
+- Problems empty: "No problems yet." + "Add a problem".
+- Trusted group empty: "No sites yet."
+- Couldn't load (any page): S2 text, Try again re-runs that page's query.
+
+REVIEW FIXES (19 Dec, from docs/plans/dominion-parts-revamp-review.md):
+- Screen 52 Not allowed = shared state, "Back" only. The bulk-upload no-access screen alone adds "Ask the owner for access" (ImportStates request, the only server call for it).
+- Screen 18 "Just one part" = today's single-part mode of the catalogue flow (step 3 title "Add the part from this page").
+- Screen 31 "Battery type" (Standard / EFB / AGM) shows only when Battery is picked; save blocked until chosen (FluidPartFlow).
+- Screen 33 "Other data to upload" = the three auto-match import kinds (ImportAreaPicker templates).
+- Screen 35 "View background jobs" → Platform Ops, as today. Screen 38 refresh strip shows only when refreshImportReadiness is needed; "Refresh now" calls it.
+- Screen 10 "See all parts in this group" → All parts filtered to the part's group (F-13).
+- Screen 14 keeps Category or job, Position and the three brand kinds (factory / supplier / other) of AddPartDialog.
+- "Recipes" are now "Lookup rules" in all wording; "fits" as a count is "part matches".
+
+SCREEN COUNT: 54 desktop. Phone file: 54.

@@ -719,11 +719,24 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     if (denied) return denied;
     try {
       const groupId = c.req.param("groupId");
-      const variantId = (c.req.query("variantId") ?? "").trim();
-      if (!UUID_RE.test(groupId) || !UUID_RE.test(variantId)) return c.json({ error: "Choose the part and the vehicle" }, 400);
+      let variantId = (c.req.query("variantId") ?? "").trim();
+      if (!UUID_RE.test(groupId)) return c.json({ error: "Choose the part" }, 400);
+      // F-09: Edit from All parts has no car picked; use a car this part is already listed on.
+      if (!UUID_RE.test(variantId)) {
+        const { data: first, error: firstError } = await supabase
+          .from("part_listing")
+          .select("vehicle_catalog_id")
+          .eq("interchange_group_id", groupId)
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (firstError) return c.json({ error: firstError.message }, 400);
+        variantId = String((first as { vehicle_catalog_id?: string } | null)?.vehicle_catalog_id ?? "");
+        if (!UUID_RE.test(variantId)) return c.json({ error: "This part is not on any car yet. Add it from Add parts." }, 400);
+      }
       const { data, error } = await supabase.rpc("guided_part_group", { p_group: groupId, p_variant: variantId });
       if (error) return c.json({ error: error.message }, 400);
-      return staffJson(c, data ?? {});
+      return staffJson(c, { ...((data ?? {}) as Record<string, unknown>), variantId });
     } catch (error) {
       return fail(c, error);
     }
@@ -906,12 +919,21 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     try {
       const make = (c.req.query("make") ?? "").trim();
       const model = (c.req.query("model") ?? "").trim();
-      let query = supabase.from("vehicle_catalog").select("make, model, production_start_year, production_end_year");
-      if (make) query = query.ilike("make", make);
-      if (model) query = query.ilike("model", model);
-      const { data, error } = await query.limit(500);
-      if (error) throw error;
-      const rows = (data || []) as Array<{ make?: string; model?: string; production_start_year?: number; production_end_year?: number }>;
+      const withCars = c.req.query("cars") === "1";
+      // Every car, not the first 500 (plan F-05): read in pages of 1,000.
+      type OptionRow = { id?: string; make?: string; model?: string; production_start_year?: number; production_end_year?: number; chassis_code?: string | null };
+      const rows: OptionRow[] = [];
+      for (let from = 0; from < 20000; from += 1000) {
+        let query = supabase.from("vehicle_catalog").select("id, make, model, production_start_year, production_end_year, chassis_code");
+        if (make) query = query.ilike("make", make);
+        if (model) query = query.ilike("model", model);
+        const { data, error } = await query.order("id").range(from, from + 999);
+        if (error) throw error;
+        const page = (data || []) as OptionRow[];
+        rows.push(...page);
+        if (page.length < 1000) break;
+        if (from + 1000 >= 20000) console.warn("vehicle-options: stopped at 20,000 cars; some makers may be missing");
+      }
       const makes = [...new Set(rows.map((row) => String(row.make ?? "")).filter(Boolean))].sort();
       const models = [...new Set(rows.map((row) => String(row.model ?? "")).filter(Boolean))].sort();
       const years = new Set<number>();
@@ -921,7 +943,40 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
         if (!from) continue;
         for (let year = from; year <= (to || from); year += 1) years.add(year);
       }
-      return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a) });
+      if (!withCars) return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a) });
+      // One line per maker + model for Find parts: years, frame codes, versions, and whether any version has parts.
+      const ready = new Set<string>();
+      const ids = rows.map((row) => String(row.id ?? "")).filter(Boolean);
+      for (let i = 0; i < ids.length; i += 500) {
+        const { data, error } = await supabase
+          .from("variant_parts_readiness")
+          .select("variant_id, components_ready")
+          .in("variant_id", ids.slice(i, i + 500))
+          .gt("components_ready", 0);
+        if (error) throw error;
+        for (const row of (data || []) as Array<{ variant_id?: string }>) if (row.variant_id) ready.add(String(row.variant_id));
+      }
+      const byModel = new Map<string, { make: string; model: string; from: number | null; to: number | null; ongoing: boolean; versions: number; frames: Set<string>; hasParts: boolean }>();
+      for (const row of rows) {
+        const mk = String(row.make ?? "").trim();
+        const md = String(row.model ?? "").trim();
+        if (!mk || !md) continue;
+        const key = `${mk.toLowerCase()}|${md.toLowerCase()}`;
+        const hit = byModel.get(key) ?? { make: mk, model: md, from: null, to: null, ongoing: false, versions: 0, frames: new Set<string>(), hasParts: false };
+        hit.versions += 1;
+        const a = Number(row.production_start_year ?? 0) || null;
+        const b = Number(row.production_end_year ?? 0) || null;
+        if (a && (hit.from == null || a < hit.from)) hit.from = a;
+        if (b && (hit.to == null || b > hit.to)) hit.to = b;
+        if (!b && a) hit.ongoing = true;
+        if (row.chassis_code) hit.frames.add(String(row.chassis_code));
+        if (ready.has(String(row.id ?? ""))) hit.hasParts = true;
+        byModel.set(key, hit);
+      }
+      const cars = [...byModel.values()]
+        .map((row) => ({ make: row.make, model: row.model, yearFrom: row.from, yearTo: row.ongoing ? null : row.to, versions: row.versions, frames: [...row.frames].sort(), hasParts: row.hasParts }))
+        .sort((x, y) => x.make.localeCompare(y.make) || x.model.localeCompare(y.model));
+      return staffJson(c, { makes, models, years: [...years].sort((a, b) => b - a), cars });
     } catch (error) {
       return fail(c, error);
     }

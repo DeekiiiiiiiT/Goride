@@ -5,7 +5,7 @@ import { PartsButton } from "../../PartsButton";
 import { MaterialIcon } from "../../import/MaterialIcon";
 import type { CatalogPageDraft, CatalogPartRow, PartTypeRow } from "../addPartsTypes";
 import { fetchSelfServePartTypes, lookupSelfServePart, submitPartTypeRequest } from "../addPartsApi";
-import { AxleNumberedPositionBlock, PositionChips } from "../Step2FitBlock";
+import { AxleNumberedPositionBlock, PositionChips } from "./PositionPickers";
 import {
   cataloguePlaceHint,
   catalogueRowBlocker,
@@ -17,6 +17,7 @@ import {
 import { AskPartTypePanel } from "../states/AskPartTypePanel";
 import { catalystPositionsFor, isOxygenSensorJob } from "@roam/types/partPositions";
 import { PartNumberGuidePanel } from "./CatalogHelpBits";
+import { Dialog } from "../../kit/pdbKit";
 import { D_MUTED, D_TINT, D_TXT, DFooter, DQuestion } from "./dominionKit";
 
 const GUIDE_KEY = "dominion.catalogPartNumberGuide.seen";
@@ -117,8 +118,8 @@ export function CatalogStep3Parts({
       : `${from}–${draft.pageYearsTo}`;
 
   return (
-    <div className="flex max-w-[960px] flex-col gap-space-md pb-28 sm:pb-0">
-      <p className="catalog-step-mobile-label font-body-sm text-on-surface-variant sm:hidden">Step 3 of 4 · Parts</p>
+    <div className="flex max-w-[960px] flex-col gap-4 pb-28 sm:pb-0">
+      <p className="catalog-step-mobile-label text-[14px] text-[var(--pdb-muted)] sm:hidden">Step 3 of 4 · Parts</p>
       <DQuestion
         title={singlePart ? "Add the part from this page" : "Add each part on the page"}
         hint="One card per part number. Copy the number exactly as printed."
@@ -128,30 +129,35 @@ export function CatalogStep3Parts({
         <PartsButton variant="secondary" onClick={addRow}>
           <MaterialIcon name="add" className="text-[18px]" /> Add another part
         </PartsButton>
-        <PartsButton variant="secondary" onClick={() => setPasteOpen((v) => !v)}>
+        <PartsButton variant="secondary" onClick={() => setPasteOpen(true)}>
           <MaterialIcon name="content_paste" className="text-[18px]" /> Paste several numbers
         </PartsButton>
       </div>
 
       {pasteOpen ? (
-        <div className="flex flex-col gap-2 rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
-          <label className={`text-[14px] font-semibold ${D_TXT}`} htmlFor="catalog-paste-numbers">
-            Paste the part numbers, one per line
+        <Dialog
+          title="Paste several numbers"
+          onClose={() => setPasteOpen(false)}
+          width={520}
+          testId="paste-numbers-dialog"
+          footer={<>
+            <PartsButton variant="secondary" onClick={() => setPasteOpen(false)}>Cancel</PartsButton>
+            <PartsButton variant="primary" onClick={applyPasteLines} disabled={!pasteText.trim()}>
+              Add these numbers
+            </PartsButton>
+          </>}
+        >
+          <label className={`mb-2 block text-[14px] font-semibold ${D_TXT}`} htmlFor="catalog-paste-numbers">
+            One part number per line
           </label>
           <textarea
             id="catalog-paste-numbers"
-            className="min-h-[96px] rounded-lg border border-[#c5c6d0] bg-white px-3 py-2 text-[14px] dark:border-[#1e293b] dark:bg-[#111a2e]"
+            className="min-h-[220px] w-full rounded-[14px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-3 py-2 text-[15px]"
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={"89467-B1040\n89465-B1120"}
           />
-          <div className="flex gap-2">
-            <PartsButton variant="secondary" onClick={() => setPasteOpen(false)}>Close</PartsButton>
-            <PartsButton variant="primary" onClick={applyPasteLines} disabled={!pasteText.trim()}>
-              Add these numbers
-            </PartsButton>
-          </div>
-        </div>
+        </Dialog>
       ) : null}
 
       {guideOpen ? <PartNumberGuidePanel open onClose={closeGuide} /> : null}
@@ -159,12 +165,12 @@ export function CatalogStep3Parts({
       {typesQuery.isLoading ? (
         <p className={`${D_TINT} p-4 text-[14px] ${D_MUTED}`}>Loading the part types…</p>
       ) : typesQuery.isError ? (
-        <p className="rounded-xl border border-[#f3c0bf] bg-[#fdecec] p-4 text-[14px] text-[#a83836]">
+        <p className="rounded-xl border border-[#f3c0bf] bg-[var(--pdb-danger-bg)] p-4 text-[14px] text-[var(--pdb-danger)]">
           Could not load the part types. Try again, or ask the owner to add the type.
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-space-md">
+      <div className="flex flex-col gap-4">
         {rows.map((row, index) => {
           const type = row.partType ?? types.find((t) => t.id === row.partTypeId) ?? null;
           const scheme = type?.positionScheme ?? "none";
@@ -175,7 +181,7 @@ export function CatalogStep3Parts({
             <article
               key={row.clientId}
               aria-label={`Part ${index + 1}`}
-              className="rounded-xl border border-[#e6e7ee] bg-white p-4 dark:border-[#1e293b] dark:bg-[#111a2e]"
+              className="rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 "
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className={`text-[16px] font-semibold ${D_TXT}`}>Part {index + 1}</p>
@@ -214,7 +220,7 @@ export function CatalogStep3Parts({
                   <input
                     id={`part-number-${row.clientId}`}
                     aria-label={`Part ${index + 1} part number`}
-                    className="h-10 w-full rounded-lg border border-[#c5c6d0] bg-white px-3 text-[14px] dark:border-[#1e293b] dark:bg-[#0b1220]"
+                    className="h-10 w-full rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 text-[14px] "
                     placeholder="e.g. 89467-B1040"
                     value={row.partNumber}
                     onChange={(e) => updateRow(row.clientId, { partNumber: e.target.value })}
@@ -243,8 +249,8 @@ export function CatalogStep3Parts({
                           type="button"
                           className={`min-h-[44px] rounded-lg px-3 text-[14px] font-medium ${
                             on
-                              ? "bg-[#0153dc] text-white"
-                              : "border border-[#c5c6d0] bg-white text-[#30323b] dark:border-[#1e293b] dark:bg-[#0b1220] dark:text-[#e2e8f0]"
+                              ? "bg-[var(--pdb-primary)] text-white"
+                              : "border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-text)]   "
                           }`}
                           aria-pressed={on}
                           onClick={() => updateRow(row.clientId, { position: on ? "" : p.id, side: "" })}
@@ -299,7 +305,7 @@ export function CatalogStep3Parts({
               </p>
 
               {blocker ? (
-                <p className="mt-2 text-[13px] text-[#8a5a00] dark:text-[#fbbf24]">
+                <p className="mt-2 text-[13px] text-[var(--pdb-warn)] ">
                   Part {index + 1} {blocker}.
                 </p>
               ) : null}
@@ -317,7 +323,7 @@ export function CatalogStep3Parts({
         />
       </div>
 
-      {summary ? <p className="text-[14px] font-medium text-error">{summary}</p> : null}
+      {summary ? <p className="text-[14px] font-medium text-[var(--pdb-danger)]">{summary}</p> : null}
 
       <DFooter
         left={
@@ -370,26 +376,26 @@ function CatalogTypePicker({
       <span className={`mb-1 block text-[13px] ${D_MUTED}`}>Part type</span>
       <button
         type="button"
-        className="flex h-10 w-full items-center gap-2 rounded-lg border border-[#c5c6d0] bg-white px-3 text-left text-[14px] dark:border-[#1e293b] dark:bg-[#0b1220]"
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 text-left text-[14px] "
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Part type"
       >
         {selected ? (
           <>
-            <PartTypeIcon iconKey={selected.iconKey} className="text-[18px] text-[#0153dc]" />
+            <PartTypeIcon iconKey={selected.iconKey} className="text-[18px] text-[var(--pdb-accent)]" />
             <span className="truncate">{selected.name}</span>
           </>
         ) : (
           <span className={D_MUTED}>Choose type…</span>
         )}
-        <MaterialIcon name={open ? "expand_less" : "expand_more"} className="ml-auto text-[20px] text-[#5d5f68]" />
+        <MaterialIcon name={open ? "expand_less" : "expand_more"} className="ml-auto text-[20px] text-[var(--pdb-muted)]" />
       </button>
       {open ? (
-        <div className="relative z-20 mt-1 w-full rounded-xl border border-[#e6e7ee] bg-white p-2 shadow-lg dark:border-[#1e293b] dark:bg-[#111a2e]">
+        <div className="relative z-20 mt-1 w-full rounded-xl border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-lg ">
           <input
             aria-label="Search part types"
-            className="mb-2 h-9 w-full rounded-lg border border-[#c5c6d0] px-3 text-[14px] dark:border-[#1e293b] dark:bg-[#0b1220]"
+            className="mb-2 h-9 w-full rounded-lg border border-[var(--pdb-border)] px-3 text-[14px] "
             placeholder="Search types…"
             value={q}
             autoFocus
@@ -401,14 +407,14 @@ function CatalogTypePicker({
               <li key={t.id}>
                 <button
                   type="button"
-                  className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[14px] hover:bg-[#f3f4fb] dark:hover:bg-[#0b1220]"
+                  className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[14px] hover:bg-[var(--pdb-raised)] "
                   onClick={() => {
                     onChange(t);
                     setOpen(false);
                     setQ("");
                   }}
                 >
-                  <PartTypeIcon iconKey={t.iconKey} className="text-[18px] text-[#0153dc]" />
+                  <PartTypeIcon iconKey={t.iconKey} className="text-[18px] text-[var(--pdb-accent)]" />
                   <span>{t.name}</span>
                   {t.tradeTerm && t.tradeTerm !== t.name ? (
                     <span className={`ml-auto text-[12px] ${D_MUTED}`}>{t.tradeTerm}</span>
@@ -446,7 +452,7 @@ function ExistingOnFileHint({
   }, [q.data?.found, q.data?.partId]);
   if (!q.data?.found) return null;
   return (
-    <p className="mt-1 text-[13px] text-[#0153dc] dark:text-[#5b8def]">
+    <p className="mt-1 text-[13px] text-[var(--pdb-accent)] ">
       Already on file
       {q.data.listingCount ? ` · on ${q.data.listingCount} cars` : ""} — we&apos;ll add these cars to it.
     </p>

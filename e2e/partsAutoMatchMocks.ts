@@ -862,7 +862,7 @@ async function fulfillCatalogAdmin(route: Route) {
   await mockNetworkDelay();
   const url = route.request().url();
   const method = route.request().method();
-  if (activeProfile === "error" && method === "GET" && url.includes("/admin/catalog/parts/master/")) {
+  if (activeProfile === "error" && method === "GET" && url.includes("/admin/catalog/parts/master")) {
     await route.fulfill({ status: 500, json: { error: "master part unavailable" } });
     return;
   }

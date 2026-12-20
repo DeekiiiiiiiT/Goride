@@ -46,32 +46,6 @@ export async function fetchSelfServePartTypes(): Promise<PartTypeRow[]> {
   return data.types ?? [];
 }
 
-export async function fetchEngineFamilies(q: string) {
-  const params = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
-  const data = await catalogGet<{ items: Array<{ id: string; code: string; notes?: string | null; variantCount?: number }> }>(`engine-families${params}`);
-  return data.items ?? [];
-}
-
-export async function fetchEngineFamilyDetail(engineFamilyId: string) {
-  return catalogGet<{
-    id: string;
-    code: string;
-    notes?: string | null;
-    variantCount?: number;
-    makeCounts?: Array<{ make: string; count: number }>;
-    vehicles?: Array<{
-      id: string;
-      make: string;
-      model: string;
-      chassisCode?: string | null;
-      year?: number | null;
-      engineCode?: string | null;
-      fuelType?: string | null;
-      displacementCc?: number | null;
-    }>;
-  }>(`engine-families/${engineFamilyId}`);
-}
-
 export type AddPartVehicleRow = {
   id: string;
   make: string;
@@ -113,11 +87,6 @@ export async function searchAddPartVehicles(query: {
   return data.items ?? [];
 }
 
-export async function fetchTopBrandsForPartType(partTypeId: string) {
-  const data = await catalogGet<{ brands: Array<{ brand: string; count: number }> }>(`part-types/${partTypeId}/top-brands?limit=4`);
-  return data.brands ?? [];
-}
-
 /**
  * One catalogue car by id, in the same shape as the vehicle search.
  * Used when Add parts opens with ?vehiclesPreselectVehicleId= ("Add parts to this car").
@@ -143,10 +112,6 @@ export async function fetchAddPartVehicle(vehicleId: string): Promise<AddPartVeh
     platform_id: (v.platform_id as string | null) ?? null,
     drivetrain: (v.drivetrain as string | null) ?? null,
   };
-}
-
-export async function fetchMyPartTypeRequests(status = "pending") {
-  return catalogGet<{ items: Array<Record<string, unknown>> }>(`part-type-requests?mine=1&status=${encodeURIComponent(status)}`);
 }
 
 export async function decidePartTypeRequest(id: string, body: Record<string, unknown>) {
@@ -220,47 +185,6 @@ export type SelfServePreview = {
   };
   oePreviewCars?: Array<{ label: string; years?: string; engine?: string; position?: string }>;
 };
-
-export async function previewSelfServePart(input: {
-  fitMode: FitMode;
-  brand?: string;
-  partNumber?: string;
-  partTypeName?: string;
-  tradeTerm?: string;
-  sourceType?: string;
-  position?: string;
-  positionScheme?: string;
-  engineCode?: string;
-  engineFamilyId?: string;
-  specKey?: string;
-  specValue?: string;
-  vehicleIds?: string[];
-  listings?: AddPartsDraft["listings"];
-  excludedVehicleIds?: string[];
-  factoryNumbers?: Array<{ brand: string; number: string }>;
-  evidenceUrl?: string;
-  catalogCarMaker?: string;
-}) {
-  const q = new URLSearchParams({ fitMode: input.fitMode });
-  if (input.brand) q.set("brand", input.brand);
-  if (input.partNumber) q.set("partNumber", input.partNumber);
-  if (input.partTypeName) q.set("partTypeName", input.partTypeName);
-  if (input.tradeTerm) q.set("tradeTerm", input.tradeTerm);
-  if (input.sourceType) q.set("sourceType", input.sourceType);
-  if (input.evidenceUrl?.trim()) q.set("evidenceUrl", input.evidenceUrl.trim());
-  if (input.catalogCarMaker?.trim()) q.set("catalogCarMaker", input.catalogCarMaker.trim());
-  if (input.position) q.set("position", input.position);
-  if (input.positionScheme) q.set("positionScheme", input.positionScheme);
-  if (input.engineCode) q.set("engineCode", input.engineCode);
-  if (input.engineFamilyId) q.set("engineFamilyId", input.engineFamilyId);
-  if (input.specKey) q.set("specKey", input.specKey);
-  if (input.specValue) q.set("specValue", input.specValue);
-  if (input.vehicleIds?.length) q.set("vehicleIds", input.vehicleIds.join(","));
-  if (input.listings?.length) q.set("listings", JSON.stringify(input.listings));
-  if (input.excludedVehicleIds?.length) q.set("excludedVehicleIds", JSON.stringify(input.excludedVehicleIds));
-  if (input.factoryNumbers?.length) q.set("factoryNumbers", JSON.stringify(input.factoryNumbers));
-  return catalogGet<SelfServePreview>(`parts/add/preview?${q}`);
-}
 
 export async function fetchSelfServeLinkHints(url: string, maker?: string): Promise<CatalogLinkHints> {
   const q = new URLSearchParams({ url });

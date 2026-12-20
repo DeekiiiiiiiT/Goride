@@ -8,7 +8,10 @@ import { join } from "node:path";
 import { applyAddPartsTheme, installAddPartsSession } from "./addPartsStitchHelpers";
 import { createAddPartsMockState, installAddPartsMocks } from "./addPartsStitchMocks";
 
-const STITCH_ROOT = join(process.cwd(), "docs", "stitch", "dominion-add-parts-self-serve");
+/** Pictures go to test-results on a computer; only CI (or SAVE_STITCH_SHOTS=1) writes the committed copies. */
+const STITCH_ROOT = process.env.CI || process.env.SAVE_STITCH_SHOTS === "1"
+  ? join(process.cwd(), "docs", "stitch", "dominion-add-parts-self-serve")
+  : join(process.cwd(), "test-results", "stitch-shots", "dominion-add-parts-self-serve");
 
 /** Every A1–A14 folder. */
 const AFFECTED_SCREENS = [
