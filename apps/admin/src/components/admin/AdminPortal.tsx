@@ -120,6 +120,7 @@ export function AdminPortal() {
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
       'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'sub'],
       'pending-motor-vehicles': ['tab'],
+      'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
       'part-pictures': ['savedPageId'],
     };

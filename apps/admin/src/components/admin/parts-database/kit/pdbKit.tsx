@@ -243,6 +243,11 @@ const MAKER: Record<string, [string, string]> = {
   toyota: ["#ff5f6d", "#ffc371"],
   honda: ["#4776e6", "#8e54e9"],
   nissan: ["#11998e", "#38ef7d"],
+  daihatsu: ["#ff5fa2", "#ffb86b"],
+  subaru: ["#38bdf8", "#6366f1"],
+  mazda: ["#f43f5e", "#a855f7"],
+  suzuki: ["#84cc16", "#14b8a6"],
+  mitsubishi: ["#f59e0b", "#ef4444"],
 };
 const OTHER: Array<[string, string]> = [["#ff5fa2", "#ffb86b"], ["#38bdf8", "#6366f1"]];
 export function makerColours(make: string): [string, string] {
