@@ -429,9 +429,14 @@ export function tileSummary(states: TileState[]): Array<{ state: TileState; coun
 // ------------------------------------------------------------------ specs source line (S7)
 
 /** S7 source line: "From the old import" (CSV), "You checked it on <date>" (owner), "<site> · Read on <date>" (engine). */
+/** What the owner picks in Vehicles › Add a spec › "Where did you find it?" (kept in source_note). */
+export const SPEC_SOURCE_KINDS = ["Owner's manual", "Maker's catalogue", "Other"] as const;
+
 export function specSourceLine(s: Pick<CoverageSpec, "trust" | "sourceNote" | "sourceUrl" | "trustRoute" | "checkedAt">): string {
   const note = (s.sourceNote ?? "").toLowerCase();
   if (note.includes("csv") || note.includes("import")) return "From the old import";
+  const kind = SPEC_SOURCE_KINDS.find((k) => k !== "Other" && k.toLowerCase() === note.trim());
+  if (kind) return s.sourceUrl ? `${kind} · ${siteName(s.sourceUrl)}` : kind;
   if (s.trustRoute === "owner_browser") return s.checkedAt ? `You checked it on ${shortDate(s.checkedAt)}` : "You checked it";
   if (s.sourceUrl) return s.checkedAt ? `${siteName(s.sourceUrl)} · ${readOnLabel(s.checkedAt)}` : siteName(s.sourceUrl);
   return "No source on file";

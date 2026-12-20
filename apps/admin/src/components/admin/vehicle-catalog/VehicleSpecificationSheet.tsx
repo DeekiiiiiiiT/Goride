@@ -1,39 +1,40 @@
-// Stitch: AM-S1 vehicle_record_factory_part_numbers
-import React from "react";
-import {
-  type LucideIcon,
-  Bus,
-  Fuel,
-  Factory,
-  Gauge,
-  Ruler,
-  Settings2,
-  Weight,
-} from "lucide-react";
+/**
+ * Quick look (Stitch: quick_look_side_sheet desktop / quick_look_sheet phone): kit Sheet = right side sheet on
+ * desktop, full-height bottom sheet on phone. Tabs live in VehicleAutoMatchTabs; the Specs tab is built here.
+ * Also opened from the legacy "Import and tools" table (VehicleCatalogManager): `<VehicleSpecificationSheet record onClose />`.
+ */
+import type { ReactNode } from "react";
 import { type VehicleCatalogRecord } from "../../../types/vehicleCatalog";
+import { Btn, GroupTitle, Sheet } from "../parts-database/kit/pdbKit";
+import { FactTile } from "./vehicles-stitch/vehKit";
 import { VehicleAutoMatchTabs } from "./VehicleAutoMatchTabs";
 import { VehicleCarSpecsSection } from "./VehicleCarSpecsSection";
-import "../parts-database/partsDatabase.css";
 
-function dash(value: unknown): string {
-  if (value == null || value === "") return "—";
-  return String(value);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const nf = new Intl.NumberFormat("en-US");
+
+function has(v: unknown): boolean {
+  return v != null && v !== "" && !(typeof v === "number" && !Number.isFinite(v));
 }
-
-function monoNum(value: number | null | undefined, suffix = ""): string {
+function dash(value: unknown): string {
+  return has(value) ? String(value) : "—";
+}
+function num(value: number | null | undefined, suffix = ""): string {
   if (value == null || !Number.isFinite(Number(value))) return "—";
-  return `${Math.round(Number(value)).toLocaleString()}${suffix}`;
+  return `${nf.format(Math.round(Number(value)))}${suffix}`;
+}
+function monthYear(year: number | null | undefined, month: number | null | undefined): string {
+  if (!year || year >= 9999) return "now";
+  return month && month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${year}` : String(year);
+}
+function joinBits(bits: Array<string | null | undefined | false>): string {
+  const out = bits.filter((b): b is string => Boolean(b && String(b).trim()));
+  return out.length ? out.join(" · ") : "—";
 }
 
 function displacementLine(r: VehicleCatalogRecord): string {
-  const cc =
-    r.engine_displacement_cc != null && Number.isFinite(Number(r.engine_displacement_cc))
-      ? `${Math.round(Number(r.engine_displacement_cc)).toLocaleString()} cc`
-      : null;
-  const liters =
-    r.engine_displacement_l != null && Number.isFinite(Number(r.engine_displacement_l))
-      ? `${r.engine_displacement_l}L`
-      : null;
+  const cc = has(r.engine_displacement_cc) ? `${nf.format(Math.round(Number(r.engine_displacement_cc)))} cc` : null;
+  const liters = has(r.engine_displacement_l) ? `${r.engine_displacement_l} L` : null;
   if (cc && liters) return `${cc} / ${liters}`;
   return cc || liters || "—";
 }
@@ -45,57 +46,75 @@ function economyLine(r: VehicleCatalogRecord): string {
   return l100 ? `${l100} L/100km` : `${kmL} km/L`;
 }
 
-function SpecField({
-  label,
-  value,
-  mono,
-  accent,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  accent?: boolean;
-}) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col">
-      <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">{label}</dt>
-      <dd
-        className={`mt-0.5 font-medium ${mono ? "font-mono" : ""} ${
-          accent ? "font-semibold text-blue-700" : "text-slate-900"
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
+    <section className="flex flex-col gap-3">
+      <GroupTitle>{title}</GroupTitle>
+      <div className="grid grid-cols-2 gap-3">{children}</div>
+    </section>
   );
 }
 
-function SpecCard({
-  n,
-  title,
-  icon: Icon,
-  children,
-  wide,
-}: {
-  n: number;
-  title: string;
-  icon: LucideIcon;
-  children: React.ReactNode;
-  wide?: boolean;
-}) {
+/** Every field the old spec sheet showed, as plain-word tiles (the summary tiles first, as drawn). */
+export function VehicleSpecTiles({ record: r }: { record: VehicleCatalogRecord }) {
+  const built = `${monthYear(r.production_start_year, r.production_start_month)} – ${monthYear(r.production_end_year, r.production_end_month)}`;
+  const litres = has(r.engine_displacement_l)
+    ? `${r.engine_displacement_l} L`
+    : has(r.engine_displacement_cc)
+      ? `${nf.format(Math.round(Number(r.engine_displacement_cc)))} cc`
+      : null;
+  const power = has(r.horsepower) ? `${r.horsepower} hp` : null;
+  const tank = has(r.fuel_tank_capacity) ? `${r.fuel_tank_capacity} ${r.fuel_tank_unit || "L"} tank` : null;
+  const size =
+    has(r.length_mm) && has(r.width_mm) && has(r.height_mm)
+      ? `${nf.format(Number(r.length_mm))} × ${nf.format(Number(r.width_mm))} × ${nf.format(Number(r.height_mm))} mm`
+      : "—";
+  const torque = has(r.torque) ? `${r.torque}${r.torque_unit ? ` ${r.torque_unit}` : ""}` : "—";
+  const era = [r.generation, r.chassis_code].filter(Boolean).join(" ") || "—";
   return (
-    <div
-      className={`flex flex-col justify-between rounded-[0.5rem] border border-slate-200 bg-slate-50/60 p-4 ${
-        wide ? "lg:col-span-2 xl:col-span-2" : ""
-      }`}
-    >
-      <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5">
-        <Icon className="h-[18px] w-[18px] text-blue-600" strokeWidth={1.75} aria-hidden />
-        <h3 className="font-headline text-[11px] font-semibold uppercase tracking-wider text-slate-800">
-          {n}. {title}
-        </h3>
+    <div className="flex flex-col gap-6" data-testid="quick-look-specs">
+      <div className="grid grid-cols-2 gap-3">
+        <FactTile label="Built">{built}</FactTile>
+        <FactTile label="Body">{joinBits([r.body_type, has(r.doors) ? `${r.doors} doors` : null])}</FactTile>
+        <FactTile label="Engine">{joinBits([litres, r.engine_configuration, power])}</FactTile>
+        <FactTile label="Gearbox">{dash(r.transmission)}</FactTile>
+        <FactTile label="Drive">{dash(r.drivetrain)}</FactTile>
+        <FactTile label="Fuel">{joinBits([r.fuel_type || r.fuel_category, tank])}</FactTile>
+        <FactTile label="Size">{size}</FactTile>
+        <FactTile label="Weight">{num(r.curb_weight_kg, " kg")}</FactTile>
+        <FactTile label="Seats">{dash(r.seating_capacity)}</FactTile>
+        <FactTile label="Tyres">{dash(r.tire_size)}</FactTile>
       </div>
-      {children}
+      <Group title="The car">
+        <FactTile label="Generation and frame">{era}</FactTile>
+        <FactTile label="Grade">{dash(r.catalog_trim || r.trim_series)}</FactTile>
+        <FactTile label="Model code">{dash(r.full_model_code || r.chassis_code)}</FactTile>
+        <FactTile label="Series / update">{dash(r.trim_series)}</FactTile>
+      </Group>
+      <Group title="Engine and gearbox">
+        <FactTile label="Engine code">{joinBits([r.engine_code, r.engine_type])}</FactTile>
+        <FactTile label="Engine size">{displacementLine(r)}</FactTile>
+        <FactTile label="Power">{power ?? "—"}</FactTile>
+        <FactTile label="Torque">{torque}</FactTile>
+        <FactTile label="Final drive ratio">{dash(r.final_drive)}</FactTile>
+      </Group>
+      <Group title="Fuel">
+        <FactTile label="Fuel system">{dash(r.fuel_category || r.fuel_type)}</FactTile>
+        <FactTile label="Fuel grade">{dash(r.fuel_grade || r.fuel_type)}</FactTile>
+        <FactTile label="Tank">{has(r.fuel_tank_capacity) ? `${r.fuel_tank_capacity}${r.fuel_tank_unit ? ` ${r.fuel_tank_unit}` : ""}` : "—"}</FactTile>
+        <FactTile label="Average economy">{economyLine(r)}</FactTile>
+      </Group>
+      <Group title="Size and weight">
+        <FactTile label="Length">{num(r.length_mm, " mm")}</FactTile>
+        <FactTile label="Width">{num(r.width_mm, " mm")}</FactTile>
+        <FactTile label="Height">{num(r.height_mm, " mm")}</FactTile>
+        <FactTile label="Wheelbase">{num(r.wheelbase_mm, " mm")}</FactTile>
+        <FactTile label="Empty weight">{num(r.curb_weight_kg, " kg")}</FactTile>
+        <FactTile label="Full weight">{num(r.gross_vehicle_weight_kg, " kg")}</FactTile>
+        <FactTile label="Most it carries">{num(r.max_payload_kg, " kg")}</FactTile>
+        <FactTile label="Most it tows">{num(r.max_towing_kg, " kg")}</FactTile>
+      </Group>
+      <VehicleCarSpecsSection variantId={r.id} />
     </div>
   );
 }
@@ -103,99 +122,31 @@ function SpecCard({
 export function VehicleSpecificationSheet({
   record: r,
   onClose,
+  onOpenCar,
 }: {
   record: VehicleCatalogRecord;
   onClose: () => void;
+  /** When given, the footer shows "Open car page" (the model page passes it). */
+  onOpenCar?: () => void;
 }) {
-  const rootRef = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => {
-    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [r.id]);
-
-  const era = [r.generation, r.chassis_code].filter(Boolean).join(" ") || "—";
-  const engineCode = [r.engine_code, r.engine_type].filter(Boolean).join(" ") || "—";
-  const power =
-    r.horsepower != null && Number.isFinite(Number(r.horsepower))
-      ? `${r.horsepower} hp`
-      : "—";
-  const torque =
-    r.torque != null && Number.isFinite(Number(r.torque))
-      ? `${r.torque}${r.torque_unit ? ` ${r.torque_unit}` : ""}`
-      : "—";
-  const tank =
-    r.fuel_tank_capacity != null
-      ? `${r.fuel_tank_capacity}${r.fuel_tank_unit ? ` ${r.fuel_tank_unit}` : ""}`
-      : "—";
-  const seating =
-    r.seating_capacity != null
-      ? `${r.seating_capacity}${Number(r.seating_capacity) === 1 ? " seat" : " seats"}`
-      : "—";
-  const doors = r.doors != null ? `${r.doors}` : "—";
-  const vinHint = r.full_model_code || r.chassis_code || "—";
-
-  const specGrid = (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <SpecCard n={1} title="Production" icon={Factory}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Assembly" value="—" />
-          <SpecField label="Era" value={era} />
-          <SpecField label="Fleet Grade" value={dash(r.catalog_trim || r.trim_series)} />
-          <SpecField label="Vin Prefix" value={dash(vinHint)} mono accent />
-        </dl>
-      </SpecCard>
-      <SpecCard n={2} title="Transmission" icon={Settings2}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Gearbox Type" value={dash(r.transmission)} />
-          <SpecField label="Drive Configuration" value={dash(r.drivetrain)} />
-          <SpecField label="Final Drive Ratio" value={dash(r.final_drive)} mono />
-        </dl>
-      </SpecCard>
-      <SpecCard n={3} title="Body" icon={Bus}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Configuration" value={dash(r.body_type)} />
-          <SpecField label="Seating Capacity" value={seating} />
-          <SpecField label="Door Count" value={doors} />
-          <SpecField label="Series / Facelift" value={dash(r.trim_series)} />
-        </dl>
-      </SpecCard>
-      <SpecCard n={4} title="Engine" icon={Gauge}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Engine Code" value={engineCode} mono accent />
-          <SpecField label="Displacement" value={displacementLine(r)} mono />
-          <SpecField label="Power Output" value={power} mono />
-          <SpecField label="Torque" value={torque} mono />
-        </dl>
-      </SpecCard>
-      <SpecCard n={5} title="Fuel" icon={Fuel}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Fuel System" value={dash(r.fuel_category || r.fuel_type)} />
-          <SpecField label="Fuel Grade" value={dash(r.fuel_grade || r.fuel_type)} />
-          <SpecField label="Tank Capacity" value={tank} mono />
-          <SpecField label="Avg Economy" value={economyLine(r)} mono />
-        </dl>
-      </SpecCard>
-      <SpecCard n={6} title="Dimensions" icon={Ruler}>
-        <dl className="space-y-2.5 text-xs">
-          <SpecField label="Overall Length" value={monoNum(r.length_mm, " mm")} mono />
-          <SpecField label="Overall Width" value={monoNum(r.width_mm, " mm")} mono />
-          <SpecField label="Overall Height" value={monoNum(r.height_mm, " mm")} mono />
-          <SpecField label="Wheelbase" value={monoNum(r.wheelbase_mm, " mm")} mono />
-        </dl>
-      </SpecCard>
-      <SpecCard n={7} title="Weight" icon={Weight} wide>
-        <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
-          <SpecField label="Kerb Weight" value={monoNum(r.curb_weight_kg, " kg")} mono />
-          <SpecField label="Gross Vehicle Mass" value={monoNum(r.gross_vehicle_weight_kg, " kg")} mono />
-          <SpecField label="Payload Rating" value={monoNum(r.max_payload_kg, " kg")} mono />
-          <SpecField label="Max Towing Capacity" value={monoNum(r.max_towing_kg, " kg")} mono />
-        </dl>
-      </SpecCard>
-      <VehicleCarSpecsSection variantId={r.id} />
-    </div>
-  );
-
   return (
-    <div ref={rootRef} className="parts-database-stitch">
+    <Sheet
+      label={`Quick look: ${r.make} ${r.model}`}
+      onClose={onClose}
+      testId="quick-look-sheet"
+      footer={
+        <>
+          <Btn className={onOpenCar ? "hidden md:ml-auto md:inline-flex" : "w-full md:ml-auto md:w-auto"} onClick={onClose} data-testid="quick-look-close">
+            Close
+          </Btn>
+          {onOpenCar ? (
+            <Btn kind="primary" className="w-full md:w-auto" onClick={onOpenCar} data-testid="quick-look-open-car">
+              Open car page
+            </Btn>
+          ) : null}
+        </>
+      }
+    >
       <VehicleAutoMatchTabs
         record={r}
         onClose={onClose}
@@ -207,8 +158,8 @@ export function VehicleSpecificationSheet({
           window.dispatchEvent(new PopStateEvent("popstate"));
           onClose();
         }}
-        specCards={specGrid}
+        specCards={<VehicleSpecTiles record={r} />}
       />
-    </div>
+    </Sheet>
   );
 }

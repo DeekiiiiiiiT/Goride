@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { fetchChecklist, fetchSpecKeys, saveSpec } from "../parts-database/partsDatabaseApi";
+import { Btn, Card, FIELD, InfoTip } from "../parts-database/kit/pdbKit";
 
 type SpecRow = {
   specKey?: string;
@@ -11,6 +12,7 @@ type SpecRow = {
   source?: string | null;
 };
 
+/** Quick look → part-search specs for one car version (powers "By size or spec" when adding parts). */
 export function VehicleCarSpecsSection({ variantId }: { variantId: string }) {
   const qc = useQueryClient();
   const keys = useQuery({ queryKey: ["spec-keys"], queryFn: fetchSpecKeys });
@@ -35,52 +37,49 @@ export function VehicleCarSpecsSection({ variantId }: { variantId: string }) {
         evidenceUrl: evidenceUrl.trim(),
       }),
     onSuccess: () => {
-      toast.success("Car spec saved");
+      toast.success("Spec saved");
       setValue("");
       setEvidenceUrl("");
       void qc.invalidateQueries({ queryKey: ["variant-checklist-specs", variantId] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save spec"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save the spec"),
   });
 
   const selected = keys.data?.items?.find((k) => k.key === specKey);
+  const label = "text-[13px] font-semibold text-[var(--pdb-muted)]";
 
   return (
-    <div className="rounded-[0.5rem] border border-slate-200 bg-white p-4 lg:col-span-2 xl:col-span-4">
-      <h3 className="mb-3 border-b border-slate-200 pb-2.5 font-headline text-[11px] font-semibold uppercase tracking-wider text-slate-800">
-        Car specs
-      </h3>
-      <p className="mb-3 text-xs text-slate-500">
-        Values here power &quot;By size or spec&quot; when adding parts. Each value needs an https source link.
-      </p>
-      {existing.length > 0 ? (
-        <ul className="mb-4 divide-y divide-slate-100 text-xs">
+    <Card testId="quick-look-part-specs">
+      <div className="mb-3 flex items-center gap-2">
+        <h3 className="text-[17px] font-bold text-[var(--pdb-text)]">Specs for finding parts</h3>
+        <InfoTip text='These values power "By size or spec" when adding parts. Each value needs a https source link.' />
+      </div>
+      {checklist.isLoading ? (
+        <div className="pdb-skel mb-4 h-12 rounded-[12px]" />
+      ) : existing.length > 0 ? (
+        <ul className="mb-4 flex flex-col divide-y divide-[var(--pdb-border)]">
           {existing.map((row) => (
-            <li key={String(row.specKey)} className="flex flex-wrap items-baseline gap-x-2 py-2">
-              <span className="font-medium text-slate-800">{row.label ?? row.specKey}</span>
-              <span className="font-mono text-slate-900">
+            <li key={String(row.specKey)} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[14px]">
+              <span className="font-semibold text-[var(--pdb-text)]">{row.label ?? row.specKey}</span>
+              <span className="pdb-num text-[var(--pdb-text)]">
                 {row.value}
                 {row.unit ? ` ${row.unit}` : ""}
               </span>
               {row.source ? (
-                <a href={row.source} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+                <Btn kind="quiet" icon="open_in_new" onClick={() => window.open(row.source ?? "", "_blank", "noopener,noreferrer")}>
                   Source
-                </a>
+                </Btn>
               ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mb-4 text-xs text-slate-400">No spec values on file for this car yet.</p>
+        <p className="mb-4 text-[14px] text-[var(--pdb-muted)]">No spec values on file yet.</p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-medium text-slate-600">Spec</span>
-          <select
-            className="h-10 rounded-lg border border-slate-200 px-2"
-            value={specKey}
-            onChange={(e) => setSpecKey(e.target.value)}
-          >
+        <label className="flex flex-col gap-1">
+          <span className={label}>Spec</span>
+          <select className={FIELD} value={specKey} onChange={(e) => setSpecKey(e.target.value)}>
             <option value="">Choose…</option>
             {(keys.data?.items ?? []).map((k) => (
               <option key={k.key} value={k.key}>
@@ -90,35 +89,26 @@ export function VehicleCarSpecsSection({ variantId }: { variantId: string }) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-medium text-slate-600">Value{selected?.unit ? ` (${selected.unit})` : ""}</span>
-          <input
-            className="h-10 rounded-lg border border-slate-200 px-3 font-mono"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={selected?.unit ? "e.g. 525" : "Value"}
-          />
+        <label className="flex flex-col gap-1">
+          <span className={label}>Value{selected?.unit ? ` (${selected.unit})` : ""}</span>
+          <input className={FIELD} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Value" />
         </label>
-        <label className="flex flex-col gap-1 text-xs sm:col-span-2 lg:col-span-1">
-          <span className="font-medium text-slate-600">Source link</span>
-          <input
-            className="h-10 rounded-lg border border-slate-200 px-3"
-            value={evidenceUrl}
-            onChange={(e) => setEvidenceUrl(e.target.value)}
-            placeholder="https://…"
-          />
+        <label className="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+          <span className={label}>Source link</span>
+          <input className={FIELD} value={evidenceUrl} onChange={(e) => setEvidenceUrl(e.target.value)} placeholder="https://…" />
         </label>
         <div className="flex items-end">
-          <button
-            type="button"
-            className="h-10 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+          <Btn
+            kind="primary"
+            className="w-full"
+            busy={save.isPending}
             disabled={!specKey || !value.trim() || !evidenceUrl.trim().startsWith("https://") || save.isPending}
             onClick={() => save.mutate()}
           >
             {save.isPending ? "Saving…" : "Save spec"}
-          </button>
+          </Btn>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

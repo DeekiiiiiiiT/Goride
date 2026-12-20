@@ -1,16 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
-import { Button } from "../../ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "../../ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
-import { cn } from "../../ui/utils";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FIELD, PIcon, SearchBox } from "../parts-database/kit/pdbKit";
 
 interface VehicleModelComboboxProps {
   /** Models for the selected make (from reference data). */
@@ -22,11 +11,15 @@ interface VehicleModelComboboxProps {
 }
 
 /**
- * Searchable dropdown of vehicle models for a chosen make. If `value` is not in the list
- * (legacy/imported row), it is still shown and selectable.
+ * Searchable model picker for a chosen maker (kit look, no radix). If `value` is not in the list
+ * (an older or imported row), it is still shown and selectable.
+ * Escape closes only this list (the dialog skips Escape while focus is inside `data-esc-local`).
  */
 export function VehicleModelCombobox({ models, value, onChange, disabled, id }: VehicleModelComboboxProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const modelSet = useMemo(() => new Set(models), [models]);
 
@@ -38,59 +31,96 @@ export function VehicleModelCombobox({ models, value, onChange, disabled, id }: 
     return [...models];
   }, [value, modelSet, models]);
 
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? options.filter((m) => m.toLowerCase().includes(q)) : options;
+  }, [options, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const pick = (m: string) => {
+    onChange(m);
+    setOpen(false);
+    setQuery("");
+    triggerRef.current?.focus();
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className={cn(
-            "w-full justify-between font-normal h-10 px-3 bg-white border-slate-200 text-slate-900 shadow-sm",
-            !value && "text-muted-foreground",
-          )}
-        >
-          <span className="truncate text-left">{value || "Select model"}</span>
-          <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[8rem] max-w-[min(100vw-2rem,24rem)]"
-        align="start"
-        side="bottom"
-        avoidCollisions
-        collisionPadding={8}
-        onWheel={(e) => e.stopPropagation()}
+    <div
+      ref={wrapRef}
+      className="relative"
+      data-esc-local={open ? "" : undefined}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        disabled={disabled}
+        data-testid="edit-model-picker"
+        onClick={() => setOpen((v) => !v)}
+        className={`${FIELD} flex items-center justify-between gap-2 text-left`}
       >
-        <Command className="bg-popover">
-          <CommandInput placeholder="Search model…" className="h-9" />
-          <CommandList
-            className="max-h-[min(60vh,320px)] overscroll-contain"
-            onWheel={(e) => e.stopPropagation()}
-          >
-            <CommandEmpty>No matching model.</CommandEmpty>
-            <CommandGroup>
-              {options.map((m) => (
-                <CommandItem
-                  key={m}
-                  value={m}
-                  keywords={[m]}
-                  onSelect={() => {
-                    onChange(m);
-                    setOpen(false);
-                  }}
-                >
-                  <Check className={cn("mr-2 h-4 w-4", value === m ? "opacity-100" : "opacity-0")} />
-                  {m}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+        <span className={`truncate ${value ? "" : "text-[var(--pdb-faint)]"}`}>{value || "Pick a model"}</span>
+        <PIcon name="expand_more" className="shrink-0 text-[20px] text-[var(--pdb-muted)]" />
+      </button>
+      {open ? (
+        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 flex flex-col gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-[var(--pdb-shadow)]">
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder="Search model…"
+            label="Search model"
+            autoFocus
+            testId="edit-model-search"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && shown.length > 0) {
+                e.preventDefault();
+                pick(shown[0]);
+              }
+            }}
+          />
+          <ul role="listbox" aria-label="Models" className="max-h-[min(50vh,280px)] overflow-y-auto overscroll-contain">
+            {shown.length === 0 ? (
+              <li className="px-3 py-3 text-[14px] text-[var(--pdb-muted)]">No matching model.</li>
+            ) : (
+              shown.map((m) => {
+                const on = value === m;
+                return (
+                  <li key={m} role="option" aria-selected={on}>
+                    <button
+                      type="button"
+                      onClick={() => pick(m)}
+                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-[12px] px-3 text-left text-[15px] transition ${
+                        on ? "bg-[var(--pdb-tint)] font-semibold text-[var(--pdb-accent)]" : "text-[var(--pdb-text)] hover:bg-[var(--pdb-raised)]"
+                      }`}
+                    >
+                      <PIcon name="check" className={`text-[18px] ${on ? "" : "opacity-0"}`} />
+                      {m}
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }

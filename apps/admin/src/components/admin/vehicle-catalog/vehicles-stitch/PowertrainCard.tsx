@@ -1,44 +1,51 @@
 /**
- * "What powers this car" — ported exactly from Stitch docs/stitch/powertrain-job-fit-dominion/html/
- * 01 (worked out), 02 (editing), 03 (confirmed), 04 (re-confirm). Content: docs/powertrain-job-fit-audit.md
- * sections 3b and 4. Dropped (audit 9): confidence score, VIN / engine codes, spec strips, invented
- * banner text, "Engine system pairing", "Fits 142 jobs" line, side panels.
+ * "What powers this car" on the car Overview tab (Stitch desktop 14/15, phone 15/16).
+ * Four looks: pick / edit (choice fields; on phone a bottom sheet), confirmed (two big chips + date + Change),
+ * re-confirm after the record changed, worked out (Confirm or Change). Content: docs/powertrain-job-fit-audit.md 3b + 4.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import { confirmPowertrain } from "../../../../services/vehicleCatalogService";
-import {
-  FUELS,
-  FUEL_LABEL,
-  POWERTRAINS,
-  POWERTRAIN_LABEL,
-  POWERTRAIN_SHORT,
-  fuelName,
-  powertrainName,
-} from "../../powertrain/powertrainModel";
-import {
-  BTN_CANCEL,
-  BTN_GREY,
-  BTN_PRIMARY,
-  BTN_WHITE,
-  DIcon,
-  FUEL_ICON,
-  PT_HINT,
-  PT_ICON,
-  PT_MEANS,
-  PT_TILE,
-  S,
-  SChip,
-  SaveFailed,
-  T,
-} from "../../powertrain/ptStitch";
+import { FUELS, FUEL_LABEL, POWERTRAINS, POWERTRAIN_SHORT, fuelName, powertrainName } from "../../powertrain/powertrainModel";
+import { Btn, Chip, CloseX, InfoTip, PIcon, Pill, Sheet } from "../../parts-database/kit/pdbKit";
+import { ErrorLine } from "./vehKit";
 
 type Props = {
   car: VehicleCatalogRecord;
   token: string;
   canWrite: boolean;
   onSaved: (patch: Partial<VehicleCatalogRecord> & { id: string }) => void;
+};
+
+/** Icon per powertrain. */
+export const PT_ICON: Record<string, string> = {
+  ice: "local_gas_station",
+  mhev: "battery_plus",
+  hev: "eco",
+  phev: "ev_station",
+  erev: "alt_route",
+  bev: "bolt",
+  fcev: "water_drop",
+};
+
+/** One plain line under each powertrain choice. */
+export const PT_HINT: Record<string, string> = {
+  ice: "Engine only, no drive battery",
+  mhev: "Small 48-volt helper battery, can't drive on electric alone",
+  hev: "Self-charging battery, no plug",
+  phev: "Engine plus a battery you plug in",
+  erev: "Electric drive, small engine only charges it",
+  bev: "Battery and motor only, no engine",
+  fcev: "Electric drive powered by hydrogen",
+};
+
+export const FUEL_ICON: Record<string, string> = {
+  petrol: "local_gas_station",
+  diesel: "local_gas_station",
+  cng: "propane_tank",
+  hydrogen: "water_drop",
+  electric: "electric_bolt",
 };
 
 export function fmtPtDate(iso: string | null | undefined): string {
@@ -65,8 +72,14 @@ export function cardMode(car: Pick<VehicleCatalogRecord, "powertrain_status" | "
   return car.powertrain_note ? "reconfirm" : "pick";
 }
 
+const isPhone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+
+const PT_OPTIONS: Option[] = POWERTRAINS.map((c) => ({ code: c, name: POWERTRAIN_SHORT[c], hint: PT_HINT[c], icon: PT_ICON[c] }));
+const FUEL_OPTIONS: Option[] = FUELS.map((c) => ({ code: c, name: FUEL_LABEL[c], icon: FUEL_ICON[c] }));
+
 export function PowertrainCard({ car, token, canWrite, onSaved }: Props) {
   const [editing, setEditing] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [pt, setPt] = useState(car.powertrain ?? "");
   const [fu, setFu] = useState(car.fuel ?? "");
   const [busy, setBusy] = useState(false);
@@ -83,6 +96,7 @@ export function PowertrainCard({ car, token, canWrite, onSaved }: Props) {
       const item = await confirmPowertrain(token, car.id, powertrain, fuel);
       onSaved(item);
       setEditing(false);
+      setSheetOpen(false);
       toast.success(`${car.make} ${car.model}: ${powertrainName(powertrain)} · ${fuelName(fuel)} confirmed`);
     } catch {
       setFailed([powertrain, fuel]);
@@ -96,261 +110,225 @@ export function PowertrainCard({ car, token, canWrite, onSaved }: Props) {
     setFu(car.fuel ?? "");
     setFailed(null);
     setEditing(true);
+    if (isPhone()) setSheetOpen(true);
+  };
+  const cancelEdit = () => {
+    setSheetOpen(false);
+    setEditing(false);
+    setFailed(null);
   };
 
   const confirmedOn = fmtPtDate(car.powertrain_last_confirmed_at);
-  const glow = (
-    <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-[#dbe1ff]/30 to-transparent blur-2xl dark:from-[#1e3a8a]/20" />
-  );
-
-  const header = (
-    <div className="relative z-10 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-      <div className="flex items-center gap-2">
-        <div
-          className={`flex shrink-0 items-center justify-center rounded-lg ${S.primary} ${
-            mode === "derived" ? `h-8 w-8 ${S.mid}` : mode === "confirmed" ? `h-9 w-9 ${S.low}` : mode === "reconfirm" ? `h-9 w-9 ${S.high}` : `h-9 w-9 ${S.primaryFixed}`
-          }`}
-        >
-          <DIcon name={mode === "confirmed" ? "electric_car" : "electric_meter"} className="text-[20px]" />
-        </div>
-        <div>
-          <h2 className={`${mode === "reconfirm" ? T.headlineLg : T.headlineSm} ${S.text}`}>What powers this car</h2>
-          {mode !== "derived" ? (
-            <p className={`${T.bodySm} ${S.muted}`}>Decides which maintenance jobs this car is offered.</p>
-          ) : null}
-        </div>
-      </div>
-      {mode === "confirmed" ? (
-        <SChip tone="green" icon="check_circle" filled testId="pt-status">Confirmed</SChip>
-      ) : mode === "derived" ? (
-        <SChip tone="grey" icon="auto_awesome" testId="pt-status">Worked out</SChip>
-      ) : mode === "editing" ? (
-        <SChip tone="blue" dot testId="pt-status">Editing</SChip>
-      ) : (
-        <SChip tone="amber" icon="help_outline" testId="pt-status">Needs checking</SChip>
-      )}
-    </div>
-  );
-
-  /* ---------- 02 Editing (also a needs_check model with nothing placed yet) ---------- */
-  if (showForm) {
-    return (
-      <section className={`${S.card} relative p-7`} data-testid="powertrain-card" data-mode={mode}>
-        <div className="mb-6 pb-4">{header}</div>
-        <div className={`mb-6 flex items-start gap-2 rounded-xl p-4 bg-[#d9e2fe]/40 dark:bg-[#1e3a8a]/30`}>
-          <DIcon name="info" className="mt-0.5 text-[20px] text-[#0153dc] dark:text-[#93b4ff]" />
-          <div className="flex flex-col">
-            <span className={`${T.labelMd} font-semibold ${S.primary}`}>
-              {mode === "pick" ? "Roam couldn't work this one out" : "This changes which jobs this car is offered"}
-            </span>
-            <span className={`${T.bodySm} text-[#5b647c] dark:text-[#c7d2fe]`}>
-              {mode === "pick"
-                ? "Pick what powers it. Until then, fleets with this car see every job."
-                : "Fleets with this car will see the jobs that fit what you pick here."}
-            </span>
-          </div>
-        </div>
-
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <PickField
-            label="Powertrain"
-            value={pt}
-            current={car.powertrain ?? null}
-            disabled={busy}
-            onChange={setPt}
-            options={POWERTRAINS.map((c) => ({
-              code: c,
-              name: POWERTRAIN_LABEL[c],
-              short: POWERTRAIN_SHORT[c],
-              hint: PT_HINT[c],
-              icon: PT_ICON[c],
-              tile: PT_TILE[c],
-              pill: c.toUpperCase(),
-            }))}
-            triggerAsChip
-            help={pt ? (
-              <>
-                <strong className={`font-medium ${S.text}`}>{POWERTRAIN_SHORT[pt as keyof typeof POWERTRAIN_SHORT]}</strong> = {PT_MEANS[pt]}
-              </>
-            ) : (
-              "Pick what drives the wheels."
-            )}
-            helpIcon="help_outline"
-            listTitle="Pick one"
-            testId="pt-pick-powertrain"
-          />
-          <PickField
-            label="Fuel"
-            value={fu}
-            current={car.fuel ?? null}
-            disabled={busy}
-            onChange={setFu}
-            options={FUELS.map((c) => ({ code: c, name: FUEL_LABEL[c], icon: FUEL_ICON[c], tile: `${S.mid} ${S.secondary}` }))}
-            help="What goes in the tank. Pick Electric for a battery-only car."
-            helpIcon="info"
-            listTitle="Pick one"
-            testId="pt-pick-fuel"
-          />
-        </div>
-
-        {failed ? (
-          <div className="mb-4">
-            <SaveFailed busy={busy} onRetry={() => void save(failed[0], failed[1])} />
-          </div>
-        ) : null}
-
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 pt-4">
-          <div className={`flex items-center gap-2 ${T.bodySm} ${S.outline}`}>
-            {confirmedOn ? (
-              <>
-                <DIcon name="history" className="text-[16px]" />
-                <span>Last confirmed on {confirmedOn}</span>
-              </>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-4">
-            {mode === "editing" ? (
-              <button type="button" className={BTN_CANCEL} disabled={busy} onClick={() => setEditing(false)}>
-                <DIcon name="close" className="text-[18px]" /> Cancel
-              </button>
-            ) : null}
-            <button type="button" className={BTN_PRIMARY} disabled={busy || !pt || !fu} onClick={() => void save(pt, fu)}>
-              <DIcon name="check" className="text-[18px]" /> {busy ? "Saving…" : "Save and confirm"}
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   const ptName = powertrainName(car.powertrain);
   const fuName = fuelName(car.fuel);
   const ptIcon = PT_ICON[car.powertrain ?? ""] ?? "help";
   const fuIcon = FUEL_ICON[car.fuel ?? ""] ?? "local_gas_station";
   const raw = rawText(car);
-  const failedStrip = failed ? (
-    <div className="mt-4">
-      <SaveFailed busy={busy} onRetry={() => void save(failed[0], failed[1])} />
+
+  const statusChip =
+    mode === "confirmed" ? (
+      <Chip tone="ok" icon="check_circle" testId="pt-status">Confirmed</Chip>
+    ) : mode === "derived" ? (
+      <Chip tone="plain" icon="auto_awesome" testId="pt-status">Worked out</Chip>
+    ) : mode === "editing" ? (
+      <Chip tone="violet" testId="pt-status">Editing</Chip>
+    ) : (
+      <Chip tone="warn" icon="help" testId="pt-status">Needs checking</Chip>
+    );
+
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="pdb-head text-[20px] font-bold md:text-[22px]">What powers this car</h2>
+      {statusChip}
+    </div>
+  );
+
+  const failedBlock = failed ? (
+    <div className="flex flex-col gap-2 md:flex-row md:items-center" data-testid="save-failed">
+      <div className="flex-1">
+        <ErrorLine>Couldn&apos;t save this. Nothing was changed.</ErrorLine>
+      </div>
+      <Btn icon="refresh" busy={busy} onClick={() => void save(failed[0], failed[1])}>
+        Try again
+      </Btn>
     </div>
   ) : null;
 
-  /* ---------- 03 Confirmed ---------- */
-  if (mode === "confirmed") {
+  const strip = (icon: string, text: string, tip: string, tone: "warn" | "info" = "warn", testId?: string) => (
+    <div
+      data-testid={testId}
+      className={`flex items-center gap-3 rounded-[16px] border px-4 py-2 ${
+        tone === "warn" ? "border-[var(--pdb-warn)] bg-[var(--pdb-warn-bg)]" : "border-[var(--pdb-border)] bg-[var(--pdb-tint)]"
+      }`}
+    >
+      <PIcon name={icon} className={`text-[22px] ${tone === "warn" ? "text-[var(--pdb-warn)]" : "text-[var(--pdb-accent)]"}`} />
+      <span className="flex-1 text-[14px] font-semibold text-[var(--pdb-text)]">{text}</span>
+      <InfoTip text={tip} />
+    </div>
+  );
+
+  /* ---------- pick / edit ---------- */
+  if (showForm) {
+    const formStrip =
+      mode === "pick"
+        ? strip("help", "Roam couldn't work this one out.", "Pick what powers it. Until then, fleets with this car see every job.")
+        : strip("info", "This changes which jobs this car is offered.", "Fleets with this car will see the jobs that fit what you pick here.", "info");
+    const footerNote = (
+      <span className="text-[13px] text-[var(--pdb-muted)]">{confirmedOn ? `Last confirmed ${confirmedOn}` : "Never confirmed"}</span>
+    );
     return (
-      <section className={`${S.card} relative overflow-hidden p-7 shadow-md`} data-testid="powertrain-card" data-mode={mode}>
-        {glow}
-        <div className="pb-6">{header}</div>
-        <div className={`relative mb-6 grid grid-cols-1 gap-6 rounded-xl px-6 py-6 md:grid-cols-2 ${S.low}`}>
-          <div className="flex flex-col gap-2">
-            <span className={`${T.labelSm} uppercase tracking-wider ${S.secondary}`}>Powertrain</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 shadow-sm ${T.labelLg} ${S.secContainer}`}>
-                <DIcon name={ptIcon} className="text-[18px]" />
-                <span className="font-semibold">{ptName}</span>
-              </span>
-              {car.engine_type ? <span className={`${T.bodySm} ${S.muted} ${S.mono}`}>{car.engine_type}</span> : null}
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className={`${T.labelSm} uppercase tracking-wider ${S.secondary}`}>Fuel</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 shadow-sm ${T.labelLg} ${S.highest} ${S.muted}`}>
-                <DIcon name={fuIcon} className="text-[18px]" />
-                <span className="font-semibold">{fuName}</span>
-              </span>
-              {car.fuel_type ? <span className={`${T.bodySm} ${S.muted} ${S.mono}`}>{car.fuel_type}</span> : null}
-            </div>
+      <section className="pdb-glass relative flex flex-col gap-5 rounded-[24px] p-4 md:p-6" data-testid="powertrain-card" data-mode={mode}>
+        {header}
+        {formStrip}
+
+        {/* Desktop: two choice fields with inline glass lists. */}
+        <div className="hidden grid-cols-2 gap-6 md:grid">
+          <PickField label="Powertrain" value={pt} current={car.powertrain ?? null} disabled={busy} onChange={setPt} options={PT_OPTIONS} testId="pt-pick-powertrain" />
+          <PickField label="Fuel" value={fu} current={car.fuel ?? null} disabled={busy} onChange={setFu} options={FUEL_OPTIONS} testId="pt-pick-fuel" />
+        </div>
+        <div className="hidden md:block">{failedBlock}</div>
+        <div className="hidden items-center justify-between gap-3 md:flex">
+          {footerNote}
+          <div className="flex items-center gap-3">
+            {mode === "editing" ? (
+              <Btn disabled={busy} onClick={cancelEdit}>
+                Cancel
+              </Btn>
+            ) : null}
+            <Btn kind="primary" icon="check" busy={busy} disabled={!pt || !fu} onClick={() => void save(pt, fu)} data-testid="pt-save">
+              Save and confirm
+            </Btn>
           </div>
         </div>
-        <div className="relative flex flex-col justify-between gap-4 rounded-xl bg-[#dbe1ff]/30 px-6 py-4 dark:bg-[#1e3a8a]/20 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-2">
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${S.greenChip}`}>
-              <DIcon name="verified_user" className="text-[18px]" />
+
+        {/* Phone: the choices open in a bottom sheet. */}
+        <div className="flex flex-col gap-3 md:hidden">
+          {pt || fu ? (
+            <div className="flex flex-wrap gap-2">
+              {pt ? <BigChip icon={PT_ICON[pt] ?? "help"} tone="violet">{powertrainName(pt)}</BigChip> : null}
+              {fu ? <BigChip icon={FUEL_ICON[fu] ?? "local_gas_station"} tone="teal">{fuelName(fu)}</BigChip> : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${T.labelMd} font-semibold ${S.text}`}>Checked and confirmed</span>
-              {confirmedOn ? (
-                <>
-                  <span className={`${T.bodySm} ${S.muted}`}>·</span>
-                  <span className={`${T.bodySm} ${S.muted}`}>
-                    on <strong className={`font-semibold ${S.text}`}>{confirmedOn}</strong>
-                  </span>
-                </>
-              ) : null}
-            </div>
-          </div>
-          {canWrite ? (
-            <button type="button" className={`${BTN_WHITE} self-end lg:self-auto`} disabled={busy} onClick={startEdit}>
-              <DIcon name="edit" className={`text-[18px] ${S.secondary}`} /> Edit
-            </button>
+          ) : null}
+          {footerNote}
+          <Btn kind="primary" icon="tune" className="w-full" onClick={() => setSheetOpen(true)} data-testid="pt-open-sheet">
+            {mode === "editing" ? "Change what powers it" : "Pick what powers it"}
+          </Btn>
+          {mode === "editing" ? (
+            <Btn className="w-full" disabled={busy} onClick={cancelEdit}>
+              Cancel
+            </Btn>
           ) : null}
         </div>
-        {failedStrip}
+
+        {sheetOpen ? (
+          <Sheet
+            label="What powers this car"
+            onClose={() => (mode === "editing" ? cancelEdit() : setSheetOpen(false))}
+            testId="pt-sheet"
+            footer={
+              <>
+                <Btn className="w-full md:w-auto" disabled={busy} onClick={() => (mode === "editing" ? cancelEdit() : setSheetOpen(false))}>
+                  Cancel
+                </Btn>
+                <Btn kind="primary" icon="check" className="w-full md:w-auto" busy={busy} disabled={!pt || !fu} onClick={() => void save(pt, fu)}>
+                  Save and confirm
+                </Btn>
+              </>
+            }
+          >
+            <div className="flex flex-col gap-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-2">
+                  <h2 className="pdb-head text-[22px] font-bold">What powers this car</h2>
+                  <span>{statusChip}</span>
+                </div>
+                <CloseX onClick={() => (mode === "editing" ? cancelEdit() : setSheetOpen(false))} disabled={busy} />
+              </div>
+              {formStrip}
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--pdb-muted)]">Powertrain</span>
+                <OptionList options={PT_OPTIONS} value={pt} current={car.powertrain ?? null} onPick={setPt} label="Powertrain" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--pdb-muted)]">Fuel</span>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Fuel">
+                  {FUEL_OPTIONS.map((o) => (
+                    <Pill key={o.code} on={fu === o.code} onClick={() => setFu(o.code)} testId={`pt-sheet-fuel-${o.code}`}>
+                      {o.name}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+              {failedBlock}
+            </div>
+          </Sheet>
+        ) : null}
       </section>
     );
   }
 
-  /* ---------- 04 Re-confirm (text changed after confirmation) ---------- */
+  /* ---------- confirmed ---------- */
+  if (mode === "confirmed") {
+    return (
+      <section className="pdb-glass relative flex flex-col gap-5 rounded-[24px] p-4 md:p-6" data-testid="powertrain-card" data-mode={mode}>
+        {header}
+        <div className="flex flex-wrap gap-3">
+          <BigChip icon={ptIcon} tone="violet" testId="pt-value">{ptName}</BigChip>
+          <BigChip icon={fuIcon} tone="teal" testId="fuel-value">{fuName}</BigChip>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[13px] text-[var(--pdb-muted)]" data-testid="pt-confirmed-on">
+            {confirmedOn ? `Confirmed ${confirmedOn}` : "Confirmed"}
+          </span>
+          {canWrite ? (
+            <Btn icon="edit" disabled={busy} onClick={startEdit} data-testid="pt-change">
+              Change
+            </Btn>
+          ) : null}
+        </div>
+        {failedBlock}
+      </section>
+    );
+  }
+
+  /* ---------- re-confirm (the record changed after it was confirmed) ---------- */
   if (mode === "reconfirm") {
     const canConfirm = Boolean(car.powertrain && car.fuel);
     return (
-      <section className={`${S.card} p-7`} data-testid="powertrain-card" data-mode={mode}>
-        <div className="pb-4">{header}</div>
-        <div className={`mt-2 flex items-start gap-3.5 rounded-xl p-4 ${S.amberSoft}`} data-testid="pt-reconfirm-strip">
-          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${S.amberBg}`}>
-            <DIcon name="history_toggle_off" className="text-[20px]" />
-          </div>
-          <div className="flex flex-1 flex-col">
-            <div className={`${T.labelLg} font-semibold text-[#291800] dark:text-[#fde68a]`}>
-              The car&apos;s details changed after it was confirmed. Please check the powertrain again.
+      <section className="pdb-glass relative flex flex-col gap-5 rounded-[24px] p-4 md:p-6" data-testid="powertrain-card" data-mode={mode}>
+        {header}
+        {strip("history_toggle_off", "The car's details changed after it was confirmed.", "Please check the powertrain again, then confirm it or change it.", "warn", "pt-reconfirm-strip")}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-[16px] bg-[var(--pdb-raised)] p-4">
+            <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">Last confirmed{confirmedOn ? ` ${confirmedOn}` : ""}</span>
+            <div className="flex flex-wrap gap-2">
+              <Chip tone="violet" icon={ptIcon}>{ptName}</Chip>
+              <Chip tone="ok" icon={fuIcon}>{fuName}</Chip>
             </div>
-            {raw ? (
-              <p className={`mt-0.5 ${T.bodySm} ${S.muted}`}>The car&apos;s record now says &lsquo;{raw}&rsquo;.</p>
-            ) : null}
+          </div>
+          <div className="flex flex-col gap-2 rounded-[16px] bg-[var(--pdb-raised)] p-4">
+            <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">What changed</span>
+            <p className="text-[14px] text-[var(--pdb-text)]">
+              {raw ? (
+                <>
+                  The car&apos;s record now says <span className="pdb-num font-semibold">&lsquo;{raw}&rsquo;</span>.
+                </>
+              ) : (
+                "The car's record changed."
+              )}
+            </p>
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className={`flex flex-col gap-1 rounded-xl p-4 ${S.low}`}>
-            <span className={`${T.labelSm} uppercase tracking-wider ${S.outline}`}>Last confirmed values</span>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${T.labelMd} ${S.secContainer}`}>
-                <DIcon name={ptIcon} className="text-[16px]" /> {ptName}
-              </span>
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${T.labelMd} ${S.highest} ${S.text}`}>
-                <DIcon name={fuIcon} className="text-[16px]" /> {fuName}
-              </span>
-            </div>
-          </div>
-          <div className={`flex flex-col gap-1 rounded-xl p-4 ${S.low}`}>
-            <span className={`${T.labelSm} uppercase tracking-wider ${S.outline}`}>What changed</span>
-            <div className="mt-2 flex items-start gap-2">
-              <DIcon name="verified_user" className={`mt-0.5 shrink-0 text-[18px] ${S.primary}`} />
-              <p className={`${T.bodySm} ${S.text}`}>
-                <span className="font-medium">Last confirmed:</span> {ptName} · {fuName}
-                {confirmedOn ? ` on ${confirmedOn}` : ""}
-              </p>
-            </div>
-            {raw ? (
-              <div className="mt-1 flex items-start gap-2">
-                <DIcon name="sync_problem" className="mt-0.5 shrink-0 text-[18px] text-[#835500] dark:text-[#fbbf24]" />
-                <p className={`${T.bodySm} ${S.muted}`}>
-                  <span className={`font-medium ${S.text}`}>Car record now says:</span>{" "}
-                  <span className={`${S.mono} ${T.labelSm} font-normal ${S.text} ${S.highest} rounded px-1.5 py-0.5`}>{raw}</span>
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </div>
-        {failedStrip}
+        {failedBlock}
         {canWrite ? (
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-2 pt-4">
-            <button type="button" className={`${BTN_GREY} rounded-lg`} disabled={busy} onClick={startEdit}>
-              <DIcon name="edit" className="text-[18px]" /> Edit
-            </button>
+          <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
+            <Btn icon="edit" disabled={busy} onClick={startEdit} data-testid="pt-change">
+              Change
+            </Btn>
             {canConfirm ? (
-              <button type="button" className={`${BTN_PRIMARY} rounded-lg`} disabled={busy} onClick={() => void save(car.powertrain!, car.fuel!)}>
-                <DIcon name="check_circle" className="text-[18px]" /> {busy ? "Saving…" : `Confirm ${ptName} · ${fuName}`}
-              </button>
+              <Btn kind="primary" icon="check_circle" busy={busy} onClick={() => void save(car.powertrain!, car.fuel!)} data-testid="pt-confirm">
+                {`Confirm ${ptName} · ${fuName}`}
+              </Btn>
             ) : null}
           </div>
         ) : null}
@@ -358,75 +336,105 @@ export function PowertrainCard({ car, token, canWrite, onSaved }: Props) {
     );
   }
 
-  /* ---------- 01 Worked out (and a read-only needs_check view) ---------- */
+  /* ---------- worked out (and a read-only needs-checking view) ---------- */
   return (
-    <section className={`${S.card} relative flex flex-col gap-6 overflow-hidden p-7`} data-testid="powertrain-card" data-mode={mode}>
-      {glow}
+    <section className="pdb-glass relative flex flex-col gap-5 rounded-[24px] p-4 md:p-6" data-testid="powertrain-card" data-mode={mode}>
       {header}
-      <div className={`relative flex items-start gap-3 rounded-xl bg-[#dbe1ff]/30 p-4 dark:bg-[#1e3a8a]/20 ${S.text}`}>
-        <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#003ea9] text-white dark:bg-[#2563eb]">
-          <DIcon name="info" className="text-[16px]" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-2 rounded-[16px] bg-[var(--pdb-raised)] p-4">
+          <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">Powertrain</span>
+          <BigChip icon={ptIcon} tone="violet" testId="pt-value">{ptName}</BigChip>
+          <span className="flex items-center gap-1 text-[13px] text-[var(--pdb-muted)]">
+            <PIcon name="auto_awesome" className="text-[16px]" />
+            <span>
+              Worked out from {raw ? <span className="pdb-num font-semibold">&quot;{raw}&quot;</span> : "the car's record"}
+            </span>
+          </span>
         </div>
-        <div className="flex flex-col gap-0.5">
-          <p className={`${T.bodyMd} font-medium ${S.text}`}>Roam worked this out from the car&apos;s record</p>
-          <p className={`${T.bodySm} ${S.muted}`}>
-            It decides which maintenance jobs fleets with this car are offered. Check it, then confirm it or edit it.
-          </p>
+        <div className="flex flex-col gap-2 rounded-[16px] bg-[var(--pdb-raised)] p-4">
+          <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">Fuel</span>
+          <BigChip icon={fuIcon} tone="teal" testId="fuel-value">{fuName}</BigChip>
         </div>
       </div>
-      <div className="relative flex flex-col gap-6 pt-2">
-        <div className={`flex flex-col justify-between gap-2 border-b pb-6 sm:flex-row sm:items-start sm:gap-6 ${S.divider}`}>
-          <div className="flex min-w-[140px] flex-col">
-            <span className={`${T.labelLg} ${S.muted}`}>Powertrain</span>
-            <span className={`${T.labelSm} ${S.outline}`}>What drives the wheels</span>
-          </div>
-          <div className="flex flex-col gap-1.5 sm:items-end">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 ${T.labelLg} bg-[#d9e2fe]/40 dark:bg-[#1e3a8a]/40 ${S.primary}`} data-testid="pt-value">
-              <DIcon name={ptIcon} className="text-[16px]" /> {ptName}
-            </span>
-            <div className={`flex items-center gap-1 ${T.bodySm} ${S.muted}`}>
-              <DIcon name="auto_awesome" className={`text-[14px] ${S.outline}`} />
-              <span>
-                Worked out from{" "}
-                {raw ? <span className={`${S.mono} font-medium ${S.outline}`}>&quot;{raw}&quot;</span> : "the car's record"}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col justify-between gap-2 pb-2 sm:flex-row sm:items-start sm:gap-6">
-          <div className="flex min-w-[140px] flex-col">
-            <span className={`${T.labelLg} ${S.muted}`}>Fuel</span>
-            <span className={`${T.labelSm} ${S.outline}`}>What goes in the tank</span>
-          </div>
-          <div className="flex flex-col gap-1.5 sm:items-end">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 ${T.labelLg} ${S.mid} ${S.text}`} data-testid="fuel-value">
-              <DIcon name={fuIcon} className={`text-[16px] ${S.amberText}`} /> {fuName}
-            </span>
-          </div>
-        </div>
-      </div>
-      {failed ? <SaveFailed busy={busy} onRetry={() => void save(failed[0], failed[1])} /> : null}
+      {failedBlock}
       {canWrite ? (
-        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-[#ecedf8] pt-4 dark:border-[#1e293b]">
-          <div className="flex items-center gap-3">
-            <button type="button" className={BTN_GREY} disabled={busy} onClick={startEdit}>
-              <DIcon name="tune" className="text-[18px]" /> Edit
-            </button>
-            {car.powertrain && car.fuel ? (
-              <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void save(car.powertrain!, car.fuel!)}>
-                <DIcon name="check_circle" className="text-[18px]" /> {busy ? "Saving…" : "Confirm"}
-              </button>
-            ) : null}
-          </div>
+        <div className="flex flex-col-reverse gap-3 md:flex-row md:items-center md:justify-end">
+          <span className="hidden flex-1 md:flex">
+            <InfoTip text="Roam worked this out from the car's record. It decides which maintenance jobs fleets with this car are offered. Check it, then confirm it or change it." />
+          </span>
+          <Btn icon="tune" disabled={busy} onClick={startEdit} data-testid="pt-change">
+            Change
+          </Btn>
+          {car.powertrain && car.fuel ? (
+            <Btn kind="primary" icon="check_circle" busy={busy} onClick={() => void save(car.powertrain!, car.fuel!)} data-testid="pt-confirm">
+              Confirm
+            </Btn>
+          ) : null}
         </div>
       ) : null}
     </section>
   );
 }
 
-type Option = { code: string; name: string; short?: string; hint?: string; icon: string; tile: string; pill?: string };
+/* ---------- local pieces ---------- */
 
-/** Stitch 02 select: a raised trigger box that opens an in-flow list of option rows. */
+type Option = { code: string; name: string; hint?: string; icon: string };
+
+function BigChip({ icon, tone, children, testId }: { icon: string; tone: "violet" | "teal"; children: ReactNode; testId?: string }) {
+  return (
+    <span
+      data-testid={testId}
+      className={`inline-flex min-h-[44px] items-center gap-2 self-start rounded-full px-4 text-[15px] font-bold ${
+        tone === "violet" ? "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]" : "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]"
+      }`}
+    >
+      <PIcon name={icon} fill className="text-[20px]" />
+      {children}
+    </span>
+  );
+}
+
+/** Choice rows (icon, name, soft hint, tick) — the glass list on desktop and the sheet list on phone. */
+function OptionList({ options, value, current, onPick, label }: { options: Option[]; value: string; current: string | null; onPick: (code: string) => void; label: string }) {
+  return (
+    <div role="listbox" aria-label={label} className="flex flex-col gap-2">
+      {options.map((o) => {
+        const sel = o.code === value;
+        return (
+          <button
+            key={o.code}
+            type="button"
+            role="option"
+            aria-selected={sel}
+            data-testid={`pt-option-${o.code}`}
+            onClick={() => onPick(o.code)}
+            className={`flex min-h-[56px] items-center gap-3 rounded-[16px] border-[1.5px] px-3 py-2 text-left transition ${
+              sel ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)]" : "border-[var(--pdb-border)] bg-[var(--pdb-solid)] hover:bg-[var(--pdb-raised)]"
+            }`}
+          >
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${
+                sel ? "bg-[var(--pdb-primary)] text-[var(--pdb-on-primary)]" : "bg-[var(--pdb-raised)] text-[var(--pdb-accent)]"
+              }`}
+            >
+              <PIcon name={o.icon} className="text-[20px]" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex items-center gap-2">
+                <span className={`text-[15px] font-bold ${sel ? "text-[var(--pdb-accent)]" : "text-[var(--pdb-text)]"}`}>{o.name}</span>
+                {o.code === current ? <Chip tone="plain">Current</Chip> : null}
+              </span>
+              {o.hint ? <span className="text-[13px] text-[var(--pdb-muted)]">{o.hint}</span> : null}
+            </span>
+            {sel ? <PIcon name="check_circle" className="text-[22px] text-[var(--pdb-accent)]" /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Desktop choice field: a trigger that opens an inline glass list; Escape or a click outside closes it. */
 function PickField({
   label,
   value,
@@ -434,10 +442,6 @@ function PickField({
   options,
   onChange,
   disabled,
-  help,
-  helpIcon,
-  listTitle,
-  triggerAsChip,
   testId,
 }: {
   label: string;
@@ -446,17 +450,34 @@ function PickField({
   options: Option[];
   onChange: (code: string) => void;
   disabled?: boolean;
-  help: ReactNode;
-  helpIcon: string;
-  listTitle: string;
-  triggerAsChip?: boolean;
   testId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const chosen = options.find((o) => o.code === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
   return (
-    <div className="relative flex flex-col" data-testid={testId}>
-      <span className={`mb-2 ${T.labelMd} font-semibold ${S.text}`}>{label}</span>
+    <div ref={ref} className="relative flex flex-col gap-2" data-testid={testId}>
+      <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">{label}</span>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -464,81 +485,34 @@ function PickField({
         aria-label={label}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-10 items-center justify-between rounded-lg bg-white px-4 shadow-sm ring-1 ring-[#e7e7f2] transition-colors hover:bg-[#f2f3fe] disabled:opacity-60 dark:bg-[#0b1220] dark:ring-[#1e293b] dark:hover:bg-[#111a2e]`}
+        className={`flex min-h-[48px] items-center justify-between gap-2 rounded-[16px] border-[1.5px] bg-[var(--pdb-solid)] px-4 text-left transition disabled:text-[var(--pdb-disabled)] ${
+          open ? "border-[var(--pdb-primary)]" : "border-[var(--pdb-control)]"
+        }`}
       >
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           {chosen ? (
-            triggerAsChip ? (
-              <>
-                <DIcon name={chosen.icon} className="text-[18px] text-[#5b647c] dark:text-[#c7d2fe]" />
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${T.labelMd} font-semibold ${S.secContainer}`}>{chosen.short ?? chosen.name}</span>
-              </>
-            ) : (
-              <>
-                <DIcon name={chosen.icon} className={`text-[20px] ${S.outline}`} />
-                <span className={`${T.bodyMd} font-medium ${S.text}`}>{chosen.name}</span>
-              </>
-            )
+            <>
+              <PIcon name={chosen.icon} className="text-[20px] text-[var(--pdb-accent)]" />
+              <span className="truncate text-[15px] font-semibold text-[var(--pdb-text)]">{chosen.name}</span>
+            </>
           ) : (
-            <span className={`${T.bodyMd} ${S.outline}`}>Choose…</span>
+            <span className="text-[15px] text-[var(--pdb-faint)]">Choose…</span>
           )}
         </span>
-        <DIcon
-          name={triggerAsChip ? "expand_more" : "unfold_more"}
-          className={`text-[20px] transition-transform duration-200 ${open ? `rotate-180 ${S.primary}` : S.outline}`}
-        />
+        <PIcon name="expand_more" className={`text-[20px] text-[var(--pdb-muted)] transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
-      <div className={`mt-2 flex items-start gap-1.5 ${T.bodySm} ${S.muted}`}>
-        <DIcon name={helpIcon} className={`mt-0.5 text-[16px] ${S.outline}`} />
-        <span>{help}</span>
-      </div>
       {open ? (
-        <div role="listbox" aria-label={label} className="mt-2 flex w-full flex-col gap-1 rounded-xl bg-white p-2 shadow-xl ring-1 ring-[#e7e7f2] dark:bg-[#111a2e] dark:ring-[#1e293b]">
-          <div className={`px-3 py-1.5 ${T.labelSm} uppercase tracking-wider ${S.outline}`}>{listTitle}</div>
-          {options.map((o) => {
-            const sel = o.code === value;
-            return (
-              <button
-                key={o.code}
-                type="button"
-                role="option"
-                aria-selected={sel}
-                onClick={() => {
-                  onChange(o.code);
-                  setOpen(false);
-                }}
-                className={`flex items-center justify-between rounded-lg px-3 py-2 text-left transition-colors ${
-                  sel ? "bg-[#dbe1ff]/40 shadow-sm dark:bg-[#1e3a8a]/40" : "hover:bg-[#f2f3fe] dark:hover:bg-[#0b1220]"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                      sel ? "bg-[#0153dc] text-white dark:bg-[#2563eb]" : o.tile
-                    }`}
-                  >
-                    <DIcon name={o.icon} className="text-[18px]" />
-                  </span>
-                  <span className="flex flex-col">
-                    <span className="flex items-center gap-2">
-                      <span className={`${T.labelLg} ${sel ? `font-semibold ${S.primary}` : S.text}`}>{o.name}</span>
-                      {o.code === current ? (
-                        <span className={`rounded-full px-2 ${T.labelSm} ${S.secContainer}`}>Current</span>
-                      ) : null}
-                    </span>
-                    {o.hint ? <span className={`${T.bodySm} ${sel ? S.primary : S.muted}`}>{o.hint}</span> : null}
-                  </span>
-                </span>
-                {sel ? (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0153dc] text-white dark:bg-[#2563eb]">
-                    <DIcon name="check" className="text-[16px]" />
-                  </span>
-                ) : o.pill ? (
-                  <span className={`rounded-full px-2.5 py-0.5 ${T.labelSm} ${S.high} ${S.muted}`}>{o.pill}</span>
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="pdb-glass rounded-[20px] p-2 shadow-[var(--pdb-shadow)]">
+          <OptionList
+            options={options}
+            value={value}
+            current={current}
+            label={label}
+            onPick={(c) => {
+              onChange(c);
+              setOpen(false);
+            }}
+          />
         </div>
       ) : null}
     </div>

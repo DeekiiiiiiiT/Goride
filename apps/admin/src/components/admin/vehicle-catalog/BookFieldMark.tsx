@@ -6,6 +6,7 @@
  * book` (BU-ENG-35). Nothing is hidden: the owner can see every value the book (or the twin) supplied before
  * pressing Create, and the facts the book never prints are never a red stop.
  */
+import { Chip } from "../parts-database/kit/pdbKit";
 
 export type BookFieldMark =
   | { kind: "book"; page: number | null }
@@ -39,35 +40,30 @@ export type BookFillView = {
   sister: { label: string; count: number } | null;
 };
 
+/** Small chip after a field's label: which page of the book (or the twin) the value came from. */
 export function BookMark({ mark }: { mark?: BookFieldMark | null }) {
   if (!mark) return null;
   if (mark.kind === "sister") {
     return (
-      <span
-        className="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600"
-        title={`Copied from ${mark.label}`}
-      >
-        copied
+      <span title={`Copied from ${mark.label}`} data-testid="book-mark-copied" className="inline-flex">
+        <Chip tone="slate">copied</Chip>
       </span>
     );
   }
   if (mark.kind === "not_printed") {
     return (
       <span
-        className="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500"
         title="The book was read and does not print this. It is left empty until a book or the owner gives it."
         data-testid="book-mark-not-printed"
+        className="inline-flex"
       >
-        Not printed in this book
+        <Chip tone="plain">Not printed in this book</Chip>
       </span>
     );
   }
   return (
-    <span
-      className="inline-flex shrink-0 items-center rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[10px] font-semibold text-[#5427e6]"
-      title={mark.page ? `From the book, page ${mark.page}` : "From the book"}
-    >
-      {mark.page ? `p. ${mark.page}` : "from book"}
+    <span title={mark.page ? `From the book, page ${mark.page}` : "From the book"} data-testid="book-mark-page" className="inline-flex">
+      <Chip tone="violet" icon="menu_book">{mark.page ? `p. ${mark.page}` : "from book"}</Chip>
     </span>
   );
 }

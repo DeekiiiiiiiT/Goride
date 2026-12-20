@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { getVerification, type CarVerification } from "../../maintenance-master/manuals/manualsApi";
-import { DPill } from "../../parts-database/add-parts/catalog/dominionKit";
+import { Chip } from "../../parts-database/kit/pdbKit";
 
 /** The verification of these cars, by id (loads once per set of ids). */
 export function useManualVerification(token: string, ids: string[]): Map<string, CarVerification> {
@@ -29,16 +29,16 @@ export function useManualVerification(token: string, ids: string[]): Map<string,
 
 export function VerifiedPill({ v }: { v: CarVerification | undefined }) {
   if (!v) return null;
-  if (v.status === "added_from_manual") return <DPill tone="green" icon="verified">Added from a manual</DPill>;
-  if (v.status === "verified") return <DPill tone="green" icon="verified">Verified by a manual</DPill>;
+  if (v.status === "added_from_manual") return <Chip tone="ok" icon="verified" testId="verified-pill">Added from a manual</Chip>;
+  if (v.status === "verified") return <Chip tone="ok" icon="verified" testId="verified-pill">From a maker&apos;s manual</Chip>;
   if (v.status === "partly") {
     return (
-      <DPill tone="amber" icon="rule">
+      <Chip tone="warn" icon="rule" testId="verified-pill">
         Partly from a manual{v.coverage ? ` (${v.coverage.have}/${v.coverage.need})` : ""}
-      </DPill>
+      </Chip>
     );
   }
-  return <DPill tone="grey" icon="help_outline">Unverified</DPill>;
+  return <Chip tone="slate" icon="help" testId="verified-pill">Unverified</Chip>;
 }
 
 /** One line under a car's facts: which manual stands behind it, or that it is still placeholder data. */

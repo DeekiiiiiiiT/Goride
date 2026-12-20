@@ -62,7 +62,7 @@ export function RowBtn({ children, ...rest }: { children: ReactNode } & Omit<Rea
   return (
     <button
       type="button"
-      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-accent)] transition hover:bg-[var(--pdb-raised)] disabled:border-[var(--pdb-border)] disabled:text-[var(--pdb-disabled)]"
+      className="inline-flex min-h-[48px] shrink-0 md:min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-accent)] transition hover:bg-[var(--pdb-raised)] disabled:border-[var(--pdb-border)] disabled:text-[var(--pdb-disabled)]"
       {...rest}
     >
       {children}
@@ -146,7 +146,7 @@ export function Crumbs({ parts }: { parts: Array<{ label: string; onClick?: () =
             <button
               type="button"
               onClick={p.onClick}
-              className="min-h-[44px] rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-muted)] transition hover:text-[var(--pdb-text)]"
+              className="min-h-[48px] md:min-h-[44px] rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-muted)] transition hover:text-[var(--pdb-text)]"
             >
               {p.label}
             </button>
@@ -225,7 +225,7 @@ export function InfoTip({ text, label = "More information" }: { text: ReactNode;
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]"
+        className="flex h-12 w-12 md:h-11 md:w-11 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]"
       >
         <PIcon name="info" className="text-[20px]" />
       </button>
@@ -243,6 +243,11 @@ const MAKER: Record<string, [string, string]> = {
   toyota: ["#ff5f6d", "#ffc371"],
   honda: ["#4776e6", "#8e54e9"],
   nissan: ["#11998e", "#38ef7d"],
+  daihatsu: ["#ff5fa2", "#ffb86b"],
+  subaru: ["#38bdf8", "#6366f1"],
+  mazda: ["#f43f5e", "#a855f7"],
+  suzuki: ["#84cc16", "#14b8a6"],
+  mitsubishi: ["#f59e0b", "#ef4444"],
 };
 const OTHER: Array<[string, string]> = [["#ff5fa2", "#ffb86b"], ["#38bdf8", "#6366f1"]];
 export function makerColours(make: string): [string, string] {
@@ -303,9 +308,24 @@ export function Blob({ from, to, icon, size = 56 }: { from: string; to: string; 
 }
 
 /* ---------- overlays ---------- */
+/** Open overlays, newest last: Escape only closes the top one (a dialog over a sheet closes alone). */
+const escStack: symbol[] = [];
 function useEsc(onClose: () => void, busy?: boolean) {
+  const me = useRef(Symbol("overlay"));
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); };
+    const id = me.current;
+    escStack.push(id);
+    return () => {
+      const i = escStack.lastIndexOf(id);
+      if (i >= 0) escStack.splice(i, 1);
+    };
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || busy) return;
+      if (escStack[escStack.length - 1] !== me.current) return;
+      onClose();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose, busy]);

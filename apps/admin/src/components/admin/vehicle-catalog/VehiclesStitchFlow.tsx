@@ -1,13 +1,13 @@
 import "../parts-database/kit/pdb.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
+import { toast } from "sonner";
 import type { VehicleCatalogRecord } from "../../../types/vehicleCatalog";
 import { listVehicleCatalog, deleteVehicleCatalog, createVehicleCatalog, updateVehicleCatalog } from "../../../services/vehicleCatalogService";
 import { fetchChecklist, fetchPartsOverview, fetchSpecKeys } from "../parts-database/partsDatabaseApi";
 import { VehicleCatalogEditDialog, emptyForm, recordToForm, toCreatePayload, toPatchPayload, type FormState } from "./VehicleCatalogEditDialog";
 import { isCatalogReferenceMake } from "../../../data/vehicleMakesReference";
-import { D_CARD, D_MUTED, D_TXT, DCode, DIcon } from "../parts-database/add-parts/catalog/dominionKit";
+import { CouldNotLoad, LoadingTiles, Btn, Empty } from "../parts-database/kit/pdbKit";
 import { SpecEditorPanel } from "./SpecEditorPanel";
 import {
   captureFixtureRecords,
@@ -38,19 +38,53 @@ import { VehiclesHistoryTab } from "./vehicles-stitch/VehiclesHistoryTab";
 import { ScheduleSourcesCard } from "./vehicles-stitch/ScheduleSourcesCard";
 import { CarCoverageTab } from "../research-engine/CarCoverageTab";
 import { VehiclesAddCarFlow } from "./vehicles-stitch/VehiclesAddCarFlow";
-import { VehiclesStatesGallery } from "./vehicles-stitch/VehiclesStatesGallery";
 import { PowertrainCheckScreen } from "./vehicles-stitch/PowertrainCheckScreen";
-import { MakerLogo } from "./MakerLogo";
-import { PartsButton } from "../parts-database/PartsButton";
+import { VehiclesCarPage, CAR_TABS, type CarTab } from "./vehicles-stitch/VehiclesCarPage";
+import { VehiclesFrame } from "./vehicles-stitch/vehKit";
+import { KEY_PARTS_TOTAL } from "./vehicles-stitch/keyPartsRows";
 import { rowFingerprint } from "./vehicles-stitch/vehiclesStitchShared";
-import "./vehiclesCatalog.css";
-import "../parts-database/partsDatabase.css";
+import { VehicleSpecificationSheet } from "./VehicleSpecificationSheet";
 
 const RECENT_KEY = "dominion-vehicles-recent";
 
-type Screen = "home" | "maker" | "model" | "car" | "add" | "states" | "powertrain";
+type Screen = "home" | "maker" | "model" | "car" | "add" | "powertrain";
+const SCREENS: Screen[] = ["home", "maker", "model", "car", "add", "powertrain"];
 
 type JobRow = { status?: string; section?: string; label?: string; parts?: Array<{ partNumber?: string }> };
+
+type Route = { screen: Screen; make: string; model: string; carId: string | null; tab: CarTab };
+
+/** Where you are in Vehicles lives in the address (v, make, model, car, tab), so the browser Back button works. */
+function readRoute(): Route {
+  const q = new URLSearchParams(window.location.search);
+  const v = q.get("v") as Screen | null;
+  const tab = q.get("tab") as CarTab | null;
+  const carId = q.get("car");
+  // Only v=car opens a car: other pages (Find parts) use the same car/make/model names and the sidebar keeps them.
+  const screen: Screen = v && SCREENS.includes(v) ? v : "home";
+  return {
+    screen,
+    make: q.get("make") ?? "",
+    model: q.get("model") ?? "",
+    carId,
+    tab: tab && CAR_TABS.includes(tab) ? tab : "overview",
+  };
+}
+
+function writeRoute(r: Route, replace = false) {
+  const url = new URL(window.location.href);
+  const next = new URLSearchParams();
+  next.set("page", url.searchParams.get("page") || "motor-vehicles");
+  if (r.screen !== "home") next.set("v", r.screen);
+  if (r.make && r.screen !== "home") next.set("make", r.make);
+  if (r.model && (r.screen === "model" || r.screen === "car" || r.screen === "add")) next.set("model", r.model);
+  if (r.carId && r.screen === "car") next.set("car", r.carId);
+  if (r.screen === "car" && r.tab !== "overview") next.set("tab", r.tab);
+  const href = `${url.pathname}?${next.toString()}`;
+  if (href === `${url.pathname}${url.search}`) return;
+  if (replace) window.history.replaceState({ page: "motor-vehicles" }, "", href);
+  else window.history.pushState({ page: "motor-vehicles" }, "", href);
+}
 
 export function VehiclesStitchFlow({
   token,
@@ -61,20 +95,53 @@ export function VehiclesStitchFlow({
 }) {
   const cap = vehiclesCaptureFromUrl();
   const capRoute = useMemo(() => captureInitialRoute(cap), [cap]);
-  const [screen, setScreen] = useState<Screen>(capRoute.screen);
-  const [make, setMake] = useState(capRoute.make ?? "");
-  const [model, setModel] = useState(capRoute.model ?? "");
-  const [carId, setCarId] = useState<string | null>(capRoute.carId ?? null);
-  const [tab, setTab] = useState(capRoute.tab ?? "overview");
+  const [route, setRoute] = useState<Route>(() => {
+    if (cap) {
+      const s = capRoute.screen as string;
+      return {
+        screen: (SCREENS.includes(s as Screen) ? s : "home") as Screen,
+        make: capRoute.make ?? "",
+        model: capRoute.model ?? "",
+        carId: capRoute.carId ?? null,
+        tab: (capRoute.tab as CarTab) ?? "overview",
+      };
+    }
+    return readRoute();
+  });
+  const { screen, make, model, carId, tab } = route;
+  const go = useCallback(
+    (patch: Partial<Route>) => {
+      setRoute((prev) => {
+        const next = { ...prev, ...patch };
+        if (!cap) writeRoute(next);
+        return next;
+      });
+    },
+    [cap],
+  );
+  useEffect(() => {
+    if (cap) return;
+    const onPop = () => {
+      const q = new URLSearchParams(window.location.search);
+      if ((q.get("page") || "") !== "motor-vehicles") return;
+      setRoute(readRoute());
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [cap]);
+
   const [search, setSearch] = useState("");
-  const [specPanel, setSpecPanel] = useState(capRoute.specPanel ?? false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(() => !cap);
+  const [specPanel, setSpecPanel] = useState<{ specKey?: string } | null>(capRoute.specPanel ? {} : null);
+  const [loadError, setLoadError] = useState<string | null>(capRoute.statesMode === "error" ? "capture" : null);
+  const [loading, setLoading] = useState(() => !cap || capRoute.statesMode === "loading");
   const [items, setItems] = useState<VehicleCatalogRecord[]>(() => (cap ? captureFixtureRecords() : []));
-  const [retireOpen, setRetireOpen] = useState(capRoute.retireDialog ?? false);
+  const [retireBusy, setRetireBusy] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<FormState>(() => emptyForm());
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [quickLook, setQuickLook] = useState<VehicleCatalogRecord | null>(null);
   const [addPresetMake, setAddPresetMake] = useState<string | undefined>();
   const [addPresetModel, setAddPresetModel] = useState<string | undefined>();
 
@@ -87,6 +154,7 @@ export function VehiclesStitchFlow({
 
   const load = useCallback(async () => {
     if (cap) {
+      if (capRoute.statesMode === "loading") return;
       setItems(captureFixtureRecords());
       setLoading(false);
       return;
@@ -102,7 +170,7 @@ export function VehiclesStitchFlow({
     } finally {
       setLoading(false);
     }
-  }, [token, cap]);
+  }, [token, cap, capRoute.statesMode]);
 
   useEffect(() => {
     void load();
@@ -113,13 +181,13 @@ export function VehiclesStitchFlow({
   const revisionsQuery = useQuery({
     queryKey: ["vehicle-revisions", carId],
     queryFn: () => fetchVariantRevisions(carId!),
-    enabled: Boolean(carId) && tab === "history",
+    enabled: Boolean(carId) && tab === "history" && !cap,
   });
 
   const checklistQuery = useQuery({
     queryKey: ["variant-checklist", carId],
     queryFn: () => fetchChecklist(carId!),
-    enabled: Boolean(carId),
+    enabled: Boolean(carId) && !cap,
   });
 
   const specKeysQuery = useQuery({ queryKey: ["spec-keys"], queryFn: fetchSpecKeys, enabled: !cap });
@@ -133,14 +201,12 @@ export function VehiclesStitchFlow({
     const q = search.trim().toLowerCase();
     if (!q) return [];
     const terms = q.split(/\s+/);
-    return items
-      .filter((r) => {
-        const hay = [r.make, r.model, r.chassis_code, r.engine_code, String(r.production_start_year)]
-          .map((x) => String(x ?? "").toLowerCase())
-          .join(" ");
-        return terms.every((t) => hay.includes(t));
-      })
-      .slice(0, 12);
+    return items.filter((r) => {
+      const hay = [r.make, r.model, r.chassis_code, r.engine_code, String(r.production_start_year)]
+        .map((x) => String(x ?? "").toLowerCase())
+        .join(" ");
+      return terms.every((t) => hay.includes(t));
+    });
   }, [items, search]);
 
   const modelsForMaker = useMemo(() => {
@@ -242,17 +308,10 @@ export function VehiclesStitchFlow({
       ? VEHICLES_CAPTURE_CHECKLIST.otherParts
       : ((checklistQuery.data?.otherParts as Array<{ category?: string; parts?: unknown[] }>) ?? [])
   );
+  const checklistLoading = !cap && Boolean(carId) && checklistQuery.isLoading;
+  const checklistError = !cap && Boolean(carId) && checklistQuery.isError;
 
-  const specCountById = useMemo(() => {
-    const m = new Map<string, number>();
-    if (carId) m.set(carId, specs.filter((s) => s.value).length);
-    for (const v of versionsForModel) {
-      m.set(v.id, v.id === carId ? specs.filter((s) => s.value).length : 4);
-    }
-    return m;
-  }, [carId, specs, versionsForModel]);
-
-  // Real key-parts readiness for every version of this model (same numbers as the dashboard).
+  // Real key-parts readiness and spec counts for every version of this model (same numbers as the dashboard).
   const versionIds = versionsForModel.map((v) => v.id);
   const versionsReadinessQuery = useQuery({
     queryKey: ["vehicles-dashboard", "versions", versionIds.join(",")],
@@ -264,19 +323,22 @@ export function VehiclesStitchFlow({
     const m = new Map<string, { ready: number; total: number }>();
     if (cap) {
       const ready = jobs.filter((j) => j.status === "verified").length;
-      for (const v of versionsForModel) m.set(v.id, { ready: v.id === carId ? ready : 4, total: 10 });
+      if (carId) m.set(carId, { ready, total: KEY_PARTS_TOTAL });
       return m;
     }
-    for (const c of versionsReadinessQuery.data?.cars ?? []) m.set(c.id, { ready: c.keyParts, total: 10 });
+    for (const c of versionsReadinessQuery.data?.cars ?? []) m.set(c.id, { ready: c.keyParts, total: KEY_PARTS_TOTAL });
     return m;
-  }, [cap, jobs, versionsForModel, carId, versionsReadinessQuery.data]);
+  }, [cap, jobs, carId, versionsReadinessQuery.data]);
+  /** Specs on file per version: from the server, never a made-up number (unknown = not in the map). */
+  const specCountById = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of versionsReadinessQuery.data?.cars ?? []) m.set(c.id, c.specCount);
+    if (carId && (cap || checklistQuery.data)) m.set(carId, specs.filter((s) => s.value).length);
+    return m;
+  }, [versionsReadinessQuery.data, carId, cap, checklistQuery.data, specs]);
 
-  function openCar(r: VehicleCatalogRecord, nextTab = "overview") {
-    setMake(r.make);
-    setModel(r.model);
-    setCarId(r.id);
-    setTab(nextTab);
-    setScreen("car");
+  function openCar(r: VehicleCatalogRecord, nextTab: CarTab = "overview") {
+    go({ make: r.make, model: r.model, carId: r.id, tab: nextTab, screen: "car" });
     try {
       const raw = localStorage.getItem(RECENT_KEY);
       const prev: string[] = raw ? JSON.parse(raw) : [];
@@ -298,17 +360,28 @@ export function VehiclesStitchFlow({
   function openAddCar(presetMake?: string, presetModel?: string) {
     setAddPresetMake(presetMake);
     setAddPresetModel(presetModel);
-    setScreen("add");
+    go({ screen: "add", make: presetMake ?? "", model: presetModel ?? "" });
   }
 
   async function confirmRetire() {
     if (!car || !token) return;
+    setRetireBusy(true);
     try {
       await deleteVehicleCatalog(token, car.id);
-      setRetireOpen(false);
-      setScreen("model");
+      const name = `${car.make} ${car.model}`;
+      setItems((prev) => prev.filter((r) => r.id !== car.id));
+      toast.success(`${name} retired`);
+      go({ screen: "model", carId: null, tab: "overview" });
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Could not retire");
+      const code = (e as { code?: string }).code;
+      toast.error(
+        code === "CATALOG_HAS_DEPENDENTS"
+          ? "This car still has service jobs, part matches or Fleet cars linked. Nothing was changed."
+          : e instanceof Error ? e.message : "Couldn't retire this car. Nothing was changed.",
+      );
+      throw e;
+    } finally {
+      setRetireBusy(false);
     }
   }
 
@@ -316,14 +389,34 @@ export function VehiclesStitchFlow({
     if (!car) return;
     setEditingId(car.id);
     setEditForm(recordToForm(car));
+    setEditError(null);
     setEditOpen(true);
   }
 
   async function saveEdit() {
     if (!token || !editingId) return;
-    const patched = await updateVehicleCatalog(token, editingId, toPatchPayload(editForm));
-    setItems((prev) => prev.map((r) => (r.id === editingId ? patched : r)));
-    setEditOpen(false);
+    const start = Number(editForm.production_start_year);
+    const end = editForm.production_end_year ? Number(editForm.production_end_year) : null;
+    if (!start || start < 1900) {
+      setEditError("Pick the first year it was built.");
+      return;
+    }
+    if (end != null && end < start) {
+      setEditError(`The last year can't be before ${start}.`);
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      const patched = await updateVehicleCatalog(token, editingId, toPatchPayload(editForm));
+      setItems((prev) => prev.map((r) => (r.id === editingId ? patched : r)));
+      setEditOpen(false);
+      toast.success("Saved");
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : "Couldn't save. Nothing was changed.");
+    } finally {
+      setEditSaving(false);
+    }
   }
 
   const update =
@@ -332,82 +425,27 @@ export function VehiclesStitchFlow({
       setEditForm((prev) => ({ ...prev, [key]: value }));
     };
 
-  if (loading && screen !== "states") {
-    return (
-      <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg animate-pulse">
-        <div className="h-10 bg-surface-container rounded-xl mb-4" />
-        <div className="h-32 bg-surface-container rounded-xl" />
-      </div>
-    );
-  }
-
-  if (screen === "states") {
-    const showGallery = capRoute.statesMode === "gallery" || cap === "vehicles_system_states_dialogs";
-    if (showGallery) {
-      return (
-        <VehiclesStatesGallery
-          onAddCar={() => openAddCar()}
-          onRetry={() => void load()}
-          car={car ?? items[0] ?? null}
-          onKeepRetire={() => setRetireOpen(false)}
-          onConfirmRetire={() => void confirmRetire()}
-        />
-      );
-    }
-    if (capRoute.statesMode === "loading") {
-      return (
-        <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg animate-pulse">
-          <div className="h-10 bg-surface-container rounded-xl mb-4" />
-          <div className="h-32 bg-surface-container rounded-xl" />
-        </div>
-      );
-    }
-    if (capRoute.statesMode === "error" || loadError) {
-      return (
-        <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg">
-          <div className="rounded-xl border border-error/30 bg-error-container/30 px-4 py-3 text-body-md">
-            We couldn&apos;t load the cars. Nothing was changed.
-            <PartsButton variant="secondary" className="ml-3" onClick={() => void load()}>
-              Try again
-            </PartsButton>
-          </div>
-        </div>
-      );
-    }
-    if (capRoute.statesMode === "empty") {
-      return (
-        <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg">
-          <p className="text-body-md">
-            No car matches &quot;roomy 2014&quot;.
-            <PartsButton variant="primary" className="ml-2" onClick={() => openAddCar()}>
-              + Add a car
-            </PartsButton>
-          </p>
-        </div>
-      );
-    }
-    if (capRoute.statesMode === "retire" && car) {
-      return (
-        <VehiclesStatesGallery
-          onAddCar={() => openAddCar()}
-          onRetry={() => void load()}
-          car={car}
-          onKeepRetire={() => setRetireOpen(false)}
-          onConfirmRetire={() => void confirmRetire()}
-        />
-      );
-    }
-  }
-
   /** A powertrain confirm only changes the 6 powertrain columns: merge them into the loaded list. */
   const mergePowertrain = (patch: Partial<VehicleCatalogRecord> & { id: string }) =>
     setItems((prev) => prev.map((r) => (r.id === patch.id ? { ...r, ...patch } : r)));
+
+  const toHome = () => go({ screen: "home", make: "", model: "", carId: null, tab: "overview" });
+  const toMaker = (m = make) => go({ screen: "maker", make: m, model: "", carId: null, tab: "overview" });
+  const toModel = (m = model) => go({ screen: "model", model: m, carId: null, tab: "overview" });
+
+  if (loading || loadError) {
+    return (
+      <VehiclesFrame crumbs={[{ label: "Vehicles" }]} title="Vehicles">
+        {loadError ? <CouldNotLoad onRetry={() => void load()} /> : <LoadingTiles count={8} testId="vehicles-loading" />}
+      </VehiclesFrame>
+    );
+  }
 
   if (screen === "powertrain") {
     return (
       <PowertrainCheckScreen
         token={token}
-        onBack={() => setScreen("home")}
+        onBack={toHome}
         onConfirmed={mergePowertrain}
       />
     );
@@ -416,7 +454,7 @@ export function VehiclesStitchFlow({
   if (screen === "home") {
     return (
       <VehiclesHomeScreen
-        onOpenPowertrainCheck={() => setScreen("powertrain")}
+        onOpenPowertrainCheck={() => go({ screen: "powertrain" })}
         makers={makers}
         items={items}
         recentCars={cap && !recentCars.length ? items.slice(0, 2) : recentCars}
@@ -424,10 +462,7 @@ export function VehiclesStitchFlow({
         search={search}
         onSearch={setSearch}
         filteredSearch={filteredSearch}
-        onOpenMaker={(m) => {
-          setMake(m);
-          setScreen("maker");
-        }}
+        onOpenMaker={(m) => toMaker(m)}
         dashboard={cap ? VEHICLES_CAPTURE_DASHBOARD : dashboardQuery.data}
         dashboardLoading={!cap && dashboardQuery.isLoading}
         dashboardError={!cap && dashboardQuery.isError}
@@ -435,7 +470,7 @@ export function VehiclesStitchFlow({
         overview={cap ? VEHICLES_CAPTURE_OVERVIEW : overviewQuery.data}
         overviewError={!cap && overviewQuery.isError}
         onRetryOverview={() => void overviewQuery.refetch()}
-        onOpenCar={(r, nextTab) => openCar(r, nextTab)}
+        onOpenCar={(r, nextTab) => openCar(r, (nextTab as CarTab) ?? "overview")}
         onAddCar={() => openAddCar()}
         onOpenLegacy={onOpenLegacy}
         onOpenPage={openPage}
@@ -448,9 +483,7 @@ export function VehiclesStitchFlow({
             return false;
           });
           if (!dup) return;
-          setMake(dup.make);
-          setModel(dup.model);
-          setScreen("model");
+          go({ screen: "model", make: dup.make, model: dup.model, carId: null });
         }}
         onReviewNoSpecs={() => {
           const first = items.find((r) => !r.engine_code && !r.chassis_code);
@@ -459,8 +492,7 @@ export function VehiclesStitchFlow({
         onAddLogos={() => {
           const first = makers.find((m) => !m.logo_storage_path);
           if (!first) return;
-          setMake(first.make);
-          setScreen("maker");
+          toMaker(first.make);
         }}
       />
     );
@@ -475,11 +507,8 @@ export function VehiclesStitchFlow({
         models={modelsForMaker}
         items={items}
         logoPath={summary?.logo_storage_path}
-        onBack={() => setScreen("home")}
-        onOpenModel={(m) => {
-          setModel(m);
-          setScreen("model");
-        }}
+        onBack={toHome}
+        onOpenModel={(m) => toModel(m)}
         onAddCar={() => openAddCar(make)}
       />
     );
@@ -487,21 +516,24 @@ export function VehiclesStitchFlow({
 
   if (screen === "model") {
     return (
-      <VehiclesModelScreen
-        make={make}
-        model={model}
-        versions={versionsForModel}
-        sisters={sistersItems}
-        logoPath={logoByMake.get(make.toLowerCase())}
-        logoByMake={logoByMake}
-        specCountById={specCountById}
-        keyPartsById={keyPartsById}
-        dupes={dupes}
-        onBack={() => setScreen("maker")}
-        onOpenCar={(r) => openCar(r)}
-        onAddCar={() => openAddCar(make, model)}
-        token={token}
-      />
+      <>
+        <VehiclesModelScreen
+          make={make}
+          model={model}
+          versions={versionsForModel}
+          sisters={sistersItems}
+          logoPath={logoByMake.get(make.toLowerCase())}
+          logoByMake={logoByMake}
+          specCountById={specCountById}
+          keyPartsById={keyPartsById}
+          dupes={dupes}
+          onHome={toHome}
+          onBack={() => toMaker()}
+          onOpenCar={(r) => openCar(r)}
+          onAddCar={() => openAddCar(make, model)}
+          token={token}
+        />
+      </>
     );
   }
 
@@ -511,14 +543,14 @@ export function VehiclesStitchFlow({
         makers={makers}
         items={cap ? captureFixtureRecords() : items}
         logoByMake={logoByMake}
-        sisters={sistersItems.length ? sistersItems : catalogSistersFromItems(items)}
-        presetMake={addPresetMake ?? make}
-        presetModel={addPresetModel ?? model}
+        sisters={sistersItems.length ? sistersItems : []}
+        presetMake={addPresetMake ?? (make || undefined)}
+        presetModel={addPresetModel ?? (model || undefined)}
         addCarReviewCapture={cap === "vehicles_add_a_car"}
-        onBack={() => setScreen("home")}
+        onBack={toHome}
         onOpenCar={(r) => openCar(r)}
         onSubmit={async (draft) => {
-          if (!token) return;
+          if (!token) throw new Error("Your sign-in ran out. Sign in again and try once more.");
           // The form stores the maker as makeSelection / makeOther (there is no "make" field). Without this every
           // new car would save as the form's default maker (Toyota).
           const knownMake = isCatalogReferenceMake(draft.make);
@@ -535,9 +567,11 @@ export function VehiclesStitchFlow({
             fuel_type: draft.fuel_type,
             transmission: draft.transmission,
             engine_displacement_l: draft.engine_displacement_l,
+            ...(draft.series ? { trim_series: draft.series } : {}),
           };
           const created = await createVehicleCatalog(token, toCreatePayload(form));
           setItems((prev) => [...prev, created]);
+          toast.success(`${created.make} ${created.model} added`);
           openCar(created);
         }}
       />
@@ -545,22 +579,8 @@ export function VehiclesStitchFlow({
   }
 
   if (screen === "car" && car) {
-    const tabs = [
-      { id: "overview", label: "Overview" },
-      { id: "specs", label: "Car specs" },
-      { id: "schedule", label: "Service schedule" },
-      { id: "parts", label: "Parts on file" },
-      { id: "coverage", label: "Coverage" },
-      { id: "sisters", label: "Sister cars" },
-      { id: "history", label: "History" },
-    ];
     const sisters = sistersItems;
-    const otherRoomyVersions = items.filter(
-      (r) =>
-        r.id !== car.id
-        && r.make === car.make
-        && r.model === car.model,
-    );
+    const otherVersions = items.filter((r) => r.id !== car.id && r.make === car.make && r.model === car.model);
     const specPanelSisters = sisters
       .map((s) => {
         const full = items.find((r) => r.id === s.id);
@@ -571,128 +591,112 @@ export function VehiclesStitchFlow({
         };
       })
       .filter((s) => s.make !== car.make || s.model !== car.model);
+    const sisterCars = sisters.filter((s) => s.make !== car.make || s.model !== car.model);
+    const partsOnFile = otherParts.reduce((n, g) => n + (Array.isArray(g.parts) ? g.parts.length : 0), 0);
+    const counts = {
+      specs: checklistQuery.data || cap ? specs.filter((s) => s.value).length : null,
+      parts: checklistQuery.data || cap ? partsOnFile : null,
+      sisters: sistersQuery.data || cap ? new Set(sisterCars.map((s) => `${s.make}|${s.model}`)).size : null,
+    };
+    const crumbs = [
+      { label: "Vehicles", onClick: toHome },
+      { label: car.make, onClick: () => toMaker(car.make) },
+      { label: car.model, onClick: () => go({ screen: "model", make: car.make, model: car.model, carId: null, tab: "overview" }) },
+      { label: `${car.production_start_year}–${car.production_end_year && car.production_end_year < 9999 ? car.production_end_year : "now"}` },
+    ];
     return (
-      <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg flex flex-col gap-space-md relative">
-        <PartsButton variant="secondary" className="self-start" onClick={() => setScreen("model")}>
-          <DIcon name="arrow_back" className="text-[18px]" /> Back to {car.model} versions
-        </PartsButton>
-        <div className={`${D_CARD} overflow-hidden`}>
-          <div className="flex flex-wrap items-start justify-between gap-4 p-6">
-            <div className="flex min-w-0 items-start gap-4">
-              <MakerLogo make={car.make} logoStoragePath={logoByMake.get(car.make.toLowerCase())} size={56} />
-              <div className="flex flex-col gap-1.5">
-                <h1 className={`text-[26px] font-semibold tracking-tight ${D_TXT}`}>
-                  {car.make} {car.model}
-                </h1>
-                <p className={`text-[16px] ${D_TXT}`}>
-                  {versionYearsLabel(car.production_start_year, car.production_end_year)} · {versionDifferenceLabel(car)}
-                </p>
-                <p className="flex flex-wrap gap-1.5">
-                  {car.chassis_code ? <DCode>{car.chassis_code}</DCode> : null}
-                  {car.engine_code ? <DCode>{car.engine_code}</DCode> : null}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <PartsButton variant="primary" onClick={() => setSpecPanel(true)}>
-                <DIcon name="add" className="text-[18px]" /> Add spec
-              </PartsButton>
-              <PartsButton variant="secondary" onClick={openEditDetails}>
-                <DIcon name="edit" className="text-[18px]" /> Edit details
-              </PartsButton>
-              <PartsButton variant="danger" onClick={() => setRetireOpen(true)}>
-                <DIcon name="archive" className="text-[18px]" /> Retire
-              </PartsButton>
-            </div>
-          </div>
-          <div className="vehicles-tab-pills flex gap-1 overflow-x-auto border-t border-[#e6e7ee] px-4 dark:border-[#1e293b]" role="tablist">
-            {tabs.map((t) => {
-              const on = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setTab(t.id)}
-                  className={`-mb-px shrink-0 border-b-2 px-3 py-3 text-[14px] font-semibold transition-colors ${
-                    on ? "border-[#0153dc] text-[#0153dc] dark:text-[#93b4ff]" : `border-transparent hover:text-[#0153dc] ${D_MUTED}`
-                  }`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {tab === "overview" ? (
-          <VehiclesOverviewTab
-            car={car}
-            specs={specs}
-            jobs={jobs}
-            sisters={sisters}
-            logoByMake={logoByMake}
-            items={items}
-            onOpenCar={openCar}
-            onTabParts={() => setTab("parts")}
-            onAddFact={openEditDetails}
-            token={token}
-            onPowertrainSaved={mergePowertrain}
-          />
-        ) : null}
-        {tab === "specs" ? (
-          <div className="pdb">
-          <VehiclesCarSpecsTab
-            car={car}
-            specKeys={cap ? VEHICLES_CAPTURE_SPEC_KEYS : (specKeysQuery.data?.items ?? [])}
-            specs={specs}
-            onAddSpec={() => setSpecPanel(true)}
-            onEditSpec={() => setSpecPanel(true)}
-          />
-          </div>
-        ) : null}
-        {tab === "schedule" ? <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} /> : null}
-        {tab === "parts" ? <VehiclesPartsOnFileTab car={car} jobs={jobs} otherParts={otherParts as Parameters<typeof VehiclesPartsOnFileTab>[0]["otherParts"]} /> : null}
-        {tab === "coverage" ? (
-          <div className="pdb">
-            <CarCoverageTab carId={car.id} make={car.make} model={car.model} onOpenParts={() => setTab("parts")} />
-          </div>
-        ) : null}
-        {tab === "sisters" ? (
-          <VehiclesSisterTab car={car} sisters={sisters} items={items} logoByMake={logoByMake} onOpenCar={openCar} />
-        ) : null}
-        {tab === "history" ? (
-          <VehiclesHistoryTab revisions={revisionsQuery.data?.items ?? []} />
-        ) : null}
+      <>
+        <VehiclesCarPage
+          car={car}
+          logoPath={logoByMake.get(car.make.toLowerCase())}
+          tab={tab}
+          onTab={(t) => go({ tab: t })}
+          phonePrimary={tab === "specs" || tab === "coverage" ? null : undefined}
+          counts={counts}
+          crumbs={crumbs}
+          onAddSpec={() => setSpecPanel({})}
+          onEditDetails={openEditDetails}
+          onQuickLook={() => setQuickLook(car)}
+          onRetire={confirmRetire}
+          retireBusy={retireBusy}
+        >
+          {tab === "overview" ? (
+            <VehiclesOverviewTab
+              car={car}
+              specs={specs}
+              jobs={jobs}
+              loading={checklistLoading}
+              error={checklistError}
+              onRetry={() => void checklistQuery.refetch()}
+              sisters={sisters}
+              logoByMake={logoByMake}
+              items={items}
+              onOpenCar={openCar}
+              onTabParts={() => go({ tab: "parts" })}
+              onAddFact={openEditDetails}
+              token={token}
+              onPowertrainSaved={mergePowertrain}
+            />
+          ) : null}
+          {tab === "specs" ? (
+            <VehiclesCarSpecsTab
+              car={car}
+              specKeys={cap ? VEHICLES_CAPTURE_SPEC_KEYS : (specKeysQuery.data?.items ?? [])}
+              specs={specs}
+              loading={checklistLoading}
+              error={checklistError}
+              onRetry={() => void checklistQuery.refetch()}
+              onAddSpec={() => setSpecPanel({})}
+              onEditSpec={(specKey) => setSpecPanel({ specKey })}
+            />
+          ) : null}
+          {tab === "schedule" ? <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} onOpenManuals={() => openPage("maintenance-templates")} /> : null}
+          {tab === "parts" ? (
+            <VehiclesPartsOnFileTab
+              car={car}
+              jobs={jobs}
+              loading={checklistLoading}
+              error={checklistError}
+              onRetry={() => void checklistQuery.refetch()}
+              otherParts={otherParts as Parameters<typeof VehiclesPartsOnFileTab>[0]["otherParts"]}
+              onOpenPage={openPage}
+            />
+          ) : null}
+          {tab === "coverage" ? (
+            <CarCoverageTab carId={car.id} make={car.make} model={car.model} onOpenParts={() => go({ tab: "parts" })} />
+          ) : null}
+          {tab === "sisters" ? (
+            <VehiclesSisterTab
+              car={car}
+              sisters={sisters}
+              loading={!cap && sistersQuery.isLoading}
+              error={!cap && sistersQuery.isError}
+              onRetry={() => void sistersQuery.refetch()}
+              items={items}
+              logoByMake={logoByMake}
+              onOpenCar={openCar}
+            />
+          ) : null}
+          {tab === "history" ? (
+            <VehiclesHistoryTab
+              revisions={revisionsQuery.data?.items ?? []}
+              loading={!cap && revisionsQuery.isLoading}
+              error={!cap && revisionsQuery.isError}
+              onRetry={() => void revisionsQuery.refetch()}
+            />
+          ) : null}
+        </VehiclesCarPage>
         {specPanel ? (
           <SpecEditorPanel
             car={car}
-            otherVersions={otherRoomyVersions}
+            initialSpecKey={specPanel.specKey}
+            otherVersions={otherVersions}
             sisters={specPanelSisters}
-            onClose={() => setSpecPanel(false)}
+            onClose={() => setSpecPanel(null)}
             onSaved={() => void checklistQuery.refetch()}
           />
         ) : null}
-        {retireOpen ? (
-          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog">
-            <div className={`${D_CARD} w-full max-w-md p-6 shadow-xl`}>
-              <p className={`mb-2 text-[19px] font-semibold ${D_TXT}`}>
-                Retire {car.make} {car.model} {versionYearsLabel(car.production_start_year, car.production_end_year)} {versionDifferenceLabel(car).split(" · ")[0]}?
-              </p>
-              <p className="text-body-sm text-on-surface-variant mb-4">
-                It disappears from Fleet and Plug car pickers. Parts stay on file.
-              </p>
-              <div className="flex gap-2 justify-end">
-                <PartsButton variant="secondary" onClick={() => setRetireOpen(false)}>
-                  Keep it
-                </PartsButton>
-                <PartsButton variant="danger" confirm onClick={() => void confirmRetire()}>
-                  Retire
-                </PartsButton>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        {quickLook ? <VehicleSpecificationSheet record={quickLook} onClose={() => setQuickLook(null)} /> : null}
         <VehicleCatalogEditDialog
           open={editOpen}
           onOpenChange={setEditOpen}
@@ -700,28 +704,26 @@ export function VehiclesStitchFlow({
           form={editForm}
           setForm={setEditForm}
           update={update}
-          saving={false}
+          saving={editSaving}
+          error={editError}
           onSave={() => void saveEdit()}
         />
-      </div>
+      </>
     );
   }
 
-  if (screen === "car" && !car && carId) {
+  if (screen === "car" && carId) {
     return (
-      <div className="vehicles-database-stitch parts-database-stitch px-margin py-space-lg">
-        <p className="text-body-md text-on-surface-variant">We couldn&apos;t find that car.</p>
-        <PartsButton variant="secondary" onClick={() => setScreen("home")}>
-          Back to Vehicles
-        </PartsButton>
-      </div>
+      <VehiclesFrame crumbs={[{ label: "Vehicles", onClick: toHome }, { label: "Car" }]} title="Car">
+        <Empty title="We couldn't find that car." action={<Btn kind="primary" onClick={toHome}>Back to Vehicles</Btn>} />
+      </VehiclesFrame>
     );
   }
 
-  return null;
-}
-
-/** Sister cars come only from the platform family (self_serve_sister_vehicles); never a typed-in list. */
-function catalogSistersFromItems(_items: VehicleCatalogRecord[]) {
-  return [] as Array<{ id: string; make: string; model: string }>;
+  // No car id (an old address): start at the Vehicles home.
+  return (
+    <VehiclesFrame crumbs={[{ label: "Vehicles" }]} title="Vehicles">
+      <Empty title="Nothing open." action={<Btn kind="primary" onClick={toHome}>Back to Vehicles</Btn>} />
+    </VehiclesFrame>
+  );
 }

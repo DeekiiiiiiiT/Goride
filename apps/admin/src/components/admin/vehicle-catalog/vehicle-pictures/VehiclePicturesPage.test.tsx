@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * Dominion Vehicle pictures (audit D1–D7): gallery, drawer actions, owner-only controls,
+ * Dominion Car pictures (audit D1–D7; Stitch desktop 35–38, phone 38–41): gallery, drawer actions, owner-only controls,
  * and T20 — no fleet name, plate, driver, vehicle count or "used by" on any screen.
  */
 import React from "react";
@@ -21,6 +21,8 @@ const api = vi.hoisted(() => ({
   replacePicture: vi.fn(),
 }));
 vi.mock("./vehiclePicturesApi", () => api);
+const sonner = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => sonner);
 
 import {
   VehiclePicturesPage,
@@ -90,19 +92,22 @@ describe("VehiclePicturesPage", () => {
   it("D1 shows counts, cards and paging with no fleet data", async () => {
     const { container } = render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);
     await screen.findByText("Toyota Roomy");
-    expect(screen.getByText("One studio picture per car and colour.")).toBeTruthy();
+    expect(screen.getAllByText("Car pictures").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "More information" })[0]);
+    expect(screen.getByText(/One studio picture per car and colour\./)).toBeTruthy();
+    expect(screen.getByTestId("pictures-owner-only")).toBeTruthy();
     expect(screen.getAllByText("Made 16 Nov 2026 · AI").length).toBe(2);
     expect(screen.getByText("Picture failed")).toBeTruthy();
     expect(screen.getByText(/Showing/).textContent).toContain("1–2");
     expect(container.textContent ?? "").not.toMatch(FLEET_WORDS);
   });
 
-  it("filters go to the server: status tile and Stale look", async () => {
+  it("filters go to the server: status tile and Old look only", async () => {
     render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);
     await screen.findByText("Toyota Roomy");
     fireEvent.click(screen.getByRole("button", { name: /^Failed/ }));
     await waitFor(() => expect(api.listPictures).toHaveBeenLastCalledWith(expect.objectContaining({ status: "failed", page: 1 })));
-    fireEvent.click(screen.getByRole("button", { name: /Stale look/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Old look only" }));
     await waitFor(() => expect(api.listPictures).toHaveBeenLastCalledWith(expect.objectContaining({ stale: true })));
   });
 
@@ -110,7 +115,9 @@ describe("VehiclePicturesPage", () => {
     render(<VehiclePicturesPage isOwner={false} onBack={vi.fn()} />);
     await screen.findByText("Toyota Roomy");
     expect((screen.getByRole("switch", { name: "AI pictures" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: /Remake all/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Remake older pictures/ })).toBeNull();
+    expect(screen.queryByTestId("pictures-owner-only")).toBeNull();
+    expect(screen.queryByTestId("vehicles-more")).toBeNull();
   });
 
   it("owner turns AI pictures off", async () => {
@@ -125,7 +132,8 @@ describe("VehiclePicturesPage", () => {
   it("banners: key rejected and remake paused", async () => {
     api.listPictures.mockResolvedValue(list({ pause: { until: "2026-11-16T15:40:00Z", reason: "key" }, remakePausedLeft: 264 }));
     render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);
-    expect(await screen.findByText(/Picture service key rejected/)).toBeTruthy();
+    expect(await screen.findByText(/The picture service key was rejected\. Roam tries again at/)).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/GEMINI|API_KEY/);
     expect(screen.getByText(/Remake paused at the monthly budget — 264 left/)).toBeTruthy();
   });
 
@@ -137,12 +145,12 @@ describe("VehiclePicturesPage", () => {
     cleanup();
     api.listPictures.mockRejectedValueOnce(new Error("Network down")).mockResolvedValueOnce(list());
     render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);
-    fireEvent.click(await screen.findByText("Try again"));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Toyota Roomy")).toBeTruthy();
   });
 
-  it("D2 → Looks wrong → Regenerate (D3); Remove is blocked while apps use it; no fleet data", async () => {
-    // The sample's old version was retired 16 Nov 2026; "Restore previous" only shows for 30 days.
+  it("D2 → Looks wrong → Make a new one (D3); Remove is blocked while apps use it; no fleet data", async () => {
+    // The sample's old version was retired 16 Nov 2026; "Bring back earlier" only shows for 30 days.
     // Pin the clock (Date only, timers stay real) so the test doesn't expire with the calendar.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-20T00:00:00Z"));
@@ -155,17 +163,17 @@ describe("VehiclePicturesPage", () => {
     await within(drawer).findByText("How it was made");
     expect(within(drawer).getByText("imagen-4.0-generate-001")).toBeTruthy();
     expect((within(drawer).getByText("Remove picture") as HTMLButtonElement).disabled).toBe(true);
-    expect(within(drawer).getByText("Apps already use this picture — regenerate or replace it instead.")).toBeTruthy();
-    expect(within(drawer).getByText(/Restore previous/)).toBeTruthy();
+    expect(within(drawer).getByText("Apps already use this picture. Make a new one or upload your own instead.")).toBeTruthy();
+    expect(within(drawer).getByText(/Bring back earlier/)).toBeTruthy();
     expect(drawer.textContent ?? "").not.toMatch(FLEET_WORDS);
 
     fireEvent.click(within(drawer).getByText("Looks wrong"));
     await waitFor(() => expect(api.ratePicture).toHaveBeenCalledWith("p1", "wrong"));
     await within(drawer).findByText("Marked as wrong. Make a new one?");
-    fireEvent.click(within(drawer).getAllByRole("button", { name: "Regenerate" })[0]);
-    const dlg = await screen.findByRole("dialog", { name: "Make a new picture" });
+    fireEvent.click(within(drawer).getAllByRole("button", { name: "Make a new one" })[0]);
+    const dlg = await screen.findByRole("dialog", { name: "Make a new picture?" });
     expect(within(dlg).getByText(/The new one replaces it everywhere/)).toBeTruthy();
-    fireEvent.click(within(dlg).getByText("Make new picture"));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Make a new one" }));
     await waitFor(() => expect(api.regeneratePicture).toHaveBeenCalledWith("p1"));
   });
 
@@ -177,7 +185,7 @@ describe("VehiclePicturesPage", () => {
     fireEvent.click(screen.getAllByText("Open")[0]);
     const drawer = await screen.findByRole("dialog", { name: "Picture" });
     fireEvent.click(await within(drawer).findByText("Remove picture"));
-    const dlg = await screen.findByRole("dialog", { name: "Remove picture" });
+    const dlg = await screen.findByRole("dialog", { name: "Remove this picture?" });
     expect(within(dlg).getByText(/deleted after 30 days/)).toBeTruthy();
     fireEvent.click(within(dlg).getByRole("button", { name: "Remove picture" }));
     await waitFor(() => expect(api.removePicture).toHaveBeenCalledWith("p1"));
@@ -188,15 +196,17 @@ describe("VehiclePicturesPage", () => {
     api.startRemake.mockResolvedValue({ ok: true, queued: 1204 });
     render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);
     await screen.findByText("Toyota Roomy");
-    fireEvent.click(screen.getByRole("button", { name: /Remake all/ }));
-    const dlg = await screen.findByRole("dialog", { name: "Remake older pictures" });
+    fireEvent.click(screen.getByRole("button", { name: /Remake older pictures/ }));
+    const dlg = await screen.findByRole("dialog", { name: /Remake .*older pictures\?/ });
     expect(await within(dlg).findByText("1,204")).toBeTruthy();
-    expect(within(dlg).getByText("About US$48.16")).toBeTruthy();
+    expect(within(dlg).getByText("US$48.16")).toBeTruthy();
+    expect(within(dlg).getByText("About 10 hours")).toBeTruthy();
+    fireEvent.click(within(dlg).getByRole("button", { name: "More information" }));
     expect(within(dlg).getByText(/New pictures always come first/)).toBeTruthy();
     expect(within(dlg).getByText(/the rest continue from 1 /)).toBeTruthy();
     fireEvent.click(within(dlg).getByText("Start remaking"));
     await waitFor(() => expect(api.startRemake).toHaveBeenCalled());
-    expect(await screen.findByText("1,204 pictures queued for remaking.")).toBeTruthy();
+    await waitFor(() => expect(sonner.toast.success).toHaveBeenCalledWith("1,204 pictures queued for remaking."));
   });
 });
 

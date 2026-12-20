@@ -120,6 +120,7 @@ export function AdminPortal() {
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
       'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'sub'],
       'pending-motor-vehicles': ['tab'],
+      'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
       'part-pictures': ['savedPageId'],
     };
@@ -305,7 +306,7 @@ export function AdminPortal() {
       )}
       {currentPage === 'pending-motor-vehicles' && <PendingVehicleCatalogManager />}
       {currentPage === 'vehicle-pictures' && (
-        <Suspense fallback={<div className="p-8 text-slate-500">Loading vehicle pictures…</div>}>
+        <Suspense fallback={<div className="p-8 text-slate-500">Loading car pictures…</div>}>
           <VehiclePicturesPage isOwner={role === 'platform_owner'} onBack={() => setCurrentPage('vehicles-home')} />
         </Suspense>
       )}

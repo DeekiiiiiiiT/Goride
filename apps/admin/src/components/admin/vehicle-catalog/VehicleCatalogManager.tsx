@@ -1,13 +1,6 @@
 // Stitch: dominion-redesign/d955104c499d440581c90e8a17bfc573
+// Stitch: vehicles desktop 29–34 / phone 32–37 — Import and tools (theme dominion-aurora).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ChevronDown,
-  Download,
-  Upload,
-  Loader2,
-  Plus,
-  Search,
-} from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { CatalogOrphansPanel } from "./CatalogOrphansPanel";
 import {
@@ -42,27 +35,19 @@ import {
   saveCatalogImportCheckpoint,
 } from "../../../utils/catalogImportCheckpoint";
 import { toast } from "sonner";
-import { Button } from "../../ui/button";
 import {
+  Btn,
+  CouldNotLoad,
   Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../../ui/alert-dialog";
-import { Input } from "../../ui/input";
-import { Label } from "../../ui/label";
+  Empty,
+  FIELD,
+  LoadingTiles,
+  NoMatch,
+  PIcon,
+  Pill,
+  SearchBox,
+} from "../parts-database/kit/pdbKit";
+import { ErrorLine, MenuRow, PhoneBottom, VehiclesFrame } from "./vehicles-stitch/vehKit";
 import {
   VehicleCatalogEditDialog,
   emptyForm,
@@ -80,6 +65,68 @@ import {
 import { VehicleCatalogTable } from "./VehicleCatalogTable";
 import { VehicleSpecificationSheet } from "./VehicleSpecificationSheet";
 import { VehiclesStitchFlow } from "./VehiclesStitchFlow";
+
+/** Typed word that unlocks "Delete anyway" when a car still has records linked to it. */
+const FORCE_DELETE_WORD = "DELETE";
+
+function hasLinks(d: CatalogDependencyCounts | null): boolean {
+  return Boolean(d && (d.maintenanceTemplates > 0 || d.partFitments > 0 || d.fleetVehicles > 0));
+}
+
+/** "Service jobs 6 / Part matches 41 / Fleet cars 2" card used by Delete and Undo import. */
+function LinkedCard({ title, deps, loading }: { title: string; deps: CatalogDependencyCounts | null; loading?: boolean }) {
+  const rows: Array<[string, number]> = deps
+    ? [
+        ["Service jobs", deps.maintenanceTemplates],
+        ["Part matches", deps.partFitments],
+        ["Fleet cars", deps.fleetVehicles],
+      ]
+    : [];
+  return (
+    <section className="flex flex-col gap-1 rounded-[20px] border border-[var(--pdb-border)] bg-[var(--pdb-raised)] p-4" data-testid="linked-card">
+      <h3 className="text-[13px] font-semibold text-[var(--pdb-muted)]">{title}</h3>
+      {loading ? <p className="py-2 text-[14px] text-[var(--pdb-muted)]">Loading…</p> : null}
+      <ul className="flex flex-col">
+        {rows.map(([label, n]) => (
+          <li key={label} className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--pdb-border)] text-[15px] last:border-b-0">
+            {label}
+            <span className="pdb-num rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 py-0.5 text-[13px]">{n.toLocaleString("en-GB")}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DangerCircle({ icon }: { icon: string }) {
+  return (
+    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]">
+      <PIcon name={icon} className="text-[30px]" />
+    </span>
+  );
+}
+
+function TypeToConfirm({ word, value, onChange, disabled, testId }: { word: string; value: string; onChange: (v: string) => void; disabled?: boolean; testId?: string }) {
+  const ok = value.trim() === word;
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-[13px] font-semibold text-[var(--pdb-text)]">Type {word} to confirm</span>
+      <span className="relative block">
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={`Type ${word} to confirm`}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={disabled}
+          data-testid={testId}
+          className={`${FIELD} pr-12 font-mono`}
+        />
+        {ok ? <PIcon name="check_circle" fill className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[22px] text-[var(--pdb-ok)]" /> : null}
+      </span>
+    </label>
+  );
+}
 
 function rowMatchesSearch(row: VehicleCatalogRecord, q: string): boolean {
   if (!q) return true;
@@ -122,6 +169,11 @@ export function VehicleCatalogManager() {
   const [deleteDeps, setDeleteDeps] = useState<CatalogDependencyCounts | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteWord, setDeleteWord] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [importFileName, setImportFileName] = useState<string | null>(null);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -151,10 +203,10 @@ export function VehicleCatalogManager() {
       setItems(list);
       setListTotal(total);
       if (list.length !== total) {
-        setError(`Catalog list mismatch: loaded ${list.length} of reported ${total}. Refresh or contact support.`);
+        setError(`Only ${list.length.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} cars loaded. Try again.`);
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to load vehicle catalog");
+      setError(e instanceof Error ? e.message : "Couldn't load the cars.");
     } finally {
       setLoading(false);
     }
@@ -168,7 +220,7 @@ export function VehicleCatalogManager() {
     setEditingId(null);
     setEditingUpdatedAt(null);
     setForm(emptyForm());
-    setError(null);
+    setEditError(null);
     setDialogOpen(true);
   };
 
@@ -176,7 +228,7 @@ export function VehicleCatalogManager() {
     setEditingId(row.id);
     setEditingUpdatedAt(row.updated_at ?? null);
     setForm(recordToForm(row));
-    setError(null);
+    setEditError(null);
     setDialogOpen(true);
   };
 
@@ -188,27 +240,27 @@ export function VehicleCatalogManager() {
     const peStr = form.production_end_year.trim();
     const pe = peStr === "" ? null : parseInt(peStr, 10);
     if (form.makeSelection === "Other" && !form.makeOther.trim()) {
-      setError("Enter a custom make, or pick a make from the list.");
+      setEditError("Type the maker's name, or pick a maker from the list.");
       return;
     }
     if (!make || !model) {
-      setError("Make and model are required.");
+      setEditError("Pick a maker and a model.");
       return;
     }
     if (!Number.isFinite(ps) || ps < 1900 || ps > 2100) {
-      setError("Production start year must be between 1900 and 2100.");
+      setEditError("Pick the first year it was built (1900–2100).");
       return;
     }
     if (pe != null && (!Number.isFinite(pe) || pe < 1900 || pe > 2100)) {
-      setError("Production end year must be between 1900 and 2100, or leave empty for ongoing.");
+      setEditError("The last year must be 1900–2100, or switch on Still being made.");
       return;
     }
     if (pe != null && pe < ps) {
-      setError("Production end year must be on or after the start year.");
+      setEditError("The last year can't be before the first year.");
       return;
     }
     setSaving(true);
-    setError(null);
+    setEditError(null);
     try {
       if (editingId) {
         const patched = await updateVehicleCatalog(token, editingId, {
@@ -222,14 +274,15 @@ export function VehicleCatalogManager() {
         setListTotal((t) => (t == null ? null : t + 1));
       }
       setDialogOpen(false);
+      toast.success("Saved");
     } catch (e: unknown) {
       const err = e as Error & { code?: string };
       if (err.code === "STALE_WRITE") {
-        setError("Someone else saved this variant first — refresh and try again.");
+        setEditError("Someone else saved this car first. The list is fresh now: open it again and redo your change.");
         toast.error("Conflict: record was updated elsewhere");
         await load();
       } else {
-        setError(e instanceof Error ? e.message : "Save failed");
+        setEditError(e instanceof Error ? e.message : "Couldn't save. Nothing was changed.");
       }
     } finally {
       setSaving(false);
@@ -241,11 +294,13 @@ export function VehicleCatalogManager() {
     setDeleteTarget(row);
     setDeleteDeps(null);
     setDeleteLoading(true);
+    setDeleteError(null);
+    setDeleteWord("");
     try {
       const deps = await getVehicleCatalogDependencies(token, row.id);
       setDeleteDeps(deps);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Could not load dependencies");
+      toast.error(e instanceof Error ? e.message : "Couldn't check what is linked to this car.");
       setDeleteTarget(null);
     } finally {
       setDeleteLoading(false);
@@ -255,22 +310,23 @@ export function VehicleCatalogManager() {
   const confirmDelete = async (force: boolean) => {
     if (!token || !deleteTarget) return;
     setDeleting(true);
-    setError(null);
+    setDeleteError(null);
     try {
       await deleteVehicleCatalog(token, deleteTarget.id, { force });
       setItems((prev) => prev.filter((r) => r.id !== deleteTarget.id));
       setListTotal((t) => (t == null ? null : Math.max(0, t - 1)));
       setDeleteTarget(null);
       setDeleteDeps(null);
-      toast.success("Catalog variant deleted");
+      toast.success("Car deleted");
     } catch (e: unknown) {
       const err = e as Error & { code?: string; dependencies?: CatalogDependencyCounts };
       if (err.code === "CATALOG_HAS_DEPENDENTS" && err.dependencies) {
         setDeleteDeps(err.dependencies);
-        toast.error("This variant has dependents — confirm force delete if intended");
+        setDeleteWord("");
+        toast.error("Other records still use this car. Type DELETE to delete it anyway.");
       } else {
-        setError(e instanceof Error ? e.message : "Delete failed");
-        toast.error(e instanceof Error ? e.message : "Delete failed");
+        setDeleteError(e instanceof Error ? e.message : "Couldn't delete. Nothing was changed.");
+        toast.error(e instanceof Error ? e.message : "Couldn't delete. Nothing was changed.");
       }
     } finally {
       setDeleting(false);
@@ -314,6 +370,7 @@ export function VehicleCatalogManager() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setImportFileName(file.name);
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -329,10 +386,10 @@ export function VehicleCatalogManager() {
         setImportBatchId(existing?.importBatchId ?? crypto.randomUUID());
         setImportDialogOpen(true);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Could not parse CSV");
+        toast.error(err instanceof Error ? err.message : "Couldn't read this file as CSV.");
       }
     };
-    reader.onerror = () => toast.error("Could not read file");
+    reader.onerror = () => toast.error("Couldn't read the file.");
     reader.readAsText(file);
   };
 
@@ -350,12 +407,12 @@ export function VehicleCatalogManager() {
     if (!token) return;
     if (importPreview == null) return;
     if (importUnknownHeaders.length > 0) {
-      toast.error("Remove or map unknown CSV columns before importing.");
+      toast.error("Remove the unknown columns from the file, then pick it again.");
       return;
     }
     if (importPreview.length === 0) {
       toast.error(
-        "No data rows found in this file. Use a comma-separated CSV with a header row (export from here for a template).",
+        "No rows found in this file. Use a comma-separated CSV with a header row (Export CSV gives you one).",
       );
       return;
     }
@@ -388,7 +445,7 @@ export function VehicleCatalogManager() {
       return;
     }
     if (ready.length === 0) {
-      toast.error("No valid rows to import — fix the parse issues listed in the dialog, then try again.");
+      toast.error("No rows can be imported. Fix the problems listed, then try again.");
       return;
     }
     const batchId = importBatchId ?? crypto.randomUUID();
@@ -511,7 +568,7 @@ export function VehicleCatalogManager() {
       setForceUndoOpen(false);
       setForceUndoDeps(null);
       setForceUndoConfirmInput("");
-      toast.success(`Undid import batch — removed ${deleted} row(s)`);
+      toast.success(`Import undone. Removed ${deleted} car${deleted === 1 ? "" : "s"}.`);
       setImportDialogOpen(false);
       await load();
     } catch (e: unknown) {
@@ -523,7 +580,7 @@ export function VehicleCatalogManager() {
         setForceUndoConfirmInput("");
         setForceUndoOpen(true);
       } else {
-        toast.error(e instanceof Error ? e.message : "Undo failed");
+        toast.error(e instanceof Error ? e.message : "Couldn't undo. Nothing was changed.");
       }
     } finally {
       setUndoingBatch(false);
@@ -543,124 +600,173 @@ export function VehicleCatalogManager() {
     return <VehiclesStitchFlow token={token} onOpenLegacy={() => setLegacyTools(true)} />;
   }
 
-  return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-6 rounded-xl bg-white p-4 text-slate-900 shadow-sm dark:bg-card">
-      <Button type="button" variant="outline" className="mb-2" onClick={() => setLegacyTools(false)}>
-        Back to Vehicles home
-      </Button>
-      <nav className="flex items-center gap-1.5 text-xs text-slate-500" aria-label="Breadcrumb">
-        <span>Dominion</span>
-        <span className="text-slate-400" aria-hidden>›</span>
-        <span>Master data</span>
-        <span className="text-slate-400" aria-hidden>›</span>
-        <span>Vehicles</span>
-        <span className="text-slate-400" aria-hidden>›</span>
-        <span className="font-medium text-slate-900">Vehicle catalog</span>
-      </nav>
+  const backToVehicles = () => setLegacyTools(false);
+  const clearFilters = () => {
+    setSearchQuery("");
+    setClassFilter("all");
+  };
+  const countLine =
+    listTotal == null
+      ? ""
+      : listTotal !== filteredItems.length
+        ? `${filteredItems.length.toLocaleString("en-GB")} of ${listTotal.toLocaleString("en-GB")} car versions`
+        : `${listTotal.toLocaleString("en-GB")} car version${listTotal === 1 ? "" : "s"}`;
+  const exportTitle =
+    items.length === 0
+      ? "Gives a file with the column headers only: add cars or import to fill rows."
+      : "Download every car version, with build months, engine code and engine type.";
+  const deleteLinked = hasLinks(deleteDeps);
+  const deleteName = deleteTarget
+    ? `${deleteTarget.make} ${deleteTarget.model} ${formatCatalogProductionWindow(deleteTarget)}`
+    : "";
+  const closeDelete = () => {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteDeps(null);
+    setDeleteError(null);
+    setDeleteWord("");
+  };
+  const closeForceUndo = () => {
+    if (undoingBatch) return;
+    setForceUndoOpen(false);
+    setForceUndoDeps(null);
+    setForceUndoConfirmInput("");
+  };
 
-      <div className="flex flex-col gap-1">
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-slate-900">Vehicle catalog</h1>
-        <p className="text-sm text-slate-500">
-          Makes, models, and the record you open with the eye to read specs.
-          {listTotal != null && (
-            <span className="ml-1">
-              ({filteredItems.length}
-              {listTotal !== filteredItems.length ? ` of ${listTotal}` : ""} variants)
-            </span>
-          )}
-        </p>
+  let list: React.ReactNode;
+  if (loading) {
+    list = <LoadingTiles count={6} testId="tools-loading" />;
+  } else if (error && items.length === 0) {
+    list = (
+      <div className="flex flex-col gap-3">
+        <ErrorLine>{error}</ErrorLine>
+        <CouldNotLoad onRetry={() => void load()} />
       </div>
+    );
+  } else if (items.length === 0) {
+    list = (
+      <Empty
+        title="No cars yet."
+        action={
+          <>
+            <Btn icon="upload" onClick={handleImportPick}>Import CSV</Btn>
+            <Btn kind="primary" icon="add" onClick={openCreate}>Add a car</Btn>
+          </>
+        }
+      />
+    );
+  } else if (filteredItems.length === 0) {
+    list = <NoMatch text="No car matches." onClear={clearFilters} clearLabel={classFilter !== "all" ? "Clear filters" : "Clear search"} />;
+  } else {
+    list = (
+      <VehicleCatalogTable
+        items={filteredItems}
+        pageKey={`${classFilter}|${searchQuery.trim().toLowerCase()}`}
+        viewingId={viewRecord?.id ?? null}
+        onView={(row) => setViewRecord((prev) => (prev?.id === row.id ? null : row))}
+        onEdit={openEdit}
+        onDelete={openDelete}
+      />
+    );
+  }
+
+  return (
+    <VehiclesFrame
+      testId="import-and-tools"
+      crumbs={[{ label: "Vehicles", onClick: backToVehicles }, { label: "Import and tools" }]}
+      title={
+        <>
+          Import and tools
+          {countLine ? (
+            <span className="ml-3 align-middle text-[15px] font-normal tracking-normal text-[var(--pdb-muted)] md:text-[17px]" data-testid="tools-count">
+              {countLine}
+            </span>
+          ) : null}
+        </>
+      }
+      info="Every car version on file. Import or export a CSV file, add a car, or open one to read its specs. Rows with a valid ID in an imported file update that car."
+      actions={
+        <>
+          <Btn icon="download" onClick={handleExportCsv} disabled={loading} title={exportTitle} data-testid="tools-export">
+            Export CSV
+          </Btn>
+          <Btn icon="upload" onClick={handleImportPick} disabled={loading || importStep === "importing"} title="Import rows from a CSV file (export first for a file in the right shape)" data-testid="tools-import">
+            Import CSV
+          </Btn>
+          <Btn kind="primary" icon="add" onClick={openCreate} data-testid="tools-add">
+            Add a car
+          </Btn>
+        </>
+      }
+      phoneMenu={() => setToolsMenuOpen(true)}
+    >
+      <input
+        ref={importFileRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        aria-hidden
+        tabIndex={-1}
+        onChange={handleImportFileChange}
+      />
 
       <CatalogOrphansPanel />
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex max-w-lg flex-1 flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute inset-y-0 left-0 my-auto ml-3 h-[18px] w-[18px] text-slate-400" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search make or model"
-              type="text"
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-          <div className="relative w-44">
-            <select
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value as "all" | "car" | "motorcycle")}
-              className="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="all">Class: All</option>
-              <option value="car">Cars</option>
-              <option value="motorcycle">Motorcycles</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
-          </div>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="w-full md:max-w-[560px]">
+          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search maker or model" label="Search maker or model" testId="tools-search" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={importFileRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            aria-hidden
-            onChange={handleImportFileChange}
-          />
-          <button
-            type="button"
-            onClick={handleImportPick}
-            disabled={loading || importStep === "importing"}
-            title="Import rows from CSV (export first to use as a template)"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#316bf3] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50"
-          >
-            <Upload className="h-4 w-4" />
-            Import CSV
-          </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={loading}
-            title={
-              items.length === 0
-                ? "Exports headers and column guide; add vehicles or import to fill rows"
-                : "Download catalog with production months, engine code, and engine type columns"
-            }
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
-          >
-            <Plus className="h-4 w-4" />
-            Add vehicle
-          </button>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+          <Pill on={classFilter === "all"} onClick={() => setClassFilter("all")} testId="tools-filter-all">All</Pill>
+          <Pill on={classFilter === "car"} onClick={() => setClassFilter("car")} testId="tools-filter-car">Cars</Pill>
+          <Pill on={classFilter === "motorcycle"} onClick={() => setClassFilter("motorcycle")} testId="tools-filter-motorcycle">Motorbikes</Pill>
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
+      {error && items.length > 0 && !loading ? (
+        <div className="flex flex-wrap items-center gap-3" data-testid="tools-list-warning">
+          <ErrorLine>{error}</ErrorLine>
+          <Btn icon="refresh" onClick={() => void load()}>Try again</Btn>
         </div>
-      )}
+      ) : null}
 
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-        </div>
-      ) : (
-        <VehicleCatalogTable
-          items={filteredItems}
-          viewingId={viewRecord?.id ?? null}
-          onView={(row) => setViewRecord((prev) => (prev?.id === row.id ? null : row))}
-          onEdit={openEdit}
-          onDelete={openDelete}
-        />
-      )}
+      {list}
+
+
+      <PhoneBottom>
+        <Btn kind="primary" icon="add" className="w-full" onClick={openCreate} data-testid="tools-add-phone">
+          Add a car
+        </Btn>
+      </PhoneBottom>
+
+      {toolsMenuOpen ? (
+        <Dialog title="Import and tools" onClose={() => setToolsMenuOpen(false)} width={480} testId="tools-menu">
+          <div className="flex flex-col gap-2 pb-2">
+            <MenuRow
+              icon="upload"
+              title="Import CSV"
+              line="Add or update cars from a file"
+              disabled={loading || importStep === "importing"}
+              onClick={() => {
+                setToolsMenuOpen(false);
+                handleImportPick();
+              }}
+              testId="tools-menu-import"
+            />
+            <MenuRow
+              icon="download"
+              title="Export CSV"
+              line={items.length === 0 ? "Headers only, no cars yet" : "Every car version as a file"}
+              disabled={loading}
+              onClick={() => {
+                setToolsMenuOpen(false);
+                handleExportCsv();
+              }}
+              testId="tools-menu-export"
+            />
+          </div>
+        </Dialog>
+      ) : null}
 
       {viewRecord ? (
         <VehicleSpecificationSheet record={viewRecord} onClose={() => setViewRecord(null)} />
@@ -674,6 +780,7 @@ export function VehicleCatalogManager() {
         setForm={setForm}
         update={update}
         saving={saving}
+        error={editError}
         onSave={handleSave}
       />
 
@@ -695,160 +802,96 @@ export function VehicleCatalogManager() {
         importOnExisting={importOnExisting}
         onImportOnExistingChange={setImportOnExisting}
         onUndoBatch={() => void handleUndoImportBatch(false)}
+        fileName={importFileName}
       />
 
-      <AlertDialog
-        open={deleteTarget != null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) {
-            setDeleteTarget(null);
-            setDeleteDeps(null);
+      {deleteTarget ? (
+        <Dialog
+          title={`Delete ${deleteName}?`}
+          onClose={closeDelete}
+          busy={deleting}
+          width={560}
+          testId="delete-car"
+          footer={
+            <>
+              <Btn onClick={closeDelete} disabled={deleting} data-testid="delete-keep">
+                Keep it
+              </Btn>
+              {deleteLinked ? (
+                <Btn
+                  kind="dangerSolid"
+                  busy={deleting}
+                  disabled={deleteLoading || deleteWord.trim() !== FORCE_DELETE_WORD}
+                  onClick={() => void confirmDelete(true)}
+                  data-testid="delete-anyway"
+                >
+                  {deleting ? "Deleting…" : "Delete anyway"}
+                </Btn>
+              ) : (
+                <Btn kind="dangerSolid" busy={deleting} disabled={deleteLoading} onClick={() => void confirmDelete(false)} data-testid="delete-confirm">
+                  {deleting ? "Deleting…" : "Delete"}
+                </Btn>
+              )}
+            </>
           }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {deleteTarget?.make} {deleteTarget?.model}?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-slate-600">
-                <p>
-                  Production window:{" "}
-                  {deleteTarget ? formatCatalogProductionWindow(deleteTarget) : "—"}
-                </p>
-                {deleteLoading && <p>Loading dependency counts…</p>}
-                {deleteDeps && (
-                  <ul className="list-disc pl-5 space-y-1">
-                    <li>{deleteDeps.maintenanceTemplates} maintenance template(s)</li>
-                    <li>{deleteDeps.partFitments} part fitment(s)</li>
-                    <li>{deleteDeps.fleetVehicles} fleet vehicle link(s)</li>
-                  </ul>
-                )}
-                {deleteDeps &&
-                  (deleteDeps.maintenanceTemplates > 0 ||
-                    deleteDeps.partFitments > 0 ||
-                    deleteDeps.fleetVehicles > 0) && (
-                    <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
-                      Force delete also permanently removes cascading maintenance templates and part
-                      fitments. Fleet vehicles will keep dangling catalog ids until rematched.
-                    </p>
-                  )}
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            {deleteDeps &&
-            (deleteDeps.maintenanceTemplates > 0 ||
-              deleteDeps.partFitments > 0 ||
-              deleteDeps.fleetVehicles > 0) ? (
-              <AlertDialogAction
-                className="bg-rose-700 hover:bg-rose-800"
-                disabled={deleting || deleteLoading}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void confirmDelete(true);
-                }}
-              >
-                {deleting ? "Deleting…" : "Delete anyway"}
-              </AlertDialogAction>
-            ) : (
-              <AlertDialogAction
-                className="bg-rose-600 hover:bg-rose-700"
-                disabled={deleting || deleteLoading}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void confirmDelete(false);
-                }}
-              >
-                {deleting ? "Deleting…" : "Delete"}
-              </AlertDialogAction>
-            )}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog
-        open={forceUndoOpen}
-        onOpenChange={(open) => {
-          if (undoingBatch) return;
-          setForceUndoOpen(open);
-          if (!open) {
-            setForceUndoDeps(null);
-            setForceUndoConfirmInput("");
-          }
-        }}
-      >
-        <DialogContent
-          className="sm:max-w-md bg-white border-slate-200"
-          hideCloseButton={undoingBatch}
-          onPointerDownOutside={(e) => {
-            if (undoingBatch) e.preventDefault();
-          }}
-          onEscapeKeyDown={(e) => {
-            if (undoingBatch) e.preventDefault();
-          }}
         >
-          <DialogHeader>
-            <DialogTitle>Force undo this import batch?</DialogTitle>
-            <DialogDescription className="text-slate-600 text-sm leading-relaxed">
-              This permanently deletes every catalog row created by this import. Cascading maintenance
-              templates and part fitments are removed with them. Fleet vehicles that still point at those
-              rows will need rematching.
-            </DialogDescription>
-          </DialogHeader>
-          {forceUndoDeps && (
-            <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
-              <li>{forceUndoDeps.maintenanceTemplates} maintenance template(s)</li>
-              <li>{forceUndoDeps.partFitments} part fitment(s)</li>
-              <li>{forceUndoDeps.fleetVehicles} fleet vehicle link(s)</li>
-            </ul>
-          )}
-          <div className="space-y-2 py-1">
-            <Label className="text-xs text-slate-600">Confirmation</Label>
-            <p className="text-xs text-slate-500">
-              Type{" "}
-              <code className="rounded bg-slate-100 px-1 font-mono text-slate-800">
-                {VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE}
-              </code>{" "}
-              exactly (case-sensitive).
+          <div className="flex flex-col gap-4">
+            <DangerCircle icon="delete" />
+            <LinkedCard title="Still linked to it" deps={deleteDeps} loading={deleteLoading} />
+            {deleteLinked ? (
+              <>
+                <p className="flex items-start gap-2 rounded-[16px] border border-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)] px-4 py-3 text-[14px] leading-5 text-[var(--pdb-danger)]">
+                  <PIcon name="info" className="mt-0.5 text-[18px]" />
+                  Deleting also removes its service jobs and part matches. Fleet cars lose their link until matched again.
+                </p>
+                <TypeToConfirm word={FORCE_DELETE_WORD} value={deleteWord} onChange={setDeleteWord} disabled={deleting} testId="delete-type" />
+              </>
+            ) : null}
+            {deleteError ? <ErrorLine>{deleteError}</ErrorLine> : null}
+          </div>
+        </Dialog>
+      ) : null}
+
+      {forceUndoOpen ? (
+        <Dialog
+          title="Undo this import?"
+          onClose={closeForceUndo}
+          busy={undoingBatch}
+          width={560}
+          testId="undo-import"
+          footer={
+            <>
+              <Btn onClick={closeForceUndo} disabled={undoingBatch}>
+                Cancel
+              </Btn>
+              <Btn
+                kind="dangerSolid"
+                busy={undoingBatch}
+                disabled={forceUndoConfirmInput.trim() !== VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE}
+                onClick={() => void confirmForceUndoBatch()}
+                data-testid="undo-import-confirm"
+              >
+                Undo import
+              </Btn>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <DangerCircle icon="undo" />
+            <p className="flex items-center gap-1 text-[14px] text-[var(--pdb-muted)]">
+              Every car this import added is deleted, with its service jobs and part matches.
             </p>
-            <Input
+            <LinkedCard title="Other records use these cars" deps={forceUndoDeps} />
+            <TypeToConfirm
+              word={VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE}
               value={forceUndoConfirmInput}
-              onChange={(e) => setForceUndoConfirmInput(e.target.value)}
-              placeholder={VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE}
-              className="bg-white font-mono text-sm"
-              autoComplete="off"
+              onChange={setForceUndoConfirmInput}
               disabled={undoingBatch}
+              testId="undo-import-type"
             />
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setForceUndoOpen(false)}
-              disabled={undoingBatch}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={
-                undoingBatch ||
-                forceUndoConfirmInput.trim() !== VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE
-              }
-              className="gap-2"
-              onClick={() => void confirmForceUndoBatch()}
-            >
-              {undoingBatch && <Loader2 className="w-4 h-4 animate-spin" />}
-              Force undo batch
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </Dialog>
+      ) : null}
+    </VehiclesFrame>
   );
 }
-

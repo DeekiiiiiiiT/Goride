@@ -124,4 +124,5 @@ export function keyPartsVerifiedCount(rows: KeyPartRow[]): number {
   return rows.filter((r) => r.status === "verified").length;
 }
 
-export const KEY_PARTS_TOTAL = 10;
+/** The one key-parts total used everywhere in Vehicles (= the key-parts list above, 10). */
+export const KEY_PARTS_TOTAL = KEY_PARTS_ORDER.length;

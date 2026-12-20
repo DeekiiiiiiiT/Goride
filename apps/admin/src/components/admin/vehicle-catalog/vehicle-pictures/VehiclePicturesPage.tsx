@@ -1,10 +1,29 @@
 /**
- * Dominion → Vehicles → Vehicle pictures (audit §5.2 D1–D7, Stitch Keep/Drop/Add §18.1).
+ * Dominion → Vehicles → Car pictures (audit §5.2 D1–D7; Stitch desktop 35–38, phone 38–41).
  * Rev 6 rule: Dominion shows only its own data — no fleet names, plates, drivers, vehicle counts or "used by".
+ * Look: Dominion Aurora kit (pdbKit + vehKit). Real car pictures always show; the pale box is only for
+ * "no picture yet / failed / waiting / being made".
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { D_CARD, D_MUTED, D_TINT, D_TXT, DIcon, DPill } from "../../parts-database/add-parts/catalog/dominionKit";
-import { PartsButton } from "../../parts-database/PartsButton";
+import { toast } from "sonner";
+import {
+  Btn,
+  Chip,
+  CloseX,
+  ConfirmDanger,
+  CouldNotLoad,
+  Dialog,
+  Empty,
+  FIELD,
+  IconBtn,
+  InfoTip,
+  NoMatch,
+  PIcon,
+  Pill,
+  SearchBox,
+  Sheet,
+} from "../../parts-database/kit/pdbKit";
+import { Bar, ErrorLine, MenuRow, VehiclesFrame } from "../vehicles-stitch/vehKit";
 import {
   getPicture,
   listPictures,
@@ -22,13 +41,13 @@ import {
   type PictureFilters,
   type RemakePreview,
 } from "./vehiclePicturesApi";
-import "../../parts-database/partsDatabase.css";
 
 export const PICTURE_COLOURS = [
   "white", "pearl white", "black", "silver", "grey", "dark grey", "blue", "dark blue",
   "red", "maroon", "green", "brown", "beige", "gold", "yellow", "orange",
 ] as const;
 
+/** Real paint swatches: the same in light and dark mode. */
 const SWATCH: Record<string, string> = {
   white: "#ffffff", "pearl white": "#f7f4ec", black: "#111111", silver: "#c0c4c8", grey: "#8a8f96",
   "dark grey": "#4b5058", blue: "#2563eb", "dark blue": "#1e3a8a", red: "#dc2626", maroon: "#7f1d1d",
@@ -90,54 +109,55 @@ export function restorableVersion(d: AdminPictureDetail, now = new Date()) {
   return age <= 30 * 24 * 60 * 60 * 1000 ? retired : null;
 }
 
+const firstOfNextMonth = (now = new Date()) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
 // ─── small pieces ─────────────────────────────────────────────
 
-function ColourChip({ colour }: { colour: string }) {
+/** Coral chip (the kit has no danger tone): Failed / Looks wrong. */
+function DangerChip({ icon, children }: { icon?: string; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] ${D_TXT}`}>
-      <span
-        className="h-3 w-3 shrink-0 rounded-full border border-[#c9ccd6] dark:border-[#475569]"
-        style={{ background: SWATCH[colour] ?? "#e6e7ee" }}
-        aria-hidden
-      />
-      {colourName(colour)}
+    <span className="inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap rounded-full bg-[var(--pdb-danger-bg)] px-3 py-1 text-[13px] font-semibold text-[var(--pdb-danger)]">
+      {icon ? <PIcon name={icon} fill className="text-[14px]" /> : null}
+      {children}
     </span>
   );
 }
 
-function StatusPill({ status }: { status: AdminPicture["status"] }) {
-  if (status === "ready") return <DPill tone="green" icon="check_circle">Ready</DPill>;
-  if (status === "failed") return <DPill tone="red" icon="error">Failed</DPill>;
-  return <DPill tone="blue">{status === "queued" ? "Queued" : "Being made"}</DPill>;
-}
-
-function RatingPill({ rating }: { rating: AdminPicture["rating"] }) {
-  if (rating === "good") return <DPill tone="green" icon="thumb_up">Looks good</DPill>;
-  if (rating === "wrong") return <DPill tone="red" icon="thumb_down">Looks wrong</DPill>;
-  return null;
-}
-
-function CarOutline({ className = "" }: { className?: string }) {
+function ColourChip({ colour }: { colour: string }) {
   return (
-    <svg viewBox="0 0 160 70" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-      <path d="M12 50 L18 34 Q22 28 32 27 L52 25 Q62 12 82 12 L104 12 Q118 12 128 26 L144 30 Q152 32 152 42 L152 50" strokeLinejoin="round" />
-      <path d="M8 50 H152" strokeLinecap="round" />
-      <circle cx="42" cy="52" r="9" />
-      <circle cx="122" cy="52" r="9" />
-      <path d="M60 25 H122" />
-    </svg>
+    <Chip tone="plain">
+      <span
+        className="h-3 w-3 shrink-0 rounded-full border border-[var(--pdb-control)]"
+        style={{ background: SWATCH[colour] ?? "#e6e7ee" }}
+        aria-hidden
+      />
+      <span className="text-[var(--pdb-text)]">{colourName(colour)}</span>
+    </Chip>
   );
 }
 
-function PictureBox({ p, large }: { p: AdminPicture; large?: boolean }) {
-  const ratio = "aspect-[4/3]";
+function StatusPill({ status }: { status: AdminPicture["status"] }) {
+  if (status === "ready") return <Chip tone="ok">Ready</Chip>;
+  if (status === "failed") return <DangerChip>Failed</DangerChip>;
+  if (status === "queued") return <Chip tone="slate">Waiting its turn</Chip>;
+  return <Chip tone="violet">Being made</Chip>;
+}
+
+function RatingPill({ rating }: { rating: AdminPicture["rating"] }) {
+  if (rating === "good") return <Chip tone="ok" icon="thumb_up">Looks good</Chip>;
+  if (rating === "wrong") return <DangerChip icon="thumb_down">Looks wrong</DangerChip>;
+  return null;
+}
+
+function PictureBox({ p, large, ratio = "aspect-[4/3]" }: { p: AdminPicture; large?: boolean; ratio?: string }) {
   if (p.status === "ready" && p.url) {
     return (
-      <div className={`${ratio} w-full overflow-hidden rounded-xl bg-[#f7f8fc] dark:bg-[#0b1220]`}>
+      <div className={`${ratio} w-full overflow-hidden rounded-[16px] bg-[var(--pdb-raised)]`}>
         <img
           src={p.url.src}
           srcSet={p.url.srcSet || undefined}
-          sizes={large ? "560px" : "(min-width: 1024px) 25vw, 100vw"}
+          sizes={large ? "560px" : "(min-width: 1024px) 25vw, 50vw"}
           alt={`Studio picture of a ${colourName(p.color)} ${carTitle(p)}`}
           className="h-full w-full object-contain"
           loading="lazy"
@@ -147,19 +167,19 @@ function PictureBox({ p, large }: { p: AdminPicture; large?: boolean }) {
   }
   if (p.status === "failed") {
     return (
-      <div className={`${ratio} flex w-full flex-col items-center justify-center gap-2 rounded-xl bg-[#fdecec] text-[#a83836] dark:bg-[#450a0a]/60 dark:text-[#f87171]`}>
-        <DIcon name="warning" className="text-[28px]" />
-        <span className="text-[14px] font-medium">Picture failed</span>
+      <div className={`${ratio} flex w-full flex-col items-center justify-center gap-2 rounded-[16px] border border-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]`}>
+        <PIcon name="warning" className="text-[28px]" />
+        <span className="text-[14px] font-semibold">Picture failed</span>
       </div>
     );
   }
   const making = p.status === "queued" || p.status === "generating";
   return (
-    <div className={`${ratio} flex w-full flex-col items-center justify-center gap-3 rounded-xl bg-[#f3f4fb] text-[#a4a7b3] dark:bg-[#0b1220] dark:text-[#475569]`}>
-      <CarOutline className="w-1/2" />
+    <div className={`${ratio} flex w-full flex-col items-center justify-center gap-2 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]`}>
+      <PIcon name="directions_car" className={large ? "text-[56px] opacity-70" : "text-[40px] opacity-70"} />
       {making ? (
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0153dc] dark:text-[#93b4ff]">
-          <span className="h-2 w-2 rounded-full bg-[#0153dc] motion-safe:animate-pulse dark:bg-[#93b4ff]" />
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
+          <span className="h-2 w-2 rounded-full bg-[var(--pdb-accent)] motion-safe:animate-pulse" />
           {p.status === "queued" ? "Waiting its turn" : "Making the picture…"}
         </span>
       ) : null}
@@ -167,56 +187,53 @@ function PictureBox({ p, large }: { p: AdminPicture; large?: boolean }) {
   );
 }
 
-function Overlay({ children, label, onClose }: { children: ReactNode; label: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#090d16]/45 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={label}>
-      <div className={`${D_CARD} w-full max-w-[560px] p-6 shadow-xl`}>{children}</div>
-    </div>
-  );
-}
-
-function DialogHead({ icon, title, onClose }: { icon: string; title: string; onClose: () => void }) {
-  return (
-    <div className="mb-5 flex items-start gap-4">
-      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/40 dark:text-[#93b4ff]">
-        <DIcon name={icon} className="text-[24px]" />
-      </span>
-      <h2 className={`flex-1 pt-2 text-[20px] font-semibold ${D_TXT}`}>{title}</h2>
-      <PartsButton variant="icon" aria-label="Close" onClick={onClose}>
-        <DIcon name="close" className="text-[20px]" />
-      </PartsButton>
-    </div>
-  );
-}
-
 function PictureRow({ p }: { p: AdminPicture }) {
   return (
-    <div className={`${D_TINT} mb-5 flex items-center gap-4 p-3`}>
+    <div className="mb-4 flex items-center gap-4 rounded-[16px] bg-[var(--pdb-raised)] p-3">
       <div className="w-28 shrink-0"><PictureBox p={p} /></div>
-      <div className="min-w-0">
-        <div className={`truncate text-[15px] font-semibold ${D_TXT}`}>{carTitle(p)}</div>
-        <div className={`truncate text-[13px] ${D_MUTED}`}>{carLine(p)}</div>
-        <div className="mt-1"><ColourChip colour={p.color} /></div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="pdb-head truncate text-[15px] font-bold">{carTitle(p)}</div>
+        <div className="truncate text-[13px] text-[var(--pdb-muted)]">{carLine(p)}</div>
+        <div><ColourChip colour={p.color} /></div>
       </div>
     </div>
   );
 }
 
-function ErrorLine({ text }: { text: string | null }) {
-  if (!text) return null;
+/** Choice field (Colour / Status / Looks). */
+function Select({
+  label,
+  value,
+  onChange,
+  options,
+  testId,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Array<[string, string]>;
+  testId?: string;
+}) {
   return (
-    <p role="alert" className="mt-3 rounded-lg bg-[#fdecec] px-3 py-2 text-[13px] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]">
-      {text}
-    </p>
+    <label className="relative block">
+      <span className="sr-only">{label}</span>
+      <select
+        aria-label={label}
+        data-testid={testId}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${FIELD} appearance-none pr-10`}
+      >
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>{l}</option>
+        ))}
+      </select>
+      <PIcon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-[var(--pdb-muted)]" />
+    </label>
   );
 }
 
-// ─── dialogs D3, D5, Remake ───────────────────────────────────
+// ─── dialogs: Make a new picture?, Remove this picture?, Remake older pictures? ──
 
 function RegenerateDialog({ p, onClose, onDone }: { p: AdminPicture; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -233,21 +250,27 @@ function RegenerateDialog({ p, onClose, onDone }: { p: AdminPicture; onClose: ()
     }
   };
   return (
-    <Overlay label="Make a new picture" onClose={onClose}>
-      <DialogHead icon="auto_fix_high" title="Make a new picture?" onClose={onClose} />
+    <Dialog
+      title="Make a new picture?"
+      onClose={onClose}
+      busy={busy}
+      testId="pictures-make-new-dialog"
+      footer={
+        <>
+          <Btn onClick={onClose} disabled={busy}>Cancel</Btn>
+          <Btn kind="primary" icon="auto_fix_high" busy={busy} onClick={go} data-testid="pictures-make-new-confirm">
+            {busy ? "Starting…" : "Make a new one"}
+          </Btn>
+        </>
+      }
+    >
       <PictureRow p={p} />
-      <p className={`text-[15px] leading-relaxed ${D_TXT}`}>
-        Make a new picture for {colourName(p.color)} {carTitle(p)}{p.generation ? ` (${p.generation})` : ""}? About US$0.04.
-        The new one replaces it everywhere. You can restore this one for 30 days.
-      </p>
-      <ErrorLine text={err} />
-      <div className="mt-6 flex justify-end gap-2">
-        <PartsButton variant="danger" onClick={onClose}>Cancel</PartsButton>
-        <PartsButton variant="primary" disabled={busy} onClick={go}>
-          {busy ? "Starting…" : "Make new picture"}
-        </PartsButton>
+      <div className="flex flex-col gap-3 text-[15px] text-[var(--pdb-text)]">
+        <Chip tone="violet" icon="payments">About {money(PICTURE_COST)}</Chip>
+        <p>The new one replaces it everywhere. You can bring this one back for 30 days.</p>
+        {err ? <ErrorLine>{err}</ErrorLine> : null}
       </div>
-    </Overlay>
+    </Dialog>
   );
 }
 
@@ -266,20 +289,21 @@ function RemoveDialog({ p, onClose, onDone }: { p: AdminPicture; onClose: () => 
     }
   };
   return (
-    <Overlay label="Remove picture" onClose={onClose}>
-      <DialogHead icon="delete" title="Remove this picture?" onClose={onClose} />
-      <PictureRow p={p} />
-      <p className={`text-[15px] leading-relaxed ${D_TXT}`}>
-        Remove this picture? It will be deleted after 30 days. If it's needed again later, Roam will make a new one.
-      </p>
-      <ErrorLine text={err} />
-      <div className="mt-6 flex justify-end gap-2">
-        <PartsButton variant="secondary" onClick={onClose}>Cancel</PartsButton>
-        <PartsButton variant="danger" confirm disabled={busy} onClick={go}>
-          {busy ? "Removing…" : "Remove picture"}
-        </PartsButton>
-      </div>
-    </Overlay>
+    <ConfirmDanger
+      title="Remove this picture?"
+      confirmLabel="Remove picture"
+      keepLabel="Cancel"
+      busy={busy}
+      onClose={onClose}
+      onConfirm={go}
+      body={
+        <div className="flex flex-col gap-3">
+          <PictureRow p={p} />
+          <p>It will be deleted after 30 days. If it's needed again later, Roam will make a new one.</p>
+          {err ? <ErrorLine>{err}</ErrorLine> : null}
+        </div>
+      }
+    />
   );
 }
 
@@ -294,8 +318,36 @@ export function remakeBudgetSentence(preview: RemakePreview, spend: { usedUsd: n
 }
 
 function hoursLabel(h: number) {
-  if (h < 1) return `About ${Math.max(1, Math.round(h * 60))} minutes`;
+  if (h < 1) return `About ${Math.max(1, Math.round(h * 60))} min`;
   return `About ${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"}`;
+}
+
+function SpendStrip({ spend }: { spend: { usedUsd: number; budgetUsd: number } }) {
+  const pct = spend.budgetUsd > 0 ? Math.min(100, (spend.usedUsd / spend.budgetUsd) * 100) : 0;
+  const high = pct >= 80;
+  return (
+    <div
+      data-testid="pictures-remake-budget"
+      className={`flex flex-col gap-2 rounded-[16px] border p-4 text-[14px] ${
+        high ? "border-[var(--pdb-danger-border)] bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]" : "border-[var(--pdb-border)] bg-[var(--pdb-raised)] text-[var(--pdb-text)]"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3 font-semibold">
+        <span>This month: {money(spend.usedUsd)} of {money(spend.budgetUsd)}</span>
+        <span className="pdb-num">{Math.round(pct)}%</span>
+      </div>
+      <Bar value={spend.usedUsd} total={spend.budgetUsd} colour={high ? "#c2410c" : "#6d4aff"} />
+    </div>
+  );
+}
+
+function RemakeTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-h-[96px] flex-col gap-1 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-tint)] p-4">
+      <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">{label}</span>
+      <span className="pdb-head text-[24px] font-bold leading-tight">{value}</span>
+    </div>
+  );
 }
 
 function RemakeDialog({
@@ -325,60 +377,59 @@ function RemakeDialog({
     }
   };
   const warn = preview ? remakeBudgetSentence(preview, spend) : null;
-  const pct = spend.budgetUsd > 0 ? Math.min(100, (spend.usedUsd / spend.budgetUsd) * 100) : 0;
   return (
-    <Overlay label="Remake older pictures" onClose={onClose}>
-      <DialogHead icon="auto_fix_high" title="Remake older pictures?" onClose={onClose} />
-      {!preview && !err ? <p className={`text-[14px] ${D_MUTED}`}>Counting pictures…</p> : null}
-      {preview ? (
+    <Dialog
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {preview ? `Remake ${preview.count.toLocaleString()} older ${preview.count === 1 ? "picture" : "pictures"}?` : "Remake older pictures?"}
+          <InfoTip text="New pictures always come first — this runs in the background. Every picture can be brought back for 30 days." />
+        </span>
+      }
+      onClose={onClose}
+      busy={busy}
+      testId="pictures-remake-dialog"
+      footer={
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Tile big={preview.count.toLocaleString()} small={preview.count === 1 ? "picture" : "pictures"} />
-            <Tile big={`About ${money(preview.costUsd)}`} small="Estimated cost" note="~US$0.04 / picture" />
-            <Tile big={hoursLabel(preview.hours)} small="Time to finish" />
-          </div>
-          {warn ? (
-            <div className="mt-4 rounded-xl bg-[#fff4dc] p-4 text-[14px] text-[#5c3d00] dark:bg-[#451a03] dark:text-[#fde68a]">
-              <div className="flex gap-2">
-                <DIcon name="schedule" className="text-[20px]" />
-                <p>{warn}</p>
-              </div>
-              <div className="mt-3 flex justify-between text-[12px]">
-                <span>Spent: {money(spend.usedUsd)} / {money(spend.budgetUsd)}</span>
-                <span>{money(Math.max(0, spend.budgetUsd - spend.usedUsd))} left</span>
-              </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f6dfae] dark:bg-[#78350f]">
-                <div className="h-full rounded-full bg-[#c2410c]" style={{ width: `${pct}%` }} />
-              </div>
-            </div>
-          ) : null}
-          <p className={`mt-4 text-[15px] leading-relaxed ${D_TXT}`}>
-            New pictures always come first — this runs in the background. Every picture can be restored for 30 days.
-          </p>
+          <Btn onClick={onClose} disabled={busy}>Cancel</Btn>
+          <Btn kind="primary" icon="refresh" busy={busy} disabled={!preview || preview.count === 0} onClick={go} data-testid="pictures-remake-start">
+            {busy ? "Starting…" : "Start remaking"}
+          </Btn>
         </>
-      ) : null}
-      <ErrorLine text={err} />
-      <div className="mt-6 flex justify-end gap-2">
-        <PartsButton variant="danger" onClick={onClose}>Cancel</PartsButton>
-        <PartsButton variant="primary" disabled={!preview || preview.count === 0 || busy} onClick={go}>
-          {busy ? "Starting…" : "Start remaking"}
-        </PartsButton>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#6d4aff] to-[#8127cf] text-[#ffffff] shadow-[var(--pdb-shadow-raised)]">
+          <PIcon name="refresh" className="text-[30px]" />
+        </span>
+        {!preview && !err ? (
+          <div aria-busy="true" aria-label="Counting pictures" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => <div key={i} className="pdb-skel h-24 rounded-[16px]" />)}
+          </div>
+        ) : null}
+        {preview ? (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <RemakeTile label="Pictures" value={preview.count.toLocaleString()} />
+              <RemakeTile label="About" value={money(preview.costUsd)} />
+              <RemakeTile label="Time" value={hoursLabel(preview.hours)} />
+            </div>
+            <SpendStrip spend={spend} />
+            {warn ? (
+              <p className="flex gap-2 text-[14px] text-[var(--pdb-muted)]">
+                <PIcon name="schedule" className="text-[20px]" />
+                <span>{warn}</span>
+              </p>
+            ) : null}
+            {preview.count === 0 ? <p className="text-[14px] text-[var(--pdb-muted)]">Every picture already has the newest look.</p> : null}
+          </>
+        ) : null}
+        {err ? <ErrorLine>{err}</ErrorLine> : null}
       </div>
-    </Overlay>
+    </Dialog>
   );
 }
 
-function Tile({ big, small, note }: { big: string; small: string; note?: string }) {
-  return (
-    <div className={`${D_TINT} p-4`}>
-      <div className={`text-[22px] font-semibold ${D_TXT}`}>{big}</div>
-      <div className={`text-[13px] ${D_MUTED}`}>{small}</div>
-      {note ? <div className="mt-2 inline-block rounded bg-[#e6f4ea] px-1.5 py-0.5 text-[12px] text-[#006e31] dark:bg-[#14532d]/60 dark:text-[#4ade80]">{note}</div> : null}
-    </div>
-  );
-}
-
-// ─── D4 upload replacement (inside the drawer) ────────────────
+// ─── Upload my own (inside the picture sheet) ──────────────────
 
 const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const UPLOAD_MAX = 5 * 1024 * 1024;
@@ -389,12 +440,11 @@ export function uploadProblem(file: File): string | null {
   return null;
 }
 
-function ReplacePanel({ p, onCancel, onDone }: { p: AdminPicture; onCancel: () => void; onDone: () => void }) {
+function useReplace(id: string, onDone: () => void) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -406,82 +456,97 @@ function ReplacePanel({ p, onCancel, onDone }: { p: AdminPicture; onCancel: () =
     setFile(f);
     setPreview(URL.createObjectURL(f));
   };
+  const reset = () => {
+    setFile(null);
+    setPreview(null);
+    setErr(null);
+    setBusy(false);
+  };
   const go = async () => {
     if (!file) return;
     setBusy(true);
     setErr(null);
     try {
-      await replacePicture(p.id, file);
+      await replacePicture(id, file);
+      reset();
       onDone();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not upload the picture");
       setBusy(false);
     }
   };
+  return { file, preview, err, busy, pick, go, reset };
+}
+
+function ReplacePanel({ p, rep }: { p: AdminPicture; rep: ReturnType<typeof useReplace> }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex flex-col gap-5">
-      <h3 className={`flex items-center gap-2 text-[18px] font-semibold ${D_TXT}`}>
-        <DIcon name="add_photo_alternate" className="text-[22px] text-[#0153dc]" /> Upload a replacement picture
-      </h3>
+    <div className="flex flex-col gap-5" data-testid="pictures-upload-panel">
+      <div className="flex flex-col gap-1">
+        <h3 className="pdb-head flex items-center gap-2 text-[22px] font-bold">
+          Upload my own picture
+          <InfoTip text="Best results: the car facing right, level, on a plain clean white background." />
+        </h3>
+        <span className="text-[14px] text-[var(--pdb-muted)]">{carTitle(p)} · {colourName(p.color)}</span>
+      </div>
       <div
-        className="flex flex-col items-center gap-2 rounded-xl border-2 border-[#e6e7ee] bg-[#f8f9ff] p-6 text-center dark:border-[#334155] dark:bg-[#0b1220]"
+        data-testid="pictures-upload-drop"
+        className="flex flex-col items-center gap-2 rounded-[24px] border-2 border-dashed border-[var(--pdb-control)] bg-[var(--pdb-tint)] p-6 text-center"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          pick(e.dataTransfer.files?.[0]);
+          rep.pick(e.dataTransfer.files?.[0]);
         }}
       >
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/40 dark:text-[#93b4ff]">
-          <DIcon name="cloud_upload" className="text-[24px]" />
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--pdb-solid)] text-[var(--pdb-accent)]">
+          <PIcon name="cloud_upload" className="text-[24px]" />
         </span>
-        <div className={`text-[15px] font-semibold ${D_TXT}`}>Drop a PNG, JPEG or WebP here</div>
-        <div className={`text-[13px] ${D_MUTED}`}>Up to 5 MB</div>
-        <PartsButton variant="primary" onClick={() => input.current?.click()}>
-          <DIcon name="upload" className="text-[18px]" /> Choose file
-        </PartsButton>
+        <div className="pdb-head text-[15px] font-bold">Drop a PNG, JPEG or WebP here</div>
+        <div className="text-[13px] text-[var(--pdb-muted)]">Up to 5 MB</div>
+        <Btn icon="upload" onClick={() => input.current?.click()}>Choose file</Btn>
         <input
           ref={input}
           type="file"
           accept={UPLOAD_TYPES.join(",")}
           aria-label="Choose picture file"
           className="sr-only"
-          onChange={(e) => pick(e.target.files?.[0])}
+          onChange={(e) => rep.pick(e.target.files?.[0])}
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className={`${D_TINT} p-3`}>
-          <div className={`mb-2 text-[13px] font-medium ${D_TXT}`}>Now</div>
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Now</span>
           <PictureBox p={p} />
         </div>
-        <div className={`${D_TINT} p-3`}>
-          <div className={`mb-2 text-[13px] font-medium ${D_TXT}`}>New</div>
-          {preview ? (
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#f7f8fc] dark:bg-[#0b1220]">
-              <img src={preview} alt="New picture" className="h-full w-full object-contain" />
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">New</span>
+          {rep.preview ? (
+            <div className="aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[var(--pdb-raised)]">
+              <img src={rep.preview} alt="New picture" className="h-full w-full object-contain" />
             </div>
           ) : (
-            <div className={`flex aspect-[4/3] items-center justify-center rounded-xl bg-white text-[13px] dark:bg-[#111a2e] ${D_MUTED}`}>
+            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-tint)] text-[13px] text-[var(--pdb-muted)]">
+              <PIcon name="directions_car" className="text-[32px] text-[var(--pdb-accent)] opacity-70" />
               No file yet
             </div>
           )}
         </div>
       </div>
-      <p className={`flex gap-2 rounded-xl bg-[#f3f4fb] p-3 text-[13px] dark:bg-[#0b1220] ${D_TXT}`}>
-        <DIcon name="info" className="text-[18px] text-[#0153dc]" />
-        Best results: the car facing right, level, on a plain clean white background.
-      </p>
-      <ErrorLine text={err} />
-      <div className="flex justify-end gap-2">
-        <PartsButton variant="danger" onClick={onCancel}>Cancel</PartsButton>
-        <PartsButton variant="primary" disabled={!file || busy} onClick={go}>
-          {busy ? "Uploading…" : "Use this picture"}
-        </PartsButton>
-      </div>
+      {rep.err ? <ErrorLine>{rep.err}</ErrorLine> : null}
     </div>
   );
 }
 
-// ─── D2 drawer ────────────────────────────────────────────────
+// ─── Car picture sheet (D2) ───────────────────────────────────
+
+function FactRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--pdb-border)] py-3 text-[14px] last:border-b-0">
+      <dt className="text-[var(--pdb-muted)]">{label}</dt>
+      <dd className="pdb-head text-right font-bold">{value}</dd>
+    </div>
+  );
+}
 
 function PictureDrawer({
   id,
@@ -498,6 +563,8 @@ function PictureDrawer({
   const [mode, setMode] = useState<"view" | "replace">("view");
   const [dialog, setDialog] = useState<"regenerate" | "remove" | null>(null);
   const [offerRegen, setOfferRegen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const load = useCallback(() => {
     setLoadErr(null);
@@ -505,18 +572,13 @@ function PictureDrawer({
   }, [id]);
   useEffect(load, [load]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !dialog && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [dialog, onClose]);
-
   const afterChange = () => {
     setDialog(null);
     setMode("view");
     onChanged();
     load();
   };
+  const rep = useReplace(id, afterChange);
 
   const rate = async (rating: "good" | "wrong") => {
     setActionErr(null);
@@ -532,162 +594,202 @@ function PictureDrawer({
 
   const restore = async () => {
     setActionErr(null);
+    setRestoring(true);
     try {
       await restorePicture(id);
       afterChange();
     } catch (e) {
-      setActionErr(e instanceof Error ? e.message : "Could not restore");
+      setActionErr(e instanceof Error ? e.message : "Could not bring it back");
+    } finally {
+      setRestoring(false);
     }
   };
 
   const p = detail?.picture;
   const previous = detail ? restorableVersion(detail) : null;
   const how = detail?.howMade;
+  const removeReason = "Apps already use this picture. Make a new one or upload your own instead.";
+
+  // Escape closes only the top layer: an open dialog or ⋯ menu handles it; the sheet ignores it then.
+  const closeSheet = () => {
+    if (dialog || menuOpen) return;
+    onClose();
+  };
+
+  const footer = !detail || !p ? undefined : mode === "replace" ? (
+    <div className="flex w-full flex-col-reverse gap-3 md:flex-row md:justify-end">
+      <Btn onClick={() => { rep.reset(); setMode("view"); }} disabled={rep.busy}>Cancel</Btn>
+      <Btn kind="primary" icon="check" busy={rep.busy} disabled={!rep.file} onClick={rep.go} data-testid="pictures-upload-use">
+        {rep.busy ? "Uploading…" : "Use this picture"}
+      </Btn>
+    </div>
+  ) : (
+    <div className="flex w-full flex-col gap-2">
+      <div className="flex w-full flex-wrap items-center gap-3">
+        <Btn kind="primary" icon="auto_fix_high" className="flex-1 md:flex-none" onClick={() => setDialog("regenerate")} data-testid="pictures-sheet-make-new">
+          Make a new one
+        </Btn>
+        <div className="hidden flex-wrap items-center gap-3 md:flex">
+          <Btn icon="upload" onClick={() => setMode("replace")} data-testid="pictures-sheet-upload">Upload my own</Btn>
+          {previous ? (
+            <Btn icon="history" busy={restoring} onClick={restore} data-testid="pictures-sheet-bring-back">Bring back earlier</Btn>
+          ) : null}
+          <Btn
+            kind="danger"
+            icon="delete"
+            disabled={detail.inUse}
+            title={detail.inUse ? removeReason : undefined}
+            aria-describedby={detail.inUse ? "remove-hint" : undefined}
+            onClick={() => setDialog("remove")}
+            data-testid="pictures-sheet-remove"
+          >
+            Remove picture
+          </Btn>
+        </div>
+        <span className="md:hidden" data-testid="pictures-sheet-more">
+          <IconBtn icon="more_horiz" label="More picture actions" onClick={() => setMenuOpen(true)} />
+        </span>
+      </div>
+      {detail.inUse ? (
+        <p id="remove-hint" className="hidden text-[13px] text-[var(--pdb-muted)] md:block">{removeReason}</p>
+      ) : null}
+    </div>
+  );
 
   return (
     <>
-      <div className="fixed inset-0 z-[80] bg-[#090d16]/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Picture"
-        className="fixed inset-y-0 right-0 z-[85] flex w-full max-w-[640px] flex-col bg-white shadow-2xl dark:bg-[#0f172a]"
-      >
-        <header className="flex items-start gap-3 border-b border-[#e6e7ee] p-5 dark:border-[#1e293b]">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f3f4fb] text-[#30323b] dark:bg-[#1e293b] dark:text-[#e2e8f0]">
-            <DIcon name="directions_car" className="text-[22px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className={`text-[19px] font-semibold ${D_TXT}`}>{p ? carTitle(p) : "Picture"}</h2>
-            {p ? <div className={`text-[14px] ${D_MUTED}`}>{carLine(p)}</div> : null}
-            {p ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[#e6e7ee] px-2.5 py-0.5 dark:border-[#334155]"><ColourChip colour={p.color} /></span>
-                <StatusPill status={p.status} />
-                <RatingPill rating={p.rating} />
-                {p.stale ? <DPill tone="amber">Stale look</DPill> : null}
-              </div>
-            ) : null}
+      <Sheet label="Picture" width={640} onClose={closeSheet} footer={footer} testId="pictures-sheet">
+        {loadErr ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex justify-end"><CloseX onClick={onClose} /></div>
+            <CouldNotLoad onRetry={load} />
           </div>
-          <PartsButton variant="icon" aria-label="Close" onClick={onClose}>
-            <DIcon name="close" className="text-[20px]" />
-          </PartsButton>
-        </header>
+        ) : !detail || !p ? (
+          <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading picture">
+            <div className="flex justify-end"><CloseX onClick={onClose} /></div>
+            <div className="pdb-skel h-8 w-1/2 rounded-[12px]" />
+            <div className="pdb-skel aspect-video w-full rounded-[24px]" />
+            <div className="pdb-skel h-40 w-full rounded-[24px]" />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            <header className="flex items-start gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 className="pdb-head text-[22px] font-bold leading-7">{carTitle(p)}</h2>
+                <span className="text-[14px] text-[var(--pdb-muted)]">{carLine(p)}</span>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <ColourChip colour={p.color} />
+                  <StatusPill status={p.status} />
+                  <RatingPill rating={p.rating} />
+                  {p.stale ? <Chip tone="slate" icon="history">Old look</Chip> : null}
+                </div>
+              </div>
+              <CloseX onClick={onClose} />
+            </header>
 
-        <div className="flex-1 overflow-y-auto p-5">
-          {loadErr ? (
-            <div className={`${D_CARD} flex flex-col items-center gap-3 p-6 text-center`}>
-              <p className={D_TXT}>{loadErr}</p>
-              <PartsButton variant="secondary" onClick={load}>Try again</PartsButton>
-            </div>
-          ) : !detail || !p ? (
-            <div className="aspect-[4/3] w-full animate-pulse rounded-xl bg-[#eef0f6] dark:bg-[#1e293b]" />
-          ) : mode === "replace" ? (
-            <ReplacePanel p={p} onCancel={() => setMode("view")} onDone={afterChange} />
-          ) : (
-            <div className="flex flex-col gap-5">
-              <div className={`${D_CARD} p-4`}>
-                <PictureBox p={{ ...p, url: detail.versions.find((v) => !v.retiredAt)?.url ?? p.url }} large />
+            {mode === "replace" ? (
+              <ReplacePanel p={p} rep={rep} />
+            ) : (
+              <>
+                <PictureBox p={{ ...p, url: detail.versions.find((v) => !v.retiredAt)?.url ?? p.url }} large ratio="aspect-video" />
+
                 {p.status === "ready" ? (
-                  <div className={`${D_TINT} mt-4 p-4`}>
-                    <div className={`mb-3 text-[15px] font-semibold ${D_TXT}`}>Is this picture right?</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <PartsButton variant="secondary" aria-pressed={p.rating === "good"} onClick={() => rate("good")}>
-                        <DIcon name="thumb_up" className="text-[18px] text-[#006e31]" /> Looks good
-                      </PartsButton>
-                      <PartsButton variant="secondary" aria-pressed={p.rating === "wrong"} onClick={() => rate("wrong")}>
-                        <DIcon name="thumb_down" className="text-[18px] text-[#a83836]" /> Looks wrong
-                      </PartsButton>
+                  <div className="flex flex-col gap-3" data-testid="pictures-sheet-rating">
+                    <h3 className="pdb-head text-[15px] font-bold">Is this picture right?</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        aria-pressed={p.rating === "good"}
+                        onClick={() => rate("good")}
+                        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] px-4 text-[15px] font-semibold text-[var(--pdb-ok)] transition ${
+                          p.rating === "good" ? "border-[var(--pdb-ok)] bg-[var(--pdb-ok-bg)]" : "border-[var(--pdb-ok)] bg-[var(--pdb-solid)] hover:bg-[var(--pdb-ok-bg)]"
+                        }`}
+                      >
+                        <PIcon name="thumb_up" fill={p.rating === "good"} className="text-[20px]" /> Looks good
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={p.rating === "wrong"}
+                        onClick={() => rate("wrong")}
+                        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[var(--pdb-danger-border)] px-4 text-[15px] font-semibold text-[var(--pdb-danger)] transition ${
+                          p.rating === "wrong" ? "bg-[var(--pdb-danger-bg)]" : "bg-[var(--pdb-solid)] hover:bg-[var(--pdb-danger-bg)]"
+                        }`}
+                      >
+                        <PIcon name="thumb_down" fill={p.rating === "wrong"} className="text-[20px]" /> Looks wrong
+                      </button>
                     </div>
                     {offerRegen ? (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#fff4dc] px-3 py-2 text-[13px] text-[#5c3d00] dark:bg-[#451a03] dark:text-[#fde68a]">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[var(--pdb-warn-bg)] px-4 py-3 text-[14px] font-semibold text-[var(--pdb-warn)]">
                         Marked as wrong. Make a new one?
-                        <PartsButton variant="primary" onClick={() => setDialog("regenerate")}>Regenerate</PartsButton>
+                        <Btn kind="primary" icon="auto_fix_high" onClick={() => setDialog("regenerate")}>Make a new one</Btn>
                       </div>
                     ) : null}
                   </div>
                 ) : null}
-              </div>
 
-              <section className={`${D_CARD} p-4`}>
-                <h3 className={`mb-3 text-[15px] font-semibold ${D_TXT}`}>How it was made</h3>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[14px]">
-                  <Fact label="Made by" value={p.source === "upload" ? "Uploaded by Roam staff" : "AI"} />
-                  <Fact label="Made on" value={plainDay(how?.madeAt) || "Not yet"} />
-                  <Fact label="Prompt version" value={how?.promptVersion != null ? String(how.promptVersion) : "—"} />
-                  <Fact label="Model" value={how?.aiModel || "—"} />
-                  <Fact label="Cost" value={how?.costUsd != null ? money(Number(how.costUsd)) : "—"} />
-                  <Fact label="Tries" value={how?.attempts != null ? String(how.attempts) : "—"} />
-                </dl>
-                {how?.lastError ? (
-                  <p className="mt-3 rounded-lg bg-[#fdecec] px-3 py-2 text-[13px] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]">
-                    Last problem: {how.lastError}
-                  </p>
-                ) : null}
-              </section>
+                <section className="pdb-glass rounded-[24px] p-5" data-testid="pictures-sheet-how">
+                  <h3 className="pdb-head text-[15px] font-bold">How it was made</h3>
+                  <dl className="mt-1">
+                    <FactRow label="Made by" value={p.source === "upload" ? "Uploaded by Roam staff" : "AI"} />
+                    <FactRow label="Made on" value={plainDay(how?.madeAt) || "Not yet"} />
+                    <FactRow label="Picture style" value={how?.promptVersion != null ? String(how.promptVersion) : "—"} />
+                    <FactRow label="Model" value={how?.aiModel || "—"} />
+                    <FactRow label="Cost" value={how?.costUsd != null ? money(Number(how.costUsd)) : "—"} />
+                    <FactRow label="Tries" value={how?.attempts != null ? String(how.attempts) : "—"} />
+                  </dl>
+                  {how?.lastError ? <div className="mt-3"><ErrorLine>Last problem: {how.lastError}</ErrorLine></div> : null}
+                </section>
 
-              <section className={`${D_CARD} p-4`}>
-                <h3 className={`mb-3 text-[15px] font-semibold ${D_TXT}`}>Versions</h3>
-                {detail.versions.length === 0 ? (
-                  <p className={`text-[14px] ${D_MUTED}`}>No earlier versions.</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {[...detail.versions].sort((a, b) => b.version - a.version).map((v) => (
-                      <li key={v.version} className={`${D_TINT} flex items-center gap-3 p-2`}>
-                        <div className="w-20 shrink-0">
-                          {v.url ? (
-                            <img src={v.url.src} alt={`Version ${v.version}`} className="aspect-[4/3] w-full rounded-lg bg-white object-contain dark:bg-[#111a2e]" />
-                          ) : (
-                            <div className={`flex aspect-[4/3] items-center justify-center rounded-lg bg-white text-[11px] dark:bg-[#111a2e] ${D_MUTED}`}>Deleted</div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1 text-[14px]">
-                          <div className={`font-medium ${D_TXT}`}>Version {v.version} · {v.source === "upload" ? "Uploaded" : "AI"}</div>
-                          <div className={D_MUTED}>{plainDay(v.createdAt)}</div>
-                        </div>
-                        {v.retiredAt ? <DPill tone="grey">Previous</DPill> : <DPill tone="green">Current</DPill>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-              <ErrorLine text={actionErr} />
-            </div>
-          )}
-        </div>
+                <section className="pdb-glass rounded-[24px] p-5" data-testid="pictures-sheet-versions">
+                  <h3 className="pdb-head mb-3 text-[15px] font-bold">Versions</h3>
+                  {detail.versions.length === 0 ? (
+                    <p className="text-[14px] text-[var(--pdb-muted)]">No earlier versions.</p>
+                  ) : (
+                    <ul className="flex flex-col">
+                      {[...detail.versions].sort((a, b) => b.version - a.version).map((v) => (
+                        <li key={v.version} className="flex items-center gap-3 border-b border-[var(--pdb-border)] py-3 last:border-b-0">
+                          <div className="w-16 shrink-0">
+                            {v.url ? (
+                              <img src={v.url.src} alt={`Version ${v.version}`} className="aspect-[4/3] w-full rounded-[12px] bg-[var(--pdb-raised)] object-contain" />
+                            ) : (
+                              <div className="flex aspect-[4/3] items-center justify-center rounded-[12px] border border-[var(--pdb-border)] bg-[var(--pdb-tint)] text-[11px] text-[var(--pdb-muted)]">Deleted</div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1 text-[14px] text-[var(--pdb-text)]">
+                            Version {v.version} · {v.source === "upload" ? "Uploaded" : "AI"} · {plainDay(v.createdAt)}
+                          </div>
+                          {v.retiredAt ? <Chip tone="slate">Earlier</Chip> : <Chip tone="ok">Current</Chip>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                {actionErr ? <ErrorLine>{actionErr}</ErrorLine> : null}
+              </>
+            )}
+          </div>
+        )}
+      </Sheet>
 
-        {detail && p && mode === "view" ? (
-          <footer className="flex flex-col gap-2 border-t border-[#e6e7ee] p-4 dark:border-[#1e293b]">
-            <div className="flex flex-wrap items-center gap-2">
-              <PartsButton variant="secondary" onClick={() => setDialog("regenerate")}>
-                <DIcon name="auto_fix_high" className="text-[18px]" /> Regenerate
-              </PartsButton>
-              <PartsButton variant="secondary" onClick={() => setMode("replace")}>
-                <DIcon name="upload" className="text-[18px]" /> Upload replacement
-              </PartsButton>
-              {previous ? (
-                <PartsButton variant="secondary" onClick={restore}>
-                  <DIcon name="history" className="text-[18px]" /> Restore previous
-                </PartsButton>
-              ) : null}
-              <PartsButton
-                variant="danger"
-                disabled={detail.inUse}
-                aria-describedby={detail.inUse ? "remove-hint" : undefined}
-                onClick={() => setDialog("remove")}
-              >
-                Remove picture
-              </PartsButton>
-              <PartsButton variant="secondary" className="ml-auto" onClick={onClose}>Close</PartsButton>
-            </div>
-            {detail.inUse ? (
-              <p id="remove-hint" className={`text-[13px] ${D_MUTED}`}>
-                Apps already use this picture — regenerate or replace it instead.
-              </p>
+      {menuOpen && detail && p ? (
+        <Dialog title="More" onClose={() => setMenuOpen(false)} testId="pictures-sheet-menu">
+          <div className="flex flex-col gap-2 pb-2">
+            <MenuRow icon="upload" title="Upload my own" onClick={() => { setMenuOpen(false); setMode("replace"); }} testId="pictures-menu-upload" />
+            {previous ? (
+              <MenuRow icon="history" title="Bring back earlier" line="Within 30 days" onClick={() => { setMenuOpen(false); restore(); }} testId="pictures-menu-bring-back" />
             ) : null}
-          </footer>
-        ) : null}
-      </aside>
+            <MenuRow
+              icon="delete"
+              title="Remove picture"
+              danger
+              disabled={detail.inUse}
+              line={detail.inUse ? removeReason : undefined}
+              onClick={() => { setMenuOpen(false); setDialog("remove"); }}
+              testId="pictures-menu-remove"
+            />
+          </div>
+        </Dialog>
+      ) : null}
       {dialog === "regenerate" && p ? <RegenerateDialog p={p} onClose={() => setDialog(null)} onDone={afterChange} /> : null}
       {dialog === "remove" && p ? (
         <RemoveDialog
@@ -704,66 +806,84 @@ function PictureDrawer({
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className={`text-[12px] ${D_MUTED}`}>{label}</dt>
-      <dd className={`font-medium ${D_TXT}`}>{value}</dd>
-    </div>
-  );
-}
-
 // ─── D1 gallery ───────────────────────────────────────────────
 
-function CountTile({
+function CountCard({
   label,
   value,
+  icon,
   tone,
   active,
+  pulse,
   onClick,
+  testId,
 }: {
   label: string;
   value: number;
-  tone: "green" | "blue" | "red" | "amber";
+  icon: string;
+  tone: "ok" | "violet" | "danger" | "slate";
   active: boolean;
+  pulse?: boolean;
   onClick: () => void;
+  testId: string;
 }) {
-  const bar = { green: "bg-[#006e31]", blue: "bg-[#0153dc]", red: "bg-[#a83836]", amber: "bg-[#d97706]" }[tone];
-  const icon = { green: "check_circle", blue: "autorenew", red: "error", amber: "history" }[tone];
-  const iconColour = {
-    green: "text-[#006e31] dark:text-[#4ade80]",
-    blue: "text-[#0153dc] dark:text-[#93b4ff]",
-    red: "text-[#a83836] dark:text-[#f87171]",
-    amber: "text-[#d97706] dark:text-[#fbbf24]",
+  const circle = {
+    ok: "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]",
+    violet: "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]",
+    danger: "bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]",
+    slate: "bg-[var(--pdb-slate-bg)] text-[var(--pdb-slate)]",
   }[tone];
-  const num = tone === "red" && value > 0 ? "text-[#a83836] dark:text-[#f87171]" : D_TXT;
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`${D_CARD} relative overflow-hidden p-5 pl-6 text-left transition-shadow hover:shadow-md ${active ? "ring-2 ring-[#0153dc]" : ""}`}
+      data-testid={testId}
+      className={`pdb-glass flex min-h-[88px] min-w-[148px] shrink-0 items-center gap-4 rounded-[24px] border-2 p-4 text-left transition md:min-w-0 md:p-5 ${
+        active ? "border-[var(--pdb-primary)]" : "border-transparent hover:border-[var(--pdb-border)]"
+      }`}
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden />
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-[14px] ${D_TXT}`}>{label}</span>
-        <DIcon name={icon} className={`text-[18px] ${iconColour}`} />
-      </div>
-      <div className={`mt-3 text-[34px] font-semibold leading-none tabular-nums ${num}`}>{value.toLocaleString()}</div>
+      <span className={`relative hidden h-12 w-12 shrink-0 items-center justify-center rounded-full md:flex ${circle}`}>
+        <PIcon name={icon} className="text-[24px]" />
+        {pulse ? <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-[var(--pdb-primary)] motion-safe:animate-pulse" /> : null}
+      </span>
+      <span className="flex flex-col">
+        <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">{label}</span>
+        <span className={`pdb-num text-[26px] leading-tight ${tone === "danger" && value > 0 ? "text-[var(--pdb-danger)]" : "text-[var(--pdb-text)]"}`}>
+          {value.toLocaleString()}
+        </span>
+      </span>
     </button>
   );
 }
 
-function Banner({ tone, children, action }: { tone: "amber" | "red" | "grey"; children: ReactNode; action?: ReactNode }) {
+function Banner({
+  tone,
+  icon,
+  children,
+  action,
+  info,
+  testId,
+}: {
+  tone: "warn" | "danger" | "slate";
+  icon: string;
+  children: ReactNode;
+  action?: ReactNode;
+  info?: ReactNode;
+  testId: string;
+}) {
   const cls = {
-    amber: "bg-[#fff4dc] text-[#5c3d00] dark:bg-[#451a03] dark:text-[#fde68a]",
-    red: "bg-[#fdecec] text-[#7a1f1d] dark:bg-[#450a0a] dark:text-[#fecaca]",
-    grey: "bg-[#eef0f6] text-[#30323b] dark:bg-[#1e293b] dark:text-[#e2e8f0]",
+    warn: "border-[var(--pdb-danger-border)] bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]",
+    danger: "border-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)] text-[var(--pdb-danger)]",
+    slate: "border-[var(--pdb-border)] bg-[var(--pdb-slate-bg)] text-[var(--pdb-slate)]",
   }[tone];
   return (
-    <div role="status" className={`flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 ${cls}`}>
-      <DIcon name="warning" className="text-[20px]" />
-      <div className="min-w-0 flex-1 text-[15px] font-medium">{children}</div>
+    <div role="status" data-testid={testId} className={`flex flex-wrap items-center gap-3 rounded-[24px] border px-4 py-3 md:px-6 md:py-4 ${cls}`}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-solid)]">
+        <PIcon name={icon} className="text-[20px]" />
+      </span>
+      <div className="min-w-0 flex-1 text-[15px] font-semibold">{children}</div>
+      {info ? <InfoTip text={info} /> : null}
       {action}
     </div>
   );
@@ -775,34 +895,9 @@ function timeOfDay(iso: string | null) {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-function Select({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: Array<[string, string]>;
-}) {
-  return (
-    <label className="relative">
-      <span className="sr-only">{label}</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-11 appearance-none rounded-xl border border-[#d6d8e1] bg-white pl-3 pr-9 text-[14px] dark:border-[#334155] dark:bg-[#111a2e] ${D_TXT}`}
-      >
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>{l}</option>
-        ))}
-      </select>
-      <DIcon name="expand_more" className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[20px] ${D_MUTED}`} />
-    </label>
-  );
-}
+const STATUS_OPTIONS: Array<[string, string]> = [["", "Status: All"], ["ready", "Ready"], ["queued", "Waiting"], ["generating", "Being made"], ["failed", "Failed"]];
+const LOOKS_OPTIONS: Array<[string, string]> = [["", "Looks: Any"], ["good", "Looks good"], ["wrong", "Looks wrong"]];
+const COLOUR_OPTIONS: Array<[string, string]> = [["", "Colour: All"], ...PICTURE_COLOURS.map((c) => [c, colourName(c)] as [string, string])];
 
 export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onBack: () => void }) {
   const [filters, setFilters] = useState<PictureFilters>({ page: 1 });
@@ -812,8 +907,9 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [remakeOpen, setRemakeOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const [toggleBusy, setToggleBusy] = useState(false);
+  const [filterSheet, setFilterSheet] = useState(false);
+  const [phoneMenu, setPhoneMenu] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -824,7 +920,7 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
         setLoading(false);
       },
       (e) => {
-        setError(e instanceof Error ? e.message : "Could not load vehicle pictures");
+        setError(e instanceof Error ? e.message : "Could not load car pictures");
         setLoading(false);
       },
     );
@@ -839,6 +935,10 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
   }, [searchText]);
 
   const set = (patch: Partial<PictureFilters>) => setFilters((f) => ({ ...f, ...patch, page: patch.page ?? 1 }));
+  const clearFilters = () => {
+    setSearchText("");
+    setFilters({ page: 1 });
+  };
 
   const toggleAi = async () => {
     if (!data) return;
@@ -847,7 +947,7 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
       const r = await setAiPictures(!data.aiPicturesOn);
       setData({ ...data, aiPicturesOn: r.aiPicturesOn });
     } catch (e) {
-      setToast(e instanceof Error ? e.message : "Could not change the setting");
+      toast.error(e instanceof Error ? e.message : "Could not change the setting");
     } finally {
       setToggleBusy(false);
     }
@@ -859,228 +959,254 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
   const from = total === 0 ? 0 : (filters.page - 1) * PAGE_SIZE + 1;
   const to = Math.min(total, filters.page * PAGE_SIZE);
   const filtered = Boolean(filters.search || filters.color || filters.status || filters.rating || filters.stale);
+  const filterCount = [filters.color, filters.status, filters.rating, filters.stale].filter(Boolean).length;
+
+  const filterFields = (
+    <>
+      <Select label="Colour" testId="pictures-filter-colour" value={filters.color ?? ""} onChange={(v) => set({ color: v || undefined })} options={COLOUR_OPTIONS} />
+      <Select label="Status" testId="pictures-filter-status" value={filters.status ?? ""} onChange={(v) => set({ status: v || undefined })} options={STATUS_OPTIONS} />
+      <Select label="Looks" testId="pictures-filter-looks" value={filters.rating ?? ""} onChange={(v) => set({ rating: v || undefined })} options={LOOKS_OPTIONS} />
+    </>
+  );
 
   return (
-    // Own background: Dominion's main area stays light grey even in dark mode, so the page paints itself.
-    <div className="parts-database-stitch mx-auto w-full max-w-[1400px] rounded-3xl bg-[#f8f9ff] px-4 py-6 sm:px-8 dark:bg-[#0b1220]">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Breadcrumb" className={`flex items-center gap-2 text-[15px] ${D_MUTED}`}>
-          <button type="button" className="rounded px-1 hover:underline" onClick={onBack}>Vehicles</button>
-          <DIcon name="chevron_right" className="text-[18px]" />
-          <span className={`font-medium ${D_TXT}`}>Vehicle pictures</span>
-        </nav>
-        <PartsButton variant="secondary" onClick={onBack}>
-          <DIcon name="arrow_back" className="text-[18px]" /> Back to Vehicles
-        </PartsButton>
-      </div>
-      <h1 className={`text-[30px] font-semibold tracking-tight ${D_TXT}`}>Vehicle pictures</h1>
-      <p className={`mb-6 text-[16px] ${D_MUTED}`}>One studio picture per car and colour.</p>
-
+    <VehiclesFrame
+      crumbs={[{ label: "Vehicles", onClick: onBack }, { label: "Car pictures" }]}
+      title="Car pictures"
+      info="One studio picture per car and colour. Roam makes them as cars are added; apps show them everywhere."
+      phoneMenu={isOwner ? () => setPhoneMenu(true) : undefined}
+      testId="pictures-page"
+    >
       {error && !data ? (
-        <div className={`${D_CARD} mx-auto flex max-w-[560px] flex-col items-center gap-3 p-10 text-center`}>
-          <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#fdecec] text-[#a83836] dark:bg-[#450a0a] dark:text-[#f87171]">
-            <DIcon name="cloud_off" className="text-[28px]" />
-          </span>
-          <h2 className={`text-[20px] font-semibold ${D_TXT}`}>Couldn't load vehicle pictures</h2>
-          <p className={`text-[15px] ${D_MUTED}`}>{error}</p>
-          <PartsButton variant="primary" onClick={load}>Try again</PartsButton>
-        </div>
+        <CouldNotLoad onRetry={load} />
       ) : !data ? (
-        <LoadingState />
+        <div className="flex flex-col gap-6" aria-label="Loading car pictures">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="pdb-skel h-24 rounded-[24px]" />)}
+          </div>
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="pdb-skel h-72 rounded-[24px]" />)}
+          </div>
+        </div>
       ) : (
         <>
-          <div className="mb-5 flex flex-col gap-3">
+          {/* Banners */}
+          <div className="flex flex-col gap-3 empty:hidden">
             {data.pause?.reason === "key" ? (
-              <Banner tone="red">Picture service key rejected — check GEMINI_API_KEY. Roam tries again at {timeOfDay(data.pause.until)}.</Banner>
+              <Banner
+                tone="danger"
+                icon="key_off"
+                testId="pictures-banner-key"
+                info="The AI picture service turned down Roam's key. Someone with access to the server settings needs to put in a working key."
+              >
+                The picture service key was rejected. Roam tries again at {timeOfDay(data.pause.until)}.
+              </Banner>
             ) : data.pause ? (
               <Banner
-                tone="grey"
-                action={isOwner && data.aiPicturesOn ? <PartsButton variant="danger" onClick={toggleAi}>Turn AI pictures off</PartsButton> : undefined}
+                tone="slate"
+                icon="pause_circle"
+                testId="pictures-banner-paused"
+                action={isOwner && data.aiPicturesOn ? <Btn kind="danger" icon="toggle_off" onClick={toggleAi} busy={toggleBusy}>Turn AI pictures off</Btn> : undefined}
               >
                 Paused: the picture service keeps failing. Roam will try again at {timeOfDay(data.pause.until)}.
               </Banner>
             ) : null}
-            {!data.aiPicturesOn ? <Banner tone="grey">AI pictures are off. New cars wait until they're turned on.</Banner> : null}
-            {spendPct >= 80 ? <Banner tone="amber">80% of the picture budget used this month ({money(spend.usedUsd)} of {money(spend.budgetUsd)}).</Banner> : null}
+            {!data.aiPicturesOn ? (
+              <Banner tone="slate" icon="toggle_off" testId="pictures-banner-off">AI pictures are off. New cars wait until they're turned on.</Banner>
+            ) : null}
+            {spendPct >= 80 ? (
+              <Banner tone="warn" icon="pie_chart" testId="pictures-banner-budget">
+                80% of this month's picture budget is used ({money(spend.usedUsd)} of {money(spend.budgetUsd)}).
+              </Banner>
+            ) : null}
             {data.remakePausedLeft ? (
-              <Banner tone="amber">
-                Remake paused at the monthly budget — {data.remakePausedLeft.toLocaleString()} left, resumes{" "}
-                {new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}.
+              <Banner tone="warn" icon="schedule" testId="pictures-banner-remake-paused">
+                Remake paused at the monthly budget — {data.remakePausedLeft.toLocaleString()} left, resumes {firstOfNextMonth()}.
               </Banner>
             ) : null}
           </div>
 
-          <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_380px]">
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <CountTile label="Ready" value={data.counts.ready} tone="green" active={filters.status === "ready"} onClick={() => set({ status: filters.status === "ready" ? undefined : "ready", stale: false })} />
-              <CountTile label="Being made" value={data.counts.beingMade} tone="blue" active={filters.status === "generating"} onClick={() => set({ status: filters.status === "generating" ? undefined : "generating", stale: false })} />
-              <CountTile label="Failed" value={data.counts.failed} tone="red" active={filters.status === "failed"} onClick={() => set({ status: filters.status === "failed" ? undefined : "failed", stale: false })} />
-              <CountTile label="Stale" value={data.counts.stale} tone="amber" active={Boolean(filters.stale)} onClick={() => set({ stale: !filters.stale, status: undefined })} />
-            </div>
-            <section className={`${D_CARD} flex flex-col`} aria-label="AI settings">
-              <div className="flex-1 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className={`flex items-center gap-2 text-[17px] font-semibold ${D_TXT}`}>
-                    <DIcon name="auto_awesome" className="text-[20px] text-[#0153dc]" /> AI settings
-                  </h2>
-                  <DPill tone="grey">Owner only</DPill>
-                </div>
-                <div className="flex justify-between text-[14px]">
-                  <span className={D_TXT}>Pictures this month</span>
-                  <span className={D_TXT}>
-                    <b>{money(spend.usedUsd)}</b> <span className={D_MUTED}>/ {money(spend.budgetUsd)}</span>
-                  </span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eef0f6] dark:bg-[#1e293b]" role="progressbar" aria-label="Picture spend" aria-valuenow={Math.round(spendPct)} aria-valuemin={0} aria-valuemax={100}>
-                  <div className={`h-full rounded-full ${spendPct >= 80 ? "bg-[#d97706]" : "bg-[#0153dc]"}`} style={{ width: `${spendPct}%` }} />
-                </div>
+          {/* Count cards that filter (phone: scroll sideways) */}
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0" data-testid="pictures-counts">
+            <CountCard label="Ready" value={data.counts.ready} icon="check_circle" tone="ok" testId="pictures-count-ready" active={filters.status === "ready"} onClick={() => set({ status: filters.status === "ready" ? undefined : "ready", stale: false })} />
+            <CountCard label="Being made" value={data.counts.beingMade} icon="autorenew" tone="violet" pulse={data.counts.beingMade > 0} testId="pictures-count-being-made" active={filters.status === "generating"} onClick={() => set({ status: filters.status === "generating" ? undefined : "generating", stale: false })} />
+            <CountCard label="Failed" value={data.counts.failed} icon="error" tone="danger" testId="pictures-count-failed" active={filters.status === "failed"} onClick={() => set({ status: filters.status === "failed" ? undefined : "failed", stale: false })} />
+            <CountCard label="Old look" value={data.counts.stale} icon="history" tone="slate" testId="pictures-count-old-look" active={Boolean(filters.stale)} onClick={() => set({ stale: !filters.stale, status: undefined })} />
+          </div>
+
+          {/* AI pictures card */}
+          <section className="pdb-glass flex flex-col gap-4 rounded-[24px] p-5 md:p-6" aria-label="AI pictures" data-testid="pictures-ai-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <h2 className="pdb-head text-[17px] font-bold">AI pictures</h2>
+                {isOwner ? <Chip tone="plain" testId="pictures-owner-only">Owner only</Chip> : null}
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-[#e6e7ee] bg-[#f7f8fc] px-4 py-3 dark:border-[#1e293b] dark:bg-[#0b1220]">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={data.aiPicturesOn}
-                  aria-label="AI pictures"
-                  disabled={!isOwner || toggleBusy}
-                  onClick={toggleAi}
-                  className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${data.aiPicturesOn ? "bg-[#0153dc]" : "bg-[#c9ccd6] dark:bg-[#334155]"}`}
-                >
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${data.aiPicturesOn ? "left-[22px]" : "left-0.5"}`} />
-                </button>
-                <span className={`text-[14px] ${D_TXT}`}>
-                  AI pictures: <b className={data.aiPicturesOn ? "text-[#006e31] dark:text-[#4ade80]" : ""}>{data.aiPicturesOn ? "On" : "Off"}</b>
+              {isOwner ? (
+                <span className="hidden md:inline-flex">
+                  <Btn icon="refresh" onClick={() => setRemakeOpen(true)} data-testid="pictures-remake">Remake older pictures</Btn>
                 </span>
-                <PartsButton variant="secondary" className="ml-auto" disabled={!isOwner} onClick={() => setRemakeOpen(true)}>
-                  <DIcon name="refresh" className="text-[18px]" /> Remake all from older prompt
-                </PartsButton>
-              </div>
-            </section>
-          </div>
-
-          <div className="mb-6 flex flex-wrap items-center gap-2">
-            <label className="relative min-w-[220px] flex-1">
-              <span className="sr-only">Search a car</span>
-              <DIcon name="search" className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] ${D_MUTED}`} />
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search a car…"
-                className={`h-11 w-full rounded-xl border border-[#d6d8e1] bg-white pl-10 pr-3 text-[14px] dark:border-[#334155] dark:bg-[#111a2e] ${D_TXT}`}
-              />
-            </label>
-            <Select label="Colour" value={filters.color ?? ""} onChange={(v) => set({ color: v || undefined })} options={[["", "Colour: All"], ...PICTURE_COLOURS.map((c) => [c, colourName(c)] as [string, string])]} />
-            <Select
-              label="Status"
-              value={filters.status ?? ""}
-              onChange={(v) => set({ status: v || undefined })}
-              options={[["", "Status: All"], ["ready", "Ready"], ["queued", "Waiting"], ["generating", "Being made"], ["failed", "Failed"]]}
-            />
-            <Select label="Rating" value={filters.rating ?? ""} onChange={(v) => set({ rating: v || undefined })} options={[["", "Rating: Any"], ["good", "Looks good"], ["wrong", "Looks wrong"]]} />
-            <PartsButton variant="secondary" aria-pressed={Boolean(filters.stale)} onClick={() => set({ stale: !filters.stale })} className={filters.stale ? "ring-2 ring-[#0153dc]" : ""}>
-              <DIcon name="history" className="text-[18px]" /> Stale look
-            </PartsButton>
-          </div>
-
-          {error ? <ErrorLine text={error} /> : null}
-
-          {data.items.length === 0 ? (
-            <div className={`${D_CARD} mx-auto flex max-w-[620px] flex-col items-center gap-3 p-10 text-center`}>
-              <div className="w-56 text-[#a4a7b3] dark:text-[#475569]"><CarOutline /></div>
-              <h2 className={`text-[22px] font-semibold ${D_TXT}`}>{filtered ? "No pictures match" : "No pictures yet"}</h2>
-              <p className={`text-[15px] ${D_MUTED}`}>{filtered ? "Try a different search or filter." : "Roam makes them as cars are added."}</p>
-              {filtered ? (
-                <PartsButton
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchText("");
-                    setFilters({ page: 1 });
-                  }}
-                >
-                  Clear filters
-                </PartsButton>
               ) : null}
             </div>
+            <div className="flex flex-col gap-4 border-t border-[var(--pdb-border)] pt-4 md:flex-row md:items-center md:gap-8">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={data.aiPicturesOn}
+                aria-label="AI pictures"
+                disabled={!isOwner || toggleBusy}
+                onClick={toggleAi}
+                data-testid="pictures-ai-switch"
+                className="flex min-h-[56px] items-center justify-between gap-4 rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-raised)] px-4 text-left disabled:cursor-not-allowed md:min-h-[48px] md:flex-row-reverse md:justify-end md:border-0 md:bg-transparent md:px-0"
+              >
+                <span className="pdb-head text-[16px] font-bold">{data.aiPicturesOn ? "AI pictures on" : "AI pictures off"}</span>
+                <span
+                  aria-hidden
+                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${data.aiPicturesOn ? "bg-[var(--pdb-primary)]" : "bg-[var(--pdb-control)]"} ${!isOwner ? "opacity-50" : ""}`}
+                >
+                  <span className={`absolute top-1 h-6 w-6 rounded-full bg-[#ffffff] shadow transition-all ${data.aiPicturesOn ? "left-7" : "left-1"}`} />
+                </span>
+              </button>
+              <div className="flex flex-1 flex-col gap-2" data-testid="pictures-spend">
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-[var(--pdb-muted)]">This month {money(spend.usedUsd)} of {money(spend.budgetUsd)}</span>
+                  <span className="pdb-num text-[var(--pdb-accent)]">{Math.round(spendPct)}%</span>
+                </div>
+                <span role="progressbar" aria-label="Picture spend" aria-valuenow={Math.round(spendPct)} aria-valuemin={0} aria-valuemax={100}>
+                  <Bar value={spend.usedUsd} total={spend.budgetUsd} colour={spendPct >= 80 ? "#d97706" : "#6d4aff"} />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Search + filters */}
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 md:max-w-[360px]">
+              <SearchBox value={searchText} onChange={setSearchText} placeholder="Search a car" label="Search a car" testId="pictures-search" />
+            </div>
+            <div className="hidden flex-1 items-center gap-3 md:flex [&>label]:flex-1">{filterFields}</div>
+            <span className="hidden md:inline-flex">
+              <Pill on={Boolean(filters.stale)} onClick={() => set({ stale: !filters.stale })} testId="pictures-old-look-only">Old look only</Pill>
+            </span>
+            <span className="relative md:hidden" data-testid="pictures-filter-button">
+              <IconBtn icon="tune" label="Filters" onClick={() => setFilterSheet(true)} />
+              {filterCount > 0 ? (
+                <span className="pdb-num pointer-events-none absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--pdb-primary)] px-1 text-[11px] text-[var(--pdb-on-primary)]">
+                  {filterCount}
+                </span>
+              ) : null}
+            </span>
+          </div>
+
+          {error ? <ErrorLine>{error}</ErrorLine> : null}
+
+          {/* Grid */}
+          {data.items.length === 0 ? (
+            filtered ? (
+              <NoMatch text="No pictures match" onClear={clearFilters} clearLabel="Clear filters" />
+            ) : (
+              <Empty title="No pictures yet">Roam makes them as cars are added.</Empty>
+            )
           ) : (
-            <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+            <div className={`grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4 ${loading ? "opacity-60" : ""}`} aria-busy={loading} data-testid="pictures-grid">
               {data.items.map((p) => (
-                <article key={p.id} className={`${D_CARD} flex flex-col p-3`}>
+                <article key={p.id} className="pdb-glass relative flex flex-col gap-2 rounded-[24px] p-3 md:gap-3 md:p-4" data-testid="pictures-card">
+                  {/* Phone: the whole card opens the picture. */}
+                  <button
+                    type="button"
+                    aria-label={`Open ${carTitle(p)} ${colourName(p.color)}`}
+                    className="absolute inset-0 z-10 rounded-[24px] md:hidden"
+                    onClick={() => setOpenId(p.id)}
+                  />
                   <div className="relative">
                     <PictureBox p={p} />
-                    {/* Chips sit on the picture: a white backing keeps them readable in dark mode too. */}
-                    <div className="absolute right-2 top-2 flex flex-wrap justify-end gap-1 [&>span]:shadow-[0_1px_4px_rgba(0,0,0,0.12)] [&>span]:ring-2 [&>span]:ring-white dark:[&>span]:bg-[#0f172a] dark:[&>span]:ring-[#0f172a]">
+                    <div className="absolute left-2 top-2 flex flex-wrap gap-1">
                       <StatusPill status={p.status} />
                       <RatingPill rating={p.rating} />
-                      {p.stale ? <DPill tone="amber">Stale</DPill> : null}
+                      {p.stale ? <Chip tone="slate">Old look</Chip> : null}
                     </div>
                   </div>
-                  <div className="flex flex-1 flex-col gap-1 px-1 pt-3">
-                    <h3 className={`text-[17px] font-semibold ${D_TXT}`}>{carTitle(p)}</h3>
-                    <div className={`text-[13px] ${D_MUTED}`}>{carLine(p)}</div>
-                    <ColourChip colour={p.color} />
-                    <div className={`flex items-center gap-1 text-[13px] ${D_MUTED}`}>
-                      <DIcon name={p.status === "queued" ? "hourglass_empty" : "auto_awesome"} className="text-[15px]" />
-                      {madeLine(p)}
+                  <div className="flex flex-1 flex-col gap-1 md:gap-2">
+                    <h3 className="pdb-head truncate text-[15px] font-bold md:text-[17px]">{carTitle(p)}</h3>
+                    <div className="hidden text-[13px] text-[var(--pdb-muted)] md:block">{carLine(p)}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <ColourChip colour={p.color} />
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-text)] md:hidden" aria-hidden>
+                        <PIcon name="chevron_right" className="text-[20px]" />
+                      </span>
                     </div>
+                    <div className="hidden text-[13px] text-[var(--pdb-muted)] md:block">{madeLine(p)}</div>
                   </div>
-                  <PartsButton variant="secondary" className="mt-3 w-full" onClick={() => setOpenId(p.id)}>Open</PartsButton>
+                  <Btn className="hidden w-full md:flex" onClick={() => setOpenId(p.id)}>Open</Btn>
                 </article>
               ))}
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <span className={`text-[15px] ${D_MUTED}`}>
-              Showing <b className={D_TXT}>{from}–{to}</b> of <b className={D_TXT}>{total.toLocaleString()}</b>
+          {/* Pager */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between" data-testid="pictures-pager">
+            <span className="text-[14px] text-[var(--pdb-muted)]">
+              Showing <b className="text-[var(--pdb-text)]">{from}–{to}</b> of <b className="text-[var(--pdb-text)]">{total.toLocaleString()}</b>
             </span>
-            <div className="flex gap-2">
-              <PartsButton variant="secondary" disabled={filters.page <= 1} onClick={() => set({ page: filters.page - 1 })}>
-                <DIcon name="chevron_left" className="text-[18px]" /> Previous
-              </PartsButton>
-              <PartsButton variant="secondary" disabled={to >= total} onClick={() => set({ page: filters.page + 1 })}>
-                Next <DIcon name="chevron_right" className="text-[18px]" />
-              </PartsButton>
+            <div className="grid grid-cols-2 gap-3 md:flex">
+              <Btn icon="chevron_left" disabled={filters.page <= 1} onClick={() => set({ page: filters.page - 1 })}>Previous</Btn>
+              <Btn disabled={to >= total} onClick={() => set({ page: filters.page + 1 })}>
+                Next <PIcon name="chevron_right" className="text-[18px]" />
+              </Btn>
             </div>
           </div>
         </>
       )}
 
-      {toast ? (
-        <div role="status" className="fixed bottom-6 left-1/2 z-[95] flex -translate-x-1/2 items-center gap-3 rounded-xl bg-[#30323b] px-4 py-3 text-[14px] text-white shadow-lg">
-          {toast}
-          <PartsButton variant="secondary" onClick={() => setToast(null)}>OK</PartsButton>
-        </div>
+      {filterSheet ? (
+        <Dialog
+          title="Filters"
+          onClose={() => setFilterSheet(false)}
+          testId="pictures-filter-sheet"
+          footer={
+            <>
+              <Btn onClick={clearFilters} disabled={!filtered}>Clear filters</Btn>
+              <Btn kind="primary" onClick={() => setFilterSheet(false)}>Show pictures</Btn>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3 pb-2">
+            {filterFields}
+            <div>
+              <Pill on={Boolean(filters.stale)} onClick={() => set({ stale: !filters.stale })}>Old look only</Pill>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+
+      {phoneMenu && isOwner ? (
+        <Dialog title="More" onClose={() => setPhoneMenu(false)} testId="pictures-more-menu">
+          <div className="flex flex-col gap-2 pb-2">
+            <MenuRow
+              icon="refresh"
+              title="Remake older pictures"
+              line="Give old-look pictures the newest look"
+              onClick={() => {
+                setPhoneMenu(false);
+                setRemakeOpen(true);
+              }}
+              testId="pictures-menu-remake"
+            />
+          </div>
+        </Dialog>
       ) : null}
 
       {openId ? <PictureDrawer id={openId} onClose={() => setOpenId(null)} onChanged={load} /> : null}
-      {remakeOpen ? (
+      {remakeOpen && isOwner ? (
         <RemakeDialog
           spend={spend}
           onClose={() => setRemakeOpen(false)}
           onDone={(n) => {
             setRemakeOpen(false);
-            setToast(`${n.toLocaleString()} pictures queued for remaking.`);
+            toast.success(`${n.toLocaleString()} pictures queued for remaking.`);
             load();
           }}
         />
       ) : null}
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div aria-busy="true" aria-label="Loading vehicle pictures">
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-[#eef0f6] motion-reduce:animate-none dark:bg-[#1e293b]" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-72 animate-pulse rounded-2xl bg-[#eef0f6] motion-reduce:animate-none dark:bg-[#1e293b]" />
-        ))}
-      </div>
-    </div>
+    </VehiclesFrame>
   );
 }

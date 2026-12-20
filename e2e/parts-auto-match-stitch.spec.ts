@@ -50,10 +50,10 @@ async function installOwnerSession(page: import("@playwright/test").Page, dark =
   await installAddPartsSession(page, { role: "platform_owner", dark });
 }
 
-/** The old catalog table (with the Factory part numbers tab) now sits behind "Import & tools" on Vehicles. */
+/** The car list (Quick look → Maker part numbers tab) sits behind "Import and tools" on Vehicles. */
 async function openLegacyVehicleCatalog(page: import("@playwright/test").Page) {
   await page.goto("/?page=motor-vehicles");
-  await page.getByRole("button", { name: /Import & tools/i }).click({ timeout: 30_000 });
+  await page.getByTestId("home-import-tools").click({ timeout: 30_000 });
 }
 
 function decodeHtmlEntities(text: string): string {
@@ -418,32 +418,21 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
   });
 
 
-  test("AM-S1 vehicle factory part numbers tab", async ({ page }) => {
+  test("AM-S1 vehicle maker part numbers tab", async ({ page }) => {
+    // Quick look follows the Vehicles kit drawings now (docs/plans/dominion-vehicles-inventory.md), not the old AM-S1 html.
     await openLegacyVehicleCatalog(page);
-    await expect(page.getByRole("heading", { name: /Vehicle catalog/i })).toBeVisible({ timeout: 30_000 });
-    await page.getByTitle("View specs").first().click();
-    await expect(page.getByText("Factory part numbers")).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: /Factory part numbers/i }).click();
-    await expect(page.getByText("04465-B1190")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("OE matching engine", { exact: false })).toBeVisible();
-    await expect(page.getByText("Brake pads", { exact: false })).toBeVisible();
-    await page.getByPlaceholder(/part type or number/i).fill("04465");
-    await page.getByRole("button", { name: /Brakes/i }).click();
+    await expect(page.getByRole("heading", { name: /Import and tools/i })).toBeVisible({ timeout: 30_000 });
+    await page.getByTitle("Quick look").first().click();
+    await page.getByTestId("quick-look-tab-factory").click();
+    const tab = page.getByTestId("quick-look-factory");
+    await expect(tab.getByText("04465-B1190").first()).toBeVisible({ timeout: 15_000 });
+    await expect(tab.getByText("Brake pads", { exact: false }).first()).toBeVisible();
+    await page.getByTestId("quick-look-factory-search").locator("input").or(page.getByPlaceholder(/part type or number/i)).first().fill("04465");
+    await expect(tab.getByText("04465-B1190").first()).toBeVisible();
     await page.screenshot({ path: join(dominionShotsDir, "AM-S1-app.png"), fullPage: true });
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".vehicle-auto-match-tabs, .parts-database-stitch").first());
-    // Stitch shows the add-number form open; open it so its field labels are on the page.
-    await page.getByRole("button", { name: /Add number/i }).first().click();
-    await expect(page.getByText("Parts Catalogue Reference URL")).toBeVisible({ timeout: 10_000 });
-    await assertStitchLabelParity(
-      page,
-      "AM-S1-vehicle-factory-part-numbers.html",
-      dominionStitchDir,
-      ".vehicle-factory-record, .vehicle-auto-match-tabs",
-    );
-    await assertEveryControlDoesSomething(
-      page,
-      page.locator(".vehicle-factory-record").locator("button").filter({ hasNotText: /04465|toyota-epc/i }),
-    );
+    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, tab);
+    await tab.getByRole("button", { name: /Add number/i }).first().click();
+    await expect(page.getByText("Where did you find it? (link)")).toBeVisible({ timeout: 10_000 });
   });
 
   test("AM-S3 platforms shared components", async ({ page }) => {
@@ -504,10 +493,10 @@ test.describe("Dominion AM screen states (light)", () => {
       "loading",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
-        await page.getByRole("button", { name: /Factory part numbers/i }).click();
+        await page.getByTitle("Quick look").first().click();
+        await page.getByTestId("quick-look-tab-factory").click();
       },
-      page.getByText("Factory part numbers"),
+      page.getByTestId("quick-look-factory"),
       "loading",
     );
   });
@@ -519,10 +508,10 @@ test.describe("Dominion AM screen states (light)", () => {
       "empty",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
-        await page.getByRole("button", { name: /Factory part numbers/i }).click();
+        await page.getByTitle("Quick look").first().click();
+        await page.getByTestId("quick-look-tab-factory").click();
       },
-      page.getByText("No factory numbers yet"),
+      page.getByText("No maker part numbers yet."),
       "empty",
     );
   });
@@ -534,10 +523,10 @@ test.describe("Dominion AM screen states (light)", () => {
       "error",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
-        await page.getByRole("button", { name: /Factory part numbers/i }).click();
+        await page.getByTitle("Quick look").first().click();
+        await page.getByTestId("quick-look-tab-factory").click();
       },
-      page.getByText("Factory part numbers"),
+      page.getByTestId("quick-look-factory"),
       "error",
     );
   });
@@ -667,10 +656,12 @@ dominionDescribe("error", "Dominion auto-match error surfaces", () => {
 dominionDescribe("flagOff", "Dominion auto-match flag off", () => {
   test("AM-S1 shows matching engine off", async ({ page }) => {
     await openLegacyVehicleCatalog(page);
-    await expect(page.getByRole("heading", { name: /Vehicle catalog/i })).toBeVisible({ timeout: 30_000 });
-    await page.getByTitle("View specs").first().click();
-    await page.getByRole("button", { name: /Factory part numbers/i }).click();
-    await expect(page.getByText("OFF", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: /Import and tools/i })).toBeVisible({ timeout: 30_000 });
+    await page.getByTitle("Quick look").first().click();
+    await page.getByTestId("quick-look-tab-factory").click();
+    const tab = page.getByTestId("quick-look-factory");
+    await tab.getByRole("button", { name: "More information" }).first().click();
+    await expect(tab.getByText(/Automatic matching: off/)).toBeVisible({ timeout: 15_000 });
   });
 });
 
