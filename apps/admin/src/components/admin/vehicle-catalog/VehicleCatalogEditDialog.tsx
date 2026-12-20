@@ -1,25 +1,11 @@
-import React, { useMemo } from "react";
-import { Info, Loader2 } from "lucide-react";
+/**
+ * Edit details / Add a car form (Stitch: vehicles desktop 23–27, phone 25–30; theme dominion-aurora).
+ * Desktop: a 960 px kit-style dialog with a left rail of sections. Phone: a full-screen sections list, each section
+ * its own full-screen page with a sticky Done. Every catalogue field is kept; labels are in plain words and the
+ * long explanations live behind (i) tips. Also used by Manuals → "Add a car from a book" (book-fill banner + marks).
+ */
+import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { VehicleCatalogCreatePayload, VehicleCatalogRecord } from "../../../types/vehicleCatalog";
-import { Button } from "../../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../ui/dialog";
-import { Input } from "../../ui/input";
-import { Label } from "../../ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../ui/select";
 import {
   CATALOG_REFERENCE_MAKES,
   MODELS_BY_MAKE,
@@ -32,6 +18,8 @@ import {
   VEHICLE_FUEL_TYPE_OPTIONS,
   VEHICLE_TRANSMISSION_OPTIONS,
 } from "../../../data/vehicleEngineOptions";
+import { Blob, Btn, FIELD, IconBtn, InfoTip, PIcon, Pill } from "../parts-database/kit/pdbKit";
+import { ErrorLine } from "./vehicles-stitch/vehKit";
 import { EngineCatalogSelect } from "./EngineCatalogSelect";
 import { VehicleModelCombobox } from "./VehicleModelCombobox";
 import { BookMark, type BookFieldMark, type BookFillView } from "./BookFieldMark";
@@ -191,8 +179,11 @@ const WHEELS_BRAKES_FIELD_HINTS = {
     "Parking brake mechanism shown on Fleet Find parts (e.g. rear drum cable).",
 } as const;
 
-const CATALOG_FORM_TOOLTIP_CLASS =
-  "z-[300] max-w-[min(22rem,calc(100vw-2rem))] border border-slate-300 bg-white px-3 py-2.5 text-left text-xs font-normal leading-relaxed text-slate-900 dark:border-slate-600/90 dark:bg-slate-900 dark:text-slate-50 shadow-xl";
+const MOTORCYCLE_TAB_DESCRIPTION =
+  "Final drive, cooling, starter, and separate front/rear tire sizes distinguish motorcycle variants in the catalog.";
+
+const VEHICLE_CLASS_HINT = "Car or motorbike — controls catalog identity, facets, and which specs apply.";
+
 
 type FormState = {
   makeSelection: MakeSelection;
@@ -618,6 +609,8 @@ export type VehicleCatalogEditDialogProps = {
   update: (key: keyof FormState) => (value: string) => void;
   saving: boolean;
   onSave: () => void;
+  /** A save failure or a check that stopped the save, shown as a coral line above the buttons. */
+  error?: string | null;
   /** Set when the form was opened from a book row: what came from the book, and which fields (BU-ENG-20). */
   bookFill?: BookFillView | null;
   /** A book whose 型式 table prints several variants: the owner picks one; never merged. */
@@ -626,6 +619,60 @@ export type VehicleCatalogEditDialogProps = {
   sisterOn?: boolean;
   onSisterChange?: (on: boolean) => void;
 };
+
+type SectionId = "car" | "years" | "body" | "engine" | "wheels" | "bike";
+
+const SECTIONS: Array<{ id: SectionId; label: string; icon: string; from: string; to: string; intro: string }> = [
+  { id: "car", label: "The car", icon: "directions_car", from: "#6d4aff", to: "#8127cf", intro: IDENTIFICATION_TAB_DESCRIPTION },
+  { id: "years", label: "Years", icon: "calendar_month", from: "#6d4aff", to: "#a855f7", intro: PRODUCTION_LIFECYCLE_TAB_DESCRIPTION },
+  {
+    id: "body",
+    label: "Body and size",
+    icon: "straighten",
+    from: "#f97316",
+    to: "#e11d48",
+    intro: `${DIMENSIONS_BODY_TAB_DESCRIPTION} ${WEIGHTS_PAYLOAD_TAB_DESCRIPTION}`,
+  },
+  {
+    id: "engine",
+    label: "Engine and fuel",
+    icon: "bolt",
+    from: "#6d4aff",
+    to: "#a855f7",
+    intro: `${ENGINE_TRANSMISSION_TAB_DESCRIPTION} ${FUEL_SYSTEM_FLUIDS_TAB_DESCRIPTION}`,
+  },
+  { id: "wheels", label: "Wheels and brakes", icon: "tire_repair", from: "#3b82f6", to: "#8b5cf6", intro: WHEELS_BRAKES_TAB_DESCRIPTION },
+  { id: "bike", label: "Motorbike", icon: "two_wheeler", from: "#14b8a6", to: "#6366f1", intro: MOTORCYCLE_TAB_DESCRIPTION },
+];
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthShort = (m: string) => {
+  const n = parseInt(m, 10);
+  return Number.isFinite(n) && n >= 1 && n <= 12 ? MONTH_NAMES[n - 1].slice(0, 3) : "";
+};
+
+/** Phone = 767 px and below (the kit's md breakpoint): one tree only, so ids and test ids never repeat. */
+function useIsPhone(): boolean {
+  const query = "(max-width: 767px)";
+  const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+  const [phone, setPhone] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const m = window.matchMedia(query);
+    const onChange = () => setPhone(m.matches);
+    onChange();
+    m.addEventListener?.("change", onChange);
+    return () => m.removeEventListener?.("change", onChange);
+  }, []);
+  return phone;
+}
+
+const NO_SPIN =
+  "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
+function joinBits(bits: Array<string | null | undefined | false>): string {
+  return bits.map((b) => (b ? String(b).trim() : "")).filter(Boolean).join(" · ");
+}
 
 export function VehicleCatalogEditDialog({
   open,
@@ -636,11 +683,19 @@ export function VehicleCatalogEditDialog({
   update,
   saving,
   onSave,
+  error,
   bookFill,
   onChooseBookVariant,
   sisterOn,
   onSisterChange,
 }: VehicleCatalogEditDialogProps) {
+  const phone = useIsPhone();
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<SectionId>("car");
+  const [phoneSection, setPhoneSection] = useState<SectionId | null>(null);
+  const [openedWith, setOpenedWith] = useState<string>("");
+
   const standardModelYears = useMemo(() => standardModelYearRange(), []);
   const startYearDropdownYears = useMemo(
     () => modelYearsForForm(form.production_start_year, standardModelYears),
@@ -651,936 +706,742 @@ export function VehicleCatalogEditDialog({
     [form.production_end_year, standardModelYears],
   );
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(92vh,56rem)] w-[calc(100vw-1rem)] max-w-[min(100vw-1rem,56rem)] flex-col gap-0 overflow-hidden rounded-2xl border-slate-200/90 bg-white p-0 shadow-2xl sm:max-w-3xl lg:max-w-5xl">
-        <DialogHeader className="shrink-0 space-y-1 border-b border-slate-100 px-5 py-4 sm:px-8 sm:py-5">
-          <DialogTitle className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
-            {editingId ? "Edit vehicle" : "Add vehicle"}
-          </DialogTitle>
-        </DialogHeader>
+  // Each time the form opens: start at the first section and remember the values it opened with ("No changes yet").
+  useEffect(() => {
+    if (!open) return;
+    setOpenedWith(JSON.stringify(form));
+    setActive("car");
+    setPhoneSection(null);
+    panelRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-        {bookFill ? (
-          <div
-            className="shrink-0 space-y-2 border-b border-[#e3dfff] bg-[#f7f3ff] px-5 py-3 sm:px-8"
-            data-testid="vehicle-catalog-book-fill"
-          >
-            <p className="text-sm leading-relaxed text-slate-800">
-              <span className="font-semibold">Filled from “{bookFill.title}”</span>
-              {bookFill.pageLabel ? <span className="text-slate-600"> · {bookFill.pageLabel}</span> : null}
-              <span className="text-slate-600"> — check it, change anything, then press Create.</span>
-            </p>
-            {bookFill.marketLabel ? (
-              <p className="text-xs leading-relaxed text-slate-600">
-                {bookFill.marketLabel}
-                {bookFill.evidence ? ` · ${bookFill.evidence}` : ""}
-              </p>
-            ) : null}
-            {bookFill.familyLabel ? (
-              <p className="text-xs leading-relaxed text-slate-600">
-                Family: <span className="font-semibold">{bookFill.familyLabel}</span> — the new car sits beside its
-                badge twin.
-              </p>
-            ) : null}
-            {bookFill.note ? (
-              <p
-                className="rounded-xl border border-[#f3d9a4] bg-[#fff8ec] px-3 py-2 text-xs leading-relaxed text-[#92400e]"
-                data-testid="vehicle-catalog-book-note"
-              >
-                {bookFill.note}
-              </p>
-            ) : null}
-            {bookFill.choices.length ? (
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-slate-700">
-                  This book prints more than one variant. Pick the one this car is — they are never merged.
-                </p>
-                {Array.from(new Set(bookFill.choices.map((choice) => choice.group))).map((group) => (
-                  <div key={group} className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{group}</span>
-                    {bookFill.choices
-                      .filter((choice) => choice.group === group)
-                      .map((choice) => (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          aria-pressed={bookFill.chosen.includes(choice.id)}
-                          onClick={() => onChooseBookVariant?.(choice.id)}
-                          className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition ${
-                            bookFill.chosen.includes(choice.id)
-                              ? "border-[#6d4aff] bg-[#ede9fe] text-[#5427e6]"
-                              : "border-slate-200 bg-white text-slate-700 hover:border-[#6d4aff]"
-                          }`}
-                        >
-                          {choice.label}
-                        </button>
-                      ))}
-                  </div>
+  // Escape closes (never while saving). Capture phase so a form opened over another overlay closes only itself;
+  // a list open inside the form (model picker) handles its own Escape first.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el?.closest?.("[data-esc-local]")) return;
+      const modals = document.querySelectorAll("[aria-modal=\"true\"]");
+      if (modals.length && modals[modals.length - 1] !== panelRef.current) return; // another overlay sits on top
+      e.stopPropagation();
+      if (!saving) onOpenChange(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, saving, onOpenChange]);
+
+  if (!open) return null;
+
+  const isBike = form.vehicle_class === "motorcycle";
+  const sections = SECTIONS.filter((s) => s.id !== "bike" || isBike);
+  const shown: SectionId = active === "bike" && !isBike ? "car" : active;
+  const make = resolveMake(form);
+  const ongoing = form.production_end_year.trim() === "";
+  const startNum = parseInt(form.production_start_year, 10);
+  const endNum = ongoing ? null : parseInt(form.production_end_year, 10);
+  const startError = editingId && !Number.isFinite(startNum) ? "Pick the first year it was built." : null;
+  const endError =
+    endNum != null && Number.isFinite(endNum) && Number.isFinite(startNum) && endNum < startNum ? `Can't be before ${startNum}.` : null;
+  const carName = joinBits([make && form.model.trim() ? `${make} ${form.model.trim()}` : make || form.model.trim()]);
+  const years = Number.isFinite(startNum) ? `${startNum}–${ongoing ? "now" : Number.isFinite(endNum ?? NaN) ? endNum : "?"}` : "";
+  const subtitle = carName ? [carName, years].filter(Boolean).join(" ") + (form.drivetrain.trim() ? ` · ${form.drivetrain.trim()}` : "") : "";
+  const title = editingId ? "Edit details" : "Add a car";
+  const primaryLabel = editingId ? "Save changes" : "Create";
+  const noChanges = Boolean(editingId) && JSON.stringify(form) === openedWith;
+  const close = () => {
+    if (!saving) onOpenChange(false);
+  };
+
+  const summary = (id: SectionId): string => {
+    const f = form;
+    switch (id) {
+      case "car":
+        return joinBits([make, f.model, f.catalog_trim, f.chassis_code]);
+      case "years": {
+        if (!Number.isFinite(startNum)) return "";
+        const from = joinBits([monthShort(f.production_start_month), String(startNum)]).replace(" · ", " ");
+        const to = ongoing ? "now" : joinBits([monthShort(f.production_end_month), f.production_end_year]).replace(" · ", " ");
+        return `${from} – ${to}`;
+      }
+      case "body":
+        return joinBits([f.body_type, f.doors && `${f.doors} doors`, f.curb_weight_kg && `${f.curb_weight_kg} kg`]);
+      case "engine":
+        return joinBits([f.engine_code, f.engine_displacement_l && `${f.engine_displacement_l} L`, f.transmission, f.fuel_type || f.fuel_category]);
+      case "wheels":
+        return joinBits([f.tire_size, [f.front_brake_type, f.rear_brake_type].filter((x) => x.trim()).join(" / ")]);
+      case "bike":
+        return joinBits([f.final_drive, f.cooling_type, f.gear_count && `${f.gear_count} gears`]);
+    }
+  };
+
+  const setOngoing = (on: boolean) =>
+    setForm((f) => ({
+      ...f,
+      production_end_year: on ? "" : f.production_end_year || (Number.isFinite(parseInt(f.production_start_year, 10)) ? f.production_start_year : String(new Date().getFullYear())),
+      production_end_month: on ? "" : f.production_end_month,
+    }));
+
+  const GRID_2 = "grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2";
+  const GRID_3 = "grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3 md:gap-x-6";
+
+  const renderSection = (id: SectionId): ReactNode => {
+    switch (id) {
+      case "car":
+        return (
+          <div className={GRID_2} data-testid="edit-fields-car">
+            <div className="flex flex-col gap-2" role="group" aria-label="Type">
+              <FieldHead label="Type" tip={VEHICLE_CLASS_HINT} required mark={bookFill?.marks.vehicle_class} />
+              <div className="grid grid-cols-2 gap-3">
+                {(["car", "motorcycle"] as const).map((cls) => (
+                  <Pill
+                    key={cls}
+                    on={form.vehicle_class === cls}
+                    testId={`edit-type-${cls}`}
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        vehicle_class: cls,
+                        body_type: cls === "motorcycle" && !f.body_type.trim() ? "Motorcycle" : f.body_type,
+                      }))
+                    }
+                  >
+                    <span className="flex w-full items-center justify-center gap-2">
+                      <PIcon name={cls === "car" ? "directions_car" : "two_wheeler"} className="text-[18px]" />
+                      {cls === "car" ? "Car" : "Motorbike"}
+                    </span>
+                  </Pill>
                 ))}
               </div>
-            ) : null}
-            {bookFill.sister ? (
-              <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={Boolean(sisterOn)}
-                  onChange={(event) => onSisterChange?.(event.target.checked)}
-                  className="mt-0.5 h-4 w-4"
-                />
-                <span className="text-xs leading-relaxed text-slate-700">
-                  Copy the {bookFill.sister.count} fields the book doesn't print from{" "}
-                  <span className="font-semibold">{bookFill.sister.label}</span>. Off by default; your edits stay
-                  yours.
-                </span>
-              </label>
-            ) : null}
-            {bookFill.sister && sisterOn ? (
-              <p className="text-xs leading-relaxed text-slate-600">
-                The fields marked <span className="font-semibold">copied</span> come from{" "}
-                {bookFill.sister.label}; change any of them before Create.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 sm:py-5">
-          <Tabs defaultValue="identity" className="w-full">
-              <TabsList className="mb-1 flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-slate-200/70 bg-slate-100/70 p-1">
-                <TabsTrigger
-                  value="identity"
-                  className="h-auto max-w-[11rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-[13rem] sm:px-3 sm:text-xs lg:max-w-none lg:px-4 lg:text-sm"
-                >
-                  <span className="lg:hidden">
-                    <span className="block">Identification &amp; Core</span>
-                    <span className="block">Details</span>
-                  </span>
-                  <span className="hidden lg:inline">Identification &amp; Core Details</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="production"
-                  className="h-auto max-w-[10.5rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs md:text-sm"
-                >
-                  <span className="md:hidden">
-                    <span className="block">Production</span>
-                    <span className="block">Lifecycle</span>
-                  </span>
-                  <span className="hidden md:inline">Production Lifecycle</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="body"
-                  className="h-auto max-w-[10.5rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs md:text-sm"
-                >
-                  <span className="md:hidden">
-                    <span className="block">Dimensions &amp;</span>
-                    <span className="block">Body</span>
-                  </span>
-                  <span className="hidden md:inline">Dimensions &amp; Body</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="engine"
-                  className="h-auto max-w-[11rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs lg:text-sm"
-                >
-                  <span className="lg:hidden">
-                    <span className="block">Engine &amp;</span>
-                    <span className="block">Transmission</span>
-                  </span>
-                  <span className="hidden lg:inline">Engine &amp; Transmission</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="fueldrive"
-                  className="h-auto max-w-[11rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs lg:text-sm"
-                >
-                  <span className="lg:hidden">
-                    <span className="block">Fuel System &amp;</span>
-                    <span className="block">Fluids</span>
-                  </span>
-                  <span className="hidden lg:inline">Fuel System &amp; Fluids</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="brakes"
-                  className="h-auto max-w-[10rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs lg:text-sm"
-                >
-                  <span className="lg:hidden">
-                    <span className="block">Wheels &amp;</span>
-                    <span className="block">Brakes</span>
-                  </span>
-                  <span className="hidden lg:inline">Wheels &amp; Brakes</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="capacity"
-                  className="h-auto max-w-[10.5rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs lg:text-sm"
-                >
-                  <span className="lg:hidden">
-                    <span className="block">Weights &amp;</span>
-                    <span className="block">Payload</span>
-                  </span>
-                  <span className="hidden lg:inline">Weights &amp; Payload</span>
-                </TabsTrigger>
-                {form.vehicle_class === "motorcycle" && (
-                  <TabsTrigger
-                    value="motorcycle"
-                    className="h-auto max-w-[10.5rem] rounded-lg px-2.5 py-2 text-left text-[10px] font-medium leading-snug text-slate-600 shadow-none transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm sm:max-w-none sm:px-3 sm:text-xs lg:text-sm"
-                  >
-                    Motorcycle
-                  </TabsTrigger>
-                )}
-              </TabsList>
-
-              <TabsContent value="identity" className="mt-4 outline-none">
-                <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-                  <p className="text-sm leading-relaxed text-slate-600">{IDENTIFICATION_TAB_DESCRIPTION}</p>
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <LabelWithHint
-                      label="Vehicle class"
-                      hint="Car or motorcycle — controls catalog identity, facets, and which specs apply."
-                      required
-                      bookMark={bookFill?.marks.vehicle_class}
-                    />
-                    <Select
-                      value={form.vehicle_class}
-                      onValueChange={(v) =>
-                        setForm((f) => ({
-                          ...f,
-                          vehicle_class: v === "motorcycle" ? "motorcycle" : "car",
-                          body_type: v === "motorcycle" && !f.body_type.trim() ? "Motorcycle" : f.body_type,
-                        }))
-                      }
-                    >
-                      <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80 max-w-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="car">Car</SelectItem>
-                        <SelectItem value="motorcycle">Motorcycle</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <LabelWithHint
-                      label="Make"
-                      hint={IDENTIFICATION_FIELD_HINTS.make}
-                      required
-                      bookMark={bookFill?.marks.makeSelection}
-                    />
-                    <Select
-                      value={form.makeSelection}
-                      onValueChange={(v) =>
-                        setForm((f) => ({
-                          ...f,
-                          makeSelection: v as MakeSelection,
-                          makeOther: v === "Other" ? f.makeOther : "",
-                          model: v === f.makeSelection ? f.model : "",
-                        }))
-                      }
-                    >
-                      <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80">
-                        <SelectValue placeholder="Select make" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[min(320px,50vh)]">
-                        {CATALOG_REFERENCE_MAKES.map((m) => (
-                          <SelectItem key={m} value={m}>
-                            {m}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="Other">Other (custom make)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {form.makeSelection !== "Other" ? (
-                    <div className="space-y-1.5">
-                      <LabelWithHint
-                        label="Model"
-                        hint={IDENTIFICATION_FIELD_HINTS.model}
-                        required
-                        htmlFor="vehicle-catalog-model"
-                        bookMark={bookFill?.marks.model}
-                      />
-                      <VehicleModelCombobox
-                        id="vehicle-catalog-model"
-                        models={MODELS_BY_MAKE[form.makeSelection]}
-                        value={form.model}
-                        onChange={(v) => setForm((f) => ({ ...f, model: v }))}
-                      />
-                    </div>
-                  ) : null}
-
-                  {form.makeSelection === "Other" && (
-                    <>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <div className="flex items-center gap-1">
-                        <Label className="text-xs font-medium text-slate-700">Custom make *</Label>
-                        <BookMark mark={bookFill?.marks.makeOther} />
-                      </div>
-                        <Input
-                          value={form.makeOther}
-                          onChange={(e) => setForm((f) => ({ ...f, makeOther: e.target.value }))}
-                          className="h-10 border-slate-200 bg-white shadow-sm"
-                          placeholder="e.g. Lexus, BMW"
-                          autoComplete="off"
-                        />
-                      </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <LabelWithHint
-                          label="Model"
-                          hint={IDENTIFICATION_FIELD_HINTS.model}
-                          required
-                          bookMark={bookFill?.marks.model}
-                        />
-                        <Input
-                          value={form.model}
-                          onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))}
-                          className="h-10 border-slate-200 bg-white shadow-sm"
-                          placeholder="Vehicle model"
-                          autoComplete="off"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  <FieldWithHint
-                    label="Full Model Code"
-                    hint={IDENTIFICATION_FIELD_HINTS.fullModelCode}
-                    value={form.full_model_code}
-                    onChange={update("full_model_code")}
-                    placeholder="e.g. DBA-M900A-GBME"
-                    bookMark={bookFill?.marks.full_model_code}
-                  />
-                  <FieldWithHint
-                    label="Chassis Code"
-                    hint={IDENTIFICATION_FIELD_HINTS.chassisCode}
-                    value={form.chassis_code}
-                    onChange={update("chassis_code")}
-                    placeholder="e.g. M900A"
-                    bookMark={bookFill?.marks.chassis_code}
-                  />
-                  <FieldWithHint
-                    label="Trim"
-                    hint={IDENTIFICATION_FIELD_HINTS.trim}
-                    value={form.catalog_trim}
-                    onChange={update("catalog_trim")}
-                    placeholder="e.g. Custom G"
-                  />
-                  <FieldWithHint
-                    label="Trim Suffix Code"
-                    hint={IDENTIFICATION_FIELD_HINTS.trimSuffix}
-                    value={form.trim_suffix_code}
-                    onChange={update("trim_suffix_code")}
-                    placeholder="e.g. GBME"
-                  />
-                  <FieldWithHint
-                    label="Emissions Prefix"
-                    hint={IDENTIFICATION_FIELD_HINTS.emissionsPrefix}
-                    value={form.emissions_prefix}
-                    onChange={update("emissions_prefix")}
-                    placeholder="e.g. DBA"
-                  />
-                  <FieldWithHint
-                    label="Generation"
-                    hint={IDENTIFICATION_FIELD_HINTS.generation}
-                    value={form.generation}
-                    onChange={update("generation")}
-                    placeholder="e.g. Mk2"
-                    bookMark={bookFill?.marks.generation}
-                  />
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <div className="flex items-center gap-1">
-                      <Label className="text-xs font-medium text-slate-700" htmlFor="catalog-trim-series">
-                        Series / facelift
-                      </Label>
-                      <HintIcon label="Series / facelift" hint={IDENTIFICATION_FIELD_HINTS.seriesFacelift} />
-                    </div>
-                    <Input
-                      id="catalog-trim-series"
-                      list={TRIM_SERIES_DATALIST_ID}
-                      value={form.trim_series}
-                      onChange={(e) => setForm((f) => ({ ...f, trim_series: e.target.value }))}
-                      className="h-10 border-slate-200 bg-white shadow-sm transition-shadow focus-visible:border-slate-300 focus-visible:shadow-md"
-                      placeholder="e.g. Pre-Facelift, Facelift, Base, XLE"
-                      autoComplete="off"
-                    />
-                    <datalist id={TRIM_SERIES_DATALIST_ID}>
-                      {TRIM_SERIES_SUGGESTIONS.map((s) => (
-                        <option key={s} value={s} />
-                      ))}
-                    </datalist>
-                  </div>
-                </div>
-              </TabsContent>
-
-          <TabsContent value="production" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Production lifecycle</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{PRODUCTION_LIFECYCLE_TAB_DESCRIPTION}</p>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <div className="space-y-1.5">
-                <LabelWithHint
-                  label="Production start year"
-                  hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartYear}
+            <ChoiceField
+              label="Maker"
+              tip={IDENTIFICATION_FIELD_HINTS.make}
+              required
+              mark={bookFill?.marks.makeSelection}
+              value={form.makeSelection}
+              testId="edit-maker"
+              onChange={(v) =>
+                setForm((f) => ({
+                  ...f,
+                  makeSelection: v as MakeSelection,
+                  makeOther: v === "Other" ? f.makeOther : "",
+                  model: v === f.makeSelection ? f.model : "",
+                }))
+              }
+            >
+              {CATALOG_REFERENCE_MAKES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+              <option value="Other">Another maker</option>
+            </ChoiceField>
+            {form.makeSelection !== "Other" ? (
+              <div className="flex flex-col gap-2">
+                <FieldHead
+                  label="Model"
+                  tip={IDENTIFICATION_FIELD_HINTS.model}
                   required
-                  bookMark={bookFill?.marks.production_start_year}
+                  htmlFor="vehicle-catalog-model"
+                  mark={bookFill?.marks.model}
                 />
-                <Select
-                  value={form.production_start_year}
-                  onValueChange={(v) => setForm((f) => ({ ...f, production_start_year: v }))}
-                >
-                  <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80">
-                    <SelectValue placeholder="Start year" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[min(320px,50vh)]">
-                    {startYearDropdownYears.map((y) => (
-                      <SelectItem key={y} value={String(y)}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <LabelWithHint
-                  label="Production start month"
-                  hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartMonth}
-                  bookMark={bookFill?.marks.production_start_month}
-                />
-                <Select
-                  value={form.production_start_month || "__none__"}
-                  onValueChange={(v) =>
-                    setForm((f) => ({ ...f, production_start_month: v === "__none__" ? "" : v }))
-                  }
-                >
-                  <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80">
-                    <SelectValue placeholder="Optional" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTH_OPTIONS.map((o) => (
-                      <SelectItem key={o.value || "none"} value={o.value || "__none__"}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <LabelWithHint
-                  label="Production end year (empty = ongoing)"
-                  hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndYear}
-                  bookMark={bookFill?.marks.production_end_year}
-                />
-                <Select
-                  value={form.production_end_year === "" ? "__ongoing__" : form.production_end_year}
-                  onValueChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      production_end_year: v === "__ongoing__" ? "" : v,
-                      production_end_month: v === "__ongoing__" ? "" : f.production_end_month,
-                    }))
-                  }
-                >
-                  <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80">
-                    <SelectValue placeholder="End year or ongoing" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[min(320px,50vh)]">
-                    <SelectItem value="__ongoing__">Ongoing</SelectItem>
-                    {endYearDropdownYears.map((y) => (
-                      <SelectItem key={y} value={String(y)}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <LabelWithHint
-                  label="Production end month"
-                  hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndMonth}
-                  bookMark={bookFill?.marks.production_end_month}
-                />
-                <Select
-                  value={form.production_end_month || "__none__"}
-                  onValueChange={(v) =>
-                    setForm((f) => ({ ...f, production_end_month: v === "__none__" ? "" : v }))
-                  }
-                  disabled={form.production_end_year === ""}
-                >
-                  <SelectTrigger className="h-10 bg-white border-slate-200 shadow-sm focus:ring-slate-200/80">
-                    <SelectValue placeholder={form.production_end_year === "" ? "Ongoing" : "Optional"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTH_OPTIONS.map((o) => (
-                      <SelectItem key={o.value || "none-m"} value={o.value || "__none__"}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="body" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Dimensions &amp; Body</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{DIMENSIONS_BODY_TAB_DESCRIPTION}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <EngineCatalogSelect
-                label="Body type"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.bodyType}
-                value={form.body_type}
-                onChange={(v) => setForm((f) => ({ ...f, body_type: v }))}
-                options={VEHICLE_BODY_TYPE_OPTIONS}
-                placeholder="Select a Body Type"
-              />
-              <EngineCatalogSelect
-                label="Doors"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.doors}
-                value={form.doors}
-                onChange={(v) => setForm((f) => ({ ...f, doors: v }))}
-                options={VEHICLE_DOOR_COUNT_OPTIONS}
-                placeholder="Select doors"
-              />
-              <FieldWithHint
-                label="Length (mm)"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.lengthMm}
-                value={form.length_mm}
-                onChange={update("length_mm")}
-              />
-              <FieldWithHint
-                label="Width (mm)"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.widthMm}
-                value={form.width_mm}
-                onChange={update("width_mm")}
-              />
-              <FieldWithHint
-                label="Height (mm)"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.heightMm}
-                value={form.height_mm}
-                onChange={update("height_mm")}
-              />
-              <FieldWithHint
-                label="Wheelbase (mm)"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.wheelbaseMm}
-                value={form.wheelbase_mm}
-                onChange={update("wheelbase_mm")}
-              />
-              <FieldWithHint
-                label="Ground clearance (mm)"
-                hint={DIMENSIONS_BODY_FIELD_HINTS.groundClearanceMm}
-                value={form.ground_clearance_mm}
-                onChange={update("ground_clearance_mm")}
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="engine" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Engine &amp; Transmission</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{ENGINE_TRANSMISSION_TAB_DESCRIPTION}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <FieldWithHint
-                label="Engine code"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.engineCode}
-                value={form.engine_code}
-                onChange={update("engine_code")}
-                placeholder="e.g. 1KR-FE"
-                bookMark={bookFill?.marks.engine_code}
-              />
-              <FieldWithHint
-                label="Engine type"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.engineType}
-                value={form.engine_type}
-                onChange={update("engine_type")}
-                placeholder="e.g. N/A, Turbo, Hybrid, Hybrid (2.0L)"
-              />
-              <FieldWithHint
-                label="Engine displacement L"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.engineDisplacementL}
-                value={form.engine_displacement_l}
-                onChange={update("engine_displacement_l")}
-                placeholder="e.g. 1.5"
-                bookMark={bookFill?.marks.engine_displacement_l}
-              />
-              <FieldWithHint
-                label="Engine displacement cc"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.engineDisplacementCc}
-                value={form.engine_displacement_cc}
-                onChange={update("engine_displacement_cc")}
-                placeholder="e.g. 1496"
-              />
-              <FieldWithHint
-                label="Engine configuration"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.engineConfiguration}
-                value={form.engine_configuration}
-                onChange={update("engine_configuration")}
-                placeholder="e.g. Inline-4, V6"
-              />
-              <FieldWithHint
-                label="Horsepower"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.horsepower}
-                value={form.horsepower}
-                onChange={update("horsepower")}
-              />
-              <FieldWithHint
-                label="Torque"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.torque}
-                value={form.torque}
-                onChange={update("torque")}
-              />
-              <FieldWithHint
-                label="Torque unit"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.torqueUnit}
-                value={form.torque_unit}
-                onChange={update("torque_unit")}
-                placeholder="Nm"
-              />
-              <EngineCatalogSelect
-                label="Transmission"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.transmission}
-                value={form.transmission}
-                onChange={(v) => setForm((f) => ({ ...f, transmission: v }))}
-                options={VEHICLE_TRANSMISSION_OPTIONS}
-                placeholder="Select a Transmission"
-                bookMark={bookFill?.marks.transmission}
-              />
-              <EngineCatalogSelect
-                label="Drivetrain"
-                hint={ENGINE_TRANSMISSION_FIELD_HINTS.drivetrain}
-                value={form.drivetrain}
-                onChange={(v) => setForm((f) => ({ ...f, drivetrain: v }))}
-                options={VEHICLE_DRIVETRAIN_OPTIONS}
-                placeholder="Select a Drivetrain"
-                bookMark={bookFill?.marks.drivetrain}
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="fueldrive" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Fuel System &amp; Fluids</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{FUEL_SYSTEM_FLUIDS_TAB_DESCRIPTION}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <FieldWithHint
-                label="Fuel category"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelCategory}
-                value={form.fuel_category}
-                onChange={update("fuel_category")}
-                placeholder="e.g. Gas, Hybrid"
-                bookMark={bookFill?.marks.fuel_category}
-              />
-              <EngineCatalogSelect
-                label="Fuel type"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelType}
-                value={form.fuel_type}
-                onChange={(v) => setForm((f) => ({ ...f, fuel_type: v }))}
-                options={VEHICLE_FUEL_TYPE_OPTIONS}
-                placeholder="Select a Fuel"
-                bookMark={bookFill?.marks.fuel_type}
-              />
-              <FieldWithHint
-                label="Fuel grade"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelGrade}
-                value={form.fuel_grade}
-                onChange={update("fuel_grade")}
-                placeholder="e.g. 87, 90, ULSD"
-              />
-              <FieldWithHint
-                label="Fuel tank capacity"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankCapacity}
-                value={form.fuel_tank_capacity}
-                onChange={update("fuel_tank_capacity")}
-              />
-              <FieldWithHint
-                label="Fuel tank unit"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankUnit}
-                value={form.fuel_tank_unit}
-                onChange={update("fuel_tank_unit")}
-                placeholder="L"
-              />
-              <FieldWithHint
-                label="Fuel economy (km/L)"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelEconomyKmPerL}
-                value={form.fuel_economy_km_per_l}
-                onChange={update("fuel_economy_km_per_l")}
-                type="number"
-              />
-              <FieldWithHint
-                label="Estimated (Km) per re-fuel"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.estimatedKmPerRefuel}
-                value={form.estimated_km_per_refuel}
-                onChange={update("estimated_km_per_refuel")}
-                type="number"
-              />
-              <FieldWithHint
-                label="Engine oil capacity (litres, catalog note — not a verified spec)"
-                hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.engineOilCapacityL}
-                value={form.engine_oil_capacity_l}
-                onChange={update("engine_oil_capacity_l")}
-              />
-              <div className="sm:col-span-2">
-                <FieldWithHint
-                  label="Coolant capacity L"
-                  hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.coolantCapacityL}
-                  value={form.coolant_capacity_l}
-                  onChange={update("coolant_capacity_l")}
+                <VehicleModelCombobox
+                  id="vehicle-catalog-model"
+                  models={MODELS_BY_MAKE[form.makeSelection]}
+                  value={form.model}
+                  onChange={(v) => setForm((f) => ({ ...f, model: v }))}
                 />
               </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="brakes" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Wheels &amp; Brakes</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{WHEELS_BRAKES_TAB_DESCRIPTION}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <FieldWithHint
-                label="Front brake type"
-                hint={WHEELS_BRAKES_FIELD_HINTS.frontBrakeType}
-                value={form.front_brake_type}
-                onChange={update("front_brake_type")}
-                placeholder="e.g. ventilated disc, drum"
-              />
-              <FieldWithHint
-                label="Rear brake type"
-                hint={WHEELS_BRAKES_FIELD_HINTS.rearBrakeType}
-                value={form.rear_brake_type}
-                onChange={update("rear_brake_type")}
-                placeholder="e.g. drum, solid disc"
-              />
-              <FieldWithHint
-                label="Brake size mm"
-                hint={WHEELS_BRAKES_FIELD_HINTS.brakeSizeMm}
-                value={form.brake_size_mm}
-                onChange={update("brake_size_mm")}
-              />
-              <FieldWithHint
-                label="Tire size"
-                hint={WHEELS_BRAKES_FIELD_HINTS.tireSize}
-                value={form.tire_size}
-                onChange={update("tire_size")}
-                placeholder="195/65R15"
-              />
-              <FieldWithHint
-                label="Bolt pattern"
-                hint={WHEELS_BRAKES_FIELD_HINTS.boltPattern}
-                value={form.bolt_pattern}
-                onChange={update("bolt_pattern")}
-                placeholder="5x114.3"
-              />
-              <FieldWithHint
-                label="ABS channels"
-                hint={WHEELS_BRAKES_FIELD_HINTS.absChannels}
-                value={form.abs_channels}
-                onChange={update("abs_channels")}
-                placeholder="4-wheel Bosch"
-              />
-              <FieldWithHint
-                label="Handbrake type"
-                hint={WHEELS_BRAKES_FIELD_HINTS.handbrakeType}
-                value={form.handbrake_type}
-                onChange={update("handbrake_type")}
-                placeholder="Rear drum cable"
-              />
-              <FieldWithHint
-                label="Wheel offset mm"
-                hint={WHEELS_BRAKES_FIELD_HINTS.wheelOffsetMm}
-                value={form.wheel_offset_mm}
-                onChange={update("wheel_offset_mm")}
-                placeholder="e.g. 45"
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="capacity" className="mt-4 outline-none">
-            <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-              <p className="text-sm font-medium text-slate-800">Weights &amp; Payload</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{WEIGHTS_PAYLOAD_TAB_DESCRIPTION}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-              <FieldWithHint
-                label="Seating capacity"
-                hint={WEIGHTS_PAYLOAD_FIELD_HINTS.seatingCapacity}
-                value={form.seating_capacity}
-                onChange={update("seating_capacity")}
-                type="number"
-              />
-              <FieldWithHint
-                label="Curb weight kg"
-                hint={WEIGHTS_PAYLOAD_FIELD_HINTS.curbWeightKg}
-                value={form.curb_weight_kg}
-                onChange={update("curb_weight_kg")}
-              />
-              <FieldWithHint
-                label="Gross vehicle weight kg"
-                hint={WEIGHTS_PAYLOAD_FIELD_HINTS.grossVehicleWeightKg}
-                value={form.gross_vehicle_weight_kg}
-                onChange={update("gross_vehicle_weight_kg")}
-              />
-              <FieldWithHint
-                label="Max payload kg"
-                hint={WEIGHTS_PAYLOAD_FIELD_HINTS.maxPayloadKg}
-                value={form.max_payload_kg}
-                onChange={update("max_payload_kg")}
-              />
-              <div className="sm:col-span-2">
-                <FieldWithHint
-                  label="Max towing kg"
-                  hint={WEIGHTS_PAYLOAD_FIELD_HINTS.maxTowingKg}
-                  value={form.max_towing_kg}
-                  onChange={update("max_towing_kg")}
+            ) : (
+              <>
+                <TextField
+                  label="Maker name"
+                  required
+                  mark={bookFill?.marks.makeOther}
+                  value={form.makeOther}
+                  onChange={(v) => setForm((f) => ({ ...f, makeOther: v }))}
+                  placeholder="e.g. Lexus, BMW"
+                  testId="edit-maker-name"
                 />
-              </div>
+                <TextField
+                  label="Model"
+                  tip={IDENTIFICATION_FIELD_HINTS.model}
+                  required
+                  mark={bookFill?.marks.model}
+                  value={form.model}
+                  onChange={(v) => setForm((f) => ({ ...f, model: v }))}
+                  placeholder="Model name"
+                  testId="edit-model-name"
+                />
+              </>
+            )}
+            <TextField label="Model code" tip={IDENTIFICATION_FIELD_HINTS.fullModelCode} value={form.full_model_code} onChange={update("full_model_code")} placeholder="e.g. DBA-M900A-GBME" mark={bookFill?.marks.full_model_code} />
+            <TextField label="Frame code" tip={IDENTIFICATION_FIELD_HINTS.chassisCode} value={form.chassis_code} onChange={update("chassis_code")} placeholder="e.g. M900A" mark={bookFill?.marks.chassis_code} />
+            <TextField label="Trim" tip={IDENTIFICATION_FIELD_HINTS.trim} value={form.catalog_trim} onChange={update("catalog_trim")} placeholder="e.g. Custom G" />
+            <TextField label="Trim code" tip={IDENTIFICATION_FIELD_HINTS.trimSuffix} value={form.trim_suffix_code} onChange={update("trim_suffix_code")} placeholder="e.g. GBME" />
+            <TextField label="Emissions code" tip={IDENTIFICATION_FIELD_HINTS.emissionsPrefix} value={form.emissions_prefix} onChange={update("emissions_prefix")} placeholder="e.g. DBA" />
+            <TextField label="Generation" tip={IDENTIFICATION_FIELD_HINTS.generation} value={form.generation} onChange={update("generation")} placeholder="e.g. 1st" mark={bookFill?.marks.generation} />
+            <TextField
+              label="Update"
+              tip={IDENTIFICATION_FIELD_HINTS.seriesFacelift}
+              value={form.trim_series}
+              onChange={(v) => setForm((f) => ({ ...f, trim_series: v }))}
+              placeholder="e.g. Pre-Facelift, Facelift"
+              listId={TRIM_SERIES_DATALIST_ID}
+              testId="edit-update"
+            />
+            <datalist id={TRIM_SERIES_DATALIST_ID}>
+              {TRIM_SERIES_SUGGESTIONS.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </div>
+        );
+      case "years":
+        return (
+          <div className="flex flex-col gap-4" data-testid="edit-fields-years">
+            <SubHead>First built</SubHead>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:gap-x-6">
+              <ChoiceField
+                label="Year"
+                tip={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartYear}
+                required
+                mark={bookFill?.marks.production_start_year}
+                value={form.production_start_year}
+                onChange={(v) => setForm((f) => ({ ...f, production_start_year: v }))}
+                error={startError}
+                testId="edit-start-year"
+              >
+                {Number.isFinite(startNum) ? null : <option value="">—</option>}
+                {startYearDropdownYears.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </ChoiceField>
+              <ChoiceField
+                label="Month"
+                tip={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartMonth}
+                mark={bookFill?.marks.production_start_month}
+                value={form.production_start_month}
+                onChange={(v) => setForm((f) => ({ ...f, production_start_month: v }))}
+                testId="edit-start-month"
+              >
+                <option value="">—</option>
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={name} value={String(i + 1)}>
+                    {name}
+                  </option>
+                ))}
+              </ChoiceField>
             </div>
-          </TabsContent>
+            <SubHead>Last built</SubHead>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:gap-x-6">
+              <ChoiceField
+                label="Year"
+                tip={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndYear}
+                mark={bookFill?.marks.production_end_year}
+                value={form.production_end_year}
+                disabled={ongoing}
+                onChange={(v) => setForm((f) => ({ ...f, production_end_year: v, production_end_month: v === "" ? "" : f.production_end_month }))}
+                error={endError}
+                testId="edit-end-year"
+              >
+                {ongoing ? <option value="">Still being made</option> : null}
+                {endYearDropdownYears.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </ChoiceField>
+              <ChoiceField
+                label="Month"
+                tip={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndMonth}
+                mark={bookFill?.marks.production_end_month}
+                value={form.production_end_month}
+                disabled={ongoing}
+                onChange={(v) => setForm((f) => ({ ...f, production_end_month: v }))}
+                testId="edit-end-month"
+              >
+                <option value="">—</option>
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={name} value={String(i + 1)}>
+                    {name}
+                  </option>
+                ))}
+              </ChoiceField>
+            </div>
+            <SwitchRow label="Still being made" on={ongoing} onChange={setOngoing} testId="edit-still-made" />
+          </div>
+        );
+      case "body":
+        return (
+          <div className={GRID_3} data-testid="edit-fields-body">
+            <EngineCatalogSelect label="Body" hint={DIMENSIONS_BODY_FIELD_HINTS.bodyType} value={form.body_type} onChange={(v) => setForm((f) => ({ ...f, body_type: v }))} options={VEHICLE_BODY_TYPE_OPTIONS} placeholder="Pick a body" />
+            <EngineCatalogSelect label="Doors" hint={DIMENSIONS_BODY_FIELD_HINTS.doors} value={form.doors} onChange={(v) => setForm((f) => ({ ...f, doors: v }))} options={VEHICLE_DOOR_COUNT_OPTIONS} placeholder="Pick doors" />
+            <TextField label="Seats" tip={WEIGHTS_PAYLOAD_FIELD_HINTS.seatingCapacity} value={form.seating_capacity} onChange={update("seating_capacity")} type="number" />
+            <TextField label="Length" tip={DIMENSIONS_BODY_FIELD_HINTS.lengthMm} value={form.length_mm} onChange={update("length_mm")} unit="mm" numeric />
+            <TextField label="Width" tip={DIMENSIONS_BODY_FIELD_HINTS.widthMm} value={form.width_mm} onChange={update("width_mm")} unit="mm" numeric />
+            <TextField label="Height" tip={DIMENSIONS_BODY_FIELD_HINTS.heightMm} value={form.height_mm} onChange={update("height_mm")} unit="mm" numeric />
+            <TextField label="Wheelbase" tip={DIMENSIONS_BODY_FIELD_HINTS.wheelbaseMm} value={form.wheelbase_mm} onChange={update("wheelbase_mm")} unit="mm" numeric />
+            <TextField label="Ground clearance" tip={DIMENSIONS_BODY_FIELD_HINTS.groundClearanceMm} value={form.ground_clearance_mm} onChange={update("ground_clearance_mm")} unit="mm" numeric />
+            <SubHead>Weights</SubHead>
+            <TextField label="Empty weight" tip={WEIGHTS_PAYLOAD_FIELD_HINTS.curbWeightKg} value={form.curb_weight_kg} onChange={update("curb_weight_kg")} unit="kg" numeric />
+            <TextField label="Full weight" tip={WEIGHTS_PAYLOAD_FIELD_HINTS.grossVehicleWeightKg} value={form.gross_vehicle_weight_kg} onChange={update("gross_vehicle_weight_kg")} unit="kg" numeric />
+            <TextField label="Most it carries" tip={WEIGHTS_PAYLOAD_FIELD_HINTS.maxPayloadKg} value={form.max_payload_kg} onChange={update("max_payload_kg")} unit="kg" numeric />
+            <TextField label="Most it tows" tip={WEIGHTS_PAYLOAD_FIELD_HINTS.maxTowingKg} value={form.max_towing_kg} onChange={update("max_towing_kg")} unit="kg" numeric />
+          </div>
+        );
+      case "engine":
+        return (
+          <div className={GRID_3} data-testid="edit-fields-engine">
+            <SubHead>Engine and gearbox</SubHead>
+            <TextField label="Engine code" tip={ENGINE_TRANSMISSION_FIELD_HINTS.engineCode} value={form.engine_code} onChange={update("engine_code")} placeholder="e.g. 1KR-FE" mark={bookFill?.marks.engine_code} />
+            <TextField label="Engine type" tip={ENGINE_TRANSMISSION_FIELD_HINTS.engineType} value={form.engine_type} onChange={update("engine_type")} placeholder="e.g. N/A, Turbo, Hybrid" />
+            <TextField label="Engine size" tip={ENGINE_TRANSMISSION_FIELD_HINTS.engineDisplacementL} value={form.engine_displacement_l} onChange={update("engine_displacement_l")} placeholder="e.g. 1.5" unit="L" numeric mark={bookFill?.marks.engine_displacement_l} />
+            <TextField label="Engine size (cc)" tip={ENGINE_TRANSMISSION_FIELD_HINTS.engineDisplacementCc} value={form.engine_displacement_cc} onChange={update("engine_displacement_cc")} placeholder="e.g. 1496" unit="cc" numeric />
+            <TextField label="Cylinders" tip={ENGINE_TRANSMISSION_FIELD_HINTS.engineConfiguration} value={form.engine_configuration} onChange={update("engine_configuration")} placeholder="e.g. Inline-4, V6" />
+            <TextField label="Power" tip={ENGINE_TRANSMISSION_FIELD_HINTS.horsepower} value={form.horsepower} onChange={update("horsepower")} unit="hp" numeric />
+            <TextField label="Torque" tip={ENGINE_TRANSMISSION_FIELD_HINTS.torque} value={form.torque} onChange={update("torque")} unit={form.torque_unit.trim() || undefined} numeric />
+            <TextField label="Torque unit" tip={ENGINE_TRANSMISSION_FIELD_HINTS.torqueUnit} value={form.torque_unit} onChange={update("torque_unit")} placeholder="Nm" />
+            <EngineCatalogSelect label="Gearbox" hint={ENGINE_TRANSMISSION_FIELD_HINTS.transmission} value={form.transmission} onChange={(v) => setForm((f) => ({ ...f, transmission: v }))} options={VEHICLE_TRANSMISSION_OPTIONS} placeholder="Pick a gearbox" bookMark={bookFill?.marks.transmission} />
+            <EngineCatalogSelect label="Drive" hint={ENGINE_TRANSMISSION_FIELD_HINTS.drivetrain} value={form.drivetrain} onChange={(v) => setForm((f) => ({ ...f, drivetrain: v }))} options={VEHICLE_DRIVETRAIN_OPTIONS} placeholder="Pick a drive" bookMark={bookFill?.marks.drivetrain} />
+            <SubHead>Fuel and fluids</SubHead>
+            <TextField label="Fuel group" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelCategory} value={form.fuel_category} onChange={update("fuel_category")} placeholder="e.g. Gas, Hybrid" mark={bookFill?.marks.fuel_category} />
+            <EngineCatalogSelect label="Fuel" hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelType} value={form.fuel_type} onChange={(v) => setForm((f) => ({ ...f, fuel_type: v }))} options={VEHICLE_FUEL_TYPE_OPTIONS} placeholder="Pick a fuel" bookMark={bookFill?.marks.fuel_type} />
+            <TextField label="Fuel grade" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelGrade} value={form.fuel_grade} onChange={update("fuel_grade")} placeholder="e.g. 87, 90, ULSD" />
+            <TextField label="Tank" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankCapacity} value={form.fuel_tank_capacity} onChange={update("fuel_tank_capacity")} unit={form.fuel_tank_unit.trim() || undefined} numeric />
+            <TextField label="Tank unit" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankUnit} value={form.fuel_tank_unit} onChange={update("fuel_tank_unit")} placeholder="L" />
+            <TextField label="Fuel use" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelEconomyKmPerL} value={form.fuel_economy_km_per_l} onChange={update("fuel_economy_km_per_l")} type="number" unit="km/L" />
+            <TextField label="Distance on a full tank" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.estimatedKmPerRefuel} value={form.estimated_km_per_refuel} onChange={update("estimated_km_per_refuel")} type="number" unit="km" />
+            <TextField
+              label="Engine oil amount"
+              tip={`${FUEL_SYSTEM_FLUIDS_FIELD_HINTS.engineOilCapacityL} A note only, not a checked figure.`}
+              value={form.engine_oil_capacity_l}
+              onChange={update("engine_oil_capacity_l")}
+              unit="L"
+              numeric
+            />
+            <TextField label="Coolant amount" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.coolantCapacityL} value={form.coolant_capacity_l} onChange={update("coolant_capacity_l")} unit="L" numeric />
+          </div>
+        );
+      case "wheels":
+        return (
+          <div className={GRID_3} data-testid="edit-fields-wheels">
+            <TextField label="Front brakes" tip={WHEELS_BRAKES_FIELD_HINTS.frontBrakeType} value={form.front_brake_type} onChange={update("front_brake_type")} placeholder="e.g. Disc" />
+            <TextField label="Rear brakes" tip={WHEELS_BRAKES_FIELD_HINTS.rearBrakeType} value={form.rear_brake_type} onChange={update("rear_brake_type")} placeholder="e.g. Drum" />
+            <TextField label="Brake size" tip={WHEELS_BRAKES_FIELD_HINTS.brakeSizeMm} value={form.brake_size_mm} onChange={update("brake_size_mm")} unit="mm" numeric />
+            <TextField label="Tyre size" tip={WHEELS_BRAKES_FIELD_HINTS.tireSize} value={form.tire_size} onChange={update("tire_size")} placeholder="195/65R15" />
+            <TextField label="Bolt pattern" tip={WHEELS_BRAKES_FIELD_HINTS.boltPattern} value={form.bolt_pattern} onChange={update("bolt_pattern")} placeholder="5x114.3" />
+            <TextField label="Wheel offset" tip={WHEELS_BRAKES_FIELD_HINTS.wheelOffsetMm} value={form.wheel_offset_mm} onChange={update("wheel_offset_mm")} placeholder="e.g. 45" unit="mm" numeric />
+            <TextField label="ABS" tip={WHEELS_BRAKES_FIELD_HINTS.absChannels} value={form.abs_channels} onChange={update("abs_channels")} placeholder="4-wheel Bosch" />
+            <TextField label="Handbrake" tip={WHEELS_BRAKES_FIELD_HINTS.handbrakeType} value={form.handbrake_type} onChange={update("handbrake_type")} placeholder="Rear drum cable" />
+          </div>
+        );
+      case "bike":
+        return (
+          <div className={GRID_3} data-testid="edit-fields-bike">
+            <TextField label="Final drive" tip="Chain, belt, or shaft." value={form.final_drive} onChange={update("final_drive")} />
+            <TextField label="Cooling" tip="Air, oil, or liquid. Leave coolant amount empty for air-cooled bikes." value={form.cooling_type} onChange={update("cooling_type")} />
+            <TextField label="Starter" tip="Electric, kick, or both." value={form.starter_type} onChange={update("starter_type")} />
+            <TextField label="Seat height" tip="Maker's seat height." value={form.seat_height_mm} onChange={update("seat_height_mm")} type="number" unit="mm" />
+            <TextField label="Front tyre size" tip="e.g. 2.75-18" value={form.front_tire_size} onChange={update("front_tire_size")} />
+            <TextField label="Rear tyre size" tip="e.g. 90/90-18" value={form.rear_tire_size} onChange={update("rear_tire_size")} />
+            <TextField label="Front suspension" tip="Fork type / travel." value={form.front_suspension} onChange={update("front_suspension")} />
+            <TextField label="Rear suspension" tip="Shock type / travel." value={form.rear_suspension} onChange={update("rear_suspension")} />
+            <TextField label="Gears" tip="Number of gearbox ratios." value={form.gear_count} onChange={update("gear_count")} type="number" />
+            <TextField label="Dry weight" tip="Dry weight when the empty weight is wet." value={form.dry_weight_kg} onChange={update("dry_weight_kg")} unit="kg" numeric />
+            <TextField label="Front wheel size" tip="Front wheel diameter / rim." value={form.wheel_size_front} onChange={update("wheel_size_front")} />
+            <TextField label="Rear wheel size" tip="Rear wheel diameter / rim." value={form.wheel_size_rear} onChange={update("wheel_size_rear")} />
+          </div>
+        );
+    }
+  };
 
-          {form.vehicle_class === "motorcycle" && (
-            <TabsContent value="motorcycle" className="mt-4 outline-none">
-              <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-4 py-3.5 sm:px-5">
-                <p className="text-sm font-medium text-slate-800">Motorcycle specs</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  Final drive, cooling, starter, and separate front/rear tire sizes distinguish motorcycle variants in the catalog.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-                <FieldWithHint label="Final drive" hint="Chain, belt, or shaft." value={form.final_drive} onChange={update("final_drive")} />
-                <FieldWithHint label="Cooling type" hint="Air, oil, or liquid. Leave coolant capacity empty for air-cooled bikes." value={form.cooling_type} onChange={update("cooling_type")} />
-                <FieldWithHint label="Starter type" hint="Electric, kick, or both." value={form.starter_type} onChange={update("starter_type")} />
-                <FieldWithHint label="Seat height mm" hint="OEM seat height." value={form.seat_height_mm} onChange={update("seat_height_mm")} type="number" />
-                <FieldWithHint label="Front tire size" hint="e.g. 2.75-18" value={form.front_tire_size} onChange={update("front_tire_size")} />
-                <FieldWithHint label="Rear tire size" hint="e.g. 90/90-18" value={form.rear_tire_size} onChange={update("rear_tire_size")} />
-                <FieldWithHint label="Front suspension" hint="Fork type / travel." value={form.front_suspension} onChange={update("front_suspension")} />
-                <FieldWithHint label="Rear suspension" hint="Shock type / travel." value={form.rear_suspension} onChange={update("rear_suspension")} />
-                <FieldWithHint label="Gear count" hint="Number of gearbox ratios." value={form.gear_count} onChange={update("gear_count")} type="number" />
-                <FieldWithHint label="Dry weight kg" hint="Dry weight when curb weight is wet." value={form.dry_weight_kg} onChange={update("dry_weight_kg")} />
-                <FieldWithHint label="Wheel size front" hint="Front wheel diameter / rim." value={form.wheel_size_front} onChange={update("wheel_size_front")} />
-                <FieldWithHint label="Wheel size rear" hint="Rear wheel diameter / rim." value={form.wheel_size_rear} onChange={update("wheel_size_rear")} />
-              </div>
-            </TabsContent>
-          )}
-          </Tabs>
+  const bookBanner = bookFill ? (
+    <div className="mb-6 flex flex-col gap-3 rounded-[24px] bg-[var(--pdb-raised)] p-4 md:p-5" data-testid="vehicle-catalog-book-fill">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
+          <PIcon name="menu_book" className="text-[20px]" />
+        </span>
+        <p className="text-[15px] leading-6 text-[var(--pdb-text)]">
+          <span className="font-semibold">Filled from “{bookFill.title}”</span>
+          {bookFill.pageLabel ? <span className="text-[var(--pdb-muted)]"> · {bookFill.pageLabel}</span> : null}
+          <span className="text-[var(--pdb-muted)]"> — check it, change anything, then press Create.</span>
+        </p>
+      </div>
+      {bookFill.marketLabel ? (
+        <p className="text-[13px] leading-5 text-[var(--pdb-muted)]">
+          {bookFill.marketLabel}
+          {bookFill.evidence ? ` · ${bookFill.evidence}` : ""}
+        </p>
+      ) : null}
+      {bookFill.familyLabel ? (
+        <p className="text-[13px] leading-5 text-[var(--pdb-muted)]">
+          Family: <span className="font-semibold text-[var(--pdb-text)]">{bookFill.familyLabel}</span> — the new car sits beside its badge twin.
+        </p>
+      ) : null}
+      {bookFill.note ? (
+        <p className="rounded-[12px] bg-[var(--pdb-warn-bg)] px-3 py-2 text-[13px] leading-5 text-[var(--pdb-warn)]" data-testid="vehicle-catalog-book-note">
+          {bookFill.note}
+        </p>
+      ) : null}
+      {bookFill.choices.length ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] font-semibold text-[var(--pdb-text)]">
+            This book prints more than one variant. Pick the one this car is — they are never merged.
+          </p>
+          {Array.from(new Set(bookFill.choices.map((choice) => choice.group))).map((group) => (
+            <div key={group} className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">{group}</span>
+              {bookFill.choices
+                .filter((choice) => choice.group === group)
+                .map((choice) => (
+                  <Pill key={choice.id} on={bookFill.chosen.includes(choice.id)} onClick={() => onChooseBookVariant?.(choice.id)}>
+                    {choice.label}
+                  </Pill>
+                ))}
+            </div>
+          ))}
         </div>
+      ) : null}
+      {bookFill.sister ? (
+        <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-[16px] bg-[var(--pdb-solid)] px-4 py-3">
+          <input
+            type="checkbox"
+            checked={Boolean(sisterOn)}
+            onChange={(event) => onSisterChange?.(event.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#6d4aff]"
+            data-testid="vehicle-catalog-book-sister"
+          />
+          <span className="text-[13px] leading-5 text-[var(--pdb-text)]">
+            Copy the {bookFill.sister.count} fields the book doesn't print from <span className="font-semibold">{bookFill.sister.label}</span>. Off by
+            default; your edits stay yours.
+          </span>
+        </label>
+      ) : null}
+      {bookFill.sister && sisterOn ? (
+        <p className="text-[13px] leading-5 text-[var(--pdb-muted)]">
+          The fields marked <span className="font-semibold">copied</span> come from {bookFill.sister.label}; change any of them before Create.
+        </p>
+      ) : null}
+    </div>
+  ) : null;
 
-        <DialogFooter className="shrink-0 gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:gap-0 sm:px-8">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={onSave} disabled={saving} className="gap-2">
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {editingId ? "Save changes" : "Create"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+  const saveBtn = (wide?: boolean) => (
+    <Btn kind="primary" busy={saving} disabled={noChanges} onClick={onSave} className={wide ? "w-full" : ""} data-testid="edit-save">
+      {primaryLabel}
+    </Btn>
   );
-}
+  const errorLine = error ? (
+    <div data-testid="edit-error">
+      <ErrorLine>{error}</ErrorLine>
+    </div>
+  ) : null;
+  const sectionMeta = (id: SectionId) => SECTIONS.find((s) => s.id === id)!;
 
-function HintIcon({ label, hint }: { label: string; hint: string }) {
+  if (phone) {
+    const sec = phoneSection && (phoneSection !== "bike" || isBike) ? sectionMeta(phoneSection) : null;
+    return (
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-testid="edit-details"
+        className="pdb fixed inset-0 z-[70] flex flex-col text-[var(--pdb-text)] outline-none"
+        style={{ background: "var(--pdb-hero)" }}
+      >
+        {sec ? (
+          <>
+            <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <IconBtn icon="arrow_back" label="Back to sections" onClick={() => setPhoneSection(null)} />
+                <div className="flex min-w-0 items-center gap-1">
+                  <h2 id={titleId} className="pdb-head truncate text-[20px] font-bold">
+                    {sec.label}
+                  </h2>
+                  <InfoTip text={sec.intro} label={`About ${sec.label}`} />
+                </div>
+                <IconBtn icon="close" label="Close" onClick={close} disabled={saving} />
+              </div>
+              <div className="mt-4">{renderSection(sec.id)}</div>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+              <Btn kind="primary" className="w-full" onClick={() => setPhoneSection(null)} data-testid="edit-done">
+                Done
+              </Btn>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4">
+              <IconBtn icon="close" label="Close" onClick={close} disabled={saving} />
+              <h2 id={titleId} className="pdb-head mt-4 text-[32px] font-extrabold leading-tight tracking-tight">
+                {title}
+              </h2>
+              {subtitle.trim() ? <p className="mt-1 text-[15px] text-[var(--pdb-muted)]">{subtitle}</p> : null}
+              <div className="mt-6">{bookBanner}</div>
+              <div className="flex flex-col gap-3">
+                {sections.map((s) => {
+                  const line = summary(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      data-testid={`edit-section-${s.id}`}
+                      onClick={() => setPhoneSection(s.id)}
+                      className="pdb-glass flex min-h-[72px] w-full items-center gap-4 rounded-[24px] px-4 py-3 text-left"
+                    >
+                      <Blob from={s.from} to={s.to} icon={s.icon} size={48} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="pdb-head text-[17px] font-bold">{s.label}</span>
+                        <span className="truncate text-[14px] text-[var(--pdb-muted)]">{line || "Nothing yet"}</span>
+                      </span>
+                      <PIcon name="chevron_right" className="text-[22px] text-[var(--pdb-muted)]" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+              {errorLine}
+              {noChanges ? <p className="text-center text-[13px] text-[var(--pdb-muted)]">No changes yet</p> : null}
+              {saveBtn(true)}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const cur = sectionMeta(shown);
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex shrink-0 rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200/90 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40"
-          aria-label={`Help: ${label}`}
-        >
-          <Info className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} className={CATALOG_FORM_TOOLTIP_CLASS}>
-        {hint}
-      </TooltipContent>
-    </Tooltip>
+    <div className="pdb fixed inset-0 z-[70] flex items-center justify-center bg-[var(--pdb-overlay)] p-6 backdrop-blur-sm">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-testid="edit-details"
+        className="flex max-h-[92vh] w-full max-w-[960px] flex-col rounded-[32px] bg-[var(--pdb-solid)] text-[var(--pdb-text)] shadow-[0_32px_64px_-16px_rgba(84,39,230,0.35)] outline-none"
+      >
+        <div className="flex items-start justify-between gap-4 px-8 pt-8">
+          <div className="min-w-0">
+            <h2 id={titleId} className="pdb-head text-[26px] font-bold leading-8">
+              {title}
+            </h2>
+            {subtitle.trim() ? <p className="mt-1 text-[15px] text-[var(--pdb-muted)]">{subtitle}</p> : null}
+          </div>
+          <IconBtn icon="close" label="Close" onClick={close} disabled={saving} />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 py-6">
+          {bookBanner}
+          <div className="flex gap-8">
+            <nav aria-label="Sections" className="sticky top-0 flex w-[240px] shrink-0 flex-col gap-3 self-start">
+              {sections.map((s) => {
+                const on = s.id === shown;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-current={on ? "true" : undefined}
+                    data-testid={`edit-section-${s.id}`}
+                    onClick={() => setActive(s.id)}
+                    className={`flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[16px] px-5 text-left text-[15px] font-semibold transition ${
+                      on
+                        ? "bg-gradient-to-r from-[#6d4aff] via-[#5427e6] to-[#8127cf] text-[#ffffff] shadow-[var(--pdb-shadow-raised)]"
+                        : "border border-[var(--pdb-border)] bg-[var(--pdb-surface)] text-[var(--pdb-text)] hover:bg-[var(--pdb-raised)]"
+                    }`}
+                  >
+                    {s.label}
+                    {on ? <PIcon name="chevron_right" className="text-[20px]" /> : null}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex items-center gap-2">
+                <h3 className="pdb-head text-[17px] font-bold">{cur.label}</h3>
+                <InfoTip text={cur.intro} label={`About ${cur.label}`} />
+              </div>
+              {renderSection(shown)}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 border-t border-[var(--pdb-border)] px-8 py-5">
+          {errorLine}
+          <div className="flex items-center justify-end gap-3">
+            {noChanges ? <span className="mr-auto text-[13px] text-[var(--pdb-muted)]">No changes yet</span> : null}
+            <Btn onClick={close} disabled={saving} data-testid="edit-cancel">
+              Cancel
+            </Btn>
+            {saveBtn()}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function LabelWithHint({
+function SubHead({ children }: { children: ReactNode }) {
+  return <p className="col-span-full pt-2 text-[14px] font-semibold text-[var(--pdb-muted)]">{children}</p>;
+}
+
+function FieldHead({
   label,
-  hint,
+  tip,
   required,
   htmlFor,
-  bookMark,
+  mark,
 }: {
   label: string;
-  hint: string;
+  tip?: string;
   required?: boolean;
   htmlFor?: string;
-  bookMark?: BookFieldMark | null;
+  mark?: BookFieldMark | null;
 }) {
   return (
-    <div className="flex items-center gap-1">
-      <Label htmlFor={htmlFor} className="text-xs font-medium text-slate-700">
+    <div className="flex min-h-[44px] flex-wrap items-center gap-2">
+      <label htmlFor={htmlFor} className="text-[13px] font-semibold text-[var(--pdb-text)]">
         {label}
-        {required ? <span className="text-red-500"> *</span> : null}
-      </Label>
-      <HintIcon label={label} hint={hint} />
-      <BookMark mark={bookMark} />
+        {required ? <span className="text-[var(--pdb-danger)]"> *</span> : null}
+      </label>
+      {tip ? <InfoTip text={tip} label={`About ${label}`} /> : null}
+      <BookMark mark={mark} />
     </div>
   );
 }
 
-function FieldWithHint({
+function TextField({
   label,
-  hint,
+  tip,
   value,
   onChange,
   type = "text",
   placeholder,
-  bookMark,
+  mark,
+  required,
+  unit,
+  numeric,
+  listId,
+  testId,
 }: {
   label: string;
-  hint: string;
+  tip?: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
   placeholder?: string;
-  bookMark?: BookFieldMark | null;
+  mark?: BookFieldMark | null;
+  required?: boolean;
+  /** Unit shown inside the field on the right (mm, kg, L). */
+  unit?: string;
+  /** Number keyboard on phones; the value stays free text (the payload parses it). */
+  numeric?: boolean;
+  listId?: string;
+  testId?: string;
 }) {
+  const id = useId();
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1">
-        <Label className="text-xs font-medium text-slate-700">{label}</Label>
-        <HintIcon label={label} hint={hint} />
-        <BookMark mark={bookMark} />
-      </div>
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        type={type}
-        placeholder={placeholder}
-        className="h-10 bg-white border-slate-200 shadow-sm transition-shadow focus-visible:border-slate-300 focus-visible:shadow-md"
-      />
+    <div className="flex min-w-0 flex-col gap-2">
+      <FieldHead label={label} tip={tip} required={required} htmlFor={id} mark={mark} />
+      <span className="relative block">
+        <input
+          id={id}
+          data-testid={testId}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          type={type}
+          inputMode={numeric ? "decimal" : undefined}
+          placeholder={placeholder}
+          list={listId}
+          autoComplete="off"
+          className={`${FIELD} ${type === "number" ? NO_SPIN : ""} ${unit ? "pr-16" : ""}`}
+        />
+        {unit ? (
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[var(--pdb-muted)]">{unit}</span>
+        ) : null}
+      </span>
     </div>
   );
 }
 
-function Field({
+function ChoiceField({
   label,
+  tip,
   value,
   onChange,
-  type = "text",
-  placeholder,
+  children,
+  mark,
+  required,
+  disabled,
+  error,
+  testId,
 }: {
   label: string;
+  tip?: string;
   value: string;
   onChange: (v: string) => void;
-  type?: string;
-  placeholder?: string;
+  children: ReactNode;
+  mark?: BookFieldMark | null;
+  required?: boolean;
+  disabled?: boolean;
+  /** Field-level coral line (e.g. last year before first). */
+  error?: string | null;
+  testId?: string;
 }) {
+  const id = useId();
+  const errId = `${id}-error`;
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-slate-600">{label}</Label>
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        type={type}
-        placeholder={placeholder}
-        className="bg-white"
-      />
+    <div className="flex min-w-0 flex-col gap-2">
+      <FieldHead label={label} tip={tip} required={required} htmlFor={id} mark={mark} />
+      <span className="relative block">
+        <select
+          id={id}
+          data-testid={testId}
+          value={value}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errId : undefined}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${FIELD} cursor-pointer appearance-none pr-12 disabled:cursor-not-allowed ${error ? "border-[var(--pdb-danger)] focus:border-[var(--pdb-danger)]" : ""}`}
+        >
+          {children}
+        </select>
+        <PIcon name="expand_more" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[20px] text-[var(--pdb-muted)]" />
+      </span>
+      {error ? (
+        <p id={errId} data-testid={testId ? `${testId}-error` : undefined} className="text-[13px] font-semibold text-[var(--pdb-danger)]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SwitchRow({ label, on, onChange, testId }: { label: string; on: boolean; onChange: (on: boolean) => void; testId?: string }) {
+  return (
+    <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-[16px] bg-[var(--pdb-raised)] px-4 py-1">
+      <span className="text-[15px] font-semibold text-[var(--pdb-text)]">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        data-testid={testId}
+        onClick={() => onChange(!on)}
+        className="flex h-12 w-14 shrink-0 items-center justify-center"
+      >
+        <span className={`relative block h-7 w-12 rounded-full transition ${on ? "bg-[var(--pdb-primary)]" : "bg-[var(--pdb-border)]"}`}>
+          <span className={`absolute top-1 block h-5 w-5 rounded-full bg-[#ffffff] shadow transition-all ${on ? "left-6" : "left-1"}`} />
+        </span>
+      </button>
     </div>
   );
 }

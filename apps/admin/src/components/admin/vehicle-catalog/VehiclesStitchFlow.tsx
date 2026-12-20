@@ -610,6 +610,7 @@ export function VehiclesStitchFlow({
           logoPath={logoByMake.get(car.make.toLowerCase())}
           tab={tab}
           onTab={(t) => go({ tab: t })}
+          phonePrimary={tab === "specs" || tab === "coverage" ? null : undefined}
           counts={counts}
           crumbs={crumbs}
           onAddSpec={() => setSpecPanel({})}

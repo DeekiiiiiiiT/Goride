@@ -19,7 +19,7 @@ import { SavedPageOverlay } from "./SavedPageOverlay";
 import { RePill, ReToast } from "./ReKit";
 import { partTileState, siteName, specTileState, TILE_META, tileSummary, type TileState } from "./researchModel";
 import { Btn, Card, CouldNotLoad, IconBtn, InfoTip, LoadingTiles, PIcon, RowBtn, Sheet } from "../parts-database/kit/pdbKit";
-import { Code, ErrorLine, MenuRow } from "../vehicle-catalog/vehicles-stitch/vehKit";
+import { Code, ErrorLine, MenuRow, PhoneBottom } from "../vehicle-catalog/vehicles-stitch/vehKit";
 import { KEY_PARTS_TOTAL } from "../vehicle-catalog/vehicles-stitch/keyPartsRows";
 
 const AREA: Record<string, { label: string; icon: string }> = {
@@ -226,9 +226,16 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
               Add from a saved page
             </Btn>
           </span>
-          <Btn kind="primary" icon="bolt" disabled={busy} data-testid="fill-this-car" onClick={fillCar} className="w-full md:w-auto">
-            Fill this car
-          </Btn>
+          <span className="hidden md:contents">
+            <Btn kind="primary" icon="bolt" disabled={busy} data-testid="fill-this-car" onClick={fillCar}>
+              Fill this car
+            </Btn>
+          </span>
+          <PhoneBottom>
+            <Btn kind="primary" icon="bolt" disabled={busy} data-testid="fill-this-car-phone" onClick={fillCar} className="w-full">
+              Fill this car
+            </Btn>
+          </PhoneBottom>
         </div>
       </Card>
 

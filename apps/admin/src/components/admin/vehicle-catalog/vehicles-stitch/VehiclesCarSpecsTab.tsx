@@ -12,6 +12,7 @@ import { researchApi, type CarCoverage, type CoverageSpec } from "../../../../se
 import { specSourceLine } from "../../research-engine/researchModel";
 import { OUTSIDE_RANGE_NOTE, getVehicleMakerSpecs, makerOptionText, type VehicleMakerSpecs } from "../../maintenance-master/manuals/manualsApi";
 import { Btn, Card, Chip, CouldNotLoad, InfoTip, PIcon, RowBtn } from "../../parts-database/kit/pdbKit";
+import { PhoneBottom } from "./vehKit";
 import { VEHICLE_SPEC_GROUP_DEFS, type SpecGroupId } from "./vehiclesSpecGroups";
 import { manualFigure, useManualVerification } from "./manualVerification";
 import { KEY_PARTS_TOTAL } from "./keyPartsRows";
@@ -294,10 +295,17 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, loading, error, onRe
           <Btn icon="add" onClick={onAddSpec} data-testid="specs-add-spec" className="flex-1 md:flex-none">
             Add spec
           </Btn>
-          <Btn kind="primary" icon="bolt" disabled={busy} data-testid="specs-fill-this-car" onClick={fillCar} className="flex-1 md:flex-none">
+          <span className="hidden md:contents">
+            <Btn kind="primary" icon="bolt" disabled={busy} data-testid="specs-fill-this-car" onClick={fillCar}>
+              Fill this car
+            </Btn>
+          </span>
+        </div>
+        <PhoneBottom>
+          <Btn kind="primary" icon="bolt" disabled={busy} data-testid="specs-fill-this-car-phone" onClick={fillCar} className="w-full">
             Fill this car
           </Btn>
-        </div>
+        </PhoneBottom>
       </div>
 
       {waiting ? (

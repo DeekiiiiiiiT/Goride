@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link2Off, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
-import { Button } from "../../ui/button";
-import { Badge } from "../../ui/badge";
+import { IconBtn, InfoTip, PIcon, RowBtn } from "../parts-database/kit/pdbKit";
+import { Code, ErrorLine } from "./vehicles-stitch/vehKit";
 import {
   listVehicleCatalogOrphans,
   type CatalogOrphanVehicle,
 } from "../../../services/vehicleCatalogService";
 
-/** Alert-only: hidden when there are no orphaned fleet → catalog links. */
+/** Broken car links banner (Stitch: Import and tools). Hidden when there are none; a failed check says so. */
 export function CatalogOrphansPanel() {
   const { session } = useAuth();
   const token = session?.access_token;
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   const [links, setLinks] = useState<Array<{ catalogId: string; count: number }>>([]);
   const [total, setTotal] = useState(0);
 
@@ -24,8 +25,9 @@ export function CatalogOrphansPanel() {
       const res = await listVehicleCatalogOrphans(token) as { items?: CatalogOrphanVehicle[]; total?: number; links?: Array<{ catalogId?: string; count?: number }> };
       setTotal(Number(res.total ?? 0));
       setLinks((res.links ?? []).map((row) => ({ catalogId: String(row.catalogId ?? ""), count: Number(row.count ?? 0) })));
+      setFailed(false);
     } catch {
-      setLinks([]);
+      setFailed(true);
     } finally {
       setLoading(false);
       setLoaded(true);
@@ -36,28 +38,60 @@ export function CatalogOrphansPanel() {
     void load();
   }, [load]);
 
-  if (!token || !loaded || total === 0) return null;
+  if (!token || !loaded) return null;
+
+  if (failed) {
+    return (
+      <div className="flex flex-wrap items-center gap-3" data-testid="orphans-error">
+        <ErrorLine>Couldn't check for broken car links.</ErrorLine>
+        <RowBtn onClick={() => void load()} disabled={loading}>
+          Try again
+        </RowBtn>
+      </div>
+    );
+  }
+
+  if (total === 0) return null;
 
   return (
-    <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/80 dark:bg-rose-950/20 p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Link2Off className="w-4 h-4 text-rose-600" />
-          <h2 className="text-sm font-semibold text-rose-900 dark:text-rose-100">Broken catalog links</h2>
-          <Badge variant="secondary" className="text-[10px]">{total}</Badge>
+    <section
+      data-testid="orphans-banner"
+      className="flex flex-col gap-3 rounded-[24px] border border-[var(--pdb-danger-border)] bg-[var(--pdb-danger-bg)] p-4 md:px-6"
+    >
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#be123c] text-[#ffffff]">
+          <PIcon name="link_off" className="text-[22px]" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
+          <p className="pdb-head text-[17px] font-bold text-[var(--pdb-danger)]">
+            {total.toLocaleString("en-GB")} broken car link{total === 1 ? "" : "s"}
+          </p>
+          <p className="text-[14px] text-[var(--pdb-danger)]">Fleet records point at cars that are gone.</p>
         </div>
-        <Button type="button" size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-        </Button>
+        <span className="hidden md:inline-flex">
+          <InfoTip text="Counts only. The customer and the vehicle stay in Roam Fleet admin, where the link can be repaired." />
+        </span>
+        <IconBtn icon={loading ? "progress_activity" : "refresh"} label="Check again" onClick={() => void load()} disabled={loading} />
       </div>
-      <p className="text-xs text-rose-800/80 dark:text-rose-200/80">
-        Counts only. The customer and the vehicle stay in Roam Fleet admin, where the link can be repaired.
-      </p>
-      <ul className="max-h-36 overflow-y-auto space-y-1 text-xs font-mono">
-        {links.slice(0, 50).map((row) => (
-          <li key={row.catalogId}>{row.count} link{row.count === 1 ? "" : "s"} point at {row.catalogId}</li>
-        ))}
-      </ul>
-    </div>
+      {links.length ? (
+        <div className="flex flex-col gap-2">
+          <div>
+            <RowBtn onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="orphans-details">
+              {open ? "Hide details" : "Show details"}
+            </RowBtn>
+          </div>
+          {open ? (
+            <ul className="flex max-h-48 flex-col gap-2 overflow-y-auto">
+              {links.slice(0, 50).map((row) => (
+                <li key={row.catalogId} className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pdb-text)]">
+                  {row.count} link{row.count === 1 ? "" : "s"} point at a car that's gone
+                  <Code>{row.catalogId}</Code>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

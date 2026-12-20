@@ -420,8 +420,8 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
 
   test("AM-S1 vehicle factory part numbers tab", async ({ page }) => {
     await openLegacyVehicleCatalog(page);
-    await expect(page.getByRole("heading", { name: /Vehicle catalog/i })).toBeVisible({ timeout: 30_000 });
-    await page.getByTitle("View specs").first().click();
+    await expect(page.getByRole("heading", { name: /Import and tools/i })).toBeVisible({ timeout: 30_000 });
+    await page.getByTitle("Quick look").first().click();
     await expect(page.getByText("Factory part numbers")).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: /Factory part numbers/i }).click();
     await expect(page.getByText("04465-B1190")).toBeVisible({ timeout: 15_000 });
@@ -504,7 +504,7 @@ test.describe("Dominion AM screen states (light)", () => {
       "loading",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
+        await page.getByTitle("Quick look").first().click();
         await page.getByRole("button", { name: /Factory part numbers/i }).click();
       },
       page.getByText("Factory part numbers"),
@@ -519,7 +519,7 @@ test.describe("Dominion AM screen states (light)", () => {
       "empty",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
+        await page.getByTitle("Quick look").first().click();
         await page.getByRole("button", { name: /Factory part numbers/i }).click();
       },
       page.getByText("No factory numbers yet"),
@@ -534,7 +534,7 @@ test.describe("Dominion AM screen states (light)", () => {
       "error",
       async () => {
         await openLegacyVehicleCatalog(page);
-        await page.getByTitle("View specs").first().click();
+        await page.getByTitle("Quick look").first().click();
         await page.getByRole("button", { name: /Factory part numbers/i }).click();
       },
       page.getByText("Factory part numbers"),
@@ -667,8 +667,8 @@ dominionDescribe("error", "Dominion auto-match error surfaces", () => {
 dominionDescribe("flagOff", "Dominion auto-match flag off", () => {
   test("AM-S1 shows matching engine off", async ({ page }) => {
     await openLegacyVehicleCatalog(page);
-    await expect(page.getByRole("heading", { name: /Vehicle catalog/i })).toBeVisible({ timeout: 30_000 });
-    await page.getByTitle("View specs").first().click();
+    await expect(page.getByRole("heading", { name: /Import and tools/i })).toBeVisible({ timeout: 30_000 });
+    await page.getByTitle("Quick look").first().click();
     await page.getByRole("button", { name: /Factory part numbers/i }).click();
     await expect(page.getByText("OFF", { exact: true })).toBeVisible({ timeout: 15_000 });
   });

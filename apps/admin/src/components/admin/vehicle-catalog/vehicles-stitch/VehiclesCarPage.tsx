@@ -39,7 +39,8 @@ export function VehiclesCarPage({
   onRetire: () => Promise<void>;
   retireBusy: boolean;
   /** Phone sticky main button for this tab (default: Add spec). */
-  phonePrimary?: ReactNode;
+  /** Phone sticky main button; null = the tab shows its own. */
+  phonePrimary?: ReactNode | null;
   children: ReactNode;
 }) {
   const [menu, setMenu] = useState(false);
@@ -103,9 +104,11 @@ export function VehiclesCarPage({
 
       <div className="flex flex-col gap-6" data-testid={`car-panel-${tab}`}>{children}</div>
 
-      <PhoneBottom>
-        {phonePrimary ?? <Btn kind="primary" icon="add" onClick={onAddSpec} className="w-full">Add spec</Btn>}
-      </PhoneBottom>
+      {phonePrimary === null ? null : (
+        <PhoneBottom>
+          {phonePrimary ?? <Btn kind="primary" icon="add" onClick={onAddSpec} className="w-full">Add spec</Btn>}
+        </PhoneBottom>
+      )}
 
       {menu ? (
         <Sheet label={carName} onClose={() => setMenu(false)} width={480} testId="car-menu-sheet" footer={<Btn onClick={() => setMenu(false)}>Close</Btn>}>

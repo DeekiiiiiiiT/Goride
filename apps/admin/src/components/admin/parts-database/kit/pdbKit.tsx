@@ -62,7 +62,7 @@ export function RowBtn({ children, ...rest }: { children: ReactNode } & Omit<Rea
   return (
     <button
       type="button"
-      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-accent)] transition hover:bg-[var(--pdb-raised)] disabled:border-[var(--pdb-border)] disabled:text-[var(--pdb-disabled)]"
+      className="inline-flex min-h-[48px] shrink-0 md:min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-accent)] transition hover:bg-[var(--pdb-raised)] disabled:border-[var(--pdb-border)] disabled:text-[var(--pdb-disabled)]"
       {...rest}
     >
       {children}
@@ -146,7 +146,7 @@ export function Crumbs({ parts }: { parts: Array<{ label: string; onClick?: () =
             <button
               type="button"
               onClick={p.onClick}
-              className="min-h-[44px] rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-muted)] transition hover:text-[var(--pdb-text)]"
+              className="min-h-[48px] md:min-h-[44px] rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-4 text-[13px] font-semibold text-[var(--pdb-muted)] transition hover:text-[var(--pdb-text)]"
             >
               {p.label}
             </button>
@@ -225,7 +225,7 @@ export function InfoTip({ text, label = "More information" }: { text: ReactNode;
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]"
+        className="flex h-12 w-12 md:h-11 md:w-11 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]"
       >
         <PIcon name="info" className="text-[20px]" />
       </button>
