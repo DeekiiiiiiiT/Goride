@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
  * Nothing is saved: every scenario opens screens and pop-ups and closes them again.
  *
  *   pnpm testcopy                          (once, starts the test copy; Dominion on 5180)
- *   pnpm check:vehicles                     scenarios, phone + desktop  → "N passed / M failed"
+ *   pnpm check:dominion-vehicles                     scenarios, phone + desktop  → "N passed / M failed"
  *
  * Another Dominion copy: set DOMINION_URL, e.g. DOMINION_URL=http://127.0.0.1:3002 (a test-copy build only, never live).
  */

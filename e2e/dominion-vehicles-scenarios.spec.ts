@@ -9,7 +9,7 @@ import { expectGoodLook, isPhone } from "./fleetMaintenanceCheckHelpers";
  * leaves the browser; scenarios that need a failure answer only the read calls with an error. Each scenario also runs
  * the automatic look check (overflow, tiny buttons, text that runs off the screen).
  *
- *   pnpm check:vehicles                (DOMINION_URL=http://127.0.0.1:3002 for a worktree test-copy build)
+ *   pnpm check:dominion-vehicles                (DOMINION_URL=http://127.0.0.1:3002 for a worktree test-copy build)
  * VEHICLES_SHOTS=<folder outside the repo> also saves a picture of each screen, for the side-by-side with Stitch.
  */
 async function shot(page: Page, info: TestInfo, name: string) {
