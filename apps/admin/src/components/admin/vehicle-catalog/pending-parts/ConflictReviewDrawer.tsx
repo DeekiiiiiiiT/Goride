@@ -16,11 +16,7 @@ import {
   conflictVehicleSpecLine,
 } from "@roam/types/conflictDrawerExtras";
 import type { MatchConflictRow } from "../../../../services/partsAutoMatchApi";
-import { Btn, FIELD, IconBtn, PIcon } from "../../parts-database/kit/pdbKit";
-
-function go(href: string) {
-  window.location.assign(href);
-}
+import { Btn, FIELD, IconBtn, PIcon, btnClass } from "../../parts-database/kit/pdbKit";
 
 export function ConflictReviewDrawer({
   row,
@@ -95,7 +91,7 @@ export function ConflictReviewDrawer({
             line={vehicleSpec}
             action={
               row.vehicle_catalog_id ? (
-                <Btn onClick={() => go(`/?page=motor-vehicles&vehicle=${encodeURIComponent(String(row.vehicle_catalog_id))}`)}>Open car</Btn>
+                <a className={btnClass("secondary")} href={`/?page=motor-vehicles&vehicle=${encodeURIComponent(String(row.vehicle_catalog_id))}`}>Open car</a>
               ) : null
             }
           />
@@ -106,7 +102,7 @@ export function ConflictReviewDrawer({
             icon="category"
             title={`Group ${g.group_code}`}
             line={g.subtitle}
-            action={g.group_id ? <Btn onClick={() => go(`/?page=parts-catalog&group=${encodeURIComponent(g.group_id!)}`)}>Open group</Btn> : null}
+            action={g.group_id ? <a className={btnClass("secondary")} href={`/?page=parts-catalog&group=${encodeURIComponent(g.group_id!)}`}>Open group</a> : null}
           />
         ))}
         <p className="text-[14px] text-[var(--pdb-muted)]">{conflictDetailSummary(row)}</p>

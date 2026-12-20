@@ -176,6 +176,7 @@ export function AutoMatchConflictsTab({
       await resolveAutoMatchConflict(token, id, action, note.trim());
       toast.success(action === "keep" ? "Kept" : action === "merge" ? "Merged as same part" : "Removed");
       setNote("");
+      setSheetOpen(false);
       await client.invalidateQueries({ queryKey: ["auto-match-conflicts"] });
       await client.invalidateQueries({ queryKey: ["conflict-heatmap"] });
     } catch (e) {
@@ -192,6 +193,7 @@ export function AutoMatchConflictsTab({
       await unmergeSamePartConflict(token, id);
       toast.success("Merge undone");
       setNote("");
+      setSheetOpen(false);
       await client.invalidateQueries({ queryKey: ["auto-match-conflicts"] });
       await client.invalidateQueries({ queryKey: ["conflict-heatmap"] });
     } catch (e) {

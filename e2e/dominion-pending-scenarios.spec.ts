@@ -357,7 +357,7 @@ test.describe("Matches to check", () => {
     const panel = isPhone(page) ? page.getByTestId("match-review-sheet") : page.getByTestId("match-review").first();
     await expect(panel).toBeVisible();
     await expect(panel.getByText("Note (needed)")).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Open car" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Open car" })).toBeVisible();
     await expectGoodLook(page, info, "match-review");
     await shot(page, info, "29-matches");
     await panel.getByTestId("match-keep").click();
