@@ -1,25 +1,32 @@
 /**
- * V4 — car page Overview, ported from docs/stitch/dominion-vehicles-catalog/toyota_roomy_overview/code.html.
- * Facts come only from the car's own columns (audit V4). Area counts come from the key-parts jobs; nothing is typed in.
+ * Car page → Overview. Stitch: vehicles desktop 14 (car_page_overview) + 42 (dark), phone 15 + 45.
+ * Desktop: main column (what powers it, Facts, maker's Tyres · Battery · Bulbs) + side column (At a glance, Sister cars).
+ * Phone: At a glance first, then the same cards in one column.
+ * Facts come only from the car's own columns (audit V4). Readiness comes from the key-parts jobs; nothing is typed in.
  */
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
-import { PartsButton } from "../../parts-database/PartsButton";
-import { MakerLogo } from "../MakerLogo";
 import type { SisterVehicleRow } from "../vehiclesCatalogApi";
 import { factValue, productionRunLabel } from "./vehiclesStitchShared";
 import { versionYearsLabel } from "@roam/vehicle-catalog-core";
-import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-parts/catalog/dominionKit";
+import { Btn, Card, CouldNotLoad, InfoTip, PIcon, RowBtn } from "../../parts-database/kit/pdbKit";
+import { FactTile, MakerTile, ReadyRing } from "./vehKit";
 import { PowertrainCard } from "./PowertrainCard";
 import { MakerSpecsCards } from "./MakerSpecsCards";
 import { useManualVerification, verificationLine, VerifiedPill } from "./manualVerification";
+import { buildKeyPartRows, KEY_PARTS_TOTAL, keyPartsVerifiedCount } from "./keyPartsRows";
+import { buildSpecTableRows } from "./VehiclesCarSpecsTab";
+import { otherBadgeSisters, SisterOpenBtn, sisterOpenTarget } from "./VehiclesSisterTab";
 
 type SpecRow = { specKey?: string; value?: string | null };
-type JobRow = { status?: string; section?: string };
+type JobRow = { status?: string; section?: string; opCode?: string };
 
 type Props = {
   car: VehicleCatalogRecord;
   specs: SpecRow[];
   jobs: JobRow[];
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
   sisters: SisterVehicleRow[];
   logoByMake: Map<string, string | null | undefined>;
   items: VehicleCatalogRecord[];
@@ -30,24 +37,44 @@ type Props = {
   onPowertrainSaved: (patch: Partial<VehicleCatalogRecord> & { id: string }) => void;
 };
 
-export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, items, onOpenCar, onTabParts, onAddFact, token, onPowertrainSaved }: Props) {
+function Skel({ className }: { className: string }) {
+  return <div className={`pdb-skel rounded-[16px] ${className}`} />;
+}
+
+export function VehiclesOverviewTab({
+  car,
+  specs,
+  jobs,
+  loading,
+  error,
+  onRetry,
+  sisters,
+  logoByMake,
+  items,
+  onOpenCar,
+  onTabParts,
+  onAddFact,
+  token,
+  onPowertrainSaved,
+}: Props) {
   const verification = useManualVerification(token, [car.id]).get(car.id);
-  const facts: Array<{ label: string; value: string | null; icon: string }> = [
-    { label: "Production", value: productionRunLabel(car) || versionYearsLabel(car.production_start_year, car.production_end_year), icon: "calendar_month" },
-    { label: "Body", value: factValue(car.body_type), icon: "directions_car" },
-    { label: "Drive", value: factValue(car.drivetrain), icon: "swap_driving_apps_wheel" },
-    { label: "Engine", value: factValue(car.engine_code), icon: "settings" },
-    { label: "Fuel", value: factValue(car.fuel_type ?? car.fuel_category), icon: "local_gas_station" },
-    { label: "Gearbox", value: factValue(car.transmission), icon: "auto_transmission" },
-    { label: "Seats", value: factValue(car.seating_capacity), icon: "airline_seat_recline_normal" },
-    { label: "Doors", value: factValue(car.doors), icon: "door_front" },
+  const facts: Array<{ label: string; value: string | null }> = [
+    { label: "Built", value: productionRunLabel(car) || versionYearsLabel(car.production_start_year, car.production_end_year) },
+    { label: "Body", value: factValue(car.body_type) },
+    { label: "Drive", value: factValue(car.drivetrain) },
+    { label: "Engine", value: factValue(car.engine_code) },
+    { label: "Fuel", value: factValue(car.fuel_type ?? car.fuel_category) },
+    { label: "Gearbox", value: factValue(car.transmission) },
+    { label: "Seats", value: factValue(car.seating_capacity) },
+    { label: "Doors", value: factValue(car.doors) },
   ];
 
-  const specsOnFile = specs.filter((s) => s.value).length;
-  const specsMissing = Math.max(0, 17 - specsOnFile);
-  const readyJobs = jobs.filter((j) => j.status === "verified").length;
-  const totalJobs = jobs.length;
-  const pct = totalJobs ? readyJobs / totalJobs : 0;
+  // One key-parts total everywhere (KEY_PARTS_TOTAL), counted the same way as the Parts tab.
+  const ready = keyPartsVerifiedCount(buildKeyPartRows(jobs));
+  // Specs on file / not on file over the real spec rows (the Specs tab's 19), never a guessed total.
+  const specRows = buildSpecTableRows(car, [], specs, []);
+  const specsOnFile = specRows.filter((r) => r.value).length;
+  const specsMissing = specRows.length - specsOnFile;
 
   const areaCounts = new Map<string, number>();
   for (const j of jobs) {
@@ -55,113 +82,125 @@ export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, ite
     areaCounts.set(j.section, (areaCounts.get(j.section) ?? 0) + 1);
   }
 
-  const sisterRows = sisters.filter((s) => s.model !== car.model).slice(0, 4);
-  const r = 26;
-  const c = 2 * Math.PI * r;
+  const sisterRows = otherBadgeSisters(car, sisters).slice(0, 4);
 
-  return (
-    <>
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      {/* Stitch powertrain 01–04: the card leads the main column; the side card stays on the right. */}
-      <div className="flex flex-col gap-6 lg:col-span-2">
-        {/* key = id + status so a confirm elsewhere resets the card. */}
-        <PowertrainCard key={`${car.id}-${car.powertrain_status}`} car={car} token={token} canWrite onSaved={onPowertrainSaved} />
-      <section className={`${D_CARD} p-6`}>
-        <h2 className={`flex flex-wrap items-center gap-2 text-[18px] font-semibold ${D_TXT}`}>
-          Facts <VerifiedPill v={verification} />
-        </h2>
-        <p className={`mb-1 text-[14px] ${D_MUTED}`}>What this version is, from the car&apos;s own record.</p>
-        {verification ? (
-          <p className={`mb-4 text-[13px] ${verification.status === "unverified" ? "text-[#8a5a00] dark:text-[#fbbf24]" : "text-[#006e31] dark:text-[#4ade80]"}`} data-testid="car-verification-line">
-            {verificationLine(verification)}
-          </p>
-        ) : (
-          <div className="mb-4" />
-        )}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {facts.map((f) => (
-            <div key={f.label} className="flex items-start gap-3 rounded-xl bg-[#f3f4fb] px-4 py-3 dark:bg-[#0b1220]">
-              <DIcon name={f.icon} className="mt-0.5 text-[20px] text-[#5d5f68]" />
-              <div className="min-w-0 flex-1">
-                <p className={`text-[13px] ${D_MUTED}`}>{f.label}</p>
-                {f.value ? (
-                  <p className={`text-[16px] font-medium ${D_TXT}`}>{f.value}</p>
-                ) : (
-                  <p className="flex items-center justify-between gap-2">
-                    <span className={`text-[14px] italic ${D_MUTED}`}>Not on file</span>
-                    <PartsButton variant="secondary" className="!h-7 !px-2 text-[12px]" onClick={onAddFact}>
-                      <DIcon name="add" className="text-[14px]" /> Add
-                    </PartsButton>
-                  </p>
-                )}
-              </div>
+  const glance = (
+    <Card className="flex flex-col gap-5" testId="overview-glance">
+      <h2 className="pdb-head text-[22px] font-bold">At a glance</h2>
+      {loading ? (
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading" data-testid="overview-glance-loading">
+          <Skel className="mx-auto h-[120px] w-[120px] !rounded-full lg:h-[168px] lg:w-[168px]" />
+          <div className="grid grid-cols-2 gap-3">
+            <Skel className="h-[88px]" />
+            <Skel className="h-[88px]" />
+          </div>
+        </div>
+      ) : error ? (
+        <CouldNotLoad onRetry={onRetry} />
+      ) : (
+        <>
+          <div className="flex items-center gap-4 lg:flex-col">
+            <span className="lg:hidden">
+              <ReadyRing ready={ready} total={KEY_PARTS_TOTAL} size={88} testId="overview-ready-ring" />
+            </span>
+            <span className="hidden lg:inline-flex">
+              <ReadyRing ready={ready} total={KEY_PARTS_TOTAL} size={168} label="key parts ready" />
+            </span>
+            <p className="pdb-head text-[17px] font-bold lg:hidden">key parts ready</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex min-h-[88px] flex-col justify-center rounded-[16px] bg-[var(--pdb-ok-bg)] p-4" data-testid="overview-specs-on-file">
+              <span className="pdb-num text-[22px] text-[var(--pdb-ok)]">{specsOnFile}</span>
+              <span className="text-[13px] text-[var(--pdb-ok)]">specs on file</span>
             </div>
-          ))}
-        </div>
-      </section>
-      </div>
+            <div className="flex min-h-[88px] flex-col justify-center rounded-[16px] bg-[var(--pdb-raised)] p-4" data-testid="overview-specs-missing">
+              <span className="pdb-num text-[22px] text-[var(--pdb-text)]">{specsMissing}</span>
+              <span className="text-[13px] text-[var(--pdb-muted)]">not on file</span>
+            </div>
+          </div>
+          {areaCounts.size ? (
+            <ul className="flex flex-col divide-y divide-[var(--pdb-border)] text-[14px]" data-testid="overview-areas">
+              {[...areaCounts.entries()].map(([name, n]) => (
+                <li key={name} className="flex justify-between gap-3 py-2">
+                  <span className="text-[var(--pdb-text)]">{name}</span>
+                  <span className="pdb-num text-[var(--pdb-muted)]">{n} on file</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+      <Btn className="w-full" icon="inventory_2" onClick={onTabParts} data-testid="overview-see-parts">
+        See parts
+      </Btn>
+    </Card>
+  );
 
-      <aside className={`${D_CARD} flex h-fit flex-col gap-5 p-6`}>
-        <h2 className={`text-[18px] font-semibold ${D_TXT}`}>At a glance</h2>
-        <div className="flex items-center gap-4 rounded-xl bg-[#f3f4fb] p-4 dark:bg-[#0b1220]">
-          <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0 -rotate-90" aria-label="Key parts readiness">
-            <circle cx="32" cy="32" r={r} fill="none" stroke="#e6e7ee" strokeWidth="6" />
-            <circle cx="32" cy="32" r={r} fill="none" stroke="#0153dc" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
-          </svg>
-          <div className="flex flex-col">
-            <span className={`text-[20px] font-semibold ${D_MONO} ${D_TXT}`}>{totalJobs ? `${readyJobs} of ${totalJobs}` : "—"}</span>
-            <span className={`text-[13px] ${D_MUTED}`}>key parts ready</span>
-          </div>
+  const factsCard = (
+    <Card className="flex flex-col gap-5" testId="overview-facts">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="pdb-head text-[22px] font-bold">Facts</h2>
+        <div className="flex items-center gap-2">
+          <VerifiedPill v={verification} />
+          {verification ? (
+            <span data-testid="car-verification-line">
+              <InfoTip label="Where these facts come from" text={verificationLine(verification)} />
+            </span>
+          ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-[#e6f4ea] p-3 dark:bg-[#14532d]/30">
-            <p className="text-[20px] font-semibold text-[#006e31] dark:text-[#4ade80]">{specsOnFile}</p>
-            <p className={`text-[12px] ${D_MUTED}`}>specs on file</p>
-          </div>
-          <div className="rounded-xl bg-[#f3f4fb] p-3 dark:bg-[#0b1220]">
-            <p className={`text-[20px] font-semibold ${D_TXT}`}>{specsMissing}</p>
-            <p className={`text-[12px] ${D_MUTED}`}>specs not on file</p>
-          </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {facts.map((f) => (
+          <FactTile key={f.label} label={f.label} testId="overview-fact">
+            {f.value ? (
+              <span className="break-words">{f.value}</span>
+            ) : (
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[14px] font-medium text-[var(--pdb-muted)]">Not on file</span>
+                <RowBtn onClick={onAddFact} aria-label={`Add ${f.label.toLowerCase()}`} data-testid="overview-fact-add">
+                  Add
+                </RowBtn>
+              </span>
+            )}
+          </FactTile>
+        ))}
+      </div>
+    </Card>
+  );
+
+  const sistersCard = sisterRows.length ? (
+    <Card className="flex flex-col gap-3" testId="overview-sisters">
+      <h2 className="pdb-head text-[22px] font-bold">Sister cars</h2>
+      <ul className="flex flex-col divide-y divide-[var(--pdb-border)]">
+        {sisterRows.map((s) => (
+          <li key={s.id} className="flex items-center gap-3 py-2.5">
+            <MakerTile make={s.make} logoPath={logoByMake.get(s.make.toLowerCase())} size={40} />
+            <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[var(--pdb-text)]">{s.make} {s.model}</span>
+            <SisterOpenBtn target={sisterOpenTarget(car, s, items)} onOpen={onOpenCar} testId="overview-sister-open" />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  ) : null;
+
+  // Phone: the two columns dissolve (contents) so the cards can be ordered: At a glance first (phone 15).
+  return (
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start" data-testid="overview-tab">
+      <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-6">
+        <div className="order-2 lg:order-none">
+          {/* key = id + status so a confirm elsewhere resets the card. */}
+          <PowertrainCard key={`${car.id}-${car.powertrain_status}`} car={car} token={token} canWrite onSaved={onPowertrainSaved} />
         </div>
-        {areaCounts.size ? (
-          <ul className="flex flex-col gap-1.5 text-[14px]">
-            {[...areaCounts.entries()].map(([name, n]) => (
-              <li key={name} className="flex justify-between">
-                <span className={D_TXT}>{name}</span>
-                <span className={`${D_MONO} ${D_MUTED}`}>{n} on file</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {sisterRows.length ? (
-          <div className="flex flex-col gap-2">
-            <p className={`text-[14px] font-semibold ${D_TXT}`}>Sister cars</p>
-            {sisterRows.map((s) => (
-              <div key={s.id} className="flex items-center gap-3 rounded-xl bg-[#f3f4fb] px-3 py-2.5 dark:bg-[#0b1220]">
-                <MakerLogo make={s.make} logoStoragePath={logoByMake.get(s.make.toLowerCase())} size={28} />
-                <span className={`flex-1 text-[14px] font-medium ${D_TXT}`}>{s.make} {s.model}</span>
-                <PartsButton
-                  variant="secondary"
-                  className="!h-8 !px-2.5 text-[12px]"
-                  onClick={() => {
-                    const row = items.find((x) => x.id === s.id);
-                    if (row) onOpenCar(row);
-                  }}
-                >
-                  Open
-                </PartsButton>
-              </div>
-            ))}
-          </div>
-        ) : null}
-        <PartsButton variant="secondary" className="w-full justify-between" onClick={onTabParts}>
-          <span className="flex items-center gap-2"><DIcon name="inventory_2" className="text-[18px]" /> View parts on file</span>
-          <DIcon name="arrow_forward" className="text-[18px]" />
-        </PartsButton>
-      </aside>
+        <div className="order-3 lg:order-none">{factsCard}</div>
+        {/* Build step 6b: the car maker's tyres, battery and bulbs from the owner's manual (shows once approved). */}
+        <div className="order-4 lg:order-none">
+          <MakerSpecsCards token={token} vehicleCatalogId={car.id} />
+        </div>
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <div className="order-1 lg:order-none">{glance}</div>
+        {sistersCard ? <div className="order-5 lg:order-none">{sistersCard}</div> : null}
+      </div>
     </div>
-    {/* Build step 6b: the car maker's tyres, battery and bulbs from the owner's manual (shows once approved). */}
-    <MakerSpecsCards token={token} vehicleCatalogId={car.id} />
-    </>
   );
 }

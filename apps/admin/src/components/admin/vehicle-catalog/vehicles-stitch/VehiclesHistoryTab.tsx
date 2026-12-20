@@ -1,34 +1,53 @@
 /**
- * V8 Frame B — History, ported from docs/stitch/dominion-vehicles-catalog/toyota_roomy_sister_cars_history/code.html.
- * Plain sentences from platform_revision. Undo is left out until there is a revert behind it (no dead buttons).
+ * Car page → Changes. Stitch: vehicles desktop 21 (car_page_changes), phone 22.
+ * Plain sentences from platform_revision (field names in plain words, never raw columns or JSON).
+ * Undo is left out until there is a revert behind it (no dead buttons).
  */
 import type { CatalogRevisionRow } from "../vehiclesCatalogApi";
 import { revisionPlainSentence } from "./vehiclesRevisionSentence";
-import { D_CARD, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-parts/catalog/dominionKit";
+import { Card, CouldNotLoad, Empty } from "../../parts-database/kit/pdbKit";
 
 type Props = {
   revisions: CatalogRevisionRow[];
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
 };
 
-export function VehiclesHistoryTab({ revisions }: Props) {
-  if (!revisions.length) {
-    return <p className={`${D_CARD} p-6 text-[15px] ${D_MUTED}`}>No history on file yet.</p>;
+function day(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function VehiclesHistoryTab({ revisions, loading, error, onRetry }: Props) {
+  if (loading) {
+    return (
+      <Card testId="changes-loading">
+        <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <div className="pdb-skel h-4 w-28 rounded-full" />
+              <div className="pdb-skel h-6 w-3/4 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
   }
+  if (error) return <CouldNotLoad onRetry={onRetry} />;
+  if (!revisions.length) return <Empty title="No changes yet." />;
   return (
-    <section className={`${D_CARD} p-6`}>
-      <h2 className={`mb-4 text-[18px] font-semibold ${D_TXT}`}>History</h2>
-      <ol className="relative flex flex-col gap-5 border-l-2 border-[#e6e7ee] pl-6 dark:border-[#1e293b]">
+    <Card className="flex flex-col gap-5" testId="changes-tab">
+      <h2 className="pdb-head text-[22px] font-bold">Changes</h2>
+      <ol className="relative flex flex-col gap-6 border-l-2 border-[var(--pdb-border)] pl-6">
         {revisions.map((rev) => (
-          <li key={rev.id} className="relative">
-            <span className="absolute -left-[33px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-[#0153dc] dark:border-[#111a2e]" />
-            <p className={`flex items-center gap-1.5 text-[13px] ${D_MUTED}`}>
-              <DIcon name="schedule" className="text-[14px]" />
-              {new Date(rev.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
-            </p>
-            <p className={`mt-0.5 text-[15px] ${D_TXT}`}>{revisionPlainSentence(rev)}</p>
+          <li key={rev.id} className="relative" data-testid="change-row">
+            <span className="absolute -left-[33px] top-1 h-4 w-4 rounded-full border-2 border-[var(--pdb-solid)] bg-[var(--pdb-primary)]" />
+            <p className="text-[13px] font-semibold text-[var(--pdb-muted)]">{day(rev.createdAt)}</p>
+            <p className="mt-1 text-[16px] text-[var(--pdb-text)]">{revisionPlainSentence(rev)}</p>
           </li>
         ))}
       </ol>
-    </section>
+    </Card>
   );
 }

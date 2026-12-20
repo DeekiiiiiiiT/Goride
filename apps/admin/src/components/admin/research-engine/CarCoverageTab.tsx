@@ -1,6 +1,7 @@
 /**
- * S6 Vehicle Catalog → car page → Coverage tab — Stitch screens 13 (coverage) and 14 (identity first).
- * Tiles: the 10 core part types + the core spec keys, each with its state and one action (audit §4 S6).
+ * Car page → Coverage. Stitch: vehicles desktop 19 (car_page_coverage), phone 20; the review drawer and saved page
+ * overlay are the Pending catalog drawings (shared pieces, unchanged).
+ * Tiles: the core part types + the core spec keys, each with its state and one action (audit §4 S6).
  * Values come from parts_for_vehicle / catalog_spec_value with their trust; states from readiness + the latest job.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,20 +16,11 @@ import {
 } from "../../../services/researchEngineService";
 import { ResearchJobDrawer } from "./ResearchJobDrawer";
 import { SavedPageOverlay } from "./SavedPageOverlay";
-import {
-  D_CARD,
-  D_MONO,
-  D_MUTED,
-  D_TXT,
-  DIcon,
-  PartsButton,
-  RE_SOFT,
-  ReError,
-  RePill,
-  ReSkeleton,
-  ReToast,
-} from "./ReKit";
+import { RePill, ReToast } from "./ReKit";
 import { partTileState, siteName, specTileState, TILE_META, tileSummary, type TileState } from "./researchModel";
+import { Btn, Card, CouldNotLoad, IconBtn, InfoTip, LoadingTiles, PIcon, RowBtn, Sheet } from "../parts-database/kit/pdbKit";
+import { Code, ErrorLine, MenuRow } from "../vehicle-catalog/vehicles-stitch/vehKit";
+import { KEY_PARTS_TOTAL } from "../vehicle-catalog/vehicles-stitch/keyPartsRows";
 
 const AREA: Record<string, { label: string; icon: string }> = {
   ENG: { label: "Engine", icon: "oil_barrel" },
@@ -48,9 +40,25 @@ type Props = {
   carId: string;
   make: string;
   model: string;
-  /** Opens the car page's "Parts on file" tab (Confirmed → Open). */
+  /** Opens the car page's "Parts" tab (Confirmed → Open). */
   onOpenParts: () => void;
 };
+
+function PercentRing({ pct }: { pct: number }) {
+  const size = 88;
+  const stroke = 9;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--pdb-raised)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--pdb-primary)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
+      </svg>
+      <span className="pdb-num absolute text-[20px] font-bold text-[var(--pdb-text)]">{pct}%</span>
+    </span>
+  );
+}
 
 export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
   const { session, role } = useAuth();
@@ -60,6 +68,7 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
   const [busy, setBusy] = useState(false);
   const [drawerJob, setDrawerJob] = useState<{ jobId: string; title: string } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   // Saved catalogue pages (docs/saved-page-parts-audit.md S2): the upload overlay, opened fresh or on one upload.
   const [savedPage, setSavedPage] = useState<{ id: string | null } | null>(null);
   const [savedList, setSavedList] = useState<SavedPageListItem[] | null>(null);
@@ -109,12 +118,21 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
   const partStates = useMemo(() => (cov?.parts ?? []).map((p) => partTileState(p, identityMissing)), [cov, identityMissing]);
   const specStates = useMemo(() => (cov?.specs ?? []).map((s) => specTileState(s, identityMissing)), [cov, identityMissing]);
 
-  if (error && !cov) return <ReError title="Couldn't load coverage" message={error} onRetry={() => void load()} />;
-  if (!cov) return <ReSkeleton rows={4} testId="coverage-loading" />;
+  if (error && !cov) return <CouldNotLoad onRetry={() => void load()} />;
+  if (!cov) return <LoadingTiles count={8} testId="coverage-loading" />;
 
   const ready = identityMissing ? 0 : cov.partsReady;
-  const total = cov.parts.length || 10;
+  // The server's own count of key parts when it sends one; else the one Vehicles total.
+  const total = cov.parts.length || KEY_PARTS_TOTAL;
   const pct = Math.round((ready / total) * 100);
+
+  const researchModel = () => void run(() => researchApi.researchModel(token, make, model), `Roam is researching every ${make} ${model} version`);
+  const fillModel = () => void run(() => researchApi.fillModel(token, make, model), `Every ${model} version is in the queue`);
+  const fillCar = () =>
+    void run(async () => {
+      const r = await researchApi.fillCar(token, carId);
+      if (r.result.identityFirst) setToastMsg("Roam is finding this car's frame code first. The parts and specs follow.");
+    }, "This car's missing parts and specs are in the queue");
 
   function partAction(p: CoveragePart, state: TileState) {
     const meta = TILE_META[state];
@@ -141,25 +159,25 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
           break;
       }
     };
+    if (meta.action === "review") {
+      return (
+        <Btn kind="primary" className="!px-4 !text-[13px]" disabled={busy} onClick={click} data-testid={`tile-action-${meta.action}`}>
+          {meta.actionLabel}
+        </Btn>
+      );
+    }
     return (
-      <PartsButton
-        variant={meta.action === "review" || meta.action === "choose" ? "primary" : "secondary"}
-        className="!min-h-[30px]"
-        disabled={busy}
-        onClick={click}
-        data-testid={`tile-action-${meta.action}`}
-      >
+      <RowBtn disabled={busy} onClick={click} data-testid={`tile-action-${meta.action}`}>
         {meta.actionLabel}
-      </PartsButton>
+      </RowBtn>
     );
   }
 
   function specAction(s: CoverageSpec, state: TileState) {
     const meta = TILE_META[state];
-    if (!meta.action) return null;
+    if (!meta.action || meta.action === "open") return null;
     const label = meta.action === "research_part" ? "Research this spec" : meta.actionLabel;
     const click = () => {
-      if (meta.action === "open") return;
       if ((meta.action === "review" || meta.action === "open_browser_check") && s.jobId) {
         setDrawerJob({ jobId: s.jobId, title: s.label });
         return;
@@ -170,11 +188,10 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
       }
       void run(() => researchApi.fillItem(token, { vehicleCatalogId: carId, specKey: s.specKey }), `${s.label} is in the queue`);
     };
-    if (meta.action === "open") return null;
     return (
-      <PartsButton variant={meta.action === "review" ? "primary" : "secondary"} className="!min-h-[30px]" disabled={busy} onClick={click} data-testid={`spec-action-${meta.action}`}>
+      <RowBtn disabled={busy} onClick={click} data-testid={`spec-action-${meta.action}`}>
         {label}
-      </PartsButton>
+      </RowBtn>
     );
   }
 
@@ -182,167 +199,151 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
     <div className="flex flex-col gap-8" data-testid="car-coverage">
       {toastMsg ? <ReToast onClose={() => setToastMsg(null)}>{toastMsg}</ReToast> : null}
 
-      <div className={`${D_CARD} flex flex-col justify-between gap-6 p-6 lg:flex-row lg:items-center`}>
-        <div className={`flex items-center gap-2 rounded-xl px-4 py-2 ${RE_SOFT}`} data-testid="coverage-ring">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-            <svg viewBox="0 0 36 36" className="h-12 w-12 -rotate-90">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e1e1ed" strokeWidth="4" />
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#0153dc" strokeWidth="4" strokeDasharray={`${(pct / 100) * 97.4} 97.4`} strokeLinecap="round" />
-            </svg>
-            <span className={`absolute text-[11px] font-bold text-[#0153dc] ${D_MONO}`}>{pct}%</span>
-          </div>
-          <div className="flex flex-col">
-            <span className={`text-[16px] font-semibold ${D_TXT}`}>
-              {ready} of {total}
+      <Card className="flex flex-col gap-6" testId="coverage-summary-card">
+        <div className="flex items-center gap-4 md:gap-6" data-testid="coverage-ring">
+          <PercentRing pct={pct} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="pdb-head text-[19px] font-bold md:text-[24px]">
+              {ready} of {total} key parts ready
+            </p>
+            <span className="hidden md:inline-flex">
+              <InfoTip label="About coverage" text="Roam's key parts and specs for this car, with what it found and how sure it is." />
             </span>
-            <span className={`text-[12px] ${D_MUTED}`}>key parts ready</span>
           </div>
+          <span className="md:hidden" data-testid="coverage-more">
+            <IconBtn icon="more_horiz" label="More research" onClick={() => setMoreOpen(true)} />
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <PartsButton variant="secondary" className="!min-h-[40px]" disabled={busy} onClick={() => void run(() => researchApi.researchModel(token, make, model), `Roam is researching every ${make} ${model} version`)} data-testid="research-this-model">
-            <DIcon name="manage_search" className="text-[18px]" /> Research this model
-          </PartsButton>
-          <PartsButton variant="secondary" className="!min-h-[40px]" disabled={busy} onClick={() => void run(() => researchApi.fillModel(token, make, model), `Every ${model} version is in the queue`)} data-testid="fill-every-version">
-            <DIcon name="auto_mode" className="text-[18px]" /> Fill every {model} version
-          </PartsButton>
-          <PartsButton variant="secondary" className="!min-h-[40px]" disabled={busy} onClick={() => setSavedPage({ id: null })} data-testid="add-from-saved-page">
-            <DIcon name="upload_file" className="text-[18px]" /> Add from a saved page
-          </PartsButton>
-          <PartsButton
-            variant="primary"
-            className="!min-h-[40px]"
-            disabled={busy}
-            data-testid="fill-this-car"
-            onClick={() =>
-              void run(async () => {
-                const r = await researchApi.fillCar(token, carId);
-                if (r.result.identityFirst) setToastMsg("Roam is finding this car's frame code first. The parts and specs follow.");
-              }, "This car's missing parts and specs are in the queue")
-            }
-          >
-            <DIcon name="auto_fix_high" className="text-[18px]" /> Fill this car
-          </PartsButton>
+        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+          <span className="hidden md:contents">
+            <Btn disabled={busy} onClick={researchModel} data-testid="research-this-model">
+              Research this model
+            </Btn>
+            <Btn disabled={busy} onClick={fillModel} data-testid="fill-every-version">
+              Fill every {model} version
+            </Btn>
+            <Btn icon="upload_file" disabled={busy} onClick={() => setSavedPage({ id: null })} data-testid="add-from-saved-page">
+              Add from a saved page
+            </Btn>
+          </span>
+          <Btn kind="primary" icon="bolt" disabled={busy} data-testid="fill-this-car" onClick={fillCar} className="w-full md:w-auto">
+            Fill this car
+          </Btn>
         </div>
-      </div>
+      </Card>
 
       {identityMissing ? (
-        <div className="flex flex-col gap-2" data-testid="identity-first">
-          <div className="flex flex-col items-start justify-between gap-4 rounded-xl bg-[#f1f5f9] p-6 md:flex-row md:items-center dark:bg-[#1e293b]">
-            <div className="flex items-center gap-3">
-              <DIcon name="fingerprint" className="text-[24px] text-[#475569] dark:text-[#94a3b8]" />
-              <p className={`text-[15px] font-medium ${D_TXT}`}>Roam needs this car&apos;s frame code before it can look up parts.</p>
-            </div>
-            <PartsButton
-              variant="primary"
-              className="!min-h-[40px]"
-              disabled={busy}
-              data-testid="find-identity"
-              onClick={() => void run(() => researchApi.researchIdentity(token, carId), "Roam is finding this car's identity")}
-            >
-              <DIcon name="travel_explore" className="text-[18px]" /> Find this car&apos;s identity
-            </PartsButton>
+        <Card className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" testId="identity-first">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-slate-bg)] text-[var(--pdb-slate)]">
+              <PIcon name="fingerprint" className="text-[22px]" />
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="text-[15px] font-semibold text-[var(--pdb-text)]">Roam needs this car&apos;s frame code before it can look up parts.</span>
+              <span className="text-[13px] text-[var(--pdb-muted)]">Once the frame code is found, Roam looks up the parts and specs below.</span>
+            </span>
           </div>
-          <p className={`text-[13px] ${D_MUTED}`}>Once the frame code is found, Roam looks up the parts and specs below.</p>
-        </div>
+          <Btn
+            kind="primary"
+            icon="travel_explore"
+            disabled={busy}
+            data-testid="find-identity"
+            onClick={() => void run(() => researchApi.researchIdentity(token, carId), "Roam is finding this car's identity")}
+          >
+            Find this car&apos;s identity
+          </Btn>
+        </Card>
       ) : null}
 
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col justify-between gap-2 md:flex-row md:items-center">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e7e7f3] text-[#0153dc] dark:bg-[#1e293b]">
-              <DIcon name="construction" className="text-[20px]" />
-            </div>
-            <h2 className={`text-[18px] font-semibold ${D_TXT}`}>Key parts</h2>
-          </div>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <h2 className="pdb-head text-[22px] font-bold">Key parts</h2>
           <SummaryChips states={partStates} />
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {cov.parts.map((p, i) => {
             const state = partStates[i];
             const meta = TILE_META[state];
             const area = areaOf(p.opCode);
             const muted = state === "not_applicable";
+            const action = partAction(p, state);
             return (
-              <div
-                key={p.componentId}
-                className={`${D_CARD} flex flex-col justify-between p-4 ${muted ? "opacity-60" : ""}`}
-                data-testid="coverage-tile"
-                data-state={state}
-              >
+              <div key={p.componentId} className="flex" data-testid="coverage-tile" data-state={state}>
+              <Card className={`flex w-full flex-col justify-between gap-4 ${muted ? "opacity-60" : ""}`}>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
-                    <span className={`text-[12px] font-medium uppercase tracking-wider ${D_MUTED}`}>
-                      {String(i + 1).padStart(2, "0")} · {area.label}
+                    <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pdb-muted)]">
+                      <PIcon name={area.icon} className="text-[16px]" />
+                      {area.label}
                     </span>
                     <RePill tone={meta.tone} pulse={state === "researching"}>
                       {meta.label}
                     </RePill>
                   </div>
-                  <h3 className={`text-[16px] font-semibold ${D_TXT}`}>{p.name}</h3>
-                  <div className="flex items-center gap-1.5">
-                    <DIcon name={area.icon} className={`text-[16px] ${D_MUTED}`} />
-                    {p.partNumber && !identityMissing ? (
-                      <span className={`text-[13px] font-semibold text-[#003ea9] dark:text-[#93b4ff] ${D_MONO}`}>
-                        {[p.maker, p.partNumber].filter(Boolean).join(" ")}
-                      </span>
-                    ) : (
-                      <span className={`text-[13px] ${D_MUTED}`}>Not on file</span>
-                    )}
-                  </div>
+                  <h3 className="pdb-head text-[18px] font-bold">{p.name}</h3>
+                  {p.partNumber && !identityMissing ? (
+                    <span className="self-start">
+                      <Code>{[p.maker, p.partNumber].filter(Boolean).join(" ")}</Code>
+                    </span>
+                  ) : (
+                    <span className="text-[14px] text-[var(--pdb-faint)]">Not on file</span>
+                  )}
                   {!identityMissing && p.sourceUrl ? (
-                    <div className={`flex items-center justify-between rounded-lg p-2 text-[11px] ${RE_SOFT} ${D_MUTED}`}>
-                      <span>Source</span>
-                      <span className={`max-w-[120px] truncate font-medium ${D_TXT}`}>{siteName(p.sourceUrl)}</span>
-                    </div>
+                    <span className="truncate text-[12px] text-[var(--pdb-muted)]">Source · {siteName(p.sourceUrl)}</span>
                   ) : null}
                 </div>
-                <div className="mt-4 flex justify-end">{partAction(p, state)}</div>
+                {action ? <div className="flex justify-start">{action}</div> : null}
+              </Card>
               </div>
             );
           })}
         </div>
       </section>
 
-      <SavedPagesCard
-        items={savedList}
-        error={savedError}
-        onRetry={() => void loadSaved()}
-        onOpen={(id) => setSavedPage({ id })}
-      />
+      <SavedPagesCard items={savedList} error={savedError} onRetry={() => void loadSaved()} onOpen={(id) => setSavedPage({ id })} />
 
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col justify-between gap-2 md:flex-row md:items-center">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e7e7f3] text-[#0153dc] dark:bg-[#1e293b]">
-              <DIcon name="tune" className="text-[20px]" />
-            </div>
-            <h2 className={`text-[18px] font-semibold ${D_TXT}`}>Specs</h2>
-          </div>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <h2 className="pdb-head text-[22px] font-bold">Specs</h2>
           <SummaryChips states={specStates} />
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {cov.specs.map((s, i) => {
             const state = specStates[i];
             const meta = TILE_META[state];
+            const action = specAction(s, state);
             return (
-              <div key={s.specKey} className={`${D_CARD} flex flex-col justify-between p-4`} data-testid="spec-tile" data-state={state}>
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[12px] font-semibold uppercase tracking-wider ${D_MUTED}`}>{s.label}</span>
+              <div key={s.specKey} className="flex" data-testid="spec-tile" data-state={state}>
+              <Card className="flex w-full flex-col justify-between gap-4">
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="pdb-head text-[17px] font-bold">{s.label}</span>
                     <RePill tone={meta.tone} pulse={state === "researching"}>
                       {meta.label}
                     </RePill>
                   </div>
-                  <div className={`mt-2 text-[16px] font-semibold ${s.value && !identityMissing ? D_TXT : D_MUTED}`}>
+                  <span className={`pdb-num text-[20px] ${s.value && !identityMissing ? "font-bold text-[var(--pdb-text)]" : "text-[15px] text-[var(--pdb-faint)]"}`}>
                     {s.value && !identityMissing ? [s.value, s.unit].filter(Boolean).join(" ") : "Not on file"}
-                  </div>
+                  </span>
                 </div>
-                <div className="mt-3 flex justify-end">{specAction(s, state)}</div>
+                {action ? <div className="flex justify-start">{action}</div> : null}
+              </Card>
               </div>
             );
           })}
         </div>
       </section>
+
+      {moreOpen ? (
+        <Sheet label="More research" onClose={() => setMoreOpen(false)} width={480} testId="coverage-more-sheet" footer={<Btn onClick={() => setMoreOpen(false)}>Close</Btn>}>
+          <p className="pdb-head mb-4 text-[19px] font-bold">More research</p>
+          <div className="flex flex-col gap-2">
+            <MenuRow icon="manage_search" title="Research this model" disabled={busy} onClick={() => { setMoreOpen(false); researchModel(); }} testId="more-research-this-model" />
+            <MenuRow icon="auto_mode" title={`Fill every ${model} version`} disabled={busy} onClick={() => { setMoreOpen(false); fillModel(); }} testId="more-fill-every-version" />
+            <MenuRow icon="upload_file" title="Add from a saved page" disabled={busy} onClick={() => { setMoreOpen(false); setSavedPage({ id: null }); }} testId="more-add-from-saved-page" />
+          </div>
+        </Sheet>
+      ) : null}
 
       {drawerJob ? (
         <ResearchJobDrawer
@@ -396,75 +397,69 @@ function SavedPagesCard({
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   };
   return (
-    <section className="flex flex-col gap-4" data-testid="saved-pages-read">
+    <Card className="flex flex-col gap-4" testId="saved-pages-read">
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e7e7f3] text-[#0153dc] dark:bg-[#1e293b]">
-          <DIcon name="description" className="text-[20px]" />
+        <h2 className="pdb-head text-[22px] font-bold">Saved pages read</h2>
+        <InfoTip label="About saved pages" text="Pages you saved and uploaded for this car. Nothing from the file is kept except the part facts." />
+      </div>
+      {error && !items ? (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between" data-testid="saved-pages-error">
+          <ErrorLine>Couldn&apos;t load saved pages.</ErrorLine>
+          <Btn icon="refresh" onClick={onRetry}>
+            Try again
+          </Btn>
         </div>
-        <h2 className={`text-[18px] font-semibold ${D_TXT}`}>Saved pages read</h2>
-      </div>
-      <div className={`${D_CARD} flex flex-col gap-3 p-6`}>
-        <p className={`text-[14px] ${D_MUTED}`}>Pages you saved and uploaded for this car. Nothing from the file is kept except the part facts.</p>
-        {error && !items ? (
-          <div className="flex flex-wrap items-center justify-between gap-2" data-testid="saved-pages-error">
-            <span className={`text-[14px] ${D_MUTED}`}>Couldn&apos;t load saved pages.</span>
-            <PartsButton variant="secondary" className="!min-h-[40px]" onClick={onRetry}>
-              <DIcon name="refresh" className="text-[16px]" /> Try again
-            </PartsButton>
-          </div>
-        ) : !items ? (
-          <div className="flex flex-col gap-2" data-testid="saved-pages-loading" aria-busy>
-            {[0, 1].map((i) => (
-              <div key={i} className={`h-[68px] animate-pulse rounded-xl ${RE_SOFT} ${i ? "opacity-60" : ""}`} />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <p className={`text-[14px] ${D_TXT}`} data-testid="saved-pages-empty">
-            No saved pages yet. Use Add from a saved page.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {items.map((it) => (
-              <button
-                key={it.id}
-                type="button"
-                onClick={() => onOpen(it.id)}
-                data-testid="saved-page-list-row"
-                className={`flex min-h-[64px] w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-[#ededf9] dark:hover:bg-[#172033] ${RE_SOFT}`}
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#5d5f68] dark:bg-[#111a2e] dark:text-[#94a3b8]">
-                  <DIcon name="description" className="text-[20px]" />
+      ) : !items ? (
+        <div className="flex flex-col gap-2" data-testid="saved-pages-loading" aria-busy>
+          {[0, 1].map((i) => (
+            <div key={i} className="pdb-skel h-[68px] rounded-[16px]" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <p className="text-[15px] text-[var(--pdb-muted)]" data-testid="saved-pages-empty">
+          No saved pages yet. Use Add from a saved page.
+        </p>
+      ) : (
+        <div className="flex flex-col divide-y divide-[var(--pdb-border)]">
+          {items.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              onClick={() => onOpen(it.id)}
+              data-testid="saved-page-list-row"
+              className="flex min-h-[64px] w-full items-center gap-3 rounded-[16px] px-2 py-3 text-left transition hover:bg-[var(--pdb-raised)]"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
+                <span className="pdb-head text-[16px] font-bold text-[var(--pdb-text)]">
+                  {day(it.createdAt)}
+                  {it.domain ? ` · ${it.domain}` : ""}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className={`text-[15px] font-semibold ${D_TXT}`}>
-                    {day(it.createdAt)}
-                    {it.domain ? ` · ${it.domain}` : ""}
+                {it.status === "stopped" ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    <RePill tone="grey">Stopped, nothing saved</RePill>
                   </span>
-                  {it.status === "stopped" ? (
-                    <span className="flex flex-wrap gap-1.5">
-                      <RePill tone="grey">Stopped, nothing saved</RePill>
-                    </span>
-                  ) : (
-                    <span className="flex flex-wrap gap-1.5">
-                      <RePill tone={it.counts.saved ? "green" : "grey"}>Saved {it.counts.saved}</RePill>
-                      <RePill tone={it.counts.held ? "amber" : "grey"}>Needs you {it.counts.held}</RePill>
-                      <RePill tone="grey-outline">Not a Roam part type {it.counts.not_roam_type}</RePill>
-                    </span>
-                  )}
-                </span>
-                <DIcon name="chevron_right" className={`text-[22px] ${D_MUTED}`} />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+                ) : (
+                  <span className="flex flex-wrap gap-1.5">
+                    <RePill tone={it.counts.saved ? "green" : "grey"}>Saved {it.counts.saved}</RePill>
+                    <RePill tone={it.counts.held ? "amber" : "grey"}>Needs you {it.counts.held}</RePill>
+                    <RePill tone="grey-outline">Not a Roam part type {it.counts.not_roam_type}</RePill>
+                  </span>
+                )}
+              </span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]">
+                <PIcon name="chevron_right" className="text-[22px]" />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
 function SummaryChips({ states }: { states: TileState[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5" data-testid="coverage-summary">
+    <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" data-testid="coverage-summary">
       {tileSummary(states).map(({ state, count }) => (
         <RePill key={state} tone={TILE_META[state].tone} pulse={state === "researching"}>
           {count} {TILE_META[state].label}
