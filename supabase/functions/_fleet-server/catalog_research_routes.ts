@@ -15,6 +15,23 @@ import { findQuestionForJob, findSavedPageForPart } from "./saved_page_question.
 
 // RE-23: explicit columns only — never select("*") on research tables.
 const JOB_FIELDS = "id, job_type, state, vehicle_catalog_id, maintenance_component_id, fit_descriptor, match_type, spec_key, attempts, last_error, next_research_at, updated_at";
+/** States that wait for the owner; the summary cards count these (research_engine_layer3_reads.sql). */
+export const NEEDS_YOU_STATES = ["needs_review", "browser_check"];
+/** The list never grows past this, so the follow-up `.in("job_id", ids)` reads stay the size they were. */
+export const JOB_LIST_MAX = 500;
+
+/** Needs-you jobs first (all of them, up to max), then the newest others to fill; one list, newest first, no duplicates. */
+export function mergeJobLists<T extends { id: string; updated_at: string }>(needsYou: T[], rest: T[], max = JOB_LIST_MAX): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const j of [...needsYou, ...rest]) {
+    if (out.length >= max) break;
+    if (seen.has(j.id)) continue;
+    seen.add(j.id);
+    out.push(j);
+  }
+  return out.sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0));
+}
 const PROPOSAL_FIELDS = "id, job_id, brand, part_number, part_number_norm, part_name, match_type, match_kind, position_key, fits, sources, checks, route, status, trust_route, evidence_read_ids, promoted_part_id, rejected_reason";
 const VEHICLE_PROPOSAL_FIELDS = "id, job_id, make, model, production_start_year, production_end_year, chassis_code, engine_code, drivetrain, transmission, market, grade, chassis_serial_from, chassis_serial_to, existing_vehicle_catalog_id, action, status, rejected_reason, sources, checks, evidence_read_ids";
 const CAR_FIELDS =
@@ -355,11 +372,23 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     if (denied) return denied;
     const state = c.req.query("state");
     const types = (c.req.query("types") || "").split(",").map((t) => t.trim()).filter(Boolean);
-    let q = supabase.from("catalog_research_job").select(`${JOB_FIELDS}, group_key`).order("updated_at", { ascending: false }).limit(500);
-    if (state) q = q.eq("state", state);
-    if (types.length) q = q.in("job_type", types);
-    const { data: jobs, error } = await q;
+    // Every job that needs the owner (needs review, browser check) is always listed, so the inbox filters match the
+    // summary cards; the newest other jobs fill the list up to JOB_LIST_MAX.
+    const listQuery = (opts: { needsYou: boolean; limit: number }) => {
+      let q = supabase.from("catalog_research_job").select(`${JOB_FIELDS}, group_key`).order("updated_at", { ascending: false }).limit(opts.limit);
+      if (state) q = q.eq("state", state);
+      else if (opts.needsYou) q = q.in("state", NEEDS_YOU_STATES);
+      else q = q.not("state", "in", `(${NEEDS_YOU_STATES.join(",")})`);
+      if (types.length) q = q.in("job_type", types);
+      return q;
+    };
+    const [needsYouRes, restRes] = await Promise.all([
+      state ? Promise.resolve({ data: [], error: null }) : listQuery({ needsYou: true, limit: JOB_LIST_MAX }),
+      listQuery({ needsYou: false, limit: JOB_LIST_MAX }),
+    ]);
+    const error = needsYouRes.error ?? restRes.error;
     if (error) return c.json({ error: error.message }, 500);
+    const jobs = mergeJobLists((needsYouRes.data || []) as Array<{ id: string; updated_at: string }>, (restRes.data || []) as Array<{ id: string; updated_at: string }>);
     type JobListRow = { group_key?: string; id: string; job_type: string; state: string; vehicle_catalog_id: string | null; maintenance_component_id: string | null; spec_key: string | null; fit_descriptor: string | null; last_error?: string | null; updated_at: string };
     const rows = (jobs || []) as JobListRow[];
     const ids = rows.map((j) => j.id);

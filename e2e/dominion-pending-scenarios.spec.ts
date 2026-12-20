@@ -189,6 +189,17 @@ test.describe("Parts", () => {
     await shot(page, info, "01-parts-inbox");
   });
 
+  test("sidebar Vehicles badge = the tab counts (parts + vehicles + matches)", async ({ page }) => {
+    await mock(page, { list: true, matches: true });
+    await open(page, "parts");
+    // Parts 1 needs review + 32 browser checks = 33; Vehicles 1; Matches 2 → 36.
+    await expect(page.getByTestId("pending-tab-parts")).toContainText("33");
+    await expect(page.getByTestId("pending-tab-vehicles")).toContainText("1");
+    await expect(page.getByTestId("pending-tab-conflicts")).toContainText("2");
+    if (isPhone(page)) await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(page.getByTestId("nav-badge-vehicles-home").locator("visible=true").first()).toHaveText("36");
+  });
+
   test("rows say 2WD (not FF) and the part (Tires, not Tire Change)", async ({ page }) => {
     await mock(page, { list: true });
     await open(page, "parts");
