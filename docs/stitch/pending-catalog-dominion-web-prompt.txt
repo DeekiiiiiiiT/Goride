@@ -1,0 +1,446 @@
+ROAM DOMINION — PENDING CATALOG FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "Web". Don't reuse an older Dominion project (not even the Parts database one).
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count the drawings as you go: 37 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Pending catalog (desktop):
+
+Dominion is Roam's console for car data. Roam researches car parts, specs and car versions on trusted catalogue websites by itself; the Pending catalog is the review inbox where the owner sees what Roam is researching and decides on what needs a person before it goes into the Parts database. It must feel like a calm, friendly inbox, clear enough for someone who has never held a spanner: big count cards, colourful status chips, airy glass rows, one obvious button per row, side sheets for the review. Same colourful glass look as Dominion's Parts database: rounded glass panels, soft elevation, consumer-grade. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text (hover #5f3df0, pressed #5427e6); accent #5427e6; success #047857; warning #b45309; danger #be123c (danger border #e11d48); info #1d4ed8; focus ring #6d4aff; dimmed background behind dialogs rgba(26,24,55,0.45).
+- Dark colours (for dark mode, same parts): canvas #120f26 with the same glows at half strength; surface rgba(32,28,64,0.82); raised #262150; border #363064; control border #8a7fd0; text #f4f1ff; soft text #bdb6df; primary #a48bff with ink text #150d3d; accent #c4b5fd; success #4ade80; warning #fbbf24; danger #fb7185; info #93c5fd.
+- Status colours (chips with a small icon, fully rounded): "Needs review" amber #b45309 on #fff3d6 with a "!" icon; "Needs you" amber #b45309 on #fff3d6 with a "?" icon; "Browser check" blue #1d4ed8 on #e0e9ff with a small window icon; "Researching" violet #5427e6 on #ede8ff with a softly pulsing dot; "Waiting its turn" slate #475569 on #f1f5f9; "Added" mint #047857 on #dcfce7 with a tick; "Added automatically" mint #047857 outline on white with a tick; "Couldn't find" slate outline on white; "Closed" slate outline on white; "Failed" coral #be123c on #ffe4e6; "Two makers disagree" coral #be123c on #ffe4e6 with a split icon.
+- Count-card colours (round gradient icon circles): Needs review amber #f59e0b → coral #f43f5e; Browser checks blue #3b82f6 → violet #8b5cf6; Researching now violet #6d4aff → purple #a855f7; Added this week teal #14b8a6 → green #22c55e.
+- Car-maker colour dots (small round dot before a car name): Toyota coral #ff5f6d → amber #ffc371; Honda blue #4776e6 → violet #8e54e9; Nissan teal #11998e → mint #38ef7d; Daihatsu pink #ff5fa2 → orange #ffb86b; Subaru sky #38bdf8 → indigo #6366f1.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Part numbers and counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs 32 px rounded, centred, over the dimmed page. Side sheets slide in from the right, 560 px wide, 32 px rounded on the left, with a sticky footer for the buttons.
+- Rows: 72 px tall glass rows, 16 px rounded, a small maker colour dot and the car on the left, the part, a status chip and one button on the right.
+- Chips: fully rounded pills, 12 px semibold. Filter chips: white glass with a count; the selected one is a violet gradient pill with white text.
+- Buttons, 48 px tall, 16 px rounded: primary = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = white with #be123c text and a #e11d48 border (the final confirm in a dialog is solid #be123c with white text). Every action is a visible button, never a text link. One primary button per screen or dialog.
+- Icons: Material Symbols Rounded, filled, often inside small gradient circles.
+- Pictures: never generate photos or illustrations of cars, people, hands or logos. Every picture spot is a plain pale lavender #f6f2ff rounded box with a thin outline icon in the middle. A part picture is that same box with a thin outline image icon.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups in small caps soft text: MASTER DATA (Overview, Vehicles — selected: violet pill with white text —, Places and Maps, Fuel, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section header on every screen: small breadcrumb buttons "Vehicles" › "Pending catalog"; title "Pending catalog" (40 px extra bold) with a small round (i) button; on the right two secondary buttons "Re-run waiting jobs" (sync icon) and "Export CSV" (download icon); under it a white glass pill bar of tabs with count bubbles: "Parts 44", "Vehicles 3", "Matches to check 6" (coral count bubble), "Settings" (the selected tab is a violet gradient pill with white text).
+- Sample data (use these exact values):
+  - Counts: Needs review 12 · Browser checks 32 open (Roam opens new ones only below 25) · Researching now 1 (Toyota Tank 2WD 2016–2020) · Added this week 18 (6 on their own).
+  - Parts filter counts: All 81, Needs review 12, Browser check 32, Researching 1, Waiting its turn 21, Added automatically 6, Added 5, Couldn't find 3, Closed 0, Failed 1.
+  - Cars are written as the maker and model in bold, then "2WD · 2016–2020" (drive and build years, drive is always 2WD or 4WD), then the frame and engine codes small in grey ("M900A · 1KR-FE").
+  - Parts rows: Toyota Roomy 2WD · 2016–2020 · M900A · 1KR-FE — Front brake pads · Front — Needs review — 04465-B1190; Daihatsu Thor 2WD · 2016–2020 · M900S · 1KR-FE — Front wiper blade · Driver side — Two makers disagree; Toyota Roomy 2WD · 2016–2020 · M900A · 1KR-FE — Rear brake shoes · Rear — Browser check; Toyota Tank 2WD · 2016–2020 · M900A · 1KR-FE — Engine oil filter — Researching; Honda Fit 2WD · 2013–2020 · GK3 · L13B — Air filter — Added, proved by "Two makers agree", read on SB and NiBK — 17220-5R0-008; Toyota Aqua 2WD · 2011–2021 · NHP10 · 1NZ-FXE — Spark plug — Added automatically, proved by "Car maker's catalogue", read on Amayama — 90919-01253; Nissan Note 2WD · 2012–2020 · E12 · HR12DE — Rear shock absorber · Rear left — Waiting its turn; Toyota Passo 2WD · 2016–now · M700A · 1KR-FE — Cabin air filter — Couldn't find.
+  - Trusted catalogue sites: Amayama, Megazip, Partsouq (car maker catalogues), SB, NiBK (part makers).
+  - Today is Sat 19 Dec 2026. The owner is Deeki T.
+
+DESIGN PRINCIPLES
+- An inbox, not a spreadsheet: what needs the owner comes first and is coloured; what Roam is doing on its own is quiet.
+- Plain words only. Cars by maker, model, drive (2WD / 4WD) and build years; codes small and grey. Parts by their real name, never a job name.
+- Little text: titles, labels and values. No explaining sentences under titles; a small round (i) button holds any explanation.
+- Every number on screen is a real count; nothing decorative like version numbers, timers, codes or system badges.
+- One clear primary button per screen; everything else secondary or behind a ⋯ menu.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of cars or people; picture spots are pale boxes with an outline icon.
+
+
+SCREEN 1 — Parts inbox
+Dominion frame and section header as described above, with the "Parts 44" tab selected. Full page, no inner scrolling.
+- A row of four big glass count cards, each with a round gradient icon circle top left, a soft label and a 40 px number: "Needs review" / "12" (amber circle, "!" icon); "Browser checks" / "32 open" with a soft line "Roam opens new ones only below 25" (blue circle, window icon); "Researching now" / "1" with a soft line "Toyota Tank 2WD 2016–2020" and a softly pulsing violet dot (violet circle, search icon); "Added this week" / "18" with a soft line "6 on their own" (teal circle, tick icon).
+- A row that scrolls sideways of filter chips with counts: "All 81" (selected, violet gradient), "Needs review 12" (small amber dot), "Browser check 32" (small blue dot), "Researching 1" (pulsing violet dot), "Waiting its turn 21", "Added automatically 6", "Added 5", "Couldn't find 3", "Closed 0", "Failed 1". At the right end of the row a 48 px glass search box "Search car or part" with a small "/" key hint.
+- A large glass list panel. Column labels in small caps soft text: "Car", "Part and place", "Status", "Part number", and an empty last column. Eight 72 px rows (maker colour dot, car name bold with "2WD · 2016–2020" soft and the codes small grey under it; part name bold with the place soft under it; a status chip with, under it, a small mint line with a double-tick "how it was proved" and a soft "Read on …" line when real; the part number in semibold; one button on the right):
+  - Toyota Roomy · 2WD · 2016–2020 · M900A · 1KR-FE — "Front brake pads" / "Front" — amber "Needs review" — "04465-B1190" — primary button "Review".
+  - Daihatsu Thor · 2WD · 2016–2020 · M900S · 1KR-FE — "Front wiper blade" / "Driver side" — coral "Two makers disagree" — no number — secondary button "Choose".
+  - Toyota Roomy · 2WD · 2016–2020 · M900A · 1KR-FE — "Rear brake shoes" / "Rear" — blue "Browser check" — no number — secondary button "Open browser check".
+  - Toyota Tank · 2WD · 2016–2020 · M900A · 1KR-FE — "Engine oil filter" — violet pulsing "Researching" — no number — round chevron button.
+  - Honda Fit · 2WD · 2013–2020 · GK3 · L13B — "Air filter" — mint "Added", line "Two makers agree", soft "Read on SB, NiBK" — "17220-5R0-008" — round chevron button.
+  - Toyota Aqua · 2WD · 2011–2021 · NHP10 · 1NZ-FXE — "Spark plug" — mint outline "Added automatically", line "Car maker's catalogue", soft "Read on Amayama" — "90919-01253" — round chevron button.
+  - Nissan Note · 2WD · 2012–2020 · E12 · HR12DE — "Rear shock absorber" / "Rear left" — slate "Waiting its turn" — no number — round chevron button.
+  - Toyota Passo · 2WD · 2016–now · M700A · 1KR-FE — "Cabin air filter" — slate outline "Couldn't find" — no number — round chevron button.
+  - Rows with no number leave that cell empty (no dash).
+- Panel footer: soft "Showing 1–25 of 81" on the left; on the right secondary buttons "Previous", page pills "1" (selected violet) "2" "3" "4", and "Next".
+
+
+SCREEN 2 — Review sheet: Front brake pads (Needs review)
+Dominion frame and section header as described above, "Parts 44" tab selected. Full page, no inner scrolling.
+- Background: the Parts inbox (count cards, filter chips, list) dimmed behind rgba(26,24,55,0.45).
+- A 560 px glass side sheet slides in from the right, 32 px rounded on the left. Sheet header: title "Front brake pads" (22 px bold) with an amber "Needs review" chip, a soft line "Toyota Roomy 2WD 2016–2020 · Front", and a round ✕ button.
+- Section label "Roam found". A glass card: a small white circle with the letter "T" and "Toyota" bold, the number "04465-B1190" (28 px semibold) with a small copy button, a mint "Confirmed" chip; a soft line "Fits: Toyota Roomy 2WD 2016–2020 · front, left and right"; a row with a small globe icon "Amayama" bold and soft "Read on 18 Dec 2026", and a secondary button "See the saved page text"; a soft line with a shield icon "The car maker's catalogue lists it."
+- Section label "Checks". A glass card with three rows, each with a mint filled tick circle: "The number is on the page", "This car is in the same row", "Front position is in the same row".
+- Sticky sheet footer: full-width primary button "Looks right — add it" (tick icon); under it a row of secondary buttons "Edit and add" and "Research again", and a danger button "Couldn't find it".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Parts inbox: just added, with Undo
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with "Parts 44" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- The four count cards as in Screen 1, but "Needs review" now reads "11" and "Added this week" "19".
+- Filter chips with "Added 6" selected (violet gradient); the other chips "All 81", "Needs review 11", "Browser check 32", "Researching 1", "Waiting its turn 21", "Added automatically 6", "Couldn't find 3", "Closed 0", "Failed 1". Search box at the right.
+- List panel with six rows, all mint "Added" with a proved line and a "Read on" line, each with a round chevron button: Toyota Roomy · 2WD · 2016–2020 — "Front brake pads" / "Front" — "Car maker's catalogue" / "Read on Amayama" — "04465-B1190"; Honda Fit · 2WD · 2013–2020 — "Air filter" — "Two makers agree" / "Read on SB, NiBK" — "17220-5R0-008"; Toyota Roomy · 2WD · 2016–2020 — "Engine oil filter" — "You checked it" / "Read on Megazip" — "90915-YZZJ1"; Daihatsu Thor · 2WD · 2016–2020 — "Battery" — "Part maker's own catalogue" — "46B24L"; Nissan Note · 2WD · 2012–2020 — "Front brake pads" / "Front" — "Two makers agree" / "Read on SB, NiBK" — "41060-3VV0A"; Toyota Aqua · 2WD · 2011–2021 — "Wiper blade" / "Passenger side" — "Car maker's catalogue" / "Read on Amayama" — "85222-52130".
+- A glass toast pill floating at the bottom centre with a mint tick circle: "Added Front brake pads (04465-B1190) for Toyota Roomy 2WD 2016–2020." and two buttons inside it: secondary "Undo" and a round ✕.
+
+
+SCREEN 4 — Parts inbox: all caught up
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with the "Parts 21" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- The four count cards: "Needs review" "0", "Browser checks" "0 open", "Researching now" "1" / "Toyota Tank 2WD 2016–2020", "Added this week" "18" / "6 on their own".
+- A large centred glass card: a 96 px round violet-tint circle with an outline box icon and a small mint tick badge on its corner; title "You're all caught up" (28 px extra bold); a fill strip inside a raised #f6f2ff rounded panel: bold "Cars being filled first: 40", then small chips with coloured dots "Fully ready 12" (mint), "In progress 9" (violet), "Waiting 19" (slate), and under them one thin rounded bar split in mint, violet and pale slate in those proportions.
+- Under the strip, a secondary button "See what's waiting".
+
+
+SCREEN 5 — Parts inbox: research paused, a site blocks Roam
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Under the section header, two slim glass banners, 16 px rounded, each with an icon circle, one line and a secondary button on the right:
+  - Amber banner with a pause icon: "Research is paused: Google's daily search limit was reached. It starts again at 00:05 UTC." — button "Open settings".
+  - Blue banner with a shield icon: "Partsouq blocks Roam. Its items are now browser checks." — button "Open trusted sources".
+- The four count cards as in Screen 1.
+- A glass card with an amber pause icon circle: title "Research is paused", soft line "Google's daily search limit reached — paused until 00:05 UTC", and a primary button "Resume" on the right.
+- Then the filter chips, search and the first four rows of the Parts list from Screen 1 (Front brake pads Review, Front wiper blade Choose, Rear brake shoes Open browser check, Engine oil filter "Waiting its turn" instead of Researching).
+
+
+SCREEN 6 — Parts inbox: research engine is off
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Under the section header, one amber glass banner with a power icon circle: "Research engine is off. Nothing new is researched until you turn it on." and a primary button "Open settings" on the right.
+- The four count cards: "Needs review" "12", "Browser checks" "32 open" / "Roam opens new ones only below 25", "Researching now" "0", "Added this week" "18" / "6 on their own".
+- The filter chips, search and the first five rows of the Parts list from Screen 1, with the Toyota Tank "Engine oil filter" row showing slate "Waiting its turn".
+
+
+SCREEN 7 — Review sheet: not proven, Edit and add open
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Rear shock absorber" with an amber "Needs review" chip, soft "Nissan Note 2WD 2012–2020 · Rear left", round ✕.
+- "Roam found" card: "K" circle "KYB" bold, number "343459" (28 px semibold) with a copy button, amber "Needs checking" chip; soft "Fits: Nissan Note 2WD 2012–2020 · rear left"; site row "Megazip" / "Read on 17 Dec 2026" with a secondary button "See the saved page text"; soft line "One part maker lists it. Two makers, or the car maker's catalogue, would confirm it."
+- "Checks" card: three rows each with a small amber dot instead of a tick: "The number is on the page", "This car is in the same row", "Rear left position is in the same row".
+- An open glass form card titled "Edit and add": field "Part number" filled "343459"; field "Catalogue page it is on" filled "https://www.megazip.net/zapchasti-dlya-avtomobilej/nissan/note-e12/…"; buttons secondary "Cancel" and primary "Add it".
+- Sticky sheet footer: an amber info line with a small shield icon "Roam couldn't prove this on a trusted site. Check it before adding." and a row of secondary "Edit and add" (selected look), "Research again", and danger "Couldn't find it". No add button in the footer.
+
+
+SCREEN 8 — Review sheet: a spec (Engine oil amount)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Engine oil amount" with an amber "Needs review" chip, soft "Toyota Roomy 2WD 2016–2020", round ✕.
+- "Roam found" card: a big value "3.1 L" (40 px semibold) with a mint "Confirmed" chip; soft "For: Toyota Roomy 2WD 2016–2020 · with filter change"; site row "Amayama" / "Read on 16 Dec 2026" with a secondary button "See the saved page text".
+- Under it the saved page text box is open: a raised #f6f2ff rounded box titled "Saved page text · amayama.com" with a secondary "Hide" button, showing two short plain lines "Engine oil capacity with oil filter: 3.1 L" and "Without oil filter: 2.9 L".
+- Sticky sheet footer: full-width primary "Looks right — add it", then secondary "Research again" and danger "Couldn't find it".
+
+
+SCREEN 9 — Review sheet: two makers disagree
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Front wiper blade" with a coral "Two makers disagree" chip, soft "Daihatsu Thor 2WD 2016–2020 · Driver side", round ✕.
+- Two glass maker cards one above the other, each 24 px rounded with a letter circle and the maker bold, the number (24 px semibold), a soft "Read on …" line, a secondary button "See the saved page text" and a primary button "Use this one": "Bosch" / "3 397 008 534" / "Read on 15 Dec 2026"; "NWB" / "G60" / "Read on 14 Dec 2026". (Only the first card's "Use this one" is primary; the second card's is secondary.)
+- Under them a full-width danger button "Neither is right".
+- A soft centred line at the bottom: "Nothing is added until you choose. The other number is set aside."
+
+
+SCREEN 10 — Review sheet: Roam has a question (Needs you)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Rear brake shoes" with an amber "Needs you" chip ("?" icon), soft "Toyota Roomy 2WD 2016–2020 · Rear", round ✕.
+- A soft line with a globe icon "From your saved page · amayama.com · 18 Dec 2026".
+- A question glass card: a raised box showing exactly what Roam read on the page — small label "Heading" with "REAR DRUM BRAKE", label "Row" with "SHOE SET, REAR BRAKE", the number "04495-B1010" semibold and the dates "11.2016 – 09.2020". Then the question "Which part is this?" (17 px bold) and three choice buttons stacked, full width, secondary look: "Rear brake shoes" (selected: violet tint, violet border, tick), "Something else", "No, it's something else". Under them a soft line with a lightbulb icon "Roam will remember this for every car."
+- A full-width secondary button "Or check it on the website step by step" (open-in-new icon).
+- A soft line at the bottom: "Browser checks open: 32 · a check left for 30 days closes as Couldn't find."
+
+
+SCREEN 11 — Review sheet: answered
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Rear brake shoes" with a mint "Added" chip, soft "Toyota Roomy 2WD 2016–2020 · Rear", round ✕.
+- A mint-tint glass card with a mint tick circle: bold "Rear brake shoes · 04495-B1010", soft "11.2016 – 09.2020 · from your saved page on amayama.com", and a small chip "You answered: Rear brake shoes".
+- Sticky sheet footer: full-width primary button "Done".
+
+
+SCREEN 12 — Browser check, step 1: open the site and check the car
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Rear brake shoes" with a blue "Browser check" chip, soft "Toyota Roomy 2WD 2016–2020 · Rear", round ✕.
+- A step bar of small rounded pills across the top: "1" (violet, current), "2", "3", "4", "5" (pale), and a soft label "Step 1 of 5".
+- A big soft blue-tint #e0e9ff glass card, 24 px rounded: a violet number circle "1" and the instruction "Open the parts site. It opens in a new tab; come back here to answer." and a primary button "Open Amayama" with an open-in-new icon.
+- Under it, in the same card: "Check the site shows your car:" and a white glass mini table of fact rows (soft label left, bold value right, a small copy button on the code rows): "Maker" / "Toyota"; "Model" / "Roomy"; "Model code" / "M900A" (copy); "Engine" / "1KR-FE" (copy); "Built" / "11.2016 – 09.2020"; "Drive" / "2WD".
+- Then the question "Is this your car on the site?" with two big buttons side by side: secondary "Yes" and secondary "No".
+- Sticky sheet footer: soft line "Browser checks open: 32 · a check left for 30 days closes as Couldn't find."; buttons secondary "Back" (faded, first step), primary "Next", and danger "Not on this page".
+
+
+SCREEN 13 — Browser check, step 2: pick the version row
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right, header "Rear brake shoes" / blue "Browser check" / "Toyota Roomy 2WD 2016–2020 · Rear".
+- Step bar with "2" current and soft "Step 2 of 5".
+- Blue-tint instruction card with the number circle "2": three numbered lines — "1. Find your car's list of versions on the site.", "2. Pick the row built 11.2016 – 09.2020 with the regular 1.0 L engine and 2WD.", "3. Type the model code shown on that row:" — and a 48 px input filled "M900A-GBME".
+- Sticky footer: the counter line, secondary "Back", primary "Next", danger "Not on this page".
+
+
+SCREEN 14 — Browser check, step 3: find the part
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right, header "Rear brake shoes" / blue "Browser check" / "Toyota Roomy 2WD 2016–2020 · Rear".
+- Step bar with "3" current and soft "Step 3 of 5".
+- Blue-tint instruction card with the number circle "3": a secondary button "Open the saved page" at the top; then a short list: "Search the page for 04495-B1010" (with a copy button), "No luck? Search for the word shoe", bold "Found it?", "It sits under the section Rear drum brake".
+- The question "Found the rear brake shoes on the page?" with two big secondary buttons "Yes" (selected: violet tint, tick) and "No"; a soft line "Found it? Press Yes. Not there? Press No, then Not on this page."
+- Sticky footer: the counter line, secondary "Back", primary "Next", danger "Not on this page".
+
+
+SCREEN 15 — Browser check, step 4: add the part numbers with their dates
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right, header "Rear brake shoes" / blue "Browser check" / "Toyota Roomy 2WD 2016–2020 · Rear".
+- Step bar with "4" current and soft "Step 4 of 5".
+- Blue-tint instruction card with the number circle "4" and title "Rear left: add its part numbers"; soft list "Under that row the site lists one or more part numbers, each with its own dates." and "Enter the number with the earliest dates first."
+- Two white glass number cards inside it:
+  - Card 1: a row of suggestion chips "04495-B1010", "04495-B1020" with a soft line "Roam's guesses. Tap one only if it's exactly what the site shows."; the chosen number "04495-B1010" in a 48 px input; "The dates shown next to it:" with four small selects "Nov" "2016" "–" "Aug" "2018"; a small chip toggle "No dates shown".
+  - Card 2: input "04495-B1020", dates "Sep" "2018" "–" "Sep" "2020", and a small danger round button with a minus icon "Remove this number".
+- Under the cards two secondary buttons "+ Add another number" and "Same as Rear right".
+- A second place heading "Rear right: add its part numbers" collapsed, with a mint tick chip "2 numbers".
+- Sticky footer: the counter line, secondary "Back", primary "Next", danger "Not on this page".
+
+
+SCREEN 16 — Browser check, last step: confirm
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right, header "Rear brake shoes" / blue "Browser check" / "Toyota Roomy 2WD 2016–2020 · Rear".
+- Step bar with "5" current and soft "Step 5 of 5".
+- Blue-tint instruction card with the number circle "5":
+  - "Does the site say it fits your car, built 11.2016 – 09.2020?" with two buttons "Yes" (selected) and "No".
+  - "Is it for the rear?" with "Yes" (selected) and "No".
+  - "Copy the link of the page that shows it (from the address bar) and paste it here:" and a 48 px input filled "https://www.amayama.com/en/part/toyota/04495b1010".
+- Sticky footer: the counter line; secondary "Back", primary "Confirm and add", danger "Not on this page".
+- Under the footer buttons, a separate glass card with a violet upload icon circle: bold "Faster: upload the page instead", soft "Save it with Ctrl+S and upload it, and Roam fills in every number and date for you.", and a secondary button "Use the saved page".
+
+
+SCREEN 17 — Review sheet: added automatically
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people: the picture spot is a pale box with an outline image icon.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Spark plug" with a mint outline "Added automatically" chip, soft "Toyota Aqua 2WD 2011–2021", round ✕.
+- "Roam found" card: on the left a 120 × 90 pale lavender picture box with an outline image icon and a soft caption "Picture for Roam Fleet"; on the right "Denso" bold, number "90919-01253" (28 px semibold) with a copy button, mint "Added" chip, soft "Fits: Toyota Aqua 2WD 2011–2021"; site row "Amayama" / "Read on 12 Dec 2026" with a secondary button "See the saved page text"; soft line "The car maker's catalogue lists it." Under the picture two small secondary buttons "Remake picture" and "Hide from Fleet".
+- Sticky sheet footer: soft "Roam added this on its own." on the left and a danger button "Undo auto-add" on the right.
+
+
+SCREEN 18 — Review sheet: a fleet request answered by hand
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Timing belt" with an amber "Needs review" chip, soft "Toyota Probox 2WD 2014–now", round ✕.
+- A glass card with a fleet icon circle: label "A fleet asked for" and bold "Timing belt"; label "Number they gave" and "13568-09130"; label "Where on the car" and "Engine". (Never who asked, when, or how many.)
+- A soft centred line: "No research for this one. Answer it by hand below."
+- Sticky sheet footer: on the left a secondary button "Added — pick the part"; on the right a danger button "Can't find it" and a primary button "Mark as looking".
+
+
+SCREEN 19 — Review sheet: waiting its turn
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Rear shock absorber" with a slate "Waiting its turn" chip, soft "Nissan Note 2WD 2012–2020 · Rear left", round ✕.
+- A glass card with a slate hourglass icon circle: bold "Roam hasn't looked yet" and soft "21 parts are waiting. The most-used cars go first."
+- Sticky sheet footer: a primary button "Research next" (arrow-to-top icon).
+
+
+SCREEN 20 — Added — pick the part
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox, dimmed. A 560 px glass side sheet on the right, header "Timing belt" / amber "Needs review" / "Toyota Probox 2WD 2014–now", round ✕.
+- Title "Which part did you add?" (22 px bold) with a small (i) button.
+- Group "Made for this car · 2": glass rows (letter circle, brand bold, number semibold, name soft, chip, a secondary "Use this part" button): "Toyota" / "13568-09130" / "Timing belt" / mint "Confirmed" (this row selected: violet tint, its button primary); "Toyota" / "13568-09131" / "Timing belt" / amber "Needs checking".
+- Group "Also fits · 1": "Gates" / "T1286" / "Timing belt" / mint "Confirmed".
+- Group "Fits by size · 1": "Mitsuboshi" / "103MR22" / "Timing belt" / slate "Not listed for this car".
+- Sticky sheet footer: secondary "Cancel".
+
+
+SCREEN 21 — Saved page: choose the file
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Parts inbox and the review sheet, dimmed.
+- A large centred glass dialog, 32 px rounded, 720 px wide: title "Add parts from a saved page" with a round ✕, soft line "Toyota Roomy · M900A".
+- A big dashed lilac #c4b5fd drop zone, 24 px rounded: a violet upload icon circle, bold "Drop the saved page here", a primary button "Choose file", and a soft line "Saved pages up to 8 MB can be read."
+- Under it a raised #f6f2ff card with three small numbered steps: "1 Open the page for this car on the car maker's catalogue", "2 Save it with Ctrl+S, as Webpage, Single File", "3 Drop the file here".
+- A row "Saved pages read: 3 today" in soft text.
+
+
+SCREEN 22 — Saved page: reading
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background dimmed. The same centred dialog "Add parts from a saved page" / "Toyota Roomy · M900A".
+- A file chip "Toyota Roomy rear brake — Amayama.html · 2.4 MB".
+- A progress list of five rows, each with an icon on the left: mint ticks for "Reading the parts" and "Finding every part row on the page"; a spinning violet ring for "Checking each number on the page" (bold); pale circles for "Checking the page's own car and dates" and "Checking numbers, sides and dates".
+- A thin violet gradient progress bar under the list and a soft line "This takes up to a minute."
+
+
+SCREEN 23 — Saved page: Roam's answers
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Background dimmed. The same centred dialog, now 880 px wide: title "Roam's answers" with a round ✕; soft line "amayama.com · Toyota Roomy · M900A · read 19 Dec 2026"; a mint chip "Page is for this car".
+- A row of four small count chips: "Added 6" (mint), "Already on file 4" (slate), "Needs you 1" (amber), "Not saved 1" (slate outline).
+- A list of glass rows (area icon circle, part name bold, number semibold, place soft, status chip, button when there is one): "Rear brake shoes" / "04495-B1010" / "Rear" / mint "Added"; "Rear wheel cylinder" / "47550-B1010" / "Rear left" / mint "Added"; "Rear brake drum" / "42431-B1010" / "Rear" / slate "Already on file"; "Parking brake cable" / "46420-B1020" / "Rear left" / amber "Needs you" / primary "Check this part"; "Brake hose clip" / "90480-18001" / slate outline "Not saved".
+- A line "Pictures: 4 made · 2 being made · 3 with no diagram" and a secondary button "See pictures".
+- A glass card "Parts Roam doesn't know yet" with one row: "Shoe hold-down spring" / "90501-B1010" and two buttons, secondary "Add part type" and secondary "Not a part we track".
+- A collapsed glass row "Sorted by Roam" with a chevron.
+- Dialog footer: primary "Done".
+
+
+SCREEN 24 — Saved page: stopped (different car)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- Background dimmed. The centred dialog "Add parts from a saved page" / "Toyota Roomy · M900A".
+- A centred card: a coral circle with an outline swap icon, title "This page is for a different car", soft line "The page shows Toyota Tank M900A built 2020 – now. This car was built 11.2016 – 09.2020.", and a raised hint box "Open the page for this car on the catalogue website, then save it again."
+- Dialog footer: primary "Try another file" and secondary "Close".
+
+
+SCREEN 25 — Vehicles inbox
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with the "Vehicles 3" tab selected. Tall enough to show everything, no inner scrolling.
+- A row of filter chips with counts: "All 14" (selected), "Needs review 3", "Researching 1", "Waiting its turn 6", "Added 3", "Couldn't find 1". On the right a 48 px search "Search car or version" and a secondary select button "Market: All" with a chevron.
+- A large glass list panel with column labels "Vehicle", "Kind", "Status" and an empty last column. Rows (a maker colour dot and a letter circle, the vehicle bold, a kind chip, a status chip, one button):
+  - "Toyota Roomy 2020 on · 2WD" / chip "New version" / amber "Needs review" / primary "Review".
+  - "Toyota Raize" / chip "Every version" / amber "Needs review" / primary "Review".
+  - "Honda Fit 2013–2020 · 2WD" / chip "Identity filled" / amber "Needs review" / primary "Review".
+  - "Nissan Note 2020 on" / "New version" / violet pulsing "Researching" / round chevron.
+  - "Suzuki Swift 2017–2023" / "New version" / slate "Waiting its turn" / round chevron.
+  - "Daihatsu Rocky" / "Every version" / mint "Added" / round chevron.
+  - "Mazda Demio 2014–2019" / "New version" / slate outline "Couldn't find" / round chevron.
+
+
+SCREEN 26 — Vehicle review sheet: Toyota Roomy 2020 on · 2WD
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Vehicles 3" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Background: the Vehicles inbox, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: "Toyota Roomy 2020 on · 2WD" with an amber "Needs review" chip, soft "Market: Japan", round ✕.
+- A mint-tint glass card with a shield-tick icon: bold "Duplicate check passed", soft "No car on file has this frame code, engine and years."
+- Section "Vehicle identity": a 2-column grid of fact tiles (soft label on top, bold value below, a small chip): "Frame code" / "M900A" / mint "Confirmed"; "Frame range" / "M900A-0500001 on" / amber "Needs checking"; "Years" / "2020 – now" / "Confirmed"; "Engine" / "1KR-FE" / "Confirmed"; "Drive" / "2WD" / "Confirmed"; "Gearbox" / "CVT" / "Confirmed"; "Grade" / soft italic "Not on file".
+- A raised source row: globe icon, "amayama.com" bold, soft "Read on 18 Dec 2026", secondary button "See the saved page text".
+- Sticky sheet footer: primary "Approve — add this car" (double-tick icon) and danger "Reject…".
+
+
+SCREEN 27 — Model review: Toyota Raize, every version
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Vehicles 3" tab selected. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- A secondary button "Back to vehicles" with a back arrow; title "Toyota Raize — every version" (28 px extra bold); soft "Roam found 4 versions."; on the right a primary button "Approve all new (2)".
+- A glass panel with a header row: bold "Versions" and three small chips with dots "1 Unchanged" (slate), "1 Update" (blue), "2 New" (mint).
+- Version rows (years bold 17 px, engine soft, a "what changes" column, a status, buttons):
+  - "2019 – 2021" / "Engine 1KR-VET · turbo" / "Matches the car on file" / slate chip "Already on file" / no buttons.
+  - "2021 – now" / "Engine 1KR-VET · turbo" / mint lines "Frame range added", "Gearbox added" / blue chip "Update" / primary "Approve", danger "Reject".
+  - "2021 – now" / "Engine WA-VEX · 1.2 L" / "New version" / blue chip "New version" / secondary "Approve", danger "Reject".
+  - "2021 – now" / "Engine WA-VEX · hybrid" / "New version" / mint chip "Added".
+- A soft centred line under the panel: "Nothing is overwritten until confirmed."
+
+
+SCREEN 28 — Reject (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Vehicles 3" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the vehicle review sheet, dimmed.
+- A centred glass dialog, 32 px rounded, 520 px wide: a coral circle with an outline block icon, title "Reject this version?", a 120 px text box with the label "Why (needed)" filled "Same car as the 2020 Roomy already on file", buttons secondary "Keep it" and solid danger "Reject".
+
+
+SCREEN 29 — Matches to check
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with the "Matches to check 6" tab selected; in the header the two buttons are replaced by a slate glass chip with a clock icon "Next match run in 42 min" and a secondary button "Decide all open". Tall enough to show everything, no inner scrolling.
+- A row of type chips with counts: "Same number, two parts 3" (selected, violet), "Wrong part type 1", "Position or side differs 2", "Wear sensor differs 0", "Group merge suggested 0", "Whole-system link 0".
+- A glass bar: status pills "Open 6" (selected), "Kept 14", "Removed 5", "No longer applies 2"; on the right a 48 px search "Search by car, number or group".
+- Two columns.
+- Left (7/12): a glass list panel. Rows (72 px: car bold with codes small grey, part group soft, the number semibold, a soft detail line, a "Found 18 Dec" soft date, an amber "Open" chip): "Toyota Roomy 2WD 2016–2020 · M900A" / "Front brake pads" / "04465-B1190" / "Same number on two parts: pads and shims" (this row selected: violet tint and a violet left bar); "Daihatsu Thor 2WD 2016–2020 · M900S" / "Front brake pads" / "04465-B1320" / "Same number on two parts"; "Toyota Tank 2WD 2016–2020 · M900A" / "Rear shock absorber" / "48531-B1170" / "Same number on two parts". Panel footer: a shield icon and "Last decided by Deeki T on 18 Dec 2026 · “SB lists both as one set”", and a secondary button "View in activity log".
+- Right (5/12): a glass review panel. Top: bold "Same number, two parts" with a small grey code "OE-AMB", soft "Toyota Roomy 2WD 2016–2020 · 04465-B1190", round ✕.
+  - "Car and parts involved": a row with a car icon circle "Toyota Roomy 2WD 2016–2020" / soft "M900A · 1KR-FE · CVT" and a small secondary button "Open car"; two group rows "Front brake pads" / "BRK-PAD-F" and "Front brake pad shims" / "BRK-SHIM-F", each with a small secondary button "Open group".
+  - "Numbers involved": "04465-B1190" semibold and a small secondary button "Open source".
+  - Three small cards: violet tint "What Keep does" / "Both parts keep this number."; raised "What Remove does" / "The number leaves Front brake pad shims."; outlined "Same part — merge" / "The two groups become one part." / soft "Owner only".
+  - A text box labelled "Note (needed)" with the placeholder "Why you decided this".
+  - Buttons in a row: danger "Remove", secondary "Same part — merge", primary "Keep".
+- Under the list, only when the conflict has a drawing: a glass card with a 96 px pale picture box with an outline image icon, label "From the catalogue drawing" and bold "Front brake pads · 04465-B1190".
+
+
+SCREEN 30 — Decide all open (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Matches to check 6" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Matches to check page, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: title "Decide all 3 open" with a round ✕; soft line "Same number, two parts".
+- Two big choice cards side by side: "Keep all" (selected: violet tint, violet border, tick) / soft "Every part keeps its number"; "Remove all" / soft "The number leaves the second part".
+- A text box "Note (needed)" filled "Checked on Amayama: one set".
+- Footer: secondary "Cancel" and primary "Apply to 3".
+
+
+SCREEN 31 — Matches to check: nothing to decide
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with the "Matches to check 0" tab selected and the chip "Next match run in 42 min". Tall enough to show everything, no inner scrolling.
+- Type chips all with "0" and status pills "Open 0" (selected), "Kept 14", "Removed 5", "No longer applies 2".
+- A large centred glass card: a mint circle with an outline check icon, title "Nothing to decide", and a secondary button "See kept".
+
+
+SCREEN 32 — Settings
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Section header with the "Settings" tab selected. Tall enough to show everything, no inner scrolling.
+- Top right a glass chip with a pulsing mint dot: "Queue · 1,240 items pending".
+- A 2 × 2 grid of glass cards:
+  - "Engine" (violet icon circle, mint "On" chip): a row with a big switch ON and bold "Research engine on"; a row "Pause for now" with a secondary button "Pause".
+  - "Auto-add" (teal icon circle, slate chip "Practice"): a row with a switch ON and bold "Practice mode" with a small (i); a row "Good answers in a row" with bold "14 of 20" and a violet progress bar at 70%; a soft line with a mint shield "Only items the source rule confirms are added on their own."
+  - "Cost and progress" (amber icon circle, chip "US$0.042 a job"): "Spent today" bold "US$1.84 of US$5.00" with a bar at 37%; soft "About 119 jobs a day at this cap."; a secondary button "Change cap"; a row with a flag icon "Fill most-used cars by 31 Jan 2027" and a small secondary "Change", a mint chip "On track"; soft "Expected finish 24 Jan 2027"; a raised row "Cars without a frame code" with bold "7".
+  - "Recent problems" (coral icon circle): two raised rows — "Google's daily search limit reached — paused until 00:05 UTC" with a secondary "Resume"; "Honda Fit 2013–2020 · Air filter" / soft "Waiting to retry · 2 tries" with a secondary "Retry".
+- A wide glass card: shield icon circle, bold "Trusted sources" with a chip "5 sites", soft "3 car maker · 2 part maker · 0 reference", and a secondary button "Manage trusted sites" with an arrow.
+
+
+SCREEN 33 — Settings: changing the cap and the goal
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Settings" tab selected. Tall enough to show everything, no inner scrolling.
+- The Settings page as in Screen 32, with the "Cost and progress" card open for editing:
+  - "Daily cap (US$)" input filled "60", under it a coral line "That is more than US$50 a day. Check before saving.", buttons primary "Save" and secondary "Cancel".
+  - The goal row as a date input "31 Jan 2027" with primary "Save" and secondary "Cancel".
+- The other cards unchanged.
+
+
+SCREEN 34 — Turn the research engine off? (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Settings" tab selected. Tall enough to show everything, no inner scrolling.
+- Background: the Settings page, dimmed.
+- A centred glass dialog, 32 px rounded, 520 px wide: a coral circle with an outline power icon, title "Turn the research engine off?", line "Running jobs finish safely. Waiting jobs stay in the queue until you turn it back on.", buttons secondary "Keep it on" and solid danger "Turn off".
+
+
+SCREEN 35 — Loading
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts" tab selected. Tall enough to show everything, no inner scrolling.
+- The Parts inbox as skeletons, no words: four count-card skeletons, a row of chip skeletons, and six 72 px row skeletons with a soft shimmer, in pale lavender #ece7ff.
+
+
+SCREEN 36 — Couldn't load
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts" tab selected. Tall enough to show everything, no inner scrolling.
+- A large centred glass card: a coral circle with an outline cloud-off icon, title "Couldn't load the inbox", line "Nothing was changed.", and a primary button "Try again".
+
+
+SCREEN 37 — No match
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. "Parts 44" tab selected. Tall enough to show everything, no inner scrolling.
+- The four count cards and the filter chips as in Screen 1 ("Needs review 12" selected); the search box reads "corolla" with a clear ✕.
+- A centred glass card with a dashed lilac #c4b5fd border: a lilac circle with an outline search-off icon, title "Nothing matches “corolla”", and a secondary button "Clear search".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Inventory (every piece on the page today, files, faults PC-1…PC-11): docs/plans/dominion-pending-catalog-inventory.md. Theme: dominion-aurora (docs/app-pack/themes/dominion-aurora/). Build with the Parts database kit (apps/admin/src/components/admin/parts-database/kit/pdbKit.tsx + pdb.css). Keep every behaviour; only look, words and place change.
+
+SCREEN → TODAY'S CODE
+| Screen | Today |
+|---|---|
+| 1 | PendingCatalogShell header + tabs; ResearchPartsTab SummaryCards, filters, search, table, pager |
+| 2 | ResearchJobDrawer needs_review proven: RoamFoundCard + Checks + footer |
+| 3 | ResearchPartsTab ReToast with Undo (researchApi.undo) |
+| 4 | ResearchPartsTab CaughtUp (fill plan strip, See what's waiting → filter waiting) |
+| 5 | ResearchNoticeBanners (engine_paused / grounding_limit / spend_cap → settings; site_blocked / evidence_changed → Trusted sources) + RePaused Resume |
+| 6 | NEW state (PC-9): summary.enabled === false → banner, "Open settings" → tab=settings |
+| 7 | Drawer not proven (unproven-note) + EditAndAdd form |
+| 8 | SpecFoundCard + ReSavedText |
+| 9 | MakersDisagree (resolveConflict picked / both_wrong) |
+| 10 | Drawer questionMode: QuestionCard (owner only answers) + "check it on the website step by step" |
+| 11 | Drawer answered (AnsweredLine + Done) |
+| 12–16 | BrowserCheckCard steps (open site, version check / pick row / model code, find part Yes/No, numbers + dates per place, spec value + again, dates / side, page link) + Back / Next / Confirm / Not on this page + Use the saved page |
+| 17 | Drawer auto_added (Undo auto-add) + picture tile (Remake / Hide from Fleet / Show in Fleet) |
+| 18 | Drawer fleet group footer (Added — pick the part / Can't find it / Mark as looking) |
+| 19 | Drawer queued (Research next) |
+| 20 | AddedPickPartPanel |
+| 21–24 | SavedPageOverlay choose → reading → result (+ SavedPageSuggestions, SortedByRoam) → stop cards |
+| 25 | ResearchVehiclesTab list (filters, search, Market select) |
+| 26 | VehicleProposalDrawer (duplicate check, identity facts, source, approve, reject) |
+| 27 | ModelReview (approve all new, row approve / reject) |
+| 28 | ReReasonDialog |
+| 29 | AutoMatchConflictsTab + ConflictReviewDrawer (heatmap card removed, PC-6) |
+| 30 | BatchResolveRulesModal |
+| 31 | NEW empty state (PC-8) |
+| 32–34 | ResearchSettingsHealth (engine, auto-add, cost and progress, problems, trusted link, engine-off dialog) |
+| 35–37 | ReSkeleton / ReError / filtered "Nothing here." (one shared set for every tab) |
+
+NOT DRAWN, SAME LOOK
+- Drawer states with one button: Couldn't find / Failed → Screen 19 look with "Roam didn't find a trusted catalogue that lists this." + "Research again"; Closed → "Closed: {note}." (no button); Added with nothing more → "Added. Nothing more to do."; hand-added → "Added by hand. Nothing more to do."
+- Browser check spec step: suggestion chips + "Or type it" + "Type it again" ("They don't match.") in the Screen 15 look; any "No" answer shows the coral line "Then press Not on this page."
+- Browser check "Open the search" when the site has no fixed page; copy buttons on Model code and Engine.
+- Picture tile states: No picture yet / Making the picture / The picture couldn't be made / "Roam Fleet doesn't show this picture." + Show in Fleet.
+- Saved page: "You've read this page before" card, the other stop cards (not on the trusted list, part maker page, budget used up, no build dates, too many pages today, too big, not a saved web page, no part rows) in the Screen 24 look; error + "Try again"; "Sorted by Roam" open = rows with "Track it" / "Don't track" / "Show more"; Add part type form (name, part group).
+- Vehicles: "Matches a car on file" (blue) / "Already on file" (slate) duplicate cards; "Roam hasn't found this car's versions yet."; Market select lists the markets found.
+- Matches: kept same-number rows show "Undo merge" (owner); manual-wins banner (lock icon) at the top of the review panel; resolved line under the buttons; vehicle filter from the Parts database part page ("Showing Toyota Roomy only" chip with ✕).
+- Settings: paused engine card (Paused chip, reason, primary Resume); "No problems in the last day."; "No jobs this week" cost chip; "No finish date yet — nothing has run this week."; Behind (amber) instead of On track.
+- Toasts: "N waiting jobs sent again", "Research resumed", "Saved", "Couldn't save. Nothing was changed." (glass pill, Screen 3 look).
+- Owner-only for staff (Answer question, Same part — merge, Undo merge, Add part type): shown, turned off, tooltip "Only the owner can do this."
+
+WORDING CHANGES (same behaviour)
+- Tabs: "Auto-match conflicts" → "Matches to check"; "Settings and health" → "Settings". Subtitle line moved into the (i) button.
+- "Re-run waiting jobs (up to 50)" → "Re-run waiting jobs" (the 50 goes in its tooltip).
+- Browser checks: "{open} of {max}" → "{open} open" + "Roam opens new ones only below {max}" (PC-1), also the filter chip ("Browser check 32") and the drawer counter line.
+- "ENGINE PULSE: T-MINUS 42M" → "Next match run in 42 min"; "Batch Resolve Rules" → "Decide all open"; "Apply to n conflicts" → "Apply to n"; "Mandatory for audit trail" / "Note (required)" → "Note (needed)"; "Inspect vehicle specs" / "Inspect group" eye links → "Open car" / "Open group" buttons; "View audit trail" link → "View in activity log" button (PC-11).
+- Car labels: drive through the Parts database drive name (PC-2); part names through the plain part name (PC-3); "Source catalogue" column removed, "Read on {sites}" under the status (PC-4).
+
+PHONE: docs/stitch/pending-catalog-dominion-phone-prompt.txt (same numbers 1–37, plus 38 filter sheet, 39 match review sheet, 40 ⋯ menu).
+
+SCREEN COUNT: 37 desktop. Phone file: 40.
