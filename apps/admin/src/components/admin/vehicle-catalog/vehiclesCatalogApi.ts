@@ -104,6 +104,8 @@ export function saveCatalogSpecsBulk(payload: {
   value: string;
   evidenceUrl: string;
   vehicleIds: string[];
+  /** "Where did you find it?": Owner's manual / Maker's catalogue / Other. */
+  sourceNote?: string;
 }) {
   return postJson<{ ok: boolean; savedCount: number }>("specs/bulk", payload);
 }

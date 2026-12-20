@@ -118,6 +118,8 @@ describe("coverage tiles (S6)", () => {
     ]);
   });
   it("writes the spec source line from the real source", () => {
+    expect(specSourceLine({ trust: "confirmed", sourceNote: "Owner's manual", sourceUrl: "https://toyota.jp/x", trustRoute: null, checkedAt: null })).toMatch(/^Owner's manual · /);
+    expect(specSourceLine({ trust: "confirmed", sourceNote: "Maker's catalogue", sourceUrl: null, trustRoute: null, checkedAt: null })).toBe("Maker's catalogue");
     expect(specSourceLine({ trust: "needs_checking", sourceNote: "CSV import", sourceUrl: null, trustRoute: null, checkedAt: null })).toBe("From the old import");
     expect(specSourceLine({ trust: "confirmed", sourceNote: null, sourceUrl: "https://www.amayama.com/x", trustRoute: "owner_browser", checkedAt: "2026-11-20T10:00:00Z" }))
       .toBe("You checked it on 20 Nov 2026");

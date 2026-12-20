@@ -4,6 +4,7 @@
  * spec. The current car is always saved (ticked and locked); other versions and sister cars can be ticked too.
  */
 import { useMemo, useState } from "react";
+import { SPEC_SOURCE_KINDS } from "../research-engine/researchModel";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
@@ -111,6 +112,7 @@ export function SpecEditorPanel({
     return initial;
   });
   const [saving, setSaving] = useState(false);
+  const [sourceKind, setSourceKind] = useState<string>("");
   const [problem, setProblem] = useState<string | null>(null);
 
   const logoByMake = new Map((makers.data?.items ?? []).map((m) => [m.make.toLowerCase(), m.logo_storage_path]));
@@ -156,7 +158,7 @@ export function SpecEditorPanel({
     let savedEntries = 0;
     try {
       for (const e of entries) {
-        await saveCatalogSpecsBulk({ specKey: e.specKey, value: e.value, evidenceUrl: link, vehicleIds });
+        await saveCatalogSpecsBulk({ specKey: e.specKey, value: e.value, evidenceUrl: link, vehicleIds, ...(sourceKind ? { sourceNote: sourceKind } : {}) });
         savedEntries += 1;
       }
       toast.success(`${labelOf(specKey)} saved to ${vehicleIds.length} car${vehicleIds.length === 1 ? "" : "s"}`);
@@ -291,6 +293,13 @@ export function SpecEditorPanel({
 
         <section className="flex flex-col gap-3">
           <p className="text-[14px] font-semibold text-[var(--pdb-text)]">Where did you find it?</p>
+          <div className="flex flex-wrap gap-2" data-testid="spec-sheet-source">
+            {SPEC_SOURCE_KINDS.map((k) => (
+              <Pill key={k} on={sourceKind === k} onClick={() => setSourceKind(sourceKind === k ? "" : k)}>
+                {k}
+              </Pill>
+            ))}
+          </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Page link</span>
             <input
