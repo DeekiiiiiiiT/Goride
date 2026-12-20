@@ -235,6 +235,14 @@ test.describe("Car page", () => {
     await expect(page.getByTestId("model-screen")).toBeVisible({ timeout: 20_000 });
   });
 
+  test("a stray car= from another page (Find parts) opens Vehicles home, not a car", async ({ page }) => {
+    await guard(page);
+    const id = await roomyCarId(page);
+    await open(page, `&car=${id}&make=Toyota&model=Roomy`);
+    await expect(page.getByTestId("home-screen")).toBeVisible();
+    await expect(page.getByTestId("car-hero")).toHaveCount(0);
+  });
+
   test("a car that isn't there says so, with a way back", async ({ page }, info) => {
     await guard(page);
     await open(page, "&v=car&car=00000000-0000-4000-8000-000000000000");

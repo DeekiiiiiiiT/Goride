@@ -31,8 +31,6 @@ const isWiper = (key: string): key is WiperKey => (WIPER_KEYS as readonly string
 /** Spec rows the car page shows that are not in the spec list (brakes come from the car's own columns). */
 const EXTRA_LABELS: Record<string, string> = { front_brake_type: "Front brakes", rear_brake_type: "Rear brakes" };
 
-type SourceKind = "manual" | "catalogue" | "other";
-const SOURCE_LABEL: Record<SourceKind, string> = { manual: "Owner's manual", catalogue: "Maker's catalogue", other: "Other" };
 
 function yearsOverlap(a: VehicleCatalogRecord, b: SisterRow): boolean {
   const aEnd = a.production_end_year ?? 9999;
@@ -105,7 +103,6 @@ export function SpecEditorPanel({
   const [value, setValue] = useState("");
   const [wipers, setWipers] = useState<Record<WiperKey, string>>({ wiper_driver_mm: "", wiper_passenger_mm: "", wiper_rear_mm: "" });
   const [evidenceUrl, setEvidenceUrl] = useState("");
-  const [sourceKind, setSourceKind] = useState<SourceKind>("manual");
   const [picked, setPicked] = useState<Set<string>>(() => {
     const initial = new Set<string>([car.id]);
     for (const s of sisters) {
@@ -294,13 +291,6 @@ export function SpecEditorPanel({
 
         <section className="flex flex-col gap-3">
           <p className="text-[14px] font-semibold text-[var(--pdb-text)]">Where did you find it?</p>
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(SOURCE_LABEL) as SourceKind[]).map((k) => (
-              <Pill key={k} on={sourceKind === k} onClick={() => setSourceKind(k)} testId={`spec-sheet-source-${k}`}>
-                {SOURCE_LABEL[k]}
-              </Pill>
-            ))}
-          </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-[var(--pdb-muted)]">Page link</span>
             <input

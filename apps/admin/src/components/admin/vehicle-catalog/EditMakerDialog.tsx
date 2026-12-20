@@ -65,19 +65,25 @@ export function EditMakerDialog({
   }
 
   async function onSave() {
+    let logoSaved = false;
     setSaving(true);
     setError(null);
     try {
-      if (file) await uploadCatalogMakerLogo(make, file);
+      if (file) {
+        await uploadCatalogMakerLogo(make, file);
+        logoSaved = true;
+      }
       const nextCountry = countryValue.trim();
       if (nextCountry !== (country ?? "").trim()) {
-        await patchCatalogMaker(make, { country: nextCountry || undefined });
+        await patchCatalogMaker(make, { country: nextCountry });
       }
       await qc.invalidateQueries({ queryKey: ["catalog-makers"] });
       toast.success("Saved");
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error && e.message ? `Couldn't save. ${e.message}` : "Couldn't save. Nothing was changed.");
+      if (logoSaved) void qc.invalidateQueries({ queryKey: ["catalog-makers"] });
+      const what = logoSaved ? "The new logo is saved, but the country wasn't." : "Nothing was changed.";
+      setError(e instanceof Error && e.message ? `Couldn't save. ${e.message} ${what}` : `Couldn't save. ${what}`);
     } finally {
       setSaving(false);
     }

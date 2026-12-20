@@ -60,7 +60,8 @@ function readRoute(): Route {
   const v = q.get("v") as Screen | null;
   const tab = q.get("tab") as CarTab | null;
   const carId = q.get("car");
-  const screen: Screen = v && SCREENS.includes(v) ? v : carId ? "car" : "home";
+  // Only v=car opens a car: other pages (Find parts) use the same car/make/model names and the sidebar keeps them.
+  const screen: Screen = v && SCREENS.includes(v) ? v : "home";
   return {
     screen,
     make: q.get("make") ?? "",
@@ -549,7 +550,7 @@ export function VehiclesStitchFlow({
         onBack={toHome}
         onOpenCar={(r) => openCar(r)}
         onSubmit={async (draft) => {
-          if (!token) return;
+          if (!token) throw new Error("Your sign-in ran out. Sign in again and try once more.");
           // The form stores the maker as makeSelection / makeOther (there is no "make" field). Without this every
           // new car would save as the form's default maker (Toyota).
           const knownMake = isCatalogReferenceMake(draft.make);

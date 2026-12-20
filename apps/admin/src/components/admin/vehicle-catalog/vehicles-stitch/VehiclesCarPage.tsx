@@ -38,7 +38,6 @@ export function VehiclesCarPage({
   onQuickLook?: () => void;
   onRetire: () => Promise<void>;
   retireBusy: boolean;
-  /** Phone sticky main button for this tab (default: Add spec). */
   /** Phone sticky main button; null = the tab shows its own. */
   phonePrimary?: ReactNode | null;
   children: ReactNode;
