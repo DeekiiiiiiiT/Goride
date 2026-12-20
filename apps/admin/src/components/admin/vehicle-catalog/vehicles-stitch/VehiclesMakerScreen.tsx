@@ -1,13 +1,17 @@
+/**
+ * Maker page (Stitch: maker_toyota desktop + phone). Desktop: pager of 12; phone: "Show more" (10 at a time),
+ * Edit maker behind ⋯, sticky "Add a {make}".
+ */
 import { useMemo, useState } from "react";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
-import { PartsButton } from "../../parts-database/PartsButton";
-import { MakerLogo } from "../MakerLogo";
 import { EditMakerDialog } from "../EditMakerDialog";
 import type { CatalogMakerSummary } from "../vehiclesCatalogApi";
 import type { ModelAgg } from "./vehiclesStitchShared";
-import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon, DPill } from "../../parts-database/add-parts/catalog/dominionKit";
+import { Btn, Card, Empty, NoMatch, PIcon, Pill, SearchBox, Sheet, makerGradient } from "../../parts-database/kit/pdbKit";
+import { MakerTile, MenuRow, PhoneBottom, VehiclesFrame } from "./vehKit";
 
 const PAGE_SIZE = 12;
+const PHONE_STEP = 10;
 
 type Props = {
   make: string;
@@ -20,110 +24,205 @@ type Props = {
   onAddCar: () => void;
 };
 
-export function VehiclesMakerScreen({
-  make,
-  summary,
-  models,
-  logoPath,
-  onBack,
-  onOpenModel,
-  onAddCar,
-}: Props) {
+const nf = new Intl.NumberFormat("en-US");
+
+export function VehiclesMakerScreen({ make, summary, models, logoPath, onBack, onOpenModel, onAddCar }: Props) {
   const [makerEditOpen, setMakerEditOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [sort, setSort] = useState<"name" | "years">("name");
   const [modelQ, setModelQ] = useState("");
   const [page, setPage] = useState(0);
+  const [phoneShown, setPhoneShown] = useState(PHONE_STEP);
 
   const sorted = useMemo(() => {
     let list = [...models];
     if (modelQ.trim()) {
-      const q = modelQ.toLowerCase();
+      const q = modelQ.trim().toLowerCase();
       list = list.filter((m) => m.name.toLowerCase().includes(q));
     }
     list.sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : b.yearMax - a.yearMax));
     return list;
   }, [models, modelQ, sort]);
 
-  const pageItems = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageItems = sorted.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const phoneItems = sorted.slice(0, phoneShown);
+  const versionCount = summary?.version_count ?? models.reduce((n, x) => n + x.versions.length, 0);
+  const modelCount = summary?.model_count ?? models.length;
+  const addLabel = `Add a ${make}`;
+
+  const resetPaging = () => {
+    setPage(0);
+    setPhoneShown(PHONE_STEP);
+  };
+
+  const card = (m: ModelAgg) => (
+    <button
+      key={m.name}
+      type="button"
+      data-testid="maker-model-card"
+      onClick={() => onOpenModel(m.name)}
+      className="pdb-glass group relative flex min-h-[148px] flex-col gap-1 overflow-hidden rounded-[24px] p-4 text-left transition hover:-translate-y-0.5 md:min-h-[184px] md:p-6"
+    >
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: makerGradient(make, 90) }} />
+      <span className="pdb-head text-[17px] font-bold leading-tight md:text-[19px]">{m.name}</span>
+      <span className="text-[13px] text-[var(--pdb-muted)] md:text-[15px]">
+        {m.yearMin}–{m.yearMax >= 9999 ? "now" : m.yearMax}
+      </span>
+      <span className="mt-auto flex items-center justify-between gap-2 pt-3">
+        <span className="pdb-num inline-flex min-h-[28px] items-center rounded-full bg-[var(--pdb-raised)] px-3 text-[13px]">
+          {m.versions.length}
+          <span className="hidden md:inline">&nbsp;version{m.versions.length === 1 ? "" : "s"}</span>
+        </span>
+        <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-accent)] transition group-hover:bg-[var(--pdb-raised)] md:flex">
+          <PIcon name="arrow_forward" className="text-[20px]" />
+        </span>
+      </span>
+    </button>
+  );
+
+  const from = sorted.length ? safePage * PAGE_SIZE + 1 : 0;
+  const to = safePage * PAGE_SIZE + pageItems.length;
 
   return (
-    <div className="vehicles-database-stitch parts-database-stitch flex flex-col gap-5 px-margin py-space-lg">
-      <PartsButton variant="secondary" className="self-start" onClick={onBack}>
-        <DIcon name="arrow_back" className="text-[18px]" /> Back
-      </PartsButton>
-      <div className={`${D_CARD} flex flex-wrap items-center gap-5 p-6`}>
-        <MakerLogo make={make} logoStoragePath={logoPath} size={64} />
-        <div className="min-w-0 flex-1">
-          <h1 className={`text-[28px] font-semibold tracking-tight ${D_TXT}`}>{make}</h1>
-          <p className={`text-[15px] ${D_MONO} ${D_MUTED}`}>
-            {summary?.version_count ?? models.reduce((n, x) => n + x.versions.length, 0)} versions ·{" "}
-            {summary?.model_count ?? models.length} models
-          </p>
+    <VehiclesFrame
+      crumbs={[{ label: "Vehicles", onClick: onBack }, { label: make }]}
+      title={make}
+      titleOnPhoneOnly
+      phoneMenu={() => setMenuOpen(true)}
+      glowMake={make}
+      testId="maker-screen"
+    >
+      <Card testId="maker-hero" className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-72 rounded-full opacity-25 blur-3xl" style={{ background: makerGradient(make) }} />
+        <div className="relative flex flex-wrap items-center gap-4 md:gap-6">
+          <span className="md:hidden">
+            <MakerTile make={make} logoPath={logoPath} size={64} />
+          </span>
+          <span className="hidden md:inline-flex">
+            <MakerTile make={make} logoPath={logoPath} size={72} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="pdb-head truncate text-[28px] font-extrabold leading-tight tracking-tight md:text-[40px]">{make}</h2>
+            <p className="text-[15px] text-[var(--pdb-muted)]" data-testid="maker-counts">
+              {nf.format(versionCount)} version{versionCount === 1 ? "" : "s"} · {nf.format(modelCount)} model{modelCount === 1 ? "" : "s"}
+            </p>
+          </div>
+          <div className="hidden shrink-0 gap-3 md:flex">
+            <Btn icon="edit" onClick={() => setMakerEditOpen(true)} data-testid="maker-edit">
+              Edit maker
+            </Btn>
+            <Btn kind="primary" icon="add" onClick={onAddCar} data-testid="maker-add">
+              {addLabel}
+            </Btn>
+          </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <PartsButton variant="secondary" onClick={() => setMakerEditOpen(true)}>
-            <DIcon name="edit" className="text-[18px]" /> Edit maker
-          </PartsButton>
-          <PartsButton variant="primary" onClick={onAddCar}>
-            <DIcon name="add" className="text-[18px]" /> Add a car
-          </PartsButton>
-        </div>
-      </div>
+      </Card>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1">
-          <DIcon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-[#5d5f68]" />
-          <input
-            className="h-11 w-full rounded-xl border border-[#e6e7ee] bg-white pl-10 pr-3 text-[14px] dark:border-[#1e293b] dark:bg-[#111a2e]"
-            placeholder={`Search ${make} models`}
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1 md:max-w-[520px]">
+          <SearchBox
             value={modelQ}
-            onChange={(e) => {
-              setModelQ(e.target.value);
-              setPage(0);
+            onChange={(v) => {
+              setModelQ(v);
+              resetPaging();
             }}
+            placeholder={`Search ${make} models`}
+            label={`Search ${make} models`}
+            testId="maker-search"
           />
         </div>
-        <PartsButton variant={sort === "name" ? "primary" : "secondary"} onClick={() => setSort("name")}>A–Z</PartsButton>
-        <PartsButton variant={sort === "years" ? "primary" : "secondary"} onClick={() => setSort("years")}>Newest first</PartsButton>
+        <div className="ml-auto hidden gap-2 md:flex">
+          <Pill on={sort === "name"} onClick={() => { setSort("name"); resetPaging(); }} testId="maker-sort-name">A–Z</Pill>
+          <Pill on={sort === "years"} onClick={() => { setSort("years"); resetPaging(); }} testId="maker-sort-years">Newest first</Pill>
+        </div>
+        <button
+          type="button"
+          data-testid="maker-sort-phone"
+          aria-label={sort === "name" ? "Sorted A–Z. Switch to newest first" : "Sorted newest first. Switch to A–Z"}
+          onClick={() => {
+            setSort((s) => (s === "name" ? "years" : "name"));
+            resetPaging();
+          }}
+          className="pdb-num flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 text-[13px] font-semibold text-[var(--pdb-accent)] md:hidden"
+        >
+          <PIcon name="swap_vert" className="text-[18px]" />
+          {sort === "name" ? "A–Z" : "New"}
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {pageItems.map((m) => (
-          <button
-            key={m.name}
-            type="button"
-            className={`${D_CARD} group flex min-h-[140px] flex-col gap-1 p-5 text-left transition-colors hover:border-[#0153dc]`}
-            onClick={() => onOpenModel(m.name)}
-          >
-            <span className="flex items-start justify-between gap-2">
-              <span className={`text-[20px] font-semibold ${D_TXT}`}>{m.name}</span>
-              <DIcon name="arrow_forward" className="text-[18px] text-[#5d5f68] group-hover:text-[#0153dc]" />
-            </span>
-            <span className={`text-[14px] ${D_MUTED}`}>
-              {m.yearMin} – {m.yearMax >= 9999 ? "today" : m.yearMax}
-            </span>
-            <span className="mt-auto pt-3">
-              <DPill tone="grey">{m.versions.length} version{m.versions.length === 1 ? "" : "s"}</DPill>
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={`text-[14px] ${D_MUTED}`}>Showing {pageItems.length} of {sorted.length}</p>
-        {pageCount > 1 ? (
-          <div className="flex gap-2">
-            <PartsButton variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              <DIcon name="chevron_left" className="text-[18px]" /> Previous
-            </PartsButton>
-            <PartsButton variant="secondary" disabled={page >= pageCount - 1} onClick={() => setPage((p) => p + 1)}>
-              Next <DIcon name="chevron_right" className="text-[18px]" />
-            </PartsButton>
+      {models.length === 0 ? (
+        <Empty title={`No ${make} models yet.`} action={<Btn kind="primary" icon="add" onClick={onAddCar}>{addLabel}</Btn>} />
+      ) : sorted.length === 0 ? (
+        <NoMatch text={`No ${make} model matches “${modelQ.trim()}”`} onClear={() => { setModelQ(""); resetPaging(); }} />
+      ) : (
+        <>
+          <div className="hidden grid-cols-2 gap-6 md:grid lg:grid-cols-3 xl:grid-cols-4" data-testid="maker-grid">
+            {pageItems.map(card)}
           </div>
-        ) : null}
-      </div>
-      <EditMakerDialog make={make} country={summary?.country} open={makerEditOpen} onOpenChange={setMakerEditOpen} />
-    </div>
+          <div className="grid grid-cols-2 gap-3 md:hidden" data-testid="maker-grid-phone">
+            {phoneItems.map(card)}
+          </div>
+
+          <div className="hidden flex-wrap items-center justify-between gap-3 md:flex" data-testid="maker-pager">
+            <p className="text-[15px] text-[var(--pdb-muted)]">
+              Showing {from}–{to} of {sorted.length}
+            </p>
+            {pageCount > 1 ? (
+              <div className="flex items-center gap-2">
+                <Btn disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</Btn>
+                {Array.from({ length: pageCount }, (_, i) => i)
+                  .filter((i) => pageCount <= 7 || Math.abs(i - safePage) <= 2 || i === 0 || i === pageCount - 1)
+                  .map((i) => (
+                    <Pill key={i} on={i === safePage} onClick={() => setPage(i)}>{i + 1}</Pill>
+                  ))}
+                <Btn disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Next</Btn>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-3 md:hidden">
+            <p className="text-[13px] text-[var(--pdb-muted)]">
+              Showing {phoneItems.length} of {sorted.length}
+            </p>
+            {phoneItems.length < sorted.length ? (
+              <Btn className="w-full" onClick={() => setPhoneShown((n) => n + PHONE_STEP)} data-testid="maker-show-more">
+                Show more
+              </Btn>
+            ) : null}
+          </div>
+        </>
+      )}
+
+      <PhoneBottom>
+        <Btn kind="primary" icon="add" className="w-full" onClick={onAddCar} data-testid="maker-add-phone">
+          {addLabel}
+        </Btn>
+      </PhoneBottom>
+
+      {menuOpen ? (
+        <Sheet label={`${make} menu`} onClose={() => setMenuOpen(false)} testId="maker-menu">
+          <div className="flex flex-col gap-2">
+            <MenuRow
+              icon="edit"
+              title="Edit maker"
+              testId="maker-menu-edit"
+              onClick={() => {
+                setMenuOpen(false);
+                setMakerEditOpen(true);
+              }}
+            />
+          </div>
+        </Sheet>
+      ) : null}
+      <EditMakerDialog
+        make={make}
+        country={summary?.country}
+        logoPath={logoPath}
+        open={makerEditOpen}
+        onOpenChange={setMakerEditOpen}
+      />
+    </VehiclesFrame>
   );
 }

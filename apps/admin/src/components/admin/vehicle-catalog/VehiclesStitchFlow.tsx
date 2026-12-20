@@ -566,7 +566,7 @@ export function VehiclesStitchFlow({
             fuel_type: draft.fuel_type,
             transmission: draft.transmission,
             engine_displacement_l: draft.engine_displacement_l,
-            ...(draft.series ? { series: draft.series } : {}),
+            ...(draft.series ? { trim_series: draft.series } : {}),
           };
           const created = await createVehicleCatalog(token, toCreatePayload(form));
           setItems((prev) => [...prev, created]);

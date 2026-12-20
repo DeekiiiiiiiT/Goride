@@ -16,7 +16,7 @@ describe("add car duplicate on review", () => {
     });
     expect(match?.id).toBe("ap900005-0000-4000-8000-000000000002");
     expect(duplicateLine(match!)).toBe(
-      "A Toyota Roomy 2016–2020 2WD 1.0 petrol already exists",
+      "A Toyota Roomy 2016–2020 2WD 1.0 petrol is already on file.",
     );
   });
 });

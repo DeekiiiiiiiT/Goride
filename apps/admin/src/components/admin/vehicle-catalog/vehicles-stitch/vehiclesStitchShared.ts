@@ -93,7 +93,7 @@ export function duplicateOfExisting(
 
 export function duplicateLine(existing: VehicleCatalogRecord): string {
   const diff = versionDifferenceLabel(existing).split(" · ").join(" ");
-  return `A ${existing.make} ${existing.model} ${versionYearsLabel(existing.production_start_year, existing.production_end_year)} ${diff} already exists`;
+  return `A ${existing.make} ${existing.model} ${versionYearsLabel(existing.production_start_year, existing.production_end_year)} ${diff} is already on file.`;
 }
 
 export const VEHICLE_SEARCH_EXAMPLES = ["Toyota Roomy", "M900A", "1KR-FE", "Tank 2019"] as const;

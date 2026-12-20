@@ -43,7 +43,7 @@ test("dominion vehicles catalog capture", async ({ page }) => {
       await page.goto(`/?page=motor-vehicles&vehiclesCapture=${encodeURIComponent(folder)}`);
       await page.waitForSelector(".vehicles-database-stitch", { timeout: 60_000 });
       if (folder === "vehicles_add_a_car") {
-        await page.getByText(/already exists/i).waitFor({ timeout: 60_000 });
+        await page.getByText(/already on file/i).waitFor({ timeout: 60_000 });
         await page.getByRole("button", { name: "Open existing car" }).waitFor({ timeout: 60_000 });
       }
       await shot(page, folder, "live.png", false);

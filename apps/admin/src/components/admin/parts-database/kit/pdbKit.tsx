@@ -308,9 +308,24 @@ export function Blob({ from, to, icon, size = 56 }: { from: string; to: string; 
 }
 
 /* ---------- overlays ---------- */
+/** Open overlays, newest last: Escape only closes the top one (a dialog over a sheet closes alone). */
+const escStack: symbol[] = [];
 function useEsc(onClose: () => void, busy?: boolean) {
+  const me = useRef(Symbol("overlay"));
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); };
+    const id = me.current;
+    escStack.push(id);
+    return () => {
+      const i = escStack.lastIndexOf(id);
+      if (i >= 0) escStack.splice(i, 1);
+    };
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || busy) return;
+      if (escStack[escStack.length - 1] !== me.current) return;
+      onClose();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose, busy]);

@@ -12,6 +12,7 @@ import "../../parts-database/kit/pdb.css";
 export function VehiclesFrame({
   crumbs,
   title,
+  titleOnPhoneOnly,
   info,
   actions,
   phoneMenu,
@@ -21,6 +22,8 @@ export function VehiclesFrame({
 }: {
   crumbs?: Array<{ label: string; onClick?: () => void }>;
   title?: ReactNode;
+  /** Show the title only in the phone header (desktop shows it in the page hero instead). */
+  titleOnPhoneOnly?: boolean;
   info?: ReactNode;
   /** Desktop header buttons (hidden on phone). */
   actions?: ReactNode;
@@ -47,7 +50,7 @@ export function VehiclesFrame({
               </div>
             ) : null}
             {title ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className={`flex flex-wrap items-center justify-between gap-3 ${titleOnPhoneOnly ? "md:hidden" : ""}`}>
                 <div className="flex min-w-0 items-center gap-2">
                   {crumbs && crumbs.length > 1 ? (
                     <span className="md:hidden">

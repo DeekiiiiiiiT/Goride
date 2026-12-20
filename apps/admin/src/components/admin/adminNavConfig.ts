@@ -93,7 +93,7 @@ export const WORLD_MAPS_CHILDREN: NavChild[] = [
 export const VEHICLE_DATABASE_CHILDREN: NavChild[] = [
   { id: 'motor-vehicles', label: 'Vehicle Catalog', icon: Car },
   { id: 'pending-motor-vehicles', label: 'Pending catalog', icon: Inbox },
-  { id: 'vehicle-pictures', label: 'Vehicle pictures', icon: Car },
+  { id: 'vehicle-pictures', label: 'Car pictures', icon: Car },
   { id: 'part-pictures', label: 'Part pictures', icon: GalleryThumbnails },
   { id: 'maintenance-templates', label: 'Maintenance templates', icon: Wrench },
   { id: 'parts-catalog', label: 'Parts database', icon: ClipboardList },

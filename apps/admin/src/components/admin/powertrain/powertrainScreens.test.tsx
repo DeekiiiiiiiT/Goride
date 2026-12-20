@@ -39,7 +39,7 @@ describe("Dominion 01–04: What powers this car", () => {
     expect(cardMode({ powertrain_status: "confirmed", powertrain_note: null }, true)).toBe("editing");
   });
 
-  it("01 worked out: chip, both rows, the raw text it read, Edit + Confirm", () => {
+  it("01 worked out: chip, both rows, the raw text it read, Change + Confirm", () => {
     const html = card({});
     expect(html).toContain('data-mode="derived"');
     expect(html).toContain("Worked out");
@@ -47,15 +47,17 @@ describe("Dominion 01–04: What powers this car", () => {
     expect(html).toContain("Petrol");
     expect(html).toContain("&quot;Hybrid(petrol) / Hybrid&quot;");
     expect(html).toContain("Confirm</button>");
-    expect(html).toContain("Edit");
+    expect(html).toContain("Change</button>");
     for (const re of INVENTED) expect(html).not.toMatch(re);
   });
 
-  it("03 confirmed: green chip, confirmed date, Edit, no Confirm", () => {
+  it("03 confirmed: green chip, two big chips, confirmed date, Change, no Confirm", () => {
     const html = card({ powertrain_status: "confirmed", powertrain_last_confirmed_at: "2026-11-15T12:00:00Z" } as Partial<VehicleCatalogRecord>);
     expect(html).toContain('data-mode="confirmed"');
-    expect(html).toContain("Checked and confirmed");
-    expect(html).toContain("15 Nov 2026");
+    expect(html).toContain("Confirmed 15 Nov 2026");
+    expect(html).toContain('data-testid="pt-value"');
+    expect(html).toContain('data-testid="fuel-value"');
+    expect(html).toContain("Change</button>");
     expect(html).not.toContain("Confirm</button>");
   });
 
@@ -83,7 +85,7 @@ describe("Dominion 01–04: What powers this car", () => {
   it("read-only viewers get no buttons", () => {
     const html = card({}, false);
     expect(html).not.toContain("Confirm</button>");
-    expect(html).not.toContain("Edit");
+    expect(html).not.toContain("Change</button>");
   });
 });
 
@@ -91,8 +93,9 @@ describe("Dominion 05 / 10: Powertrain to check", () => {
   it("first paint is the loading state (shimmer rows), not an empty list", () => {
     const html = renderToStaticMarkup(<PowertrainCheckScreen token="t" onBack={() => {}} onConfirmed={() => {}} />);
     expect(html).toContain('data-testid="pt-loading"');
-    expect(html).toContain("Back to Vehicles");
-    expect(html).not.toContain("Every car model is confirmed");
+    expect(html).toContain("Powertrain to check");
+    expect(html).not.toContain("Every version is confirmed");
+    expect(html).not.toMatch(/car models?/i);
     for (const re of INVENTED) expect(html).not.toMatch(re);
   });
 });
@@ -106,7 +109,8 @@ describe("Dominion 06: Vehicles home cards", () => {
 
   it("shows the 3a counts, the 12 to check and a Review button", () => {
     const html = renderToStaticMarkup(<PowertrainHomeCards items={items} onReview={() => {}} />);
-    expect(html).toContain("2,679 car models");
+    expect(html).toContain("2,679 versions");
+    expect(html).not.toContain("car models");
     expect(html).toMatch(/data-testid="pt-check-count"[^>]*>12</);
     for (const n of ["2,075", "313", "203", "34", "33", ">7<", ">2<", ">12<"]) expect(html).toContain(n);
     expect(html).toContain("Review");

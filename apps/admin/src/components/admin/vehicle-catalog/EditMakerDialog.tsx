@@ -1,90 +1,183 @@
-import { useState } from "react";
+/**
+ * Edit maker (Stitch: edit_maker_dialog desktop / edit_maker_sheet phone). Kit Dialog = centred on desktop,
+ * bottom sheet on phone. The logo is only uploaded when Save is pressed (inventory fault 16), never on file pick.
+ */
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { PartsButton } from "../parts-database/PartsButton";
+import { toast } from "sonner";
+import { Btn, Dialog, FIELD, PIcon } from "../parts-database/kit/pdbKit";
+import { ErrorLine, MakerTile } from "./vehicles-stitch/vehKit";
 import { patchCatalogMaker, uploadCatalogMakerLogo } from "./vehiclesCatalogApi";
+
+const LOGO_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
 
 export function EditMakerDialog({
   make,
   country,
+  logoPath,
   open,
   onOpenChange,
 }: {
   make: string;
   country?: string | null;
+  /** The logo on file now (shown until a new file is picked). */
+  logoPath?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const qc = useQueryClient();
-  const [name] = useState(make);
   const [countryValue, setCountryValue] = useState(country ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Start fresh each time the dialog opens.
+  useEffect(() => {
+    if (!open) return;
+    setCountryValue(country ?? "");
+    setFile(null);
+    setError(null);
+  }, [open, country]);
+
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   if (!open) return null;
+
+  function pick(f: File | null | undefined) {
+    if (!f) return;
+    if (!LOGO_TYPES.split(",").includes(f.type)) {
+      setError("Pick a PNG, JPG, WebP or SVG file.");
+      return;
+    }
+    setError(null);
+    setFile(f);
+  }
 
   async function onSave() {
     setSaving(true);
     setError(null);
     try {
-      await patchCatalogMaker(make, { country: countryValue.trim() || undefined });
+      if (file) await uploadCatalogMakerLogo(make, file);
+      const nextCountry = countryValue.trim();
+      if (nextCountry !== (country ?? "").trim()) {
+        await patchCatalogMaker(make, { country: nextCountry || undefined });
+      }
       await qc.invalidateQueries({ queryKey: ["catalog-makers"] });
+      toast.success("Saved");
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function onLogoChange(file: File | null) {
-    if (!file) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await uploadCatalogMakerLogo(make, file);
-      await qc.invalidateQueries({ queryKey: ["catalog-makers"] });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not upload logo");
+      setError(e instanceof Error && e.message ? `Couldn't save. ${e.message}` : "Couldn't save. Nothing was changed.");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-label="Edit maker">
-      <div className="rounded-xl bg-surface-container-lowest p-space-lg max-w-md w-full border border-outline-variant/40 flex flex-col gap-4">
-        <p className="font-headline-md font-semibold">Edit maker</p>
-        <label className="flex flex-col gap-1 text-body-sm">
-          Name
-          <input className="h-10 rounded-lg border border-outline-variant/40 px-3" value={name} readOnly />
+    <Dialog
+      title="Edit maker"
+      onClose={() => onOpenChange(false)}
+      busy={saving}
+      testId="edit-maker-dialog"
+      footer={
+        <>
+          <Btn onClick={() => onOpenChange(false)} disabled={saving} data-testid="edit-maker-cancel">
+            Cancel
+          </Btn>
+          <Btn kind="primary" busy={saving} onClick={() => void onSave()} data-testid="edit-maker-save">
+            Save
+          </Btn>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          {preview ? (
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[20px] border border-[var(--pdb-border)] bg-[#ffffff]">
+              <img src={preview} alt="New logo" className="h-[78%] w-[78%] object-contain" />
+            </span>
+          ) : (
+            <MakerTile make={make} logoPath={logoPath} size={64} />
+          )}
+          <div
+            data-testid="edit-maker-drop"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              pick(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex flex-1 flex-col gap-3 rounded-[16px] border-2 border-dashed px-4 py-3 md:flex-row md:items-center md:justify-between ${
+              dragOver ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)]" : "border-[var(--pdb-border)] bg-[var(--pdb-raised)]"
+            }`}
+          >
+            <span className="min-w-0 text-[13px] text-[var(--pdb-muted)]">
+              {file ? (
+                <span className="flex items-center gap-2 font-semibold text-[var(--pdb-text)]" data-testid="edit-maker-file-name">
+                  <PIcon name="image" className="text-[18px]" />
+                  <span className="truncate">{file.name}</span>
+                </span>
+              ) : (
+                <>
+                  <span className="hidden md:inline">Drop a logo here</span>
+                  <span className="md:hidden">Add a logo</span> · PNG, JPG, WebP or SVG
+                </>
+              )}
+            </span>
+            <Btn onClick={() => inputRef.current?.click()} disabled={saving} data-testid="edit-maker-choose">
+              {file ? "Choose another" : "Choose file"}
+            </Btn>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={LOGO_TYPES}
+              className="hidden"
+              data-testid="edit-maker-file"
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </div>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">Maker</span>
+          <span className="flex min-h-[48px] items-center justify-between rounded-[16px] px-4 text-[15px] text-[var(--pdb-muted)]" data-testid="edit-maker-name">
+            {make}
+            <PIcon name="lock" className="text-[18px]" />
+          </span>
         </label>
-        <label className="flex flex-col gap-1 text-body-sm">
-          Country (optional)
+
+        <label className="flex flex-col gap-2">
+          <span className="text-[12px] font-semibold text-[var(--pdb-muted)]">
+            Country <span className="font-normal">(optional)</span>
+          </span>
           <input
-            className="h-10 rounded-lg border border-outline-variant/40 px-3"
+            className={FIELD}
             value={countryValue}
+            disabled={saving}
+            data-testid="edit-maker-country"
             onChange={(e) => setCountryValue(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-body-sm">
-          Logo
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/svg+xml"
-            className="text-body-sm"
-            onChange={(e) => void onLogoChange(e.target.files?.[0] ?? null)}
-          />
-        </label>
-        {error ? <p className="text-body-sm text-error">{error}</p> : null}
-        <div className="flex gap-2 justify-end">
-          <PartsButton variant="secondary" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
-          </PartsButton>
-          <PartsButton variant="primary" onClick={() => void onSave()} disabled={saving}>
-            Save
-          </PartsButton>
-        </div>
+
+        {error ? <ErrorLine>{error}</ErrorLine> : null}
       </div>
-    </div>
+    </Dialog>
   );
 }
