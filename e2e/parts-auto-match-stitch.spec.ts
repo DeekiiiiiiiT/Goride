@@ -642,7 +642,7 @@ dominionDescribe("empty", "Dominion auto-match empty states", () => {
   test("AM-S5 conflicts list can be empty", async ({ page }) => {
     await page.goto("/?page=pending-motor-vehicles&tab=conflicts");
     await expect(conflictsTabSelected(page)).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Open (0)")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Open 0$/ })).toBeVisible();
     await expect(page.getByText("What Keep does")).toHaveCount(0);
   });
 
