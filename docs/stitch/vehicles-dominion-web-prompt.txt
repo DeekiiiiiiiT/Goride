@@ -1,0 +1,431 @@
+ROAM DOMINION — VEHICLES FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "Web". Don't reuse an older Dominion project (not the old Vehicles one, not Parts database, not Pending catalog).
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count the drawings as you go: 42 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Vehicles (desktop):
+
+Dominion is Roam's console for car data. Vehicles is the showroom of every car Roam knows: makers, their models, each model's versions (by build years, drive and codes), and for each version its facts, specs, service schedule, parts and sister cars. The theme is a bright modern showroom: every maker has its own colour world (a gradient used on its tile, its dot and its header glow), and every car version is a glass card you can open. It must feel friendly and clear enough for someone who has never held a spanner: big tiles, colourful chips, airy glass panels, one obvious button per card, side sheets for quick looks. Same colourful glass look as Dominion's Parts database: rounded glass panels, soft elevation, consumer-grade. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips, tiles inside cards) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text (hover #5f3df0, pressed #5427e6); accent #5427e6; success #047857; warning #b45309; danger #be123c (danger border #e11d48); info #1d4ed8; focus ring #6d4aff; dimmed background behind dialogs rgba(26,24,55,0.45).
+- Dark colours (for dark mode, same parts): canvas #120f26 with the same glows at half strength; surface rgba(32,28,64,0.82); raised #262150; border #363064; control border #8a7fd0; text #f4f1ff; soft text #bdb6df; primary #a48bff with ink text #150d3d; accent #c4b5fd; success #4ade80; warning #fbbf24; danger #fb7185; info #93c5fd.
+- Maker colour worlds (gradient on the maker tile, a small dot before a car name, and a soft glow behind a maker's or car's header): Toyota coral #ff5f6d → amber #ffc371; Honda blue #4776e6 → violet #8e54e9; Nissan teal #11998e → mint #38ef7d; Daihatsu pink #ff5fa2 → orange #ffb86b; Subaru sky #38bdf8 → indigo #6366f1; Mazda red #f43f5e → plum #a855f7; Suzuki lime #84cc16 → teal #14b8a6; Mitsubishi amber #f59e0b → red #ef4444.
+- Maker tiles: a 56 px rounded-square tile in the maker's gradient with the maker's first letter in white extra bold (never a real logo).
+- Status chips (fully rounded, small icon): "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with "!"; "Not on file" slate outline on white; "From a maker's manual" mint outline with a book icon; "Roam default" slate #475569 on #f1f5f9; "Worked out" blue #1d4ed8 on #e0e9ff; "Looks like a duplicate" amber #b45309 on #fff3d6 with a copy icon; "Researching" violet #5427e6 on #ede8ff with a softly pulsing dot; "Waiting its turn" slate on #f1f5f9; "Two makers disagree" coral #be123c on #ffe4e6.
+- Key-parts readiness colours (rings and bars): 8–10 ready mint #10b981; 4–7 ready amber #f59e0b; 1–3 ready coral #f43f5e; none pale lilac #e2ddf8.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Codes (frame code, engine code, part numbers) and counts in Plus Jakarta Sans semibold with tabular figures inside small raised #f6f2ff pills. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs 32 px rounded, centred, over the dimmed page. Side sheets slide in from the right, 560 px wide, 32 px rounded on the left, with a sticky footer for the buttons.
+- Version cards: 88 px tall glass rows, 16 px rounded: a maker colour dot, build years and drive bold ("2016–2020 · 2WD"), a soft "what's different" line, codes as small pills, then on the right a small readiness ring with "7 of 10" and one button.
+- Tabs: a white glass pill bar; the selected tab is a violet gradient pill with white text; counts sit in small round bubbles.
+- Buttons, 48 px tall, 16 px rounded: primary = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = white with #be123c text and a #e11d48 border (the final confirm in a dialog is solid #be123c with white text). Every action is a visible button, never a text link. One primary button per screen or dialog. Round 44 px icon buttons for ✕, ⋯ and (i).
+- Fields: 52 px tall, 16 px rounded, raised #f6f2ff fill, 1.5 px #e2ddf8 border (violet #6d4aff when focused), label 12 px semibold above, a small round (i) button after the label when a field needs explaining.
+- Icons: Material Symbols Rounded, filled, often inside small gradient circles.
+- Pictures: never generate photos or illustrations of cars, people, hands or logos. Every picture spot is a plain pale lavender #f6f2ff rounded box with a thin outline car icon in the middle.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups in small caps soft text: MASTER DATA (Overview, Vehicles — selected: violet pill with white text —, Places and Maps, Fuel, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section header: small breadcrumb buttons ("Vehicles" › deeper levels), the page title (40 px extra bold) with a small round (i) button, and the page's buttons on the right.
+- Sample data (use these exact values):
+  - Catalogue: 214 car versions across 18 makers; 132 versions have parts; 3,480 parts on file; 15 waiting to check.
+  - Makers and versions: Toyota 86, Honda 31, Nissan 28, Daihatsu 19, Suzuki 17, Mazda 12, Subaru 9, Mitsubishi 8.
+  - Toyota Roomy (4 versions): 2016–2020 · 2WD · before the update · M900A · 1KR-FE · 7 of 10 key parts; 2016–2020 · 4WD · before the update · M910A · 1KR-FE · 5 of 10; 2020–now · 2WD · after the update · M900A · 1KR-FE · 8 of 10; 2020–now · 4WD · after the update · M910A · 1KR-FE · 3 of 10.
+  - The open car: Toyota Roomy 2016–2020 · 2WD · before the update · 1.0 L petrol · CVT · frame M900A · engine 1KR-FE · 5 doors · 5 seats.
+  - Sister cars (same car, other badge): Toyota Tank, Daihatsu Thor, Subaru Justy.
+  - Specs: Engine oil 0W-20 · 3.1 L with filter; Brake fluid DOT 3; Coolant Toyota Super Long Life; Wipers 500 / 350 / 300 mm; Tyres 165/65R14; Battery 46B24L.
+  - Today is Sun 20 Dec 2026. The owner is Deeki T.
+
+DESIGN PRINCIPLES
+- A showroom, not a spreadsheet: makers and cars are colourful tiles and cards; tables only where the owner compares rows.
+- Plain words only. Cars by maker, model, build years and drive (2WD / 4WD); codes small in pills. Never show database words or raw field names.
+- Little text: titles, labels and values. No explaining sentences under titles; a small round (i) button holds any explanation.
+- Every number on screen is a real count; nothing decorative like version numbers, IDs, timers or system badges.
+- One clear primary button per screen; everything else secondary or behind a ⋯ menu.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of cars or people; picture spots are pale boxes with an outline icon.
+
+
+SCREEN 1 — Vehicles home
+Dominion frame as described above. Full page, no inner scrolling. No pictures of cars or people.
+- Section header: title "Vehicles" with a round (i); on the right secondary "Import and tools" (upload icon) and primary "Add a car" (plus icon).
+- A wide 60 px glass search box "Search a car, frame code or engine code" with a search icon; under it a row of small raised chips "Toyota Roomy", "M900A", "1KR-FE", "Tank 2019".
+- A row of four big glass count cards, each with a round gradient icon circle, a soft label, a 40 px number and a soft line: "Car versions" / "214" / "across 18 makers" (violet circle, car icon); "Cars with parts" / "132" / "of 214 versions" with a thin mint bar at 62% (teal circle, tick icon); "Parts on file" / "3,480" / "in the parts database" (blue circle, box icon); "Waiting to check" / "15" / "cars and parts" in amber (amber circle, "!" icon). Each card has a small round arrow button in its corner.
+- Two columns under it.
+- Left column (wide):
+  - Glass card "How complete is the catalogue" with a (i): one thick rounded bar split mint 41%, amber 33%, coral 12%, lilac 14%; four legend tiles "8–10 ready 88", "4–7 ready 70", "1–3 ready 26", "None yet 30"; chips "151 versions have specs" and "63 have none". Sub-title "Most complete" with a secondary "See all": three rows — Toyota dot "Toyota Roomy" / "2020–now · 2WD" / chip "12 specs" / bar "9 of 10" mint; Honda dot "Honda Fit" / "2013–2020 · 2WD" / chip "10 specs" / "9 of 10"; Nissan dot "Nissan Note" / "2012–2020 · 2WD" / chip "8 specs" / "8 of 10"; each with a round chevron.
+  - Glass card "Makers" with a count bubble "18" and secondary "All 18 makers": a 3-column grid of six maker tiles (gradient letter tile, name bold, soft "86 versions"): Toyota 86, Honda 31, Nissan 28, Daihatsu 19, Suzuki 17, Mazda 12.
+  - Two glass cards side by side: "Powertrain to check" (amber gradient glow, chip "Needs you" with a pulsing dot, big "6", soft "versions to check", two small maker letter tiles "T" "N" and "+4", secondary "Review"); "Powertrain mix" (one thin stacked bar violet / teal / blue / amber with legend "Petrol 168", "Hybrid 31", "Electric 4", "Needs checking 6").
+- Right column (narrow):
+  - Glass card "Needs attention" with a coral count bubble "4": four raised rows each with an icon circle, a bold line and one secondary button: "2 versions look like duplicates" — "Review"; "7 cars have no frame or engine code" — "Review"; "3 makers have no logo" — "Add logos"; "15 waiting for approval" — "Open pending".
+  - Glass card "Recently opened": two compact rows — Toyota dot "Toyota Roomy" / "2016–2020 · 2WD" / pill "M900A" / ring "7 of 10"; Daihatsu dot "Daihatsu Thor" / "2016–2020 · 2WD" / pill "M900S" / ring "6 of 10".
+  - Glass card "Recently changed cars": rows "Toyota Roomy 2016–2020 · 2WD" / soft "Engine oil amount added · Deeki T · 19 Dec"; "Honda Fit 2013–2020 · 2WD" / soft "Engine code edited · Deeki T · 18 Dec"; "Nissan Note 2012–2020 · 2WD" / soft "Car added · Deeki T · 17 Dec".
+  - Glass card "Recently added parts" with secondary "Open parts database": rows "Front brake pads" / soft "Toyota Roomy +3 more · 19 Dec"; "Air filter" / soft "Honda Fit · 18 Dec"; "Spark plug" / soft "Toyota Aqua +1 more · 18 Dec".
+
+SCREEN 2 — Vehicles home: searching
+Dominion frame as described above. Full page, no inner scrolling. No pictures of cars or people.
+- Section header as on the home page: "Vehicles", secondary "Import and tools", primary "Add a car".
+- The search box reads "roomy" with a round clear ✕ button; directly under it a large glass results panel (24 px rounded) with a soft label "4 cars". Four 72 px result rows, each a whole-row button: Toyota dot, bold "Toyota Roomy · 2016–2020", soft "2WD · before the update", pills "M900A" "1KR-FE", round chevron. Rows: "2016–2020" "2WD · before the update" "M900A"; "2016–2020" "4WD · before the update" "M910A"; "2020–now" "2WD · after the update" "M900A"; "2020–now" "4WD · after the update" "M910A".
+- Under the panel, the count cards from the home page, faded to 40%.
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Maker: Toyota
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Toyota".
+- A wide glass header card with a soft coral-to-amber glow behind it: the Toyota gradient letter tile "T" (72 px), title "Toyota" (40 px extra bold), soft "86 versions · 24 models"; on the right secondary "Edit maker" (pencil icon) and primary "Add a Toyota" (plus icon).
+- A row: a 52 px search box "Search Toyota models" on the left; on the right two pill choices "A–Z" (selected, violet gradient) and "Newest first".
+- A 4-column grid of 12 glass model cards (24 px rounded, a thin coral-to-amber line at the top edge, model bold 19 px, soft years, a raised pill with the version count, a round arrow button): "Allion" 2001–2021 "6 versions"; "Aqua" 2011–now "5 versions"; "Axio" 2006–now "4 versions"; "Corolla Fielder" 2000–now "7 versions"; "Hiace" 2004–now "8 versions"; "Noah" 2001–now "6 versions"; "Passo" 2004–now "4 versions"; "Prius" 2009–now "5 versions"; "Probox" 2002–now "3 versions"; "Roomy" 2016–now "4 versions"; "Sienta" 2003–now "4 versions"; "Tank" 2016–2020 "2 versions".
+- Footer: soft "Showing 1–12 of 24", secondary "Previous" (faded), page pills "1" (selected) "2", secondary "Next".
+
+SCREEN 4 — Edit maker (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Background: the Toyota maker page, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: title "Edit maker" with a round ✕.
+- The Toyota gradient letter tile "T" (64 px) next to a dashed lilac drop box "Drop a logo here · PNG, JPG, WebP or SVG" with a secondary "Choose file".
+- Field "Maker" showing "Toyota" (read-only look: no border, soft text, a small lock icon).
+- Field "Country" filled "Japan" with soft "(optional)" after the label.
+- Footer: secondary "Cancel" and primary "Save".
+
+SCREEN 5 — Model: Toyota Roomy versions
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Toyota" › "Roomy".
+- Glass header card with a soft Toyota glow: "T" tile, title "Toyota Roomy" (40 px), soft "4 versions · 2016–now"; a row "Same car:" with three raised chips with maker dots "Toyota Tank", "Daihatsu Thor", "Subaru Justy"; on the right primary "Add a version".
+- A row of filter pills with counts: "All 4" (selected), "2WD 2", "4WD 2", "Before the update 2", "After the update 2", "Verified by a manual 1", "Not verified 3"; on the right a 48 px search box "Filter versions".
+- Four version cards (88 px glass rows): Toyota dot; bold "2016–2020 · 2WD"; soft "Before the update · 1.0 L petrol · CVT"; chips "From a maker's manual" (mint outline) and "Service: maker's note" (mint); pills "M900A" "1KR-FE"; on the right a readiness ring "7 of 10" (amber), soft "12 specs", a round eye button (quick look) and secondary "Open".
+  - "2016–2020 · 4WD" / "Before the update · 1.0 L petrol · CVT" / chips "Not verified" (slate outline) "Service: Roam default" / "M910A" "1KR-FE" / ring "5 of 10" amber / "9 specs".
+  - "2020–now · 2WD" / "After the update · 1.0 L petrol · CVT" / "Not verified" "Service: Roam default" / "M900A" "1KR-FE" / ring "8 of 10" mint / "11 specs".
+  - "2020–now · 4WD" / "After the update · 1.0 L petrol · CVT" / amber chip "Looks like a duplicate" and the whole card tinted pale amber / "Not verified" / "M910A" "1KR-FE" / ring "3 of 10" coral / "4 specs".
+
+SCREEN 6 — Quick look (side sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Background: the Toyota Roomy versions page, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: Toyota dot, title "Toyota Roomy 2016–2020" (22 px bold), soft "2WD · before the update", pills "M900A" "1KR-FE", round ✕.
+- Tab pills inside the sheet: "Specs" (selected), "Maker part numbers", "Matched parts", "Changes".
+- A 2-column grid of raised tiles (label small soft, value bold): Built "Nov 2016 – Sep 2020"; Body "Tall hatch · 5 doors"; Engine "1.0 L · 3 cylinders · 69 hp"; Gearbox "CVT"; Drive "2WD"; Fuel "Petrol · 38 L tank"; Size "3,700 × 1,670 × 1,735 mm"; Weight "1,070 kg"; Seats "5"; Tyres "165/65R14".
+- Sticky footer: primary "Open car page" and secondary "Close".
+
+SCREEN 7 — Add a car: maker
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Add a car". Title "Add a car".
+- A stepper of six rounded steps joined by a thin line: "Maker" (current: violet gradient circle "1"), "Model", "Years", "What's different", "Codes", "Check" (pale circles 2–6).
+- A large centred glass card 760 px wide: question "Which maker?" (28 px bold); a 52 px search box "Search makers"; a 4-column grid of maker tiles (gradient letter tile + name): Toyota, Honda, Nissan, Daihatsu, Suzuki, Mazda, Subaru, Mitsubishi, Isuzu, Lexus, Hyundai, Kia; under the grid a secondary "Another maker" (plus icon).
+- Card footer: secondary "Cancel" on the left.
+
+SCREEN 8 — Add a car: model
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Add a car"; stepper with "Maker" done (mint tick, small soft "Toyota" under it), "Model" current, the rest pale.
+- Centred glass card: Toyota "T" tile and question "Which Toyota model?"; a 60 px field filled "Roomy" with a violet focus ring; under it soft chips of models already on file "Roomy", "Tank", "Passo", "Sienta" (tap to pick).
+- Card footer: secondary "Back" on the left, primary "Next" on the right.
+
+SCREEN 9 — Add a car: years
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Add a car"; stepper with "Maker" (Toyota) and "Model" (Roomy) done, "Years" current.
+- Centred glass card: question "Which years?" with a round (i); two big fields side by side "From" filled "2016" and "To" empty with placeholder "Still made"; a small switch row "Still being made" (off).
+- Card footer: secondary "Back", primary "Next".
+
+SCREEN 10 — Add a car: what's different
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Add a car"; stepper with Maker, Model, Years ("2016–2020") done, "What's different" current.
+- Centred glass card: question "What makes this version different?" with a round (i).
+- "Drive": two big choice cards "2WD" (selected: violet tint, violet border, tick) and "4WD".
+- Three fields in a row: "Engine size (L)" filled "1.0", "Fuel" choice "Petrol", "Gearbox" choice "CVT".
+- "Update": two choice cards "Before the update" (selected) and "After the update".
+- Card footer: secondary "Back", primary "Next".
+
+SCREEN 11 — Add a car: codes
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Add a car"; stepper with four steps done, "Codes" current.
+- Centred glass card: question "Frame and engine codes" with a round (i) and a soft chip "Optional"; a pale picture box with an outline ID-plate icon on the left; on the right two fields "Frame code" filled "M900A" and "Engine code" filled "1KR-FE".
+- Card footer: secondary "Back", primary "Next" and secondary "Skip".
+
+SCREEN 12 — Add a car: check
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Add a car"; stepper with five steps done, "Check" current.
+- Centred glass card: Toyota "T" tile and title "Toyota Roomy" (28 px).
+- An amber glass banner with a copy icon circle: "A Toyota Roomy 2016–2020 · 2WD · M900A is already on file." and a secondary "Open that car".
+- A 2 × 2 grid of raised summary tiles, each with a label, a bold value and a small secondary "Change" button: "Years" / "2016–2020"; "Drive and gearbox" / "2WD · CVT · before the update"; "Engine and fuel" / "1.0 L · Petrol"; "Codes" / pills "M900A" "1KR-FE".
+- A row "Same car:" with chips "Toyota Tank", "Daihatsu Thor", "Subaru Justy".
+- Card footer: secondary "Back", primary "Add car".
+
+SCREEN 13 — Powertrain to check
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Powertrain to check". Title "Powertrain to check" with a round (i); an amber chip "6 left"; a round refresh icon button on the right.
+- Four glass rows (24 px rounded), each with a maker dot, the car bold, a status chip, a raised line "The car's record says: …", two choice fields and one button:
+  - "Toyota Aqua 2011–2021 · 2WD" / blue "Ready to confirm" / "Fuel: Hybrid · Engine: 1NZ-FXE" / "Powertrain" set "Hybrid", "Fuel" set "Petrol" / primary "Confirm".
+  - "Nissan Note e-Power 2016–2020 · 2WD" / coral "Record disagrees" / "Fuel: Petrol · Engine: HR12DE-EM57" with an amber line "Fuel says petrol, the engine says electric drive." / "Powertrain" set "Range-extender", "Fuel" set "Petrol" / primary "Confirm".
+  - "Toyota Roomy 2020–now · 4WD" / amber "Needs checking" / coral "No fuel or engine on the car's record" / both fields "Choose…" / secondary "Confirm" (faded).
+  - A row in its confirmed look: mint tint, mint tick circle, "Honda Fit 2013–2020 · 2WD", bold "Confirmed: Petrol · Petrol", soft "Leaving the list…".
+
+SCREEN 14 — Car page: Overview
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Toyota" › "Roomy" › "2016–2020 · 2WD".
+- Wide glass car header with a soft Toyota glow: "T" tile (72 px); title "Toyota Roomy" (40 px); bold line "2016–2020 · 2WD · before the update"; pills "M900A" "1KR-FE"; on the right primary "Add spec" (plus icon), secondary "Edit details" (pencil), and a round ⋯ button (holds "Retire this car").
+- The car's tab bar (white glass pill bar): "Overview" (selected), "Specs 12", "Service", "Parts 7", "Coverage", "Sister cars 3", "Changes".
+- Two columns.
+- Left (wide):
+  - Glass card "What powers this car" with a mint "Confirmed" chip: two big chips "Petrol" (violet) and "Petrol fuel" (teal), soft "Confirmed 12 Dec 2026", secondary "Change".
+  - Glass card "Facts" with a mint outline chip "From a maker's manual" and a round (i): a 4 × 2 grid of raised tiles: Built "2016–2020"; Body "Tall hatch"; Drive "2WD"; Engine "1.0 L · 1KR-FE"; Fuel "Petrol"; Gearbox "CVT"; Seats "5"; Doors: soft "Not on file" with a small secondary "Add" button.
+  - Three glass cards in a row from the maker's manual: "Tyres" (a small 3-row table "Front 165/65R14 · 240 kPa", "Rear 165/65R14 · 220 kPa", "Spare T125/70D15 · 420 kPa", soft "Owner's manual · page 412"); "Battery" (big "46B24L", soft "Owner's manual · page 418"); "Bulbs" (rows "Headlight H4 · 60/55 W", "Brake light LED", "Number plate W5W · 5 W").
+- Right (narrow):
+  - Glass card "At a glance": a big ring "7 of 10" amber with soft "key parts ready"; two raised tiles "12 specs on file" (mint) and "7 not on file" (slate); secondary full-width "See parts".
+  - Glass card "Sister cars": rows with maker dots "Toyota Tank", "Daihatsu Thor", "Subaru Justy", each with a secondary "Open".
+
+SCREEN 15 — Car page: Overview, powertrain to pick
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Car header and tab bar for "Toyota Roomy · 2020–now · 4WD · after the update" (pills "M910A" "1KR-FE"), "Overview" tab selected.
+- The "What powers this car" glass card is in its pick look: amber "Needs checking" chip; an amber raised strip with a "?" circle "Roam couldn't work this one out." and a round (i); two big choice fields side by side: "Powertrain" open as a glass list with rows (icon, name, small soft hint): "Petrol / diesel" (selected, tick), "Hybrid", "Plug-in hybrid", "Mild hybrid", "Range-extender", "Electric", "Hydrogen"; "Fuel" closed showing "Choose…". Footer of the card: soft "Never confirmed", primary "Save and confirm" (faded until both are picked).
+- The Facts card and At a glance card under and beside it as on the Overview.
+
+SCREEN 16 — Car page: Specs
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Specs 12" selected.
+- A row of chips: "7 of 10 key parts ready", "12 of 19 specs confirmed", "6 from a maker's manual"; on the right secondary "Add spec" and primary "Fill this car" (bolt icon).
+- One large glass list panel grouped by small section titles with coloured dots: "Fluids", "Wipers and lights", "Tyres", "Battery", "Brakes". Columns: "Spec", "Value", "Trust", "Source", and a last column for buttons. Rows (60 px):
+  - Fluids: "Engine oil grade" / "0W-20" / mint "Confirmed" / "Owner's manual · page 402" / secondary "Edit"; "Engine oil amount" / "3.1 L with filter" / mint "Confirmed" / "Owner's manual · page 402" / "Edit"; "Gearbox fluid" / "Toyota CVT Fluid FE" / amber "Needs checking" / "Amayama · read 15 Dec" / "Edit"; "Coolant" / "Toyota Super Long Life" / mint "Confirmed" / "Owner's manual · page 403" / "Edit"; "Brake fluid" / "DOT 3" / mint "Confirmed" / "Owner's manual · page 403" / "Edit".
+  - Wipers and lights: "Wiper sizes" / "500 / 350 / 300 mm" / "Confirmed" / "Bosch catalogue" / "Edit"; "Wiper fitting" / soft "Not on file" / slate outline "Not on file" / soft "Nothing yet" / primary small "Research it"; "Headlight bulb" / "H4" / "Confirmed" / "Owner's manual · page 418" / "Edit".
+  - Tyres: "Tyre size" / "165/65R14" / "Confirmed" / "Owner's manual · page 412" / "Edit".
+  - Battery: "Battery size" / "46B24L" / "Confirmed" / "Owner's manual · page 418" / "Edit"; "Battery type" / soft "Not on file" / "Not on file" / "Nothing yet" / "Research it".
+  - Brakes: "Front brakes" / "Disc" / "Confirmed" / "Owner's manual" / "Edit"; "Rear brakes" / "Drum" / amber "Needs checking" / "From the first import" / "Edit".
+- Under it a glass card "Option figures" with a round (i): rows "Rear heater · Coolant 5.2 L"; "Cold climate · Battery 55B24L".
+
+SCREEN 17 — Car page: Service
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Service" selected.
+- Glass card "Service schedule" with a mint chip "9 from the maker's note" and a round (i); on the right secondary "Open manuals".
+- Rows (64 px, each with an icon circle): "Engine oil" / "Every 10,000 km or 12 months · harder driving: every 5,000 km or 6 months" / mint "Maker's note · page 22"; "Oil filter" / "Every 20,000 km or 24 months" / mint "Maker's note · page 22"; "Air filter" / "Every 40,000 km" / mint "Maker's note · page 23"; "Spark plugs" / "Every 100,000 km" / mint "Maker's note · page 23"; "Coolant" / "First 160,000 km, then every 80,000 km" / mint "Maker's note · page 24"; "Brake fluid" / "Every 24 months" / mint "Maker's note · page 24"; "Cabin filter" / "Every 15,000 km" / amber "Roam default"; "Wiper blades" / "As needed" / amber "Roam default"; "Gearbox fluid" / "No set change · harder driving: every 80,000 km" / mint "Maker's note · page 25".
+
+SCREEN 18 — Car page: Parts
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Parts 7" selected.
+- Two columns.
+- Left: glass card "Key parts" with a big "7 of 10" and a thin amber bar at 70%. Ten rows, each with a status circle (mint tick / amber "!" / pale dash), the part bold, a chip, the part number pill and one button: "Engine oil filter" / "Confirmed" / "90915-YZZJ1" / secondary "Open"; "Spark plugs" / "Confirmed" / "90919-01275" / "Open"; "Thermostat" / "Needs checking" / "90916-03129" / "Open"; "Air filter" / "Confirmed" / "17801-B1010" / "Open"; "Cabin filter" / "Confirmed" / "88568-B1010" / "Open"; "Front brake pads" / "Confirmed" / "04465-B1190" / "Open"; "Drive belt" / "Confirmed" / "90916-02719" / "Open"; "Wiper blades" / "Not on file" / secondary "Add parts"; "Brake discs" / "Not on file" / "Add parts"; "Shock absorbers" / "Not on file" / "Add parts".
+- Right: a 2-column grid of area cards (gradient icon circle, area bold, soft count, one button): "Engine" "6 on file" "Open"; "Brakes" "4 on file" "Open"; "Filters" "3 on file" "Open"; "Electrical" "2 on file" "Open"; "Suspension" soft "Not on file" "Add parts"; "Body" soft "Not on file" "Add parts".
+
+SCREEN 19 — Car page: Coverage
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Coverage" selected.
+- Wide glass card: a big ring "70%" with "7 of 10 key parts ready"; on the right secondary "Research this model", secondary "Fill every Roomy version", secondary "Add from a saved page" (upload icon), primary "Fill this car" (bolt).
+- Section title "Key parts" with chips "Confirmed 7", "Needs checking 1", "Researching 1", "Not started 1". A 4-column grid of glass tiles (small soft area label, status chip, part bold, number pill or soft "Not on file", one button when there is something to do): "Engine" / mint "Confirmed" / "Engine oil filter" / "Toyota 90915-YZZJ1" / secondary "Open"; "Engine" / "Confirmed" / "Spark plugs" / "Denso 90919-01275" / "Open"; "Cooling" / amber "Needs checking" / "Thermostat" / "Toyota 90916-03129" / primary "Review"; "Brakes" / coral "Two makers disagree" / "Brake discs" / secondary "Choose"; "Wipers" / violet pulsing "Researching" / "Wiper blades" / no button; "Suspension" / slate "Not started" / "Shock absorbers" / secondary "Research this part"; "Filters" / "Confirmed" / "Air filter" / "Open"; "Filters" / "Confirmed" / "Cabin filter" / "Open".
+- Glass card "Saved pages read": rows "17 Dec 2026 · amayama.com" with chips "Saved 6" (mint) "Needs you 1" (amber) and a round chevron; "12 Dec 2026 · megazip.net" with "Saved 3" and a chevron.
+- Section title "Specs" with chips: a 4-column grid of small tiles "Engine oil amount" "Confirmed" "3.1 L"; "Gearbox fluid" "Needs checking" "Toyota CVT Fluid FE" secondary "Review"; "Battery type" "Not on file" secondary "Research this spec"; "Wiper fitting" "Waiting its turn".
+
+SCREEN 20 — Car page: Sister cars
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Sister cars 3" selected.
+- A slim info glass strip with a link icon circle: "Same car sold under other badges." and a round (i).
+- Three glass cards side by side, each with a gradient letter tile in the sister maker's colours, the car bold, soft "N versions", a list of versions (years · drive + frame pill) and a secondary "Open": "Toyota Tank" (Toyota colours) "2 versions" — "2016–2020 · 2WD M900A", "2016–2020 · 4WD M910A"; "Daihatsu Thor" (Daihatsu colours) "4 versions" — "2016–2020 · 2WD M900S", "2016–2020 · 4WD M910S", "2020–now · 2WD M900S", "2020–now · 4WD M910S"; "Subaru Justy" (Subaru colours) "2 versions" — "2016–2020 · 2WD M900F", "2016–2020 · 4WD M910F".
+
+SCREEN 21 — Car page: Changes
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Car header for Toyota Roomy 2016–2020 · 2WD; tab "Changes" selected.
+- Glass card "Changes" with a vertical violet timeline: each entry has a small dot, a soft date and a plain sentence: "19 Dec 2026" — "Deeki T added Engine oil amount: 3.1 L"; "18 Dec 2026" — "Deeki T changed Engine code: 1KR → 1KR-FE"; "12 Dec 2026" — "Deeki T confirmed what powers it: Petrol"; "3 Dec 2026" — "Deeki T updated 4 facts"; "28 Nov 2026" — "Car added from the import".
+
+SCREEN 22 — Add or edit a spec (side sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Specs tab, dimmed. A 560 px glass side sheet on the right.
+- Sheet header: title "Add a spec" (22 px bold), soft "Toyota Roomy 2016–2020 · 2WD", round ✕.
+- "Which spec?": a 52 px search box "Search specs" and a short list of raised rows: "Brake fluid" (selected: violet tint, tick), "Coolant", "Engine oil amount", "Engine oil grade", "Gearbox fluid".
+- Field "Value" filled "DOT 3".
+- "Where did you find it?": three pill choices "Owner's manual" (selected), "Maker's catalogue", "Other"; a field "Page link" filled "https://manuals.toyota.jp/roomy/2016/page-403".
+- "Also save to": a raised group with tick rows: "This car · 2016–2020 · 2WD" (ticked, locked); "Roomy 2016–2020 · 4WD" (ticked); "Roomy 2020–now · 2WD" (not ticked); "Roomy 2020–now · 4WD" (not ticked); a soft label "Sister cars"; "Toyota Tank 2016–2020" (ticked); "Daihatsu Thor 2016–2020" (ticked); "Subaru Justy 2016–2020" (not ticked).
+- Sticky footer: secondary "Cancel" and primary "Save to 4 cars".
+
+SCREEN 23 — Edit details: the car
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed.
+- A large centred glass dialog, 32 px rounded, 960 px wide: title "Edit details" with soft "Toyota Roomy 2016–2020 · 2WD" and a round ✕.
+- A left rail of section pills: "The car" (selected, violet gradient), "Years", "Body and size", "Engine and fuel", "Wheels and brakes".
+- Right side, a 2-column grid of fields, each label with a small (i): "Type" pills "Car" (selected) / "Motorbike"; "Maker" choice "Toyota"; "Model" choice "Roomy"; "Model code" "DBA-M900A-GBME"; "Frame code" "M900A"; "Trim" "Custom G"; "Trim code" "GBME"; "Emissions code" "DBA"; "Generation" "1st"; "Update" choice "Before the update".
+- Footer: secondary "Cancel" and primary "Save changes".
+
+SCREEN 24 — Edit details: years
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed. The same 960 px "Edit details" dialog ("Toyota Roomy 2016–2020 · 2WD", ✕) with the left rail "The car", "Years" (selected), "Body and size", "Engine and fuel", "Wheels and brakes".
+- Fields: "First built" — two choices side by side "Year" "2016" and "Month" "November"; "Last built" — "Year" "2020" and "Month" "September"; a switch row "Still being made" (off). One field shows its error look: "Year" under "Last built" changed to "2014" with a coral border and a coral line "Can't be before 2016."
+- Footer: secondary "Cancel", primary "Save changes".
+
+SCREEN 25 — Edit details: body and size
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed. The same "Edit details" dialog with "Body and size" selected in the left rail.
+- Fields in a 3-column grid with units shown inside the field on the right: "Body" choice "Tall hatch"; "Doors" choice "5"; "Seats" "5"; "Length" "3,700 mm"; "Width" "1,670 mm"; "Height" "1,735 mm"; "Wheelbase" "2,490 mm"; "Ground clearance" "130 mm"; a soft label "Weights"; "Empty weight" "1,070 kg"; "Full weight" "1,345 kg"; "Most it carries" "275 kg"; "Most it tows" empty "kg".
+- Footer: secondary "Cancel", primary "Save changes".
+
+SCREEN 26 — Edit details: engine and fuel
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed. The same "Edit details" dialog with "Engine and fuel" selected in the left rail.
+- A soft label "Engine and gearbox", then a 3-column grid: "Engine code" "1KR-FE"; "Engine type" "Petrol, no turbo"; "Engine size" "1.0 L"; "Engine size (cc)" "996 cc"; "Cylinders" "3 in a row"; "Power" "69 hp"; "Torque" "92 Nm"; "Gearbox" choice "CVT"; "Drive" choice "2WD".
+- A soft label "Fuel and fluids", then: "Fuel group" "Petrol"; "Fuel" choice "Regular petrol"; "Fuel grade" "87"; "Tank" "38 L"; "Fuel use" "18.6 km/L"; "Distance on a full tank" "700 km"; "Engine oil amount" "3.1 L" with a small (i); "Coolant amount" "4.4 L".
+- Footer: secondary "Cancel", primary "Save changes".
+
+SCREEN 27 — Edit details: wheels and brakes
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed. The same "Edit details" dialog with "Wheels and brakes" selected in the left rail.
+- A 3-column grid: "Front brakes" "Disc"; "Rear brakes" "Drum"; "Brake size" "255 mm"; "Tyre size" "165/65R14"; "Bolt pattern" "4 × 100"; "Wheel offset" "45 mm"; "ABS" "4 wheels"; "Handbrake" "Foot pedal".
+- Footer: secondary "Cancel", primary "Save changes".
+
+SCREEN 28 — Retire this car? (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the car Overview, dimmed.
+- A centred glass dialog, 32 px rounded, 520 px wide: a coral circle with an outline archive icon; title "Retire Toyota Roomy 2016–2020 · 2WD?"; one line "It leaves the car pickers in Fleet and Plug. Its parts stay on file."; buttons secondary "Keep it" and solid danger "Retire".
+
+SCREEN 29 — Import and tools
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Breadcrumb buttons "Vehicles" › "Import and tools". Title "Import and tools" with a round (i) and soft "214 car versions"; on the right secondary "Export CSV" (download), secondary "Import CSV" (upload) and primary "Add a car".
+- A coral glass banner with a link-off icon circle: bold "3 broken car links" and soft "Fleet records point at cars that are gone." with a round refresh button.
+- A row: 52 px search "Search maker or model" and pill choices "All" (selected), "Cars", "Motorbikes".
+- A large glass list panel with columns "Maker", "Model", "Years", "Fuel", "Body", "Status", and a last column of three round icon buttons (eye "Quick look", pencil "Edit", bin "Delete"). Eight 64 px rows: Toyota dot "Toyota" / "Roomy · Custom G" / "2016–2020" / "Petrol" / "Tall hatch" / mint "Active"; Toyota "Tank" "2016–2020" "Petrol" "Tall hatch" "Active"; Honda "Fit · 13G" "2013–2020" "Petrol" "Hatch" "Active"; Nissan "Note · X" "2012–2020" "Petrol" "Hatch" "Active"; Daihatsu "Thor · G" "2016–2020" "Petrol" "Tall hatch" "Active"; Toyota "Aqua · S" "2011–2021" "Hybrid" "Hatch" "Active"; Suzuki "Swift · XG" "2017–now" "Petrol" "Hatch" "Active"; Toyota "Passo · X" "2016–now" "Petrol" "Hatch" slate "Retired".
+- Footer: soft "Showing 1–8 of 214", secondary "Previous", page pills, secondary "Next".
+
+SCREEN 30 — Import a file: check it
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Import and tools, dimmed.
+- A centred glass dialog, 32 px rounded, 720 px wide: title "Import cars" with soft "roam-cars-dec.csv" and a round ✕.
+- Three count tiles: "Ready" "42" (mint circle), "Will update" "5" (blue circle), "Skipped" "2" (slate circle).
+- A raised card "Already on file?": rows "New" "37", "Already on file" "5", "Twice in this file" "2"; a soft line with a (i) "Same car = same maker, model, trim, codes and first year."
+- A switch row "Update cars already on file with this file's values" (off).
+- A raised card "Problems": rows "Line 14: no first year" and "Line 31: unknown fuel “Gasolene”".
+- Footer: secondary "Cancel", primary "Import 42".
+
+SCREEN 31 — Import a file: importing
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Import and tools, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide, with no ✕: a violet gradient circle with an upload icon and a soft spin; title "Importing…"; big "28 of 42" with a violet bar at 67%; soft line "Keep this window open."
+
+SCREEN 32 — Import a file: done
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Import and tools, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: a mint circle with a tick; title "Import done"; three tiles "Added" "37", "Updated" "5", "Skipped" "2"; an amber raised card "2 rows weren't added" with rows "Line 14: no first year" and "Line 31: unknown fuel".
+- Footer: danger "Undo this import" and primary "Done".
+
+SCREEN 33 — Delete a car (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Import and tools, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: a coral circle with an outline bin icon; title "Delete Toyota Passo 2016–now?"; a raised card "Still linked to it" with rows "Service jobs 6", "Part matches 41", "Fleet cars 2"; a coral raised strip "Deleting also removes its service jobs and part matches. Fleet cars lose their link until matched again."; a field "Type DELETE to confirm" empty.
+- Footer: secondary "Keep it" and solid danger "Delete anyway" (faded until DELETE is typed).
+
+SCREEN 34 — Undo an import with links (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Import and tools, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: a coral circle with an undo icon; title "Undo this import?"; a raised card "Other records use these cars" with rows "Service jobs 12", "Part matches 80", "Fleet cars 3"; a field "Type UNDO IMPORT to confirm" filled "UNDO IMPORT" with a mint tick.
+- Footer: secondary "Cancel" and solid danger "Undo import".
+
+SCREEN 35 — Car pictures
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people: every picture spot is a pale lavender box with an outline car icon.
+- Breadcrumb buttons "Vehicles" › "Car pictures". Title "Car pictures" with a round (i).
+- An amber glass banner with a pie icon circle: "80% of this month's picture budget is used (US$32 of US$40)."
+- Four count cards that act as filters: "Ready" "182" (mint circle, selected look with a violet border); "Being made" "6" (violet, pulsing dot); "Failed" "3" (coral); "Old look" "24" (slate).
+- A glass card "AI pictures" with a chip "Owner only": a row with a big switch ON and bold "AI pictures on"; "This month US$32 of US$40" with a bar at 80%; secondary "Remake older pictures".
+- A row: 52 px search "Search a car", three choice fields "Colour", "Status", "Looks", and a pill "Old look only".
+- A 4-column grid of 8 glass picture cards: a pale picture box (outline car icon) with chips over its corner, then the car bold, soft "2016–2020 · Tall hatch", a colour chip with a small swatch, soft "Made 16 Nov 2026 · AI", and a secondary "Open": "Toyota Roomy" "Pearl white" mint "Ready" + mint "Looks good"; "Toyota Roomy" "Black" "Ready"; "Honda Fit" "Silver" "Ready"; "Nissan Note" "Red" coral "Failed"; "Daihatsu Thor" "Blue" violet "Being made"; "Toyota Aqua" "White" "Ready" + slate "Old look"; "Suzuki Swift" "Yellow" slate "Waiting its turn"; "Toyota Passo" "Pink" "Ready" + coral "Looks wrong".
+- Footer: soft "Showing 1–8 of 215", secondary "Previous", secondary "Next".
+
+SCREEN 36 — Car picture (side sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people: every picture spot is a pale lavender box with an outline car icon.
+- Background: Car pictures, dimmed. A 640 px glass side sheet on the right.
+- Sheet header: "Toyota Roomy" (22 px bold), soft "2016–2020 · Tall hatch", a colour chip "Pearl white", mint chip "Ready", round ✕.
+- A large pale picture box (16:9) with an outline car icon.
+- "Is this picture right?": two big choice buttons "Looks good" (mint outline, thumbs-up) and "Looks wrong" (coral outline, thumbs-down).
+- Glass card "How it was made": rows "Made by AI", "Made on 16 Nov 2026", "Cost US$0.04", "Tries 1".
+- Glass card "Versions": two rows with small pale picture boxes: "Version 2 · AI · 16 Nov 2026" with a mint "Current" chip; "Version 1 · AI · 2 Oct 2026" with a slate "Earlier" chip.
+- Sticky footer: primary "Make a new one", secondary "Upload my own", secondary "Bring back earlier", danger "Remove picture".
+
+SCREEN 37 — Upload my own picture (side sheet)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars or people: every picture spot is a pale lavender box with an outline car icon.
+- Background: Car pictures, dimmed. The 640 px side sheet for "Toyota Roomy · Pearl white" with ✕.
+- Title "Upload my own picture" with a round (i).
+- A large dashed lilac drop box: an outline upload icon, bold "Drop a PNG, JPG or WebP here", soft "Up to 5 MB", secondary "Choose file".
+- Two pale picture boxes side by side labelled "Now" and "New" (the "New" box soft "No file yet").
+- Sticky footer: secondary "Cancel" and primary "Use this picture" (faded until a file is chosen).
+
+SCREEN 38 — Remake older pictures? (dialog)
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Car pictures, dimmed.
+- A centred glass dialog, 32 px rounded, 560 px wide: a violet gradient circle with a refresh icon; title "Remake 24 older pictures?" with a round (i); three tiles "Pictures" "24", "About" "US$0.96", "Time" "About 40 min"; an amber raised strip with a thin bar at 80%: "This month: US$32 of US$40".
+- Footer: secondary "Cancel" and primary "Start remaking".
+
+SCREEN 39 — Loading
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Vehicles home as skeletons, no words: a wide search bar skeleton, four count-card skeletons, a tall card skeleton on the left and three stacked card skeletons on the right, with a soft shimmer in pale lavender #ece7ff.
+
+SCREEN 40 — Couldn't load
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section header "Vehicles" with its buttons.
+- A large centred glass card: a coral circle with an outline cloud-off icon, title "Couldn't load the cars", line "Nothing was changed.", and a primary button "Try again".
+
+SCREEN 41 — No match
+Same Roam Dominion frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section header "Vehicles" with its buttons; the search box reads "corolla 2014" with a round clear ✕.
+- A centred glass card with a dashed lilac #c4b5fd border: a lilac circle with an outline search-off icon, title "No car matches “corolla 2014”", and two buttons: secondary "Clear search" and primary "Add a car".
+
+SCREEN 42 — Car page: Overview (dark mode)
+Same Roam Dominion frame, cards and style as the earlier screens in this project, in DARK MODE: canvas #120f26 with the violet, coral and aqua glows at half strength; glass surfaces rgba(32,28,64,0.82); raised #262150; borders #363064; text #f4f1ff; soft text #bdb6df; primary #a48bff with ink text #150d3d; success #4ade80; warning #fbbf24; danger #fb7185. Tall enough to show everything, no inner scrolling. No pictures of cars or people.
+- Breadcrumb buttons "Vehicles" › "Toyota" › "Roomy" › "2016–2020 · 2WD".
+- Car header with a soft Toyota glow: "T" tile, "Toyota Roomy", "2016–2020 · 2WD · before the update", pills "M900A" "1KR-FE"; primary "Add spec", secondary "Edit details", round ⋯.
+- Tab bar: "Overview" (selected), "Specs 12", "Service", "Parts 7", "Coverage", "Sister cars 3", "Changes".
+- "What powers this car" (Confirmed, "Petrol" + "Petrol fuel", "Confirmed 12 Dec 2026", secondary "Change"); "Facts" (8 tiles: Built 2016–2020, Body Tall hatch, Drive 2WD, Engine 1.0 L · 1KR-FE, Fuel Petrol, Gearbox CVT, Seats 5, Doors "Not on file" + "Add"); right column "At a glance" ring "7 of 10" and "Sister cars" (Toyota Tank, Daihatsu Thor, Subaru Justy with "Open").
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Inventory (every piece today, files, faults 1–18): docs/plans/dominion-vehicles-inventory.md. Theme: dominion-aurora. Build with the Parts database kit (apps/admin/src/components/admin/parts-database/kit/pdbKit.tsx + pdb.css): wrap the whole Vehicles flow in .pdb, replace PartsButton / dominionKit / ptStitch / shadcn pieces with Btn, Card, Chip, Pill, Crumbs, SearchBox, FIELD, Dialog, Sheet, LoadingTiles, CouldNotLoad, NoMatch, Empty, ConfirmDanger, InfoTip, makerGradient. Keep every behaviour; only look, words and place change.
+
+SCREEN → TODAY'S CODE
+| Screen | Today |
+|---|---|
+| 1 | VehiclesHomeScreen (header, search + Try chips, 4 tiles, completeness card, makers, recently opened / changed / added parts, needs attention) + PowertrainHomeCards |
+| 2 | VehiclesHomeScreen search results (filteredSearch, max 12) |
+| 3 | VehiclesMakerScreen (search, sort, model grid, pager 12) |
+| 4 | EditMakerDialog (country, logo upload) |
+| 5 | VehiclesModelScreen (sister chips, filter pills, filter box, version rows, Quick view, View car page) |
+| 6 | VehicleSpecificationSheet → VehicleAutoMatchTabs (Specification / Factory part numbers / Derived matches / Revision audit → Specs / Maker part numbers / Matched parts / Changes) |
+| 7–12 | VehiclesAddCarFlow steps 1–6 (DStepper) |
+| 13 | PowertrainCheckScreen |
+| 14–15 | VehiclesStitchFlow car header + tabs; VehiclesOverviewTab (PowertrainCard modes, Facts, At a glance, MakerSpecsCards) |
+| 16 | VehiclesCarSpecsTab |
+| 17 | ScheduleSourcesCard |
+| 18 | VehiclesPartsOnFileTab + keyPartsRows |
+| 19 | research-engine/CarCoverageTab (review drawer + saved page overlay are the Pending catalog drawings: reuse that Stitch project, don't redraw) |
+| 20 | VehiclesSisterTab |
+| 21 | VehiclesHistoryTab + vehiclesRevisionSentence (plain field names, never raw columns / JSON) |
+| 22 | SpecEditorPanel → kit Sheet |
+| 23–27 | VehicleCatalogEditDialog: 8 tabs regrouped into 5 sections + Motorcycle (only for motorbikes). The car = Identification; Years = Production; Body and size = Dimensions & Body + Weights; Engine and fuel = Engine & Transmission + Fuel System & Fluids; Wheels and brakes. Every field kept. Book-fill banner + BookMark chips keep their place (top of the dialog / after the label). Motorcycle section = same field grid look. |
+| 28 | Retire overlay → kit ConfirmDanger |
+| 29 | VehicleCatalogManager legacyTools view + CatalogOrphansPanel + VehicleCatalogTable |
+| 30–32 | VehicleCatalogImportDialog preview / importing / result (columns-not-stored, failed, partial results in the Screen 32 look with an amber or coral circle) |
+| 33 | Legacy delete AlertDialog (new: typed DELETE for force delete, fault 16) |
+| 34 | Force undo dialog (phrase stays VEHICLE_CATALOG_UNDO_BATCH_CONFIRM_PHRASE) |
+| 35–38 | vehicle-pictures/VehiclePicturesPage (page, drawer, replace panel, remake dialog) |
+| 39–41 | One shared set for every Vehicles page: LoadingTiles / CouldNotLoad / NoMatch |
+| 42 | Dark mode check |
+
+NOT DRAWN, SAME LOOK
+- Car tabs' own states: loading = kit LoadingTiles in the tab; couldn't load = CouldNotLoad with Try again (History, Sister cars, Parts, Service, Overview — new, fault 8); empty = kit Empty ("No sister cars are linked to this car.", "No changes yet.", "No service schedule yet." + Open manuals).
+- PowertrainCard confirmed / re-confirm ("The car's details changed after it was confirmed." + Last confirmed / What changed + Confirm) / worked out ("Worked out" chip + Confirm + Change): the Screen 14/15 card look.
+- Powertrain list: empty "Every version is confirmed" (Empty), loading, couldn't load, save failed line + Try again.
+- Add a car: "Another maker" opens a Maker name field (fault 4); save failed = coral line in the card footer + Try again.
+- Maker: no models match = NoMatch; model filter no match = NoMatch "No version matches" + Clear filters.
+- Car not found = Empty "We couldn't find that car." + Back to Vehicles.
+- Import result variants; Export CSV tooltip when empty; orphans hidden when none.
+- Pictures: key rejected / paused + Turn AI pictures off / AI off / remake paused banners (Screen 35 banner look); "Make a new picture?" and "Remove this picture?" = ConfirmDanger look (non-danger primary for Make new: "About US$0.04"); drawer loading / error; "Marked as wrong. Make a new one?"; empty grid / no match + Clear filters; toast with OK.
+- Toasts (kit): "Saved", "Brake fluid saved to 4 cars", "Toyota Roomy retired", "Couldn't save. Nothing was changed."
+
+WORDING CHANGES (same behaviour)
+- "Import & tools" → "Import and tools"; "Vehicle catalog" title → "Import and tools"; "Vehicle pictures" → "Car pictures"; "Stale look" → "Old look"; "Regenerate" → "Make a new one"; "Upload replacement" → "Upload my own"; "Restore previous" → "Bring back earlier".
+- Car tabs: "Car specs" → "Specs", "Service schedule" → "Service", "Parts on file" → "Parts", "History" → "Changes"; counts in bubbles.
+- "Add a car" on the model page → "Add a version"; on the maker page → "Add a {make}".
+- Powertrain: "car models" → "versions" (fault 17); "RAW DATA" → "The car's record says"; "Data disagrees" → "Record disagrees".
+- Edit details field labels in plain words (Trim Suffix Code → Trim code, Emissions Prefix → Emissions code, Curb weight → Empty weight, Gross vehicle weight → Full weight, Max payload → Most it carries, Max towing → Most it tows, Estimated (Km) per re-fuel → Distance on a full tank); long tab intros → (i) tips.
+- Quick view tabs: SYS_ID chip and breadcrumb removed (no data lost: id stays in the address).
+- Help sentences under titles → (i) tips.
+
+FAULTS TO FIX WHILE PORTING (inventory §9): real spec counts per version (no literal 4); one key-parts total everywhere; no "roomy 2014"; Add a car starts empty and saves "After the update"; spec sheet starts empty, Edit opens that spec, saves source type + all 3 wiper sizes, no dead Undo, Cancel not red; visible errors for list load / retire / edit save (+ edit checks: start year required, end ≥ start); retired car leaves the list; states gallery removed (shared states instead; it retired a real car); Parts "Open" goes to Find parts filtered to this car; screen + tab in the address so Back works; 44 px targets; Escape / focus trap via kit Dialog/Sheet; maker logo uploads on Save.
+
+PHONE: docs/stitch/vehicles-dominion-phone-prompt.txt.
+
+SCREEN COUNT: 42 desktop.
