@@ -99,12 +99,4 @@ describe("find parts stitch CSS coverage", () => {
       [join(repo, "apps/fleet/src/components/vehicles/find-parts")],
     );
   });
-
-  it("defines custom design tokens used in dominion pending-parts TSX", () => {
-    assertCoverage(
-      "pending-parts-stitch",
-      join(repo, "apps/admin/src/components/admin/vehicle-catalog/pending-parts/pendingParts.css"),
-      [join(repo, "apps/admin/src/components/admin/vehicle-catalog/pending-parts")],
-    );
-  });
 });

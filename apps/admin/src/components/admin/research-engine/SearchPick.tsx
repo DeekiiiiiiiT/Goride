@@ -39,7 +39,7 @@ export function SearchPick({
   );
 
   return (
-    <label className="flex flex-col gap-1 text-[12px] text-[#5d5f68] dark:text-[#94a3b8]">
+    <label className="flex flex-col gap-1 text-[12px] text-[var(--pdb-muted)]">
       {label}
       <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setTyped(""); }}>
         <PopoverTrigger asChild>
@@ -50,9 +50,9 @@ export function SearchPick({
             aria-label={label}
             disabled={disabled}
             data-testid={testId}
-            className="flex h-10 w-full items-center justify-between rounded-lg border border-[#c5c6d0] bg-white px-3 text-left text-[14px] text-[#30323b] outline-none focus:ring-2 focus:ring-[#0153dc] disabled:cursor-not-allowed disabled:bg-[#f1f2f6] disabled:text-[#9a9ca6] dark:border-[#334155] dark:bg-[#0b1220] dark:text-[#e2e8f0] dark:disabled:bg-[#111827]"
+            className="flex h-12 w-full items-center justify-between rounded-[16px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-3 text-left text-[14px] text-[var(--pdb-text)] outline-none focus:ring-2 focus:ring-[var(--pdb-primary)] disabled:cursor-not-allowed disabled:bg-[var(--pdb-raised)] disabled:text-[var(--pdb-faint)]"
           >
-            <span className={`truncate ${shown ? "" : "text-[#9a9ca6]"}`}>{shown || placeholder}</span>
+            <span className={`truncate ${shown ? "" : "text-[var(--pdb-faint)]"}`}>{shown || placeholder}</span>
             <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-60" />
           </button>
         </PopoverTrigger>

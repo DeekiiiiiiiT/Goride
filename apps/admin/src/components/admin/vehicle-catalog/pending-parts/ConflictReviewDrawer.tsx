@@ -1,3 +1,5 @@
+// Match review panel (Stitch screen 29 right panel; phone screen 39 = the same panel inside a bottom sheet).
+// Keep / Remove / Same part — merge / Undo merge and the note rule are unchanged.
 import {
   conflictDetailSummary,
   conflictDrawerSubtitle,
@@ -14,6 +16,7 @@ import {
   conflictVehicleSpecLine,
 } from "@roam/types/conflictDrawerExtras";
 import type { MatchConflictRow } from "../../../../services/partsAutoMatchApi";
+import { Btn, FIELD, IconBtn, PIcon, btnClass } from "../../parts-database/kit/pdbKit";
 
 export function ConflictReviewDrawer({
   row,
@@ -26,6 +29,7 @@ export function ConflictReviewDrawer({
   onMerge,
   onUnmerge,
   canMergeSamePart,
+  inSheet,
 }: {
   row: MatchConflictRow;
   note: string;
@@ -37,6 +41,8 @@ export function ConflictReviewDrawer({
   onMerge?: () => void;
   onUnmerge?: () => void;
   canMergeSamePart?: boolean;
+  /** Phone: drawn inside a bottom sheet (no card, no close cross). */
+  inSheet?: boolean;
 }) {
   const manual = conflictManualWinsBanner(row);
   const open = String(row.status || "") === "open";
@@ -50,178 +56,153 @@ export function ConflictReviewDrawer({
   const resolvedLine = conflictResolvedFooter(row);
 
   return (
-    <div className="auto-match-conflicts-drawer rounded-xl bg-surface-container-lowest p-space-md shadow-md flex flex-col gap-space-md">
+    <div
+      className={inSheet ? "flex flex-col gap-5" : "pdb-glass flex flex-col gap-5 rounded-[24px] p-5 md:p-6"}
+      data-testid="match-review"
+    >
       {manual ? (
-        <div className="rounded-lg bg-secondary-container p-3 flex items-start gap-2.5">
-          <span className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">lock</span>
+        <div className="flex items-start gap-3 rounded-[16px] bg-[var(--pdb-tint)] p-4">
+          <PIcon name="lock" className="mt-0.5 shrink-0 text-[20px] text-[var(--pdb-accent)]" />
           <div>
-            <h2 className="font-label-md text-label-md font-bold text-on-secondary-fixed">{manual.title}</h2>
-            <p className="font-body-sm text-body-sm text-on-secondary-fixed-variant mt-1 text-xs">{manual.referenceLine}</p>
+            <h2 className="text-[14px] font-bold text-[var(--pdb-text)]">{manual.title}</h2>
+            <p className="mt-1 text-[13px] text-[var(--pdb-muted)]">{manual.referenceLine}</p>
           </div>
         </div>
       ) : null}
-      <div className="flex items-start justify-between pb-space-sm border-b border-outline-variant">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {row.code ? (
-              <span className="am-conflict-code-chip font-mono-sm text-mono-sm px-2 py-0.5 rounded bg-primary-fixed text-primary font-bold">{String(row.code)}</span>
+              <span className="pdb-num rounded-full bg-[var(--pdb-tint)] px-3 py-0.5 text-[12px] font-bold text-[var(--pdb-accent)]">{String(row.code)}</span>
             ) : null}
-            <span className="font-label-md text-label-md font-semibold text-on-surface">{typeLabel}</span>
+            <h2 className="pdb-head text-[20px] font-bold text-[var(--pdb-text)]">{typeLabel}</h2>
           </div>
-          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">{conflictDrawerSubtitle(row)}</p>
+          <p className="mt-1 text-[14px] text-[var(--pdb-muted)]">{conflictDrawerSubtitle(row)}</p>
         </div>
-        <button type="button" className="w-7 h-7 rounded-lg hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant" aria-label="Close" onClick={onClose}>
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+        {inSheet ? null : <IconBtn icon="close" label="Close" onClick={onClose} />}
       </div>
-      <section className="flex flex-col gap-space-xs">
-        <span className="am-conflict-section-label font-label-xs text-label-xs uppercase tracking-wider font-semibold">Car &amp; parts involved</span>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="pdb-head text-[13px] font-bold text-[var(--pdb-text)]">Car and parts involved</h3>
         {row.vehicle_label ? (
-          <div className="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="material-symbols-outlined text-primary text-[20px] shrink-0">directions_car</span>
-              <div className="min-w-0">
-                <div className="font-mono-sm text-mono-sm font-bold text-on-surface">{String(row.vehicle_label)}</div>
-                {vehicleSpec ? (
-                  <div className="font-body-sm text-body-sm text-on-surface-variant text-xs mt-0.5">{vehicleSpec}</div>
-                ) : null}
-              </div>
-            </div>
-            {row.vehicle_catalog_id ? (
-              <a
-                className="p-1 rounded hover:bg-surface-container-high text-on-surface-variant shrink-0"
-                title="Inspect vehicle specs"
-                href={`/?page=motor-vehicles&vehicle=${encodeURIComponent(String(row.vehicle_catalog_id))}`}
-              >
-                <span className="material-symbols-outlined text-[18px]">visibility</span>
-              </a>
-            ) : null}
-          </div>
+          <InvolvedRow
+            icon="directions_car"
+            title={String(row.vehicle_label)}
+            line={vehicleSpec}
+            action={
+              row.vehicle_catalog_id ? (
+                <a className={btnClass("secondary")} href={`/?page=motor-vehicles&vehicle=${encodeURIComponent(String(row.vehicle_catalog_id))}`}>Open car</a>
+              ) : null
+            }
+          />
         ) : null}
         {groups.map((g, idx) => (
-          <div key={`${g.group_code}-${idx}`} className="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className={`material-symbols-outlined text-[20px] shrink-0 ${idx === 0 ? "text-primary" : "text-on-surface-variant"}`}>category</span>
-              <div className="min-w-0">
-                <div className="font-mono-sm text-mono-sm font-semibold text-on-surface">Group {g.group_code}</div>
-                <div className="font-body-sm text-body-sm text-on-surface-variant text-xs mt-0.5">{g.subtitle}</div>
-              </div>
-            </div>
-            {g.group_id ? (
-              <a
-                className="p-1 rounded hover:bg-surface-container-high text-on-surface-variant shrink-0"
-                title={`Inspect group ${g.group_code}`}
-                href={`/?page=parts-catalog&group=${encodeURIComponent(g.group_id)}`}
-              >
-                <span className="material-symbols-outlined text-[18px]">visibility</span>
-              </a>
-            ) : null}
-          </div>
+          <InvolvedRow
+            key={`${g.group_code}-${idx}`}
+            icon="category"
+            title={`Group ${g.group_code}`}
+            line={g.subtitle}
+            action={g.group_id ? <a className={btnClass("secondary")} href={`/?page=parts-catalog&group=${encodeURIComponent(g.group_id!)}`}>Open group</a> : null}
+          />
         ))}
-        <p className="font-body-sm text-body-sm text-on-surface-variant">{conflictDetailSummary(row)}</p>
+        <p className="text-[14px] text-[var(--pdb-muted)]">{conflictDetailSummary(row)}</p>
       </section>
-      <section className="flex flex-col gap-1.5">
-        <span className="am-conflict-section-label font-label-xs text-label-xs uppercase tracking-wider font-semibold">Numbers involved</span>
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-surface-container-high">
-          <span className="font-mono-sm text-mono-sm text-on-surface font-semibold">{numbers.label}</span>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="pdb-head text-[13px] font-bold text-[var(--pdb-text)]">Numbers involved</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] bg-[var(--pdb-raised)] p-3">
+          <span className="pdb-num text-[15px] font-semibold text-[var(--pdb-text)]">{numbers.label}</span>
           {numbers.source_url && numbers.source_host ? (
-            <a
-              className="font-mono-sm text-mono-sm text-primary hover:underline flex items-center gap-1 font-medium shrink-0"
-              href={numbers.source_url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {numbers.source_host}
-              <span className="material-symbols-outlined text-[14px]">north_east</span>
-            </a>
+            <Btn icon="open_in_new" onClick={() => window.open(numbers.source_url!, "_blank", "noopener,noreferrer")}>
+              Open source · {numbers.source_host}
+            </Btn>
           ) : null}
         </div>
       </section>
+
       {open ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
-            <div className="p-3 rounded-lg bg-primary-fixed/40 flex flex-col gap-1">
-              <div className="flex items-center gap-1.5 font-label-md text-label-md font-semibold text-primary">
-                <span className="material-symbols-outlined text-[16px]">check_circle</span>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1 rounded-[16px] bg-[var(--pdb-ok-bg)] p-4">
+              <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--pdb-ok)]">
+                <PIcon name="check_circle" className="text-[16px]" />
                 What Keep does
               </div>
-              <p className="font-body-sm text-body-sm text-on-surface">{conflictKeepImpact(row)}</p>
+              <p className="text-[13px] text-[var(--pdb-text)]">{conflictKeepImpact(row)}</p>
             </div>
-            <div className="p-3 rounded-lg bg-surface-container-high flex flex-col gap-1">
-              <div className="flex items-center gap-1.5 font-label-md text-label-md font-semibold text-on-surface-variant am-conflict-remove-impact-heading">
-                <span className="material-symbols-outlined text-[16px]">cancel</span>
+            <div className="flex flex-col gap-1 rounded-[16px] bg-[var(--pdb-danger-bg)] p-4">
+              <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--pdb-danger)]">
+                <PIcon name="cancel" className="text-[16px]" />
                 What Remove does
               </div>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">{conflictRemoveImpact(row)}</p>
+              <p className="text-[13px] text-[var(--pdb-text)]">{conflictRemoveImpact(row)}</p>
             </div>
           </div>
           {isOeAmbiguous ? (
-            <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/40 flex flex-col gap-1">
-              <div className="flex items-center gap-1.5 font-label-md text-label-md font-semibold text-on-surface">
-                <span className="material-symbols-outlined text-[16px]">merge</span>
+            <div className="flex flex-col gap-1 rounded-[16px] bg-[var(--pdb-raised)] p-4">
+              <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--pdb-text)]">
+                <PIcon name="merge" className="text-[16px]" />
                 Same part — merge
               </div>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">{conflictMergeSamePartImpact(row)}</p>
-              {!canMergeSamePart ? (
-                <p className="font-body-sm text-body-sm text-on-surface-variant text-xs">Owner only.</p>
-              ) : null}
+              <p className="text-[13px] text-[var(--pdb-muted)]">{conflictMergeSamePartImpact(row)}</p>
+              {!canMergeSamePart ? <p className="text-[12px] text-[var(--pdb-muted)]">Owner only.</p> : null}
             </div>
           ) : null}
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label-xs text-label-xs uppercase tracking-wider text-on-surface font-semibold flex items-center justify-between">
-              <span>Note (required)</span>
-              <span className="font-mono-sm text-mono-sm text-error font-normal">Mandatory for audit trail</span>
-            </span>
+          <label className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold text-[var(--pdb-text)]">Note (needed)</span>
             <textarea
-              className="auto-match-conflicts-note w-full p-2.5 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant resize-none"
+              className={`${FIELD} resize-none py-3`}
               rows={2}
-              placeholder="Reason for decision (e.g. confirmed caliper geometry on M900A)…"
+              placeholder="Why you decided this"
               value={note}
               onChange={(e) => onNote(e.target.value)}
+              data-testid="match-note"
             />
           </label>
-          <div className="flex items-center justify-end gap-space-sm pt-space-xs border-t border-outline-variant flex-wrap">
-            <button type="button" className="px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors disabled:opacity-40" disabled={busy} onClick={onRemove}>
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--pdb-border)] pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+            <Btn kind="danger" disabled={busy} onClick={onRemove}>
               Remove
-            </button>
+            </Btn>
             {isOeAmbiguous && onMerge ? (
-              <button
-                type="button"
-                className="px-4 py-2 rounded-lg bg-secondary-container hover:opacity-95 text-on-secondary-container font-label-md text-label-md font-semibold transition-opacity disabled:opacity-40"
-                disabled={busy || !canMergeSamePart}
-                title={canMergeSamePart ? undefined : "Owner only"}
-                onClick={onMerge}
-              >
+              <Btn disabled={busy || !canMergeSamePart} title={canMergeSamePart ? undefined : "Owner only"} onClick={onMerge}>
                 Same part — merge
-              </button>
+              </Btn>
             ) : null}
-            <button type="button" className="auto-match-conflicts-primary px-5 py-2 rounded-lg bg-primary-container hover:opacity-95 text-on-primary font-label-md text-label-md font-semibold shadow-sm transition-opacity disabled:opacity-40" disabled={busy} onClick={onKeep}>
+            <Btn kind="primary" disabled={busy} onClick={onKeep} data-testid="match-keep">
               Keep
-            </button>
+            </Btn>
           </div>
         </>
       ) : (
-        <div className="flex flex-col gap-space-sm pt-space-xs border-t border-outline-variant">
-          {resolvedLine ? (
-            <p className="font-body-sm text-body-sm text-on-surface-variant">{resolvedLine}</p>
-          ) : null}
-          <div className="flex items-center justify-end gap-space-sm flex-wrap">
+        <div className="flex flex-col gap-3 border-t border-[var(--pdb-border)] pt-4">
+          {resolvedLine ? <p className="text-[14px] text-[var(--pdb-muted)]">{resolvedLine}</p> : null}
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
             {canUnmergeSamePart ? (
-              <button
-                type="button"
-                className="px-4 py-2 rounded-lg bg-secondary-container hover:opacity-95 text-on-secondary-container font-label-md text-label-md font-semibold transition-opacity disabled:opacity-40"
-                disabled={busy}
-                onClick={onUnmerge}
-              >
+              <Btn disabled={busy} onClick={onUnmerge}>
                 Undo merge
-              </button>
+              </Btn>
             ) : null}
-            <button type="button" className="px-5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold transition-colors" onClick={onClose}>
-              Close
-            </button>
+            <Btn onClick={onClose}>Close</Btn>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function InvolvedRow({ icon, title, line, action }: { icon: string; title: string; line?: string | null; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[var(--pdb-solid)] p-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
+          <PIcon name={icon} className="text-[20px]" />
+        </span>
+        <div className="min-w-0">
+          <div className="pdb-num truncate text-[15px] font-semibold text-[var(--pdb-text)]">{title}</div>
+          {line ? <div className="text-[13px] text-[var(--pdb-muted)]">{line}</div> : null}
+        </div>
+      </div>
+      {action}
     </div>
   );
 }

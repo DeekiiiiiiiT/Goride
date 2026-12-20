@@ -321,12 +321,13 @@ test.describe("Research engine screens (layer 3)", () => {
     await install(page, calls);
     await openParts(page);
     await expect(page.getByTestId("card-needs-review")).toContainText("2");
-    await expect(page.getByTestId("card-browser-checks")).toContainText("7 of 25");
+    await expect(page.getByTestId("card-browser-checks")).toContainText("7 open");
+    await expect(page.getByTestId("card-browser-checks")).toContainText("Roam opens new ones only below 25");
     await expect(page.getByTestId("card-researching")).toContainText("Toyota Roomy 2016–2020");
     await expect(page.getByTestId("parts-row")).toHaveCount(8);
     await expect(page.getByTestId("row-route-line").first()).toContainText("Two makers agree");
-    await expect(page.getByTestId("filter-browser_check")).toContainText("7 of 25 open");
-    await expect(page.getByTestId("notice-engine_paused")).toContainText("Open research settings");
+    await expect(page.getByTestId("filter-browser_check")).toContainText("Browser check");
+    await expect(page.getByTestId("notice-engine_paused")).toContainText("Open settings");
     // Owner 27 Nov: a blocked site is never a banner (it stays in Settings and health).
     await expect(page.getByTestId("notice-site_blocked")).toHaveCount(0);
     await page.getByTestId("filter-waiting").click();
@@ -402,7 +403,7 @@ test.describe("Research engine screens (layer 3)", () => {
     await expect(d.getByRole("button", { name: "Copy M900A" })).toBeVisible();
     await expect(d.getByTestId("guide-pick-row")).toContainText("with engine 1KRFE");
     await expect(d.getByTestId("guide-pick-row")).toContainText("built 2016");
-    await expect(d.getByTestId("browser-check-counter")).toContainText("7 of 25");
+    await expect(d.getByTestId("browser-check-counter")).toContainText("Browser checks open: 7");
     await expect(d.getByTestId("browser-check-next")).toBeDisabled();
     await d.getByTestId("q-version-code").fill("M900A-AGBVE");
     await d.getByTestId("browser-check-next").click();
@@ -677,7 +678,7 @@ test.describe("Research engine screens (layer 3)", () => {
     await openParts(page);
     await expect(page.getByTestId("all-caught-up")).toContainText("You're all caught up");
     await expect(page.getByTestId("fill-strip")).toContainText("Cars being filled first: 200");
-    await expect(page.getByTestId("fill-strip")).toContainText("fully ready 38");
+    await expect(page.getByTestId("fill-strip")).toContainText("Fully ready 38");
     await shot(page, "05-all-caught-up");
     await page.getByTestId("see-whats-waiting").click();
     await expect(page.getByTestId("parts-row")).toHaveCount(1);

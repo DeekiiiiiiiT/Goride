@@ -3,14 +3,13 @@
 // Never shows who asked, when, or how many companies asked (RE-23).
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../auth/AuthContext";
-import { researchApi } from "../../../services/researchEngineService";
-import { fetchAutoMatchConflicts } from "../../../services/partsAutoMatchApi";
+import { announcePendingCatalogCounts, loadPendingCatalogCounts } from "./pendingCatalogCounts";
 import { PendingCatalogShell, type PendingCatalogTabId } from "./pending-parts/PendingCatalogShell";
 import { AutoMatchConflictsTab } from "./pending-parts/AutoMatchConflictsTab";
 import { ResearchPartsTab } from "../research-engine/ResearchPartsTab";
 import { ResearchVehiclesTab } from "../research-engine/ResearchVehiclesTab";
 import { ResearchSettingsHealth } from "../research-engine/ResearchSettingsHealth";
-import "./pending-parts/pendingParts.css";
+import { goDominionPage } from "../parts-database/partsCatalogUrl";
 
 function readCatalogTabFromUrl(): PendingCatalogTabId {
   if (typeof window === "undefined") return "parts";
@@ -37,29 +36,27 @@ export function PendingVehicleCatalogManager() {
   const [vehiclesCount, setVehiclesCount] = useState(0);
   const [conflictsCount, setConflictsCount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
+  const [engineOff, setEngineOff] = useState(false);
 
-  // Tab counts: what needs the owner (needs review + open browser checks; vehicles needing review).
+  // Tab counts: what needs the owner (needs review + open browser checks; vehicles needing review; open matches).
+  // The same numbers feed the sidebar "Vehicles" badge (pendingCatalogCounts.ts).
   const loadCounts = useCallback(async () => {
     if (!token) return;
-    try {
-      const s = await researchApi.summary(token);
-      setPartsCount(s.needsReview + s.browserCheckOpen);
-      setVehiclesCount(s.vehiclesNeedsReview);
-    } catch {
-      /* the tab bodies show their own errors */
+    const c = await loadPendingCatalogCounts(token);
+    // A count that fails to load keeps its last number (the tab bodies show their own errors).
+    if (c.parts !== null) setPartsCount(c.parts);
+    if (c.vehicles !== null) setVehiclesCount(c.vehicles);
+    if (c.matches !== null) setConflictsCount(c.matches);
+    if (c.engineOff !== null) setEngineOff(c.engineOff);
+    // Only tell the sidebar when every count loaded, so a failed read never changes the badge.
+    if (c.parts !== null && c.vehicles !== null && c.matches !== null) {
+      announcePendingCatalogCounts({ parts: c.parts, vehicles: c.vehicles, matches: c.matches });
     }
   }, [token]);
 
   useEffect(() => {
     void loadCounts();
   }, [loadCounts, reloadKey, catalogTab]);
-
-  useEffect(() => {
-    if (!token) return;
-    void fetchAutoMatchConflicts(token, { status: "open" })
-      .then((res) => setConflictsCount(Number(res.totalsByStatus?.open ?? res.filteredCount ?? res.rows?.length ?? 0)))
-      .catch(() => setConflictsCount(0));
-  }, [token, catalogTab]);
 
   // The notice banner's "Open research settings" lands here with ?tab=settings.
   useEffect(() => {
@@ -74,7 +71,7 @@ export function PendingVehicleCatalogManager() {
   };
 
   return (
-    <div className={`pending-parts-stitch min-h-[600px] flex-1${catalogTab === "conflicts" ? " auto-match-conflicts" : ""}`}>
+    <div className="min-h-[600px] flex-1" data-testid="pending-catalog">
       <PendingCatalogShell
         catalogTab={catalogTab}
         onTabChange={setTab}
@@ -82,6 +79,8 @@ export function PendingVehicleCatalogManager() {
         partsCount={partsCount}
         conflictsCount={conflictsCount}
         conflictsHeaderActions={conflictsHeaderActions}
+        engineOff={engineOff}
+        onVehicles={() => goDominionPage("vehicles-home")}
         onAfterRerun={() => setReloadKey((k) => k + 1)}
       >
         {catalogTab === "parts" ? (

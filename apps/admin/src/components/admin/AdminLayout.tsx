@@ -1,4 +1,5 @@
 // Stitch: dominion-redesign/d2798e5c0de74b93857cc67b7b940b23
+import { PENDING_CATALOG_COUNTS_EVENT } from './vehicle-catalog/pendingCatalogEvent';
 import React, { useEffect, useState } from 'react';
 import { LayoutDashboard, LogOut, Menu, Search, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
@@ -28,6 +29,7 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [pendingCatalogOpenCount, setPendingCatalogOpenCount] = useState(0);
+  const [pendingCatalogTotal, setPendingCatalogTotal] = useState(0);
 
   const resolved = role || '';
   const allowedPages = PLATFORM_ROLE_PAGES[resolved] || [];
@@ -54,6 +56,33 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
     };
   }, [session?.access_token, resolved]);
 
+  // "Vehicles" badge = what the Pending catalog tabs count (parts + vehicles waiting for you + matches to check).
+  useEffect(() => {
+    const token = session?.access_token;
+    if (!token || !allowedPages.includes('pending-motor-vehicles')) return;
+    let cancelled = false;
+    const onCounts = (e: Event) => {
+      const total = (e as CustomEvent<{ total?: number }>).detail?.total;
+      if (typeof total === 'number') setPendingCatalogTotal(total);
+    };
+    window.addEventListener(PENDING_CATALOG_COUNTS_EVENT, onCounts);
+    (async () => {
+      try {
+        const { loadPendingCatalogCounts, pendingCatalogTotal } = await import('./vehicle-catalog/pendingCatalogCounts');
+        const c = await loadPendingCatalogCounts(token);
+        if (!cancelled && c.parts !== null && c.vehicles !== null && c.matches !== null) {
+          setPendingCatalogTotal(pendingCatalogTotal({ parts: c.parts, vehicles: c.vehicles, matches: c.matches }));
+        }
+      } catch {
+        /* badge stays as it was */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      window.removeEventListener(PENDING_CATALOG_COUNTS_EVENT, onCounts);
+    };
+  }, [session?.access_token, resolved]);
+
   const handleNav = (page: string) => {
     onNavigate(page);
     setMobileOpen(false);
@@ -76,7 +105,9 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
     const active = !child.href && (
       currentPage === child.id || (child.activeWhen?.includes(currentPage) ?? false)
     );
-    const badge = child.id === 'vehicles-home' || child.id === 'change-requests'
+    const badge = child.id === 'vehicles-home'
+      ? pendingCatalogTotal
+      : child.id === 'change-requests'
       ? pendingCatalogOpenCount
       : child.badgeCount;
     const body = (
@@ -84,7 +115,7 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
         <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-white' : 'text-[#94a3b8]'}`} />
         <span className="truncate">{child.label}</span>
         {typeof badge === 'number' && badge > 0 ? (
-          <span className="ml-auto rounded-full bg-white/20 px-1.5 text-[10px] font-semibold">
+          <span className="ml-auto rounded-full bg-white/20 px-1.5 text-[10px] font-semibold" data-testid={`nav-badge-${child.id}`}>
             {badge > 99 ? '99+' : badge}
           </span>
         ) : null}

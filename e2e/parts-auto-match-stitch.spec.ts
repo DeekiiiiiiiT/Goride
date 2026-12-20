@@ -361,9 +361,9 @@ async function captureDominionScreenState(
   }
 }
 
-/** Pending catalog page with its "Auto-match conflicts" tab selected (Research engine Stitch, pending_catalog). */
+/** Pending catalog page with its "Matches to check" tab selected (docs/stitch/pending-catalog-dominion-web-prompt.txt). */
 function conflictsTabSelected(page: import("@playwright/test").Page) {
-  return page.getByRole("tab", { name: /Auto-match conflicts/, selected: true });
+  return page.getByRole("tab", { name: /Matches to check/, selected: true });
 }
 
 function isDominionProject(projectName: string) {
@@ -417,31 +417,6 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
     );
   });
 
-  test("AM-S5 pending catalog auto-match conflicts", async ({ page }) => {
-    await page.goto("/?page=pending-motor-vehicles&tab=conflicts");
-    // Research engine Stitch (pending_catalog) replaced the old AM-S5 page header: one "Pending catalog"
-    // header for the whole page, with "Auto-match conflicts" as its selected tab.
-    await expect(conflictsTabSelected(page)).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Pending catalog" })).toBeVisible();
-    await expect(page.getByText("What Roam is researching, and what needs you.")).toBeVisible();
-    await expect(page.locator(".auto-match-conflicts-workspace")).toBeVisible();
-    await expect(page.getByText("Same number, two parts").first()).toBeVisible();
-    await expect(page.getByText("Toyota Roomy M900A").first()).toBeVisible();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".parts-database-stitch").first());
-    await page.getByRole("button", { name: /^Open \(\d+\)$/ }).click();
-    await page.getByPlaceholder("Search conflicts by car, number or group…").fill("04465");
-    await page.getByText("04465-B1190").first().click();
-    await expect(page.getByText("What Keep does")).toBeVisible();
-    await expect(page.getByText("Note (required)")).toBeVisible();
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S5-app.png"), fullPage: true });
-    await assertStitchLabelParity(
-      page,
-      "AM-S5-auto-match-conflicts.html",
-      dominionStitchDir,
-      ".auto-match-conflicts-workspace, .auto-match-conflicts-drawer",
-    );
-    await assertEveryControlDoesSomething(page, page.locator(".auto-match-conflicts-workspace").first());
-  });
 
   test("AM-S1 vehicle factory part numbers tab", async ({ page }) => {
     await openLegacyVehicleCatalog(page);
@@ -622,7 +597,7 @@ test.describe("Dominion AM screen states (light)", () => {
       "AM-S5",
       "empty",
       async () => { await page.goto("/?page=pending-motor-vehicles&tab=conflicts"); },
-      page.getByText("Open (0)"),
+      page.getByRole("button", { name: /^Open 0$/ }),
       "empty",
     );
     await captureDominionScreenState(
@@ -667,7 +642,7 @@ dominionDescribe("empty", "Dominion auto-match empty states", () => {
   test("AM-S5 conflicts list can be empty", async ({ page }) => {
     await page.goto("/?page=pending-motor-vehicles&tab=conflicts");
     await expect(conflictsTabSelected(page)).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Open (0)")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Open 0$/ })).toBeVisible();
     await expect(page.getByText("What Keep does")).toHaveCount(0);
   });
 

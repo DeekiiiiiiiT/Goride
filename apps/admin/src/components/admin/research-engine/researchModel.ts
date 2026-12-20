@@ -11,6 +11,7 @@ import type {
   ResearchJobState,
   TrustRoute,
 } from "../../../services/researchEngineService";
+import { driveName } from "../parts-database/driveName";
 
 // ------------------------------------------------------------------ cars + places
 
@@ -21,12 +22,24 @@ export function yearsLabel(start: number | null | undefined, end: number | null 
   return "";
 }
 
-/** "Toyota Roomy 2016–2020 2WD" */
+/** "Toyota Roomy 2WD 2016–2020" — drive in the Parts database words (FF → 2WD). */
 export function carLabel(car: Pick<ResearchCar, "make" | "model" | "production_start_year" | "production_end_year" | "drivetrain"> | null | undefined): string {
   if (!car) return "Car not on file";
-  return [car.make, car.model, yearsLabel(car.production_start_year, car.production_end_year), car.drivetrain]
+  return [car.make, car.model, driveName(car.drivetrain), yearsLabel(car.production_start_year, car.production_end_year)]
     .filter(Boolean)
     .join(" ");
+}
+
+/** List row: "Toyota Roomy" + "2WD · 2016–2020" (Stitch screen 1). */
+export function carNameLines(
+  car: { make?: string | null; model?: string | null; drivetrain?: string | null; production_start_year?: number | null; production_end_year?: number | null } | null | undefined,
+): { name: string; sub: string; make: string } {
+  if (!car) return { name: "Car not on file", sub: "", make: "" };
+  return {
+    name: [car.make, car.model].filter(Boolean).join(" "),
+    sub: [driveName(car.drivetrain), yearsLabel(car.production_start_year, car.production_end_year)].filter(Boolean).join(" · "),
+    make: String(car.make ?? ""),
+  };
 }
 
 /** "M900A · 1KR-FE" */
@@ -44,10 +57,22 @@ export function placeLabel(place: string | null | undefined): string | null {
   return p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
 }
 
-/** What the job is about: the part type, or the spec's label. */
-export function jobItemName(job: Pick<ResearchJobListItem, "jobType" | "partTypeName" | "specLabel">): string {
+/**
+ * PC-3: a part, never a job. Catalogue part types are often named after the job ("Tire Change", "Windscreen
+ * Replacement"); the plain name ("Tires") wins, else the job word is dropped ("Windscreen").
+ */
+export function partNameOnly(name: string | null | undefined, plainName?: string | null): string {
+  const plain = String(plainName ?? "").trim();
+  const base = plain || String(name ?? "").trim();
+  if (!base) return "Part";
+  const cut = base.replace(/\s+(replacement|change|swap|renewal|replace|install(ation)?)$/i, "").trim();
+  return cut || base;
+}
+
+/** What the job is about: the part (plain name when the catalogue has one), or the spec's label. */
+export function jobItemName(job: Pick<ResearchJobListItem, "jobType" | "partTypeName" | "specLabel">, plainName?: string | null): string {
   if (job.jobType === "spec") return job.specLabel || "Spec";
-  return job.partTypeName || "Part";
+  return partNameOnly(job.partTypeName, plainName);
 }
 
 // ------------------------------------------------------------------ sites
@@ -298,7 +323,7 @@ export function plainVersion(car: ResearchCar | null): string {
     buildDates(car) ? `built ${buildDates(car)}` : "",
     engine,
     (car.catalog_trim ?? "").trim() ? `grade ${car.catalog_trim!.trim()}` : "",
-    (car.drivetrain ?? "").trim(),
+    driveName(car.drivetrain),
   ]
     .filter(Boolean)
     .join(", ");

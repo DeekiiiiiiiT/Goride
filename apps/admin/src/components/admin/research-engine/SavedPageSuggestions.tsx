@@ -68,8 +68,8 @@ export function SortSummary({ page, onReview }: { page: SavedPage; onReview: () 
   return (
     <div className="flex flex-col gap-3" data-testid="sort-summary">
       {parts.length ? (
-        <div className={`flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center ${RE_SOFT}`}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+        <div className={`flex flex-col gap-3 rounded-[20px] p-4 sm:flex-row sm:items-center ${RE_SOFT}`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
             <DIcon name="category" className="text-[20px]" />
           </span>
           <p className={`min-w-0 flex-1 text-[14px] ${D_TXT}`} data-testid="sort-summary-line">
@@ -81,8 +81,8 @@ export function SortSummary({ page, onReview }: { page: SavedPage; onReview: () 
         </div>
       ) : null}
       {waiting.length ? (
-        <div className={`flex items-center gap-3 rounded-xl p-4 ${RE_SOFT}`} data-testid="sort-summary-waiting">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#5d5f68] dark:bg-[#0b1220] dark:text-[#94a3b8]">
+        <div className={`flex items-center gap-3 rounded-[20px] p-4 ${RE_SOFT}`} data-testid="sort-summary-waiting">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pdb-solid)] text-[var(--pdb-muted)]">
             <DIcon name="schedule" className="text-[20px]" />
           </span>
           <p className={`text-[14px] ${D_TXT}`}>
@@ -170,7 +170,7 @@ export function SavedPageSuggestions({ page, owner, groups, aiOn, onAct, renderH
           ) : null}
 
           {fixingsLine ? (
-            <div className={`flex items-center gap-2 rounded-xl p-4 text-[14px] ${RE_SOFT} ${D_MUTED}`} data-testid="saved-page-fixings" data-rows={fixingsRows}>
+            <div className={`flex items-center gap-2 rounded-[20px] p-4 text-[14px] ${RE_SOFT} ${D_MUTED}`} data-testid="saved-page-fixings" data-rows={fixingsRows}>
               <DIcon name="bolt" className="shrink-0 text-[20px]" />
               <span>{fixingsLine}</span>
             </div>
@@ -183,7 +183,7 @@ export function SavedPageSuggestions({ page, owner, groups, aiOn, onAct, renderH
           ) : null}
 
           {leftOver.length ? (
-            <ul className={`flex flex-col gap-1 rounded-xl px-4 py-3 ${RE_SOFT}`} data-testid="saved-page-other-list">
+            <ul className={`flex flex-col gap-1 rounded-[20px] px-4 py-3 ${RE_SOFT}`} data-testid="saved-page-other-list">
               {leftOver.map((r, i) => (
                 <li key={`o${i}`} className={`flex flex-wrap items-center gap-2 text-[13px] ${D_TXT}`}>
                   <span>{r.partType}</span>
@@ -246,7 +246,7 @@ function SuggestionCard({
   }
 
   const panel = (
-    <div className={`flex flex-col gap-0.5 rounded-xl p-3 ${RE_SOFT}`} data-testid="suggestion-rows">
+    <div className={`flex flex-col gap-0.5 rounded-[20px] p-3 ${RE_SOFT}`} data-testid="suggestion-rows">
       <span className={`text-[13px] font-medium ${D_MONO} ${D_TXT}`}>
         {s.rowCount} {s.rowCount === 1 ? "row" : "rows"} · {s.numbers.join(", ")}
       </span>
@@ -263,7 +263,7 @@ function SuggestionCard({
           ? "pictures being made"
           : "pictures made";
     return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_0_0_1px_#e6e7ee] dark:bg-[#111a2e] dark:shadow-[0_0_0_1px_#1e293b]" data-testid="suggestion-card" data-state={held.length ? "added_held" : "added"}>
+      <div className="flex flex-col gap-3 rounded-2xl bg-[var(--pdb-solid)] p-5 border border-[var(--pdb-border)]" data-testid="suggestion-card" data-state={held.length ? "added_held" : "added"}>
         <div className="flex flex-wrap items-center gap-2">
           {held.length ? (
             <RePill tone="amber" icon="priority_high">Added, needs you</RePill>
@@ -282,7 +282,7 @@ function SuggestionCard({
           {[`${savedCount} ${savedCount === 1 ? "part" : "parts"} saved`, pictureWords].filter(Boolean).join(" · ")}
         </p>
         {held.length ? (
-          <div className="flex flex-col divide-y divide-[#e6e7ee] overflow-hidden rounded-xl border border-[#e6e7ee] dark:divide-[#1e293b] dark:border-[#1e293b]">
+          <div className="flex flex-col divide-y divide-[var(--pdb-border)] overflow-hidden rounded-[20px] border border-[var(--pdb-border)]">
             {held.map((r, i) => renderHeldRow(r, i))}
           </div>
         ) : null}
@@ -296,11 +296,11 @@ function SuggestionCard({
   const addLabel = busy === "add" ? "Adding…" : reason ? "Try again" : existing ? `Save under ${s.name}` : "Add part type";
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-[0_0_0_1px_#e6e7ee] dark:bg-[#111a2e] dark:shadow-[0_0_0_1px_#1e293b]" data-testid="suggestion-card" data-state={busy ? "adding" : reason ? "failed" : "ready"}>
+    <div className="flex flex-col gap-4 rounded-2xl bg-[var(--pdb-solid)] p-5 border border-[var(--pdb-border)]" data-testid="suggestion-card" data-state={busy ? "adding" : reason ? "failed" : "ready"}>
       {existing ? (
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-start gap-2 rounded-xl bg-[#dbe1ff] p-3 text-[14px] text-[#00174b] dark:bg-[#1e3a8a]/40 dark:text-[#dbe1ff]" data-testid="suggestion-existing">
-            <DIcon name="info" className="text-[18px] text-[#0153dc] dark:text-[#93b4ff]" />
+          <div className="flex items-start gap-2 rounded-[20px] bg-[var(--pdb-tint)] p-3 text-[14px] text-[var(--pdb-text)]" data-testid="suggestion-existing">
+            <DIcon name="info" className="text-[18px] text-[var(--pdb-accent)]" />
             <span>
               Roam already has this: <span className="font-semibold">{s.name}</span>
             </span>
@@ -318,14 +318,14 @@ function SuggestionCard({
               disabled={locked}
               onChange={(e) => setName(e.target.value)}
               data-testid="suggestion-name"
-              className={`min-h-[44px] rounded-[10px] border border-[#c5c6d0] bg-white px-3.5 text-[15px] outline-none focus:border-[#0153dc] disabled:opacity-60 dark:border-[#334155] dark:bg-[#0b1220] ${D_TXT}`}
+              className={`min-h-[44px] rounded-[10px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-3.5 text-[15px] outline-none focus:border-[var(--pdb-primary)] disabled:opacity-60 ${D_TXT}`}
             />
             <span className={`text-[12px] ${D_MONO} ${D_MUTED}`}>{s.pagePhrase}</span>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className={`text-[13px] font-semibold ${D_TXT}`}>Part group</span>
-            <span className="relative flex min-h-[44px] items-center rounded-[10px] border border-[#c5c6d0] bg-white dark:border-[#334155] dark:bg-[#0b1220]">
-              <span className="pointer-events-none absolute left-2 flex h-7 w-7 items-center justify-center rounded-md bg-[#dbe1ff] text-[#0153dc] dark:bg-[#1e3a8a]/50 dark:text-[#93b4ff]">
+            <span className="relative flex min-h-[44px] items-center rounded-[10px] border border-[var(--pdb-control)] bg-[var(--pdb-solid)]">
+              <span className="pointer-events-none absolute left-2 flex h-7 w-7 items-center justify-center rounded-[12px] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]">
                 <DIcon name={groupIcon(group?.name ?? "")} className="text-[18px]" />
               </span>
               <select
@@ -351,7 +351,7 @@ function SuggestionCard({
       {panel}
 
       {reason ? (
-        <p className="flex items-start gap-1.5 text-[13px] font-medium text-[#a83836] dark:text-[#f87171]" data-testid="suggestion-reason">
+        <p className="flex items-start gap-1.5 text-[13px] font-medium text-[var(--pdb-danger)]" data-testid="suggestion-reason">
           <DIcon name="error" className="text-[16px]" /> {reason}
         </p>
       ) : null}
