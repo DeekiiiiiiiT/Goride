@@ -4,12 +4,13 @@ import {
   normalizeTagForLookup,
 } from './common.ts';
 
-export type TagKeyKind = 'toll' | 'topup';
+export type TagKeyKind = 'toll' | 'topup' | 'rebate';
 
 /** One counter per import pass (a CSV file, one pulled day, or one top-up block). */
 export interface TagKeyCounter {
   toll: Map<string, number>;
   topup: Map<string, number>;
+  rebate: Map<string, number>;
 }
 
 export interface TollKeyInput {
@@ -32,7 +33,7 @@ export interface TagKeyParts {
 }
 
 export function createTagKeyCounter(): TagKeyCounter {
-  return { toll: new Map<string, number>(), topup: new Map<string, number>() };
+  return { toll: new Map<string, number>(), topup: new Map<string, number>(), rebate: new Map<string, number>() };
 }
 
 /**
@@ -67,6 +68,18 @@ export function buildTopupBaseKey(input: TollKeyInput): TagKeyParts {
   };
 }
 
+/** The T-Tag rebate key: tagrebate:<tag>|<minute>|<amount>#<repeat>. */
+export function buildRebateBaseKey(input: TollKeyInput): TagKeyParts {
+  const tagKey = normalizeTagForLookup(input.tag);
+  const minuteIso = isoToMinuteKey(input.occurredAt);
+  const amount = Math.abs(input.amountMinor);
+  return {
+    baseKey: `tagrebate:${tagKey}|${minuteIso}|${amount}`,
+    minuteIso,
+    tagKey,
+  };
+}
+
 function nextRef(
   counter: Map<string, number>,
   baseKey: string,
@@ -90,4 +103,12 @@ export function nextTopupSourceRef(
 ): TagKeyParts & { sourceRef: string; occurrence: number } {
   const key = buildTopupBaseKey(input);
   return { ...key, ...nextRef(counter.topup, key.baseKey) };
+}
+
+export function nextRebateSourceRef(
+  counter: TagKeyCounter,
+  input: TollKeyInput,
+): TagKeyParts & { sourceRef: string; occurrence: number } {
+  const key = buildRebateBaseKey(input);
+  return { ...key, ...nextRef(counter.rebate, key.baseKey) };
 }

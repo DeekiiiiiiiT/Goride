@@ -106,7 +106,7 @@ export async function tagAccountWeeksFromTollSystem(
   orgId: string,
   fromWeek: string,
   toWeek: string,
-): Promise<Array<{ weekKey: string; topUpsMinor: number; usageMinor: number }>> {
+): Promise<Array<{ weekKey: string; topUpsMinor: number; rebatesMinor: number; usageMinor: number }>> {
   if (fromWeek > toWeek) return [];
   const { data, error } = await getServiceClient().rpc("toll_sys_tag_account_weeks", {
     p_company: orgId,
@@ -114,9 +114,10 @@ export async function tagAccountWeeksFromTollSystem(
     p_to: toWeek,
   });
   if (error) throw new Error(`tag account read failed: ${error.message}`);
-  return ((data ?? []) as Array<{ weekKey: string; topUpsMinor: number; usageMinor: number }>).map((r) => ({
+  return ((data ?? []) as Array<{ weekKey: string; topUpsMinor: number; rebatesMinor?: number; usageMinor: number }>).map((r) => ({
     weekKey: String(r.weekKey).slice(0, 10),
     topUpsMinor: Math.round(Number(r.topUpsMinor) || 0),
+    rebatesMinor: Math.round(Number(r.rebatesMinor) || 0),
     usageMinor: Math.round(Number(r.usageMinor) || 0),
   }));
 }
@@ -124,7 +125,7 @@ export async function tagAccountWeeksFromTollSystem(
 async function oldTollRecordsTagWeekMinor(
   orgId: string,
   weekKey: string,
-): Promise<{ topUpsMinor: number; tagUsageMinor: number }> {
+): Promise<{ topUpsMinor: number; rebatesMinor: number; tagUsageMinor: number }> {
   const { data, error } = await getServiceClient()
     .from("fleet_toll_ledger")
     .select("amount, type, payment_method, status, metadata, payload_json")
@@ -151,7 +152,7 @@ async function oldTollRecordsTagWeekMinor(
     topUpsMinor += parts.topUpMinor;
     tagUsageMinor += parts.usageMinor;
   }
-  return { topUpsMinor, tagUsageMinor };
+  return { topUpsMinor, rebatesMinor: 0, tagUsageMinor };
 }
 
 async function loadStoredStatementClosing(runId: string): Promise<{
@@ -189,6 +190,7 @@ export type TagAccountRollResponse = {
   baselineOpeningMinor: number;
   openingFromStatement: boolean;
   topUpsMinor: number;
+  rebatesMinor: number;
   tagUsageMinor: number;
   statementClosingMinor: number | null;
   statementConfirmedFromExpected: boolean;
@@ -238,9 +240,14 @@ export async function tagAccountRollFor(
     : tagAccountUseOldTollRecords({ resetAnchorWeekKey, weekKey });
   const weeks = await Promise.all(
     newSystemWeeks.map(async (w) => {
-      if (!useOld || w.weekKey >= weekKey || w.topUpsMinor !== 0 || w.usageMinor !== 0) return w;
+      if (!useOld || w.weekKey >= weekKey || w.topUpsMinor !== 0 || w.rebatesMinor !== 0 || w.usageMinor !== 0) return w;
       const old = await oldTollRecordsTagWeekMinor(orgId, w.weekKey);
-      return { weekKey: w.weekKey, topUpsMinor: old.topUpsMinor, usageMinor: old.tagUsageMinor };
+      return {
+        weekKey: w.weekKey,
+        topUpsMinor: old.topUpsMinor,
+        rebatesMinor: old.rebatesMinor,
+        usageMinor: old.tagUsageMinor,
+      };
     }),
   );
 
@@ -257,6 +264,7 @@ export async function tagAccountRollFor(
   const baselineRoll = computeTagAccountRollForward({
     openingMinor: baselineOpening.openingMinor,
     topUpsMinor: baselineOpening.topUpsMinor,
+    rebatesMinor: baselineOpening.rebatesMinor,
     tagUsageMinor: baselineOpening.tagUsageMinor,
     statementClosingMinor: opts.ignoreOpeningReset ? null : statementClosingMinor,
   });
@@ -274,6 +282,7 @@ export async function tagAccountRollFor(
   if (activeReset) {
     const after = tagAccountRollAfterReset({
       topUpsMinor: baselineOpening.topUpsMinor,
+      rebatesMinor: baselineOpening.rebatesMinor,
       tagUsageMinor: baselineOpening.tagUsageMinor,
       reset: activeReset,
     });
@@ -284,6 +293,7 @@ export async function tagAccountRollFor(
       baselineOpeningMinor: baselineOpening.openingMinor,
       openingFromStatement: true,
       topUpsMinor: baselineOpening.topUpsMinor,
+      rebatesMinor: baselineOpening.rebatesMinor,
       tagUsageMinor: baselineOpening.tagUsageMinor,
       statementClosingMinor: after.statementClosingMinor,
       statementConfirmedFromExpected: false,
@@ -302,6 +312,7 @@ export async function tagAccountRollFor(
     baselineOpeningMinor: baselineOpening.openingMinor,
     openingFromStatement: baselineOpening.openingFromStatement,
     topUpsMinor: baselineOpening.topUpsMinor,
+    rebatesMinor: baselineOpening.rebatesMinor,
     tagUsageMinor: baselineOpening.tagUsageMinor,
     statementClosingMinor: opts.ignoreOpeningReset ? null : statementClosingMinor,
     statementConfirmedFromExpected: stored?.confirmedExpected === true,
@@ -319,6 +330,7 @@ export function buildOpeningResetPayloadForWeek(roll: TagAccountRollResponse, re
     statementClosingMinor,
     previousOpeningMinor: roll.baselineOpeningMinor,
     topUpsMinor: roll.topUpsMinor,
+    rebatesMinor: roll.rebatesMinor,
     tagUsageMinor: roll.tagUsageMinor,
     reason,
   });

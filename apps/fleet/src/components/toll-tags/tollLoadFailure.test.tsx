@@ -4,6 +4,7 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('../../services/api', () => ({
   api: {
@@ -21,7 +22,11 @@ import { TagInventory } from '../../pages/TagInventory';
 
 describe('toll load failure', () => {
   it('shows the inventory error panel and not the empty-state copy', async () => {
-    render(<TagInventory />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TagInventory />
+      </QueryClientProvider>,
+    );
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeTruthy();
     });

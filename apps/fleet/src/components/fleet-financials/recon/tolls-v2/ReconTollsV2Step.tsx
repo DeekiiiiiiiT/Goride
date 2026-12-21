@@ -524,7 +524,7 @@ export function ReconTollsV2Step({
         )
       ) : null}
 
-      <TollV2TilesRow tiles={tiles} tilesAddUp={tiles.tilesAddUp} subcounts={subcounts} locked={desk.sealed} />
+      <TollV2TilesRow tiles={tiles} tilesAddUp={tiles.tilesAddUp} subcounts={subcounts} locked={desk.sealed} rebatesMinor={desk.result?.bearers?.rebatesMinor ?? 0} />
 
       {/* Stitch "sealed week with late items": late items come right after the tiles. */}
       {desk.sealed && (desk.late?.length ?? 0) > 0 ? (

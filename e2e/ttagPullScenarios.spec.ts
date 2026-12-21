@@ -84,6 +84,17 @@ function envKey(): string {
   return /^VITE_SUPABASE_ANON_KEY=(.+)$/m.exec(env)![1].trim();
 }
 
+function apiHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}`, apikey: envKey(), "Content-Type": "application/json" };
+}
+
+function fakePnoFor(html: string, tagNumber: string): string {
+  const options = [...html.matchAll(/<option value="([^"]+)"[^>]*>([^<]*)<\/option>/g)];
+  const hit = options.find((m) => m[2].includes(tagNumber));
+  expect(hit, `fake tag option ${tagNumber}`).toBeTruthy();
+  return hit![1];
+}
+
 async function openAdminTolls(page: Page): Promise<void> {
   await page.goto(`${BASE}/admin`);
   await page.getByRole("button", { name: /Toll platforms/i }).click();
@@ -351,7 +362,8 @@ function resetTtag(opts: {
     DELETE FROM fleet.ttag_pull_days;
     DELETE FROM fleet.ttag_pull_runs;
     DELETE FROM toll.charges WHERE organization_id = ${q(ORG)} AND source = 'ttag_portal';
-    DELETE FROM toll.tag_topups WHERE organization_id = ${q(ORG)} AND source_ref LIKE 'tagtopup:%';
+    DELETE FROM toll.tag_rebates WHERE organization_id = ${q(ORG)};
+    DELETE FROM toll.tag_topups WHERE organization_id = ${q(ORG)};
     DELETE FROM fleet.toll_tags WHERE id LIKE 'ttag-e2e-%';
     DELETE FROM fleet.toll_plazas WHERE id IN ('ttag-e2e-plaza-1','ttag-e2e-plaza-2');
     INSERT INTO fleet.toll_plazas (id, name, legacy_kv_id, payload_json, status, lat, lng) VALUES
@@ -1104,6 +1116,12 @@ test("20 phone More → Pull from T-Tag sheet; OK, X, swipe down, outside tap cl
     await page.mouse.up();
     await expect(popupCount(page)).toHaveCount(0);
     dlg = await openSheet();
+    await page.evaluate(() => Promise.all(document.getAnimations()
+      .filter((a) => {
+        const timing = a.effect?.getComputedTiming();
+        return timing != null && Number.isFinite(timing.endTime);
+      })
+      .map((a) => a.finished.catch(() => {}))));
     await page.mouse.click(10, 80);
     await expect(popupCount(page)).toHaveCount(0);
   } finally { await s.close(); }
@@ -1668,6 +1686,205 @@ test("35 extension refuses START: progress closes, The pull couldn't run, server
     ).toBe("stopped|cancelled");
     await look(page, ti, "35-extension-failed", "35-extension-failed");
   } finally { await s.close(); }
+});
+
+test("36 real pull saves fleet rebates from page 1 and page 2, and reads an empty rebate page", async ({}, ti) => {
+  test.setTimeout(300_000);
+  resetTtag();
+  const started = new Date().toISOString();
+  const s = await newSession({ extension: true });
+  try {
+    const page = s.page;
+    await signInFleet(page, logins.accounts.fleetOwner);
+    await openTagInventory(page);
+    const pull = page.getByRole("button", { name: "Pull from T-Tag" });
+    await expect(pull).toBeEnabled({ timeout: 30_000 });
+    await pull.click();
+    await expect(topPopup(page).getByRole("heading", { name: "Pulling from T-Tag" }).last()).toBeVisible();
+    await expect.poll(() => s.ctx.pages().some((p) => p.url().includes("localhost:5185/sign-in"))).toBe(true);
+    const tagPage = s.ctx.pages().find((p) => p.url().includes("localhost:5185/sign-in"))!;
+    await tagPage.locator('input[name="email"]').fill("madeup@local.test");
+    await tagPage.locator('input[name="password"]').fill("madeup-password");
+    await tagPage.locator("#fake-robot").click();
+    await tagPage.getByRole("button", { name: "Sign in" }).click();
+    await expect(topPopup(page).getByRole("heading", { name: "Pull summary" }).last()).toBeVisible({ timeout: 180_000 });
+
+    expect(sql(`SELECT count(*)::text || '|' || coalesce(sum(amount_minor),0)::text || '|' || count(*) FILTER (WHERE tag_account_id IS NOT NULL)::text FROM toll.tag_rebates WHERE organization_id = ${q(ORG)}`))
+      .toBe("2|11700|2");
+    expect(sql(`SELECT count(*)::text FROM toll.tag_rebates WHERE organization_id = ${q(ORG)} AND amount_minor = 7800 AND plaza_name = 'Virtual plaza' AND source_ref LIKE 'tagrebate:DEMO101|%|7800#%'`)).toBe("1");
+    expect(sql(`SELECT rebates_new::text || '|' || rebates_duplicates::text || '|' || rebates_minor::text || '|' || topups_new::text FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`))
+      .toBe("2|0|11700|3");
+
+    const feed = await (await fetch("http://localhost:5185/__events")).json() as { events: Array<{ at: string; path: string }> };
+    const rebatePaths = feed.events
+      .filter((e) => e.at >= started && typeof e.path === "string" && e.path.startsWith("/transaction-history-rebate?"))
+      .map((e) => e.path);
+    const tagOf = (path: string) => {
+      const pno = new URL(`http://x${path}`).searchParams.get("pno") ?? "";
+      try { return Buffer.from(pno, "base64url").toString().split(":")[0]; } catch { return ""; }
+    };
+    const demo101 = rebatePaths.filter((p) => tagOf(p) === "DEMO101");
+    const demo102 = rebatePaths.filter((p) => tagOf(p) === "DEMO102");
+    expect(demo101.some((p) => !/[?&]page=/.test(p))).toBe(true);
+    expect(demo101.some((p) => /[?&]page=2(?:&|$)/.test(p) && /[?&]trp=1(?:&|$)/.test(p))).toBe(true);
+    expect(demo102.length).toBeGreaterThan(0);
+    const cookie = { cookie: "fake_ttag_session=local-test-ok" };
+    const emptyHtml = await (await fetch(`http://localhost:5185${demo102[0]}`, { headers: cookie })).text();
+    expect(emptyHtml).toContain("No records found !");
+    const page2Path = demo101.find((p) => /[?&]page=2(?:&|$)/.test(p))!;
+    const page2Html = await (await fetch(`http://localhost:5185${page2Path}`, { headers: cookie })).text();
+    expect(page2Html).toContain("JMD 78.00");
+    await look(page, ti, "36-rebates-saved", "36-rebates-saved");
+  } finally { await s.close(); }
+});
+
+test("37 second pull adds 0 new rebates; the same two are counted as duplicates", async ({}, ti) => {
+  test.setTimeout(360_000);
+  resetTtag();
+  const s = await newSession({ extension: true });
+  const runPull = async (first: boolean) => {
+    const page = s.page;
+    if (first) await signInFleet(page, logins.accounts.fleetOwner);
+    await openTagInventory(page);
+    const pull = page.getByRole("button", { name: "Pull from T-Tag" });
+    await expect(pull).toBeEnabled({ timeout: 30_000 });
+    await pull.click();
+    await expect(topPopup(page).getByRole("heading", { name: "Pulling from T-Tag" }).last()).toBeVisible();
+    await expect.poll(() => s.ctx.pages().some((p) => p.url().includes("localhost:5185/sign-in"))).toBe(true);
+    const tagPage = s.ctx.pages().find((p) => p.url().includes("localhost:5185/sign-in"))!;
+    await tagPage.locator('input[name="email"]').fill("madeup@local.test");
+    await tagPage.locator('input[name="password"]').fill("madeup-password");
+    await tagPage.locator("#fake-robot").click();
+    await tagPage.getByRole("button", { name: "Sign in" }).click();
+    await expect(topPopup(page).getByRole("heading", { name: "Pull summary" }).last()).toBeVisible({ timeout: 180_000 });
+  };
+  try {
+    await runPull(true);
+    expect(sql(`SELECT rebates_new::text FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`)).toBe("2");
+    sql(`UPDATE fleet.ttag_pull_runs SET started_at = now() - interval '2 hours', finished_at = now() - interval '2 hours' WHERE organization_id = ${q(ORG)}`);
+    await topPopup(s.page).getByRole("button", { name: "Done" }).click();
+    await expect(popupCount(s.page)).toHaveCount(0);
+    await runPull(false);
+    expect(sql(`SELECT rebates_new::text || '|' || rebates_duplicates::text || '|' || rebates_minor::text FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`))
+      .toBe("0|2|0");
+    expect(sql(`SELECT count(*)::text || '|' || coalesce(sum(amount_minor),0)::text FROM toll.tag_rebates WHERE organization_id = ${q(ORG)}`)).toBe("2|11700");
+    await look(s.page, ti, "37-second-pull-rebate-duplicates", "37-rebate-dup");
+  } finally { await s.close(); }
+});
+
+test("38 rebate page with no rows shows No records found !", async () => {
+  const cookie = { cookie: "fake_ttag_session=local-test-ok" };
+  const base = "http://localhost:5185/transaction-history-rebate";
+  const html = await (await fetch(base, { headers: cookie })).text();
+  expect(html).toContain("Product<br>Account Number");
+  expect(html).toContain("Rebate Date &amp; Time");
+  const pno = fakePnoFor(html, "DEMO102");
+  const empty = await (await fetch(`${base}?pno=${encodeURIComponent(pno)}`, { headers: cookie })).text();
+  expect(empty).toContain("No records found !");
+  expect(empty).not.toContain("DEMO102</td><td>Virtual plaza");
+});
+
+test("39 rebate page 2 uses the select pager query and keeps the second row", async () => {
+  const cookie = { cookie: "fake_ttag_session=local-test-ok" };
+  const base = "http://localhost:5185/transaction-history-rebate";
+  const html = await (await fetch(base, { headers: cookie })).text();
+  const pno = fakePnoFor(html, "DEMO101");
+  const first = await (await fetch(`${base}?pno=${encodeURIComponent(pno)}`, { headers: cookie })).text();
+  expect(first).toContain("JMD 39.00");
+  expect(first).toContain('id="rebateHistoryPaginations"');
+  const second = await (await fetch(`${base}?pno=${encodeURIComponent(pno)}&trp=1&page=2`, { headers: cookie })).text();
+  expect(second).toContain("JMD 78.00");
+  expect(second).not.toContain("JMD 39.00");
+});
+
+test("40 recon tag-account roll ties when the weekly rebate is included", async () => {
+  resetTtag();
+  const s = await newSession({ state: "owner" });
+  try {
+    const page = s.page;
+    await openTagInventory(page);
+    const loginRes = await fetch(`${FUNCTIONS.replace(/\/functions\/v1$/, "")}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: envKey(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: logins.accounts.fleetOwner.email,
+        password: logins.accounts.fleetOwner.password,
+      }),
+    });
+    expect(loginRes.status).toBe(200);
+    const token = String((await loginRes.json() as { access_token?: string }).access_token ?? "");
+    expect(token.length).toBeGreaterThan(20);
+    const week = sql(`SELECT week_key::text FROM recon.week_runs WHERE organization_id = ${q(ORG)} AND state <> 'closed' ORDER BY week_key DESC LIMIT 1`);
+    expect(week).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    sql(`
+      INSERT INTO toll.tag_accounts (organization_id, provider, account_ref, vehicle_id)
+      VALUES (${q(ORG)}::uuid, 'transjam', 'DEMO101', 'tc_car_01')
+      ON CONFLICT (organization_id, provider, account_ref) DO NOTHING;
+      INSERT INTO toll.tag_rebates (
+        organization_id, tag_account_id, amount_minor, rebated_at, week_key,
+        plaza_name, source, source_ref
+      )
+      SELECT ${q(ORG)}::uuid, a.id, 3900,
+             (${q(week)}::date + time '13:45') AT TIME ZONE 'America/Jamaica',
+             ${q(week)}::date, 'Virtual plaza', 'ttag_portal', 'e2e-rebate-${week}'
+      FROM toll.tag_accounts a
+      WHERE a.organization_id = ${q(ORG)}::uuid AND a.provider = 'transjam' AND a.account_ref = 'DEMO101'
+      LIMIT 1
+      ON CONFLICT (organization_id, source_ref) DO NOTHING;
+    `);
+    const runRes = await fetch(`${FUNCTIONS}/fleet-core/recon/runs/rideshare/${week}`, { headers: apiHeaders(token) });
+    expect(runRes.status).toBe(200);
+    const runBody = await runRes.json() as { run?: { version?: number } };
+    expect(runBody.run?.version).toBeGreaterThan(0);
+    const rollUrl = `${FUNCTIONS}/fleet-core/recon/runs/rideshare/${week}/tag-account`;
+    const before = await (await fetch(rollUrl, { headers: apiHeaders(token) })).json() as {
+      rebatesMinor?: number; expectedClosingMinor?: number; topUpsMinor?: number; tagUsageMinor?: number; openingMinor?: number;
+    };
+    expect(before.rebatesMinor).toBe(3900);
+    expect(before.expectedClosingMinor).toBe(
+      Number(before.openingMinor) + Number(before.topUpsMinor) + 3900 - Number(before.tagUsageMinor),
+    );
+    const event = await fetch(`${FUNCTIONS}/fleet-core/recon/runs/rideshare/${week}/events`, {
+      method: "POST", headers: apiHeaders(token),
+      body: JSON.stringify({
+        kind: "tag_account_statement_closing",
+        payload: {
+          statementClosingMinor: before.expectedClosingMinor,
+          confirmedExpected: true,
+          balanceUnknown: false,
+        },
+        expectedVersion: runBody.run?.version,
+        reason: "E2E rebate roll tie",
+      }),
+    });
+    expect(event.status).toBe(200);
+    const after = await (await fetch(rollUrl, { headers: apiHeaders(token) })).json() as {
+      rebatesMinor?: number; ties?: boolean; varianceMinor?: number | null;
+    };
+    expect(after.rebatesMinor).toBe(3900);
+    expect(after.varianceMinor).toBe(0);
+    expect(after.ties).toBe(true);
+  } finally { await s.close(); }
+});
+
+test("41 saving a rebate changes no driver toll charge, driver allocation or settlement input", async () => {
+  resetTtag();
+  const tollDriverSql = `SELECT coalesce(sum(amount_minor),0)::text || '|' || count(*)::text FROM ledger.entries WHERE organization_id = ${q(ORG)} AND entry_type IN ('toll_charge','toll_charged_to_driver','toll_charge_reversed')`;
+  const allocSql = `SELECT coalesce(sum(amount_minor),0)::text || '|' || count(*)::text FROM toll.allocations WHERE organization_id = ${q(ORG)} AND bearer = 'driver' AND reversed_by IS NULL`;
+  const beforeDriver = sql(tollDriverSql);
+  const beforeAlloc = sql(allocSql);
+  const start = JSON.parse(sql(`SELECT public.ttag_pull_start(${q(ORG)}::uuid, ${q(OWNER)}::uuid, '1.0.0')::text`)) as { ok: boolean; ticket: string };
+  expect(start.ok).toBe(true);
+  sql(`
+    SELECT public.ttag_pull_save_block(
+      ${q(start.ticket)}, 'DEMO101', 217900, now(), '[]'::jsonb, '[]'::jsonb,
+      '[{"source_ref":"tagrebate:DEMO101|2026-12-18T13:45|3900#e2e-driver","rebated_at":"2026-12-18T13:45:00-05:00","amount_minor":3900,"plaza_name":"Virtual plaza"}]'::jsonb
+    );
+    SELECT public.ttag_pull_finish(${q(start.ticket)}, 'stopped', 'cancelled', NULL);
+  `);
+  expect(sql(`SELECT count(*)::text FROM toll.tag_rebates WHERE organization_id = ${q(ORG)} AND source_ref = 'tagrebate:DEMO101|2026-12-18T13:45|3900#e2e-driver'`)).toBe("1");
+  expect(sql(tollDriverSql)).toBe(beforeDriver);
+  expect(sql(allocSql)).toBe(beforeAlloc);
 });
 
 });

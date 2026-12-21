@@ -57,6 +57,9 @@ export interface TtagSummaryTag {
   providerBalanceDate: string | null;
   tollsNew: number;
   topupsNew: number;
+  /** Fleet rebates T-Tag put back on this tag (new in this pull). */
+  rebatesNew?: number;
+  rebatesMinor?: number;
   duplicates: number;
   onAccount: boolean;
 }
@@ -68,6 +71,8 @@ export interface TtagSummary {
   pagesRead: number;
   tollsNew: number;
   topupsNew: number;
+  rebatesNew?: number;
+  rebatesMinor?: number;
   duplicates: number;
   lateTolls: number;
   lateWeeks: string[];

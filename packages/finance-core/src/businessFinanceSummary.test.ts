@@ -122,7 +122,10 @@ describe('buildBusinessFinanceSummary', () => {
       weekRead: null,
     });
     expect(s.moneyIn).toEqual({ fares: 95900, tips: 500, otherIncome: 0, total: 96400 });
-    expect(s.moneyOut).toEqual({ fuel: 26800, tolls: 2150, maintenance: 8500, fixed: 3000, other: 800, driverPay: 25050, total: 66300 });
+    expect(s.moneyOut).toEqual({
+      fuel: 26800, tolls: 2150, rebatesMinor: 0, maintenance: 8500, fixed: 3000, other: 800,
+      driverPay: 25050, total: 66300,
+    });
     expect(s.profit).toEqual({ beforeDriverPay: 55150, marginPercent: 31, driverPay: 25050, fleetProfit: 30100 });
     expect(s.moneyIn.total - s.moneyOut.total).toBe(s.profit.fleetProfit);
     expect(s.driverCash).toEqual({ stillHeld: 12300, drivers: 2 });
@@ -153,6 +156,21 @@ describe('buildBusinessFinanceSummary', () => {
     const t = totals({ money: { fuelGross: 30000 } });
     expect(buildBusinessFinanceSummary({ from: 'a', to: 'b', totals: t, weekRead: { ...base, engineCompanyShare: 17000 } }).moneyOut.fuel).toBe(17000);
     expect(buildBusinessFinanceSummary({ from: 'a', to: 'b', totals: t, weekRead: { ...base, engineCompanyShare: 0 } }).moneyOut.fuel).toBe(30000);
+  });
+
+  it('fleet toll cost is tolls minus fleet rebates, without touching driver pay', () => {
+    const t = totals({ money: { tollPlaza: 1000 } });
+    const s = buildBusinessFinanceSummary({
+      from: '2026-12-14',
+      to: '2026-12-20',
+      totals: t,
+      weekRead: null,
+      tollFleetCost: 1000,
+      tollFleetRebatesMinor: 3900,
+    });
+    expect(s.moneyOut.tolls).toBe(961);
+    expect(s.moneyOut.rebatesMinor).toBe(3900);
+    expect(s.moneyOut.driverPay).toBe(0);
   });
 
   it('puts cash written off under Other and other income under money in', () => {

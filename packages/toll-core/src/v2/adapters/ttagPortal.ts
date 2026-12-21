@@ -2,7 +2,7 @@ import {
   normalizeTagForLookup,
   resolvePlazaIdByName,
 } from './common.ts';
-import { createTagKeyCounter, nextTollSourceRef, nextTopupSourceRef } from './tollKeys.ts';
+import { createTagKeyCounter, nextRebateSourceRef, nextTollSourceRef, nextTopupSourceRef } from './tollKeys.ts';
 import type {
   AdapterProblem,
   TagStatementChargeRow,
@@ -22,6 +22,27 @@ export interface TtagPortalTopupRow {
   tagNumber: string;
   occurredAt: string;
   amountMinor: number;
+  /** T-Tag's own Transactions ID. The top-up file import keys rows by it, so the pull does too. */
+  transactionId?: string;
+}
+
+export interface TtagPortalRebateRow {
+  tagNumber: string;
+  plazaName: string;
+  occurredAt: string;
+  amountMinor: number;
+}
+
+export interface TtagRebateChargeRow {
+  source_ref: string;
+  rebated_at: string;
+  amount_minor: number;
+  plaza_name: string;
+}
+
+export interface TtagPortalRebatesResult {
+  rebates: TtagRebateChargeRow[];
+  problems: AdapterProblem[];
 }
 
 export interface TtagPortalResult {
@@ -100,13 +121,14 @@ export function ttagPortalTopups(
       problems.push({ row: rowNum, reason: `Vehicle not found for tag ${tagNumber}` });
       return;
     }
-    const key = nextTopupSourceRef(counter, {
+    const transactionId = String(row.transactionId ?? '').trim();
+    const sourceRef = transactionId || nextTopupSourceRef(counter, {
       tag: tagNumber,
       occurredAt: row.occurredAt,
       amountMinor: row.amountMinor,
-    });
+    }).sourceRef;
     topups.push({
-      source_ref: key.sourceRef,
+      source_ref: sourceRef,
       topped_up_on: row.occurredAt.slice(0, 10),
       amount_minor: Math.abs(row.amountMinor),
       provider: 'transjam',
@@ -116,4 +138,46 @@ export function ttagPortalTopups(
   });
 
   return { rows: [], topups, problems };
+}
+
+/**
+ * T-Tag rebates put money back on the fleet tag. They are a separate money
+ * kind from top-ups: no transaction id, keyed by tag/time/amount with #n.
+ */
+export function ttagPortalRebates(
+  input: TtagPortalRebateRow[],
+  ctx: TagStatementCtx,
+): TtagPortalRebatesResult {
+  const counter = createTagKeyCounter();
+  const rebates: TtagRebateChargeRow[] = [];
+  const problems: AdapterProblem[] = [];
+
+  input.forEach((row, index) => {
+    const rowNum = index + 1;
+    const tagNumber = String(row.tagNumber ?? '').trim();
+    const tagKey = normalizeTagForLookup(tagNumber);
+    const vehicleId = ctx.tagToVehicle[tagKey] ?? ctx.tagToVehicle[tagNumber];
+    if (!vehicleId) {
+      problems.push({ row: rowNum, reason: `Vehicle not found for tag ${tagNumber}` });
+      return;
+    }
+    const amountMinor = Number(row.amountMinor);
+    if (!Number.isInteger(amountMinor) || amountMinor <= 0) {
+      problems.push({ row: rowNum, reason: 'Rebate amount must be a positive whole number of cents' });
+      return;
+    }
+    const key = nextRebateSourceRef(counter, {
+      tag: tagNumber,
+      occurredAt: row.occurredAt,
+      amountMinor,
+    });
+    rebates.push({
+      source_ref: key.sourceRef,
+      rebated_at: key.minuteIso + ':00-05:00',
+      amount_minor: amountMinor,
+      plaza_name: String(row.plazaName ?? '').trim(),
+    });
+  });
+
+  return { rebates, problems };
 }

@@ -58,29 +58,57 @@
     }
   }
 
+  /**
+   * After the extension is reloaded or updated, this old copy of the bridge is cut off:
+   * chrome.runtime throws "Extension context invalidated". Tell the page to reload instead.
+   */
+  function isStale() {
+    try { return !chrome.runtime || !chrome.runtime.id; } catch (_) { return true; }
+  }
+
+  function send(message) {
+    try {
+      if (isStale()) return Promise.reject(new Error('stale'));
+      return chrome.runtime.sendMessage(message);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+
   window.addEventListener('message', function (event) {
     if (event.source !== window || event.origin !== location.origin) return;
     const data = event.data;
     if (!data || typeof data !== 'object' || data.channel !== CHANNEL) return;
 
     if (data.type === 'ROAM_TTAG_PING') {
-      chrome.runtime.sendMessage({ type: 'ROAM_TTAG_STATE' })
+      if (isStale()) {
+        post('ROAM_TTAG_PONG', { version: version, extensionVersion: version, busy: false, stale: true }, data.requestId);
+        return;
+      }
+      send({ type: 'ROAM_TTAG_STATE' })
         .then(function (state) { post('ROAM_TTAG_PONG', { version: version, extensionVersion: version, busy: Boolean(state && state.busy) }, data.requestId); })
         .catch(function () { post('ROAM_TTAG_PONG', { version: version, extensionVersion: version, busy: false }, data.requestId); });
       return;
     }
     if (data.type === 'ROAM_TTAG_START') {
-      chrome.runtime.sendMessage({ type: 'ROAM_TTAG_START', payload: data.payload || {} })
+      send({ type: 'ROAM_TTAG_START', payload: data.payload || {} })
         .then(function (response) { post('ROAM_TTAG_RESPONSE', { response: response || null }, data.requestId); })
-        .catch(function (error) { post('ROAM_TTAG_RESPONSE', { response: { ok: false, code: 'EXTENSION_ERROR', message: String(error && error.message || error) } }, data.requestId); });
+        .catch(function (error) {
+          const stale = isStale();
+          post('ROAM_TTAG_RESPONSE', { response: {
+            ok: false,
+            code: stale ? 'EXTENSION_RELOADED' : 'EXTENSION_ERROR',
+            message: stale ? 'The Roam extension was updated. Reload this page.' : String(error && error.message || error),
+          } }, data.requestId);
+        });
       return;
     }
     if (data.type === 'ROAM_TTAG_CANCEL') {
-      chrome.runtime.sendMessage({ type: 'ROAM_TTAG_CANCEL', payload: data.payload || {} }).catch(function () {});
+      send({ type: 'ROAM_TTAG_CANCEL', payload: data.payload || {} }).catch(function () {});
       return;
     }
     if (data.type === 'ROAM_TTAG_OPEN') {
-      chrome.runtime.sendMessage({ type: 'ROAM_TTAG_OPEN' }).catch(function () {});
+      send({ type: 'ROAM_TTAG_OPEN' }).catch(function () {});
     }
   });
 

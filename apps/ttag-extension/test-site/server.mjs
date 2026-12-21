@@ -13,6 +13,7 @@ const COOKIE = 'fake_ttag_session=local-test-ok';
 const SESSION_VALUE = 'local-test-ok';
 const PAGE_SIZE_HISTORY = 2;
 const PAGE_SIZE_TOPUPS = 2;
+const PAGE_SIZE_REBATES = 1;
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -93,7 +94,13 @@ export function fakeData(today = jamaicaToday()) {
     { transactionId: 'FAKE-TOP-0004', tagNumber: 'DEMO101', occurredAt: `${displayDate(day3)} 15:20`, amountMinor: 50000, status: 'Success' },
     { transactionId: 'FAKE-TOP-0005', tagNumber: 'EXTRA303', occurredAt: `${displayDate(day7)} 13:00`, amountMinor: 30000, status: 'Success' },
   ];
-  return { today, tags, passages, topups };
+  // Rebates belong to the tag/fleet, never a driver. DEMO101 has two pages; DEMO102 has none.
+  const rebates = [
+    { tagNumber: 'DEMO101', plazaName: 'Virtual plaza', occurredAt: `${displayDate(yesterday)} 01:45 PM`, amountMinor: 3900 },
+    { tagNumber: 'DEMO101', plazaName: 'Virtual plaza', occurredAt: `${displayDate(day2)} 02:10 PM`, amountMinor: 7800 },
+    { tagNumber: 'EXTRA303', plazaName: 'Virtual plaza', occurredAt: `${displayDate(yesterday)} 04:00 PM`, amountMinor: 5000 },
+  ];
+  return { today, tags, passages, topups, rebates };
 }
 
 function money(minor) {
@@ -164,7 +171,7 @@ function historyPage(data, selectedPno, pageNumber, date, currentTagNumber) {
 <form method="get" action="/transaction-history"><label>Tag <select name="pno">${opts}</select></label></form>
 <table>
 <thead><tr><th>Plaza Name</th><th>Plaza Lane ID</th><th>Tag ID</th><th>Date &amp; Time</th><th>Amount</th></tr></thead>
-<tbody>${pageRows.map((r) => `<tr><td>${esc(r.plazaName)}</td><td>${esc(r.laneId)}</td><td>${esc(r.tagNumber)}</td><td>${esc(r.occurredAt)}</td><td>${esc(money(r.amountMinor))}</td></tr>`).join('')}</tbody>
+<tbody>${pageRows.length ? pageRows.map((r) => `<tr><td>${esc(r.plazaName)}</td><td>${esc(r.laneId)}</td><td>${esc(r.tagNumber)}</td><td>${esc(r.occurredAt)}</td><td>${esc(money(r.amountMinor))}</td></tr>`).join('') : '<tr><td colspan="5">No records found !</td></tr>'}</tbody>
 </table>
 <nav>${pager}</nav>`);
 }
@@ -181,9 +188,35 @@ function topupsPage(data, pageNumber) {
 <h1>My T tag Transactions</h1>
 <table>
 <thead><tr><th>Transaction ID</th><th>Tag ID</th><th>Date &amp; Time</th><th>Amount</th><th>Status</th></tr></thead>
-<tbody>${pageRows.map((r) => `<tr><td>${esc(r.transactionId)}</td><td>${esc(r.tagNumber)}</td><td>${esc(r.occurredAt)}</td><td>${esc(money(r.amountMinor))}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody>
+<tbody>${pageRows.length ? pageRows.map((r) => `<tr><td>${esc(r.transactionId)}</td><td>${esc(r.tagNumber)}</td><td>${esc(r.occurredAt)}</td><td>${esc(money(r.amountMinor))}</td><td>${esc(r.status)}</td></tr>`).join('') : '<tr><td colspan="5">No records found !</td></tr>'}</tbody>
 </table>
 <nav>${pager}</nav>`);
+}
+
+function rebatesPage(data, selectedPno, pageNumber) {
+  const currentTagNumber = selectedPno ? tagFromPno(selectedPno, data) : (data.tags[0]?.tagNumber || '');
+  const rows = data.rebates.filter((r) => r.tagNumber === currentTagNumber);
+  const maxPage = Math.max(1, Math.ceil(rows.length / PAGE_SIZE_REBATES));
+  const safePage = Math.min(Math.max(1, pageNumber), maxPage);
+  const pageRows = rows.slice((safePage - 1) * PAGE_SIZE_REBATES, safePage * PAGE_SIZE_REBATES);
+  const pnoFor = selectedPno || makePno(currentTagNumber);
+  const opts = data.tags.map((t) => `<option value="${esc(selectedPno || makePno(t.tagNumber))}" ${t.tagNumber === currentTagNumber ? 'selected' : ''}>${esc(t.tagNumber)} : ${esc(t.status)}</option>`).join('');
+  const pageOpts = Array.from({ length: maxPage }, (_, i) =>
+    `<option value="${i + 1}" ${i + 1 === safePage ? 'selected' : ''}>${i + 1}</option>`).join('');
+  return pageShell('Rebate history', `
+<h1>Rebate History</h1>
+<form method="get" action="/transaction-history-rebate"><label>Tag <select id="filter" name="pno">${opts}</select></label></form>
+<label>Page <select id="rebateHistoryPaginations">${pageOpts}</select></label>
+<table>
+<thead><tr><th>Product<br>Account Number</th><th>Plaza Name</th><th>Rebate Amount</th><th>Rebate Date &amp; Time</th></tr></thead>
+<tbody>${pageRows.length ? pageRows.map((r) => `<tr><td>${esc(r.tagNumber)}</td><td>${esc(r.plazaName)}</td><td>${esc(money(r.amountMinor))}</td><td>${esc(r.occurredAt)}</td></tr>`).join('')
+    : '<tr><td colspan="4">No records found !</td></tr>'}</tbody>
+</table>
+<script>
+document.getElementById('rebateHistoryPaginations').addEventListener('change', function () {
+  window.location = '/transaction-history-rebate?pno=' + encodeURIComponent(${JSON.stringify(pnoFor)}) + '&trp=1&page=' + this.value;
+});
+</script>`);
 }
 
 function makePno(tagNumber) {
@@ -280,6 +313,16 @@ export function createFakeTtagServer({ today = jamaicaToday(), port = 0 } = {}) 
     if (url.pathname === '/transaction-history-mytag') {
       const pageNumber = Math.max(1, Number(url.searchParams.get('page') || '1') || 1);
       send(res, 200, topupsPage(data, pageNumber));
+      return;
+    }
+    if (url.pathname === '/transaction-history-rebate') {
+      const pno = url.searchParams.get('pno');
+      const pageNumber = Math.max(1, Number(url.searchParams.get('page') || '1') || 1);
+      if (pno && !tagFromPno(pno, data)) {
+        send(res, 400, pageShell('Bad tag token', '<p>Unknown fake tag token.</p>'));
+        return;
+      }
+      send(res, 200, rebatesPage(data, pno, pageNumber));
       return;
     }
     send(res, 404, pageShell('Not found', '<h1>Fake T-Tag page not found</h1>'));

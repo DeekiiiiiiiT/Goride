@@ -2,10 +2,10 @@
  * Roam Fleet Admin → Toll platforms (Stitch docs/stitch/fleet-admin-revamp/toll_platforms).
  * One list for every fleet; saving updates every fleet. Platform list comes from the server.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { fetchTollPlatforms, saveTollPlatforms, type TollPlatformRule } from './fleetAdminService';
-import { TtagPullLogCard, TtagPullSettingsCard } from './TtagPullAdminCards';
+import { TtagPullLogCard, TtagPullSettingsCard, type TtagPullCardControl } from './TtagPullAdminCards';
 import { Button, Chip, companyGradient, cx, ErrorState, Icon, inputCls, LoadingRows, PageHeader, whenLabel, EmptyState } from './revamp/ui';
 
 /** Same wording as the old Fleet Policy table, so staff see what fleets used to see. */
@@ -88,6 +88,10 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
     return s;
   }, [saved, draft]);
   const changed = useMemo(() => (draft ?? []).filter((r) => changedSet.has(r.platform)), [draft, changedSet]);
+  // The T-Tag card keeps its own settings; the top buttons include its changes too.
+  const ttagControl = useRef<TtagPullCardControl | null>(null);
+  const [ttagChanged, setTtagChanged] = useState(false);
+  const changeCount = changed.length + (ttagChanged ? 1 : 0);
 
   const badDays = (draft ?? []).some(
     (r) => r.takesDisputes && (r.disputeWindowDays == null || r.disputeWindowDays < 1 || r.disputeWindowDays > 60),
@@ -96,7 +100,12 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
   const setRow = (i: number, patch: Partial<Row>) => setDraft((d) => (d ? d.map((r, j) => (j === i ? { ...r, ...patch } : r)) : d));
 
   const save = async () => {
-    if (changed.length === 0 || badDays) return;
+    if (changeCount === 0 || badDays) return;
+    if (ttagChanged && ttagControl.current) {
+      const ok = await ttagControl.current.save();
+      if (!ok || changed.length === 0) return;
+    }
+    if (changed.length === 0) return;
     setBusy(true);
     setError(null);
     try {
@@ -125,20 +134,20 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
               <span data-testid="toll-platforms-change-count">
                 {badDays ? (
                   <Chip tone="rose">Days to dispute must be 1 to 60</Chip>
-                ) : changed.length === 0 ? (
+                ) : changeCount === 0 ? (
                   <Chip tone="neutral" dot={false}>
                     No changes
                   </Chip>
                 ) : (
                   <Chip tone="amber">
-                    {changed.length} {changed.length === 1 ? 'change' : 'changes'}
+                    {changeCount} {changeCount === 1 ? 'change' : 'changes'}
                   </Chip>
                 )}
               </span>
-              <Button disabled={changed.length === 0 || busy} onClick={() => setDraft(saved)}>
+              <Button disabled={changeCount === 0 || busy} onClick={() => { setDraft(saved); ttagControl.current?.discard(); }}>
                 Discard
               </Button>
-              <Button kind="primary" icon="save" disabled={changed.length === 0 || badDays || busy} onClick={() => void save()} data-testid="toll-platforms-save">
+              <Button kind="primary" icon="save" disabled={changeCount === 0 || badDays || busy} onClick={() => void save()} data-testid="toll-platforms-save">
                 {busy ? 'Saving…' : 'Save changes'}
               </Button>
             </>
@@ -152,7 +161,7 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
         </p>
       ) : null}
 
-      <TtagPullSettingsCard accessToken={accessToken} />
+      <TtagPullSettingsCard accessToken={accessToken} control={ttagControl} onChangedChange={setTtagChanged} />
 
       {loadError && !draft ? (
         <ErrorState title={loadError} onRetry={() => void load()} />

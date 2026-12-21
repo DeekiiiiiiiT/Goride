@@ -106,7 +106,18 @@ function NumBox({ id, label, unit, value, error, disabled, onChange }: { id: str
   );
 }
 
-export function TtagPullSettingsCard({ accessToken }: { accessToken: string }) {
+/** Lets the page's top Save / Discard buttons include this card's changes. */
+export type TtagPullCardControl = { save: () => Promise<boolean>; discard: () => void };
+
+export function TtagPullSettingsCard({
+  accessToken,
+  control,
+  onChangedChange,
+}: {
+  accessToken: string;
+  control?: { current: TtagPullCardControl | null };
+  onChangedChange?: (changed: boolean) => void;
+}) {
   const [canEdit, setCanEdit] = useState(false);
   const [saved, setSaved] = useState<TtagPullSettings | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -131,6 +142,9 @@ export function TtagPullSettingsCard({ accessToken }: { accessToken: string }) {
 
   useEffect(() => { void load(); }, [load]);
 
+  const isChanged = Boolean(saved && draft && JSON.stringify(toDraft(saved)) !== JSON.stringify(draft));
+  useEffect(() => { onChangedChange?.(isChanged); }, [isChanged, onChangedChange]);
+
   if (loadError && !draft) return <div className="mb-6"><ErrorState title="Couldn't load T-Tag pulls" onRetry={() => void load()} /></div>;
   if (!draft || !saved) return <div className="fa-card mb-6 h-[420px] animate-pulse" aria-busy="true" aria-label="Loading T-Tag pulls" />;
 
@@ -139,9 +153,9 @@ export function TtagPullSettingsCard({ accessToken }: { accessToken: string }) {
   const set = (patch: Partial<Draft>) => { setDraft({ ...draft, ...patch }); setServerErrors({}); };
   const locked = !canEdit || busy;
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setShowErrors(true);
-    if (Object.keys(check(draft)).length) return;
+    if (Object.keys(check(draft)).length) return false;
     setBusy(true);
     try {
       const body: TtagPullSettings = {
@@ -157,14 +171,22 @@ export function TtagPullSettingsCard({ accessToken }: { accessToken: string }) {
       setDraft(toDraft(data));
       setShowErrors(false);
       toast.success('T-Tag pulls saved');
+      return true;
     } catch (e) {
       const fe = (e as { fieldErrors?: Record<string, string> }).fieldErrors;
       if (fe) setServerErrors(fe);
       toast.error("Couldn't save T-Tag pulls. Try again.", { action: { label: 'Try again', onClick: () => void save() } });
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  if (control) {
+    control.current = {
+      save,
+      discard: () => { setDraft(toDraft(saved)); setServerErrors({}); setShowErrors(false); },
+    };
+  }
 
   const box = (k: NumField, label: string, unit?: string) => (
     <NumBox id={`ttag-${k}`} label={label} unit={unit} value={draft[k]} error={errs[k]} disabled={locked} onChange={(v) => set({ [k]: v } as Partial<Draft>)} />
@@ -236,7 +258,7 @@ export function TtagPullSettingsCard({ accessToken }: { accessToken: string }) {
           ) : null}
         </span>
         {canEdit ? (
-          <Button disabled={!changed || busy} onClick={() => void save()} data-testid="ttag-pull-save">
+          <Button kind={changed ? 'primary' : undefined} disabled={!changed || busy} onClick={() => void save()} data-testid="ttag-pull-save">
             {busy ? 'Saving…' : 'Save T-Tag pulls'}
           </Button>
         ) : (

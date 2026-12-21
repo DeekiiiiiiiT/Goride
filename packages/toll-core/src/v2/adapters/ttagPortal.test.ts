@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tagStatement } from './tagStatement.ts';
-import { ttagPortalTolls, ttagPortalTopups } from './ttagPortal.ts';
+import { ttagPortalRebates, ttagPortalTolls, ttagPortalTopups } from './ttagPortal.ts';
 
 const ctx = {
   tagToVehicle: { DEMO101: 'vehicle-a' },
@@ -81,5 +81,57 @@ DEMO101,,,14/12/2026 10:00 am,500.00`;
     }], ctx);
     expect(out.topups[0].source_ref).toBe(csvRef);
     expect(out.topups[0].source_ref).toBe('tagtopup:DEMO101|2026-12-14T10:00|50000#1');
+  });
+
+  it('keys a pulled top-up by its T-Tag Transactions ID, like the top-up file import', () => {
+    const out = ttagPortalTopups([{
+      tagNumber: 'DEMO101',
+      occurredAt: '2026-12-14T10:58:00-05:00',
+      amountMinor: 500000,
+      transactionId: 'B6A0FC79F7',
+    }], ctx);
+    expect(out.topups[0].source_ref).toBe('B6A0FC79F7');
+  });
+
+  it('reads a real-shaped fleet rebate (JMD 39.00 at Virtual plaza) with its own tagrebate key', () => {
+    const out = ttagPortalRebates([{
+      tagNumber: 'DEMO101',
+      plazaName: 'Virtual plaza',
+      occurredAt: '2026-12-18T13:45:00-05:00',
+      amountMinor: 3900,
+    }], ctx);
+    expect(out.problems).toEqual([]);
+    expect(out.rebates).toEqual([{
+      source_ref: 'tagrebate:DEMO101|2026-12-18T13:45|3900#1',
+      rebated_at: '2026-12-18T13:45:00-05:00',
+      amount_minor: 3900,
+      plaza_name: 'Virtual plaza',
+    }]);
+  });
+
+  it('keeps two identical rebates in the same minute as #1 and #2, separate from top-ups', () => {
+    const row = {
+      tagNumber: 'DEMO101',
+      plazaName: 'Virtual plaza',
+      occurredAt: '2026-12-18T13:45:00-05:00',
+      amountMinor: 3900,
+    };
+    const out = ttagPortalRebates([row, row], ctx);
+    expect(out.rebates.map((r) => r.source_ref)).toEqual([
+      'tagrebate:DEMO101|2026-12-18T13:45|3900#1',
+      'tagrebate:DEMO101|2026-12-18T13:45|3900#2',
+    ]);
+    expect(out.rebates.every((r) => r.source_ref.startsWith('tagrebate:'))).toBe(true);
+  });
+
+  it('reports an unknown tag or a non-positive rebate instead of guessing', () => {
+    expect(ttagPortalRebates([{
+      tagNumber: 'UNKNOWN', plazaName: 'Virtual plaza',
+      occurredAt: '2026-12-18T13:45:00-05:00', amountMinor: 3900,
+    }], ctx).problems).toEqual([{ row: 1, reason: 'Vehicle not found for tag UNKNOWN' }]);
+    expect(ttagPortalRebates([{
+      tagNumber: 'DEMO101', plazaName: 'Virtual plaza',
+      occurredAt: '2026-12-18T13:45:00-05:00', amountMinor: 0,
+    }], ctx).problems.length).toBe(1);
   });
 });

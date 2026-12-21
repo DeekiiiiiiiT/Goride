@@ -1,0 +1,103 @@
+ROAM FLEET — TAG DETAIL (ONE TOLL TAG) — PHONE (APP) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, open the "Pull from T-Tag" phone (App) project you already made, so this matches it. If you can't find it, start a brand NEW project, choose "App" and "Balanced".
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste SCREEN 3. It stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet - Tag detail (phone, 390 wide):
+
+Roam Fleet is the app a Jamaican fleet owner and their managers use to run their cars, drivers and money. Every toll tag in Tag Inventory now opens its own page. It shows the tag's T-Tag balance, what went on and off the tag in a chosen week (tolls out; top-ups and rebates in) and one clean list of every transaction, plus the history of which car the tag was in. A rebate is money T-Tag puts back on the fleet's tag after some tolls; it belongs to the fleet. Use the newest Roam Fleet look: an airy colour-washed canvas, crisp white 24px cards, the Roam dusk gradient, friendly bold type and generous white space. Concept: the tag is a small prepaid wallet; the page reads like a modern banking app's account screen. Every screen is a phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. Built with phone parts (cards, bottom sheets, full-width buttons), never a squeezed desktop. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 280px from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas, and a soft violet #8b5cf6 glow at 10% top right.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25), 20px padding, 20px between cards. Inner panels are light lavender #f5f6fe with 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9, for the one main button, the selected segment and key numbers, with a soft glow. Headings #0b1026. Body #475569. Small print #64748b. Lines #e9ecf5.
+- Money colours: money out (tolls) in ink #0b1026 with a minus sign; money in (top-ups, rebates) in emerald #047857 with a plus sign. The sign is always there; colour is never the only signal.
+- Status colours: emerald text #047857 on #d1fae5; amber #b45309 on #fef3c7; rose #be123c on #ffe4e6; sky #0369a1 on #e0f2fe; indigo #4338ca on #e0e7ff; violet #6d28d9 on #ede9fe; neutral #334155 on #f1f5f9. Every chip has a dot and a word.
+- Transaction kinds, each with a 40px tinted icon circle: Toll = slate #f1f5f9 circle with a road icon; Top-up = emerald #d1fae5 circle with a plus-wallet icon; Rebate = violet #ede9fe circle with a rounded "money back" arrow icon.
+- Type: Plus Jakarta Sans for headings and every number, with tabular figures; Inter for body. Page title 22px extra bold; card title 17px bold; body 15px; small print 13px, never below 12px. No monospace.
+- Frame: a 64px white top bar with a 48px round back button (left arrow) at the left, the page title beside it, and a 48px "⋯" More button at the right. A floating white bottom bar, 20px rounded with soft shadow, holds Dashboard, Drivers, Vehicles and More; More is the selected Roam dusk pill.
+- Buttons: 52px tall, 14px rounded, full-width where they are the main action, never plain links. Primary = Roam dusk gradient with white text. Secondary = white with a 1.5px #d7dbe8 border. Never two primary buttons on one screen or sheet.
+- Segmented control: a light lavender #f5f6fe pill track 48px tall, scrolls sideways if needed; the selected segment is white with a soft shadow and bold ink text.
+- Bottom sheets: white, 28px top corners, a grey grab handle, 24px side padding, over a soft blurred ink scrim, buttons stacked full-width at the bottom.
+- Icons: rounded Material Symbols outline.
+- NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars, tags or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
+- Sample data: today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd", signed in Marcia Bennett (MB). Money is J$ with commas.
+- The tag: T-Tag ••••6450 · Active · in car 5179KZ Toyota Roomy 2019 · driver Andre Lewis (AL) · added 2 Nov 2025 · T-Tag balance J$2,179 as of Sun 21 Dec, 9:02 AM · pulled up to Sun 21 Dec.
+- The week shown: "Mon 15 – Sun 21 Dec 2025". Its transactions, newest first:
+  1. Sat 20 Dec · 5:15 PM · Rebate · Virtual plaza · +J$39
+  2. Sat 20 Dec · 4:12 PM · Toll · Portmore Toll Plaza · Lane 3 · Andre Lewis · Driver pays · −J$390
+  3. Thu 18 Dec · 1:45 PM · Rebate · Virtual plaza · +J$39
+  4. Thu 18 Dec · 12:41 PM · Toll · Portmore Toll Plaza · Lane 5 · Andre Lewis · Fleet pays · −J$390
+  5. Thu 18 Dec · 8:05 AM · Toll · Vineyards East · Lane E06 · Andre Lewis · Uber pays back · −J$840
+  6. Wed 17 Dec · 10:30 AM · Top-up · Online · +J$5,000
+  7. Tue 16 Dec · 7:22 AM · Toll · Spanish Town Toll Plaza · Lane 2 · Andre Lewis · Not checked yet · −J$280
+  8. Mon 15 Dec · 8:45 PM · Rebate · Virtual plaza · full toll back · +J$390
+  9. Mon 15 Dec · 7:50 PM · Toll · Portmore Toll Plaza · Lane 3 · Andre Lewis · Driver pays · −J$390
+  Week totals: Tolls −J$2,290 (5) · Rebates +J$468 (3) · Top-ups +J$5,000 (1) · Toll cost after rebates J$1,822.
+
+
+DESIGN PRINCIPLES
+- One job per screen: see this tag's money and find any transaction fast. Everything else behind ⋯ or in a sheet.
+- Little text. Explanations sit behind small 44px (i) buttons, never as sentences under titles.
+- Plain short words, no codes or ids. Numbers look real and add up. Money in and out always has its sign.
+- Cards, never tables. Tap targets 48px or more, 8px apart.
+- One view per screen. Do not invent extra sections, buttons or states.
+
+
+SCREEN 1: TAG DETAIL — PHONE, LOADED (390 wide)
+Same Roam Fleet frame, colours, cards and style as described above. Top bar title "T-Tag ••••6450" with the back button and the ⋯ button.
+- Chips under the top bar, wrapping onto two lines if needed: emerald "Active", a plate box "5179KZ" with a small car icon, and a small gradient avatar "AL" with "Andre Lewis".
+- Wallet card, full width: a big Roam dusk gradient card, 28px rounded, white text. Small label "T-Tag balance", the amount "J$2,179" 40px extra bold, under it in white 80% "as of Sun 21 Dec, 9:02 AM", and a white 15% glass pill with a sync icon "Pulled up to Sun 21 Dec".
+- Segmented control: "This week", "Last week" (selected), "This month", "Pick dates". Under it "Mon 15 – Sun 21 Dec 2025" in 15px semibold ink.
+- A 2 × 2 grid of number cards, each with its 40px tinted icon circle, the number and one label: "−J$2,290" Tolls (slate); "+J$468" Rebates (violet); "+J$5,000" Top-ups (emerald); "J$1,822" Cost after rebates (indigo, number in Roam dusk gradient text).
+- "Transactions" title 17px bold with a neutral chip "9", and at the right a 48px filter button with a funnel icon. Under it a 48px search box "Search plaza or driver".
+- Transaction cards grouped by day with small 13px slate day headings ("Sat 20 Dec", "Thu 18 Dec", "Wed 17 Dec", "Tue 16 Dec", "Mon 15 Dec"). Each card row is 72px: the kind's icon circle; two lines in the middle (top 15px semibold: the plaza or "Top-up"; bottom 13px slate: time and lane, or "Rebate"); the amount at the right 17px bold with its sign, and under the amount the who-pays chip for tolls. Exactly the nine sample transactions in order:
+  Sat 20 Dec: "Virtual plaza" · "5:15 PM · Rebate" · +J$39 / "Portmore Toll Plaza" · "4:12 PM · Lane 3" · −J$390 · emerald chip "Driver pays"
+  Thu 18 Dec: "Virtual plaza" · "1:45 PM · Rebate" · +J$39 / "Portmore Toll Plaza" · "12:41 PM · Lane 5" · −J$390 · neutral chip "Fleet pays" / "Vineyards East" · "8:05 AM · Lane E06" · −J$840 · sky chip "Uber pays back"
+  Wed 17 Dec: "Top-up" · "10:30 AM · Online" · +J$5,000 · emerald chip "Done"
+  Tue 16 Dec: "Spanish Town Toll Plaza" · "7:22 AM · Lane 2" · −J$280 · amber chip "Not checked yet"
+  Mon 15 Dec: "Virtual plaza" · "8:45 PM · Rebate · full toll back" · +J$390 / "Portmore Toll Plaza" · "7:50 PM · Lane 3" · −J$390 · emerald chip "Driver pays"
+- "Car history" card at the bottom: an emerald dot, "In 5179KZ" 15px semibold, emerald chip "Current", and a small clock icon with "Since Sun 2 Nov 2025".
+The bottom bar is unchanged, with More selected.
+
+
+SCREEN 2: TOLL DETAIL — BOTTOM SHEET (390 wide)
+Same Roam Fleet frame, colours, cards and style as described above. Behind the blurred scrim: the phone Tag detail page for T-Tag ••••6450 with its gradient balance card and transaction cards. A bottom sheet covers the lower 80%:
+- Grab handle. A 48px slate icon circle with a road icon and the title "Toll" 22px bold.
+- Big amount "−J$390" 36px extra bold ink, under it "Thu 18 Dec 2025 · 12:41 PM".
+- A light lavender panel with label-value rows, 15px, slate labels left, ink values right: Plaza "Portmore Toll Plaza"; Lane "5"; Car "5179KZ"; Driver "Andre Lewis" with a small avatar "AL"; Who pays a neutral chip "Fleet pays"; Came from a sync icon and "Pulled from T-Tag".
+- A second light lavender panel "Rebate for this toll" 15px bold: a violet icon circle, "+J$39", "Thu 18 Dec · 1:45 PM".
+- Stacked full-width at the bottom: secondary "Open in week reconciliation", then secondary "Close". No primary button.
+
+
+==================================== END OF FIRST PASTE ====================================
+
+
+SCREEN 3: FILTER TRANSACTIONS — BOTTOM SHEET (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body, no pictures, no people. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind a soft blurred ink scrim: the Roam Fleet phone page "T-Tag ••••6450" with a big gradient balance card "J$2,179" and a list of transaction cards. A white bottom sheet with 28px top corners and a grey grab handle covers the lower 70%:
+- Title "Filter" 22px bold, and a small secondary "Clear" button at the right.
+- "Show" with four 48px choice chips in a 2 × 2 grid, one selected with an indigo #e0e7ff fill and a check: "All" (selected), "Tolls 5", "Rebates 3", "Top-ups 1".
+- "Who pays" with chips: "Driver pays 2", "Fleet pays 1", "Uber pays back 1", "Not checked yet 1". None selected.
+- Stacked full-width at the bottom: primary Roam dusk gradient "Show 9 transactions", then secondary "Export CSV" with a download icon.
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+Same build notes as docs/stitch/tag-detail-fleet-web-prompt.txt (data, states, non-T-Tag tags, unassigned tags, rebate sheet = top-up sheet pattern).
+Phone ⋯ menu on the tag page: Pull from T-Tag (opens the existing "needs a computer" sheet on phone), Unassign / Assign, Edit, Retire (red-outline, confirm).
+Phone Tag Inventory: tapping a tag card opens this page; the card's "View history" button becomes "Open".
+Top-up and rebate sheets: same layout as Screen 2 with the emerald / violet circle; not drawn.
+
+Spec screens / Area
+1 Tag detail loaded · Tag Inventory (phone)
+2 Toll detail sheet · Tag Inventory (phone)
+3 Filter sheet · Tag Inventory (phone)

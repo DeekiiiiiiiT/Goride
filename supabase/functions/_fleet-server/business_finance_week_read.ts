@@ -293,6 +293,31 @@ export async function loadTollFleetCost(
   return Math.round(minor) / 100;
 }
 
+/** Fleet tag rebates in the dates, added up by the database, returned in minor units. */
+export async function loadTollFleetRebatesMinor(
+  orgId: string,
+  from: string,
+  to: string,
+  serviceLine: string | null,
+): Promise<number> {
+  if (serviceLine && serviceLine !== "all" && serviceLine !== "rideshare") return 0;
+  const { data, error } = await getServiceClient().rpc("ledger_toll_fleet_rebates_by_day", {
+    p_org: orgId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) {
+    // Rebates only lower the toll line: never let a failed rebate read break the money screens.
+    console.error("[business-finance] toll rebates read failed", error.message);
+    return 0;
+  }
+  let minor = 0;
+  for (const r of (data || []) as Array<{ rebates_minor: number | string }>) {
+    minor += Number(r.rebates_minor) || 0;
+  }
+  return Math.round(minor);
+}
+
 export async function loadBusinessFinanceSummary(
   orgId: string,
   from: string,
@@ -309,6 +334,11 @@ export async function loadBusinessFinanceSummary(
     p_covered_ids: weekRead.coveredSourceIds.length ? weekRead.coveredSourceIds : null,
   });
   if (error) throw new Error(`business finance totals failed: ${error.message}`);
-  const tollFleetCost = await loadTollFleetCost(orgId, from, to, serviceLine);
-  return buildBusinessFinanceSummary({ from, to, totals: data as FinanceTotals, weekRead, tollFleetCost });
+  const [tollFleetCost, tollFleetRebatesMinor] = await Promise.all([
+    loadTollFleetCost(orgId, from, to, serviceLine),
+    loadTollFleetRebatesMinor(orgId, from, to, serviceLine),
+  ]);
+  return buildBusinessFinanceSummary({
+    from, to, totals: data as FinanceTotals, weekRead, tollFleetCost, tollFleetRebatesMinor,
+  });
 }

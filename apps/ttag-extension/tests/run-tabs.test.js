@@ -25,6 +25,7 @@ function bridgeHarness() {
   }
   const chrome = {
     runtime: {
+      id: "test-extension-id",
       getManifest: () => ({ version: '1.0.0' }),
       sendMessage: (message) => { sent.push(message); return Promise.resolve({ ok: true }); },
       onMessage: { addListener() {} },

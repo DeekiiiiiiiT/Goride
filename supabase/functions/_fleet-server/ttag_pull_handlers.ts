@@ -2,8 +2,9 @@
  * T-Tag pull handlers. Thin orchestration around validation, the shared key
  * builders and the database RPCs; all limits and access decisions also live in SQL.
  */
+import { hasPermission } from "../../../packages/auth-client/src/permissions.ts";
 import { normalizeTagForLookup } from "../../../packages/toll-core/src/v2/adapters/common.ts";
-import { ttagPortalTolls, ttagPortalTopups } from "../../../packages/toll-core/src/v2/adapters/index.ts";
+import { ttagPortalRebates, ttagPortalTolls, ttagPortalTopups } from "../../../packages/toll-core/src/v2/adapters/index.ts";
 import type { TagStatementCtx } from "../../../packages/toll-core/src/v2/adapters/types.ts";
 import {
   isUuid,
@@ -36,13 +37,9 @@ export type PullActor = {
 
 export type HandlerResult = { status: number; body: Record<string, unknown> };
 
-const CUSTOMER_READ_ROLES = new Set([
-  "fleet_owner",
-  "fleet_manager",
-  "fleet_accountant",
-  "fleet_viewer",
-]);
-const CUSTOMER_WRITE_ROLES = new Set(["fleet_owner", "fleet_manager"]);
+/** Same permissions as the rest of the toll screens: read = toll.view, pull/stop = toll.manage. */
+const READ_PERMISSION = "toll.view";
+const WRITE_PERMISSION = "toll.manage";
 
 function failure(
   status: number,
@@ -129,9 +126,10 @@ function dbCodeFailure(data: Record<string, unknown>): HandlerResult | null {
 
 function customerActor(
   actor: PullActor,
-  allowed: Set<string>,
+  permission: typeof READ_PERMISSION | typeof WRITE_PERMISSION,
 ): PullActor | HandlerResult {
-  if (!actor.organizationId || !allowed.has(actor.resolvedRole) || !isUuid(actor.userId)) {
+  const permitted = hasPermission(actor.resolvedRole as Parameters<typeof hasPermission>[0], permission);
+  if (!actor.organizationId || !permitted || !isUuid(actor.userId)) {
     return failure(403, "FORBIDDEN", "You do not have access to T-Tag pulls for this fleet.");
   }
   return actor;
@@ -142,7 +140,7 @@ export async function handleStartPull(
   actor: PullActor,
   rawInput: unknown,
 ): Promise<HandlerResult> {
-  const allowed = customerActor(actor, CUSTOMER_WRITE_ROLES);
+  const allowed = customerActor(actor, WRITE_PERMISSION);
   if ("status" in allowed) return allowed;
   const parsed = parseStartInput(rawInput);
   if (!parsed.ok) return validationFailure(parsed.fieldErrors);
@@ -158,7 +156,7 @@ export async function handleStartPull(
 }
 
 export async function handlePullStatus(deps: PullDeps, actor: PullActor): Promise<HandlerResult> {
-  const allowed = customerActor(actor, CUSTOMER_READ_ROLES);
+  const allowed = customerActor(actor, READ_PERMISSION);
   if ("status" in allowed) return allowed;
   const { data, error } = await deps.rpc("ttag_pull_status", {
     p_company: allowed.organizationId,
@@ -167,7 +165,18 @@ export async function handlePullStatus(deps: PullDeps, actor: PullActor): Promis
   if (error) return rpcFailure("ttag_pull_status", error);
   const obj = asObject(data);
   if (!obj) return failure(500, "INTERNAL_ERROR", "Could not load T-Tag status.");
-  return dbCodeFailure(obj) ?? { status: 200, body: obj };
+  const dbFailure = dbCodeFailure(obj);
+  if (dbFailure) return dbFailure;
+  const lastRun = asObject(obj.lastRun);
+  return {
+    status: 200,
+    body: {
+      ...obj,
+      rebatesNew: lastRun?.rebatesNew ?? 0,
+      rebatesDuplicate: lastRun?.rebatesDuplicate ?? 0,
+      rebatesMinor: lastRun?.rebatesMinor ?? 0,
+    },
+  };
 }
 
 export async function handleStopPull(
@@ -175,7 +184,7 @@ export async function handleStopPull(
   actor: PullActor,
   runId: unknown,
 ): Promise<HandlerResult> {
-  const allowed = customerActor(actor, CUSTOMER_WRITE_ROLES);
+  const allowed = customerActor(actor, WRITE_PERMISSION);
   if ("status" in allowed) return allowed;
   if (!isUuid(runId)) return validationFailure({ runId: "Must be a UUID" });
   const { data, error } = await deps.rpc("ttag_pull_stop", {
@@ -310,10 +319,25 @@ export async function handleSaveRows(
       tagNumber,
       occurredAt: t.occurredAt,
       amountMinor: t.amountMinor,
+      transactionId: t.transactionId,
     })),
     ctx,
   );
   const problems = result.problems.map((p) => ({
+    tagNumber,
+    row: p.row,
+    reason: p.reason,
+  }));
+  const rebateResult = ttagPortalRebates(
+    input.rebates.map((r) => ({
+      tagNumber,
+      plazaName: r.plazaName,
+      occurredAt: r.occurredAt,
+      amountMinor: r.amountMinor,
+    })),
+    ctx,
+  );
+  const rebateProblems = rebateResult.problems.map((p) => ({
     tagNumber,
     row: p.row,
     reason: p.reason,
@@ -324,7 +348,8 @@ export async function handleSaveRows(
     p_balance_minor: input.balanceMinor,
     p_balance_at: input.balanceAt,
     p_topups: result.topups,
-    p_problems: problems,
+    p_rebates: rebateResult.rebates,
+    p_problems: [...problems, ...rebateProblems],
   });
   if (error) return rpcFailure("ttag_pull_save_block", error);
   const obj = asObject(data);

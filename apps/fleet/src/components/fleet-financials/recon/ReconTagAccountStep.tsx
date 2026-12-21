@@ -71,9 +71,10 @@ export function ReconTagAccountStep({
     const firstWeek = !rollQuery.data.priorWeekKey && statementMinor != null;
     return computeTagAccountRollForward({
       openingMinor: firstWeek
-        ? statementMinor - rollQuery.data.topUpsMinor + rollQuery.data.tagUsageMinor
+        ? statementMinor - rollQuery.data.topUpsMinor - (rollQuery.data.rebatesMinor ?? 0) + rollQuery.data.tagUsageMinor
         : rollQuery.data.openingMinor,
       topUpsMinor: rollQuery.data.topUpsMinor,
+      rebatesMinor: rollQuery.data.rebatesMinor ?? 0,
       tagUsageMinor: rollQuery.data.tagUsageMinor,
       statementClosingMinor: statementMinor,
     });
@@ -188,7 +189,7 @@ export function ReconTagAccountStep({
 
   const intro = (
     <p className="text-[15px] leading-6 text-[#475569] dark:text-slate-300">
-      Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups, minus tag usage,
+      Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups and rebates, minus tag usage,
       should equal the statement closing balance.
     </p>
   );
@@ -240,6 +241,7 @@ export function ReconTagAccountStep({
   const workedOutMinor = computeTagAccountRollForward({
     openingMinor: data.openingMinor,
     topUpsMinor: data.topUpsMinor,
+    rebatesMinor: data.rebatesMinor ?? 0,
     tagUsageMinor: data.tagUsageMinor,
   }).expectedClosingMinor;
   const savedMinor = data.statementClosingMinor;
@@ -309,6 +311,14 @@ export function ReconTagAccountStep({
             {fmtJ(data.topUpsMinor, 'always')}
           </dd>
         </div>
+        {(data.rebatesMinor ?? 0) > 0 ? (
+          <div className={cn(tile, 'flex items-center justify-between gap-3')}>
+            <dt className="text-[14px] text-[#475569] dark:text-slate-300">Rebates this week (money back)</dt>
+            <dd className="text-[18px] font-bold tabular-nums text-[#047857] dark:text-emerald-300" style={headingFont}>
+              {fmtJ(data.rebatesMinor ?? 0, 'always')}
+            </dd>
+          </div>
+        ) : null}
         <div className={cn(tile, 'flex items-center justify-between gap-3')}>
           <dt className="text-[14px] text-[#475569] dark:text-slate-300">Tag usage this week (money out)</dt>
           <dd className="text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
@@ -518,6 +528,7 @@ export function ReconTagAccountStep({
         onOpenChange={(o) => !o && setResetDialog(null)}
         mode={resetDialog === 'read' ? 'read' : 'edit'}
         topUpsMinor={data.topUpsMinor}
+        rebatesMinor={data.rebatesMinor ?? 0}
         tagUsageMinor={data.tagUsageMinor}
         previousOpeningMinor={previousOpeningMinor}
         reset={data.openingReset}

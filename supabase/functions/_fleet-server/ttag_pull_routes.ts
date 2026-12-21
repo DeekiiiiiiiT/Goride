@@ -20,7 +20,7 @@ import {
   type PullDeps,
 } from "./ttag_pull_handlers.ts";
 
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 
 function serviceDeps(): PullDeps {
   const svc = getServiceClient();

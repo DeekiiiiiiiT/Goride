@@ -67,3 +67,25 @@ Deno.test("computeLiveStepCounts still probes tag_account roll variance", () => 
   assert(fn.includes("tagAccountRollFor"));
   assert(fn.includes("roll.varianceMinor != null && !roll.ties"));
 });
+
+Deno.test("tag account roll ties when rebates are included with top-ups and usage", () => {
+  const payload = buildTagAccountOpeningResetPayload({
+    statementClosingMinor: 22_500,
+    previousOpeningMinor: 86_900,
+    topUpsMinor: 500_000,
+    rebatesMinor: 3_900,
+    tagUsageMinor: 619_000,
+    reason: "rebate roll",
+  });
+  assertEquals(payload.rebatesMinor, 3_900);
+  assertEquals(payload.openingMinor, 137_600);
+  const roll = tagAccountRollAfterReset({
+    topUpsMinor: 500_000,
+    rebatesMinor: 3_900,
+    tagUsageMinor: 619_000,
+    reset: { ...payload, reason: payload.reason ?? "test" },
+  });
+  assertEquals(roll.expectedClosingMinor, 22_500);
+  assertEquals(roll.varianceMinor, 0);
+  assert(roll.ties);
+});

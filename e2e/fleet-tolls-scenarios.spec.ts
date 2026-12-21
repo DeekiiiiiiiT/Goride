@@ -137,7 +137,7 @@ test.describe.serial("Tag Inventory", () => {
     await expect(row.getByText("Unassigned")).toHaveCount(0);
 
     await tagAction(page, last4, "history");
-    await expect(page.getByRole("heading", { name: "Assignment history" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Car history" })).toBeVisible();
     await expect(page.getByText("Current").first()).toBeVisible();
     await expectGoodLook(page, ti, "tag-detail");
     await press(page, "Back to Tag Inventory");

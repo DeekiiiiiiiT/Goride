@@ -8,11 +8,14 @@ export function TollV2TilesRow({
   tilesAddUp,
   subcounts,
   locked,
+  rebatesMinor = 0,
 }: {
   tiles: TollV2TileSet;
   tilesAddUp: boolean;
   subcounts: TollV2TileSubcounts;
   locked?: boolean;
+  /** Fleet rebates T-Tag put back on the tag this week; shown under Fleet pays, never added to the tiles. */
+  rebatesMinor?: number;
 }) {
   const items: Array<{
     label: string;
@@ -48,7 +51,9 @@ export function TollV2TilesRow({
     {
       label: 'Fleet pays',
       value: tiles.fleetMinor + tiles.earlierFleetMinor,
-      sub: `${subcounts.fleetAbsorbedCount} absorbed`,
+      sub: rebatesMinor > 0
+        ? `${subcounts.fleetAbsorbedCount} absorbed · J${(rebatesMinor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} rebates back`
+        : `${subcounts.fleetAbsorbedCount} absorbed`,
       testId: 'toll-v2-tile-fleet-pays',
       icon: <Car className="h-4 w-4 text-[#475569]" aria-hidden />,
     },

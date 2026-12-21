@@ -31,7 +31,7 @@ describe('pnlLines', () => {
     to: '2026-12-06',
     weekStatus: 'Open',
     moneyIn: { fares: 95900, tips: 500, otherIncome: 0, total: 96400 },
-    moneyOut: { fuel: 26800, tolls: 2150, maintenance: 8500, fixed: 3000, other: 800, driverPay: 25050, total: 66300 },
+    moneyOut: { fuel: 26800, tolls: 2150, rebatesMinor: 0, maintenance: 8500, fixed: 3000, other: 800, driverPay: 25050, total: 66300 },
     profit: { beforeDriverPay: 55150, marginPercent: 31, driverPay: 25050, fleetProfit: 30100 },
     driverCash: { stillHeld: 12300, drivers: 2 },
     bankWeeks: [],
