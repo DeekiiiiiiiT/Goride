@@ -4,6 +4,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type CompanyTab = 'overview' | 'people' | 'cars' | 'activity';
+export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log';
+const GAS_VIEWS: GasCardsView[] = ['summary', 'upload', 'imports', 'settings', 'log'];
+
 export type SettingsTab = 'general' | 'features' | 'sign-up' | 'security' | 'announcements';
 
 export type AdminRoute =
@@ -14,6 +17,7 @@ export type AdminRoute =
   | { page: 'people' }
   | { page: 'toll-platforms' }
   | { page: 'trackers' }
+  | { page: 'gas-cards'; view?: GasCardsView }
   | { page: 'health' }
   | { page: 'storage' }
   | { page: 'audit-log' }
@@ -44,6 +48,8 @@ export function parseAdminPath(pathname: string): AdminRoute {
       return { page: 'toll-platforms' };
     case 'trackers':
       return { page: 'trackers' };
+    case 'gas-cards':
+      return GAS_VIEWS.includes(b as GasCardsView) ? { page: 'gas-cards', view: b as GasCardsView } : { page: 'gas-cards' };
     case 'health':
       return b === 'storage' ? { page: 'storage' } : { page: 'health' };
     case 'audit-log':
@@ -73,6 +79,8 @@ export function adminPath(route: AdminRoute): string {
       return '/admin/toll-platforms';
     case 'trackers':
       return '/admin/trackers';
+    case 'gas-cards':
+      return route.view ? `/admin/gas-cards/${route.view}` : '/admin/gas-cards';
     case 'health':
       return '/admin/health';
     case 'storage':
