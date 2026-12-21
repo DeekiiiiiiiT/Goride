@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
+import { TESTCOPY_DB_CONTAINER } from "./testcopySlot";
 
 /**
  * Tag page scenarios (Stitch: docs/stitch/tag-detail-fleet-{web,phone}-prompt.txt) on the local test copy.
@@ -11,7 +12,7 @@ import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
 
 const TAG_PATH = "/toll-management/tag-inventory";
 const ORG = "a7e50000-0000-4000-8000-000000000001";
-const DB = "supabase_db_Goride";
+const DB = TESTCOPY_DB_CONTAINER;
 const RPC = "**/rest/v1/rpc/toll_v2_tag_activity*";
 const SHEET = '[data-slot="sheet-content"]:visible, [data-slot="dialog-content"]:visible, [role="dialog"]:visible';
 

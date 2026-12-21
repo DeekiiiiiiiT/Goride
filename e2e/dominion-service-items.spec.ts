@@ -12,6 +12,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { execSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { TESTCOPY_DB_CONTAINER } from "./testcopySlot";
 import {
   applyMmP01HttpSeed,
   buildMmP01StoredSession,
@@ -26,7 +27,7 @@ const RUN = Date.now().toString(36);
 const SUPPLY_NAME = `SI-UI1 Test Cleaner ${RUN}`;
 
 function psql(sql: string): string {
-  return execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At`, {
+  return execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At`, {
     input: sql,
     encoding: "utf8",
     stdio: ["pipe", "pipe", "pipe"],

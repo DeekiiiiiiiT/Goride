@@ -1,7 +1,7 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
+import { TESTCOPY_LOGINS } from "./testcopySlot";
 
 /**
  * Signs in once as the test-copy Fleet owner and saves the session for every check.
@@ -14,7 +14,7 @@ export default async function signIn(config: FullConfig) {
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
     throw new Error(`Checks only run on the local test copy, not ${baseURL}`);
   }
-  const loginsFile = process.env.ROAM_TESTCOPY_LOGINS || join(homedir(), ".roam-testcopy", "logins.json");
+  const loginsFile = TESTCOPY_LOGINS;
   if (!existsSync(loginsFile)) throw new Error("No test-copy logins file. Run: pnpm testcopy");
   const logins = JSON.parse(readFileSync(loginsFile, "utf8"));
   const password: string | undefined = logins?.accounts?.fleetOwner?.password;

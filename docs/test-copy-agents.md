@@ -5,13 +5,17 @@ screens, click through flows or test a change. It is a **separate copy on this c
 data only. Nothing you do here can reach live data or real money.
 
 ## Start it
+0. Claim your own slot: `pnpm testcopy:slots` shows slots a, b and c (free or held, by whom). Pick a
+   free one and add `--slot=<id>` to EVERY command below (and set `TESTCOPY_SLOT=<id>` for Playwright).
+   Never touch a slot another session holds. Slot b links are 5190-5193, slot c 5200-5203; the links
+   below are slot a. Each slot has its own logins file (`logins-b.json`, `logins-c.json`).
 1. Docker Desktop must be running.
 2. From the repo root: `pnpm testcopy` (in a git worktree: `pnpm testcopy --built`). This starts
    all 4 apps on one shared fake database, so a change made in one app shows up in the others.
 3. First time on a computer, or to wipe and start fresh: `pnpm testcopy:reset`.
 4. Before testing, `pnpm testcopy:check` must say "healthy". If a rule fails, the fake data is
    wrong, not the app: fix the seed first.
-5. When you are done: `pnpm testcopy:stop`.
+5. When you are done: `pnpm testcopy:stop --slot=<id>` (frees the slot; its data is kept).
 
 ## Links
 | App | Link |
@@ -78,7 +82,7 @@ These were fixed on main (PR #111, #112, #113, #115, #116 and the cash-date fix)
 None right now. Anything odd you find is a new finding.
 
 ## Rules
-- **Only ever use the 127.0.0.1:5180–5183 links.** If a page or a sign-in goes anywhere else
+- **Only ever use your slot's 127.0.0.1 links** (a 5180–5183, b 5190–5193, c 5200–5203). If a page or a sign-in goes anywhere else
   (roamfleet.co, a `*.supabase.co` address, localhost:3000), stop and report it.
 - On the test copy you may click anything, including Pay, Delete, Send, Close week and Approve.
   That is what it is for.

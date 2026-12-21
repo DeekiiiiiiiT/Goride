@@ -84,7 +84,12 @@ function assertTestcopySafe(mode: string, root: string): void {
 
 function readModeOnlyEnv(mode: string, root: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const name of [`.env.${mode}`, `.env.${mode}.local`]) {
+  const names = [`.env.${mode}`, `.env.${mode}.local`];
+  // Test-copy slots b/c (scripts/lib/testcopySlots.mjs): their settings reach vite as process env,
+  // with a record in `.env.testcopy-b` / `.env.testcopy-c` written by the same script.
+  const slot = (process.env.TESTCOPY_SLOT ?? '').trim().toLowerCase();
+  if (slot && slot !== 'a') names.push(`.env.${mode}-${slot}`);
+  for (const name of names) {
     const file = path.join(root, name);
     if (!fs.existsSync(file)) continue;
     for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Inventory checks on the local TEST COPY (fake data). No AI, no cost: run it as often as you like.
@@ -9,7 +10,7 @@ import { defineConfig } from "@playwright/test";
  *
  * Another Fleet copy: set FLEET_URL, e.g. FLEET_URL=http://localhost:3004 (a test-copy build only, never live).
  */
-const baseURL = process.env.FLEET_URL || "http://localhost:5181";
+const baseURL = process.env.FLEET_URL || testcopyUrl("fleet", "localhost");
 
 export default defineConfig({
   testDir: "./e2e",

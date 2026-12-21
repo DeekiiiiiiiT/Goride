@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Tag page (Tag Inventory → open a tag) checks on the local TEST COPY (fake data), phone + desktop.
@@ -6,7 +7,7 @@ import { defineConfig } from "@playwright/test";
  *   pnpm testcopy --built --only=fleet      (once; Fleet on 5181)
  *   node node_modules/@playwright/test/cli.js test -c playwright.fleet-tag-detail-check.config.ts
  */
-const baseURL = process.env.FLEET_URL || "http://localhost:5181";
+const baseURL = process.env.FLEET_URL || testcopyUrl("fleet", "localhost");
 
 export default defineConfig({
   testDir: "./e2e",

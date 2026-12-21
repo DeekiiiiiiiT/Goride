@@ -8,6 +8,7 @@ import {
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TESTCOPY_DB_CONTAINER } from "../testcopySlot";
 
 export const MM_F01_EMAIL = process.env.E2E_FLEET_EMAIL?.trim() || "mm-f01-fleet@local.test";
 export const MM_F01_VIEWER_EMAIL = "mm-f01-viewer@local.test";
@@ -48,7 +49,7 @@ export async function buildMmF01StoredSession() {
 
 export function applyMmF01HttpSeed() {
   const sql = readFileSync(join(process.cwd(), "e2e", "fixtures", "mm_f01_http_seed.sql"), "utf8");
-  execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+  execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
     input: sql,
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -56,7 +57,7 @@ export function applyMmF01HttpSeed() {
 
 export function applyVehicleDocumentsOverlaySeed() {
   const sql = readFileSync(join(process.cwd(), "e2e", "fixtures", "vehicle_documents_overlay_seed.sql"), "utf8");
-  execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+  execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
     input: sql,
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -75,7 +76,7 @@ export function resetMmF01Vehicle1505OdometerFixture() {
     `UPDATE public.vehicle_component_schedule vcs SET schedule_status = 'odometer_needed', next_due_km = NULL, next_due_date = current_date + 365 WHERE vcs.organization_id = '${MM_F01_ORG}' AND vcs.vehicle_id = '${MM_F01_VEHICLE_1505}' AND vcs.next_due_km IS NOT NULL;`,
   ].join(" ");
   execSync(
-    `docker exec supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
+    `docker exec ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
     { stdio: "pipe" },
   );
 }
@@ -84,7 +85,7 @@ export function resetMmF01Vehicle1505OdometerFixture() {
 export function resetMmF01Vehicle5179SevereDutyFixture() {
   const sql = `UPDATE fleet.vehicles SET severe_duty = true WHERE organization_id = '${MM_F01_ORG}' AND id = '${MM_F01_VEHICLE_5179}';`;
   execSync(
-    `docker exec supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
+    `docker exec ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
     { stdio: "pipe" },
   );
 }
@@ -117,7 +118,7 @@ WHERE c.id = vcs.category_id AND c.code = 'brake_fluid'
 
 SELECT public.recompute_component_schedules_for_car('${MM_F01_ORG}', '${MM_F01_VEHICLE_5179}');
 `;
-  execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+  execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
     input: sql,
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -130,7 +131,7 @@ export function resetMmF01Vehicle5179BrakeBaselineFixture() {
     `UPDATE public.vehicle_component_schedule vcs SET baseline_odometer = 121952, baseline_date = date '2026-11-02', next_due_km = 161952, custom_interval_km = NULL, custom_interval_months = NULL, custom_reason = NULL, schedule_status = 'active' FROM public.maintenance_service_categories c WHERE upper(coalesce(c.op_code, '')) = 'BRK-FLUID' AND vcs.category_id = c.id AND vcs.organization_id = '${MM_F01_ORG}' AND vcs.vehicle_id = '${MM_F01_VEHICLE_5179}' AND vcs.position IS NULL;`,
   ].join(" ");
   execSync(
-    `docker exec supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
+    `docker exec ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
     { stdio: "pipe" },
   );
 }
@@ -142,7 +143,7 @@ export function resetMmF01Vehicle5179F8Fixture() {
     `UPDATE public.maintenance_task_templates mtt SET status = 'needs_checking' FROM public.vehicle_component_schedule vcs WHERE vcs.rule_id = mtt.id AND vcs.organization_id = '${MM_F01_ORG}' AND vcs.vehicle_id = '${MM_F01_VEHICLE_5179}' AND upper((SELECT op_code FROM public.maintenance_service_categories WHERE id = vcs.category_id)) IN ('ENG-OIL', 'OIL');`,
   ].join(" ");
   execSync(
-    `docker exec supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
+    `docker exec ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "${sql}"`,
     { stdio: "pipe" },
   );
 }

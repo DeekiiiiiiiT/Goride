@@ -21,12 +21,22 @@ The exact commands and places for this repository. The factory playbook says **w
 - **Read-only:** Supabase SQL `select` only, through the Supabase tools or the SQL editor, always bounded by organisation and date range. Never writes, never `select *` on ledger tables (CLAUDE.md "Ledger Disk IO guardrails").
 
 ## Test copy (Phase 8)
-- **Start:** `pnpm testcopy`. In a worktree: `pnpm testcopy --built`. Only some apps: `--only=fleet,driver`.
-- **Other commands:** `pnpm testcopy:check`, `testcopy:reset`, `testcopy:stop`, `testcopy:verify-auth`. Never reset or restart it while another session uses it.
-- **Addresses:** Dominion 5180, Fleet 5181, Driver 5182, Plug 5183. Local Supabase API 54321.
-- **Test accounts** (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Passwords only in `%USERPROFILE%\.roam-testcopy\logins.json`. Never copy them anywhere.
+- **Three slots, one per session.** Each slot is a full, separate test copy (own Docker containers, database and fake data):
+
+  | Slot | Supabase project | API / db | Dominion | Fleet | Driver | Plug | Logins file |
+  |---|---|---|---|---|---|---|---|
+  | a | `Goride` | 54321 / 54322 | 5180 | 5181 | 5182 | 5183 | `logins.json` |
+  | b | `Goride_b` | 54421 / 54422 | 5190 | 5191 | 5192 | 5193 | `logins-b.json` |
+  | c | `Goride_c` | 54521 / 54522 | 5200 | 5201 | 5202 | 5203 | `logins-c.json` |
+
+  About 4 GB of memory per running slot; stop a slot when its job is done (its data is kept).
+- **See who has what:** `pnpm testcopy:slots` (free or held, by which worktree and branch, running or stopped, links).
+- **Claim + start:** `pnpm testcopy --slot=b --built` (default slot a; `--built` in a worktree; `--only=fleet,driver` for some apps). It loads THIS worktree's code and writes the slot's "who's using it" note (`%USERPROFILE%\.roam-testcopy\slots\<slot>\holder.json`). A slot held by another worktree is refused with the holder's name; `--take` only when that session is finished.
+- **Other commands** (all take `--slot=`): `testcopy:reset` (refuses a slot someone else holds), `testcopy:check`, `testcopy:code`, `testcopy:verify-auth`, `testcopy:stop` (stops the slot, keeps its data, clears the note).
+- **Playwright checks:** set `TESTCOPY_SLOT=b` (PowerShell: `$env:TESTCOPY_SLOT = "b"`) and the checks use that slot's links, Supabase, database container and logins file (`e2e/testcopySlot.ts`). Default slot a.
+- **Test accounts** (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Each slot has its own passwords, only in its file in `%USERPROFILE%\.roam-testcopy\`. Never copy them anywhere.
 - **Fake data seed:** `supabase/tests/testcopy_fleet_company_checks.sql` and `supabase/seeds/testcopy_fleet_company.sql`. When the fake data doesn't match live, check live read-only, then fix the seed, not the app.
-- **If the local API times out:** the local `anon` role has `statement_timeout=3s`. Set it to 15s locally only (`alter role anon set statement_timeout='15s'`), then restart `supabase_rest_Goride`.
+- **If the local API times out:** the local `anon` role has `statement_timeout=3s`. Set it to 15s locally only (`alter role anon set statement_timeout='15s'`), then restart that slot's `supabase_rest_Goride` (`_b`, `_c`) container.
 - **Known gaps:** no live ride feed (fake it), test driver not on the rides pilot, `VITE_CASH_SETTLEMENT` off (use a temporary flag-on build), and some server functions can't run on the test copy.
 
 ## Checks

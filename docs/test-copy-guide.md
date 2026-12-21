@@ -22,6 +22,16 @@ server cannot start in a worktree).
 | Roam Driver | http://127.0.0.1:5182 |
 | Roam Plug | http://127.0.0.1:5183 |
 
+## Slots (one test copy per session)
+There are three separate test copies, called slots. The links above are slot **a**. Slot **b** uses
+5190 (Dominion), 5191 (Fleet), 5192 (Driver), 5193 (Plug); slot **c** uses 5200 to 5203. Each slot has
+its own fake data and its own logins file (`logins-b.json`, `logins-c.json`).
+
+- **Who is using which:** `pnpm testcopy:slots`
+- **Use a slot:** add `--slot=b` to any command above, for example `pnpm testcopy --slot=b --built`.
+  A slot another session is using is refused, with its name.
+- **Free it when done:** `pnpm testcopy:stop --slot=b` (the fake data is kept for next time).
+
 Your normal apps stay on their own ports (3000 RoamFleet, 3001/5173 Dominion, …). The test copy
 never starts or stops them.
 

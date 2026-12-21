@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * T-Tag pull scenarios against the local test copy and the fake T-Tag site.
@@ -17,7 +18,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [["line"]],
   use: {
-    baseURL: "http://127.0.0.1:5181",
+    baseURL: testcopyUrl("fleet"),
     actionTimeout: 20_000,
     screenshot: "only-on-failure",
     trace: "off",
