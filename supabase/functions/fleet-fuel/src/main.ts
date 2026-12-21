@@ -5,6 +5,7 @@
 import { reconWeekVersionGuard } from "../../_fleet-server/recon_week_version_guard.ts";
 import { createFleetFunction } from "../../_shared/edgeKernel.ts";
 import fuelApp from "../../_fleet-server/fuel_controller.tsx";
+import { registerJaaPullTicketRoutes } from "../../_fleet-server/jaa_pull_routes.ts";
 import { sealFuelWeek } from "../../_fleet-server/fuel_week_seal.ts";
 import { beginSealAttempt, completeSealAttempt } from "../../_fleet-server/week_seal_log.ts";
 
@@ -15,6 +16,8 @@ const app = createFleetFunction({
   registerParentRoutes: (parent) => {
     // WRA-27: opt-in week-version check (header x-recon-week) for Week Reconciliation changes.
     parent.use("*", reconWeekVersionGuard);
+    // Advance Fleet Card pull: the staff extension stages raw text with its run ticket (no user sign-in).
+    registerJaaPullTicketRoutes(parent);
     parent.post("/internal/seal-fuel-week", async (c) => {
       const body = await c.req.json();
       const organizationId = String(body.organizationId ?? "");

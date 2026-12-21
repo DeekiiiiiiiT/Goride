@@ -26,8 +26,9 @@ Neither side edits the other's files. Claude merges `jaa-pull-tests` into `jaa-p
 - `GET /login.aspx`: a form with user name, password, "Remember me", a **Log In** button. No captcha. A successful post sets a session cookie and redirects to `/default.aspx`.
 - `GET /reports/myreports.aspx?report=Company+Transactions`: the report page. If signed out, it redirects to `/login.aspx`.
   - Selects: `#ctl00_MainContent_ddlReports`, `#ctl00_MainContent_companyUids` (option `DIGITAL GOODYS [00002920 ]` = `21136`), `#ctl00_MainContent_departmentId` (`[All]` = `0`), `#ctl00_MainContent_ApprCpnyTransOnly` (`All` = `0`, `Approved only` = `1`).
-  - Two date text boxes, From and To, as `MM/DD/YYYY`.
-  - A **Run Report** submit button.
+  - Two date text boxes `#ctl00_MainContent_fromDate` / `#ctl00_MainContent_toDate` (names `ctl00$MainContent$fromDate` / `…$toDate`), as `MM/DD/YYYY`.
+  - A **Run Report** submit button `#ctl00_MainContent_btnRunReport` (name `ctl00$MainContent$btnRunReport`).
+  - Hidden ASP.NET fields (`__VIEWSTATE`, `__EVENTVALIDATION`, `__EVENTTARGET`, …) that the post sends back.
   - Posting the form runs the report and re-renders the page. The page HTML contains a JSON fragment `"ExportUrlBase":"/Reserved.ReportViewerWebControl.axd?ReportSession=<id>&…&OpType=Export&FileName=Company+Transactions+-+Raw&ContentDisposition=OnlyHtmlInline&Format="` (with `\u0026` for `&`).
 - `GET <ExportUrlBase>CSV`: `200`, `text/csv; charset=us-ascii`, `attachment; filename="Company Transactions %2D Raw.csv"`. The body is the CSV of the **last report run** in that session, with no BOM and CRLF line ends.
 - **CSV header, exactly:**
@@ -58,21 +59,25 @@ All are under `fleet-fuel` (`/functions/v1/fleet-fuel`).
 | `POST /jaa-pull/start` | staff guard | `{extensionVersion, fromDate?}` → `{runId, ticket, companyCodes:["00002920"], fromDate, toDate, rowCap:200}`. Errors: 409 `JAA_PULL_RUNNING`, 429 `JAA_PULL_LIMIT` `{nextAllowedAt}`, 423 `JAA_PULL_PAUSED`, 426 `JAA_EXTENSION_TOO_OLD` |
 | `GET /jaa-pull/status` | staff guard | `{settings, running?, pulledUpTo, lastRun, lastUploadAt}` |
 | `POST /jaa-pull/:runId/stop` | staff guard | `{ok}` |
-| `POST /jaa-pull/rows` | header `X-JAA-Pull-Ticket` | `{runId, part, csv}` (raw CSV text, header + ≤200 rows, ≤1 MB) → `{saved, duplicates, unmatched, fees, problems}` |
-| `POST /jaa-pull/finish` | ticket | `{runId, status:"done"\|"cancelled"\|"failed", reason?}` → the summary |
+| `POST /jaa-pull/rows` | header `X-JAA-Pull-Ticket` | `{runId, part, csv}` (raw CSV text, header + ≤200 rows, ≤1 MB) → `{ok, new}`. Refused: 401 `JAA_TICKET_INVALID`, 413 too big, 422 `JAA_PART_REFUSED {reason: site_changed / wrong_account / export_incomplete / out_of_range}`, 423 paused |
+| `POST /jaa-pull/finish` | ticket | `{runId, status:"done"\|"cancelled"\|"failed", reason?}` → `{ok, status, stopReason}`; the summary comes from the import |
 | `POST /jaa-import/preview` | staff guard | `{kind:"raw_csv"\|"statement_details"\|"statement_summary", fileText\|fileBase64}` → the preview (saves nothing) |
 | `POST /jaa-import` | staff guard | the same plus `{skipKeys:[…], statementWeek?}` → `{batchId, …summary}` |
-| `DELETE /jaa-import/:batchId` | staff guard | `{removed}` |
+| `DELETE /jaa-import/:batchId` | staff guard | `{entriesDeleted, unmatchedDeleted, keysReleased}` |
+| `POST /jaa-pull/:runId/import` | staff guard | imports the staged text one part per call → `{done, ok?, partsLeft?, savedEntries, result}`; the page calls it until `done` after the extension's RESULT (or on load when a run is `read`) |
+| `POST /jaa-import/unmatched/:id/resolve` | staff guard | Add card / Retry → `{saved, duplicate?}`; 409 `JAA_CARD_STILL_MISSING` |
 | `GET` / `PUT /fleet-admin/jaa-pull`, `GET /fleet-admin/jaa-pull/log?cursor=` | `fleet-core`, staff guard | settings / log |
 
-- **Staff guard:** `platform_owner`, `superadmin` and `fleet_admin` with a two-step (aal2) login. Everyone else gets 403 `JAA_STAFF_ONLY`.
+- **Staff guard:** `platform_owner` and `superadmin` with a two-step (aal2) login. Everyone else, `fleet_admin` included, gets 403 (`JAA_STAFF_ONLY`, or the platform-staff refusal). Rev 2 listed `fleet_admin`, but that role has no fuel rights and the statement routes it reuses are platform-staff only.
+- **Run statuses:** `waiting_sign_in` → `reading` → `read` (all text staged; the ticket can't do more) → `importing` → `done`, or `stopped` / `failed` with a stop reason (`import_failed` added). Ticket routes only stage text; nothing reaches a fleet until a staff member's page imports it.
 - **Stop reasons:** `signin_timeout`, `cancelled`, `signed_out`, `site_changed`, `site_down`, `export_unreadable`, `export_incomplete`, `wrong_account`, `paused`, `idle_timeout`.
 
 ## 5. Extension ⇄ page messages
 
 Same-origin `window.postMessage`, `channel: "roam-staff"`:
 - Page → extension: `ROAM_STAFF_PING`, `ROAM_STAFF_JAA_START {payload:{runId, ticket, apiBase, publicKey, fromDate, toDate, companyCodes, jaaOrigin?}}`, `ROAM_STAFF_JAA_CANCEL`, `ROAM_STAFF_JAA_OPEN`.
-- Extension → page: `ROAM_STAFF_READY`, `ROAM_STAFF_PONG {version, busy, stale}`, `ROAM_STAFF_EVENT {phase:"sign_in_done"|"reading"|"saving", label}`, `ROAM_STAFF_RESULT {summary}`.
+- Extension → page: `ROAM_STAFF_READY`, `ROAM_STAFF_PONG {version, busy, stale}`, `ROAM_STAFF_RESPONSE {requestId, response}` (reply to START: `{ok, started, runId}` or `{ok:false, code, message}`), `ROAM_STAFF_EVENT {phase:"sign_in_done"|"reading"|"saving", label, step, steps, runId}`, `ROAM_STAFF_RESULT {summary, status, reason, runId}` (`summary` = the finish reply). After RESULT with `status:"done"` the page calls `POST /jaa-pull/:runId/import` until `done`.
+- `apiBase` is the functions base (`…/functions/v1`); the bridge only POSTs to `<apiBase>/fleet-fuel/jaa-pull/rows|finish`. Parts are numbered from 1.
 - `jaaOrigin` is accepted only by the dev build, and only as `http://127.0.0.1:5186`.
 - The bridge sets `document.documentElement.dataset.roamStaffExtension = <version>`.
 
@@ -97,7 +102,7 @@ Same-origin `window.postMessage`, `channel: "roam-staff"`:
 
 ## 7. Exact words the tests check
 
-- "Never pulled. Last statement upload: Sat 6 Dec." (fake data: the last `jaa_csv_import` date in the seed)
+- "Never pulled. Last statement upload: Sun 6 Dec." (fake data: the last `jaa_csv_import` date in the seed)
 - "Add the Roam staff reader"
 - "Sign in to Advance Fleet Card in the tab we opened"
 - "Next pull at "

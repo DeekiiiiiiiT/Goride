@@ -126,6 +126,7 @@ import { registerDriverPhoneOutboxRoutes } from "./driver_phone_outbox_routes.ts
 import { odometerOutOfLineFlag, registerFuelPhotoReaderRoutes } from "./fuel_photo_reader_routes.ts";
 import { registerFuelOwedToOwnerRoutes } from "./fuel_owed_to_owner_routes.ts";
 import { registerFuelJaaAccountRoutes } from "./fuel_jaa_account_routes.ts";
+import { registerJaaPullStaffRoutes } from "./jaa_pull_routes.ts";
 import { registerTelematicsRoutes } from "./telematics_routes.ts";
 import { buildRefusedFillReview, captureIdOf, pickActiveCardForFill } from "./fuel_offline_fill.ts";
 import {
@@ -887,6 +888,8 @@ app.post(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
       skippedDuplicates: Number(body.skippedDuplicates ?? existing?.skippedDuplicates) || 0,
       failedSaves: Number(body.failedSaves ?? existing?.failedSaves) || 0,
       status: body.status || existing?.status || "completed",
+      // "pull" (Advance Fleet Card pull) or "upload" (statement file).
+      source: body.source === "pull" ? "pull" : existing?.source || "upload",
       summary: body.summary ?? existing?.summary ?? null,
       // RF-02: the Monday-to-Sunday weeks this statement covers.
       statementWeeks: normalizeStatementWeeks(body.statementWeeks ?? existing?.statementWeeks),
@@ -2458,6 +2461,8 @@ registerFuelOwedToOwnerRoutes(app, BASE_PATH);
 
 // --- Gas cards: Roam's JAA account (Providers) and fleet prepaid balances (Fleets) ---
 registerFuelJaaAccountRoutes(app, BASE_PATH);
+// Pull from Advance Fleet Card + the shared statement import engine (staff only).
+registerJaaPullStaffRoutes(app);
 registerTelematicsRoutes(app, BASE_PATH);
 
 // --- Exception queue assignments (org-visible; service-role writes) ---

@@ -112,12 +112,12 @@ Make a **"Roam staff reader"** extension (`apps/roam-staff-extension`), not a se
 - **"Roam statement received" is set only for full Monday–Sunday weeks that are over**, for every fleet holding a Roam card, including a week with no fills. Never for the current week, and never for a partial run.
 
 ### 3.8 Who can do what (PM-03, PM-14)
-- **One named staff guard** for everything here: `platform_owner`, `superadmin`, `fleet_admin`, with the staff two-step sign-in. It isn't the general platform-staff check, which would also let in support and analyst staff and keep `fleet_admin` out.
+- **One named staff guard** for everything here: `platform_owner` and `superadmin`, with the staff two-step sign-in. (Build note: `fleet_admin` was dropped. It has no fuel rights, and the statement routes the engine reuses are platform-staff only.) It isn't the general platform-staff check alone, which would also let in support and analyst staff.
 - **Admin audit line** for each pull start, stop, timeout, finish, settings save, unmatched fix and Remove import. It records who, the run, the dates, the counts and the companies, never passwords, cookies or file contents.
 
 | Who | Can |
 |---|---|
-| platform_owner, superadmin, fleet_admin | Pull, upload, fix unmatched lines, remove an import, see the log, change limits |
+| platform_owner, superadmin | Pull, upload, fix unmatched lines, remove an import, see the log, change limits |
 | Other Roam staff, fleet customers, drivers | Nothing new. Fleets see their lines and recon as before. Drivers still never type fuel numbers. |
 
 ## 4. Screens
@@ -125,7 +125,7 @@ Make a **"Roam staff reader"** extension (`apps/roam-staff-extension`), not a se
 **New Fleet Admin page "Gas cards"**, in the side menu under FLEET SETUP. It uses the Fleet Admin revamp look. A Stitch drawing (desktop + phone) is made and approved first.
 
 1. **Status card**
-   - "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." Before the first pull: "Never pulled. Last statement upload: Sat 6 Dec."
+   - "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." Before the first pull: "Never pulled. Last statement upload: Sun 6 Dec."
    - **Pull from Advance Fleet Card** (primary). It's greyed out with the reason when: the staff extension is missing ("Add the Roam staff reader"), a pull is running, a limit is hit ("Next pull at 2:40 PM"), or pulls are paused.
    - **Upload statement instead** (secondary): pick the file, see a server preview, untick unmatched lines, then Save.
 2. **Pull in progress** (panel on the page):
@@ -213,7 +213,7 @@ Make a **"Roam staff reader"** extension (`apps/roam-staff-extension`), not a se
 27. Sign out, reopen, already signed in → correct state; a running pull shows its progress after a reload.
 
 ### Staff, ownership and keys
-28. Staff role matrix: owner / superadmin / fleet_admin allowed; support, analyst, admin viewer, customers and drivers refused; a staff login without the two-step check refused.
+28. Staff role matrix: owner / superadmin allowed; fleet_admin, support, analyst, admin viewer, customers and drivers refused; a staff login without the two-step check refused.
 29. Wrong JAA account → wrong-account message; nothing saved, queued or marked.
 30. A forged company, fleet or fee destination in the request is ignored; lines land with their card's company.
 31. Duplicate matrix:
