@@ -9,13 +9,15 @@ import {
   type RbacUser,
   PLATFORM_RESOLVED_ROLES,
 } from "./rbac_middleware.ts";
-import { appendCanonicalFuelExpenseIfEligible } from "./canonical_from_ops.ts";
-import { deleteCanonicalLedgerBySource, canonicalEventExistsByIdemKey } from "./ledger_canonical.ts";
+import { appendCanonicalFuelExpenseIfEligible, buildCanonicalFuelExpenseEvent } from "./canonical_from_ops.ts";
+import { appendCanonicalLedgerEvents, deleteCanonicalLedgerBySource, canonicalEventExistsByIdemKey } from "./ledger_canonical.ts";
+import { correctionMovesMoney, typedGasCardRefusal } from "./fuel_typed_gas_card_gate.ts";
 import {
   getFuelReconciliationSettings,
   updateFuelReconciliationSettings,
   syncFuelPnlOffsetsForSnapshot,
   emitFuelChargeOffset,
+  clearFuelPnlOffsetMarkerForRebook,
   blendedDriverShareRatio,
 } from "./fuel_pnl_offset.ts";
 import { validateFinalizedReportForPost } from "./fuel_finalize_validation.ts";
@@ -3831,6 +3833,35 @@ app.post(
   },
 );
 
+/**
+ * Book a corrected fill again. All its ledger rows go together (cost, offsets, reinstates)
+ * and its offset marker is cleared, so the next week close posts a fresh offset.
+ * Returns false when the new cost could not be written (the caller keeps a retry flag).
+ */
+async function rebookCorrectedFill(entry: Record<string, unknown>, c: Context): Promise<boolean> {
+  const id = String(entry.id || "").trim();
+  if (!id) return false;
+  try {
+    await deleteCanonicalLedgerBySource("transaction", [id]);
+    await clearFuelPnlOffsetMarkerForRebook(id);
+  } catch (e) {
+    console.error(`[FuelEntry] Rebook could not clear old booking for ${id}:`, e);
+    return false;
+  }
+  const ev = buildCanonicalFuelExpenseEvent(entry);
+  if (!ev) return true; // nothing to book (e.g. a gas card fill: its statement line books it)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await appendCanonicalLedgerEvents([ev], c);
+      if (r?.success && !(r.failed || 0)) return true;
+      console.error(`[FuelEntry] Rebook append failed for ${id}:`, r?.details);
+    } catch (e) {
+      console.error(`[FuelEntry] Rebook append threw for ${id}:`, e);
+    }
+  }
+  return false;
+}
+
 app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => {
   // Drivers submit Gas Card / cash fuel from the Driver app. ROLE_PERMISSIONS.driver is
   // intentionally [] — they never use fleet RBAC. Aug 26 gate of fuel.create_entry broke
@@ -4059,6 +4090,16 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
         if (prevMeta.paymentSource !== undefined) nextMeta.paymentSource = prevMeta.paymentSource;
         entry.metadata = nextMeta;
       }
+    }
+
+    // Gas card fills come only from Roam's card statement — never typed into Fleet (21 Dec).
+    // Checked after a locked fill got its stored payment back, so only real changes are refused.
+    {
+      const refusal = typedGasCardRefusal(
+        entry as Record<string, unknown>,
+        existingEntry && typeof existingEntry === "object" ? (existingEntry as Record<string, unknown>) : null,
+      );
+      if (refusal) return c.json({ error: refusal, code: "TYPED_GAS_CARD" }, 409);
     }
 
     if (isNewFuelEntry) {
@@ -4537,6 +4578,35 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
         await syncLinkedExpenseTransaction(entry as Record<string, unknown>);
       } catch (syncErr) {
         console.error("[FuelEntry] Transaction sync failed (non-fatal):", syncErr);
+      }
+    } else {
+      // A corrected fill is booked again from what it says now (21 Dec: a cash fill changed
+      // to gas card kept its cash cost in the books). Only open-week Fleet fills get here.
+      // A rebook that failed last time is retried on the next save of the fill.
+      const prevMeta = ((existingEntry as Record<string, unknown> | null)?.metadata ?? {}) as Record<string, unknown>;
+      const retryPending = prevMeta.ledgerRebookPending === true;
+      if ((correctionAuthorized && correctionMovesMoney(correctionDiffs)) || retryPending) {
+        const booked = await rebookCorrectedFill(entry as Record<string, unknown>, c);
+        const meta = { ...((entry.metadata || {}) as Record<string, unknown>) };
+        if (booked) {
+          if (meta.ledgerRebookPending) {
+            delete meta.ledgerRebookPending;
+            entry.metadata = meta;
+            await kv.set(`fuel_entry:${entry.id}`, entry);
+          }
+        } else {
+          meta.ledgerRebookPending = true;
+          entry.metadata = meta;
+          await kv.set(`fuel_entry:${entry.id}`, entry);
+          return c.json(
+            {
+              error: "The fill was saved, but the books were not updated. Save it again to finish.",
+              code: "LEDGER_REBOOK_FAILED",
+              data: entry,
+            },
+            500,
+          );
+        }
       }
     }
     return c.json({ success: true, data: entry });

@@ -65,6 +65,19 @@ const PAYMENT_SOURCE_TO_DROPDOWN: Record<string, string> = {
     'Other': 'petty_cash',
 };
 
+/**
+ * Gas card fills come only from Roam's card statement (21 Dec 2026), so Fleet never offers
+ * Gas Card for a new fill. It shows only when editing an older fill saved as one, so it can
+ * be switched to cash.
+ */
+export function savedAsGasCardFill(fill: FuelEntry | null | undefined): boolean {
+    if (!fill) return false;
+    return (
+        PAYMENT_SOURCE_TO_DROPDOWN[String(fill.metadata?.paymentSource || '')] === 'company_card' ||
+        PAYMENT_SOURCE_TO_DROPDOWN[String((fill as any).paymentSource || '')] === 'company_card'
+    );
+}
+
 interface FuelLogModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -125,7 +138,7 @@ export function FuelLogModal({
     // Single Entry State
     const [formData, setFormData] = useState<Record<string, any>>({
         date: new Date().toISOString().split('T')[0],
-        type: 'company_card',
+        type: 'rideshare_cash',
         amount: 0,
         liters: 0,
         pricePerLiter: 0,
@@ -244,7 +257,7 @@ export function FuelLogModal({
                 (rawMeta && PAYMENT_SOURCE_TO_DROPDOWN[rawMeta]) ||
                 (rawTop && PAYMENT_SOURCE_TO_DROPDOWN[rawTop]) ||
                 legacyTypeMap[initialData.type] ||
-                'company_card';
+                'rideshare_cash'; // same as the server's default for a blank Paid By
             setFormData({
                 ...initialData,
                 date: initialData.date.split('T')[0],
@@ -273,7 +286,7 @@ export function FuelLogModal({
         } else {
             setFormData({
                 date: new Date().toISOString().split('T')[0],
-                type: 'company_card',
+                type: 'rideshare_cash',
                 amount: 0,
                 liters: 0,
                 pricePerLiter: 0,
@@ -306,6 +319,7 @@ export function FuelLogModal({
 
     const isRideShareCash = formData.type === 'rideshare_cash';
     const isGasCard = formData.type === 'company_card';
+    const savedAsGasCard = savedAsGasCardFill(initialData);
     const isBulkRideShareCash = bulkCommon.type === 'rideshare_cash';
 
     // Active inventory card (vehicle first, then driver) — same as Submit Expense / driver claim
@@ -788,12 +802,14 @@ export function FuelLogModal({
                                                     <p className="text-[10px] text-slate-400 leading-tight">Paid with cash collected from customers / fares</p>
                                                 </div>
                                             </SelectItem>
-                                            <SelectItem value="company_card">
-                                                <div>
-                                                    <span className="font-medium">Gas Card</span>
-                                                    <p className="text-[10px] text-slate-400 leading-tight">Used the company-issued fuel card</p>
-                                                </div>
-                                            </SelectItem>
+                                            {savedAsGasCard && (
+                                                <SelectItem value="company_card">
+                                                    <div>
+                                                        <span className="font-medium">Gas Card</span>
+                                                        <p className="text-[10px] text-slate-400 leading-tight">Saved before gas card fills came only from Roam</p>
+                                                    </div>
+                                                </SelectItem>
+                                            )}
                                             <SelectItem value="petty_cash">
                                                 <div>
                                                     <span className="font-medium">Company paid</span>
@@ -1148,12 +1164,6 @@ export function FuelLogModal({
                                                     <div>
                                                         <span className="font-medium">Company paid</span>
                                                         <p className="text-[10px] text-slate-400 leading-tight">Petty cash or owner — driver not paid back</p>
-                                                    </div>
-                                                </SelectItem>
-                                                <SelectItem value="company_card">
-                                                    <div>
-                                                        <span className="font-medium">Gas Card</span>
-                                                        <p className="text-[10px] text-slate-400 leading-tight">Odometer anchors — money from statement</p>
                                                     </div>
                                                 </SelectItem>
                                             </SelectContent>

@@ -40,6 +40,22 @@ function markerKeyFor(fuelEntryId: string): string {
   return `${MARKER_PREFIX}fuel_entry:${fuelEntryId}`;
 }
 
+/**
+ * A corrected fill is booked again from scratch: all its ledger rows (fuel_expense, offsets,
+ * reinstates) are removed together. Mark its offset inactive so the next week close posts a
+ * fresh offset (new version) and never reinstates one that is gone.
+ */
+export async function clearFuelPnlOffsetMarkerForRebook(fuelEntryId: string): Promise<void> {
+  const markerKey = markerKeyFor(fuelEntryId);
+  const marker = (await kv.get(markerKey)) as FuelPnlOffsetMarker | null;
+  if (!marker || !marker.active) return;
+  await kv.set(markerKey, {
+    ...marker,
+    active: false,
+    at: new Date().toISOString(),
+  } as FuelPnlOffsetMarker);
+}
+
 function originalExpenseKeyFor(fuelEntryId: string): string {
   return `fuel_entry:${fuelEntryId}|fuel_expense`;
 }

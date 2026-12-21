@@ -30,6 +30,9 @@ import {
 import { CompanyPaidFromPicker } from './CompanyPaidFromPicker';
 import { companyPaidFromOf, type CompanyPaidFrom } from '../../utils/fuelPaymentSource';
 
+/** Every way an older claim may have stored "paid with the gas card". */
+const GAS_CARD_SAVED_VALUES = new Set(['company_card', 'Gas_Card', 'Gas Card']);
+
 interface SubmitExpenseModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -229,7 +232,10 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                 driverId: initialData.driverId || '',
                 vehicleId: initialData.vehicleId || '',
                 date: formattedDate,
-                paymentSource: initialData.metadata?.paymentSource || 'driver_cash',
+                // Older claims may say Gas_Card / Gas Card; show them as the one Gas Card choice.
+                paymentSource: GAS_CARD_SAVED_VALUES.has(String(initialData.metadata?.paymentSource || ''))
+                    ? 'company_card'
+                    : initialData.metadata?.paymentSource || 'driver_cash',
                 companyPaidFrom: companyPaidFromOf(initialData),
             });
             setEntries([{
@@ -513,6 +519,12 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
     const handleSubmit = async () => {
         if (!commonData.driverId || !commonData.vehicleId || !commonData.date || !commonData.paymentSource) {
             toast.error("Please fill all common details");
+            return;
+        }
+
+        // Gas card fills come only from Roam's card statement (21 Dec): the server refuses them.
+        if (commonData.paymentSource === 'company_card') {
+            toast.error("Gas card fills come from Roam's card statement, so they can't be typed in. Pick how the cash was paid instead.");
             return;
         }
 
@@ -803,12 +815,16 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                                                 <p className="text-[10px] text-slate-400 leading-tight">Paid with cash collected from customers / fares</p>
                                             </div>
                                         </SelectItem>
-                                        <SelectItem value="company_card">
-                                            <div>
-                                                <span className="font-medium">Gas Card</span>
-                                                <p className="text-[10px] text-slate-400 leading-tight">Odometer + verified station — money comes from Roam Fuels CSV</p>
-                                            </div>
-                                        </SelectItem>
+                                        {/* Gas card fills come only from Roam's card statement (21 Dec);
+                                            shown only for an older claim saved as one. */}
+                                        {commonData.paymentSource === 'company_card' && (
+                                            <SelectItem value="company_card">
+                                                <div>
+                                                    <span className="font-medium">Gas Card</span>
+                                                    <p className="text-[10px] text-slate-400 leading-tight">Saved before gas card fills came only from Roam</p>
+                                                </div>
+                                            </SelectItem>
+                                        )}
                                         <SelectItem value="petty_cash">
                                             <div>
                                                 <span className="font-medium">Company paid</span>
