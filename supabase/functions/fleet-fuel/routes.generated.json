@@ -1,7 +1,7 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-12-19T07:59:07.168Z",
-  "routeCount": 167,
+  "generatedAt": "2026-12-21T19:14:55.626Z",
+  "routeCount": 179,
   "routes": [
     "DELETE ${BASE_PATH}/admin/evidence-inbox/gate-held/:transactionId",
     "DELETE ${BASE_PATH}/fuel-cards/:id",
@@ -11,6 +11,7 @@
     "DELETE ${BASE_PATH}/jaa-programs/:id",
     "DELETE ${BASE_PATH}/learnt-locations/:id",
     "DELETE ${BASE_PATH}/stations/:id",
+    "DELETE /jaa-import/:importId",
     "GET ${BASE_PATH}/admin/pin-calibration-suggestions",
     "GET ${BASE_PATH}/admin/provisional-fills",
     "GET ${BASE_PATH}/admin/spatial-review-queue",
@@ -68,6 +69,8 @@
     "GET ${basePath}/telematics/now",
     "GET ${basePath}/telematics/pump-check/:entryId/path",
     "GET /health",
+    "GET /jaa-pull/log",
+    "GET /jaa-pull/status",
     "GET /make-server-37f42386/admin/evidence-storage/summary",
     "GET /ping",
     "GET /ready",
@@ -168,7 +171,16 @@
     "POST ${basePath}/jaa-statements",
     "POST ${basePath}/telematics/pump-check",
     "POST /internal/seal-fuel-week",
+    "POST /jaa-import",
+    "POST /jaa-import/preview",
+    "POST /jaa-import/unmatched/:id/resolve",
+    "POST /jaa-pull/:runId/import",
+    "POST /jaa-pull/:runId/stop",
+    "POST /jaa-pull/finish",
+    "POST /jaa-pull/rows",
+    "POST /jaa-pull/start",
     "POST /make-server-37f42386/internal/evidence-cleanup",
-    "PUT ${BASE_PATH}/fuel/exception-assignments/:cycleId"
+    "PUT ${BASE_PATH}/fuel/exception-assignments/:cycleId",
+    "PUT /jaa-pull/settings"
   ]
 }

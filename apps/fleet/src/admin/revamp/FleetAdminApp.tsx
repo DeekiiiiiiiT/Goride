@@ -6,6 +6,9 @@ import React, { useMemo } from 'react';
 import { Toaster } from 'sonner';
 import { TollPlatformsPage } from '../TollPlatformsPage';
 import { TrackersPage } from '../trackers/TrackersPage';
+import { GasCardsPage } from '../gascards/GasCardsPage';
+import { PhoneBarProvider } from './phoneBar';
+import { PlatformSessionProvider } from '@roam/platform-ops-ui';
 import { useAdminRoute, type AdminRoute } from './adminRoute';
 import { AdminShell } from './AdminShell';
 import { AdminDataProvider, useAdminData } from './adminData';
@@ -43,7 +46,9 @@ export function FleetAdminApp({
     <>
       <AdminDataProvider token={token} staffEmail={staffEmail}>
         <ViewOnlyProvider value={viewOnly}>
-          <Routed token={token} staffName={staffName} staffRole={staffRole} userRole={userRole} onSignOut={onSignOut} />
+          <PhoneBarProvider>
+            <Routed token={token} staffName={staffName} staffRole={staffRole} userRole={userRole} onSignOut={onSignOut} />
+          </PhoneBarProvider>
         </ViewOnlyProvider>
       </AdminDataProvider>
       <Toaster position="top-right" richColors closeButton />
@@ -79,6 +84,13 @@ function Page({ route, go, token, staffName }: { route: AdminRoute; go: (r: Admi
       return <TollPlatformsPage accessToken={token} />;
     case 'trackers':
       return <TrackersPage accessToken={token} />;
+    case 'gas-cards':
+      // The statement matcher and statement saves read the sign-in from the platform session.
+      return (
+        <PlatformSessionProvider accessToken={token}>
+          <GasCardsPage token={token} view={route.view} go={go} />
+        </PlatformSessionProvider>
+      );
     case 'health':
       return <HealthPage token={token} go={go} />;
     case 'storage':
