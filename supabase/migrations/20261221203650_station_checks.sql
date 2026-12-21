@@ -515,21 +515,22 @@ as $$
     from places.station_check c
     where c.status = 'open'
   ), near as (
-    select o.id as check_id, n.id as place_id, n.name, n.status, n.distance_m
+    select o.id as check_id, n.id as place_id, n.name, n.status, n.distance_m, n.address, n.parish
     from open_checks o
     cross join lateral (
-      select p.id, p.name, p.status,
+      select p.id, p.name, p.status, p.address, p.parish,
         public.st_distance(p.geog, public.st_setsrid(public.st_makepoint(o.lng, o.lat), 4326)::public.geography) as distance_m
       from places.place p
       where o.lat is not null
         and p.status in ('verified','pending','learnt')
         and public.st_dwithin(p.geog, public.st_setsrid(public.st_makepoint(o.lng, o.lat), 4326)::public.geography, 1000)
-      order by 4
+      order by distance_m
       limit 1
     ) n
   ), chk_rows as (
     select o.*, pl.name as place_name, pl.status as place_status, pl.address as place_address, pl.parish as place_parish,
-      nr.place_id as nearest_id, nr.name as nearest_name, nr.status as nearest_status, round(nr.distance_m)::int as nearest_m
+      nr.place_id as nearest_id, nr.name as nearest_name, nr.status as nearest_status, round(nr.distance_m)::int as nearest_m,
+      nr.address as nearest_address, nr.parish as nearest_parish
     from open_checks o
     left join places.place pl on pl.id = o.place_id
     left join near nr on nr.check_id = o.id
@@ -550,7 +551,7 @@ as $$
         select r.id, r.why, r.place_id, r.place_name, r.place_status, r.place_address, r.place_parish,
           r.lat, r.lng, r.spread_m, r.accuracy_m, r.first_seen, r.last_seen,
           r.fills, r.reports, r.pins, r.hand_review,
-          r.nearest_id, r.nearest_name, r.nearest_status, r.nearest_m,
+          r.nearest_id, r.nearest_name, r.nearest_status, r.nearest_m, r.nearest_address, r.nearest_parish,
           row_number() over (order by
             case when p_sort = 'oldest' then extract(epoch from r.first_seen) else -(r.fills + r.reports + r.pins) end,
             r.first_seen) as ord

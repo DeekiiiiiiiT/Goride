@@ -13,7 +13,35 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - Claude checked 14 of them against the code and live data. All 14 were real, including one where this plan was wrong: "Independent" is not a brand, and those 65 stations really have no brand.
   - All 41 are now fixed in this plan. Review ids are shown in square brackets, e.g. [R2.4].
   - Round 1 is closed.
+- **21 Dec 2026, evening: S1 built, reviewed, and ported to the Stitch look.**
+  - S1 (Station checks, end to end) is committed on the branch, with the code-review fixes:
+    - A re-held fill moves to an open check.
+    - A dead release gets "Try again".
+    - Staff can find a station by name when the fills have no GPS.
+    - Fleet's Save & Approve and needs-a-look respect the hold.
+  - Stitch port (§15.1) covers:
+    - The list and the check window.
+    - Link, Not a station, Verify (checklist + steps), and Add station (one ticket on desktop, 3 steps on phone).
+    - The filter sheet.
+    - Every state: all clear, no match, couldn't load, loading, offline.
+  - The port was checked side by side with the drawings at 393×852 and 1440×900, in light and dark, using sample data.
+  - List rows now carry the nearest station's address and parish (`station_check_list` returns `nearest_address` and `nearest_parish`).
+  - Deviations from the plan, all kept on purpose:
+    - Price reports are counted, not listed one by one.
+    - The refusal sits in the approve route.
+    - "Clear hand review" is deferred; the row shows a "Hand review" pill instead.
+    - The Independent brand is not in S1.
+    - The `/admin/review` fuel rows (place_admin.ts) are still to be removed.
+  - The seed `testcopy_station_checks.sql` is loaded only by the Playwright reset, not by config.toml.
+  - Checks so far:
+    - SQL checks pass.
+    - Explorer Deno 9/9; admin unit 7/7; tsc clean.
+    - The Playwright runs (Dominion 1–17 + 10b, Fleet 1–6) wait for test-copy slot B, because the shared copy now runs main's server code.
 - **Next:**
+  1. Run every scenario on slot B and fix what fails.
+  2. Code review.
+  3. The owner tries it on 3002.
+- **Earlier next steps (done):**
   1. Theme chosen (§2): A, the control room, with its own fuel colours `dominion-fuel-depot`.
   2. Stitch prompts written (§16). Owner draws batch 1 (Screens 1–5, desktop and phone) in a new Stitch project.
   3. Build slice S1 (§14). S1 does not wait for the drawings, except for its one Dominion screen.
@@ -638,6 +666,27 @@ Each slice: Data → Server → Screens → Tests; scenarios on the test copy; `
 ## 15. Build checklist
 
 Written in Phase 5, from the approved Stitch export.
+
+### 15.1 S1 Station checks: every drawing (export of 21 Dec 2026, Downloads `stitch_dominion_fuel_control_room` DESKTOP and PHONE)
+
+| # | Screen | Desktop drawing | Phone drawing | Built as |
+|---|---|---|---|---|
+| 1 | Station checks list: dark board (4 counts with meters), Fuel tabs, why chips + sort, rows with map thumbnail, name, place, why/fills/reports/GPS chips, first seen, chevron | `station_checks_dispatch_board` | `station_checks` (sort select + filter button) | StationChecksPage |
+| 2 | Check open: name, place, chips, map (spot, station, fence ring, distance), nearby stations, pump photo, actions | `station_check_open_near_buds_service_station` (side sheet) | `station_check_near_buds_service_station` (full screen, back + ⋯, sticky "It's this station" + ⋯) | CheckSheet |
+| 3 | Link to a station: radio cards (nearby + Search all stations), Also (alias / widen fence to N m / move pin), Reason, "Link and release N fill(s)" | `it_s_this_station_link_sheet` (centred) | `it_s_this_station_bottom_sheet` | ActionSheet link |
+| 4 | Not a fuel station?: icon, "No station match for N fills at …", warning box, Reason, Close check / Cancel | `not_a_fuel_station` | `not_a_fuel_station_bottom_sheet` | ActionSheet not-a-station |
+| 5 | Verify station: steps Check → Reason → Done, checklist (Name, Brand, Pin inside Jamaica, Pin checked, No duplicate nearby) with Fix, "N items left", "On verify: N fills and N price reports are released" | `verify_a_station_checklist_ticket` (side sheet) | `verify_a_station_full_screen_ticket` | ActionSheet verify |
+| 6 | Add station: steps Where → What → Check, selected location + "No station within 150 m", Name / Brand / Parish (from the map), readiness checklist, Reason | `add_station_one_ticket` (side sheet) | `add_station_step_1_where`, `_2_what`, `_3_check` | ActionSheet add |
+| 7 | Filter sheet (why + sort) on phone | — | pattern from `station_filter_sheet` | FilterSheet |
+| 8 | Shared states: all clear, couldn't load, loading, no match, offline | `shared_state_*` | `shared_state_*` | StationChecksPage states |
+
+Not S1 (later slices): every other folder in the export (Fuel home, Stations, Prices, Refineries, Analytics, Gas-card programs, Data fixes, Merge, Plug pins, Sync archive).
+
+Kept from the plan, not the drawing (drawings never add facts or break a rule):
+- Phone add station step 1 shows a Plus code box and address Find; S1 keeps the check's own spot (Move pin on the map only) because the plan adds the station where the fills were.
+- "Save as pending" (Add station) is not in S1: a check is only closed by a verified answer (Rule 1). Comes with S2 Stations.
+- The phone Fuel bottom bar (Home / Stations / Checks / Prices) in the shared-state drawings is not used: the main Station checks phone drawing uses the same Fuel tab row as desktop. One Fuel menu, no second navigation.
+- Rows show the waiting counts and the place, never a driver, company, car or amount (Rule 8).
 
 ## 16. Stitch prompts and screen count
 

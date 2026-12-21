@@ -259,7 +259,7 @@ export function AdminPortal() {
       {currentPage === 'fuel-stations' && (
         <StationDatabasePage canWrite={role === 'platform_owner'} onNavigate={setCurrentPage} />
       )}
-      {currentPage === 'fuel-station-checks' && <StationChecksPage />}
+      {currentPage === 'fuel-station-checks' && <StationChecksPage onNavigate={setCurrentPage} />}
       {currentPage === 'plug-places' && <PlacesPage mode="review" chip="plug" />}
       {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} />}
       {currentPage === 'places-categories' && <PlacesPage mode="categories" canWrite={role === 'platform_owner'} />}

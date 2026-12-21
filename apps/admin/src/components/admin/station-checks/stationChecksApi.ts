@@ -25,6 +25,8 @@ export type StationCheckRow = {
   nearest_name: string | null;
   nearest_status: string | null;
   nearest_m: number | null;
+  nearest_address?: string | null;
+  nearest_parish?: string | null;
 };
 
 export type StationCheckList = {

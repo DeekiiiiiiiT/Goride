@@ -39,7 +39,7 @@ test("1. Menu: Fuel → Station checks opens the inbox with the right counts", a
   }
   await openChecks(page);
   const board = page.getByLabel("Summary");
-  await expect(board.getByText("Open").locator("..")).toContainText("3");
+  await expect(board.getByText("Open checks").locator("..")).toContainText("3");
   await expect(board.getByText("Fills waiting").locator("..")).toContainText("3");
   await expect(page.getByRole("list", { name: "Open station checks" }).getByRole("button")).toHaveCount(3);
   await noSideScroll(page);
@@ -61,14 +61,14 @@ test("3. Filter by why (chips on desktop, Filter sheet on phone), then back to a
   if (isPhone(page)) {
     await page.getByRole("button", { name: /^Filter/ }).click();
     await sheet(page).locator(".fd-chip", { hasText: /^No station near/ }).filter({ visible: true }).click();
-    await sheet(page).getByRole("button", { name: "Show results" }).click();
+    await sheet(page).getByRole("button", { name: /^Show \d+ checks?$/ }).click();
   } else {
     await page.locator(".fd-chip", { hasText: /^No station near/ }).filter({ visible: true }).click();
   }
   await expect(page.getByRole("list", { name: "Open station checks" }).getByRole("button")).toHaveCount(1);
   await expect(page).toHaveURL(/why=no_station/);
   if (isPhone(page)) await page.getByRole("button", { name: "Clear filter" }).click();
-  else await page.getByRole("button", { name: "All", exact: true }).click();
+  else await page.getByRole("button", { name: /^All( \d+)?$/ }).click();
   await expect(page.getByRole("list", { name: "Open station checks" }).getByRole("button")).toHaveCount(3);
 });
 
@@ -84,15 +84,15 @@ test("5. Check sheet: map, stations within 1 km, GPS facts; Escape closes it", a
   await openChecks(page);
   await rowFor(page, /Outside a station's fence/).click();
   const s = sheet(page);
-  await expect(s.getByRole("heading", { name: "Outside a station's fence" })).toBeVisible();
+  await expect(s.getByRole("heading", { name: "Near TC Buds Old Harbour Road" })).toBeVisible();
   await expect(s.getByRole("img", { name: /Map of the fill spot/ })).toBeVisible();
-  await expect(s.getByText("TC Buds Old Harbour Road")).toBeVisible();
-  await expect(s.getByText("± 8 m")).toBeVisible();
+  await expect(s.getByRole("list", { name: "Nearby stations" }).getByText("TC Buds Old Harbour Road")).toBeVisible();
+  await expect(s.getByText("GPS ± 8 m")).toBeVisible();
   await expect(s.getByText("No pump photo with these fills.")).toBeVisible();
   await expect(page).toHaveURL(/check=/);
   await noCustomerData(page);
   await page.keyboard.press("Escape");
-  await expect(s.getByRole("heading", { name: "Outside a station's fence" })).toBeHidden();
+  await expect(s.getByRole("heading", { name: "Near TC Buds Old Harbour Road" })).toBeHidden();
 });
 
 test("6. It's this station: needs a reason, links the fill, releases it to its company", async ({ page }) => {
@@ -100,11 +100,11 @@ test("6. It's this station: needs a reason, links the fill, releases it to its c
   await openChecks(page, `&check=${id}`);
   await sheet(page).getByRole("button", { name: "It's this station" }).click();
   const a = sheet(page);
-  await expect(a.getByRole("heading", { name: "It's this station" })).toBeVisible();
+  await expect(a.getByRole("heading", { name: "Link to a station" })).toBeVisible();
   await expect(a.getByRole("radio", { name: /TC Buds Old Harbour Road/ })).toBeChecked();
-  const save = a.getByRole("button", { name: "It's this station" }).last();
+  const save = a.getByRole("button", { name: /^Link and release/ });
   await expect(save).toBeDisabled();
-  await a.getByLabel("Why").fill("Canopy in the photo matches Buds; driver was at the far pumps");
+  await a.getByLabel("Reason").fill("Canopy in the photo matches Buds; driver was at the far pumps");
   await save.click();
   await expect(page.locator(".fd-toast")).toContainText("Check closed. Released 1 fill.");
   await expect(page.getByRole("list", { name: "Open station checks" }).getByRole("button")).toHaveCount(2);
@@ -129,8 +129,8 @@ test("7. Verify this station: blocked until the checklist passes (brand, checked
   await s.getByRole("button", { name: "Verify this station" }).click();
   const a = sheet(page);
   await expect(a.getByRole("alert")).toContainText("Missing: ");
-  await a.getByLabel("Why").fill("Looked right");
-  await expect(a.getByRole("button", { name: "Verify this station" }).last()).toBeDisabled();
+  await a.getByLabel("Reason").fill("Looked right");
+  await expect(a.getByRole("button", { name: "Verify", exact: true })).toBeDisabled();
   expect(sql(`select status from places.place where id = 'tc-station-total'`)).toBe("pending");
 });
 
@@ -140,8 +140,8 @@ test("8. Verify this station after the fixes: verified through the one gate, fil
   await openChecks(page, `&check=${id}`);
   await sheet(page).getByRole("button", { name: "Verify this station" }).click();
   const a = sheet(page);
-  await a.getByLabel("Why").fill("Visited: canopy and pumps match, brand TotalEnergies");
-  await a.getByRole("button", { name: "Verify this station" }).last().click();
+  await a.getByLabel("Reason").fill("Visited: canopy and pumps match, brand TotalEnergies");
+  await a.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
   expect(sql(`select status from places.place where id = 'tc-station-total'`)).toBe("verified");
 });
@@ -156,8 +156,8 @@ test("9. Not a fuel station: closes the check; the company sees why", async ({ p
     await sheet(page).getByRole("button", { name: /Not a fuel station/ }).click();
   }
   const a = sheet(page);
-  await a.getByLabel("Why").fill("Private yard tank, not a station");
-  await a.getByRole("button", { name: "Not a fuel station" }).last().click();
+  await a.getByLabel("Reason").fill("Private yard tank, not a station");
+  await a.getByRole("button", { name: "Close check" }).click();
   await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
   await runJob("station-check-release");
   const m = fill("tc-fuel-held-3").metadata as Record<string, unknown>;
@@ -171,14 +171,36 @@ test("10. Add a new station here: name and brand required; new station is verifi
   await openChecks(page, `&check=${id}`);
   await sheet(page).getByRole("button", { name: /Add a new station here/ }).click();
   const a = sheet(page);
-  await a.getByLabel("Why").fill("New Texaco on the main road");
-  const save = a.getByRole("button", { name: "Add a new station here" }).last();
+  await a.getByLabel("Reason").fill("New Texaco on the main road");
+  const save = a.getByRole("button", { name: "Add and verify" });
   await expect(save).toBeDisabled();
-  await a.getByLabel("Station name").fill("TC Added Texaco Bog Walk");
+  await a.getByLabel("Name", { exact: true }).fill("TC Added Texaco Bog Walk");
   await a.getByLabel("Brand").selectOption({ label: "Texaco" });
   await save.click();
   await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
   expect(sql(`select status || '/' || pin_state from places.place where name = 'TC Added Texaco Bog Walk'`)).toBe("verified/confirmed");
+});
+
+test("10b. Phone: Add station goes Where → What → Check, then verifies", async ({ page }) => {
+  test.skip(!isPhone(page), "Desktop shows the whole ticket at once (scenario 10)");
+  const id = checkIdFor("tc-fuel-held-3");
+  await openChecks(page, `&check=${id}`);
+  await sheet(page).getByRole("button", { name: "More actions" }).click();
+  await sheet(page).getByRole("button", { name: /Add a new station here/ }).click();
+  const a = sheet(page);
+  await expect(a.getByRole("heading", { name: "Add station" })).toBeVisible();
+  await expect(a.getByText("No station within 150 m")).toBeVisible();
+  await a.getByRole("button", { name: "Next" }).click();
+  const next = a.getByRole("button", { name: "Next" });
+  await expect(next).toBeDisabled();
+  await a.getByLabel("Name", { exact: true }).fill("TC Added Phone Texaco");
+  await a.getByLabel("Brand").selectOption({ label: "Texaco" });
+  await next.click();
+  await expect(a.getByText("Readiness checklist")).toBeVisible();
+  await a.getByLabel("Reason").fill("New Texaco on the main road");
+  await a.getByRole("button", { name: "Add and verify" }).click();
+  await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
+  expect(sql(`select status from places.place where name = 'TC Added Phone Texaco'`)).toBe("verified");
 });
 
 test("11. Server error: plain message and Try again", async ({ page }) => {
@@ -194,9 +216,9 @@ test("12. Offline while acting: nothing changes and it says so", async ({ page, 
   const id = checkIdFor("tc-fuel-held-1");
   await openChecks(page, `&check=${id}`);
   await sheet(page).getByRole("button", { name: "It's this station" }).click();
-  await sheet(page).getByLabel("Why").fill("test");
+  await sheet(page).getByLabel("Reason").fill("test");
   await context.setOffline(true);
-  await sheet(page).getByRole("button", { name: "It's this station" }).last().click();
+  await sheet(page).getByRole("button", { name: /^Link and release/ }).click();
   await expect(sheet(page).getByRole("alert")).toContainText("offline");
   await context.setOffline(false);
   expect(sql(`select status from places.station_check where id = '${id}'`)).toBe("open");
@@ -225,7 +247,7 @@ test("15. Coming back: a check link survives a reload", async ({ page }) => {
   const id = checkIdFor("tc-fuel-held-1");
   await openChecks(page, `&check=${id}`);
   await page.reload();
-  await expect(sheet(page).getByRole("heading", { name: "Outside a station's fence" })).toBeVisible({ timeout: 30_000 });
+  await expect(sheet(page).getByRole("heading", { name: "Near TC Buds Old Harbour Road" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("16. No GPS on the fills: find the station by name and link it (no Add, no alias)", async ({ page }) => {
@@ -236,11 +258,11 @@ test("16. No GPS on the fills: find the station by name and link it (no Add, no 
   if (!isPhone(page)) await expect(sheet(page).getByRole("button", { name: "Add a new station here" })).toBeDisabled();
   await sheet(page).getByRole("button", { name: "It's this station" }).click();
   const a = sheet(page);
-  await expect(a.getByText("So the next fill here matches by itself")).toHaveCount(0);
+  await expect(a.getByText("Add this spot as a GPS alias")).toHaveCount(0);
   await a.getByLabel("Find a station by name").fill("Buds Old");
   await a.getByRole("radio", { name: /TC Buds Old Harbour Road/ }).check();
-  await a.getByLabel("Why").fill("Receipt header says Buds Old Harbour Road");
-  await a.getByRole("button", { name: "It's this station" }).last().click();
+  await a.getByLabel("Reason").fill("Receipt header says Buds Old Harbour Road");
+  await a.getByRole("button", { name: /^Link and release/ }).click();
   await expect(page.locator(".fd-toast")).toContainText("Check closed. Released 1 fill.");
   expect(sql(`select status || '/' || resolution || '/' || resolved_place_id from places.station_check where id = '${id}'`)).toBe("closed/linked/tc-station-buds");
   await runJob("station-check-release");

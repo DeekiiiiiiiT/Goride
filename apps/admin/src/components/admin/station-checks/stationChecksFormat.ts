@@ -57,3 +57,20 @@ export function releasedLine(fills: number, reports: number): string {
   if (!fills && !reports) return "Check closed. Nothing was waiting.";
   return `Check closed. Released ${waitingLabel(fills, reports)}.`;
 }
+
+/** "Thu 17 Dec" in Jamaica time, as on the Station checks rows. */
+export function jamaicaDay(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Jamaica", weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("weekday")} ${get("day")} ${get("month")}`;
+}
+
+/** Title of a check: its station, "Near <station>", or why it has none. */
+export function checkTitle(c: { why: CheckWhy; place_name?: string | null; nearest_name?: string | null; lat?: number | null; lng?: number | null }): string {
+  if (c.place_name) return c.place_name;
+  if (c.why === "no_station" || c.why === "gps_unclear") return WHY_LABEL[c.why];
+  if (c.nearest_name) return `Near ${c.nearest_name}`;
+  if (c.lat != null && c.lng != null) return `${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
+  return "No location";
+}

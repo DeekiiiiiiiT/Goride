@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageLabel, sinceLabel, distanceLabel, releasedLine, waitingLabel } from "./stationChecksFormat";
+import { ageLabel, checkTitle, jamaicaDay, sinceLabel, distanceLabel, releasedLine, waitingLabel } from "./stationChecksFormat";
 
 describe("station checks format", () => {
   it("counts what is waiting, never an amount", () => {
@@ -27,5 +27,19 @@ describe("station checks format", () => {
   it("confirms what was released", () => {
     expect(releasedLine(2, 1)).toBe("Check closed. Released 2 fills · 1 price report.");
     expect(releasedLine(0, 0)).toBe("Check closed. Nothing was waiting.");
+  });
+
+  it("shows the day in Jamaica time", () => {
+    expect(jamaicaDay("2026-12-17T15:00:00Z")).toBe("Thu 17 Dec");
+    expect(jamaicaDay("2026-12-18T03:00:00Z")).toBe("Thu 17 Dec");
+    expect(jamaicaDay(null)).toBe("—");
+  });
+
+  it("titles a check by its station, the nearest one, or why", () => {
+    expect(checkTitle({ why: "pending_station", place_name: "Total Old Harbour", nearest_name: "X" })).toBe("Total Old Harbour");
+    expect(checkTitle({ why: "outside_fence", nearest_name: "Buds" })).toBe("Near Buds");
+    expect(checkTitle({ why: "no_station", nearest_name: "Buds" })).toBe("No station near");
+    expect(checkTitle({ why: "gps_unclear" })).toBe("GPS unclear");
+    expect(checkTitle({ why: "plug_pin", lat: 18.01, lng: -76.8 })).toBe("18.0100, -76.8000");
   });
 });
