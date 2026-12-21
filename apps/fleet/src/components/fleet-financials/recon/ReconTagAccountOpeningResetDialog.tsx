@@ -32,6 +32,7 @@ export function ReconTagAccountOpeningResetDialog({
   onOpenChange,
   mode,
   topUpsMinor,
+  rebatesMinor = 0,
   tagUsageMinor,
   previousOpeningMinor,
   reset,
@@ -43,6 +44,7 @@ export function ReconTagAccountOpeningResetDialog({
   onOpenChange: (open: boolean) => void;
   mode: 'edit' | 'read';
   topUpsMinor: number;
+  rebatesMinor?: number;
   tagUsageMinor: number;
   previousOpeningMinor: number;
   reset?: TagOpeningResetView | null;
@@ -76,10 +78,11 @@ export function ReconTagAccountOpeningResetDialog({
       statementClosingMinor: statementMinor,
       previousOpeningMinor,
       topUpsMinor,
+      rebatesMinor,
       tagUsageMinor,
       reason,
     });
-  }, [statementMinor, previousOpeningMinor, topUpsMinor, tagUsageMinor, reason]);
+  }, [statementMinor, previousOpeningMinor, topUpsMinor, rebatesMinor, tagUsageMinor, reason]);
 
   const read = mode === 'read' && reset;
 

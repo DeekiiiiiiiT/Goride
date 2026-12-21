@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Link as LinkIcon, MoreHorizontal, Pencil, RefreshCw, Tag, Trash2, UserMinus } from 'lucide-react';
+import { ChevronRight, Link as LinkIcon, MoreHorizontal, Pencil, RefreshCw, Tag, Trash2, UserMinus } from 'lucide-react';
 import type { TtagStatusTag } from "../../services/ttagPullApi";
 import { dayLabel, effectiveTagBalance, isTtag, jmd, stampLabel } from "./ttagPull/ttagPullFormat";
 import { TollTag } from "../../types/vehicle";
@@ -183,17 +183,16 @@ export function TollTagList({
                 <ManualCheck tag={tag} />
                 <TtagLine tag={tag} pulled={pulled?.get(tag.id)} />
                 <div className="mt-4 flex gap-3">
-                  {linked ? (
-                    <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onViewHistory(tag)}>
-                      <History className="h-4 w-4" aria-hidden />
-                      View history
-                    </button>
-                  ) : (
+                  <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onViewHistory(tag)} aria-label={`Open tag ending ${tagLast4(tag.tagNumber)}`}>
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                    Open
+                  </button>
+                  {!linked ? (
                     <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onAssign(tag)}>
                       <LinkIcon className="h-4 w-4" aria-hidden />
-                      Assign to a car
+                      Assign
                     </button>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     className={cn(btn.secondary, 'w-[52px] px-0')}
@@ -214,9 +213,9 @@ export function TollTagList({
           actions={
             sheetTag
               ? [
+                  { key: 'open', label: 'Open tag', icon: <ChevronRight className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onViewHistory(sheetTag) },
                   ...(sheetTag.assignedVehicleId
                     ? [
-                        { key: 'history', label: 'View history', icon: <History className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onViewHistory(sheetTag) },
                         { key: 'unassign', label: 'Unassign from car', icon: <UserMinus className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => onUnassign(sheetTag) },
                       ]
                     : [{ key: 'assign', label: 'Assign to a car', icon: <LinkIcon className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', onSelect: () => onAssign(sheetTag) }]),
@@ -252,7 +251,11 @@ export function TollTagList({
             const linked = Boolean(tag.assignedVehicleId);
             const pulledRow = pulled?.get(tag.id);
             return (
-              <tr key={tag.id} className="align-middle">
+              <tr
+                key={tag.id}
+                className="cursor-pointer align-middle hover:bg-[#f8f9fe] dark:hover:bg-slate-800/40"
+                onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input')) onViewHistory(tag); }}
+              >
                 <td className="px-4 py-4 font-semibold">{tag.provider}</td>
                 <td className="px-4 py-4">
                   <MaskedTag tagNumber={tag.tagNumber} className="text-[15px] font-semibold" />
@@ -276,11 +279,11 @@ export function TollTagList({
                 <td className="px-4 py-4 tabular-nums text-[#475569] dark:text-slate-300">{addedLabel(tag.dateAdded) ?? '—'}</td>
                 <td className="px-4 py-4">
                   <div className="flex items-center justify-end gap-2">
+                    <button type="button" className={cn(btn.secondary, 'h-11 md:h-11')} aria-label={`Open tag ending ${last4}`} onClick={() => onViewHistory(tag)}>
+                      Open
+                    </button>
                     {linked ? (
                       <>
-                        <button type="button" className={iconBtn} aria-label={`View history for tag ending ${last4}`} title="View history" onClick={() => onViewHistory(tag)}>
-                          <History className="h-4 w-4" aria-hidden />
-                        </button>
                         <button type="button" className={cn(btn.secondary, 'h-11 md:h-11')} aria-label={`Unassign tag ending ${last4}`} onClick={() => onUnassign(tag)}>
                           Unassign
                         </button>

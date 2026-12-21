@@ -79,6 +79,8 @@ export type BusinessFinanceSummary = {
   moneyOut: {
     fuel: number;
     tolls: number;
+    /** Fleet tag rebates already subtracted from tolls. Never a driver/passenger amount. */
+    rebatesMinor: number;
     maintenance: number;
     fixed: number;
     other: number;
@@ -157,6 +159,8 @@ export function buildBusinessFinanceSummary(input: {
    * When given it replaces the row-sum netting, which counted old-system paybacks twice.
    */
   tollFleetCost?: number | null;
+  /** Fleet tag rebates in minor units for the same dates (database sums them). */
+  tollFleetRebatesMinor?: number;
 }): BusinessFinanceSummary {
   const { totals, weekRead } = input;
   const money = totals.money;
@@ -175,9 +179,13 @@ export function buildBusinessFinanceSummary(input: {
     : fuelNet.net;
   if (fuelNet.clipped) notes.push('Fuel paid back was more than fuel bought. Fuel shows J$0.');
 
+  const tollFleetRebates = Math.max(0, Math.round(Number(input.tollFleetRebatesMinor) || 0));
   const tollNet =
     input.tollFleetCost != null && Number.isFinite(Number(input.tollFleetCost))
-      ? { net: round2(Math.max(0, Number(input.tollFleetCost))), clipped: false }
+      ? {
+          net: round2(Math.max(0, Number(input.tollFleetCost) - tollFleetRebates / 100)),
+          clipped: false,
+        }
       : tollNetFromTotals(money);
   if (tollNet.clipped) notes.push('Tolls paid back were more than tolls paid. Tolls show J$0.');
 
@@ -201,7 +209,16 @@ export function buildBusinessFinanceSummary(input: {
     to: input.to,
     weekStatus: weekRead?.weekStatus ?? 'Open',
     moneyIn: { fares, tips, otherIncome, total: moneyInTotal },
-    moneyOut: { fuel, tolls: tollNet.net, maintenance, fixed, other, driverPay, total: moneyOutTotal },
+    moneyOut: {
+      fuel,
+      tolls: tollNet.net,
+      rebatesMinor: input.tollFleetCost != null ? tollFleetRebates : 0,
+      maintenance,
+      fixed,
+      other,
+      driverPay,
+      total: moneyOutTotal,
+    },
     profit: {
       beforeDriverPay,
       marginPercent: moneyInTotal > 0.005 ? Math.round((fleetProfit / moneyInTotal) * 100) : null,

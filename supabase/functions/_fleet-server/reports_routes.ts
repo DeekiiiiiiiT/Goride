@@ -11,7 +11,11 @@ import { getServiceClient } from "./service_client.ts";
 import { getOrgId } from "./org_scope.ts";
 import { requireAnyPermission, requireAuth, type RbacUser } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
-import { loadBusinessFinanceWeekRead, loadTollFleetCost } from "./business_finance_week_read.ts";
+import {
+  loadBusinessFinanceWeekRead,
+  loadTollFleetCost,
+  loadTollFleetRebatesMinor,
+} from "./business_finance_week_read.ts";
 import { withSpreadBillCategories } from "../../../packages/finance-core/src/statements/profitLoss.ts";
 import { latestStatements, periodSealStatus, type StatementFact } from "../../../packages/finance-core/src/businessWeekFacts.ts";
 import {
@@ -142,9 +146,10 @@ export async function loadBusinessSlice(
 ): Promise<SliceWithCategories> {
   // The toll cost does not need the week read: start both together (one round trip less per slice,
   // and the Reports screen reads up to 7 slices). Totals still waits for the week read's covered ids.
-  const [weekRead, tollFleetCost] = await Promise.all([
+  const [weekRead, tollFleetCost, tollFleetRebatesMinor] = await Promise.all([
     loadBusinessFinanceWeekRead(orgId, from, to, serviceLine),
     loadTollFleetCost(orgId, from, to, serviceLine),
+    loadTollFleetRebatesMinor(orgId, from, to, serviceLine),
   ]);
   const { data, error } = await getServiceClient().rpc("svc_business_finance_totals", {
     p_org: orgId,
@@ -158,7 +163,9 @@ export async function loadBusinessSlice(
     categories?: Array<{ kind: string; category: string; amount: number }>;
     coveredCategories?: Record<string, string>;
   };
-  const s = buildBusinessFinanceSummary({ from, to, totals, weekRead, tollFleetCost });
+  const s = buildBusinessFinanceSummary({
+    from, to, totals, weekRead, tollFleetCost, tollFleetRebatesMinor,
+  });
   return {
     from,
     to,

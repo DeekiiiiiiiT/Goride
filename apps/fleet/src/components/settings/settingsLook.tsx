@@ -82,6 +82,8 @@ const chipTones = {
   rose: 'bg-[#ffe4e6] text-[#be123c]',
   neutral: 'bg-[#f1f5f9] text-[#334155]',
   indigo: 'bg-[#e0e7ff] text-[#4338ca]',
+  sky: 'bg-[#e0f2fe] text-[#0369a1]',
+  violet: 'bg-[#ede9fe] text-[#6d28d9]',
 } as const;
 
 export function Chip({ tone, children, icon }: { tone: keyof typeof chipTones; children: React.ReactNode; icon?: React.ReactNode }) {

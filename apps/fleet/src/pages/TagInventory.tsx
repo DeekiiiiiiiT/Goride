@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Download, HelpCircle, Link as LinkIcon, MoreHorizontal, Plus, RefreshCw, Search, Settings2, SlidersHorizontal, Tag, Upload, Car } from "lucide-react";
 import { useTtagPull } from "../components/toll-tags/ttagPull/useTtagPull";
 import { TtagNeedsComputerSheet, TtagPullOverlays } from "../components/toll-tags/ttagPull/TtagPullOverlays";
@@ -107,7 +108,14 @@ function TagInventoryInner({
     }
   };
 
-  const ttag = useTtagPull({ onFinished: () => void fetchTags() });
+  const queryClient = useQueryClient();
+  const ttag = useTtagPull({
+    onFinished: () => {
+      void fetchTags();
+      // The open tag page shows its own list; a pull may have added tolls, top-ups or rebates to it.
+      void queryClient.invalidateQueries({ queryKey: ['toll-tag-activity'] });
+    },
+  });
   const pulledById = new Map((ttag.status?.tags ?? []).map((t) => [t.id, t]));
   const ttagButtonHidden = !ttag.status || ttag.status.buttonState.hidden;
   const ttagCanPull = Boolean(ttag.status?.buttonState.canPull);
@@ -240,32 +248,7 @@ function TagInventoryInner({
     fetchTags();
   };
 
-  // If a tag is selected, show detail view
-  if (selectedTag) {
-      return (
-          <div className="pb-10">
-              <TollTagDetail
-                  tag={selectedTag}
-                  onBack={() => setSelectedTag(null)}
-                  onRequestAssign={() => {
-                    setAssignModalState({ isOpen: true, tag: selectedTag });
-                  }}
-              />
-              {assignModalState.tag && (
-                <AssignTagModal
-                  isOpen={assignModalState.isOpen}
-                  onClose={() => setAssignModalState({ isOpen: false, tag: null })}
-                  tag={assignModalState.tag}
-                  onAssign={() => {
-                    handleAssignComplete();
-                    setSelectedTag(null);
-                  }}
-                />
-              )}
-          </div>
-      );
-  }
-
+  const openTag = selectedTag ? tags.find((t) => t.id === selectedTag.id) ?? selectedTag : null;
   const liveTags = tags.filter((tag) => tag.status !== 'Retired');
   const countOf = (pick: (tag: TollTag) => boolean) => (loadError || isLoading ? '—' : String(liveTags.filter(pick).length));
   const thresholdOf = (tag: TollTag) => resolveLowBalanceThreshold(tag.lowBalanceThreshold, tag.resolvedLowBalanceThreshold);
@@ -409,6 +392,30 @@ function TagInventoryInner({
 
   return (
     <div className="space-y-6 pb-10">
+      {openTag ? (
+        <TollTagDetail
+          tag={openTag}
+          onBack={() => setSelectedTag(null)}
+          onRequestAssign={() => handleAssignClick(openTag)}
+          onUnassign={() => handleUnassignClick(openTag)}
+          onEdit={() => handleEditTag(openTag)}
+          onRetire={() => handleDeleteTag(openTag.id)}
+          pulled={pulledById.get(openTag.id) ?? null}
+          pull={{
+            show: !ttagButtonHidden,
+            canPull: ttagCanPull,
+            busy: ttag.starting,
+            reason: ttagReason,
+            onPull: () => (phone ? setNeedsComputerOpen(true) : void ttag.startPull()),
+          }}
+          onOpenWeek={(weekKey, step) =>
+            (_onNavigate as ((page: string, opts?: Record<string, unknown>) => void) | undefined)?.(
+              'week-reconciliation',
+              { ...(weekKey ? { weekKey } : {}), step },
+            )}
+        />
+      ) : (
+        <>
       {phone ? (
         <>
           <p className="text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
@@ -514,6 +521,9 @@ function TagInventoryInner({
           </div>
           {list}
         </SCard>
+      )}
+
+        </>
       )}
 
       <AddTollTagModal

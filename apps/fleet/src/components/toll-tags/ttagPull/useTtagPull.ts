@@ -16,7 +16,7 @@ import { rangeLabel, whenLabel } from './ttagPullFormat';
 
 const CHANNEL = 'roam-ttag';
 
-export type ProblemKind = 'signed_out' | 'site_down' | 'site_changed' | 'too_old' | 'paused' | 'limit' | 'extension_busy' | 'extension_failed';
+export type ProblemKind = 'signed_out' | 'site_down' | 'site_changed' | 'too_old' | 'paused' | 'limit' | 'extension_busy' | 'extension_failed' | 'extension_reload';
 
 export type TtagOverlay =
   | null
@@ -46,19 +46,19 @@ function post(type: string, extra: Record<string, unknown> = {}) {
 }
 
 /** Ask the bridge for its version (and whether it is mid-pull); null when the extension is not there. */
-export function pingExtension(timeoutMs = 900): Promise<{ version: string; busy: boolean } | null> {
+export function pingExtension(timeoutMs = 900): Promise<{ version: string; busy: boolean; stale?: boolean } | null> {
   return new Promise((resolve) => {
     const requestId = `ping-${Date.now()}`;
-    const done = (v: { version: string; busy: boolean } | null) => {
+    const done = (v: { version: string; busy: boolean; stale?: boolean } | null) => {
       window.removeEventListener('message', onMsg);
       clearTimeout(timer);
       resolve(v);
     };
     const onMsg = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== window.location.origin) return;
-      const msg = event.data as { channel?: string; type?: string; requestId?: string; extensionVersion?: string; version?: string; busy?: boolean };
+      const msg = event.data as { channel?: string; type?: string; requestId?: string; extensionVersion?: string; version?: string; busy?: boolean; stale?: boolean };
       if (!msg || msg.channel !== CHANNEL || msg.type !== 'ROAM_TTAG_PONG') return;
-      done({ version: String(msg.extensionVersion ?? msg.version ?? '0.0.0'), busy: msg.busy === true });
+      done({ version: String(msg.extensionVersion ?? msg.version ?? '0.0.0'), busy: msg.busy === true, stale: msg.stale === true });
     };
     const timer = setTimeout(() => done(null), timeoutMs);
     window.addEventListener('message', onMsg);
@@ -239,6 +239,11 @@ export function useTtagPull({ onFinished }: { onFinished?: () => void } = {}) {
       const ext = await pingExtension();
       if (!ext) {
         setOverlay((cur) => ({ kind: 'extension', variant: cur?.kind === 'extension' ? 'not_found' : 'normal' }));
+        return;
+      }
+      if (ext.stale) {
+        // The extension was updated while this page was open; this page must reload to reach it.
+        setOverlay({ kind: 'problem', problem: 'extension_reload' });
         return;
       }
       if (ext.busy) {

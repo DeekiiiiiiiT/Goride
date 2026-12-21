@@ -45,6 +45,19 @@ describe('computeTagAccountRollForward', () => {
     expect(r.varianceMinor).toBe(100);
     expect(r.ties).toBe(false);
   });
+
+  it('adds fleet rebates as a credit separate from cash top-ups', () => {
+    const r = computeTagAccountRollForward({
+      openingMinor: 10_000,
+      topUpsMinor: 5_000,
+      rebatesMinor: 3_900,
+      tagUsageMinor: 4_000,
+      statementClosingMinor: 14_900,
+    });
+    expect(r.expectedClosingMinor).toBe(14_900);
+    expect(r.varianceMinor).toBe(0);
+    expect(r.ties).toBe(true);
+  });
 });
 
 describe('tagLedgerAmountToRollForwardParts', () => {
@@ -95,6 +108,7 @@ describe('tagAccountOpeningFromWeeks (step 4 from the new toll system)', () => {
       openingMinor: 761900,
       openingFromStatement: false,
       topUpsMinor: 0,
+      rebatesMinor: 0,
       tagUsageMinor: 299000,
       carriedWeekKeys: ['2026-10-12'],
     });
@@ -113,6 +127,7 @@ describe('tagAccountOpeningFromWeeks (step 4 from the new toll system)', () => {
     expect(r.openingMinor).toBe(515400);
     expect(r.carriedWeekKeys).toEqual([]);
     expect(r.topUpsMinor).toBe(500000);
+    expect(r.rebatesMinor).toBe(0);
   });
 
   it('first week with no saved closing anywhere: the statement closing anchors the opening', () => {
@@ -125,6 +140,37 @@ describe('tagAccountOpeningFromWeeks (step 4 from the new toll system)', () => {
     expect(r.openingMinor).toBe(761900);
     expect(r.openingFromStatement).toBe(true);
     expect(r.carriedWeekKeys).toEqual([]);
+    expect(r.rebatesMinor).toBe(0);
+  });
+
+  it('opening-from-statement nets rebates out and carries a prior week rebate into the opening', () => {
+    const withRebates = [
+      { weekKey: '2026-10-12', topUpsMinor: 500000, rebatesMinor: 3900, usageMinor: 253500 },
+      { weekKey: '2026-10-19', topUpsMinor: 0, rebatesMinor: 7800, usageMinor: 299000 },
+    ];
+    const fromStatement = tagAccountOpeningFromWeeks({
+      weekKey: '2026-10-12',
+      prior: { openingMinor: 0, priorWeekKey: null },
+      weeks: [withRebates[0]],
+      statementClosingMinor: 402300,
+    });
+    expect(fromStatement.openingMinor).toBe(151900);
+    expect(fromStatement.rebatesMinor).toBe(3900);
+    const carried = tagAccountOpeningFromWeeks({
+      weekKey: '2026-10-19',
+      prior: { openingMinor: 151900, priorWeekKey: '2026-10-12' },
+      weeks: withRebates,
+      statementClosingMinor: null,
+    });
+    expect(carried.openingMinor).toBe(402300);
+    expect(carried.rebatesMinor).toBe(7800);
+    expect(computeTagAccountRollForward({
+      openingMinor: carried.openingMinor,
+      topUpsMinor: carried.topUpsMinor,
+      rebatesMinor: carried.rebatesMinor,
+      tagUsageMinor: carried.tagUsageMinor,
+      statementClosingMinor: 111100,
+    }).ties).toBe(true);
   });
 });
 

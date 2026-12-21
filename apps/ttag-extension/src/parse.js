@@ -44,6 +44,16 @@
     };
   }
 
+  function hasHeader(map, names) {
+    return names.some((n) => Object.prototype.hasOwnProperty.call(map, normalizeHeader(n)));
+  }
+
+  /** A "No records found !" filler row (one filled cell) is not data. */
+  function isEmptyNoticeRow(row) {
+    const filled = (row || []).map(text).filter(Boolean);
+    return filled.length === 0 || (filled.length === 1 && /no (records|data|transactions?)/i.test(filled[0]));
+  }
+
   function cell(row, map, names) {
     for (const name of names) {
       const idx = map[normalizeHeader(name)];
@@ -170,16 +180,60 @@
     return { ok: true, tags: tags };
   }
 
+  /**
+   * Live /etc-tag shows one card per tag, read as page text:
+   *   <name> [Preloaded Tag] ACTIVE / Last Updated / <date> / Balance / JMD 2,179.00 / Product A/C No: 212100286450
+   */
+  function parseTagCardsText(pageText) {
+    const lines = String(pageText == null ? '' : pageText).split(/\n+/).map(text).filter(Boolean);
+    const tags = [];
+    let blockStart = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^Product A\/C No\s*[:.]?\s*([0-9A-Za-z-]+)$/i);
+      if (!m) continue;
+      const block = lines.slice(blockStart, i);
+      blockStart = i + 1;
+      const at = (label) => block.findIndex((l) => normalizeHeader(l) === normalizeHeader(label));
+      const bIdx = at('Balance');
+      if (bIdx < 0 || bIdx + 1 >= block.length) return { ok: false, missing: ['Readable Balance'] };
+      const balance = parseMoneyMinor(block[bIdx + 1]);
+      if (balance === null) return { ok: false, missing: ['Readable Balance'] };
+      const lIdx = at('Last Updated');
+      let last = null;
+      if (lIdx >= 0 && lIdx + 1 < block.length) {
+        last = parseJamaicaDate(block[lIdx + 1]);
+        if (!last) return { ok: false, missing: ['Readable Last Updated'] };
+      }
+      const head = block.slice(0, lIdx >= 0 ? lIdx : bIdx);
+      const statusIdx = head.findIndex((l) => /^(active|inactive|blocked|blacklisted|suspended|closed)$/i.test(l));
+      const nameLines = head.filter((l, k) => k !== statusIdx && !/^preloaded tag$/i.test(l) &&
+        !/^list of products/i.test(l));
+      tags.push({
+        tagNumber: m[1],
+        tagName: nameLines.length ? nameLines[nameLines.length - 1] : '',
+        status: statusIdx >= 0 ? head[statusIdx].toUpperCase() : '',
+        balanceMinor: balance,
+        balanceAt: last,
+      });
+    }
+    if (!tags.length) return { ok: false, missing: ['Product A/C No'] };
+    return { ok: true, tags: tags };
+  }
+
   function parsePassagesTable(rows) {
-    const found = nativeHeaderIndex(rows, ['Plaza Name', 'Plaza Lane ID', 'Date & Time', 'Amount']);
+    const AMOUNT = ['Amount', 'Topup Amount', 'Toll Amount'];
+    const found = nativeHeaderIndex(rows, ['Plaza Name', 'Plaza Lane ID', 'Date & Time']);
     if (found.row < 0) return { ok: false, missing: found.missing };
+    if (!hasHeader(found.map, AMOUNT)) return { ok: false, missing: ['Amount'] };
     const out = [];
+    let noRecords = false;
     for (let r = found.row + 1; r < rows.length; r++) {
       const row = rows[r] || [];
       const plazaName = cell(row, found.map, ['Plaza Name']);
       const laneId = cell(row, found.map, ['Plaza Lane ID']);
       const dateRaw = cell(row, found.map, ['Date & Time']);
-      const amountRaw = cell(row, found.map, ['Amount']);
+      const amountRaw = cell(row, found.map, AMOUNT);
+      if (isEmptyNoticeRow(row)) { if ((row || []).some((c) => /no /i.test(text(c)))) noRecords = true; continue; }
       if (!plazaName && !laneId && !dateRaw && !amountRaw) continue;
       const occurredAt = parseJamaicaDate(dateRaw);
       const amountMinor = parseMoneyMinor(amountRaw);
@@ -188,28 +242,33 @@
       }
       out.push({ plazaName: plazaName, laneId: laneId, occurredAt: occurredAt, amountMinor: amountMinor });
     }
-    return { ok: true, rows: out };
+    return { ok: true, rows: out, noRecords: noRecords };
   }
 
   function parseTopupsTable(rows) {
     const found = headerIndex(rows, ['Transaction ID', 'Transactions ID']);
     if (!found) return { ok: false, missing: ['Transaction ID'] };
     const map = found.map;
-    const has = (names) => names.some((n) => Object.prototype.hasOwnProperty.call(map, normalizeHeader(n)));
+    const has = (names) => hasHeader(map, names);
+    const TAG = ['Tag ID', 'Tag Number', 'Product A/C No', 'Product Account Number'];
+    const AMOUNT = ['Topup Amount', 'Amount'];
+    const STATUS = ['Status', 'Top Up Status', 'Topup Status'];
     const missing = [];
-    if (!has(['Tag ID', 'Tag Number', 'Product A/C No'])) missing.push('Tag ID');
+    if (!has(TAG)) missing.push('Tag ID');
     if (!has(['Date & Time', 'Date'])) missing.push('Date & Time');
-    if (!has(['Amount', 'Topup Amount'])) missing.push('Amount');
-    if (!has(['Status'])) missing.push('Status');
+    if (!has(AMOUNT)) missing.push('Amount');
+    if (!has(STATUS)) missing.push('Status');
     if (missing.length) return { ok: false, missing: missing };
     const out = [];
+    let noRecords = false;
     for (let r = found.row + 1; r < rows.length; r++) {
       const row = rows[r] || [];
       const transactionId = cell(row, map, ['Transaction ID', 'Transactions ID']);
-      const tagNumber = cell(row, map, ['Tag ID', 'Tag Number', 'Product A/C No']);
+      const tagNumber = cell(row, map, TAG);
       const dateRaw = cell(row, map, ['Date & Time', 'Date']);
-      const amountRaw = cell(row, map, ['Amount', 'Topup Amount']);
-      const status = cell(row, map, ['Status']);
+      const amountRaw = cell(row, map, AMOUNT);
+      const status = cell(row, map, STATUS);
+      if (isEmptyNoticeRow(row)) { if ((row || []).some((c) => /no /i.test(text(c)))) noRecords = true; continue; }
       if (!transactionId && !tagNumber && !dateRaw && !amountRaw) continue;
       const occurredAt = parseJamaicaDate(dateRaw);
       const amountMinor = parseMoneyMinor(amountRaw);
@@ -224,7 +283,35 @@
         status: status.toLowerCase() === 'success' ? 'Success' : (status.toLowerCase() === 'failure' ? 'Failure' : status),
       });
     }
-    return { ok: true, topups: out };
+    return { ok: true, topups: out, noRecords: noRecords };
+  }
+
+  function parseRebatesTable(rows) {
+    const found = nativeHeaderIndex(rows, [
+      'Product Account Number', 'Plaza Name', 'Rebate Amount', 'Rebate Date & Time',
+    ]);
+    if (found.row < 0) return { ok: false, missing: found.missing };
+    const out = [];
+    let noRecords = false;
+    for (let r = found.row + 1; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const tagNumber = cell(row, found.map, ['Product Account Number']);
+      const plazaName = cell(row, found.map, ['Plaza Name']);
+      const amountRaw = cell(row, found.map, ['Rebate Amount']);
+      const dateRaw = cell(row, found.map, ['Rebate Date & Time']);
+      if (isEmptyNoticeRow(row)) {
+        if ((row || []).some((c) => /no /i.test(text(c)))) noRecords = true;
+        continue;
+      }
+      if (!tagNumber && !plazaName && !amountRaw && !dateRaw) continue;
+      const occurredAt = parseJamaicaDate(dateRaw);
+      const amountMinor = parseMoneyMinor(amountRaw);
+      if (!tagNumber || !plazaName || !occurredAt || amountMinor === null || amountMinor <= 0) {
+        return { ok: false, missing: ['Readable rebate row ' + (r + 1)] };
+      }
+      out.push({ tagNumber: tagNumber, plazaName: plazaName, occurredAt: occurredAt, amountMinor: amountMinor });
+    }
+    return { ok: true, rebates: out, noRecords: noRecords };
   }
 
   function pagerMaxPage(hrefs, currentPage) {
@@ -247,8 +334,10 @@
     parseMoneyMinor: parseMoneyMinor,
     parseJamaicaDate: parseJamaicaDate,
     parseTagsTable: parseTagsTable,
+    parseTagCardsText: parseTagCardsText,
     parsePassagesTable: parsePassagesTable,
     parseTopupsTable: parseTopupsTable,
+    parseRebatesTable: parseRebatesTable,
     pagerMaxPage: pagerMaxPage,
   };
 })(globalThis);

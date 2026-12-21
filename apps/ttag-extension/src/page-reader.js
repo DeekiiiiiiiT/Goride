@@ -22,7 +22,10 @@
   function tableRows() {
     return Array.from(document.querySelectorAll('table')).map(function (table) {
       return Array.from(table.rows || []).map(function (row) {
-        return Array.from(row.cells || []).map(function (cell) {
+        // T-Tag keeps hidden cells (class d-none) in its rows; read only what is on screen.
+        return Array.from(row.cells || []).filter(function (cell) {
+          try { return getComputedStyle(cell).display !== 'none'; } catch (_) { return true; }
+        }).map(function (cell) {
           return (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim();
         });
       });
@@ -51,6 +54,19 @@
     });
   }
 
+  /** T-Tag pages its tables with a drop-down (e.g. #passageHistoryPaginations), not links. */
+  function pagerSelectMax() {
+    let max = 0;
+    document.querySelectorAll('select').forEach(function (select) {
+      if (!/paginat/i.test(select.id || '')) return;
+      Array.from(select.options).forEach(function (option) {
+        const n = Number(option.value || option.textContent);
+        if (Number.isInteger(n) && n > max) max = n;
+      });
+    });
+    return max;
+  }
+
   function options() {
     return Array.from(document.querySelectorAll('select option')).map(function (option) {
       return { value: option.value || '', text: (option.textContent || '').replace(/\s+/g, ' ').trim() };
@@ -64,7 +80,12 @@
     }
 
     if (path === '/etc-tag') {
-      const result = parseSomeTable(P.parseTagsTable);
+      let result = parseSomeTable(P.parseTagsTable);
+      if (!result.ok) {
+        // Live T-Tag shows tags as cards, not a table.
+        const cards = P.parseTagCardsText(document.body ? document.body.innerText : '');
+        if (cards.ok) result = cards;
+      }
       if (!result.ok) {
         return { ok: false, page: 'tags', reason: 'site_changed', missing: result.missing, path: path };
       }
@@ -81,9 +102,9 @@
       }
       const page = currentPageNumber();
       return {
-        ok: true, page: 'history', path: path, rows: result.rows,
+        ok: true, page: 'history', path: path, rows: result.rows, noRecords: Boolean(result.noRecords),
         options: options(), currentPage: page,
-        maxPage: P.pagerMaxPage(hrefs(), page),
+        maxPage: Math.max(P.pagerMaxPage(hrefs(), page), pagerSelectMax()),
       };
     }
 
@@ -94,8 +115,20 @@
       }
       const page = currentPageNumber();
       return {
-        ok: true, page: 'topups', path: path, topups: result.topups,
-        currentPage: page, maxPage: P.pagerMaxPage(hrefs(), page),
+        ok: true, page: 'topups', path: path, topups: result.topups, noRecords: Boolean(result.noRecords),
+        currentPage: page, maxPage: Math.max(P.pagerMaxPage(hrefs(), page), pagerSelectMax()),
+      };
+    }
+
+    if (path === '/transaction-history-rebate') {
+      const result = parseSomeTable(P.parseRebatesTable);
+      if (!result.ok) {
+        return { ok: false, page: 'rebates', reason: 'site_changed', missing: result.missing, path: path };
+      }
+      const page = currentPageNumber();
+      return {
+        ok: true, page: 'rebates', path: path, rebates: result.rebates, noRecords: Boolean(result.noRecords),
+        currentPage: page, maxPage: Math.max(P.pagerMaxPage(hrefs(), page), pagerSelectMax()),
       };
     }
 
@@ -103,6 +136,35 @@
       ok: false, page: 'unknown', reason: 'site_changed',
       missing: ['known T-Tag page'], path: path,
     };
+  }
+
+  /** T-Tag fills its tables and cards after the page loads; a read that is not settled yet is retried. */
+  function settled(result) {
+    if (!result || result.page === 'sign_in') return true;
+    if (!result.ok) return false;
+    if (result.page === 'tags') return (result.tags || []).length > 0;
+    if (result.page === 'history') return (result.rows || []).length > 0 || result.noRecords;
+    if (result.page === 'topups') return (result.topups || []).length > 0 || result.noRecords;
+    if (result.page === 'rebates') return (result.rebates || []).length > 0 || result.noRecords;
+    return true;
+  }
+
+  function safeRead() {
+    try {
+      return readCurrentPage();
+    } catch (_) {
+      return { ok: false, page: 'unknown', reason: 'site_changed', missing: ['readable page'] };
+    }
+  }
+
+  async function readWhenSettled(timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    let result = safeRead();
+    while (!settled(result) && Date.now() < deadline) {
+      await new Promise(function (resolve) { setTimeout(resolve, 400); });
+      result = safeRead();
+    }
+    return result;
   }
 
   let barText = null;
@@ -143,13 +205,11 @@
   chrome.runtime.onMessage.addListener(function (message, _sender, sendResponse) {
     if (!message || typeof message !== 'object') return false;
     if (message.type === 'ROAM_TTAG_READ') {
-      let result;
-      try {
-        result = readCurrentPage();
-      } catch (_) {
-        result = { ok: false, page: 'unknown', reason: 'site_changed', missing: ['readable page'] };
-      }
-      sendResponse(result);
+      readWhenSettled(12000).then(sendResponse);
+      return true;
+    }
+    if (message.type === 'ROAM_TTAG_WHERE') {
+      sendResponse({ pageKind: isSignInPage() ? 'sign_in' : 'other', path: normalizePath() });
       return true;
     }
     if (message.type === 'ROAM_TTAG_BAR') {
@@ -180,7 +240,12 @@
   let keepAlive = null;
   try {
     keepAlive = chrome.runtime.connect({ name: 'ttag-keepalive' });
-    keepAlive.onDisconnect.addListener(function () { keepAlive = null; });
+    keepAlive.onDisconnect.addListener(function () {
+      // Chrome closes the line when the page goes into the back/forward cache; reading the reason
+      // marks it as handled so it is not logged as an error.
+      try { void chrome.runtime.lastError; } catch (_) { /* extension reloaded */ }
+      keepAlive = null;
+    });
   } catch (_) {
     keepAlive = null;
   }

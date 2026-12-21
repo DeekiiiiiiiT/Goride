@@ -90,6 +90,7 @@ function blockBody(overrides: Record<string, unknown> = {}) {
         status: "Failure", transactionId: "FAKE-2",
       },
     ],
+    rebates: [],
     ...overrides,
   };
 }
@@ -104,7 +105,7 @@ Deno.test("T-Tag validation: start input is strict and bounded", () => {
 Deno.test("T-Tag validation: rows are strictly parsed, capped at 200 and times must be in the Jamaica day", () => {
   const good = parseSaveRowsInput(dayBody());
   assertEquals(good.ok, true);
-  if (good.ok) {
+  if (good.ok && good.value.kind === "day") {
     assertEquals(good.value.kind, "day");
     assertEquals(good.value.rows[0].amountMinor, 39000);
   }
@@ -122,6 +123,30 @@ Deno.test("T-Tag validation: rows are strictly parsed, capped at 200 and times m
   assertEquals(parseSaveRowsInput(dayBody({
     rows: [{ ...dayBody().rows[0], occurredAt: "2026-12-14T08:15:00" }],
   })).ok, false);
+});
+
+Deno.test("T-Tag validation: rebates are strict, 1..100000 minor, not future and capped", () => {
+  const withRebates = (rebates: unknown) => parseSaveRowsInput(blockBody({ rebates }));
+  assertEquals(withRebates([{
+    occurredAt: "2026-12-18T13:45:00-05:00", amountMinor: 3900, plazaName: "Virtual plaza",
+  }]).ok, true);
+  assertEquals(withRebates([]).ok, true);
+  assertEquals(withRebates([{
+    occurredAt: "2026-12-18T13:45:00-05:00", amountMinor: 0, plazaName: "Virtual plaza",
+  }]).ok, false);
+  assertEquals(withRebates([{
+    occurredAt: "2026-12-18T13:45:00-05:00", amountMinor: 100001, plazaName: "Virtual plaza",
+  }]).ok, false);
+  assertEquals(withRebates([{
+    occurredAt: "2999-12-18T13:45:00-05:00", amountMinor: 3900, plazaName: "Virtual plaza",
+  }]).ok, false);
+  assertEquals(withRebates([{
+    occurredAt: "2026-12-18T13:45:00-05:00", amountMinor: 3900, plazaName: "Virtual plaza", extra: 1,
+  }]).ok, false);
+  assertEquals(withRebates("not a list").ok, false);
+  assertEquals(withRebates(Array.from({ length: 2001 }, () => ({
+    occurredAt: "2026-12-18T13:45:00-05:00", amountMinor: 3900, plazaName: "Virtual plaza",
+  }))).ok, false);
 });
 
 Deno.test("T-Tag validation: finish reasons match the plan's fixed list", () => {
@@ -319,9 +344,47 @@ Deno.test("save block filters Failure top-ups before key building and still save
   const saveCall = calls.find((c) => c.fn === "ttag_pull_save_block")!;
   const rows = saveCall.args.p_topups as Array<Record<string, unknown>>;
   assertEquals(rows.length, 1);
-  assertEquals(rows[0].source_ref, "tagtopup:DEMO101|2026-12-14T10:00|50000#1");
+  assertEquals(rows[0].source_ref, "FAKE-1");
   assertEquals(saveCall.args.p_balance_minor, 217900);
   assertEquals("p_pages_read" in saveCall.args, false);
+});
+
+Deno.test("save block builds fleet rebate keys, passes them separately and returns rebate counts", async () => {
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const r = await handleSaveRows(
+    deps((fn) => fn === "ttag_pull_ticket_context"
+      ? ticketContext()
+      : { ok: true, replay: false, rebatesNew: 1, rebatesDuplicate: 0, rebatesMinor: 3900 }, calls),
+    TICKET,
+    blockBody({
+      rebates: [{
+        occurredAt: "2026-12-18T13:45:00-05:00",
+        amountMinor: 3900,
+        plazaName: "Virtual plaza",
+      }],
+    }),
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.body.rebatesNew, 1);
+  const saveCall = calls.find((c) => c.fn === "ttag_pull_save_block")!;
+  assertEquals(saveCall.args.p_rebates, [{
+    source_ref: "tagrebate:DEMO101|2026-12-18T13:45|3900#1",
+    rebated_at: "2026-12-18T13:45:00-05:00",
+    amount_minor: 3900,
+    plaza_name: "Virtual plaza",
+  }]);
+  assertEquals(saveCall.args.p_problems, []);
+});
+
+Deno.test("status response carries rebate counts and minor total from the last run", async () => {
+  const r = await handlePullStatus(deps(() => ({
+    ok: true, tags: [],
+    lastRun: { runId: RUN, rebatesNew: 3, rebatesDuplicate: 1, rebatesMinor: 11700 },
+  })), viewer);
+  assertEquals(r.status, 200);
+  assertEquals(r.body.rebatesNew, 3);
+  assertEquals(r.body.rebatesDuplicate, 1);
+  assertEquals(r.body.rebatesMinor, 11700);
 });
 
 Deno.test("finish and admin handlers return summaries and map validation without trusting extra keys", async () => {
@@ -352,4 +415,19 @@ Deno.test("finish and admin handlers return summaries and map validation without
   );
   assertEquals(log.status, 200);
   assertEquals(log.body.total, 28);
+});
+
+Deno.test("platform owner on their own fleet passes the same toll permissions as the other toll screens", async () => {
+  const platformOwner: PullActor = { ...owner, resolvedRole: "platform_owner" };
+  const status = await handlePullStatus(deps(() => ({ ok: true, tags: [] })), platformOwner);
+  assertEquals(status.status, 200);
+  const start = await handleStartPull(
+    deps(() => ({ ok: true, runId: RUN, ticket: TICKET, pageCap: 120, tags: [] })),
+    platformOwner,
+    { extensionVersion: "1.0.0" },
+  );
+  assertEquals(start.status, 200);
+  for (const role of ["platform_support", "platform_analyst"]) {
+    assertEquals((await handlePullStatus(deps(), { ...owner, resolvedRole: role })).status, 403);
+  }
 });

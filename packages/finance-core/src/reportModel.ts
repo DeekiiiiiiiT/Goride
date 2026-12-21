@@ -16,7 +16,16 @@ export type ReportBusinessSlice = {
   from: string;
   to: string;
   moneyIn: { total: number; fares: number; tips: number; otherIncome: number; byPlatform: ReportPlatformIncome[] };
-  moneyOut: { fuel: number; tolls: number; maintenance: number; fixed: number; other: number; driverPay?: number; total: number };
+  moneyOut: {
+    fuel: number;
+    tolls: number;
+    rebatesMinor?: number;
+    maintenance: number;
+    fixed: number;
+    other: number;
+    driverPay?: number;
+    total: number;
+  };
   profit: { beforeDriverPay: number; marginPercent: number | null; driverPay: number; fleetProfit: number };
   driverCash: { stillHeld: number; drivers: number };
 };

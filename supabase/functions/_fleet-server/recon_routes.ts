@@ -1728,6 +1728,7 @@ export function registerReconRoutes(app: Hono) {
           const wouldTie = computeTagAccountRollForward({
             openingMinor: baseline.baselineOpeningMinor,
             topUpsMinor: baseline.topUpsMinor,
+            rebatesMinor: baseline.rebatesMinor,
             tagUsageMinor: baseline.tagUsageMinor,
             statementClosingMinor: Math.round(stmt),
           }).ties;

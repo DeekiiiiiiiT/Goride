@@ -9,7 +9,7 @@ import { btn, headingFont, splitCarName, tagLast4, TollPopup } from '../tollLook
 import { browserKind, extensionStoreUrl, type ProblemKind, type TtagPullController } from './useTtagPull';
 import { dayLabel, isTtag, jmd, shortDayRange, statusSentence } from './ttagPullFormat';
 
-const PROBLEMS: Record<ProblemKind, { title: string; body: string; action: 'pull' | 'update' | 'close' }> = {
+const PROBLEMS: Record<ProblemKind, { title: string; body: string; action: 'pull' | 'update' | 'close' | 'reload' }> = {
   signed_out: { title: 'Signed out of T-Tag', body: 'T-Tag signed you out. Finished days are saved.', action: 'pull' },
   site_down: { title: "T-Tag isn't answering", body: "T-Tag isn't answering. Try again later.", action: 'close' },
   site_changed: { title: 'T-Tag website changed', body: "T-Tag has changed its website, so Roam can't read it right now. Use Import tags / statement CSV for now.", action: 'close' },
@@ -17,6 +17,7 @@ const PROBLEMS: Record<ProblemKind, { title: string; body: string; action: 'pull
   paused: { title: 'T-Tag pulls are paused', body: 'T-Tag pulls are paused right now.', action: 'close' },
   limit: { title: 'Pull limit reached', body: "You've used today's pulls.", action: 'close' },
   extension_busy: { title: 'A pull is already running', body: 'The Roam extension is still busy with a pull in this browser. Finish it or stop it in the T-Tag tab, then pull again.', action: 'close' },
+  extension_reload: { title: 'Reload this page', body: 'The Roam extension was just updated. Reload this page, then pull again.', action: 'reload' },
   extension_failed: { title: "The pull couldn't run", body: "The Roam extension couldn't run this pull. Finished days are saved. Try again.", action: 'pull' },
 };
 
@@ -179,7 +180,7 @@ function SummaryPopup({
   const close = () => ctl.setOverlay(null);
   const stopped = summary.status !== 'done';
   const byId = new Map(tags.map((t) => [t.id, t]));
-  const nothingNew = !stopped && summary.tollsNew === 0 && summary.topupsNew === 0 && !summary.accountOnly?.length && !summary.inRoamMissing?.length;
+  const nothingNew = !stopped && summary.tollsNew === 0 && summary.topupsNew === 0 && !(summary.rebatesNew ?? 0) && !summary.accountOnly?.length && !summary.inRoamMissing?.length;
   const missing = (summary.inRoamMissing ?? []).map((m) => (typeof m === 'string' ? m : m.tagNumber));
   const firstWithBalance = summary.tags.find((t) => t.providerBalance != null);
   const stopWhy: Record<string, string> = {
@@ -235,7 +236,9 @@ function SummaryPopup({
                   <span className="tabular-nums">••••{t.tagLast4 || tagLast4(t.tagNumber)}</span>
                 </p>
                 <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">
-                  {plural(t.tollsNew, 'new toll', 'new tolls')} · {plural(t.topupsNew, 'top-up', 'top-ups')} · {t.duplicates} already in Roam
+                  {plural(t.tollsNew, 'new toll', 'new tolls')} · {plural(t.topupsNew, 'top-up', 'top-ups')}
+                  {(t.rebatesNew ?? 0) > 0 ? ` · ${plural(t.rebatesNew ?? 0, 'rebate', 'rebates')} (${jmd((t.rebatesMinor ?? 0) / 100)})` : ''}
+                  {' · '}{t.duplicates} already in Roam
                   {t.providerBalance != null ? ` · balance ${jmd(t.providerBalance)}` : ''}
                 </p>
               </div>
@@ -324,6 +327,7 @@ function ProblemPopup({ ctl, problem, body }: { ctl: TtagPullController; problem
       <div className="mt-7 flex justify-end">
         {p.action === 'close' ? <button type="button" className={btn.secondary} onClick={close}>Close</button> : null}
         {p.action === 'pull' ? <button type="button" className={btn.primary} onClick={() => void ctl.startPull()}>Pull again</button> : null}
+        {p.action === 'reload' ? <button type="button" className={btn.primary} onClick={() => window.location.reload()}>Reload page</button> : null}
         {p.action === 'update' ? (
           <a className={btn.primary} href={extensionStoreUrl()} target="_blank" rel="noopener noreferrer" onClick={close}>Update</a>
         ) : null}

@@ -8,7 +8,7 @@ export {
 } from './common.ts';
 export * from './types.ts';
 export { tagStatement } from './tagStatement.ts';
-export { ttagPortalTolls, ttagPortalTopups } from './ttagPortal.ts';
+export { ttagPortalRebates, ttagPortalTolls, ttagPortalTopups } from './ttagPortal.ts';
 export { topupProvider } from './topupProvider.ts';
 export { uber } from './uber.ts';
 export type { UberFiles } from './uber.ts';

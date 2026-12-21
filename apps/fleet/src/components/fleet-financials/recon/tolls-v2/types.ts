@@ -210,7 +210,7 @@ export type TollV2SumLine = {
 
 export type TollV2WeekResult = {
   spend: { totalMinor: number; tagMinor?: number; cashMinor?: number };
-  bearers: { platformMinor: number; driverMinor: number; fleetMinor: number };
+  bearers: { platformMinor: number; driverMinor: number; fleetMinor: number; rebatesMinor?: number; fleetAfterRebatesMinor?: number };
   tagAccount?: {
     openingMinor?: number;
     topUpsMinor?: number;

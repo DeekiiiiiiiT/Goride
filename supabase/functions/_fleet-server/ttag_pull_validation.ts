@@ -115,12 +115,19 @@ export type TopupInput = {
   transactionId?: string;
 };
 
+export type RebateInput = {
+  occurredAt: string;
+  amountMinor: number;
+  plazaName: string;
+};
+
 export type BlockSaveInput = {
   kind: 'block';
   tagNumber: string;
   balanceMinor: number;
   balanceAt: string;
   topups: TopupInput[];
+  rebates: RebateInput[];
 };
 
 export type SaveRowsInput = DaySaveInput | BlockSaveInput;
@@ -175,6 +182,24 @@ function parseTopup(raw: unknown, index: number, errors: FieldErrors): TopupInpu
   return out;
 }
 
+function parseRebate(raw: unknown, index: number, errors: FieldErrors): RebateInput | null {
+  const p = `rebates[${index}]`;
+  if (!isRecord(raw)) {
+    errors[p] = 'Must be an object';
+    return null;
+  }
+  setUnknown(raw, new Set(['occurredAt', 'amountMinor', 'plazaName']), errors);
+  const occurredAt = text(raw.occurredAt, `${p}.occurredAt`, errors, 1, 40);
+  const amountMinor = integer(raw.amountMinor, `${p}.amountMinor`, errors, 1, 100_000);
+  const plazaName = text(raw.plazaName, `${p}.plazaName`, errors, 1, 120);
+  if (occurredAt !== null) {
+    if (!isIsoWithZone(occurredAt)) errors[`${p}.occurredAt`] = 'Must be an ISO time with an offset';
+    else if (Date.parse(occurredAt) > Date.now()) errors[`${p}.occurredAt`] = 'Cannot be in the future';
+  }
+  if (occurredAt === null || amountMinor === null || plazaName === null) return null;
+  return { occurredAt, amountMinor, plazaName };
+}
+
 export function parseSaveRowsInput(v: unknown): Parsed<SaveRowsInput> {
   if (!isRecord(v)) return { ok: false, fieldErrors: { body: 'Must be an object' } };
   const errors: FieldErrors = {};
@@ -208,7 +233,7 @@ export function parseSaveRowsInput(v: unknown): Parsed<SaveRowsInput> {
 
   setUnknown(
     v,
-    new Set(['kind', 'tagNumber', 'balanceMinor', 'balanceAt', 'topups']),
+    new Set(['kind', 'tagNumber', 'balanceMinor', 'balanceAt', 'topups', 'rebates']),
     errors,
   );
   const tagNumber = text(v.tagNumber, 'tagNumber', errors, 1, 64);
@@ -222,18 +247,32 @@ export function parseSaveRowsInput(v: unknown): Parsed<SaveRowsInput> {
   const topups: TopupInput[] = [];
   if (!Array.isArray(rawTopups)) {
     errors.topups = 'Must be a list';
-  } else if (rawTopups.length > 200) {
-    errors.topups = 'At most 200 rows per save';
+  } else if (rawTopups.length > 2000) {
+    errors.topups = 'At most 2000 rows per save';
   } else {
     rawTopups.forEach((r, i) => {
       const row = parseTopup(r, i, errors);
       if (row) topups.push(row);
     });
   }
+  const rawRebates = v.rebates;
+  const rebates: RebateInput[] = [];
+  if (rawRebates !== undefined) {
+    if (!Array.isArray(rawRebates)) {
+      errors.rebates = 'Must be a list';
+    } else if (rawRebates.length > 2000) {
+      errors.rebates = 'At most 2000 rows per save';
+    } else {
+      rawRebates.forEach((r, i) => {
+        const row = parseRebate(r, i, errors);
+        if (row) rebates.push(row);
+      });
+    }
+  }
   if (Object.keys(errors).length || tagNumber === null || balanceMinor === null || balanceAt === null) {
     return { ok: false, fieldErrors: errors };
   }
-  return { ok: true, value: { kind, tagNumber, balanceMinor, balanceAt, topups } };
+  return { ok: true, value: { kind, tagNumber, balanceMinor, balanceAt, topups, rebates } };
 }
 
 export type NotePageInput = { pageKey: string };

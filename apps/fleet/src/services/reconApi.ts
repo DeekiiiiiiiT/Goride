@@ -373,6 +373,8 @@ export type TagAccountRollForwardPayload = {
   /** First week with no earlier closing: the opening is worked out from this week's statement closing. */
   openingFromStatement?: boolean;
   topUpsMinor: number;
+  /** Fleet rebates T-Tag put back on the tag this week (money back, not top-ups). */
+  rebatesMinor?: number;
   tagUsageMinor: number;
   statementClosingMinor: number | null;
   /** WRA-48: the saved closing is the worked-out balance the user confirmed (not typed). */

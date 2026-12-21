@@ -32,10 +32,10 @@ export async function closeTop(page: Page) {
 export async function tagAction(page: Page, last4: string, action: "history" | "assign" | "unassign" | "edit" | "retire") {
   if (isPhone(page)) {
     await press(page, `More actions for tag ending ${last4}`);
-    const label = { history: "View history", assign: "Assign to a car", unassign: "Unassign from car", edit: "Edit tag", retire: "Retire tag" }[action];
+    const label = { history: "Open tag", assign: "Assign to a car", unassign: "Unassign from car", edit: "Edit tag", retire: "Retire tag" }[action];
     await top(page).getByRole("button", { name: label }).click();
   } else {
-    const label = { history: "View history for", assign: "Assign", unassign: "Unassign", edit: "Edit", retire: "Retire" }[action];
+    const label = { history: "Open", assign: "Assign", unassign: "Unassign", edit: "Edit", retire: "Retire" }[action];
     await press(page, `${label} tag ending ${last4}`);
   }
   await page.waitForTimeout(800);

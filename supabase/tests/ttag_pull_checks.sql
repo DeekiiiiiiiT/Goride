@@ -64,10 +64,12 @@ DECLARE
   v_role_admin  uuid;
   v_rows        jsonb;
   v_topups      jsonb;
+  v_rebates     jsonb;
   v_at          timestamptz;
   v_n           int;
   v_cnt_a       int;
   v_cnt_b       int;
+  v_rebate_n    int;
   v_settings    jsonb;
 BEGIN
   UPDATE auth.users
@@ -286,14 +288,34 @@ BEGIN
     'amount_minor', 50000, 'provider', 'transjam', 'account_ref', 'DEMO101',
     'vehicle_id', 'ttag-check-vehicle-1'
   ));
+  v_rebates := jsonb_build_array(jsonb_build_object(
+    'source_ref', 'tagrebate:DEMO101|' || to_char(v_yesterday, 'YYYY-MM-DD') || 'T13:45|3900#1',
+    'rebated_at', to_char(((v_yesterday + time '13:45') AT TIME ZONE 'America/Jamaica') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'amount_minor', 3900,
+    'plaza_name', 'Virtual plaza'
+  ));
   SELECT count(*) INTO v_n FROM ledger.entries WHERE organization_id = v_org_a AND reference_type = 'toll';
   v_cnt_b := v_n;
   v_res := public.ttag_pull_note_page(v_ticket, 'topups:1');
   IF (v_res ->> 'pagesRead')::int <> 4 THEN RAISE EXCEPTION 'top-ups page should be page 4'; END IF;
   v_res := public.ttag_pull_save_block(
-    v_ticket, 'DEMO101', 217900, now(), v_topups, '[]'::jsonb
+    v_ticket, 'DEMO101', 217900, now(), v_topups, '[]'::jsonb,
+    jsonb_build_array((v_rebates -> 0) || '{"amount_minor":0}'::jsonb)
+  );
+  IF (v_res ->> 'code') <> 'AMOUNT_OUT_OF_RANGE' THEN RAISE EXCEPTION 'rebate amount range not enforced: %', v_res; END IF;
+  v_res := public.ttag_pull_save_block(
+    v_ticket, 'DEMO101', 217900, now(), v_topups, '[]'::jsonb,
+    jsonb_build_array((v_rebates -> 0) || '{"rebated_at":"2999-01-01T00:00:00Z"}'::jsonb)
+  );
+  IF (v_res ->> 'code') <> 'TIME_IN_FUTURE' THEN RAISE EXCEPTION 'future rebate not refused: %', v_res; END IF;
+  v_res := public.ttag_pull_save_block(
+    v_ticket, 'DEMO101', 217900, now(), v_topups, '[]'::jsonb, v_rebates
   );
   IF NOT coalesce((v_res ->> 'ok')::boolean, false) THEN RAISE EXCEPTION 'save block failed: %', v_res; END IF;
+  IF (v_res ->> 'rebatesNew')::int <> 1 OR (v_res ->> 'rebatesDuplicate')::int <> 0
+     OR (v_res ->> 'rebatesMinor')::bigint <> 3900 THEN
+    RAISE EXCEPTION 'save block rebate counts wrong: %', v_res;
+  END IF;
   IF (SELECT (payload_json ->> 'providerBalance')::numeric FROM fleet.toll_tags WHERE id = 'ttag-check-tag-1') <> 2179 THEN
     RAISE EXCEPTION 'provider balance was not saved in the existing payload';
   END IF;
@@ -302,6 +324,26 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_n FROM toll.tag_topups WHERE organization_id = v_org_a AND source_ref LIKE 'tagtopup:DEMO101|' || to_char(v_yesterday, 'YYYY-MM-DD') || 'T10:00|50000#%';
   IF v_n <> 1 THEN RAISE EXCEPTION 'topup not written once'; END IF;
+  SELECT count(*) INTO v_n FROM toll.tag_rebates r
+  WHERE r.organization_id = v_org_a
+    AND r.source_ref = 'tagrebate:DEMO101|' || to_char(v_yesterday, 'YYYY-MM-DD') || 'T13:45|3900#1'
+    AND r.amount_minor = 3900
+    AND r.week_key = ledger.jamaica_week_start(r.rebated_at)
+    AND r.plaza_name = 'Virtual plaza';
+  IF v_n <> 1 THEN RAISE EXCEPTION 'rebate not written once with the Jamaica week key'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(public.toll_sys_tag_account_weeks(
+      v_org_a, ledger.jamaica_week_start(((v_yesterday + time '13:45') AT TIME ZONE 'America/Jamaica')),
+      ledger.jamaica_week_start(((v_yesterday + time '13:45') AT TIME ZONE 'America/Jamaica'))
+    )) w WHERE (w ->> 'rebatesMinor')::bigint = 3900
+  ) IS NOT TRUE THEN
+    RAISE EXCEPTION 'tag account weeks must include the fleet rebate';
+  END IF;
+  IF (SELECT coalesce(sum(rebates_minor), 0)
+      FROM public.ledger_toll_fleet_rebates_by_day(v_org_a, v_yesterday, v_yesterday)) <> 3900 THEN
+    RAISE EXCEPTION 'daily fleet rebate read must add up to 3900';
+  END IF;
+  -- The old six-argument signature still works and replays the already-finished block.
   v_res := public.ttag_pull_save_block(v_ticket, 'DEMO101', 217900, now(), v_topups, '[]'::jsonb);
   IF NOT coalesce((v_res ->> 'replay')::boolean, false) THEN RAISE EXCEPTION 'same block should replay'; END IF;
 
@@ -335,6 +377,13 @@ BEGIN
   IF (v_summary -> 'tags' -> 0 ->> 'tollsNew')::int <> 1
      OR (v_summary -> 'tags' -> 0 ->> 'topupsNew')::int <> 1 THEN
     RAISE EXCEPTION 'per-tag run counts wrong: %', v_summary -> 'tags';
+  END IF;
+  IF (v_summary ->> 'rebatesNew')::int <> 1
+     OR (v_summary ->> 'rebatesDuplicate')::int <> 0
+     OR (v_summary ->> 'rebatesMinor')::bigint <> 3900
+     OR (v_summary -> 'tags' -> 0 ->> 'rebatesNew')::int <> 1
+     OR (v_summary -> 'tags' -> 0 ->> 'rebatesMinor')::bigint <> 3900 THEN
+    RAISE EXCEPTION 'run summary rebate counts wrong: %', v_summary;
   END IF;
   IF (v_summary ->> 'quotaRefunded')::boolean IS TRUE THEN
     RAISE EXCEPTION 'cancel must count as used, never refunded';
@@ -503,14 +552,16 @@ BEGIN
 
   -- 12. Access walls: authenticated can read its own rows via RLS but cannot write or call the RPCs.
   IF has_table_privilege('authenticated', 'fleet.ttag_pull_runs', 'INSERT')
-     OR has_table_privilege('authenticated', 'fleet.ttag_pull_runs', 'UPDATE')
-     OR has_table_privilege('authenticated', 'fleet.ttag_pull_days', 'INSERT')
-     OR has_table_privilege('authenticated', 'toll.ttag_pull_settings', 'SELECT') THEN
+      OR has_table_privilege('authenticated', 'fleet.ttag_pull_runs', 'UPDATE')
+      OR has_table_privilege('authenticated', 'fleet.ttag_pull_days', 'INSERT')
+      OR has_table_privilege('authenticated', 'toll.tag_rebates', 'INSERT')
+      OR has_table_privilege('authenticated', 'toll.ttag_pull_settings', 'SELECT') THEN
     RAISE EXCEPTION 'authenticated must not have direct write/settings privileges';
   END IF;
   IF has_function_privilege('authenticated', 'public.ttag_pull_start(uuid,uuid,text)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.ttag_pull_save_day(text,text,date,jsonb,int,jsonb)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.ttag_pull_note_page(text,text)', 'EXECUTE')
+      OR has_function_privilege('authenticated', 'public.ttag_pull_save_day(text,text,date,jsonb,int,jsonb)', 'EXECUTE')
+      OR has_function_privilege('authenticated', 'public.ttag_pull_save_block(text,text,bigint,timestamptz,jsonb,jsonb,jsonb)', 'EXECUTE')
+      OR has_function_privilege('authenticated', 'public.ttag_pull_note_page(text,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.ttag_sys_pull_settings_save(jsonb,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must not call the service-only T-Tag RPCs';
   END IF;
@@ -518,10 +569,16 @@ BEGIN
   PERFORM pg_temp._ttag_as(v_owner, v_org_a);
   SELECT count(*) INTO v_cnt_a FROM fleet.ttag_pull_runs;
   SELECT count(*) INTO v_n FROM fleet.ttag_pull_runs WHERE organization_id = v_org_b::text;
+  SELECT count(*) INTO v_rebate_n FROM toll.tag_rebates;
   RESET ROLE;
   IF v_n <> 0 THEN RAISE EXCEPTION 'owner A can read org B runs through RLS'; END IF;
   SELECT count(*) INTO v_cnt_b FROM fleet.ttag_pull_runs WHERE organization_id = v_org_a::text;
   IF v_cnt_a <> v_cnt_b THEN RAISE EXCEPTION 'owner A should see every run in own fleet'; END IF;
+  IF v_rebate_n <> 1 THEN RAISE EXCEPTION 'owner A should see own fleet rebates through RLS'; END IF;
+  PERFORM pg_temp._ttag_as(v_owner_b, v_org_b);
+  SELECT count(*) INTO v_cnt_a FROM toll.tag_rebates WHERE organization_id = v_org_a;
+  RESET ROLE;
+  IF v_cnt_a <> 0 THEN RAISE EXCEPTION 'owner B can read org A rebates through RLS'; END IF;
 
   PERFORM pg_temp._ttag_as(v_viewer, v_org_a);
   SELECT count(*) INTO v_cnt_a FROM fleet.ttag_pull_runs;

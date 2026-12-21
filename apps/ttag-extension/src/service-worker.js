@@ -350,7 +350,7 @@ async function saveDay(target, day, rows) {
   return res.body;
 }
 
-async function saveBlock(target, accountTag, topups) {
+async function saveBlock(target, accountTag, topups, rebates) {
   const res = await apiCall('/toll/ttag/pull/rows', 'POST', {
     kind: 'block',
     tagNumber: target.tagNumber,
@@ -362,6 +362,11 @@ async function saveBlock(target, accountTag, topups) {
       status: 'Success',
       transactionId: t.transactionId,
     })),
+    rebates: (rebates || []).map((r) => ({
+      occurredAt: r.occurredAt,
+      amountMinor: Math.abs(Number(r.amountMinor)),
+      plazaName: r.plazaName,
+    })),
   }, 3);
   if (res.status === 403) throw new PullAbort({ status: 'stopped', reason: 'cancelled' });
   if (!res.ok || !res.body || res.body.ok !== true) {
@@ -372,6 +377,29 @@ async function saveBlock(target, accountTag, topups) {
   }
   await saveState();
   return res.body;
+}
+
+const PROBE_EVERY_MS = 4000;
+
+/**
+ * Ask the T-Tag tab where it is. A tab that loaded before we were listening (already
+ * signed in, or the worker restarted) never sends TTAG_PAGE_READY again, so we ask.
+ * A tab with no reader in it (opened before an extension update) is reloaded once.
+ */
+async function probeTab(tabId) {
+  try {
+    const reply = await chrome.tabs.sendMessage(tabId, { type: 'ROAM_TTAG_WHERE' });
+    if (reply && (reply.pageKind === 'sign_in' || reply.pageKind === 'other')) {
+      recordReady(tabId, { type: 'TTAG_PAGE_READY', pageKind: reply.pageKind, path: reply.path || '' });
+      return true;
+    }
+  } catch (_) {
+    if (current && current.reloadedTabId !== tabId) {
+      current.reloadedTabId = tabId;
+      try { await chrome.tabs.reload(tabId); } catch (_) { /* tab closed; the tab-change wait handles it */ }
+    }
+  }
+  return false;
 }
 
 async function waitUntilSignedIn() {
@@ -397,7 +425,16 @@ async function waitUntilSignedIn() {
       }
       return known;
     }
-    const next = await raceAbort(waitForReadyOrTabChange(tabId, afterSeq, remaining));
+    let next;
+    try {
+      next = await raceAbort(waitForReadyOrTabChange(tabId, afterSeq, Math.min(remaining, PROBE_EVERY_MS)));
+    } catch (err) {
+      // Only our own short wait ends here; a real cancel or the 10-minute sign-in alarm still stops the pull.
+      if (!(err instanceof PullAbort) || err.reason !== 'sign_in_timeout' || !current || current.cancelled ||
+        deadline - Date.now() <= 0) throw err;
+      await probeTab(tabId);
+      continue;
+    }
     if (next.tabChanged) {
       afterSeq = 0;
       continue;
@@ -432,6 +469,7 @@ async function readAllPages(urlForPage, expectedPage, pageKeyForPage, progress =
     }
     if (expectedPage === 'history') collected.push(...(result.rows || []));
     if (expectedPage === 'topups') collected.push(...(result.topups || []));
+    if (expectedPage === 'rebates') collected.push(...(result.rebates || []));
     maxPage = Math.max(maxPage, Number(result.maxPage) || page);
     page += 1;
   } while (page <= maxPage);
@@ -466,10 +504,11 @@ async function runPull(runId) {
     const ownedTargets = current.targets.filter((t) => accountByTag.has(normalizeTagNumber(t.tagNumber)));
     const targetsWithDays = ownedTargets.filter((t) => (t.days || []).length > 0);
 
+    // Each tag's own (encrypted) pick on T-Tag; history days and top-ups are both read per tag.
     const pnoByTag = new Map();
-    if (targetsWithDays.length > 0) {
+    if (ownedTargets.length > 0) {
       const base = await readHistoryBase();
-      for (const target of targetsWithDays) {
+      for (const target of ownedTargets) {
         const pno = optionForTag(base.options || [], target.tagNumber);
         if (!pno) throw new PullAbort({ status: 'failed', reason: 'site_changed' });
         pnoByTag.set(normalizeTagNumber(target.tagNumber), pno);
@@ -506,16 +545,21 @@ async function runPull(runId) {
     }
 
     const topupsByTag = new Map();
-    if (ownedTargets.length > 0) {
-      const allTopups = await readAllPages(
-        (page) => current.ttagOrigin + '/transaction-history-mytag?page=' + page,
+    for (const target of ownedTargets) {
+      // T-Tag shows one tag's top-ups at a time: the first tag unless one is picked.
+      const pno = pnoByTag.get(normalizeTagNumber(target.tagNumber));
+      if (!pno) throw new PullAbort({ status: 'failed', reason: 'site_changed' });
+      await sendBar('Roam is reading top-ups for ' + target.tagNumber + '… please keep this tab open.', true);
+      const tagTopups = await readAllPages(
+        (page) => current.ttagOrigin + '/transaction-history-mytag?pno=' + encodeURIComponent(pno) +
+          '&trp=1&page=' + page,
         'topups',
-        (page) => 'topups:' + page,
+        (page) => 'topups:' + normalizeTagNumber(target.tagNumber) + ':' + page,
       );
-      for (const topup of allTopups) {
+      for (const topup of tagTopups) {
         if (String(topup.status).toLowerCase() !== 'success') continue;
-        const target = ownedTargets.find((t) => sameTag(t.tagNumber, topup.tagNumber));
-        if (!target) continue;
+        // Only rows for this tag count, even if T-Tag ever mixes tags on the page.
+        if (!sameTag(target.tagNumber, topup.tagNumber)) continue;
         const amount = Math.abs(Number(topup.amountMinor));
         if (!Number.isInteger(amount) || amount < 100 || amount > 1_000_000) continue;
         const key = normalizeTagNumber(target.tagNumber);
@@ -524,10 +568,37 @@ async function runPull(runId) {
       }
     }
 
+    // T-Tag shows one tag's rebates at a time too. Read every page after top-ups, still only for Roam tags.
+    const rebatesByTag = new Map();
+    for (const target of ownedTargets) {
+      const pno = pnoByTag.get(normalizeTagNumber(target.tagNumber));
+      if (!pno) throw new PullAbort({ status: 'failed', reason: 'site_changed' });
+      await sendBar('Roam is reading rebates for ' + target.tagNumber + '… please keep this tab open.', true);
+      const tagRebates = await readAllPages(
+        (page) => current.ttagOrigin + '/transaction-history-rebate?pno=' + encodeURIComponent(pno) +
+          (page > 1 ? '&trp=1&page=' + page : ''),
+        'rebates',
+        (page) => 'rebates:' + normalizeTagNumber(target.tagNumber) + ':' + page,
+      );
+      for (const rebate of tagRebates) {
+        if (!sameTag(target.tagNumber, rebate.tagNumber)) continue;
+        const amount = Math.abs(Number(rebate.amountMinor));
+        if (!Number.isInteger(amount) || amount < 1 || amount > 100000) continue;
+        const key = normalizeTagNumber(target.tagNumber);
+        if (!rebatesByTag.has(key)) rebatesByTag.set(key, []);
+        rebatesByTag.get(key).push(rebate);
+      }
+    }
+
     for (const target of ownedTargets) {
       const accountTag = accountByTag.get(normalizeTagNumber(target.tagNumber));
       if (!accountTag) continue;
-      await saveBlock(target, accountTag, topupsByTag.get(normalizeTagNumber(target.tagNumber)) || []);
+      await saveBlock(
+        target,
+        accountTag,
+        topupsByTag.get(normalizeTagNumber(target.tagNumber)) || [],
+        rebatesByTag.get(normalizeTagNumber(target.tagNumber)) || [],
+      );
     }
 
     outcome = { status: 'done', reason: null };
@@ -780,7 +851,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'ttag-keepalive') return;
   // The connected T-Tag tab keeps this worker alive during a run. No payload is used.
-  port.onDisconnect.addListener(() => { /* the tab closed or navigated; no state stored here */ });
+  port.onDisconnect.addListener(() => {
+    // The tab closed, navigated or went into the back/forward cache. Read the reason so Chrome does not log it.
+    void chrome.runtime.lastError;
+  });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {

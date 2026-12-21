@@ -6,6 +6,7 @@ export type TagAccountOpeningResetPayload = {
   openingMinor: number;
   previousOpeningMinor: number;
   differenceMinor: number;
+  rebatesMinor?: number;
   reason?: string | null;
 };
 
@@ -25,16 +26,18 @@ export type ActiveTagAccountOpeningReset = TagAccountOpeningResetPayload & {
   reason: string;
 };
 
-/** Opening that ties to the statement: statement closing − top-ups + usage. */
+/** Opening that ties to the statement: statement closing − top-ups − rebates + usage. */
 export function computeOpeningFromStatementClosing(input: {
   statementClosingMinor: number;
   topUpsMinor: number;
+  rebatesMinor?: number;
   tagUsageMinor: number;
 }): number {
   const stmt = Math.round(Number(input.statementClosingMinor));
   const topUps = Math.max(0, Math.round(Number(input.topUpsMinor) || 0));
+  const rebates = Math.max(0, Math.round(Number(input.rebatesMinor) || 0));
   const usage = Math.max(0, Math.round(Number(input.tagUsageMinor) || 0));
-  return stmt - topUps + usage;
+  return stmt - topUps - rebates + usage;
 }
 
 /** Payload fields for a starting-balance reset from baseline roll and statement. */
@@ -42,6 +45,7 @@ export function buildTagAccountOpeningResetPayload(input: {
   statementClosingMinor: number;
   previousOpeningMinor: number;
   topUpsMinor: number;
+  rebatesMinor?: number;
   tagUsageMinor: number;
   reason: string;
 }): TagAccountOpeningResetPayload {
@@ -50,6 +54,7 @@ export function buildTagAccountOpeningResetPayload(input: {
   const openingMinor = computeOpeningFromStatementClosing({
     statementClosingMinor,
     topUpsMinor: input.topUpsMinor,
+    rebatesMinor: input.rebatesMinor,
     tagUsageMinor: input.tagUsageMinor,
   });
   return {
@@ -57,6 +62,9 @@ export function buildTagAccountOpeningResetPayload(input: {
     openingMinor,
     previousOpeningMinor,
     differenceMinor: openingMinor - previousOpeningMinor,
+    ...(input.rebatesMinor !== undefined
+      ? { rebatesMinor: Math.max(0, Math.round(Number(input.rebatesMinor) || 0)) }
+      : {}),
     reason: String(input.reason).trim(),
   };
 }
@@ -103,6 +111,7 @@ export function effectiveTagOpeningReset(events: TagAccountOpeningResetEvent[]):
 /** Roll-forward numbers when an opening reset is active for the current week. */
 export function tagAccountRollAfterReset(input: {
   topUpsMinor: number;
+  rebatesMinor?: number;
   tagUsageMinor: number;
   reset: ActiveTagAccountOpeningReset;
 }): TagAccountRollForwardResult & {
@@ -114,6 +123,7 @@ export function tagAccountRollAfterReset(input: {
   const roll = computeTagAccountRollForward({
     openingMinor,
     topUpsMinor: input.topUpsMinor,
+    rebatesMinor: input.rebatesMinor,
     tagUsageMinor: input.tagUsageMinor,
     statementClosingMinor,
   });
@@ -137,6 +147,8 @@ export type TagAccountRollForwardInput = {
   openingMinor: number;
   /** Tag credits (top-ups, refunds) — always non-negative magnitude. */
   topUpsMinor: number;
+  /** Fleet rebates credited to the tag — always non-negative magnitude. */
+  rebatesMinor?: number;
   /** Tag usage debits — always non-negative magnitude. */
   tagUsageMinor: number;
   /** Provider statement closing balance (minor units), when entered. */
@@ -150,7 +162,7 @@ export type TagAccountRollForwardResult = {
 };
 
 /**
- * Prepaid tag roll-forward: opening + credits − usage = expected closing.
+ * Prepaid tag roll-forward: opening + top-ups + rebates − usage = expected closing.
  * Ledger convention: usage amounts are negative; top-ups/refunds positive.
  * Pass usage and top-ups as positive magnitudes.
  */
@@ -159,8 +171,9 @@ export function computeTagAccountRollForward(
 ): TagAccountRollForwardResult {
   const opening = Math.round(Number(input.openingMinor) || 0);
   const topUps = Math.max(0, Math.round(Number(input.topUpsMinor) || 0));
+  const rebates = Math.max(0, Math.round(Number(input.rebatesMinor) || 0));
   const usage = Math.max(0, Math.round(Number(input.tagUsageMinor) || 0));
-  const expectedClosingMinor = opening + topUps - usage;
+  const expectedClosingMinor = opening + topUps + rebates - usage;
 
   const stmtRaw = input.statementClosingMinor;
   if (stmtRaw == null || !Number.isFinite(Number(stmtRaw))) {
@@ -222,33 +235,38 @@ export function tagLedgerAmountToRollForwardParts(entry: {
 export function tagAccountOpeningFromWeeks(input: {
   weekKey: string;
   prior: { openingMinor: number; priorWeekKey: string | null };
-  weeks: Array<{ weekKey: string; topUpsMinor: number; usageMinor: number }>;
+  weeks: Array<{ weekKey: string; topUpsMinor: number; rebatesMinor?: number; usageMinor: number }>;
   statementClosingMinor: number | null;
 }): {
   openingMinor: number;
   openingFromStatement: boolean;
   topUpsMinor: number;
+  rebatesMinor: number;
   tagUsageMinor: number;
   carriedWeekKeys: string[];
 } {
   const thisWeek = input.weeks.find((w) => w.weekKey === input.weekKey);
   const topUpsMinor = thisWeek?.topUpsMinor ?? 0;
+  const rebatesMinor = thisWeek?.rebatesMinor ?? 0;
   const tagUsageMinor = thisWeek?.usageMinor ?? 0;
   const carried = input.weeks.filter((w) => w.weekKey < input.weekKey);
   const openingFromStatement = input.prior.priorWeekKey === null && input.statementClosingMinor != null;
   if (openingFromStatement) {
     return {
-      openingMinor: Math.round(Number(input.statementClosingMinor)) - topUpsMinor + tagUsageMinor,
+      openingMinor: Math.round(Number(input.statementClosingMinor)) - topUpsMinor - rebatesMinor + tagUsageMinor,
       openingFromStatement,
       topUpsMinor,
+      rebatesMinor,
       tagUsageMinor,
       carriedWeekKeys: [],
     };
   }
   return {
-    openingMinor: input.prior.openingMinor + carried.reduce((n, w) => n + w.topUpsMinor - w.usageMinor, 0),
+    openingMinor: input.prior.openingMinor +
+      carried.reduce((n, w) => n + w.topUpsMinor + (w.rebatesMinor ?? 0) - w.usageMinor, 0),
     openingFromStatement,
     topUpsMinor,
+    rebatesMinor,
     tagUsageMinor,
     carriedWeekKeys: carried.map((w) => w.weekKey),
   };
