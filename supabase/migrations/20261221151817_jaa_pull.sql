@@ -61,7 +61,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS jaa_pull_runs_one_active_uidx
 
 CREATE TABLE IF NOT EXISTS fleet.jaa_pull_parts (
   run_id uuid NOT NULL REFERENCES fleet.jaa_pull_runs(id) ON DELETE CASCADE,
-  part int NOT NULL CHECK (part BETWEEN 0 AND 999),
+  -- Reader part n is kept as pieces 4n..4n+3 of up to 50 lines, so one import call stays well inside the time limit.
+  part int NOT NULL CHECK (part BETWEEN 0 AND 3999),
   csv text NOT NULL CHECK (octet_length(csv) <= 1048576),
   row_count int NOT NULL CHECK (row_count BETWEEN 0 AND 200),
   imported boolean NOT NULL DEFAULT false,
@@ -177,6 +178,10 @@ BEGIN
     IF r.status = 'waiting_sign_in' AND now() >= r.started_at + interval '10 minutes' THEN
       UPDATE fleet.jaa_pull_runs SET status = 'failed', stop_reason = 'signin_timeout', finished_at = now(),
         quota_refunded = (r.parts_received = 0) WHERE id = r.id;
+      -- Staff never signed in: the run ends by itself, so the activity log is written here.
+      INSERT INTO platform.admin_audit_log (actor_id, actor_name, action, kind, target_id, details)
+      VALUES (r.started_by, '', 'gas_card_pull_timeout', 'other', 'jaa_pull',
+        'Run ' || r.id || ' ended: not signed in to Advance Fleet Card within 10 minutes');
     ELSIF r.status IN ('reading', 'importing') AND r.last_activity_at < now() - interval '15 minutes' THEN
       UPDATE fleet.jaa_pull_runs SET status = 'stopped', stop_reason = 'idle_timeout', finished_at = now()
       WHERE id = r.id;
@@ -281,9 +286,9 @@ END; $$;
 
 -- Ticket: stage one part of raw CSV. The edge function has already checked header, size, row count,
 -- company codes and dates. Re-sending the same part is a no-op. Pausing stops the run here.
-CREATE OR REPLACE FUNCTION public.jaa_pull_add_part(p_ticket text, p_run uuid, p_part int, p_csv text, p_rows int)
+CREATE OR REPLACE FUNCTION public.jaa_pull_add_part(p_ticket text, p_run uuid, p_part int, p_csvs text[], p_rows int[])
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE r fleet.jaa_pull_runs%ROWTYPE; v_enabled boolean; v_new boolean;
+DECLARE r fleet.jaa_pull_runs%ROWTYPE; v_enabled boolean; v_new boolean := false; v_n int; v_total int := 0;
 BEGIN
   r := fleet.jaa_ticket_run(p_ticket);
   IF r.id IS NULL OR r.id <> p_run THEN RETURN jsonb_build_object('error', 'JAA_TICKET_INVALID', 'status', 401); END IF;
@@ -292,13 +297,20 @@ BEGIN
     UPDATE fleet.jaa_pull_runs SET status = 'stopped', stop_reason = 'paused', finished_at = now() WHERE id = r.id;
     RETURN jsonb_build_object('error', 'JAA_PULL_PAUSED', 'status', 423);
   END IF;
-  IF p_part > 999 OR p_rows > 200 THEN RETURN jsonb_build_object('error', 'JAA_PART_TOO_BIG', 'status', 413); END IF;
-  INSERT INTO fleet.jaa_pull_parts (run_id, part, csv, row_count) VALUES (r.id, p_part, p_csv, p_rows)
-  ON CONFLICT (run_id, part) DO NOTHING;
-  GET DIAGNOSTICS v_new = ROW_COUNT;
+  IF p_part < 0 OR p_part > 999 OR coalesce(array_length(p_csvs, 1), 0) NOT BETWEEN 1 AND 4
+     OR array_length(p_csvs, 1) <> array_length(p_rows, 1) THEN
+    RETURN jsonb_build_object('error', 'JAA_PART_TOO_BIG', 'status', 413);
+  END IF;
+  FOR i IN 1 .. array_length(p_csvs, 1) LOOP
+    IF p_rows[i] > 200 THEN RETURN jsonb_build_object('error', 'JAA_PART_TOO_BIG', 'status', 413); END IF;
+    INSERT INTO fleet.jaa_pull_parts (run_id, part, csv, row_count) VALUES (r.id, p_part * 4 + i - 1, p_csvs[i], p_rows[i])
+    ON CONFLICT (run_id, part) DO NOTHING;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    IF v_n > 0 THEN v_new := true; v_total := v_total + p_rows[i]; END IF;
+  END LOOP;
   UPDATE fleet.jaa_pull_runs SET status = 'reading', last_activity_at = now(),
     parts_received = parts_received + CASE WHEN v_new THEN 1 ELSE 0 END,
-    rows_received = rows_received + CASE WHEN v_new THEN p_rows ELSE 0 END
+    rows_received = rows_received + v_total
   WHERE id = r.id;
   RETURN jsonb_build_object('ok', true, 'new', v_new);
 END; $$;
@@ -506,14 +518,14 @@ END; $$;
 REVOKE ALL ON FUNCTION fleet.jaa_version_at_least(text, text), fleet.jaa_today(), fleet.jaa_pulled_up_to(),
   fleet.jaa_expire_runs(), fleet.jaa_next_allowed_at(), fleet.jaa_ticket_run(text)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text, int),
+REVOKE ALL ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text[], int[]),
   public.jaa_pull_finish(text, uuid, text, text), public.jaa_pull_stop(uuid), public.jaa_pull_next_part(uuid),
   public.jaa_pull_part_imported(uuid, int, jsonb), public.jaa_pull_complete(uuid, boolean, jsonb),
   public.jaa_claim_keys(text, jsonb), public.jaa_release_keys(text, jsonb),
   public.jaa_rekey(text, text, text, text, text), public.jaa_pull_status(), public.jaa_pull_log(timestamptz, int),
   public.jaa_pull_settings_save(uuid, jsonb)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text, int),
+GRANT EXECUTE ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text[], int[]),
   public.jaa_pull_finish(text, uuid, text, text), public.jaa_pull_stop(uuid), public.jaa_pull_next_part(uuid),
   public.jaa_pull_part_imported(uuid, int, jsonb), public.jaa_pull_complete(uuid, boolean, jsonb),
   public.jaa_claim_keys(text, jsonb), public.jaa_release_keys(text, jsonb),

@@ -19,6 +19,7 @@ test.beforeAll(async () => {
   snapshotSeedEntries();
 });
 
+// Gas-card lines only: a driver log matched to a line carries its receipt number too (jaaMatchedStatementId set).
 test.beforeEach(async () => {
   resetJaa();
   await ctlReset();
@@ -32,7 +33,7 @@ test.afterEach(async () => {
 const FIX = (name: string) => join(FIXTURES, `${name}.csv`);
 
 function entryCount(key: string): number {
-  return num(`select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = ${q(key)}`);
+  return num(`select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = ${q(key)}`);
 }
 function kvCount(prefix: string): number {
   return num(`select count(*) from public.kv_store_37f42386 where key like ${q(prefix + "%")}`);
@@ -141,7 +142,7 @@ test("S04 no sign-in for 10 minutes → stopped, nothing saved, quota given back
     await look(s.page, ti, "S04-signin-timeout");
     expect(sql(`select status || '|' || stop_reason || '|' || quota_refunded from fleet.jaa_pull_runs where id = ${q(runId)}`))
       .toBe("failed|signin_timeout|true");
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     expect(num("select count(*) from fleet.jaa_txn_keys")).toBe(0);
     expect(pullStatus().pulledUpTo).toBeNull();
   } finally {
@@ -269,7 +270,7 @@ test("S08 card not in Roam → listed; Add card → line goes to the chosen flee
     await look(s.page, ti, "S08-after-add-card");
     expect(num(`select count(*) from fleet.fuel_cards where payload_json->>'cardNumber' = '00002920RN7777' and payload_json->>'organizationId' = ${q(ORG)}`)).toBe(1);
     expect(entryCount("ZZ8A00000004")).toBe(1);
-    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000004'`)).toBe(ORG);
+    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000004'`)).toBe(ORG);
     // a later pull adds nothing
     backdateRuns(3);
     await s.page.reload();
@@ -295,9 +296,9 @@ test("S09 declined line → archived, not in money", async ({}, ti) => {
     expect(sum).toContain("1 declined");
     expect(sum).toContain("J$20,100"); // declined J$4,000 is not in the fleet's money
     expect(entryCount("ZZ8A00000003")).toBe(1);
-    expect(sql(`select payload_json->>'reconciliationStatus' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000003'`)).toBe("Archived");
-    expect(sql(`select payload_json->'metadata'->>'countsInFuelSpend' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000003'`)).toBe("false");
-    expect(num(`select coalesce(sum((payload_json->>'amount')::numeric),0) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%' and payload_json->'metadata'->>'jaaRowKind' = 'approved_fuel'`)).toBe(20100);
+    expect(sql(`select payload_json->>'reconciliationStatus' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000003'`)).toBe("Archived");
+    expect(sql(`select payload_json->'metadata'->>'countsInFuelSpend' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000003'`)).toBe("false");
+    expect(num(`select coalesce(sum((payload_json->>'amount')::numeric),0) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%' and payload_json->'metadata'->>'jaaRowKind' = 'approved_fuel'`)).toBe(20100);
     await look(s.page, ti, "S09-declined-summary");
   } finally {
     await s.close();
@@ -368,8 +369,8 @@ test("S12 two fleets' cards in one pull → each fleet sees only its own lines",
     const fleetRows = await rows.allInnerTexts();
     expect(fleetRows.filter((x) => x.includes("J$2,200")).length).toBe(1);
     expect(fleetRows.filter((x) => x.includes("J$2,100")).length).toBe(1);
-    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8C00000002'`)).toBe(ORG);
-    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8C00000001'`)).toBe(ORG2);
+    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8C00000002'`)).toBe(ORG);
+    expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8C00000001'`)).toBe(ORG2);
     await look(s.page, ti, "S12-two-fleets");
   } finally {
     await s.close();
@@ -387,9 +388,12 @@ test("S13 driver fuel log → matched as before", async ({}, ti) => {
     await openGas(s.page);
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page);
-    await expect.poll(() => sql(`select coalesce(payload_json->'metadata'->>'jaaMatchedDriverEntryId','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000001'`), { timeout: 30_000 }).not.toBe("");
-    const driver = sql(`select coalesce(payload_json->'metadata'->>'jaaMatchedStatementId','') from fleet.fuel_entries where id = 'tc-jaa-s13-driver-log'`);
-    expect(driver.length).toBeGreaterThan(8);
+    await expect.poll(() => sql(`select coalesce(payload_json->'metadata'->>'jaaMatchedDriverEntryId','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000001'`), { timeout: 30_000 }).not.toBe("");
+    // The existing matcher picks the driver log: it must be that car's log that day, and point back at the line.
+    const driver = sql(`select d.vehicle_id || '|' || d.date || '|' || (d.payload_json->'metadata'->>'jaaMatchedStatementId' = s.id)
+      from fleet.fuel_entries s join fleet.fuel_entries d on d.id = s.payload_json->'metadata'->>'jaaMatchedDriverEntryId'
+      where s.payload_json->'metadata'->>'jaaMatchedStatementId' is null and s.payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8A00000001'`);
+    expect(driver).toBe("tc_car_01|2026-12-08|true");
     await look(s.page, ti, "S13-matched");
   } finally {
     await s.close();
@@ -432,7 +436,7 @@ test("S15 cancel mid-pull → stops; saved lines kept; log Cancelled", async ({}
     await expect(s.page.getByTestId("jaa-problem")).toHaveAttribute("data-reason", "cancelled");
     await expect(s.page.getByTestId("jaa-problem")).toContainText("Pull cancelled. Nothing was saved.");
     await look(s.page, ti, "S15-cancelled");
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     expect(pullStatus().pulledUpTo).toBeNull();
     await ctl({ delayMs: 0 });
     await s.page.reload();
@@ -456,7 +460,7 @@ test("S16 signed out partway → message; next pull finishes the gap", async ({}
     await expect(s.page.getByTestId("jaa-problem")).toContainText("Advance Fleet Card signed you out. Saved lines are kept.");
     await look(s.page, ti, "S16-signed-out");
     expect(pullStatus().pulledUpTo).toBeNull();
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     // the gap is filled by the next pull
     await ctl({ signout: "none" });
     backdateRuns(3);
@@ -466,7 +470,7 @@ test("S16 signed out partway → message; next pull finishes the gap", async ({}
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page, 150_000);
     expect(pullStatus().pulledUpTo).toBe(addDays(jamaicaToday(), -1));
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
     await look(s.page, ti, "S16-gap-filled");
   } finally {
     await s.close();
@@ -489,7 +493,7 @@ test("S17 export changed (missing column) → site changed, nothing saved, Uploa
     await expect(s.page.getByRole("dialog", { name: "Upload statement" })).toBeVisible();
     await look(s.page, ti, "S17-upload-offered");
     expect(num("select count(*) from fleet.jaa_txn_keys")).toBe(0);
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     expect(pullStatus().pulledUpTo).toBeNull();
   } finally {
     await s.close();
@@ -589,7 +593,7 @@ test("S22 wrong or expired ticket → refused", async () => {
   const expired = await ticketRows(start.ticket, start.runId, 1, csv);
   expect(expired.status).toBe(401);
   expect(num("select count(*) from fleet.jaa_pull_parts")).toBe(0);
-  expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8J%'")).toBe(0);
+  expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8J%'")).toBe(0);
 });
 
 test("S23 upload Raw CSV → same result as the pull, no doubles", async ({}, ti) => {
@@ -610,7 +614,7 @@ test("S23 upload Raw CSV → same result as the pull, no doubles", async ({}, ti
     await waitSummary(s.page);
     expect(await text(s.page, "jaa-summary")).toContain("Upload saved");
     await look(s.page, ti, "S23-upload-saved");
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
     expect(kvCount("jaa_unmatched:")).toBe(1);
     expect(kvCount("jaa_card_fee:")).toBe(1);
     // a later pull of the same rows adds no doubles (they are already in Roam)
@@ -622,7 +626,7 @@ test("S23 upload Raw CSV → same result as the pull, no doubles", async ({}, ti
     await waitSummary(s.page, 150_000);
     const sum = await text(s.page, "jaa-summary");
     expect(sum).toContain("0 new fills");
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
     await look(s.page, ti, "S23-pull-after-upload");
   } finally {
     await s.close();
@@ -811,12 +815,12 @@ test("S30 a forged company, fleet or fee destination in the request is ignored",
   expect(res.status).toBe(200);
   const body = (await res.json()) as { saved?: number; rows?: number };
   expect(body.saved).toBe(1);
-  expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8N00000001'`)).toBe(ORG);
-  expect(sql(`select payload_json->'metadata'->>'jaaCompanyCode' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8N00000001'`)).toBe("00002920");
+  expect(sql(`select payload_json->>'organizationId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8N00000001'`)).toBe(ORG);
+  expect(sql(`select payload_json->'metadata'->>'jaaCompanyCode' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8N00000001'`)).toBe("00002920");
   expect(sql(`select count(*) from fleet.fuel_entries where payload_json->>'organizationId' = ${q(ORG2)}`)).toBe("0");
   expect(kvCount("jaa_card_fee:")).toBe(1);
   expect(sql(`select value->>'companyCode' from public.kv_store_37f42386 where key like 'jaa_card_fee:%'`)).toBe("00002920");
-  expect(num(`select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = '20261200000700002920RN0001'`)).toBe(0);
+  expect(num(`select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = '20261200000700002920RN0001'`)).toBe(0);
 });
 
 test("S31 duplicate matrix: old ZZ lines, receipt 0, fees, same receipt, matched log", async () => {
@@ -1040,13 +1044,13 @@ test("S37 00:30 Jamaica fill on the driver-change day → right driver; the show
   expect(res.status).toBe(200);
   await (await res.json());
   try {
-    const d1 = sql(`select payload_json->>'driverId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`);
-    const d2 = sql(`select payload_json->>'driverId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000002'`);
+    const d1 = sql(`select payload_json->>'driverId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`);
+    const d2 = sql(`select payload_json->>'driverId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000002'`);
     expect(d1, "00:30 Jamaica on 15 Dec belongs to the new driver").toBe(newDriver);
     expect(d2, "23:59 Jamaica on 14 Dec belongs to the old driver").toBe(oldDriver);
-    expect(sql(`select payload_json->>'date' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`)).toBe("2026-12-15");
-    expect(sql(`select payload_json->>'time' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`)).toBe("00:30:00");
-    expect(sql(`select payload_json->>'vehicleId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`), "uses the card's current car").toBe("tc_car_02");
+    expect(sql(`select payload_json->>'date' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`)).toBe("2026-12-15");
+    expect(sql(`select payload_json->>'time' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`)).toBe("00:30:00");
+    expect(sql(`select payload_json->>'vehicleId' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8H00000001'`), "uses the card's current car").toBe("tc_car_02");
   } finally {
     // put the seed card back exactly as it was
     sql(`update fleet.fuel_cards set payload_json = ${q(cardBefore)}::jsonb where payload_json->>'cardNumber' = '00002920RN0001';`);
@@ -1106,7 +1110,7 @@ test("S40 preview saves nothing; unticked unmatched lines are left out; the same
     await s.page.getByRole("button", { name: "Check file" }).click();
     await s.page.getByTestId("jaa-upload-preview").waitFor();
     // preview saves nothing
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     expect(num("select count(*) from fleet.jaa_txn_keys")).toBe(0);
     expect(num("select count(*) from public.kv_store_37f42386 where key like 'jaa_csv_import:%' and key <> 'jaa_csv_import:tc-jaa-upload-1'")).toBe(0);
     await expect(s.page.getByTestId("jaa-upload-save")).toHaveText("Save 8 lines");
@@ -1118,7 +1122,7 @@ test("S40 preview saves nothing; unticked unmatched lines are left out; the same
     expect(await text(s.page, "jaa-summary")).toContain("Upload saved");
     expect(num("select count(*) from public.kv_store_37f42386 where key like 'jaa_unmatched:%'")).toBe(0);
     expect(entryCount("ZZ8A00000004")).toBe(0);
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(6);
     await s.page.getByTestId("jaa-done").click();
     // the unticked card is still waiting: ticking and saving it brings that one line in
     await s.page.getByTestId("jaa-upload-button").click();
@@ -1161,10 +1165,10 @@ test("S41 export read in memory, quoted commas / BOM / CRLF / money / dates / re
     expect(entryCount("ZZ8E00000001")).toBe(1);
     expect(entryCount("ZZ8E00000002")).toBe(1);
     expect(entryCount("0")).toBe(1);
-    expect(sql(`select payload_json->>'location' from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("HALF WAY, TREE SERVICE");
-    expect(sql(`select (payload_json->>'amount')::numeric from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("5000");
-    expect(sql(`select payload_json->>'date' || ' ' || coalesce(payload_json->>'time','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("2026-12-12 06:05:00");
-    expect(sql(`select payload_json->>'date' || ' ' || coalesce(payload_json->>'time','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000002'`)).toBe("2026-12-13 08:10:00");
+    expect(sql(`select payload_json->>'location' from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("HALF WAY, TREE SERVICE");
+    expect(sql(`select (payload_json->>'amount')::numeric from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("5000");
+    expect(sql(`select payload_json->>'date' || ' ' || coalesce(payload_json->>'time','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000001'`)).toBe("2026-12-12 06:05:00");
+    expect(sql(`select payload_json->>'date' || ' ' || coalesce(payload_json->>'time','') from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' = 'ZZ8E00000002'`)).toBe("2026-12-13 08:10:00");
     await look(s.page, ti, "S41-edge-csv-summary");
     await s.page.getByTestId("jaa-done").click();
 
@@ -1244,7 +1248,7 @@ test("S43 92-day export goes through in parts, within limits, no timeout; range 
     await waitSummary(s.page, 240_000);
     const run = sql(`select status || '|' || parts_received || '|' || rows_received || '|' || from_date || '|' || to_date from fleet.jaa_pull_runs order by started_at desc limit 1`);
     expect(run).toBe(`done|3|450|${earliest}|${addDays(jamaicaToday(), -1)}`);
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8M%'")).toBe(450);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8M%'")).toBe(450);
     const ctlState = await ctl();
     expect((ctlState.counters as { reportRuns?: number }).reportRuns).toBeGreaterThanOrEqual(3);
     const sum = await text(s.page, "jaa-summary");
@@ -1276,7 +1280,7 @@ test("S44 pause during a run → stops before the next save; log Paused", async 
     await expect(s.page.getByTestId("jaa-problem")).toContainText("Pulls from Advance Fleet Card are paused.");
     await look(s.page, ti, "S44-paused-mid-run");
     expect(runRow()).toBe("stopped|paused");
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     await ctl({ delayMs: 0 });
     await s.page.reload();
     await s.page.getByTestId("jaa-log").waitFor();
@@ -1351,7 +1355,7 @@ test("S46 remove import → removes that batch's lines and unmatched lines, keep
     await look(s.page, ti, "S46-remove-dialog");
     await s.page.getByTestId("jaa-remove-confirm").click();
     await expect(s.page.getByTestId("jaa-note")).toContainText("Import removed.", { timeout: 30_000 });
-    await expect.poll(() => num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
+    await expect.poll(() => num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8A%'")).toBe(0);
     expect(kvCount("jaa_unmatched:")).toBe(0);
     expect(kvCount("jaa_card_fee:")).toBe(1);
     expect(num(`select count(*) from fleet.fuel_cards where payload_json->>'cardNumber' = '00002920RN7777'`)).toBe(1);

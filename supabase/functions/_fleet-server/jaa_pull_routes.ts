@@ -51,6 +51,35 @@ function jamaicaToday(): string {
 // Ticket routes (no user sign-in; the run ticket is the only key).
 // ------------------------------------------------------------------------------------------------
 
+/** Lines per saved piece: a reader part of up to 200 lines is kept as 4 pieces, one import call each. */
+const PIECE_ROWS = 50;
+
+/** Split a checked CSV into pieces of up to `size` lines, each with the header (quoted line breaks kept). */
+export function splitCsvPieces(csv: string, size: number): { csv: string; rows: number }[] {
+  const records: string[] = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < csv.length; i++) {
+    const ch = csv[i];
+    if (ch === '"') quoted = !quoted;
+    else if (ch === "\n" && !quoted) {
+      const rec = csv.slice(start, i).replace(/\r$/, "");
+      if (rec.trim()) records.push(rec);
+      start = i + 1;
+    }
+  }
+  const tail = csv.slice(start).replace(/\r$/, "");
+  if (tail.trim()) records.push(tail);
+  const [header, ...rows] = records;
+  if (!rows.length) return [{ csv: header + "\r\n", rows: 0 }];
+  const out: { csv: string; rows: number }[] = [];
+  for (let i = 0; i < rows.length; i += size) {
+    const chunk = rows.slice(i, i + size);
+    out.push({ csv: [header, ...chunk].join("\r\n") + "\r\n", rows: chunk.length });
+  }
+  return out;
+}
+
 /** Check one staged part: header, size, row count, company codes, dates. */
 export function checkPart(
   csv: string,
@@ -72,12 +101,14 @@ export function checkPart(
   const ci = header.indexOf("COMPANY_CODE");
   const di = header.indexOf("TRANS_DATE");
   const ki = header.indexOf("RECEIPT_NUMBER");
+  const cc = header.indexOf("CARD_CODE");
   const codes = new Set(run.companyCodes);
   for (let r = 1; r < table.length; r++) {
     const cells = table[r];
     if (cells.length !== header.length) return { ok: false, reason: "export_incomplete" };
     if (!codes.has((cells[ci] || "").replace(/\D/g, ""))) return { ok: false, reason: "wrong_account" };
     if (!(cells[ki] || "").trim()) return { ok: false, reason: "export_incomplete" };
+    if (!(cells[cc] || "").trim()) return { ok: false, reason: "export_incomplete" };
     const d = parseJaaTransDate(cells[di]);
     if (!d) return { ok: false, reason: "export_incomplete" };
     // A fee line is dated the 1st of its month; allow the month of the range start.
@@ -111,8 +142,9 @@ export function registerJaaPullTicketRoutes(app: Hono) {
         const code = check.reason === "too_big" ? 413 : 422;
         return c.json({ error: "JAA_PART_REFUSED", reason: check.reason }, code);
       }
+      const pieces = splitCsvPieces(csv, PIECE_ROWS);
       const r = await rpc<RpcResult>("jaa_pull_add_part", {
-        p_ticket: ticket, p_run: runId, p_part: part, p_csv: csv, p_rows: check.rows,
+        p_ticket: ticket, p_run: runId, p_part: part, p_csvs: pieces.map((p) => p.csv), p_rows: pieces.map((p) => p.rows),
       });
       return rpcReply(c, r);
     } catch (e) {
@@ -319,11 +351,29 @@ export async function importCsv(
   }
 
   // Fleet lines: through the same fuel-entry save every statement line has always used.
-  for (const l of toClaim.filter((x) => x.kind !== "fee" && x.card)) {
+  // Saved 8 at a time: one by one, a 200-line part runs past the server's time limit.
+  const fleetLines = toClaim.filter((x) => x.kind !== "fee" && x.card);
+  for (const l of fleetLines) {
+    if (!claimed.has(keyOf(l))) { out.duplicates++; tally(String(l.card?.organizationId || "")).duplicates++; }
+  }
+  // The same receipt on the same card twice in one file is one fill: save the first, count the rest as already in Roam.
+  const seen = new Set<string>();
+  const toSave = fleetLines.filter((l) => {
+    if (!claimed.has(keyOf(l))) return false;
+    const id = `${l.cardCode}|${keyOf(l)}`;
+    if (seen.has(id)) { out.duplicates++; tally(String(l.card?.organizationId || "")).duplicates++; return false; }
+    seen.add(id);
+    return true;
+  });
+  const results: { l: JaaLine; r: Awaited<ReturnType<typeof inner>> }[] = [];
+  for (let i = 0; i < toSave.length; i += 8) {
+    results.push(...(await Promise.all(toSave.slice(i, i + 8).map(async (l) => {
+      const entry = { ...(l.entry as Rec), metadata: { ...((l.entry as Rec).metadata as Rec), jaaImportId: opts.importId } };
+      return { l, r: await inner("POST", "/fuel-entries", entry) };
+    }))));
+  }
+  for (const { l, r } of results) {
     const org = String(l.card?.organizationId || "");
-    if (!claimed.has(keyOf(l))) { out.duplicates++; tally(org).duplicates++; continue; }
-    const entry = { ...(l.entry as Rec), metadata: { ...((l.entry as Rec).metadata as Rec), jaaImportId: opts.importId } };
-    const r = await inner("POST", "/fuel-entries", entry);
     if (r.status >= 200 && r.status < 300) {
       out.saved++;
       const saved = (r.json?.data ?? r.json) as Rec;

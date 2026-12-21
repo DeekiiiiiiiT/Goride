@@ -166,6 +166,16 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
       const s = await loadStatus();
       const r = s?.running;
       if (r && (r.status === 'read' || r.status === 'importing')) void runImport(r.runId, r.fromDate, r.toDate);
+      // Reloaded while the reader is still signing in or reading: keep showing that pull's progress
+      // (the reader still reports to this tab, and the safety poll ends it if the reader went quiet).
+      else if (r && (r.status === 'waiting_sign_in' || r.status === 'reading') && !runRef.current) {
+        runRef.current = { runId: r.runId, from: r.fromDate, to: r.toDate };
+        setPanel({
+          kind: 'progress', runId: r.runId, from: r.fromDate, to: r.toDate,
+          step: r.status === 'reading' ? 2 : 1, label: `Reading ${shortRange(r.fromDate, r.toDate)}`,
+          pct: r.status === 'reading' ? 33 : 8,
+        });
+      }
     })();
     void checkExtension();
   }, [loadStatus, checkExtension, runImport]);

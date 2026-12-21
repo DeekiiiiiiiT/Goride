@@ -10,7 +10,8 @@ export const cx = (...parts: Array<string | false | null | undefined>) => parts.
 
 export function Icon({ name, className, fill }: { name: string; className?: string; fill?: boolean }) {
   return (
-    <span aria-hidden className={cx('material-symbols-outlined', fill && 'fa-fill', className ?? 'text-[20px]')}>
+    // One letter-width box: before the icon font loads the name shows as text and must not widen the page.
+    <span aria-hidden className={cx('material-symbols-outlined inline-block w-[1em] shrink-0 overflow-hidden', fill && 'fa-fill', className ?? 'text-[20px]')}>
       {name}
     </span>
   );
