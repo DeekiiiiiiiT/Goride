@@ -772,6 +772,23 @@ export function FuelTransactionsTable({
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
                     <div className="flex justify-center">
+                      {isUnlinkedCardCharge(entry) ? (
+                        onUnlinkedChargeAction && canEdit ? (
+                          <button
+                            type="button"
+                            className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full bg-[#fffbeb] px-3 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a] hover:bg-[#fef3c7] dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800"
+                            onClick={() => onUnlinkedChargeAction(entry, 'adopt')}
+                            title="Gas card charge with no fill. Click to accept it as a fill; more choices under ⋯"
+                            data-testid="unlinked-charge-tag"
+                          >
+                            No fill yet
+                          </button>
+                        ) : (
+                          <span className="whitespace-nowrap rounded-full bg-[#fffbeb] px-3 py-1.5 text-[12px] font-semibold text-[#b45309] dark:bg-amber-950/40 dark:text-amber-300" data-testid="unlinked-charge-tag">
+                            No fill yet
+                          </span>
+                        )
+                      ) : (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div
@@ -871,36 +888,11 @@ export function FuelTransactionsTable({
                           </div>
                         </TooltipContent>
                       </Tooltip>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end items-center gap-1">
-                      {onUnlinkedChargeAction && isUnlinkedCardCharge(entry) && canEdit ? (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            className="min-h-[40px] whitespace-nowrap rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-[13px] font-medium text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-                            onClick={() => onUnlinkedChargeAction(entry, 'adopt')}
-                            title="Add the odometer and station, and keep it as a fill"
-                          >
-                            Accept as a fill
-                          </button>
-                          <button
-                            type="button"
-                            className="hidden min-h-[40px] whitespace-nowrap rounded-xl bg-white px-4 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 lg:inline-flex lg:items-center dark:bg-zinc-900 dark:text-zinc-100"
-                            onClick={() => onUnlinkedChargeAction(entry, 'link')}
-                          >
-                            Link to a fill
-                          </button>
-                          <button
-                            type="button"
-                            className="hidden min-h-[40px] whitespace-nowrap rounded-xl bg-white px-4 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6] lg:inline-flex lg:items-center dark:bg-zinc-900"
-                            onClick={() => onUnlinkedChargeAction(entry, 'dismiss')}
-                          >
-                            Dismiss
-                          </button>
-                        </div>
-                      ) : null}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -923,8 +915,8 @@ export function FuelTransactionsTable({
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
-                          <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-slate-400">
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuLabel className="text-[12px] font-semibold text-slate-500">
                             Fill
                           </DropdownMenuLabel>
                           <DropdownMenuSeparator />
@@ -938,7 +930,7 @@ export function FuelTransactionsTable({
                           {onUnlinkedChargeAction && isUnlinkedCardCharge(entry) ? (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-amber-700">
+                              <DropdownMenuLabel className="text-[12px] font-semibold text-amber-700">
                                 Card charge with no fill
                               </DropdownMenuLabel>
                               <DropdownMenuItem
