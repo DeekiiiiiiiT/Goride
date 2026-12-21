@@ -48,6 +48,8 @@ function detailPlace(d: StationCheckDetail): string | null {
   return null;
 }
 
+type Choice = { id: string; name: string; status: string; distanceM: number | null; fenceM: number | null; where: string | null };
+
 export function CheckSheet({
   id,
   onClose,
@@ -332,6 +334,8 @@ function ActionSheet({
   const qc = useQueryClient();
   const phone = usePhone();
   const [placeId, setPlaceId] = useState(defaultPlaceId);
+  // The picked search result stays on the list when the search words change, so what is saved is always on screen.
+  const [pinned, setPinned] = useState<Choice | null>(null);
   const [addAlias, setAddAlias] = useState(true);
   const [widenFence, setWidenFence] = useState(false);
   const [movePin, setMovePin] = useState(false);
@@ -358,12 +362,13 @@ function ActionSheet({
     staleTime: 60_000,
   });
   const hasSpot = detail.check.lat != null && detail.check.lng != null;
-  const choices: { id: string; name: string; status: string; distanceM: number | null; fenceM: number | null; where: string | null }[] = [
+  const listed: Choice[] = [
     ...detail.nearby.map((s) => ({ id: s.id, name: s.name, status: s.status, distanceM: s.distanceM as number | null, fenceM: s.fenceM, where: null })),
     ...(found.data?.stations ?? [])
       .filter((f) => !detail.nearby.some((n) => n.id === f.id))
       .map((f) => ({ id: f.id, name: f.name, status: f.status, distanceM: null, fenceM: null, where: [f.address, f.parish].filter(Boolean).join(", ") || null })),
   ];
+  const choices: Choice[] = pinned && !listed.some((s) => s.id === pinned.id) ? [...listed, pinned] : listed;
   const picked = choices.find((s) => s.id === placeId) ?? null;
   // Same rule as the server: the fence grows to the spot + 10 m, never smaller, at most 2 km.
   const widenTo = picked?.distanceM != null ? Math.min(2000, Math.max(picked.fenceM ?? 150, Math.ceil(picked.distanceM) + 10)) : null;
@@ -471,7 +476,10 @@ function ActionSheet({
                 <legend className="fd-label mb-2">Which station?</legend>
                 {choices.map((s) => (
                   <label key={s.id} className="fd-choice" data-on={s.id === placeId || undefined}>
-                    <input type="radio" name="fd-station" className="fd-radio" checked={s.id === placeId} onChange={() => setPlaceId(s.id)} />
+                    <input type="radio" name="fd-station" className="fd-radio" checked={s.id === placeId} onChange={() => {
+                        setPlaceId(s.id);
+                        setPinned(s);
+                      }} />
                     <span className="flex-1 min-w-0">
                       <span className="block font-bold truncate">{s.name}</span>
                       <span className="block text-sm fd-muted truncate">

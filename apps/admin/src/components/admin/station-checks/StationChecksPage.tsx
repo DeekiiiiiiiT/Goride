@@ -75,6 +75,10 @@ export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) 
   });
   const d = query.data;
   const pages = d ? Math.max(1, Math.ceil(d.total / d.pageSize)) : 1;
+  // Closing the last check on the last page (or an old ?page= link) lands past the end: go to the last real page.
+  useEffect(() => {
+    if (d && !query.isPlaceholderData && page > pages) setPage(pages);
+  }, [d, query.isPlaceholderData, page, pages]);
 
   const done = useCallback((r: ResolveResult) => {
     setOpen(null);

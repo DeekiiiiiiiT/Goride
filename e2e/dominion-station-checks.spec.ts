@@ -261,6 +261,9 @@ test("16. No GPS on the fills: find the station by name and link it (no Add, no 
   await expect(a.getByText("Add this spot as a GPS alias")).toHaveCount(0);
   await a.getByLabel("Find a station by name").fill("Buds Old");
   await a.getByRole("radio", { name: /TC Buds Old Harbour Road/ }).check();
+  // New search words: the picked station stays on the list and stays picked (what is saved is on screen).
+  await a.getByLabel("Find a station by name").fill("zzzz no such station");
+  await expect(a.getByRole("radio", { name: /TC Buds Old Harbour Road/ })).toBeChecked({ timeout: 5_000 });
   await a.getByLabel("Reason").fill("Receipt header says Buds Old Harbour Road");
   await a.getByRole("button", { name: /^Link and release/ }).click();
   await expect(page.locator(".fd-toast")).toContainText("Check closed. Released 1 fill.");
@@ -282,4 +285,11 @@ test("17. A fill that failed to go back 8 times shows a warning; Try again sends
   expect((fill("tc-fuel-held-1").metadata as Record<string, unknown>).stationGateHold).toBe(false);
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "couldn't go back" })).toHaveCount(0);
+});
+
+test("18. A page past the end (old link, or the last check on a page closed) goes back to a real page", async ({ page }) => {
+  await openChecks(page, "&p=5");
+  await expect(rowFor(page, /TC Buds Old Harbour Road/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("No stations to check")).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("p")).toBeNull();
 });
