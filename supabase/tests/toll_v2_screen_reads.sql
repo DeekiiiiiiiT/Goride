@@ -559,8 +559,12 @@ BEGIN
   v_desk := public.toll_v2_week_desk(v_week);
   RESET ROLE;
   v_j := toll_system.week_result(v_org_a, v_week);
-  IF v_desk -> 'result' IS DISTINCT FROM v_j THEN
+  -- The desk adds the week's tag rebates (fleet money back) on top of the raw week result.
+  IF (v_desk -> 'result') - 'rebatesMinor' #- '{bearers,rebatesMinor}' #- '{bearers,fleetAfterRebatesMinor}' IS DISTINCT FROM v_j THEN
     RAISE EXCEPTION 's5 result mismatch';
+  END IF;
+  IF (v_desk -> 'result' -> 'bearers' ->> 'rebatesMinor')::bigint IS DISTINCT FROM 0 THEN
+    RAISE EXCEPTION 's5 rebates should be 0 with no rebates';
   END IF;
   SELECT count(*)::int INTO v_cnt FROM toll_system.seal_blockers(v_org_a, v_week);
   IF jsonb_array_length(v_desk -> 'blockers') <> v_cnt THEN
