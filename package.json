@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@11.1.0",
   "scripts": {
+    "check:jaa-pull": "node apps/roam-staff-extension/scripts/build-extension.mjs && node node_modules/@playwright/test/cli.js test -c playwright.jaa-pull.config.ts",
     "check": "node scripts/check-before-push.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "test:toll": "node scripts/run-toll-tests.mjs",
