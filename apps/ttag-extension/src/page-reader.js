@@ -240,7 +240,12 @@
   let keepAlive = null;
   try {
     keepAlive = chrome.runtime.connect({ name: 'ttag-keepalive' });
-    keepAlive.onDisconnect.addListener(function () { keepAlive = null; });
+    keepAlive.onDisconnect.addListener(function () {
+      // Chrome closes the line when the page goes into the back/forward cache; reading the reason
+      // marks it as handled so it is not logged as an error.
+      try { void chrome.runtime.lastError; } catch (_) { /* extension reloaded */ }
+      keepAlive = null;
+    });
   } catch (_) {
     keepAlive = null;
   }

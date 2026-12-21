@@ -851,7 +851,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'ttag-keepalive') return;
   // The connected T-Tag tab keeps this worker alive during a run. No payload is used.
-  port.onDisconnect.addListener(() => { /* the tab closed or navigated; no state stored here */ });
+  port.onDisconnect.addListener(() => {
+    // The tab closed, navigated or went into the back/forward cache. Read the reason so Chrome does not log it.
+    void chrome.runtime.lastError;
+  });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
