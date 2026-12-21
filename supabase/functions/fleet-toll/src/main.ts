@@ -10,6 +10,7 @@ import tollV2CommandApp from "../../_fleet-server/toll_v2_command_controller.ts"
 import tollV2DriverDisputesApp from "../../_fleet-server/toll_v2_driver_disputes_controller.ts";
 import tollV2ImportApp, { handleMatcherSweep } from "../../_fleet-server/toll_v2_import_controller.ts";
 import { createServiceRpcFromModule } from "../../_fleet-server/toll_v2_import_lookups.ts";
+import ttagPullUserApp, { ttagPullTicketApp } from "../../_fleet-server/ttag_pull_routes.ts";
 
 const app = createFleetFunction({
   slug: "fleet-toll",
@@ -33,6 +34,9 @@ const app = createFleetFunction({
       }
     });
 
+    // Ticket-only routes are mounted before the controllers with a blanket user-auth gate.
+    parent.route("/", ttagPullTicketApp);
+    parent.route("/", ttagPullUserApp);
     parent.route("/", tollV2ImportApp);
     parent.route("/", tollV2CommandApp);
     parent.route("/", tollV2DriverDisputesApp);

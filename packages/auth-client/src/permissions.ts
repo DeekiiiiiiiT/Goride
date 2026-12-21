@@ -504,6 +504,7 @@ const FLEET_ACCOUNTANT_PERMISSIONS: Permission[] = [
   'fuel.second_approve',
   'fuel.export',
   'toll.view',
+  'nav.toll_tag_inventory',
   'transactions.view',
   'transactions.export',
   'reports.view',
@@ -526,6 +527,8 @@ const FLEET_VIEWER_PERMISSIONS: Permission[] = [
   'reports.view',
   'recon.view',
   'inventory.view',
+  'toll.view',
+  'nav.toll_tag_inventory',
 ];
 
 /**

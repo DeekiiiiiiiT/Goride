@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Roam T-Tag Pull Reader",
+  "version": "1.0.0",
+  "description": "Reads Roam Fleet's own T-Tag tags, tolls, top-ups and balances in the fleet's signed-in browser.",
+  "permissions": ["tabs", "storage", "alarms"],
+  "host_permissions": [
+    "https://atopup.h2k-jio.com/*",
+    "https://roamfleet.co/*",
+    "https://www.roamfleet.co/*"
+  ],
+  "background": {
+    "service_worker": "src/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Roam T-Tag reader"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://atopup.h2k-jio.com/*"],
+      "js": ["src/parse.js", "src/page-reader.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://roamfleet.co/*",
+        "https://www.roamfleet.co/*"
+      ],
+      "js": ["src/roam-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

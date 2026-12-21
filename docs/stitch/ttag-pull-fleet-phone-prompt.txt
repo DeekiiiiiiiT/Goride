@@ -1,0 +1,115 @@
+ROAM FLEET — PULL FROM T-TAG — PHONE (APP) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Do not reuse any older Roam Fleet Stitch project: they carry the old look.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1 and SCREEN 2).
+2) Then paste SCREEN 3. It stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet - Pull from T-Tag (phone, 390 wide):
+
+Roam Fleet is the app a Jamaican fleet owner and their managers use to run their cars, drivers and money. On a computer they can now pull their T-Tag toll account into Roam. On a phone they can't pull, but they see where things stand: each tag's T-Tag balance and the last day pulled, and a sheet that explains a computer is needed. This set covers the phone Tag Inventory page, that sheet, and the phone Tag account step of Week Reconciliation. Use the newest Roam Fleet look: an airy colour-washed canvas, crisp white 24px cards, the Roam dusk gradient, friendly bold type and generous white space. Every screen is a phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. Built with phone parts (cards, bottom sheets, full-width buttons), never a squeezed desktop. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 280px from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas, and a soft violet #8b5cf6 glow at 10% top right.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25), 20px padding, 20px between cards. Inner panels are light lavender #f5f6fe with 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9, for the one main button, the selected tab and key numbers, with a soft glow. Headings #0b1026. Body #475569. Small print #64748b. Lines #e9ecf5.
+- Status colours: emerald text #047857 on #d1fae5; amber #b45309 on #fef3c7; rose #be123c on #ffe4e6; neutral #334155 on #f1f5f9. Every chip has a dot and a word.
+- Type: Plus Jakarta Sans for headings and every number, with tabular figures; Inter for body. Page title 22px extra bold; card title 17px bold; body 15px; small print 13px, never below 12px.
+- Frame: a 64px white top bar with the page title at the left, two 44px bell buttons with small red counts "2" and "4", and a 40px gradient avatar "MB". A floating white bottom bar, 20px rounded with soft shadow, holds Dashboard, Drivers, Vehicles and More; More is the selected Roam dusk pill.
+- Buttons: 52px tall, 14px rounded, full-width where they are the main action. Primary = Roam dusk gradient with white text. Secondary = white with a 1.5px #d7dbe8 border. Never two primary buttons on one screen or sheet.
+- Bottom sheets: white, 28px top corners, a grey grab handle, 24px side padding, over a soft blurred ink scrim, buttons stacked full-width at the bottom.
+- Icons: rounded Material Symbols outline, often in a 40px soft-tinted circle.
+- NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
+- Sample data: today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd", signed in Marcia Bennett (MB). Week just ended "Mon 15 – Sun 21 Dec 2025". Money is J$ with commas.
+- Sample tags:
+  1. T-Tag ••••6450 · Active · 5179KZ Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag J$2,179 · pulled up to Sun 14 Dec
+  2. T-Tag ••••2109 · Active · Low balance · 1505LM Toyota Axio 2019 · added 14 Oct 2025 · T-Tag J$365 · Sun 14 Dec
+  3. T-Tag ••••9081 · Active · Empty · 2841GH Nissan Note 2018 · added 5 Nov 2025 · T-Tag J$0 · Sun 14 Dec
+  4. T-Tag ••••7736 · Active · Low balance · 7710QT Honda Fit 2021 · added 30 Oct 2025 · T-Tag J$460 · Sun 14 Dec
+  5. JRC ••••4417 · Active · 4023CD Toyota Axio 2019 · added 21 Aug 2025
+  6. T-Tag ••••5520 · Inactive · Unassigned · added 12 Sep 2025 · not pulled yet
+  7. T-Tag ••••1234 · Active · Unassigned · added 7 Nov 2025 · not pulled yet
+  8. JRC ••••1185 · Active · Unassigned · added 9 Nov 2025
+  9. Other ••••8874 · Active · Unassigned · added 3 Sep 2025
+
+THE EXISTING PHONE TAG INVENTORY PAGE (KEEP IT EXACTLY; ONLY ADD WHAT EACH SCREEN NAMES)
+- Top bar title "Tag Inventory". Subtitle "Manage your toll tags and which car each one is in." A full-width 52px primary "Add tag" with a 52px square "⋯" More button beside it.
+- Three number cards: Total tags 9 and Unassigned 4 side by side, then a full-width Low balance 3 card with the number at the right.
+- A search box "Search tag or vehicle" with a 52px filter button.
+- Tag cards: white, 24px rounded, 20px padding. Provider in 13px slate at top left, status and balance chips at top right; the masked tag "•••• 6450" 20px extra bold; a plate box and the car; "Added 2 Nov 2025"; then a secondary "View history" (or "Assign to a car" for unassigned tags) and a 52px "⋯" button.
+
+
+DESIGN PRINCIPLES
+- One job per screen, one main button where the thumb rests. Everything else behind ⋯ or in a sheet.
+- Keep every existing part of the phone Tag Inventory and Week Reconciliation exactly as described; only add what a screen names.
+- Plain short words, no codes or ids. Numbers look real and add up.
+- Cards, never tables. Tap targets 48px or more, 8px apart.
+- One view per screen. Do not invent extra sections, buttons or states.
+
+
+SCREEN 1: TAG INVENTORY — PHONE, LOADED (390 wide)
+Same Roam Fleet frame, colours, cards and style as described above. The existing phone Tag Inventory page exactly as described, showing all nine sample tag cards, with these additions only:
+- A NEW slim status card directly under the subtitle and above the Add tag row: white, 20px rounded, a 28px soft indigo circle with a sync icon, and 15px ink text "T-Tag pulled up to Sun 14 Dec." with a second line in bold indigo "Last week is ready to pull." A 44px (i) button at the right.
+- One NEW line inside each T-Tag card, between "Added …" and the buttons, in 13px slate with a small sync icon: "T-Tag J$2,179 · pulled up to Sun 14 Dec", "T-Tag J$365 · pulled up to Sun 14 Dec", "T-Tag J$0 · pulled up to Sun 14 Dec", "T-Tag J$460 · pulled up to Sun 14 Dec". On the ••••5520 and ••••1234 cards: "T-Tag — · not pulled yet". No new line on the JRC and Other cards.
+The bottom bar is unchanged, with More selected.
+
+
+SCREEN 2: PULL FROM T-TAG — NEEDS A COMPUTER (bottom sheet, 390 wide)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The phone Tag Inventory page with its tag cards is dimmed behind a soft blurred ink scrim. A white bottom sheet with 28px top corners and a grey grab handle. Title "Pull from T-Tag" 22px bold with a 44px round X at the right.
+- A light indigo #eef2ff 16px rounded panel with a laptop outline icon and "Pulling from T-Tag needs Chrome or Edge on a computer." in 15px ink.
+- Under it: "T-Tag pulled up to Sun 14 Dec." and in bold indigo "Last week is ready to pull."
+- A light lavender #f5f6fe rounded list of six rows, 64px each. At the left a plate box (where the tag is in a car) and the masked tag; at the right the balance in 17px bold with "Pulled up to Sun 14 Dec" in 12px slate under it:
+  - 5179KZ · ••••6450 — J$2,179
+  - 1505LM · ••••2109 — J$365
+  - 2841GH · ••••9081 — J$0
+  - 7710QT · ••••7736 — J$460
+  - ••••5520 — "—" with "Not pulled yet"
+  - ••••1234 — "—" with "Not pulled yet"
+- At the bottom one full-width 52px primary "OK". There is no Pull button on a phone.
+
+==================================== END OF FIRST PASTE ====================================
+
+
+SCREEN 3: WEEK RECONCILIATION — TAG ACCOUNT STEP, NOT FULLY PULLED (phone, 390 wide)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390 wide, tall enough to show everything, no inner scrolling, built with phone parts, not a squeezed desktop. No bottom bar on this page.
+- A white top bar with a 44px back arrow at the left, title "Week reconciliation" 20px extra bold, and the 40px "MB" avatar at the right.
+- A light lavender week strip: "Week of 15 Dec 2025 · Rideshare" in 15px semibold, then "Step 4 of 8 · Tag account" in 13px slate with eight small step dots, the fourth in the Roam dusk gradient.
+- The white step card: title "Tag account" 22px bold.
+  - A NEW line with a small indigo sync icon, "T-Tag pulled up to Sun 14 Dec." in 15px semibold ink, then a NEW full-width 52px secondary "Pull from T-Tag" button under it.
+  - The helper in 15px slate: "Match your toll provider's prepaid balance: opening (from last closed week) plus top-ups, minus tag usage, should equal the statement closing balance."
+  - Four light lavender tiles, two per row: Opening balance J$1,920.00; Top-ups this week (money in) J$7,200.00 in emerald; Tag usage this week (money out) −J$6,941.00; Expected closing J$2,179.00 in indigo.
+  - A "Balance at the end of this week" box with a 52px input showing 2,179.00, a full-width secondary "Save closing" button, and an emerald line with a check: "Ties".
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+Plan: docs/plans/ttag-pull.md (Screens 7 and 8). Desktop screens are in ttag-pull-fleet-web-prompt.txt; Fleet Admin in ttag-pull-fleet-admin-prompt.txt.
+
+ADDITIONAL UI COMPONENTS:
+- Phone More sheet (existing, not drawn): add "Pull from T-Tag" as the first row, with an indigo sync icon tile and the same 60px row as Alert settings, Import tags and Export CSV. Cancel is unchanged. Tapping it closes the More sheet and opens Screen 2.
+- Status card wording follows the desktop strip:
+  - loading: grey bar
+  - couldn't load: "Couldn't load T-Tag status" + Try again
+  - never pulled: "Never pulled from T-Tag."
+  - up to date: "T-Tag pulled up to Sun 21 Dec." with no bold line
+- After a pull, the card lines read "T-Tag J$2,179 · pulled up to Sun 21 Dec".
+- Week recon fully pulled (phone): the line reads "T-Tag pulled up to Sun 21 Dec.", there's no Pull button, and an indigo note shows "T-Tag says J$2,179 (22 Dec 10:22)". It's followed by full-width primary "Confirm J$2,179.00", secondary "TransJam shows a different balance" and secondary "I don't know". The note appears only when a T-Tag balance was taken at or after the week's end (Monday 00:00 Jamaica).
+- The (i) tip text: "Roam reads your tolls, top-ups and balance from your T-Tag account. Only tags added here are read."
+
+INTERACTIONS:
+- Phones never start a pull. ⋯ → Pull from T-Tag and the week recon "Pull from T-Tag" button both open Screen 2.
+- Screen 2: OK, X, swipe down and outside tap all close.
+- Accountants and viewers see the same status, balances and sheet.
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Tag Inventory phone with status card and T-Tag card lines (plan Screen 7) |
+| 2 | Needs-a-computer sheet (plan Screen 7) |
+| 3 | Week recon Tag account step, phone (plan Screen 8) |

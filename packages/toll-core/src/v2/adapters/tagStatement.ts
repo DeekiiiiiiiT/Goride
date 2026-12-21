@@ -1,15 +1,18 @@
 import {
   buildHeaderMap,
   getColByMap,
-  isoToMinuteKey,
   normalizeCsvTagId,
-  normalizePlazaNameForRef,
   normalizeTagForLookup,
   parseCsvDateTimeToJamaicaIso,
   parseCsvRows,
   resolvePlazaIdByName,
   toMinor,
 } from './common.ts';
+import {
+  createTagKeyCounter,
+  nextTollSourceRef,
+  nextTopupSourceRef,
+} from './tollKeys.ts';
 import type {
   AdapterProblem,
   TagStatementChargeRow,
@@ -31,8 +34,7 @@ export function tagStatement(text: string, ctx: TagStatementCtx): TagStatementRe
   const problems: AdapterProblem[] = [];
   const rows: TagStatementChargeRow[] = [];
   const topups: TopupRow[] = [];
-  const crossingOccurrenceCount = new Map<string, number>();
-  const topupOccurrenceCount = new Map<string, number>();
+  const keyCounter = createTagKeyCounter();
 
   const matrix = parseCsvRows(text);
   const headerIndex = matrix.findIndex((row) =>
@@ -63,7 +65,6 @@ export function tagStatement(text: string, ctx: TagStatementCtx): TagStatementRe
 
     const tagId = normalizeCsvTagId(getColByMap(parts, headerMap, 'tag id'));
     const plazaName = getColByMap(parts, headerMap, 'plaza name');
-    const plazaRef = normalizePlazaNameForRef(plazaName);
     const laneId = getColByMap(parts, headerMap, 'plaza lane id');
     const dateStr = getColByMap(parts, headerMap, 'date & time', 'date');
     const amountStr = getColByMap(parts, headerMap, 'amount', 'topup amount');
@@ -98,13 +99,14 @@ export function tagStatement(text: string, ctx: TagStatementCtx): TagStatementRe
     const driverId = ctx.vehicleToDriver[vehicleId];
 
     if (amountMinor > 0) {
-      const minuteIso = isoToMinuteKey(occurredAt);
-      const topupKey = `tagtopup:${tagKey}|${minuteIso}|${amountMinor}`;
-      const n = (topupOccurrenceCount.get(topupKey) ?? 0) + 1;
-      topupOccurrenceCount.set(topupKey, n);
+      const key = nextTopupSourceRef(keyCounter, {
+        tag: tagId,
+        occurredAt,
+        amountMinor,
+      });
       const toppedUpOn = occurredAt.slice(0, 10);
       topups.push({
-        source_ref: `${topupKey}#${n}`,
+        source_ref: key.sourceRef,
         topped_up_on: toppedUpOn,
         amount_minor: amountMinor,
         provider: 'transjam',
@@ -121,14 +123,17 @@ export function tagStatement(text: string, ctx: TagStatementCtx): TagStatementRe
     }
 
     const crossingMinor = Math.abs(amountMinor);
-    const minuteIso = isoToMinuteKey(occurredAt);
-    const baseKey = `tag:${tagKey}|${plazaRef}|${laneId}|${minuteIso}|${crossingMinor}`;
-    const n = (crossingOccurrenceCount.get(baseKey) ?? 0) + 1;
-    crossingOccurrenceCount.set(baseKey, n);
+    const key = nextTollSourceRef(keyCounter, {
+      tag: tagId,
+      plaza: plazaName,
+      lane: laneId,
+      occurredAt,
+      amountMinor: crossingMinor,
+    });
 
     const charge: TagStatementChargeRow = {
-      source_ref: `${baseKey}#${n}`,
-      occurred_at: minuteIso + ':00-05:00',
+      source_ref: key.sourceRef,
+      occurred_at: key.minuteIso + ':00-05:00',
       amount_minor: crossingMinor,
       plaza_id: plazaId,
       vehicle_id: vehicleId,

@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { fetchTollPlatforms, saveTollPlatforms, type TollPlatformRule } from './fleetAdminService';
+import { TtagPullLogCard, TtagPullSettingsCard } from './TtagPullAdminCards';
 import { Button, Chip, companyGradient, cx, ErrorState, Icon, inputCls, LoadingRows, PageHeader, whenLabel, EmptyState } from './revamp/ui';
 
 /** Same wording as the old Fleet Policy table, so staff see what fleets used to see. */
@@ -151,6 +152,8 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
         </p>
       ) : null}
 
+      <TtagPullSettingsCard accessToken={accessToken} />
+
       {loadError && !draft ? (
         <ErrorState title={loadError} onRetry={() => void load()} />
       ) : !draft ? (
@@ -243,6 +246,8 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
           {lastChanged ? ` Last changed ${whenLabel(lastChanged)}.` : ''}
         </p>
       ) : null}
+
+      <TtagPullLogCard accessToken={accessToken} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
  * Every page is in the new look (docs/fleet-admin-revamp-plan.md).
  */
 import React, { useMemo } from 'react';
+import { Toaster } from 'sonner';
 import { TollPlatformsPage } from '../TollPlatformsPage';
 import { TrackersPage } from '../trackers/TrackersPage';
 import { useAdminRoute, type AdminRoute } from './adminRoute';
@@ -39,11 +40,14 @@ export function FleetAdminApp({
   onSignOut: () => void;
 }) {
   return (
-    <AdminDataProvider token={token} staffEmail={staffEmail}>
-      <ViewOnlyProvider value={viewOnly}>
-        <Routed token={token} staffName={staffName} staffRole={staffRole} userRole={userRole} onSignOut={onSignOut} />
-      </ViewOnlyProvider>
-    </AdminDataProvider>
+    <>
+      <AdminDataProvider token={token} staffEmail={staffEmail}>
+        <ViewOnlyProvider value={viewOnly}>
+          <Routed token={token} staffName={staffName} staffRole={staffRole} userRole={userRole} onSignOut={onSignOut} />
+        </ViewOnlyProvider>
+      </AdminDataProvider>
+      <Toaster position="top-right" richColors closeButton />
+    </>
   );
 }
 
