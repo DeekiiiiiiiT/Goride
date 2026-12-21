@@ -1,0 +1,319 @@
+ROAM FLEET ADMIN — GAS CARDS (PULL FROM ADVANCE FLEET CARD) — DESKTOP (WEB) PROMPT (GOOGLE STITCH)
+
+SCREEN CHECKLIST (9 desktop screens). Generate 3 at a time, then count what Stitch made and tick it off here before the next 3. Stitch skips screens.
+
+[ ] A1  Gas cards (loaded page)
+[ ] A2  Pull in progress (panel on the page)
+[ ] A3  Pull summary (panel on the page)
+[ ] A4  Pull stopped (problem panel on the page)
+[ ] A5  "Upload statement" overlay (pick the file)
+[ ] A6  Upload check (panel on the page, before saving)
+[ ] A7  "Add card" overlay
+[ ] A8  "Remove this import?" overlay
+[ ] A9  Loading, first time, waiting and couldn't load states (one board)
+
+HOW TO USE THIS FILE
+- Make ONE fresh Stitch "Web" project for this file. Do not reuse the old dark Fleet Admin project. The phone screens are in jaa-pull-fleet-admin-phone-prompt.txt (their own App project).
+- The first paste is everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the first 2 screens). Then paste one SCREEN block at a time (3 per session at most, then check the count).
+- Never paste "NOTES FOR THE OWNER" (just below) or "FOR CLAUDE — DO NOT PASTE" at the bottom.
+
+NOTES FOR THE OWNER (do not paste)
+- This is one new page, "Gas cards", under FLEET SETUP in Fleet Admin. Only Roam staff see it. The colours, menu, cards, chips and buttons are the Fleet Admin revamp look, copied from docs/stitch/fleet-admin-revamp-prompt.txt; only the sample data and the new "Gas cards" menu item are new.
+- Sample data is made up: fleets "Kenny's Fleet" and "Portmore Rides", made-up stations, plates and amounts. The JAA company name "DIGITAL GOODYS [00002920]" is the real one, because staff need to see which account they are signed in to.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Gas cards (Desktop Web App, for Roam staff only):
+
+Design one new page for Roam Fleet Admin, the staff portal Roam uses to look after every company that uses Roam Fleet. Roam gives fleets gas cards from Advance Fleet Card. This page, "Gas cards", lets a Roam staff member press one button, sign in to the Advance Fleet Card website in a new tab, and have every gas-card fill for every fleet land in that fleet's fuel records by itself. Nobody downloads or uploads a file, but a statement upload is still here as a backup. The person using it is Roam support staff, not an engineer: every word is plain, there are no codes and no database words. Design it as a bright, modern, premium SaaS console in the spirit of Linear, Stripe and Vercel's newest dashboards, but warmer and more colourful: a fresh airy canvas, crisp white cards with soft colourful depth, each fleet with its own colour, friendly illustrations, big clear type and big obvious buttons. It must feel effortless and alive, never like an old admin table. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Canvas: cool white #f6f8fb, with a soft wash from sky #e0f2fe to mint #dcfce7 across the top 320 px of every page (fading to the canvas), and two large blurred glows behind the content (teal #14b8a6 at 10% opacity top right, sky #38bdf8 at 8% bottom left).
+- Main colours:
+  - Primary: a "harbour" gradient from teal #0d9488 to sky #0ea5e9 (main buttons, selected states, active menu pill, progress bars).
+  - Headings: deep ink #0f172a. Body text: slate #475569. Small print: #64748b. Lines: #e2e8f0.
+  - Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22).
+- Left menu (floating, the same on every screen):
+  - A white floating panel 264 px wide, 24 px rounded, 16 px away from the window's top, left and bottom edges, soft shadow.
+  - Top: a 40 px rounded square logo tile with the harbour gradient and a white "R", then "Roam Fleet" in 16 px extra bold ink and "Admin" in small slate text under it.
+  - Groups with small 11 px uppercase slate headings and 44 px menu pills (rounded 14 px, a two-tone rounded icon + 15 px label):
+    - "Overview" (home icon)
+    - CUSTOMERS: "Companies" (building icon), "Sign-up requests" (inbox icon), "People" (two-people icon)
+    - FLEET SETUP: "Toll platforms" (road icon), "Trackers" (satellite-signal icon), "Gas cards" (fuel pump icon)
+    - SYSTEM: "Health" (heart-pulse icon), "Audit log" (list-check icon)
+    - ROAM STAFF: "Staff & access" (shield icon), "Settings" (gear icon)
+  - Active pill: harbour gradient fill, white text and icon, soft teal glow. Other pills: slate text, light #f1f5f9 on hover.
+  - Menu bottom, above a faint line: a secondary button "Driver admin" with a small "opens outside" arrow; then the signed-in staff member: a round gradient avatar "DT", "Deeki T", a small role chip "Owner", and a secondary button "Sign out".
+- Top bar (to the right of the menu): a wide rounded search box "Search companies, people, plates…" with a "Ctrl K" key hint, and on the right a bell button.
+- Page layout: content max 1240 px with 40 px padding. Every page starts with a title row: page title on the left, the page's main button or account chip on the right, a slate one-line description under the title.
+- Fleet colours (each fleet has its own colour, used for its avatar tile, its card's top edge and its glow):
+  - Kenny's Fleet: indigo #6366f1 → sky #38bdf8 (initials "KF")
+  - Portmore Rides: orange #f97316 → yellow #facc15 (initials "PR")
+  - The Advance Fleet Card account tile "DIGITAL GOODYS": teal #14b8a6 → cyan #22d3ee (initials "DG")
+  - Fleet avatar tile: a rounded square with the fleet's gradient and its white initials.
+- Chips (fully rounded pills, 13 px semibold, a small dot before the word):
+  - Done / On / Received / Saved: emerald #047857 on #d1fae5
+  - Waiting / Needs a card / Waiting in week recon / Stopped: amber #b45309 on #fef3c7
+  - Failed / Declined: rose #be123c on #ffe4e6
+  - Running / Pull / Upload: indigo #4338ca on #e0e7ff
+  - Neutral (Already in Roam, Roam's cost, "Never"): slate #334155 on #f1f5f9
+- Buttons (always look like buttons, 48 px tall, 14 px rounded, never underlined text, never icon-only):
+  - Primary: harbour gradient, white text, soft teal glow. One primary button per view.
+  - Secondary: white with a 1.5 px #cbd5e1 border and ink text.
+  - Danger (Cancel, Remove import): white with a 1.5 px #f43f5e border and #e11d48 text. The final confirm button inside a danger overlay is solid #e11d48 with white text.
+  - Greyed (cannot be pressed right now): #e2e8f0 fill, #94a3b8 text, no glow, with the reason written in 14 px slate right under it.
+- Type: headings in "Manrope" (page title 36 px extra bold, section titles 22 px bold, card titles 18 px bold); body in "Inter" 15 px; small print 13 px. Big numbers in Manrope 36 px extra bold with tabular figures.
+- Icons: rounded, two-tone (Material Symbols Rounded), often inside 40 px soft-tinted circles (teal, sky, amber, rose, indigo tints).
+- Illustrations: soft, friendly, slightly 3D flat illustrations in the harbour palette (a fuel pump with a small card beside it, a small car at a pump, a cloud with a sheet of paper), used in hero cards and empty states only. No people, no faces, no hands. No photos and no real logos: any picture spot is a plain light-grey rounded box with an outline icon.
+- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5179KZ", followed by the car in plain words "Toyota Roomy 2019".
+- Gas cards are always written as four dots and the card's last letters and numbers: "Card ••••RN2783", then the plate box and the car.
+- Money is always Jamaican dollars written "J$" with thousands commas: "J$62,400". Never a bare "$". Litres as "22.3 L".
+- Times and dates in plain words: "Mon 21 Dec 2026 · 6:12 AM", "Yesterday · 4:15 PM", weeks as ranges "Mon 14 – Sun 20 Dec 2026".
+- The pieces used across these screens (draw them the same way every time):
+  - Stat tile: a white card with a 40 px tinted icon circle, a big number, a label under it, and a 4 px coloured top edge matching its meaning.
+  - List card: one white card with a title and a count chip at the top, small slate column labels, 76 px rows with faint #eef2f7 lines and a soft #f8fafc hover, row buttons on the right.
+  - Fleet name block: the fleet avatar tile (40 px) and the fleet name 15 px bold ink.
+  - Step list: numbered 32 px circles joined by a thin line; the current step has a harbour-gradient circle and a soft glow, finished steps an emerald circle with a tick, later steps a grey outline circle with slate text.
+  - Panel on the page: a wide white card 24 px rounded with a 6 px harbour-gradient top edge that sits at the top of the page content, above the other cards.
+  - Overlay: a centred white card 580 px wide, 24 px rounded, over a soft blurred slate scrim; a 48 px tinted icon circle top left, title 22 px bold, a "Close" button with "×" top right, fields stacked with 14 px labels above 48 px rounded inputs, buttons at the bottom right. Always an in-app overlay, never a browser pop-up.
+  - Switch: a 48 × 28 px rounded switch, harbour gradient when on, #cbd5e1 when off.
+- No dark mode, no neon, no glassmorphism walls of blur, no AI badges or sparkles, no money charts.
+- Sample data (use it everywhere):
+  - Today: Mon 21 Dec 2026, 9:30 AM. Jamaica.
+  - Advance Fleet Card account: "DIGITAL GOODYS [00002920]".
+  - Fleets with Roam gas cards:
+    - Kenny's Fleet: Card ••••RN2783 on 5179KZ Toyota Roomy 2019; Card ••••RN2791 on 7731KX Nissan Note 2017.
+    - Portmore Rides: Card ••••RN2805 on 6620LM Toyota Axio 2018.
+  - A card not in Roam yet: Card ••••RN2812 on 8841KN Toyota Probox 2016.
+  - Last pull: Mon 21 Dec 2026 · 6:12 AM by Deeki T, read Mon 7 – Sun 20 Dec 2026:
+    - Kenny's Fleet: 14 new fills · J$62,400 · 2 declined · 1 already in Roam.
+    - Portmore Rides: 6 new fills · J$27,800 · 0 declined · 0 already in Roam.
+    - Card fees (Roam's cost): 3 cards · J$1,500.
+    - Card not in Roam: Card ••••RN2812 · 2 fills · J$9,200.
+    - Fill in a closed week: Kenny's Fleet, Sat 12 Dec 2026 · J$4,600, waiting in week recon.
+    - Weeks received: Mon 7 – Sun 13 Dec 2026 and Mon 14 – Sun 20 Dec 2026.
+  - The two fills on the card not in Roam:
+    - Thu 17 Dec 2026 · 9:42 AM · J$5,000 · 22.3 L · Half Way Tree Service Station
+    - Sat 19 Dec 2026 · 4:15 PM · J$4,200 · 18.7 L · Spanish Town Road Gas
+  - Earlier statement upload: Sun 6 Dec 2026 · 3:20 PM by Deeki T, Mon 30 Nov – Sun 6 Dec 2026, 18 fills.
+  - Pull settings: pulls on · wait 60 minutes between pulls · 4 pulls a day · up to 92 days in one pull · staff reader 1.0.0 or newer. 1 of 4 pulls used today.
+
+
+DESIGN PRINCIPLES:
+- Problems first: anything waiting for a card or stopped sits near the top of the page, with the button that fixes it right beside it.
+- One primary button per view; everything else is secondary or danger. Every action is a labelled button; nothing hides in a "…" menu on desktop.
+- Little text: short titles, one short slate line at most, longer help behind a small round "i" button.
+- A greyed button always says why, right under it.
+- Colour carries meaning: the fleet's colour says whose it is; the chip colour says what to do next.
+- Plain words, big type, lots of air (8 px grid), touch targets at least 44 px.
+
+
+SCREEN 1 — Gas cards (loaded page):
+- The Fleet Admin frame with "Gas cards" active under FLEET SETUP.
+- Title "Gas cards", slate line "Advance Fleet Card fills for every fleet with a Roam card." On the right of the title row: the account chip — a 32 px "DG" teal tile and "DIGITAL GOODYS [00002920]" in 14 px semibold ink inside a white rounded pill with a #e2e8f0 border.
+- A wide hero card (white, a soft sky-to-mint wash on its right third with an illustration of a fuel pump with a small card beside it):
+  - A 48 px teal icon circle with a fuel pump, then "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." in 18 px bold ink.
+  - Under it a slate line "1 of 4 pulls used today."
+  - Buttons on the left under the text: primary "Pull from Advance Fleet Card" (with a small download-cloud icon), secondary "Upload statement instead".
+  - Inside the hero, a row of three stat tiles: "20" New fills last pull (emerald edge) · "2" Fills waiting for a card (amber edge) · "2" Weeks received (sky edge).
+- List card "Waiting for a card" with an amber chip "2 fills" and a slate line "These cards aren't in Roam yet.":
+  - Column labels: Card · When · Amount · Litres · Station · (buttons).
+  - Row: "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "Thu 17 Dec 2026 · 9:42 AM" · "J$5,000" · "22.3 L" · "Half Way Tree Service Station" · secondary "Add card" · secondary "Retry"
+  - Row: "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "Sat 19 Dec 2026 · 4:15 PM" · "J$4,200" · "18.7 L" · "Spanish Town Road Gas" · secondary "Add card" · secondary "Retry"
+- List card "Imports" with a neutral chip "2", slate line "Every pull and upload. Remove one if it was wrong.":
+  - Column labels: Kind · When · Who · Dates · Lines · (button).
+  - Row: indigo chip "Pull" · "Mon 21 Dec 2026 · 6:12 AM" · "Deeki T" · "Mon 7 – Sun 20 Dec" · "20 fills · 2 declined · 3 fees · 2 waiting" · danger "Remove import"
+  - Row: indigo chip "Upload" · "Sun 6 Dec 2026 · 3:20 PM" · "Deeki T" · "Mon 30 Nov – Sun 6 Dec" · "18 fills" · danger "Remove import"
+- Card "Pull settings" (two columns of fields, labels above 48 px inputs):
+  - "Allow pulls from Advance Fleet Card" with a switch on.
+  - "Wait between pulls" number box "60" with "minutes" after it · "Pulls per day" number box "4" · "Most days in one pull" number box "92" with "days".
+  - "Earliest staff reader allowed" text box "1.0.0", with a small round "i" button beside the label.
+  - Bottom right: a greyed button "Save changes" (no changes yet).
+- List card "Pull log", slate line "Every pull, newest first.":
+  - Column labels: When · Who · Dates · New fills · Fleets · Result.
+  - Row: "Mon 21 Dec 2026 · 6:12 AM" · "Deeki T" · "Mon 7 – Sun 20 Dec" · "20" · "2" · emerald chip "Done"
+  - Row: "Mon 21 Dec 2026 · 5:58 AM" · "Deeki T" · "Mon 7 – Sun 20 Dec" · "0" · "—" · amber chip "Stopped" with slate "No sign-in in 10 minutes"
+  - Bottom: secondary "Previous" (greyed), slate "Page 1", secondary "Next" (greyed).
+
+
+SCREEN 2 — Pull in progress:
+- The Fleet Admin frame with "Gas cards" active under FLEET SETUP. Title "Gas cards", slate line "Advance Fleet Card fills for every fleet with a Roam card.", account chip "DG DIGITAL GOODYS [00002920]" on the right.
+- At the top of the content, a panel on the page (wide white card, harbour-gradient top edge), title "Pulling from Advance Fleet Card" (22 px bold) and an indigo chip "Running" on the right:
+  - A step list, three steps stacked, 72 px each:
+    - Step 1, current (harbour circle "1", soft glow): "Sign in to Advance Fleet Card in the tab we opened" in 17 px bold ink, slate "Waiting for you · 9:12 left", and a secondary button "Open it again" on the right.
+    - Step 2, later (grey circle "2"): "Reading 7–20 Dec".
+    - Step 3, later (grey circle "3"): "Saving".
+  - A thin harbour progress bar under the steps, one-third filled.
+  - Bottom right of the panel: danger button "Cancel".
+- Under the panel, the hero card in its waiting look: fuel pump icon, "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki.", a greyed button "Pull from Advance Fleet Card" with slate "A pull is running." under it, and a greyed "Upload statement instead".
+- Under that, the "Waiting for a card" list card with the two Card ••••RN2812 rows (Thu 17 Dec 2026 · 9:42 AM · J$5,000; Sat 19 Dec 2026 · 4:15 PM · J$4,200), each with secondary "Add card" and "Retry".
+
+END OF FIRST PASTE
+
+
+
+SCREEN 3 — Pull summary:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests, People; FLEET SETUP Toll platforms, Trackers, Gas cards (active, fuel pump icon); SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards, J$ money. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Title "Gas cards", slate line "Advance Fleet Card fills for every fleet with a Roam card.", account chip "DG DIGITAL GOODYS [00002920]" on the right.
+- At the top of the content, a panel on the page (wide white card, harbour-gradient top edge): a 48 px emerald icon circle with a tick, title "Pull done" (22 px bold), slate "Mon 7 – Sun 20 Dec 2026 · Mon 21 Dec 2026 · 6:12 AM", emerald chip "Done" on the right.
+- Inside the panel, section "Fleets", one 76 px row per fleet:
+  - "KF" indigo-sky tile · "Kenny's Fleet" · "14 new fills · J$62,400 · 2 declined · 1 already in Roam" · chips: emerald "14 new", rose "2 declined", neutral "1 already in Roam".
+  - "PR" orange-yellow tile · "Portmore Rides" · "6 new fills · J$27,800 · 0 declined · 0 already in Roam" · chip emerald "6 new".
+- Section "Card fees": a row with a teal receipt icon · "3 cards · J$1,500" · neutral chip "Roam's cost".
+- Section "Cards not in Roam": a row with an amber card icon · "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "2 fills · J$9,200" · secondary button "Add card".
+- Section "Closed weeks": a row with an amber calendar icon · "Kenny's Fleet · Sat 12 Dec 2026 · J$4,600" · amber chip "Waiting in week recon".
+- Section "Weeks received": two rows with emerald ticks: "Mon 7 – Sun 13 Dec 2026" and "Mon 14 – Sun 20 Dec 2026", each with emerald chip "Received".
+- Bottom right of the panel: primary button "Done".
+- Under the panel, the hero card faded slightly: "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." and a greyed button "Pull from Advance Fleet Card" with slate "Next pull at 7:12 AM" under it, and secondary "Upload statement instead".
+
+
+SCREEN 4 — Pull stopped:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests, People; FLEET SETUP Toll platforms, Trackers, Gas cards (active, fuel pump icon); SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Title "Gas cards", slate line "Advance Fleet Card fills for every fleet with a Roam card.", account chip "DG DIGITAL GOODYS [00002920]" on the right.
+- At the top of the content, a panel on the page with a 6 px amber top edge instead of the harbour edge:
+  - A 56 px amber icon circle with a small website-with-a-warning icon, title "Pull stopped" (22 px bold), amber chip "Stopped" on the right.
+  - The message in 18 px ink: "Advance Fleet Card has changed its website. Use Upload statement instead."
+  - Slate line "Nothing was saved."
+  - The step list, small and quiet: step 1 "Signed in" with an emerald tick, step 2 "Reading 17–20 Dec" with an amber "!" circle, step 3 "Saving" grey.
+  - Bottom right: one primary button "Upload statement instead", and a secondary "Close" to its left.
+- Under the panel: the hero card with "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." and secondary "Pull from Advance Fleet Card"; then the "Pull log" list card whose top row is "Mon 21 Dec 2026 · 9:31 AM" · "Deeki T" · "Thu 17 – Sun 20 Dec" · "0" · "—" · rose chip "Failed" with slate "Website changed", and under it the row "Mon 21 Dec 2026 · 6:12 AM" · "Deeki T" · "Mon 7 – Sun 20 Dec" · "20" · "2" · emerald chip "Done".
+
+
+SCREEN 5 — "Upload statement" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu with "Gas cards" active, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Behind the scrim: the Gas cards page with its hero card "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki.".
+- Overlay 640 px wide: 48 px sky icon circle with a cloud-and-sheet icon, title "Upload statement", "Close ×" top right.
+- Label "What kind of file?" and three option cards side by side (each 48 px tall icon + name + small slate file type; the selected one has a harbour-gradient 2 px border and a tick):
+  - "Transactions" · slate ".csv" (selected)
+  - "Statement details" · slate "Excel"
+  - "Statement summary" · slate "Excel"
+- A dashed rounded drop box 160 px tall with a cloud icon, "Drop the file here" in 16 px bold and a secondary button "Choose file" under it.
+- Label "Statement week" with a 48 px select "Mon 14 – Sun 20 Dec 2026".
+- Buttons bottom right: secondary "Close", primary "Check file".
+
+
+SCREEN 6 — Upload check:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests, People; FLEET SETUP Toll platforms, Trackers, Gas cards (active, fuel pump icon); SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards, J$ money. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Title "Gas cards", account chip "DG DIGITAL GOODYS [00002920]" on the right.
+- At the top of the content, a panel on the page (harbour-gradient top edge): a sky icon circle with a sheet icon, title "Check before saving" (22 px bold), slate "Transactions · statement-14-20-dec.csv · Mon 14 – Sun 20 Dec 2026", and a neutral chip "Nothing saved yet" on the right.
+- Four stat tiles in a row: "11" New fills (emerald edge) · "1" Declined (rose edge) · "4" Already in Roam (slate edge) · "2" Cards not in Roam (amber edge).
+- Section "Fleets", two rows:
+  - "KF" tile · "Kenny's Fleet" · "8 new fills · J$35,600 · 1 declined · 3 already in Roam"
+  - "PR" tile · "Portmore Rides" · "3 new fills · J$14,100 · 1 already in Roam"
+- Section "Cards not in Roam", slate line "Ticked lines wait for a card. Unticked lines are left out.", two rows each with a 24 px checkbox at the start:
+  - ticked · "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "Thu 17 Dec 2026 · 9:42 AM" · "J$5,000" · "Half Way Tree Service Station"
+  - not ticked · "Card ••••RN2830", plate box "9012JM" "Honda Fit 2015" · "Fri 18 Dec 2026 · 1:05 PM" · "J$3,000" · "Portmore Mall Gas"
+- Buttons bottom right: secondary "Back", primary "Save 13 lines".
+
+
+SCREEN 7 — "Add card" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu with "Gas cards" active, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim, J$ money. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Behind the scrim: the Gas cards page with the "Waiting for a card" list.
+- Overlay 580 px wide: 48 px amber icon circle with a card icon, title "Add card ••••RN2812", "Close ×" top right.
+- A soft #f8fafc rounded box: plate box "8841KN" "Toyota Probox 2016" and slate "2 fills waiting · J$9,200 · Thu 17 – Sat 19 Dec 2026".
+- Label "Fleet" with a 48 px picker showing the "KF" tile and "Kenny's Fleet".
+- Label "Car" with a 48 px picker showing plate box "8841KN" and "Toyota Probox 2016".
+- Buttons bottom right: secondary "Close", primary "Add card and bring in 2 fills".
+
+
+SCREEN 8 — "Remove this import?" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu with "Gas cards" active, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Behind the scrim: the Gas cards page with the "Imports" list.
+- Overlay 580 px wide: 48 px rose icon circle with a bin icon, title "Remove this import?", "Close ×" top right.
+- Slate line: indigo chip "Pull" · "Mon 21 Dec 2026 · 6:12 AM · Deeki T · Mon 7 – Sun 20 Dec".
+- "This removes:" then four rows with small rose minus icons:
+  - "20 fills and 2 declined lines from Kenny's Fleet and Portmore Rides"
+  - "3 card fees"
+  - "2 fills waiting for a card"
+  - "Weeks Mon 7 – Sun 13 Dec and Mon 14 – Sun 20 Dec go back to not received"
+- One row with a small emerald tick: "Cards stay in Roam."
+- Buttons bottom right: secondary "Keep it", solid rose "Remove import".
+
+
+SCREEN 9 — Loading, first time, waiting and couldn't load states (one board):
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests, People; FLEET SETUP Toll platforms, Trackers, Gas cards (active, fuel pump icon); SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling. No people, faces or photos.
+- Draw six white cards in a two-column grid, each 220 px tall, each with a small slate caption above it:
+  - "Loading": the hero card as soft shimmering grey bars and three grey stat tiles.
+  - "First time": fuel pump icon, "Never pulled. Last statement upload: Sun 6 Dec." and primary "Pull from Advance Fleet Card", secondary "Upload statement instead".
+  - "Staff reader missing": a soft indigo box with a puzzle-piece icon, "Add the Roam staff reader" (17 px bold) and secondary "How to add it"; under it a greyed "Pull from Advance Fleet Card" with slate "Add the Roam staff reader" under it.
+  - "Waiting between pulls": greyed "Pull from Advance Fleet Card" with slate "Next pull at 7:12 AM" under it, secondary "Upload statement instead".
+  - "Paused": amber pause icon, greyed "Pull from Advance Fleet Card" with slate "Pulls from Advance Fleet Card are paused." under it.
+  - "Could not load": a centred rose icon circle with a cloud-off icon, "Couldn't load gas cards", slate "Check your connection and try again.", primary "Try again".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SOURCE
+- Plan: docs/plans/jaa-pull.md Rev 2 §4 screens 1–8. Exact words: docs/plans/jaa-pull-build-contract.md §7. Test ids: contract §6.
+- Look: docs/stitch/fleet-admin-revamp-prompt.txt brand block (copied; only changes: "Gas cards" menu item under FLEET SETUP with the fuel pump icon `local_gas_station`, no "1" sign-up bubble, new chip meanings, a "greyed" button kind, step list / panel-on-page pieces, gas-card sample data). Phone part adapts the frame (top bar instead of the floating menu) — Fleet Admin has no phone shell yet (AdminShell.tsx is a fixed 264 px aside); build a phone top bar + menu sheet at < md.
+- Route: /admin/gas-cards. Menu: AdminShell MENU, FLEET SETUP group after Trackers.
+
+SCREEN → AREA
+| Screen | Area | Test ids |
+|---|---|---|
+| A1 / B1 | Gas cards page: status card, Waiting for a card, Imports, Pull settings, Pull log (phone: imports/settings/log behind ⋯) | jaa-status, jaa-pull-button, jaa-pull-reason, jaa-upload-button, jaa-unmatched(-row), jaa-add-card, jaa-retry, jaa-imports, jaa-import-row, jaa-remove-import, jaa-settings, jaa-set-*, jaa-settings-save, jaa-log, jaa-log-row, jaa-log-more, jaa-phone-computer-only |
+| A2 | Pull in progress panel | jaa-progress, jaa-step-signin, jaa-step-reading, jaa-step-saving, jaa-open-again, jaa-cancel |
+| A3 / B2 | Summary (A3 right after a pull; B2 = last pull, read-only) | jaa-summary, jaa-summary-fleet, jaa-summary-fees, jaa-summary-late, jaa-summary-weeks, jaa-done |
+| A4 | Problem panel (one layout for every stop reason) | jaa-problem[data-reason], jaa-problem-action |
+| A5 / B4 | Upload pick (kind, file, statement week) | jaa-upload-kind |
+| A6 / B5 | Upload check (server preview; untick cards-not-in-Roam lines) | jaa-upload-preview, jaa-upload-row, jaa-upload-save |
+| A7 / B3 | Add card (fleet + car picker) | jaa-add-card |
+| A8 / B8 | Remove import confirm (in-app overlay / sheet, never window.confirm) | jaa-remove-confirm |
+| A9 / B11 | Shared states | jaa-extension-missing |
+| B6 | ⋯ sheet: Imports / Pull settings / Pull log | — |
+| B7, B9, B10 | Phone sub-screens for imports, settings, log | as A1 |
+
+EXACT WORDS (contract §7 — use these strings exactly)
+- "Never pulled. Last statement upload: <date>." (drawings use "Sun 6 Dec" — see the weekday note below)
+- "Add the Roam staff reader" · "Sign in to Advance Fleet Card in the tab we opened" · "Next pull at <time>" · "Needs Chrome or Edge on a computer." · "waiting in week recon" (drawn as the chip "Waiting in week recon"; the test text match should be case-insensitive or the chip must read exactly "waiting in week recon")
+
+PROBLEM PANEL WORDING (A4 layout, one message + one button each; data-reason = stop reason)
+| Stop reason | Message | Button |
+|---|---|---|
+| wrong_account | "Signed in to a different JAA account." + slate "Nothing was saved." | "Pull again" |
+| site_changed / export_unreadable | "Advance Fleet Card has changed its website. Use Upload statement instead." | "Upload statement instead" |
+| signed_out | "Advance Fleet Card signed you out. Saved lines are kept." | "Pull again" |
+| site_down | "Advance Fleet Card isn't answering. Try again later." | "Close" |
+| extension too old (426) | "Update the Roam staff reader to keep pulling." | "How to update" |
+| paused (423 or mid-run) | "Pulls from Advance Fleet Card are paused." | "Open pull settings" |
+| limit (429) | "Next pull at <nextAllowedAt, Jamaica time>" | "Close" |
+| export_incomplete | "The export wasn't complete, so nothing was saved." | "Pull again" |
+| signin_timeout | "No sign-in in 10 minutes, so the pull stopped. Nothing was saved." (not in contract §7 — proposed) | "Pull again" |
+| cancelled | no panel; toast "Pull cancelled. Saved lines are kept."; log result "Cancelled" | — |
+| idle_timeout | "The pull stopped because nothing happened for a while. Saved lines are kept." (proposed) | "Pull again" |
+- 429/423/426/409 at start can also show just as the greyed button + jaa-pull-reason, without a panel.
+
+GREYED PULL BUTTON REASONS (jaa-pull-reason)
+- staff reader missing → "Add the Roam staff reader" (+ jaa-extension-missing panel with "How to add it")
+- running → "A pull is running."
+- limit → "Next pull at 7:12 AM"
+- paused → "Pulls from Advance Fleet Card are paused."
+- phone / Firefox / Safari → "Needs Chrome or Edge on a computer." (jaa-phone-computer-only)
+
+INTERACTIONS
+- Page load: GET /jaa-pull/status (fleet-fuel) → settings, running, pulledUpTo, lastRun, lastUploadAt. Settings/log: GET/PUT /fleet-admin/jaa-pull, GET /fleet-admin/jaa-pull/log?cursor= (fleet-core).
+- Pull: ROAM_STAFF_PING → PONG {version} → POST /jaa-pull/start {extensionVersion} → ROAM_STAFF_JAA_START. Steps follow ROAM_STAFF_EVENT phase sign_in_done / reading / saving. "Open it again" = ROAM_STAFF_JAA_OPEN. Cancel = ROAM_STAFF_JAA_CANCEL + POST /jaa-pull/:id/stop. Result → summary panel. Reload during a run shows A2 from status.running.
+- The 10-minute countdown on step 1 ("9:12 left") comes from the run's start time.
+- Upload: POST /jaa-import/preview → A6/B5; unticked rows go in skipKeys; Save = POST /jaa-import. "Save N lines" counts new fills + declined + ticked waiting lines (A6: 11 + 1 + 1 = 13).
+- Add card: creates the Roam card on the chosen fleet/car, then imports that line once using its stored transaction number. Retry: re-runs the match for that line.
+- Remove import: DELETE /jaa-import/:batchId; the confirm lists the counts and the weeks that will go back to not received (only weeks no other import covers).
+- Settings Save: greyed until something changes; primary when changed; field errors under each box ("Between 1 and 92 days." etc.); audit line written server-side.
+- Phone: Pull never starts; Upload, Add card, Retry, Remove import, settings and log all work.
+- Dates on screen: Jamaica time, "Mon 21 Dec 2026 · 6:12 AM"; the status line uses the contract's short form without the year.
+
+PAGE STATE WORDING
+- Loading: skeleton of the status card + list cards (A9/B11).
+- Couldn't load: "Couldn't load gas cards" + "Try again".
+- Waiting for a card empty: "No fills waiting for a card." (hide the card on desktop, or show this line).
+- Imports empty: "No imports yet."
+- Pull log empty: "No pulls yet."
+- Settings couldn't save: toast "Couldn't save pull settings. Try again." with a Try again action.
+
+REMOVED / NOT DRAWN
+- No tablet drawings (tablet uses the desktop layout, checked at 820 × 1180).
+- No phone pull progress, summary-after-pull or problem panels: pulls never run on a phone. If a pull is running on a computer, the phone status card shows the indigo chip "Running" and the greyed reason "A pull is running."
+- The Fleet Admin phone menu sheet (opened by the top-bar menu button) is not drawn here; it belongs to the shell.
