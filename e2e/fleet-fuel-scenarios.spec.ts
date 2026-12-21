@@ -333,3 +333,96 @@ test.describe("Coming back", () => {
     await context.setOffline(false);
   });
 });
+
+/** 21 Dec: gas card fills come only from Roam's card statement — Fleet can't type one. */
+test.describe("No typed gas card fills", () => {
+  const paidByChoices = async (page: Page, trigger: import("@playwright/test").Locator) => {
+    await trigger.click();
+    await page.waitForTimeout(500);
+    const opts = (await page.getByRole("option").filter({ visible: true }).allInnerTexts()).join(" | ");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    return opts;
+  };
+  const openChoice = async (page: Page, choice: RegExp) => {
+    await openFuel(page, "logs");
+    await press(page, "Add fuel");
+    await openDialog(page).getByRole("button", { name: choice }).click();
+    await page.waitForTimeout(1200);
+  };
+
+  test("34. Known fill: Paid By has no Gas Card and starts on RideShare Cash", async ({ page }, ti) => {
+    await openChoice(page, /^Known fill/);
+    const d = openDialog(page);
+    const trigger = d.getByRole("combobox").filter({ hasText: /RideShare Cash/ }).first();
+    await expect(trigger).toBeVisible();
+    await expect(d.getByText(/Gas Card Known fill logs odometer only/)).toHaveCount(0);
+    await expect(d.getByLabel(/Cash Amount/)).toBeVisible();
+    const opts = await paidByChoices(page, trigger);
+    expect(opts).toMatch(/Driver Cash/);
+    expect(opts).toMatch(/Company paid/);
+    expect(opts).not.toMatch(/Gas Card/);
+    await expectGoodLook(page, ti, "known-fill-no-gas-card");
+    await closeTop(page);
+  });
+
+  test("35. Known fill → Bulk Entry: Paid By has no Gas Card", async ({ page }) => {
+    await openChoice(page, /^Known fill/);
+    await press(page, /^Bulk Entry$/, "tab");
+    const trigger = openDialog(page).getByRole("combobox").filter({ hasText: /RideShare Cash/ }).first();
+    await expect(trigger).toBeVisible();
+    const opts = await paidByChoices(page, trigger);
+    expect(opts).toMatch(/Driver Cash/);
+    expect(opts).not.toMatch(/Gas Card/);
+    await closeTop(page);
+  });
+
+  test("36. Driver claim: Paid By has no Gas Card", async ({ page }) => {
+    await openChoice(page, /^Driver claim/);
+    const trigger = openDialog(page).getByRole("combobox").filter({ hasText: /Driver Cash/ }).first();
+    await expect(trigger).toBeVisible();
+    const opts = await paidByChoices(page, trigger);
+    expect(opts).toMatch(/RideShare Cash/);
+    expect(opts).not.toMatch(/Gas Card/);
+    await closeTop(page);
+  });
+
+  test("37. Editing a cash fill typed in Fleet: Paid By has no Gas Card", async ({ page }) => {
+    test.skip(isPhone(page), "Edit Log is checked on desktop");
+    await openFuel(page, "logs");
+    const menus = page.getByRole("button", { name: /^Row actions/ }).filter({ visible: true });
+    // Early in a week there may be no fills yet: step back up to 3 weeks to find some.
+    for (let back = 0; back < 3; back++) {
+      if (await menus.first().waitFor({ timeout: 8_000 }).then(() => true, () => false)) break;
+      await press(page, "Previous period");
+      await page.waitForTimeout(1500);
+    }
+    const n = Math.min(await menus.count(), 12);
+    let opened = false;
+    for (let i = 0; i < n && !opened; i++) {
+      await menus.nth(i).click();
+      await page.waitForTimeout(500);
+      const edit = page.getByRole("menuitem", { name: /^Edit Log$/ }).filter({ visible: true }).first();
+      if ((await edit.count()) && !(await edit.getAttribute("data-disabled").then((v) => v !== null))) {
+        await edit.click();
+        await page.waitForTimeout(1200);
+        opened = await openDialog(page).getByText(/^Edit known fill$/).isVisible().catch(() => false);
+        if (opened && (await openDialog(page).getByRole("combobox").filter({ hasText: /Gas Card/ }).count())) {
+          await closeTop(page); // an older gas card fill — not this check
+          opened = false;
+        }
+      } else {
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+      }
+    }
+    test.skip(!opened, "No editable cash fill typed in Fleet this week in the fake data");
+    const trigger = openDialog(page)
+      .getByRole("combobox")
+      .filter({ hasText: /Driver Cash|RideShare Cash|Company paid/ })
+      .first();
+    const opts = await paidByChoices(page, trigger);
+    expect(opts).not.toMatch(/Gas Card/);
+    await closeTop(page);
+  });
+});
