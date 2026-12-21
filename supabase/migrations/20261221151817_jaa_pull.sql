@@ -518,20 +518,32 @@ END; $$;
 REVOKE ALL ON FUNCTION fleet.jaa_version_at_least(text, text), fleet.jaa_today(), fleet.jaa_pulled_up_to(),
   fleet.jaa_expire_runs(), fleet.jaa_next_allowed_at(), fleet.jaa_ticket_run(text)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text[], int[]),
-  public.jaa_pull_finish(text, uuid, text, text), public.jaa_pull_stop(uuid), public.jaa_pull_next_part(uuid),
-  public.jaa_pull_part_imported(uuid, int, jsonb), public.jaa_pull_complete(uuid, boolean, jsonb),
-  public.jaa_claim_keys(text, jsonb), public.jaa_release_keys(text, jsonb),
-  public.jaa_rekey(text, text, text, text, text), public.jaa_pull_status(), public.jaa_pull_log(timestamptz, int),
-  public.jaa_pull_settings_save(uuid, jsonb)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.jaa_pull_start(uuid, text, date), public.jaa_pull_add_part(text, uuid, int, text[], int[]),
-  public.jaa_pull_finish(text, uuid, text, text), public.jaa_pull_stop(uuid), public.jaa_pull_next_part(uuid),
-  public.jaa_pull_part_imported(uuid, int, jsonb), public.jaa_pull_complete(uuid, boolean, jsonb),
-  public.jaa_claim_keys(text, jsonb), public.jaa_release_keys(text, jsonb),
-  public.jaa_rekey(text, text, text, text, text), public.jaa_pull_status(), public.jaa_pull_log(timestamptz, int),
-  public.jaa_pull_settings_save(uuid, jsonb)
-  TO service_role;
+REVOKE ALL ON FUNCTION public.jaa_pull_start(uuid, text, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_add_part(text, uuid, int, text[], int[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_finish(text, uuid, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_stop(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_next_part(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_part_imported(uuid, int, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_complete(uuid, boolean, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_claim_keys(text, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_release_keys(text, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_rekey(text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_status() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_log(timestamptz, int) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_settings_save(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_start(uuid, text, date) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_add_part(text, uuid, int, text[], int[]) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_finish(text, uuid, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_stop(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_next_part(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_part_imported(uuid, int, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_complete(uuid, boolean, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_claim_keys(text, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_release_keys(text, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_rekey(text, text, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_status() TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_log(timestamptz, int) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_settings_save(uuid, jsonb) TO service_role;
 
 -- Which of these keys are already in Roam (for the upload preview; saves nothing).
 CREATE OR REPLACE FUNCTION public.jaa_existing_keys(p_rows jsonb) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
@@ -597,9 +609,11 @@ SECURITY DEFINER SET search_path = '' AS $$
   WHERE company_code = p_company AND txn_key = upper(p_key);
 $$;
 
-REVOKE ALL ON FUNCTION public.jaa_roam_company_codes(), public.jaa_pull_ticket_state(text, uuid),
-  public.jaa_rekey_back(text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.jaa_roam_company_codes(), public.jaa_pull_ticket_state(text, uuid),
-  public.jaa_rekey_back(text, text) TO service_role;
+REVOKE ALL ON FUNCTION public.jaa_roam_company_codes() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_pull_ticket_state(text, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jaa_rekey_back(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jaa_roam_company_codes() TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_pull_ticket_state(text, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.jaa_rekey_back(text, text) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
