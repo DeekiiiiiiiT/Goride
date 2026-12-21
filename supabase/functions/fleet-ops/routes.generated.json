@@ -1,6 +1,6 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-19T07:59:07.227Z",
+  "generatedAt": "2026-12-21T21:03:36.896Z",
   "routeCount": 299,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",

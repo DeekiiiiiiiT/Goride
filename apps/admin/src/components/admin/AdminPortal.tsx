@@ -32,10 +32,9 @@ const GctLedgerPage = lazyNamed(() => import('./gct/GctLedgerPage'), 'GctLedgerP
 const GctRemittancePage = lazyNamed(() => import('./gct/GctRemittancePage'), 'GctRemittancePage');
 const GctKnowledgeBasePage = lazyNamed(() => import('./gct/GctKnowledgeBasePage'), 'GctKnowledgeBasePage');
 import { ErrorBoundary } from '@roam/roam-shared';
-import type { ResolutionQueueSubTab } from '../fuel/stations/ResolutionQueueTab';
 const StationDatabasePage = lazyNamed(() => import('./station-database/StationDatabasePage'), 'StationDatabasePage');
 const PlacesPage = lazyNamed(() => import('./places/PlacesPage'), 'PlacesPage');
-const FuelPlacesReview = lazyNamed(() => import('./places/PlacesPage'), 'FuelPlacesReview');
+const StationChecksPage = lazyNamed(() => import('./station-checks/StationChecksPage'), 'StationChecksPage');
 const StationAnalyticsPage = lazyNamed(() => import('./station-analytics/StationAnalyticsPage'), 'StationAnalyticsPage');
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
@@ -67,6 +66,10 @@ const TollSettingsPage = lazy(() =>
 );
 
 function normalizePortalPage(page: string): string {
+  // Old Resolution Queue bookmarks (Station database ?tab=resolution-queue) open Station checks.
+  if (page === "fuel-stations" && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "resolution-queue") {
+    return "fuel-station-checks";
+  }
   return LEGACY_PAGE_REDIRECTS[page] ?? page;
 }
 
@@ -99,26 +102,12 @@ export function AdminPortal() {
     }
     return normalizePortalPage('dashboard');
   });
-  const stationDbDefaultTab = useMemo(() => {
-    if (typeof window === 'undefined') return 'spatial-audit';
-    const params = new URLSearchParams(window.location.search);
-    // Old Silent Attach nav / bookmarks → Resolution Queue → Silent Attach
-    if (params.get('page') === 'fuel-silent-attach') return 'resolution-queue';
-    return params.get('tab') === 'resolution-queue' ? 'resolution-queue' : 'spatial-audit';
-  }, []);
-  const resolutionSubTab = useMemo<ResolutionQueueSubTab>(() => {
-    if (typeof window === 'undefined') return 'unresolved-stops';
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('page') === 'fuel-silent-attach' || params.get('sub') === 'silent-attach') {
-      return 'silent-attach';
-    }
-    return params.get('sub') === 'spatial-review' ? 'spatial-review' : 'unresolved-stops';
-  }, []);
   const writePageUrl = useCallback((page: string) => {
     const allowed: Record<string, string[]> = {
       'fuel-analytics': ['grade', 'week', 'pcode', 'brand'],
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
-      'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'sub'],
+      'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p'],
+      'fuel-station-checks': ['why', 'sort', 'p', 'check'],
       'pending-motor-vehicles': ['tab'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
@@ -268,14 +257,9 @@ export function AdminPortal() {
         />
       )}
       {currentPage === 'fuel-stations' && (
-        <StationDatabasePage
-          canWrite={role === 'platform_owner'}
-          defaultTab={stationDbDefaultTab}
-          defaultResolutionSubTab={resolutionSubTab}
-          fuelReview={<FuelPlacesReview />}
-          onNavigate={setCurrentPage}
-        />
+        <StationDatabasePage canWrite={role === 'platform_owner'} onNavigate={setCurrentPage} />
       )}
+      {currentPage === 'fuel-station-checks' && <StationChecksPage />}
       {currentPage === 'plug-places' && <PlacesPage mode="review" chip="plug" />}
       {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} />}
       {currentPage === 'places-categories' && <PlacesPage mode="categories" canWrite={role === 'platform_owner'} />}

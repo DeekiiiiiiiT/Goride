@@ -222,7 +222,8 @@ import {
 import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
-import { linkApprovedFillStation } from "./fuel_driver_claim_station.ts";
+import { linkApprovedFillStation, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
+import { decideStation, holdForStationCheck, withdrawFillFromStationCheck } from "./station_check_release.ts";
 import {
   buildFuelTxCascadePlan,
   collectRelatedTxIdsForEntry,
@@ -4612,7 +4613,35 @@ export function registerResidualMonolithRoutes(app: Hono) {
           organizationId: getOrgId(c) || tx.organizationId || null,
           getStation: (stationId) => kv.get(`station:${stationId}`),
       });
-      const resolvedStation: any = stationLink.station;
+      let resolvedStation: any = stationLink.station;
+
+      // Dominion Fuel revamp S1 (Rule 1): only a verified station can approve a fuel fill. With no
+      // verified station picked or claimed, Roam decides (GPS fence) or holds it for a Station check.
+      // Roam's "not a fuel station" answer hands the decision back to the company.
+      if (!resolvedStation && (tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement')) {
+          const decision = await decideStation(tx as Record<string, unknown>);
+          if (decision.kind === 'verified') {
+              linkTransactionToVerifiedStation(tx as Record<string, unknown>, decision.station, { method: decision.method });
+              resolvedStation = decision.station;
+          } else if (decision.kind === 'hold') {
+              const holdExtra = await holdForStationCheck(tx as Record<string, unknown>, decision, new Date().toISOString());
+              const current = await kv.get(`transaction:${id}`);
+              if (current && String(current.status || '').toLowerCase() === 'pending') {
+                  delete (current as Record<string, unknown>).reviewClaim;
+                  if (await stillHoldsClaim(String(id), claimToken)) {
+                      await kv.set(`transaction:${id}`, { ...current, metadata: { ...(current.metadata || {}), ...holdExtra } });
+                      saved = true; // the save dropped our claim
+                  }
+              }
+              return c.json(
+                  {
+                      error: "Roam is checking this station. The fill comes back here when it's done.",
+                      code: 'STATION_CHECK',
+                  },
+                  409,
+              );
+          }
+      }
       if (stationLink.source === "admin") {
           console.log(`[ApproveHandler] Admin linked verified station "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
       } else if (stationLink.source === "driver_claim") {
@@ -4753,17 +4782,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const refusal = rejectRefusal(tx, reason);
       if (refusal) return c.json({ error: refusal.error, code: refusal.code }, refusal.status);
 
+      // Dominion Fuel revamp S1 (R2.9): Reject stays allowed while Roam checks the station.
       const stationGateHeldReject =
         tx.metadata?.stationGateHold === true || tx.metadata?.stationGateHold === "true";
-      if (stationGateHeldReject) {
-        return c.json(
-          {
-            error:
-              "This expense is waiting for station verification. Reject is disabled until the fuel stop is verified or released by the station workflow.",
-          },
-          409
-        );
-      }
 
       // RQ-03: an approve already running on this fill wins; reject waits for a refresh.
       const rejectToken = await claimPendingTransaction(String(id));
@@ -4783,11 +4804,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
             rejectedAt: resolvedAt.toISOString(),
             rejectionReason: String(reason).trim(),
             ...(deleteAfter ? { evidenceDeleteAfter: deleteAfter } : {}),
+            ...(stationGateHeldReject ? { stationGateHold: false, holdReason: undefined, holdTimestamp: undefined } : {}),
         };
         if (!(await stillHoldsClaim(String(id), rejectToken))) {
           return c.json({ error: "Someone else decided this fill first. Refresh the Review Queue.", code: "NOT_PENDING" }, 409);
         }
         await kv.set(`transaction:${id}`, stampOrg(tx, c));
+        // R2.9: a rejected fill leaves its Station check; the last one out closes it as withdrawn.
+        if (stationGateHeldReject || tx.metadata?.stationCheckId) {
+          await withdrawFillFromStationCheck(String(id), String(reason).trim());
+        }
       } catch (e) {
         await releaseTransactionClaim(String(id), rejectToken);
         throw e;

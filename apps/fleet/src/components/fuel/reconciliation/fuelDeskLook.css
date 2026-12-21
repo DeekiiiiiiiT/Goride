@@ -43,6 +43,7 @@
     left: 0 !important;
     right: 0 !important;
     transform: none !important;
+    translate: none !important;
     width: 100% !important;
     max-width: 100% !important;
     max-height: 92dvh;

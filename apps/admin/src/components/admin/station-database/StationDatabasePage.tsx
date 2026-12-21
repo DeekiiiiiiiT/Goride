@@ -1,9 +1,5 @@
 // Stitch: dominion-redesign/0a5e1746bbfb4439b9d433272b31376a
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AddStationModal, useLearntVerifyModal } from "@roam/platform-ops-ui";
-import type { ResolutionQueueSubTab } from "../../fuel/stations/ResolutionQueueTab";
-import { ResolutionQueueTab } from "../../fuel/stations/ResolutionQueueTab";
-import { SilentStationAttachPanel } from "../fuel/SilentStationAttachPanel";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StationBulkBar } from "./StationBulkBar";
 import { StationDrawer } from "./StationDrawer";
 import { StationFilters } from "./StationFilters";
@@ -48,18 +44,11 @@ function readFilters(): Filters {
 
 export function StationDatabasePage({
   canWrite,
-  defaultTab,
-  defaultResolutionSubTab,
-  fuelReview,
   onNavigate,
 }: {
   canWrite: boolean;
-  defaultTab?: string;
-  defaultResolutionSubTab?: ResolutionQueueSubTab;
-  fuelReview?: ReactNode;
   onNavigate?: (page: string) => void;
 }) {
-  const [tab, setTab] = useState(defaultTab === "resolution-queue" ? "resolution" : "stations");
   const [filters, setFilters] = useState<Filters>(() => readFilters());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -71,16 +60,6 @@ export function StationDatabasePage({
   const list = useStationList(filters);
   const detail = useStationDetail(openId);
   const mutations = useStationMutations();
-  const refreshAfterResolve = useCallback(async () => {
-    await list.refetch();
-  }, [list]);
-  // Unresolved stops loads once on mount; remount it after a Verify Location save so the stop drops off.
-  const [queueReloadKey, setQueueReloadKey] = useState(0);
-  const refreshAfterVerify = useCallback(async () => {
-    setQueueReloadKey((key) => key + 1);
-    await list.refetch();
-  }, [list]);
-  const learntVerify = useLearntVerifyModal({ onAfterSuccess: refreshAfterVerify });
   const rows = list.data?.rows || [];
   const summary = list.data?.summary;
   const openRow = rows.find((row) => row.id === openId) || null;
@@ -104,9 +83,10 @@ export function StationDatabasePage({
     write("sort", filters.sort === "issue_count" ? "" : filters.sort);
     write("dir", filters.dir === "desc" ? "" : filters.dir);
     write("p", filters.page > 1 ? String(filters.page) : "");
-    write("tab", tab === "resolution" ? "resolution-queue" : "");
+    write("tab", "");
+    write("sub", "");
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
-  }, [filters, tab]);
+  }, [filters]);
 
   const issueTypes = useMemo(() => {
     if (!summary) return 0;
@@ -256,15 +236,16 @@ export function StationDatabasePage({
 
         <div className="flex items-center justify-between border-b border-slate-200/80 px-1 pt-1">
           <div className="flex items-center gap-6">
-            <button type="button" className={`relative pb-3 text-xs flex items-center gap-2 ${tab === "stations" ? "font-bold text-blue-600" : "font-semibold text-slate-500 hover:text-slate-800"}`} onClick={() => setTab("stations")}>
+            <span className="relative pb-3 text-xs flex items-center gap-2 font-bold text-blue-600">
               <span>Master Stations</span>
               <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold">{summary?.total ?? 0}</span>
-              {tab === "stations" ? <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" /> : null}
-            </button>
-            <button type="button" className={`relative pb-3 text-xs flex items-center gap-2 ${tab === "resolution" ? "font-bold text-blue-600" : "font-semibold text-slate-500 hover:text-slate-800"}`} onClick={() => setTab("resolution")}>
-              <span>Resolution Queue</span>
-              {tab === "resolution" ? <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" /> : null}
-            </button>
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+            </span>
+            {onNavigate ? (
+              <button type="button" className="mb-2 min-h-[44px] rounded-xl border border-slate-300 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => onNavigate("fuel-station-checks")}>
+                Station checks
+              </button>
+            ) : null}
           </div>
           <div className="flex items-center gap-2 pb-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-0.5 rounded-full font-medium">
@@ -273,21 +254,7 @@ export function StationDatabasePage({
           </div>
         </div>
 
-        {tab === "resolution" ? (
-          <>
-            <ResolutionQueueTab
-              key={queueReloadKey}
-              defaultSubTab={defaultResolutionSubTab}
-              enableSilentAttach
-              silentAttachPanel={<SilentStationAttachPanel embedded />}
-              fuelReview={fuelReview}
-              onVerifyLocation={learntVerify.handleVerifyLearntLocation}
-              onPromoted={refreshAfterResolve}
-              onResolved={refreshAfterResolve}
-            />
-            <AddStationModal onAdd={learntVerify.onAddForModal} {...learntVerify.verifyModalProps} />
-          </>
-        ) : (
+        {(
           <div className="bg-white rounded-2xl shadow-card border border-slate-200/80 flex flex-col overflow-hidden">
             <div className="p-4 bg-white border-b border-slate-100">
               <div className="relative w-full">

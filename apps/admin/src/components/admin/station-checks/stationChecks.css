@@ -1,0 +1,162 @@
+/* Dominion Fuel look: theme dominion-fuel-depot (docs/app-pack/themes/dominion-fuel-depot/tokens.css), scoped to .fd
+   so the rest of Dominion keeps its own colours. Owner's Stitch drawings (Screens 1–5) replace the layout when ready. */
+.fd {
+  --fd-canvas: #f5f7f8;
+  --fd-surface: rgba(255, 255, 255, 0.86);
+  --fd-raised: #eef3f4;
+  --fd-border: #d5e0e3;
+  --fd-control: #5f7b84;
+  --fd-text: #0d1f26;
+  --fd-muted: #3f5761;
+  --fd-primary: #c2410c;
+  --fd-on-primary: #ffffff;
+  --fd-primary-hover: #9a3412;
+  --fd-accent: #0f766e;
+  --fd-success: #047857;
+  --fd-warning: #a16207;
+  --fd-danger: #be123c;
+  --fd-info: #0369a1;
+  --fd-focus: #c2410c;
+  --fd-overlay: rgba(7, 20, 25, 0.5);
+  --fd-touch: 44px;
+  --fd-board: linear-gradient(135deg, #0b1f2a 0%, #0f2e38 60%, #123a3f 100%);
+  --fd-hero: linear-gradient(135deg, #f5f7f8 0%, #f1f7f6 50%, #fff3e3 100%);
+  --fd-shadow: 0 20px 40px -14px rgba(11, 31, 42, 0.18);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--fd-text);
+  background: var(--fd-hero);
+  min-height: calc(100vh - 96px);
+}
+.dark .fd {
+  --fd-canvas: #071419;
+  --fd-surface: rgba(14, 34, 42, 0.84);
+  --fd-raised: #12303b;
+  --fd-border: #21434f;
+  --fd-control: #6f97a3;
+  --fd-text: #e6f1f4;
+  --fd-muted: #a3bcc4;
+  --fd-primary: #fb923c;
+  --fd-on-primary: #1c0a02;
+  --fd-primary-hover: #fdba74;
+  --fd-accent: #2dd4bf;
+  --fd-success: #34d399;
+  --fd-warning: #fbbf24;
+  --fd-danger: #fb7185;
+  --fd-info: #7dd3fc;
+  --fd-focus: #fdba74;
+  --fd-overlay: rgba(0, 0, 0, 0.6);
+  --fd-hero: linear-gradient(135deg, #071419 0%, #0b1f26 50%, #1a1710 100%);
+}
+@media (max-width: 767px) {
+  .fd { --fd-touch: 48px; }
+}
+.fd h1, .fd h2, .fd h3, .fd .fd-num { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
+.fd .fd-muted { color: var(--fd-muted); }
+.fd .fd-card {
+  background: var(--fd-surface);
+  border: 1px solid var(--fd-border);
+  border-radius: 16px;
+  box-shadow: var(--fd-shadow);
+  backdrop-filter: blur(12px);
+}
+.fd .fd-board { background: var(--fd-board); color: #e6f1f4; border-radius: 24px; }
+.fd .fd-btn {
+  min-height: var(--fd-touch);
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 150ms ease-out, border-color 150ms ease-out;
+}
+.fd .fd-btn:focus-visible, .fd .fd-chip:focus-visible, .fd .fd-row:focus-visible, .fd input:focus-visible, .fd textarea:focus-visible, .fd select:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: 2px;
+}
+.fd .fd-btn-primary { background: var(--fd-primary); color: var(--fd-on-primary); }
+.fd .fd-btn-primary:hover:not(:disabled) { background: var(--fd-primary-hover); }
+.fd .fd-btn-secondary { background: transparent; color: var(--fd-text); border: 1.5px solid var(--fd-control); }
+.fd .fd-btn-secondary:hover:not(:disabled) { background: var(--fd-raised); }
+.fd .fd-btn-danger { background: transparent; color: var(--fd-danger); border: 1.5px solid var(--fd-danger); }
+.fd .fd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.fd .fd-chip {
+  min-height: var(--fd-touch);
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--fd-border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fd-muted);
+  white-space: nowrap;
+}
+.fd .fd-chip[aria-pressed="true"] { background: var(--fd-primary); border-color: var(--fd-primary); color: var(--fd-on-primary); }
+.fd .fd-row {
+  width: 100%;
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid var(--fd-border);
+  background: var(--fd-surface);
+  transition: border-color 150ms ease-out;
+}
+.fd .fd-row:hover { border-color: var(--fd-primary); }
+.fd .fd-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+.fd .fd-pill-why { background: rgba(194, 65, 12, 0.12); color: var(--fd-primary); }
+.fd .fd-pill-verified { background: rgba(4, 120, 87, 0.12); color: var(--fd-success); }
+.fd .fd-pill-pending { background: rgba(161, 98, 7, 0.14); color: var(--fd-warning); }
+.fd input, .fd textarea, .fd select {
+  width: 100%;
+  min-height: var(--fd-touch);
+  border-radius: 12px;
+  border: 1.5px solid var(--fd-control);
+  background: var(--fd-canvas);
+  color: var(--fd-text);
+  padding: 8px 12px;
+  font-size: 15px;
+}
+.fd input[type="checkbox"] { width: 22px; min-height: 22px; accent-color: var(--fd-primary); }
+.fd-overlay { position: fixed; inset: 0; background: var(--fd-overlay); z-index: 60; }
+.fd-sheet {
+  position: fixed;
+  z-index: 61;
+  background: var(--fd-canvas);
+  color: var(--fd-text);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--fd-shadow);
+}
+/* Desktop and tablet: side sheet. Phone: bottom sheet. */
+@media (min-width: 768px) {
+  .fd-sheet { top: 0; right: 0; bottom: 0; width: min(560px, 100vw); border-left: 1px solid var(--fd-border); }
+  .fd-sheet-small { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(480px, 92vw); max-height: 90vh; border-radius: 24px; border: 1px solid var(--fd-border); }
+}
+@media (max-width: 767px) {
+  .fd-sheet { left: 0; right: 0; bottom: 0; max-height: 92vh; border-radius: 24px 24px 0 0; }
+  .fd-sheet-small { max-height: 92vh; }
+}
+.fd-sheet-body { overflow-y: auto; flex: 1; padding: 16px 24px 24px; }
+.fd-sheet-foot { padding: 16px 24px; border-top: 1px solid var(--fd-border); display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 767px) {
+  .fd-sheet-body { padding: 16px; }
+  .fd-sheet-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); position: sticky; bottom: 0; background: var(--fd-canvas); }
+  .fd-sheet-foot .fd-btn { flex: 1; }
+}
+.fd-map { height: 260px; border-radius: 16px; overflow: hidden; border: 1px solid var(--fd-border); }
+.fd-toast {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: #0b1f2a;
+  color: #e6f1f4;
+  border-radius: 16px;
+  padding: 12px 20px;
+  font-weight: 600;
+  box-shadow: var(--fd-shadow);
+  max-width: 92vw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd *, .fd-sheet * { transition: none !important; animation: none !important; }
+}

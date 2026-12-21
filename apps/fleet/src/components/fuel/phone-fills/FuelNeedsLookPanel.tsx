@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { isLogReviewEligible } from '@roam/fuel-core';
+import { isLogReviewEligible, isStationGateHeld } from '@roam/fuel-core';
 import type { FinancialTransaction } from '../../../types/data';
 import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
@@ -255,7 +255,9 @@ function FillCard({
   const priceFlagged = m.priceOutOfLine === true || m.priceOutOfLine === 'true';
   // A waiting split takes its odometer from the driver's photo; with none read, Fleet types it here.
   const odoNeeded = waitingSplit ? !odo : isOdometerCheckFill(t) || !odo;
-  const canApprove = (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
+  // Station checks (Dominion Fuel S1): while Roam checks the station there is no Approve; numbers can still be saved.
+  const held = isStationGateHeld(t);
+  const canApprove = !held && (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
   const startEditing = () => {
     setTotal(amount ? String(amount) : '');
     setLiters(vol ? String(vol) : '');
@@ -692,7 +694,13 @@ function FillCard({
                   </button>
                 ) : null}
                 {/* DSH CR-06 kept: never approved without an odometer — the reading box above is required. */}
-                {waitingSplit ? null : <button
+                {held && !waitingSplit ? (
+                  <p className="flex items-center gap-2 text-[14px] text-slate-600">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">near_me</span>
+                    Roam is reviewing this station. You can approve it once that's done.
+                  </p>
+                ) : null}
+                {waitingSplit || held ? null : <button
                   type="button"
                   disabled={busy || !canApprove}
                   onClick={() => void save(true)}

@@ -74,7 +74,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- none right now (Driver Cockpit redesign + offline went live 19 Dec 2026, PR #153)
+- dominion-fuel-revamp · `C:/Roam/goride-dominion-fuel-revamp` / `dominion-fuel-revamp` · Dominion Fuel pages, places.* station + price functions, Fleet fuel auto-approve / station hold (21 Dec 2026)
 
 ## Domain rules
 Each rule binds every screen and server change. Reasons are in the owner's memory notes.

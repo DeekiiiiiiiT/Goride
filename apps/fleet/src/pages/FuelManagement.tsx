@@ -126,7 +126,7 @@ import { countUnlinkedCardCharges } from '../utils/jaaFuelStatementMatcher';
 import { fuelCardMatchesLine } from '../utils/fuelCardServiceLine';
 import { integrityVehiclesForLine } from '../utils/fuelIntegrityServiceLine';
 import { FuelPhoneWaitingCard, FuelReviewTiles, useFuelPhoneOutbox } from '../components/fuel/phone-fills/FuelPhoneWaitingCard';
-import { fuelFillEditRight, fuelFillLockMessage, isPendingTabRow } from '@roam/fuel-core';
+import { fuelFillEditRight, fuelFillLockMessage, isPendingTabRow, isStationGateHeld } from '@roam/fuel-core';
 import {
   FuelNeedsLookPanel,
   isFillNeedingLook,
@@ -942,6 +942,40 @@ function FuelManagementInner({
     void loadLogsAndTransactions();
   }, [loadLogsAndTransactions]);
 
+  // Station checks (Dominion Fuel S1): while a fill waits for Roam, the Review Queue refreshes when the
+  // window gets focus, when the connection comes back, and every 30 s while the page is in view.
+  const hasStationHeldFill = useMemo(
+    () => activeTab === 'reimbursements' && transactions.some((t) => t.status === 'Pending' && isStationGateHeld(t)),
+    [activeTab, transactions],
+  );
+  useEffect(() => {
+    if (!hasStationHeldFill) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void loadLogsAndTransactions();
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [hasStationHeldFill, loadLogsAndTransactions]);
+
+  /** Approve refused because Roam must check the station first: show the fill as held right away. */
+  const markStationHeld = useCallback((id: string, e: unknown) => {
+    if ((e as { code?: string } | null)?.code !== 'STATION_CHECK') return false;
+    setTransactions((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, metadata: { ...(t.metadata || {}), stationGateHold: true, gateReason: 'Roam is checking this station' } } : t,
+      ),
+    );
+    invalidateReviewQueueCounts();
+    toast.info("Roam is checking this station. The fill comes back here when it's done.");
+    return true;
+  }, [invalidateReviewQueueCounts]);
+
   const [serverFilteredLogs, setServerFilteredLogs] = useState<FuelEntry[] | null>(null);
   /** S3: full-window line totals when the primary logs page is truncated. */
   const [serverLineCounts, setServerLineCounts] = useState<{
@@ -1644,10 +1678,11 @@ function FuelManagementInner({
           invalidateReviewQueueCounts();
           toast.success("Posted to Transaction Logs");
       } catch (e) {
+          if (markStationHeld(id, e)) return;
           console.error(e);
           toast.error(e instanceof Error && e.message ? e.message : "Could not approve this fill");
       }
-  }, [loadLogsAndTransactions, invalidateReviewQueueCounts]);
+  }, [loadLogsAndTransactions, invalidateReviewQueueCounts, markStationHeld]);
 
   // Reimbursement Handlers
   const handleApproveReimbursement = useCallback(async (
@@ -1686,10 +1721,11 @@ function FuelManagementInner({
               toast.success("Expense approved");
           }
       } catch (e) {
+          if (markStationHeld(id, e)) return;
           console.error(e);
           toast.error(e instanceof Error && e.message ? e.message : "Could not approve this fill");
       }
-  }, [transactions, loadLogsAndTransactions, invalidateReviewQueueCounts]);
+  }, [transactions, loadLogsAndTransactions, invalidateReviewQueueCounts, markStationHeld]);
 
   const handleRejectReimbursement = useCallback(async (id: string, reason?: string) => {
       try {
@@ -1832,7 +1868,9 @@ function FuelManagementInner({
                 (savedTx.category === 'Fuel' || savedTx.category === 'Fuel Reimbursement')
             ) {
                 const odo = Number(savedTx.odometer);
-                const approved = await api.approveExpense(
+                let approved: FinancialTransaction;
+                try {
+                  approved = await api.approveExpense(
                     savedTx.id,
                     'Admin Save & Approve',
                     Number.isFinite(odo) && odo > 0 ? odo : undefined,
@@ -1845,7 +1883,19 @@ function FuelManagementInner({
                                     : undefined,
                           }
                         : undefined,
-                );
+                  );
+                } catch (e) {
+                  // Saved, but Roam must check the station first (Station checks): show it held, not as an error.
+                  if ((e as { code?: string } | null)?.code !== 'STATION_CHECK') throw e;
+                  setTransactions((prev) => [
+                    { ...savedTx, metadata: { ...(savedTx.metadata || {}), stationGateHold: true, gateReason: 'Roam is checking this station' } },
+                    ...prev.filter((t) => t.id !== savedTx.id),
+                  ]);
+                  invalidateReviewQueueCounts();
+                  toast.info("Saved. Roam is checking this station; the fill comes back to approve when it's done.");
+                  if (shouldRefresh) await loadData(true);
+                  return;
+                }
                 setTransactions((prev) => [approved, ...prev.filter((t) => t.id !== approved.id)]);
                 if (shouldRefresh) await loadData(true);
                 return;

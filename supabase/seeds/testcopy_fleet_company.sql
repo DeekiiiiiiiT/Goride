@@ -93,6 +93,22 @@ BEGIN
     WHERE user_id = 'a7e50001-0000-4000-8000-000000000002'::uuid AND scope_id = v_org
   );
 
+  -- Dominion staff roles exist on live as data (platform_owner 1000, platform_support 950, platform_analyst 500).
+  -- The Dominion owner gets the database role too, as live owners have: Dominion checks the role from the
+  -- database, never the sign-in token alone (Station checks, Fuel home).
+  INSERT INTO platform.roles (name, display_name, description, level, product_key, is_system)
+  SELECT r.name, r.display_name, r.display_name, r.level, NULL, true
+  FROM (VALUES ('platform_owner', 'Platform Owner', 1000), ('platform_support', 'Platform Support', 950),
+               ('platform_analyst', 'Platform Analyst', 500)) AS r(name, display_name, level)
+  WHERE NOT EXISTS (SELECT 1 FROM platform.roles x WHERE x.name = r.name);
+  SELECT id INTO v_role FROM platform.roles WHERE name = 'platform_owner';
+  INSERT INTO platform.user_roles (user_id, role_id, scope_type, status)
+  SELECT 'a7e50001-0000-4000-8000-000000000005'::uuid, v_role, 'global', 'active'
+  WHERE NOT EXISTS (
+    SELECT 1 FROM platform.user_roles
+    WHERE user_id = 'a7e50001-0000-4000-8000-000000000005'::uuid AND role_id = v_role
+  );
+
   ---------------------------------------------------------------------------
   -- Cars. Cars 1-8 are linked to a Dominion catalogue model (as every live car in use is).
   -- Car 9 (4109TC) is parked on purpose: its model is waiting for Dominion's approval, so agents can

@@ -34,7 +34,8 @@ import {
   tryAutoApproveCleanFill,
   type RecentFill,
 } from "./fuel_auto_approve.ts";
-import { linkApprovedFillStation } from "./fuel_driver_claim_station.ts";
+import { linkApprovedFillStation, linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
+import { decideStation, holdForStationCheck, registerStationCheckRoutes } from "./station_check_release.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
 import { enrichRecordWithDriverVehicle } from "./driver_vehicle_assignment.ts";
@@ -200,11 +201,24 @@ const getStation = async (stationId: string) => (await kv.get(`station:${station
  * clock. "blocked" when the fill can't be posted (no car / station); "lost" when someone else
  * decided it first. Nothing is saved in either case.
  */
-async function approveLikeReviewQueue(tx: Rec, token: string): Promise<"approved" | "blocked" | "lost"> {
+async function approveLikeReviewQueue(
+  tx: Rec,
+  token: string,
+  resolved?: VerifiedClaimStation | null,
+  method?: string,
+): Promise<"approved" | "blocked" | "lost"> {
   const id = String(tx.id);
   const orgId = String(tx.organizationId || "") || null;
-  const link = await linkApprovedFillStation(tx, { organizationId: orgId, getStation });
-  if (link.source !== "driver_claim") return "blocked";
+  // Roam's station (Station check, GPS fence or the driver's verified claim) — never a guess.
+  let link: { station: VerifiedClaimStation | null };
+  if (resolved) {
+    linkTransactionToVerifiedStation(tx, resolved, { method: method || "roam_station_check" });
+    link = { station: resolved };
+  } else {
+    const claimLink = await linkApprovedFillStation(tx, { organizationId: orgId, getStation });
+    if (claimLink.source !== "driver_claim") return "blocked";
+    link = claimLink;
+  }
   Object.assign(tx, await enrichRecordWithDriverVehicle(tx, orgId));
   if (!(await stillHoldsClaim(id, token))) return "lost";
   // deno-lint-ignore no-explicit-any
@@ -305,7 +319,10 @@ function autoApproveDeps() {
     },
     stillHolds: stillHoldsClaim,
     release: releaseTransactionClaim,
-    approve: (tx: Rec) => approveLikeReviewQueue(tx, token),
+    approve: (tx: Rec, station?: VerifiedClaimStation | null, method?: string) =>
+      approveLikeReviewQueue(tx, token, station, method),
+    decideStation,
+    holdForCheck: holdForStationCheck,
     load: async (id: string) => (await kv.get(`transaction:${id}`)) as Rec | null,
     save: (tx: Rec) => kv.set(`transaction:${String(tx.id)}`, tx),
     now: () => new Date(),
@@ -354,6 +371,8 @@ export function registerFuelPhotoReaderRoutes(app: Hono<any>, BASE_PATH: string)
       return c.json({ error: msg }, 500);
     }
   });
+
+  registerStationCheckRoutes(app, BASE_PATH, (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()));
 
   app.post(`${BASE_PATH}/fuel/driver-fill/:transactionId/numbers`, async (c: Context) => {
     const rbacUser = c.get("rbacUser") as RbacUser | undefined;

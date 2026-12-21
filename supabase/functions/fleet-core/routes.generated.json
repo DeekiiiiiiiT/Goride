@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-20T17:57:25.930Z",
-  "routeCount": 847,
+  "generatedAt": "2026-12-21T21:03:37.013Z",
+  "routeCount": 849,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -460,6 +460,8 @@
     "POST ${BASE_PATH}/fuel/driver-fill/:transactionId/numbers",
     "POST ${BASE_PATH}/fuel/fill/:transactionId/numbers",
     "POST ${BASE_PATH}/fuel/photo-read/run",
+    "POST ${BASE_PATH}/fuel/station-check-backfill/run",
+    "POST ${BASE_PATH}/fuel/station-check-release/run",
     "POST ${BASE}/acknowledge-cash-source",
     "POST ${BASE}/alerts/:id/acknowledge",
     "POST ${BASE}/api-center/billing/sync",

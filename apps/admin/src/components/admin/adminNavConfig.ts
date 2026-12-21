@@ -66,6 +66,7 @@ export const FUEL_MANAGEMENT_CHILDREN: NavChild[] = [
   { id: 'fuel-prices', label: 'Refineries', icon: DollarSign },
   { id: 'fuel-price-engine', label: 'Price Engine', icon: DollarSign },
   { id: 'fuel-stations', label: 'Station Database', icon: Database },
+  { id: 'fuel-station-checks', label: 'Station checks', icon: MapPin },
   { id: 'plug-places', label: 'Places Review', icon: MapPin },
   { id: 'fuel-analytics', label: 'Station Analytics', icon: BarChart3 },
 ];
@@ -153,6 +154,7 @@ const SHARED_PLATFORM_PAGES = [
   'fuel-prices',
   'fuel-price-engine',
   'fuel-stations',
+  'fuel-station-checks',
   'fuel-analytics',
   'plug-places',
   'toll-brain',
@@ -263,7 +265,7 @@ export const LEGACY_PAGE_REDIRECTS: Record<string, string> = {
   'settings-danger': 'global-settings-danger',
   'vendor-database': 'expense-categories',
   'pending-vendor-requests': 'expense-categories',
-  'fuel-silent-attach': 'fuel-stations',
+  'fuel-silent-attach': 'fuel-station-checks',
   'toll-analytics': 'toll-stations',
   'toll-logs': 'toll-stations',
   'tag-inventory': 'toll-stations',
@@ -294,7 +296,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         id: 'fuel-home',
         label: 'Fuel',
         icon: Fuel,
-        activeWhen: ['fuel-stations', 'fuel-prices', 'fuel-price-engine', 'fuel-analytics', 'fuel-jaa-cards'],
+        activeWhen: ['fuel-stations', 'fuel-station-checks', 'fuel-prices', 'fuel-price-engine', 'fuel-analytics', 'fuel-jaa-cards'],
       },
       {
         id: 'tolls-home',
