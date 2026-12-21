@@ -51,6 +51,16 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
     void loadLists();
   }, [loadLists]);
 
+  // "Next pull at …": read the status again when the wait is over, so the button comes back by itself.
+  const nextAllowedAt = status?.nextAllowedAt ?? null;
+  const { loadStatus } = pull;
+  useEffect(() => {
+    const at = nextAllowedAt ? Date.parse(nextAllowedAt) : NaN;
+    if (!Number.isFinite(at) || at <= Date.now()) return;
+    const timer = setTimeout(() => void loadStatus(), Math.min(at - Date.now() + 1500, 2_147_000_000));
+    return () => clearTimeout(timer);
+  }, [nextAllowedAt, loadStatus]);
+
   // Log (paged with a cursor; page n starts at cursors[n]).
   const [log, setLog] = useState<{ rows: LogRow[]; next: string | null; page: number; cursors: Array<string | null>; loading: boolean }>({ rows: [], next: null, page: 0, cursors: [null], loading: true });
   const loadLog = useCallback(

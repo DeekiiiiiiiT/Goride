@@ -232,6 +232,15 @@ function keyOf(l: { companyCode: string; key: string }) {
   return `${l.companyCode}|${l.key.toUpperCase()}`;
 }
 
+/** Fee lines whose fee is already kept under the other file's number (same card, month and amount). */
+async function feeTwins(lines: JaaLine[]): Promise<Set<string>> {
+  const fees = lines.filter((l) => l.kind === "fee");
+  if (!fees.length) return new Set();
+  return new Set(await rpc<string[]>("jaa_fee_twins", {
+    p_rows: fees.map((l) => ({ companyCode: l.companyCode, key: l.key, cardCode: l.cardCode, date: l.date, amount: l.amount })),
+  }));
+}
+
 /** Preview: what saving would do. Saves nothing. */
 export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>) {
   const parsed = parseJaaCsv(csv);
@@ -242,6 +251,7 @@ export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>
       p_rows: built.lines.map((l) => ({ companyCode: l.companyCode, key: l.key })),
     }),
   );
+  for (const k of await feeTwins(built.lines)) existing.add(k);
   const lines = built.lines.map((l) => ({
     key: l.key, kind: l.kind, cardCode: l.cardCode, date: l.date, time: l.time, amount: l.amount,
     liters: l.liters, station: l.vendor, organizationId: (l.card?.organizationId as string) || null,
@@ -268,8 +278,10 @@ export async function importCsv(
   out.foreignCompany = built.foreignCompany;
   out.problems = built.problems;
 
-  const toClaim = built.lines.filter((l) => !(l.kind !== "fee" && !l.card && opts.skipKeys?.has(l.key.toUpperCase())));
-  out.leftOut = built.lines.length - toClaim.length;
+  const twins = await feeTwins(built.lines);
+  const kept = built.lines.filter((l) => !twins.has(keyOf(l)));
+  const toClaim = kept.filter((l) => !(l.kind !== "fee" && !l.card && opts.skipKeys?.has(l.key.toUpperCase())));
+  out.leftOut = kept.length - toClaim.length;
   const claimed = new Set(
     await rpc<string[]>("jaa_claim_keys", {
       p_import: opts.importId,
@@ -324,8 +336,8 @@ export async function importCsv(
       out.problems.push(`${l.key}: not saved (${r.json?.message || r.json?.error || r.status})`);
     }
   }
-  // Duplicates of fees / unmatched lines count too.
-  out.duplicates += toClaim.filter((l) => (l.kind === "fee" || !l.card) && !claimed.has(keyOf(l))).length;
+  // Duplicates of fees / unmatched lines count too (and fees kept under the other file's number).
+  out.duplicates += twins.size + toClaim.filter((l) => (l.kind === "fee" || !l.card) && !claimed.has(keyOf(l))).length;
 
   // Lines whose card isn't in Roam: the unmatched list, keeping their transaction number.
   const unmatched = toClaim.filter((l) => l.kind !== "fee" && !l.card && claimed.has(keyOf(l)));
@@ -352,8 +364,10 @@ export async function importCsv(
 
   if (release.length) await rpc("jaa_release_keys", { p_import: opts.importId, p_keys: release });
   out.fleets = [...fleets.values()];
-  out.weeks = [...new Set(built.lines.map((l) => mondayOf(l.date)))].sort();
-  out.dates = spanOf(built.lines.map((l) => l.date));
+  // Weeks and dates come from fills only: a card fee is dated the 1st of its month, outside the fills' weeks.
+  const fills = built.lines.filter((l) => l.kind !== "fee");
+  out.weeks = [...new Set(fills.map((l) => mondayOf(l.date)))].sort();
+  out.dates = spanOf(fills.map((l) => l.date));
   return out;
 }
 
@@ -433,6 +447,22 @@ export function checkJaaSettings(body: Rec): { ok: true; patch: Rec } | { ok: fa
     else patch.minExtensionVersion = v;
   }
   return Object.keys(errs).length ? { ok: false, fieldErrors: errs } : { ok: true, patch };
+}
+
+/**
+ * The finished weeks a pull completes. A later pull starts a few days before "pulled up to", often
+ * mid-week; when the days before its start were already pulled, the week it starts in counts too.
+ */
+async function pulledWeeks(from: string, to: string): Promise<string[]> {
+  let start = from;
+  const status = await rpc<Rec>("jaa_pull_status", {});
+  const before = typeof status.pulledUpTo === "string" ? status.pulledUpTo : null;
+  const firstFrom = String(((status.settings || {}) as Rec).firstPullFrom || "");
+  if (before && before >= addDays(from, -1)) {
+    const mon = mondayOf(from);
+    start = firstFrom && mon < firstFrom ? firstFrom : mon;
+  }
+  return finishedWeeksIn(start, to, jamaicaToday());
 }
 
 async function allowedCodes(): Promise<Set<string>> {
@@ -518,14 +548,15 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       if (next.error) return rpcReply(c, next);
       const importId = String(next.importId);
       const allowed = new Set((next.companyCodes as string[]) || []);
-      const sofar = (next.summary && (next.summary as Rec).result) as ImportResult | undefined;
-      let total = sofar && typeof sofar === "object" ? sofar : emptyResult(importId);
+      // The total is added up from every saved part (each part keeps its own result).
+      const done = ((next.partResults as ImportResult[]) || []).filter((p) => p && typeof p === "object");
+      let total = done.reduce((t, p) => mergeResults(t, p), emptyResult(importId));
       const label = `Advance Fleet Card pull ${next.fromDate} to ${next.toDate}`;
       let saved: Rec[] = [];
 
       if (next.part) {
         const part = next.part as { part: number; csv: string };
-        if (!sofar) {
+        if (!done.length) {
           await saveImportRecord(inner, {
             id: importId, fileName: label, source: "pull", status: "in_progress", parsedRows: 0, savedEntries: 0,
             createdByName: await staffName(c), fromDate: next.fromDate, toDate: next.toDate,
@@ -534,7 +565,9 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         const res = await importCsv(inner, part.csv, { importId, allowed });
         saved = res.savedEntries;
         total = mergeResults(total, res);
-        await rpc("jaa_pull_part_imported", { p_run: runId, p_part: part.part, p_summary: { result: total } });
+        await rpc("jaa_pull_part_imported", {
+          p_run: runId, p_part: part.part, p_summary: { result: total, part: { ...res, savedEntries: [] } },
+        });
         if (Number(next.partsLeft) > 1) {
           return c.json({ done: false, partsLeft: Number(next.partsLeft) - 1, savedEntries: saved, result: total });
         }
@@ -542,7 +575,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
 
       // Last part done: mark finished weeks received and close the run.
       const ok = total.failed === 0 && total.problems.length === 0;
-      const weeks = ok ? finishedWeeksIn(String(next.fromDate), String(next.toDate), jamaicaToday()) : [];
+      const weeks = ok ? await pulledWeeks(String(next.fromDate), String(next.toDate)) : [];
       total.weeks = weeks;
       await saveImportRecord(inner, {
         id: importId, fileName: label, source: "pull", status: ok ? "completed" : "failed",

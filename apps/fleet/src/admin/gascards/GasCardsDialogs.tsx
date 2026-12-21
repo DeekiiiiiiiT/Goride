@@ -129,7 +129,7 @@ export function UploadCheck({ phone, preview, fileName, week, kindLabel, keep, s
 }) {
   const c = previewCounts(preview);
   const saveCount = c.newFills + c.declined + c.fees + c.unmatched.filter((l) => keep.has(l.key)).length;
-  const dates = preview.lines.map((l) => l.date).sort();
+  const dates = preview.lines.filter((l) => l.kind !== 'fee').map((l) => l.date).sort();
   const range = week ? rangeLabel(week, addDays(week, 6), true) : dates.length ? rangeLabel(dates[0], dates[dates.length - 1], true) : '';
   const fleets = useMemo(() => {
     const m = new Map<string, { org: string; fills: number; amount: number; declined: number; already: number }>();

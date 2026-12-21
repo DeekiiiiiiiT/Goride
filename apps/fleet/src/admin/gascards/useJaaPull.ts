@@ -5,7 +5,7 @@
  * the saved lines to drivers' fuel logs. It never sees the JAA password.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getSupabaseFunctionsBaseUrl } from '@roam/api-client';
+import { functionsUrl } from '@roam/api-client';
 import { publicAnonKey } from '../../utils/supabase/info';
 import { gasCardsApi, GasCardsError, type ImportResult, type LateLine, type PullStatus } from './gasCardsApi';
 import { matchToDriverLogs } from './gasCardsFiles';
@@ -103,7 +103,31 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
       const late: LateLine[] = [];
       try {
         for (let i = 0; i < 1000; i += 1) {
-          const step = await gasCardsApi.importPart(token, runId);
+          let step;
+          try {
+            step = await gasCardsApi.importPart(token, runId);
+          } catch (error) {
+            // Another open page is saving a part of this pull: wait for it.
+            if (error instanceof GasCardsError && error.code === 'JAA_IMPORT_BUSY') {
+              await new Promise((r) => setTimeout(r, 3000));
+              continue;
+            }
+            // Another page finished this pull: show what it saved.
+            if (error instanceof GasCardsError && error.code === 'JAA_RUN_NOT_READY') {
+              const now = await gasCardsApi.status(token);
+              const last = now.lastRun;
+              if (last && last.runId === runId && (last.status === 'done' || last.status === 'failed')) {
+                runRef.current = null;
+                setPanel(
+                  last.status === 'done' && last.summary?.result
+                    ? { kind: 'summary', source: 'pull', result: last.summary.result, late, from, to, finishedAt: last.finishedAt || new Date().toISOString() }
+                    : { kind: 'problem', reason: 'import_failed', from, to },
+                );
+                break;
+              }
+            }
+            throw error;
+          }
           if (step.savedEntries?.length) {
             try {
               late.push(...(await matchToDriverLogs(step.savedEntries)));
@@ -252,7 +276,8 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
         payload: {
           runId: start.runId,
           ticket: start.ticket,
-          apiBase: getSupabaseFunctionsBaseUrl(),
+          // Always the full address: the dev server's same-origin proxy path isn't one the reader accepts.
+          apiBase: functionsUrl,
           publicKey: publicAnonKey,
           fromDate: start.fromDate,
           toDate: start.toDate,

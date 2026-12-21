@@ -68,6 +68,10 @@ CREATE TABLE IF NOT EXISTS fleet.jaa_pull_parts (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (run_id, part)
 );
+-- One import call owns a part while it saves it (two open pages never save the same part);
+-- each part keeps its own result, and the run's total is added up from every part.
+ALTER TABLE fleet.jaa_pull_parts ADD COLUMN IF NOT EXISTS claimed_at timestamptz;
+ALTER TABLE fleet.jaa_pull_parts ADD COLUMN IF NOT EXISTS result jsonb;
 
 -- 3. One key per JAA line. ----------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fleet.jaa_txn_keys (
@@ -353,17 +357,31 @@ BEGIN
     UPDATE fleet.jaa_pull_runs SET import_id = gen_random_uuid() WHERE id = r.id RETURNING * INTO r;
   END IF;
   UPDATE fleet.jaa_pull_runs SET status = 'importing', last_activity_at = now() WHERE id = r.id;
-  SELECT * INTO p FROM fleet.jaa_pull_parts WHERE run_id = r.id AND NOT imported ORDER BY part LIMIT 1;
   SELECT count(*) INTO v_left FROM fleet.jaa_pull_parts WHERE run_id = r.id AND NOT imported;
+  -- Claim the next part nobody is saving (a claim older than 5 minutes belongs to a call that died).
+  SELECT * INTO p FROM fleet.jaa_pull_parts
+  WHERE run_id = r.id AND NOT imported AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')
+  ORDER BY part LIMIT 1 FOR UPDATE;
+  IF p.run_id IS NULL AND v_left > 0 THEN
+    RETURN jsonb_build_object('error', 'JAA_IMPORT_BUSY', 'status', 409, 'partsLeft', v_left);
+  END IF;
+  IF p.run_id IS NOT NULL THEN
+    UPDATE fleet.jaa_pull_parts SET claimed_at = now() WHERE run_id = p.run_id AND part = p.part;
+  END IF;
   RETURN jsonb_build_object('runId', r.id, 'importId', r.import_id, 'fromDate', r.from_date, 'toDate', r.to_date,
-    'companyCodes', to_jsonb(r.company_codes), 'summary', r.summary, 'partsLeft', v_left,
+    'companyCodes', to_jsonb(r.company_codes), 'partsLeft', v_left,
+    'partResults', (SELECT coalesce(jsonb_agg(x.result ORDER BY x.part), '[]'::jsonb) FROM fleet.jaa_pull_parts x
+                    WHERE x.run_id = r.id AND x.imported AND x.result IS NOT NULL),
     'part', CASE WHEN p.run_id IS NULL THEN NULL ELSE jsonb_build_object('part', p.part, 'csv', p.csv) END);
 END; $$;
 
+-- A part is saved: keep its own result; the run's summary is the total so far.
 CREATE OR REPLACE FUNCTION public.jaa_pull_part_imported(p_run uuid, p_part int, p_summary jsonb)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
-  UPDATE fleet.jaa_pull_parts SET imported = true WHERE run_id = p_run AND part = p_part;
-  UPDATE fleet.jaa_pull_runs SET summary = coalesce(p_summary, '{}'::jsonb), last_activity_at = now() WHERE id = p_run;
+  UPDATE fleet.jaa_pull_parts SET imported = true, result = p_summary->'part'
+  WHERE run_id = p_run AND part = p_part;
+  UPDATE fleet.jaa_pull_runs SET summary = jsonb_build_object('result', p_summary->'result'), last_activity_at = now()
+  WHERE id = p_run;
 $$;
 
 -- Staff import finished: the run is done ("pulled up to" moves) or failed (it doesn't).
@@ -542,6 +560,23 @@ SECURITY DEFINER SET search_path = '' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.jaa_import_removed(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.jaa_import_removed(text) TO service_role;
+
+-- Card fees already kept under another number: the Raw CSV and the Statement details name the same fee
+-- differently, so a fee for the same card, month and amount counts as already in Roam.
+CREATE OR REPLACE FUNCTION public.jaa_fee_twins(p_rows jsonb) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = '' AS $$
+  SELECT coalesce(jsonb_agg(DISTINCT (r->>'companyCode') || '|' || upper(r->>'key')), '[]'::jsonb)
+  FROM jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) r
+  WHERE EXISTS (
+    SELECT 1 FROM public.kv_store_37f42386 k
+    WHERE k.key LIKE 'jaa\_card\_fee:%' AND k.key <> 'jaa_card_fee:' || upper(r->>'key')
+      AND upper(coalesce(k.value->>'cardCode', '')) = upper(coalesce(r->>'cardCode', ''))
+      AND left(coalesce(k.value->>'date', ''), 7) = left(coalesce(r->>'date', ''), 7)
+      AND (k.value->>'amount') ~ '^[0-9]+(\.[0-9]+)?$'
+      AND round((k.value->>'amount')::numeric, 2) = round((r->>'amount')::numeric, 2));
+$$;
+REVOKE ALL ON FUNCTION public.jaa_fee_twins(jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jaa_fee_twins(jsonb) TO service_role;
 
 -- Undo jaa_rekey when the save after it failed.
 CREATE OR REPLACE FUNCTION public.jaa_rekey_back(p_company text, p_key text) RETURNS void LANGUAGE sql
