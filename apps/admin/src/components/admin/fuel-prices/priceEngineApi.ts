@@ -14,12 +14,11 @@ export type ReviewItem = {
   grade?: string;
   price_per_litre?: number;
   reported_at?: string;
-  reporter_key?: string;
+  /** Short code for the reporter; never the company or driver id (Rule 8). */
+  reporter_code?: string | null;
   place_name?: string;
   parish?: string;
   weight?: number;
-  litres?: number | null;
-  amount?: number | null;
 };
 
 export type Published = {
@@ -38,7 +37,7 @@ export type Published = {
 };
 
 export type Reporter = {
-  reporter_key: string;
+  reporter_code: string;
   source: string;
   trust_weight: number;
   reports: number;

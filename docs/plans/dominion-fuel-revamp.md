@@ -31,16 +31,27 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
     - The refusal sits in the approve route.
     - "Clear hand review" is deferred; the row shows a "Hand review" pill instead.
     - The Independent brand is not in S1.
-    - The `/admin/review` fuel rows (place_admin.ts) are still to be removed.
+    - The `/admin/review` fuel rows (place_admin.ts) were removed in S2.
   - The seed `testcopy_station_checks.sql` is loaded only by the Playwright reset, not by config.toml.
   - Checks so far:
     - SQL checks pass.
     - Explorer Deno 9/9; admin unit 7/7; tsc clean.
     - The Playwright runs (Dominion 1–17 + 10b, Fleet 1–6) wait for test-copy slot B, because the shared copy now runs main's server code.
+- **21 Dec 2026, late: S1 LIVE** (PR #170, merge `fda4239c0`). Migration run on production with its logbook line; edge and Vercel deploys green.
+- **21 Dec 2026, night: S2 split in two and Claude's half built** (branch `dominion-fuel-revamp`, not pushed).
+  - DSH builds the database half in `C:/Roam/goride-fuel-s2-db` (branch `fuel-s2-db`, slot C): one live-price rule, one station count, `merge_place` moving everything, the verify gate taking an `offset` pin. Prompt: [dominion-fuel-revamp-s2-dsh-prompt.md](dominion-fuel-revamp-s2-dsh-prompt.md).
+  - Claude's half (Dominion server, `supabase/functions/explorer`):
+    - **One guard** `explorer/fuel_guard.ts`: role from the database, then `dominionCan`, 403 in plain words. Every Fuel route uses it: Station database (read = fuel.view, edit/merge/bulk = stations.edit, verify = stations.verify, import = fuel.settings), Price Engine (read = fuel.view, review/fix/grade = fuel.check, settings/recalculate = fuel.settings), Fuel home, Places overview, Station analytics, the Plug pin review.
+    - **One verify gate:** every path for a gas station goes through `places.verify_station` (register Verify, bulk Verify with `blocked` + `why`, the save `verify` flag, the Plug pin approve). A plain save can't set `verified`, `verified_at` or `duplicate`. Every "duplicate" (save, bulk, Plug pin) is a real `merge_place`.
+    - **No customer data:** `/admin/review` no longer carries fills (`organizationId`, the stale resolution-queue link). Price review and reporters send a short reporter code (`R-7A3F2C`), never the company or driver id, and never litres or amount. One shared customer-data rule (`customerKeys`, `stripCustomer`) refuses any answer that still carries them.
+    - **Fix a price = one price per litre** (new `places.price_engine_fix_price`, migration `20261221234409_price_engine_fix_price.sql`). The fill's amount and litres are never seen or changed. The Price Engine Fix form now has one "Price per litre" field.
+  - Found, not changed (outside S2): an analyst can't open any Dominion server route, on live too. `platform.is_platform_user` lets in level 900+ only (support, owner). Live has no analysts today.
+  - Old `packages/platform-ops-ui/src/stations/StationList.tsx` "Promote" still writes `verified` directly, but nothing in Dominion uses it now; S6 deletes it.
+  - Checks: explorer Deno 55/55 (14 new in `fuel_guard.test.ts`); admin tsc clean; slot B Playwright `pnpm check:fuel-server-rules` 10/10; Station checks 35 pass, 3 skipped by design.
 - **Next:**
-  1. Run every scenario on slot B and fix what fails.
-  2. Code review.
-  3. The owner tries it on 3002.
+  1. Review DSH's database half, merge it into this branch, re-run all checks on slot B.
+  2. Code review of S2 as a whole.
+  3. Put S2 live on the owner's word (both migrations, logbook lines in the pasted SQL only).
 - **Earlier next steps (done):**
   1. Theme chosen (§2): A, the control room, with its own fuel colours `dominion-fuel-depot`.
   2. Stitch prompts written (§16). Owner draws batch 1 (Screens 1–5, desktop and phone) in a new Stitch project.

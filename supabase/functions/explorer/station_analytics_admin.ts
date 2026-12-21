@@ -1,5 +1,6 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { customerKeys } from "./fuel_guard.ts";
 
 const GRADES = new Set(["e10_87", "e10_90", "diesel", "ulsd"]);
 const WEEK = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,7 +76,9 @@ export function attachStationAnalyticsRoute(
       p_brand: brand,
       p_unbranded: unbranded,
     });
-    if (error) return c.json({ error: error.message || "Could not load station analytics" }, 400);
+    if (error) return c.json({ error: "Could not load station analytics" }, 500);
+    // Rule 8: never a driver, company, car, card, amount or litres.
+    if (customerKeys(data ?? {}).length > 0) return c.json({ error: "Could not load station analytics" }, 500);
 
     return c.json(data ?? {}, 200, { "Cache-Control": "private, max-age=300" });
   });
