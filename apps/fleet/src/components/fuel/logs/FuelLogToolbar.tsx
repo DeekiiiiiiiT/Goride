@@ -168,11 +168,17 @@ export function FuelLogToolbar({
               onClick={() => onUnlinkedCardChargesOnlyChange(!unlinkedCardChargesOnly)}
               className={
                 unlinkedCardChargesOnly
-                  ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
-                  : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
+                  ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#d97706] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm'
+                  : (unlinkedCardChargesCount ?? 0) > 0
+                    ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a] hover:bg-[#fef3c7] dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800'
+                    : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
               }
               aria-pressed={unlinkedCardChargesOnly}
+              data-testid="unlinked-charges-chip"
             >
+              {(unlinkedCardChargesCount ?? 0) > 0 && !unlinkedCardChargesOnly ? (
+                <span className="h-2 w-2 rounded-full bg-[#f59e0b]" aria-hidden="true" />
+              ) : null}
               Card charges with no fill ({unlinkedCardChargesCount})
             </button>
           ) : null}

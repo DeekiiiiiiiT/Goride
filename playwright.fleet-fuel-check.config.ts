@@ -13,7 +13,7 @@ const baseURL = process.env.FLEET_URL || "http://localhost:5181";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /fleet-fuel-(scenarios|side-by-side)\.spec\.ts/,
+  testMatch: /fleet-fuel-(scenarios|side-by-side|unlinked-charge)\.spec\.ts/,
   outputDir: "test-results/fuel-check",
   globalSetup: "./e2e/fleetTestcopySignIn.ts",
   fullyParallel: false,
