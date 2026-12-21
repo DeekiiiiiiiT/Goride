@@ -1,10 +1,12 @@
 /*
  * The Advance Fleet Card (JAA) page reader. Runs in the JAA tab only.
  *
- * It never reads cookies, never reads or fills the password, never clicks
- * Log In or any other control. When asked, it posts the report page's own
- * Company Transactions form with a same-origin fetch (reading only), then reads
- * that report's CSV export as text in memory. Nothing is saved to a file.
+ * It never reads cookies, never reads or fills the password and never clicks
+ * Log In. On the Company Transactions report page only, it does what a person
+ * does: sets the company, department, approval and dates, presses Run Report,
+ * then clicks "Switch to raw view" on the drawn report (JAA gives the Raw file
+ * only from that view). It then reads the Raw CSV export as text in memory.
+ * Nothing is saved to a file.
  */
 (function () {
   'use strict';
@@ -70,15 +72,11 @@
     return { fields: describeForm(form), action: action.href };
   }
 
-  // The latest form (its hidden page state changes after every report run).
-  let lastForm = null;
-
   function inspect() {
     const kind = pageKind();
     if (kind !== 'report') return { ok: true, page: kind, path: location.pathname };
     const form = reportFormFrom(document);
     if (!form) return { ok: false, page: 'report', reason: 'site_changed' };
-    lastForm = lastForm || form;
     const company = form.fields.find(function (f) { return f.id === J.SEL.company; });
     return {
       ok: true,
@@ -88,47 +86,136 @@
     };
   }
 
-  async function runReportAndExport(request) {
-    if (!lastForm) lastForm = reportFormFrom(document);
-    if (!lastForm) return { ok: false, reason: 'site_changed' };
-    const built = J.buildReportEntries(lastForm.fields, {
+  /** The live page's control for a described field (by id, else by name). */
+  function liveControl(form, field) {
+    if (!field) return null;
+    if (field.id) {
+      const el = document.getElementById(field.id);
+      if (el && form.contains(el)) return el;
+    }
+    const named = field.name ? form.elements.namedItem(field.name) : null;
+    return named && named.tagName ? named : null;
+  }
+
+  function selectValue(select, value) {
+    let found = false;
+    Array.from(select.options || []).forEach(function (o) {
+      const pick = String(o.value) === String(value) && !found;
+      o.selected = pick;
+      if (pick) found = true;
+    });
+    return found && String(select.value) === String(value);
+  }
+
+  /** Step 1: fill in the report form and press Run Report (the page reloads with the drawn report). */
+  function runReport(request) {
+    if (isSignInPage()) return { ok: false, reason: 'signed_out' };
+    const select = document.getElementById(J.SEL.company);
+    const form = select && select.closest('form');
+    const described = reportFormFrom(document);
+    if (!form || !described) return { ok: false, reason: 'site_changed' };
+    const built = J.buildReportEntries(described.fields, {
       companyValue: request.companyValue,
       fromDate: request.fromDate,
       toDate: request.toDate,
     });
     if (!built.ok) return { ok: false, reason: built.reason };
+    const from = J.toJaaDate(request.fromDate);
+    const to = J.toJaaDate(request.toDate);
+    const dates = J.findDateFields(described.fields);
+    const run = liveControl(form, J.findRunButton(described.fields));
+    const fromEl = liveControl(form, dates && dates.from);
+    const toEl = liveControl(form, dates && dates.to);
+    const department = document.getElementById(J.SEL.department);
+    const approved = document.getElementById(J.SEL.approved);
+    if (!run || !fromEl || !toEl || !department || !approved) return { ok: false, reason: 'site_changed' };
+    const report = document.getElementById(J.SEL.report);
+    const picked = report && report.selectedOptions && report.selectedOptions[0];
+    // Never change the report picker (it reloads the page by itself); only check it.
+    if (!picked || !J.isCompanyTransactionsReport(report.value, picked.textContent)) return { ok: false, reason: 'site_changed' };
+    if (!selectValue(select, request.companyValue)) return { ok: false, reason: 'wrong_account' };
+    if (!selectValue(department, '0') || !selectValue(approved, '0')) return { ok: false, reason: 'site_changed' };
+    fromEl.value = from;
+    toEl.value = to;
+    if (fromEl.value !== from || toEl.value !== to) return { ok: false, reason: 'site_changed' };
+    // Press it after this answer has gone back (the page unloads), unless the pull was stopped meanwhile.
+    setTimeout(function () {
+      stillActive().then(function (active) { if (active) run.click(); });
+    }, 50);
+    return { ok: true };
+  }
 
-    const body = new URLSearchParams();
-    built.entries.forEach(function (pair) { body.append(pair[0], pair[1]); });
-    let res;
-    let html;
-    try {
-      res = await fetch(lastForm.action, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
-        credentials: 'same-origin',
-        cache: 'no-store',
-        redirect: 'follow',
-      });
-      html = await res.text();
-    } catch (_) {
-      return { ok: false, reason: 'site_down' };
+  function pageScriptsText() {
+    return Array.from(document.scripts || []).map(function (s) { return s.text || s.textContent || ''; }).join('\n');
+  }
+
+  const RAW_WAIT_MS = 90 * 1000;
+  const LINK_WAIT_MS = 60 * 1000;
+
+  /** Is this tab's pull still running? (Stop in Roam or on the bar ends it.) */
+  function stillActive() {
+    return chrome.runtime.sendMessage({ type: 'JAA_HELLO' })
+      .then(function (reply) { return Boolean(reply && reply.active); })
+      .catch(function () { return false; });
+  }
+
+  /** 1/5/2026, 01/05/2026 and "01/05/2026 12:00:00 AM" are the same day (the site may redraw the box either way). */
+  function sameJaaDate(shown, wanted) {
+    const re = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s|$)/;
+    const a = String(shown || '').trim().match(re);
+    const b = String(wanted || '').trim().match(re);
+    return Boolean(a && b && Number(a[1]) === Number(b[1]) && Number(a[2]) === Number(b[2]) && a[3] === b[3]);
+  }
+
+  /** Step 2 (on the reloaded page): check it shows our run, click "Switch to raw view", read the Raw CSV. */
+  async function rawExport(request) {
+    const kind = pageKind();
+    if (kind === 'sign_in') return { ok: false, reason: 'signed_out' };
+    if (kind !== 'report') return { ok: false, reason: 'site_changed' };
+    const select = document.getElementById(J.SEL.company);
+    const described = reportFormFrom(document);
+    const dates = described && J.findDateFields(described.fields);
+    const form = select && select.closest('form');
+    const fromEl = form && liveControl(form, dates && dates.from);
+    const toEl = form && liveControl(form, dates && dates.to);
+    // The drawn report must be the one we asked for (company and dates kept after Run Report).
+    if (!fromEl || !toEl || String(select.value) !== String(request.companyValue) ||
+        !sameJaaDate(fromEl.value, J.toJaaDate(request.fromDate)) || !sameJaaDate(toEl.value, J.toJaaDate(request.toDate))) {
+      return { ok: false, reason: 'site_changed' };
     }
-    let landed = null;
-    try { landed = new URL(res.url); } catch (_) { landed = null; }
-    if ((landed && J.isSignInPath(landed.pathname)) || J.hasPasswordField(html)) return { ok: false, reason: 'signed_out' };
-    if (res.status >= 500) return { ok: false, reason: 'site_down' };
-    if (res.status !== 200) return { ok: false, reason: 'site_changed' };
+    // A big report may be drawn a moment after the page loads: wait for the link a little.
+    let link = null;
+    const linkDeadline = Date.now() + LINK_WAIT_MS;
+    while (true) {
+      link = Array.from(document.querySelectorAll('a')).find(function (a) { return J.isRawLinkText(a.textContent); });
+      if (link || Date.now() >= linkDeadline) break;
+      if (isSignInPage()) return { ok: false, reason: 'signed_out' };
+      await sleep(500);
+    }
+    if (!link) {
+      // Drawn (its own export link is there) but no raw-view link: the site changed. Otherwise it never finished.
+      return { ok: false, reason: J.extractExportUrlBase(pageScriptsText()) ? 'site_changed' : 'site_down' };
+    }
+    const before = J.findRawExportUrlBases(pageScriptsText());
 
-    const parsed = new DOMParser().parseFromString(html, 'text/html');
-    const nextForm = reportFormFrom(parsed);
-    if (nextForm) lastForm = nextForm;
-    const base = J.extractExportUrlBase(html);
+    await sleep(Math.max(J.REQUEST_GAP_MS, Number(request.gapMs) || 0));
+    if (!(await stillActive())) return { ok: false, reason: 'cancelled' };
+    link.click();
+
+    let base = null;
+    const deadline = Date.now() + RAW_WAIT_MS;
+    while (Date.now() < deadline) {
+      await sleep(300);
+      if (isSignInPage()) return { ok: false, reason: 'signed_out' };
+      const found = J.findRawExportUrlBase(pageScriptsText(), before);
+      if (found) { base = found; break; }
+    }
+    if (!base) return { ok: false, reason: 'site_down' };
     const csvUrl = J.exportCsvUrl(base, location.origin);
     if (!csvUrl) return { ok: false, reason: 'site_changed' };
 
     await sleep(Math.max(J.REQUEST_GAP_MS, Number(request.gapMs) || 0));
+    if (!(await stillActive())) return { ok: false, reason: 'cancelled' };
 
     let answer;
     try {
@@ -183,8 +270,12 @@
       try { sendResponse(inspect()); } catch (_) { sendResponse({ ok: false, page: 'other', reason: 'site_changed' }); }
       return true;
     }
-    if (message.type === 'JAA_EXPORT') {
-      runReportAndExport(message.request || {})
+    if (message.type === 'JAA_RUN') {
+      try { sendResponse(runReport(message.request || {})); } catch (_) { sendResponse({ ok: false, reason: 'site_changed' }); }
+      return true;
+    }
+    if (message.type === 'JAA_RAW_EXPORT') {
+      rawExport(message.request || {})
         .then(sendResponse)
         .catch(function () { sendResponse({ ok: false, reason: 'site_down' }); });
       return true;
