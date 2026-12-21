@@ -73,7 +73,7 @@ test("S02 extension found → Pull on; Never pulled… last upload 6 Dec", async
     await expect(s.page.getByText("DIGITAL GOODYS [00002920]").first()).toBeVisible();
     await expect(s.page.getByTestId("jaa-extension-missing")).toHaveCount(0);
     const version = await s.page.evaluate(() => document.documentElement.dataset.roamStaffExtension);
-    expect(version).toBe("1.0.0");
+    expect(version).toBe("1.0.1");
     await look(s.page, ti, "S02-extension-found");
   } finally {
     await s.close();
@@ -1450,6 +1450,26 @@ test("S49 truncated CSV or missing column → stops before any save; nothing mar
     expect(num("select count(*) from fleet.jaa_txn_keys")).toBe(0);
     expect(pullStatus().pulledUpTo).toBeNull();
     await look(s.page, ti, "S49-missing-column");
+  } finally {
+    await s.close();
+  }
+});
+
+test("S50 report drawn without a \"Switch to raw view\" link → site changed, nothing saved; the report's own export is never used", async ({}, ti) => {
+  test.setTimeout(240_000);
+  await ctl({ rawlink: "missing" });
+  const s = await newExtSession();
+  try {
+    await openGas(s.page);
+    await startPullAndSignIn(s.page, s.ctx);
+    await waitProblem(s.page, 90_000);
+    await expect(s.page.getByTestId("jaa-problem")).toHaveAttribute("data-reason", "site_changed");
+    await look(s.page, ti, "S50-no-raw-link");
+    const state = await ctl({});
+    expect((state.counters as { reportRuns?: number }).reportRuns).toBeGreaterThanOrEqual(1);
+    expect((state.counters as { exportHits?: number }).exportHits).toBe(0);
+    expect(num("select count(*) from fleet.jaa_txn_keys")).toBe(0);
+    expect(pullStatus().pulledUpTo).toBeNull();
   } finally {
     await s.close();
   }

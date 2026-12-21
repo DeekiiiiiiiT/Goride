@@ -7,12 +7,18 @@
  * Copies the real site's shape (docs/plans/jaa-pull-build-contract.md §3):
  *   GET  /login.aspx                                  Log In form (no captcha)
  *   GET  /reports/myreports.aspx?report=Company+Transactions
- *   POST /reports/myreports.aspx                      runs the report, re-renders with "ExportUrlBase"
- *   GET  /Reserved.ReportViewerWebControl.axd?...&Format=CSV   the CSV of the last report run
+ *   POST /reports/myreports.aspx                      runs the report, re-renders it with its "ExportUrlBase"
+ *                                                     and the "Switch to raw view" links (like the real site)
+ *   POST /reports/myreports.aspx (__ASYNCPOST=true)   the "Switch to raw view" click: swaps the report to the
+ *                                                     Raw view and answers with the Raw "ExportUrlBase"
+ *   GET  /Reserved.ReportViewerWebControl.axd?...&Format=CSV   the CSV of the view on screen. Only the Raw view
+ *                                                     (ReportStack=2) gives the Raw columns; the normal report
+ *                                                     gives JAA's textbox columns, as the real site does.
  *   GET  /__ctl?<switch> (&reset=1)                   flips the test switches below
  *
  * Switches: fixture=<name>, export=down|html|truncated, columns=changed, signout=after-run|after-export,
- *           company=other, departments=2, delayMs=<n>, blank=card|department|receipt|date.
+ *           company=other, departments=2, delayMs=<n>, blank=card|department|receipt|date,
+ *           rawlink=missing (the report shows no "Switch to raw view" link).
  * Extra:    signout=after-export ends the session once one export was served (signed out partway).
  *           GET /__ctl returns the state plus counters (reportRuns, exportHits, loginHits).
  *
@@ -41,6 +47,7 @@ const DEFAULTS = {
   departments: 1,          // 1 | 2
   delayMs: 0,
   blank: '',               // '' | card | department | receipt | date
+  rawlink: 'ok',           // ok | missing
 };
 
 let ctl = { ...DEFAULTS };
@@ -64,7 +71,7 @@ function getSession(req, res) {
   let s = sid ? sessions.get(sid) : null;
   if (!s) {
     sid = randomBytes(12).toString('hex');
-    s = { sid, signedIn: false, csv: '', reportId: null, reportAt: 0 };
+    s = { sid, signedIn: false, csv: '', reportId: null, reportAt: 0, view: 'report' };
     sessions.set(sid, s);
     res.setHeader('Set-Cookie', `${COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax`);
   }
@@ -212,7 +219,64 @@ function defaultPage() {
 <p><a href="/reports/myreports.aspx?report=Company+Transactions">Reports</a></p>`);
 }
 
-function reportPage({ company = 'roam', departments = 1, exportUrlBase = null, error = '' } = {}) {
+/** The normal (not Raw) report's CSV: JAA names some columns after its text boxes. */
+function normalReportCsv(rawCsv) {
+  const cut = rawCsv.indexOf('\r\n');
+  const head = (cut < 0 ? rawCsv : rawCsv.slice(0, cut)).split(',');
+  head[0] = 'textbox39';
+  if (head.length > 2) head[2] = 'textbox92';
+  return head.join(',') + (cut < 0 ? '' : rawCsv.slice(cut));
+}
+
+/** "Raw with Hdr": the same rows, but JAA swaps two columns in its header. */
+function rawWithHeaderCsv(rawCsv) {
+  const cut = rawCsv.indexOf('\r\n');
+  const head = (cut < 0 ? rawCsv : rawCsv.slice(0, cut)).split(',');
+  const a = head.indexOf('FUEL_TYPE');
+  const b = head.indexOf('DISPLAY_FUEL_AMOUNT');
+  if (a >= 0 && b >= 0) { head[a] = 'DISPLAY_FUEL_AMOUNT'; head[b] = 'FUEL_TYPE'; }
+  return head.join(',') + (cut < 0 ? '' : rawCsv.slice(cut));
+}
+
+function exportBase(reportId, stack, fileName) {
+  return `/Reserved.ReportViewerWebControl.axd?ReportSession=${reportId}&Culture=1033&ReportStack=${stack}` +
+    `&ControlID=ctl00_MainContent_ReportViewer1&OpType=Export&FileName=${fileName}&ContentDisposition=OnlyHtmlInline&Format=`;
+}
+
+function viewerJson(exportUrlBase) {
+  return `{"ExportUrlBase":"${exportUrlBase.replace(/&/g, '\\u0026')}"}`;
+}
+
+// The page's own code for the "Switch to raw view" links: an in-place update, as on the real site.
+const DRILL_SCRIPT = `<script>
+function fakeDrill(arg) {
+  var form = document.getElementById('aspnetForm');
+  var body = new URLSearchParams(new FormData(form));
+  body.set('__ASYNCPOST', 'true');
+  body.set('__EVENTTARGET', 'ctl00$MainContent$rvReport$ctl10$ReportControl');
+  body.set('ctl00$MainContent$rvReport$ctl10$ReportControl$ctl02', 'Drillthrough');
+  body.set('ctl00$MainContent$rvReport$ctl10$ReportControl$ctl03', arg);
+  fetch(form.getAttribute('action'), { method: 'POST', body: body, credentials: 'same-origin',
+    headers: { 'X-MicrosoftAjax': 'Delta=true' } })
+    .then(function (r) {
+      // Signed out meanwhile: the real page is sent to the Log In page.
+      if (r.redirected || /login\\.aspx/i.test(r.url)) { location.href = r.url; return null; }
+      return r.text();
+    })
+    .then(function (t) {
+      if (t == null) return;
+      var area = document.getElementById('reportArea');
+      if (area) area.innerHTML = '<p>Raw view</p>';
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.text = 'var fakeViewer = ' + t + ';';
+      document.head.appendChild(s);
+    });
+  return false;
+}
+</script>`;
+
+function reportPage({ company = 'roam', departments = 1, exportUrlBase = null, error = '', rawLinks = false, fromDate = '', toDate = '' } = {}) {
   const companyOption = company === 'other'
     ? '<option value="21137">OTHER CO [00009999 ]</option>'
     : '<option value="21136">DIGITAL GOODYS [00002920 ]</option>';
@@ -220,13 +284,15 @@ function reportPage({ company = 'roam', departments = 1, exportUrlBase = null, e
   if (departments === 2) {
     deptOptions.push('<option value="1">Operations</option>', '<option value="2">Fuel</option>');
   }
-  const script = exportUrlBase
-    ? `<script>var ReportViewer = {"ExportUrlBase":"${exportUrlBase.replace(/&/g, '\\u0026')}"};</script>`
+  const script = exportUrlBase ? `<script>var ReportViewer = ${viewerJson(exportUrlBase)};</script>` : '';
+  const links = rawLinks
+    ? `<div id="reportArea"><table><tr><td><a href="javascript:void(0)" onclick="return fakeDrill('774:0')">Switch to raw view</a></td></tr>
+<tr><td><a href="javascript:void(0)" onclick="return fakeDrill('777:0')">Switch to raw view with header</a></td></tr></table></div>`
     : '';
   return page('My Reports', `
 <h1>My Reports</h1>
 ${error ? `<p role="alert" id="reportError">${error}</p>` : ''}
-<form method="post" action="/reports/myreports.aspx?report=Company+Transactions">
+<form method="post" id="aspnetForm" action="/reports/myreports.aspx?report=Company+Transactions">
   <input type="hidden" name="__VIEWSTATE" value="fake-viewstate-1" />
   <input type="hidden" name="__EVENTVALIDATION" value="fake-eventvalidation-1" />
   <input type="hidden" name="__EVENTTARGET" value="" />
@@ -244,11 +310,11 @@ ${error ? `<p role="alert" id="reportError">${error}</p>` : ''}
     <option value="0" selected>All</option><option value="1">Approved only</option>
   </select></p>
   <p><label for="ctl00_MainContent_fromDate">From</label>
-  <input type="text" id="ctl00_MainContent_fromDate" name="ctl00$MainContent$fromDate" value="" /></p>
+  <input type="text" id="ctl00_MainContent_fromDate" name="ctl00$MainContent$fromDate" value="${String(fromDate).replace(/[^0-9/]/g, '')}" /></p>
   <p><label for="ctl00_MainContent_toDate">To</label>
-  <input type="text" id="ctl00_MainContent_toDate" name="ctl00$MainContent$toDate" value="" /></p>
+  <input type="text" id="ctl00_MainContent_toDate" name="ctl00$MainContent$toDate" value="${String(toDate).replace(/[^0-9/]/g, '')}" /></p>
   <p><input type="submit" id="ctl00_MainContent_btnRunReport" name="ctl00$MainContent$btnRunReport" value="Run Report" /></p>
-</form>${script}`);
+</form>${links}${exportUrlBase ? DRILL_SCRIPT : ''}${script}`);
 }
 
 function parseBody(req) {
@@ -280,7 +346,7 @@ const server = createServer(async (req, res) => {
       if (url.searchParams.get('reset') === '1') {
         ctl = { ...DEFAULTS };
         counters = { loginHits: 0, reportRuns: 0, exportHits: 0 };
-        for (const s of sessions.values()) { s.reportId = null; s.csv = ''; }
+        for (const s of sessions.values()) { s.reportId = null; s.csv = ''; s.view = 'report'; }
       } else {
         for (const key of Object.keys(DEFAULTS)) {
           if (!url.searchParams.has(key)) continue;
@@ -323,8 +389,19 @@ const server = createServer(async (req, res) => {
     if (path === '/reports/myreports.aspx') {
       if (!session.signedIn) return redirect(res, '/login.aspx');
       if (req.method === 'POST') {
-        counters.reportRuns += 1;
         const form = parseForm(await parseBody(req));
+        if (form.__ASYNCPOST === 'true') {
+          // The "Switch to raw view" click.
+          const arg = String(form['ctl00$MainContent$rvReport$ctl10$ReportControl$ctl03'] || '');
+          if (!session.reportId || form['ctl00$MainContent$rvReport$ctl10$ReportControl$ctl02'] !== 'Drillthrough' ||
+              !['774:0', '777:0'].includes(arg)) {
+            return send(res, 500, 'Report session expired', { 'Content-Type': 'text/plain' });
+          }
+          session.view = arg === '774:0' ? 'raw' : 'rawhdr';
+          const name = arg === '774:0' ? 'Company+Transactions+-+Raw' : 'Company+Transactions+-+Raw+with+Hdr';
+          return send(res, 200, viewerJson(exportBase(session.reportId, 2, name)), { 'Content-Type': 'text/plain; charset=utf-8' });
+        }
+        counters.reportRuns += 1;
         const fromRaw = String(form['ctl00$MainContent$fromDate'] || '').trim();
         const toRaw = String(form['ctl00$MainContent$toDate'] || '').trim();
         const fm = fromRaw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -341,9 +418,12 @@ const server = createServer(async (req, res) => {
         session.csv = csv;
         session.reportId = randomBytes(8).toString('hex');
         session.reportAt = Date.now();
+        session.view = 'report';
         if (ctl.signout === 'after-run') session.signedIn = false;
-        const base = `/Reserved.ReportViewerWebControl.axd?ReportSession=${session.reportId}&Culture=1033&ControlID=ctl00_MainContent_ReportViewer1&OpType=Export&FileName=Company+Transactions+-+Raw&ContentDisposition=OnlyHtmlInline&Format=`;
-        return send(res, 200, reportPage({ company: ctl.company, departments: ctl.departments, exportUrlBase: base }), { 'Content-Type': 'text/html; charset=utf-8' });
+        const base = exportBase(session.reportId, 1, 'Company+Transactions');
+        return send(res, 200, reportPage({
+          company: ctl.company, departments: ctl.departments, exportUrlBase: base, rawLinks: ctl.rawlink !== 'missing', fromDate: fromRaw, toDate: toRaw,
+        }), { 'Content-Type': 'text/html; charset=utf-8' });
       }
       return send(res, 200, reportPage({ company: ctl.company, departments: ctl.departments }), { 'Content-Type': 'text/html; charset=utf-8' });
     }
@@ -355,11 +435,15 @@ const server = createServer(async (req, res) => {
       if (ctl.export === 'down') return send(res, 503, 'Service Unavailable', { 'Content-Type': 'text/html; charset=utf-8' });
       if (ctl.export === 'html') return send(res, 200, '<!doctype html><html><body><h1>Report viewer error</h1></body></html>', { 'Content-Type': 'text/html; charset=utf-8' });
       counters.exportHits += 1;
-      const body = ctl.export === 'truncated' ? session.csv : session.csv;
+      const stack = url.searchParams.get('ReportStack');
+      const raw = stack === '2' && session.view === 'raw';
+      const body = raw ? session.csv
+        : stack === '2' && session.view === 'rawhdr' ? rawWithHeaderCsv(session.csv)
+        : normalReportCsv(session.csv);
       if (ctl.signout === 'after-export') session.signedIn = false;
       return send(res, 200, body, {
         'Content-Type': 'text/csv; charset=us-ascii',
-        'Content-Disposition': 'attachment; filename="Company Transactions %2D Raw.csv"',
+        'Content-Disposition': `attachment; filename="${raw ? 'Company Transactions %2D Raw' : 'Company Transactions'}.csv"`,
       });
     }
 

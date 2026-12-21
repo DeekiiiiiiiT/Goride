@@ -14,6 +14,7 @@ const STATE_KEY = 'roamStaffJaaRun';
 const SIGNIN_ALARM = 'roam-staff-jaa-sign-in-timeout';
 const SIGNIN_MS = 10 * 60 * 1000;
 const EXPORT_TIMEOUT_MS = 180 * 1000;
+const RUN_TIMEOUT_MS = 120 * 1000; // Run Report reloads the JAA tab; a big range can take a while
 const DEV = J.isDevManifest(chrome.runtime.getManifest());
 
 const BAR = {
@@ -278,27 +279,66 @@ async function ensureReportPage() {
   return where;
 }
 
+/** A closed JAA tab is a stop by the user, not a site problem. */
+async function tabGoneOr(reason) {
+  const tabId = current?.jaaTabId;
+  const tab = tabId == null ? null : await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) return new PullAbort({ status: 'cancelled', reason: 'cancelled' });
+  return new PullAbort({ status: 'failed', reason });
+}
+
+function stopFromAnswer(answer) {
+  const reason = answer && J.STOP_REASONS.includes(answer.reason) ? answer.reason : 'site_down';
+  return new PullAbort({ status: 'failed', reason });
+}
+
+/**
+ * One date part: fill in the report form and press Run Report (the JAA tab reloads with the drawn
+ * report), then click "Switch to raw view" there and read the Raw CSV. JAA gives the Raw file only
+ * from that view; the report's own export has other columns.
+ */
 async function readChunk(companyValue, chunk) {
+  const tabId = current.jaaTabId;
+  if (tabId == null) throw new PullAbort({ status: 'cancelled', reason: 'cancelled' });
+  const request = { companyValue, fromDate: chunk.fromDate, toDate: chunk.toDate, gapMs: J.REQUEST_GAP_MS };
+
   await gap();
   lastRequestAt = Date.now();
+  const seq = lastReady.get(tabId)?.seq || 0;
+  const reloaded = waitForPageReady(tabId, { afterSeq: seq, timeout: RUN_TIMEOUT_MS });
+  reloaded.catch(() => {}); // read below; an early stop must not leave it unhandled
+  let ran;
+  try {
+    ran = await raceAbort(Promise.race([
+      chrome.tabs.sendMessage(tabId, { type: 'JAA_RUN', request }),
+      sleep(30000).then(() => ({ ok: false, reason: 'site_down' })),
+    ]));
+  } catch (error) {
+    if (error instanceof PullAbort) throw error;
+    throw await tabGoneOr('site_down');
+  }
+  if (!ran || ran.ok !== true) throw stopFromAnswer(ran);
+
+  const ready = await raceAbort(reloaded);
+  if (ready.pageKind === 'sign_in') throw new PullAbort({ status: 'failed', reason: 'signed_out' });
+  if (ready.pageKind !== 'report') throw new PullAbort({ status: 'failed', reason: 'site_changed' });
+
+  const rawSeq = lastReady.get(tabId)?.seq || 0;
   let answer;
   try {
     answer = await raceAbort(Promise.race([
-      chrome.tabs.sendMessage(current.jaaTabId, {
-        type: 'JAA_EXPORT',
-        request: { companyValue, fromDate: chunk.fromDate, toDate: chunk.toDate, gapMs: J.REQUEST_GAP_MS },
-      }),
+      chrome.tabs.sendMessage(tabId, { type: 'JAA_RAW_EXPORT', request }),
       sleep(EXPORT_TIMEOUT_MS).then(() => ({ ok: false, reason: 'site_down' })),
     ]));
   } catch (error) {
     if (error instanceof PullAbort) throw error;
-    throw new PullAbort({ status: 'failed', reason: 'site_down' });
+    // The page went away under the reader (JAA sends a signed-out page to Log In).
+    const next = await raceAbort(waitForPageReady(tabId, { afterSeq: rawSeq, timeout: 20000 }).catch(() => null));
+    if (next && next.pageKind === 'sign_in') throw new PullAbort({ status: 'failed', reason: 'signed_out' });
+    throw await tabGoneOr('site_down');
   }
   lastRequestAt = Date.now();
-  if (!answer || answer.ok !== true || typeof answer.csv !== 'string') {
-    const reason = answer && J.STOP_REASONS.includes(answer.reason) ? answer.reason : 'site_down';
-    throw new PullAbort({ status: 'failed', reason });
-  }
+  if (!answer || answer.ok !== true || typeof answer.csv !== 'string') throw stopFromAnswer(answer);
   const checked = J.checkCsv(answer.csv);
   if (!checked.ok) throw new PullAbort({ status: 'failed', reason: checked.reason });
   return checked.rows;
