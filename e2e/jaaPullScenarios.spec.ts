@@ -467,6 +467,8 @@ test("S16 signed out partway → message; next pull finishes the gap", async ({}
     await s.page.reload();
     await s.page.getByTestId("jaa-status").waitFor();
     await expect(s.page.getByTestId("jaa-pull-button")).toBeEnabled({ timeout: 20_000 });
+    // Close the first pull's JAA tab, so the sign-in step finds the new pull's login page, not the old tab.
+    for (const p of s.ctx.pages()) if (/127\.0\.0\.1:5186/.test(p.url())) await p.close();
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page, 150_000);
     expect(pullStatus().pulledUpTo).toBe(addDays(jamaicaToday(), -1));
