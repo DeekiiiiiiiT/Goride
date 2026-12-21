@@ -57,7 +57,7 @@ All are under `fleet-fuel` (`/functions/v1/fleet-fuel`).
 | Route | Who | Body / reply |
 |---|---|---|
 | `POST /jaa-pull/start` | staff guard | `{extensionVersion, fromDate?}` → `{runId, ticket, companyCodes:["00002920"], fromDate, toDate, rowCap:200}`. Errors: 409 `JAA_PULL_RUNNING`, 429 `JAA_PULL_LIMIT` `{nextAllowedAt}`, 423 `JAA_PULL_PAUSED`, 426 `JAA_EXTENSION_TOO_OLD` |
-| `GET /jaa-pull/status` | staff guard | `{settings, running?, pulledUpTo, lastRun, lastUploadAt}` |
+| `GET /jaa-pull/status` | staff guard | `{settings, running?, pulledUpTo, nextAllowedAt, pullsToday, lastRun, lastUploadAt}` |
 | `POST /jaa-pull/:runId/stop` | staff guard | `{ok}` |
 | `POST /jaa-pull/rows` | header `X-JAA-Pull-Ticket` | `{runId, part, csv}` (raw CSV text, header + ≤200 rows, ≤1 MB) → `{ok, new}`. Refused: 401 `JAA_TICKET_INVALID`, 413 too big, 422 `JAA_PART_REFUSED {reason: site_changed / wrong_account / export_incomplete / out_of_range}`, 423 paused |
 | `POST /jaa-pull/finish` | ticket | `{runId, status:"done"\|"cancelled"\|"failed", reason?}` → `{ok, status, stopReason}`; the summary comes from the import |
@@ -66,7 +66,7 @@ All are under `fleet-fuel` (`/functions/v1/fleet-fuel`).
 | `DELETE /jaa-import/:batchId` | staff guard | `{entriesDeleted, unmatchedDeleted, keysReleased}` |
 | `POST /jaa-pull/:runId/import` | staff guard | imports the staged text one part per call → `{done, ok?, partsLeft?, savedEntries, result}`; the page calls it until `done` after the extension's RESULT (or on load when a run is `read`) |
 | `POST /jaa-import/unmatched/:id/resolve` | staff guard | Add card / Retry → `{saved, duplicate?}`; 409 `JAA_CARD_STILL_MISSING` |
-| `GET` / `PUT /fleet-admin/jaa-pull`, `GET /fleet-admin/jaa-pull/log?cursor=` | `fleet-core`, staff guard | settings / log |
+| `PUT /jaa-pull/settings` (422 `{fieldErrors}`), `GET /jaa-pull/log?before=` (`{rows, nextCursor}`) | `fleet-fuel`, staff guard (moved from fleet-core, 21 Dec) | settings / log; settings live in `GET /jaa-pull/status` |
 
 - **Staff guard:** `platform_owner` and `superadmin` with a two-step (aal2) login. Everyone else, `fleet_admin` included, gets 403 (`JAA_STAFF_ONLY`, or the platform-staff refusal). Rev 2 listed `fleet_admin`, but that role has no fuel rights and the statement routes it reuses are platform-staff only.
 - **Run statuses:** `waiting_sign_in` → `reading` → `read` (all text staged; the ticket can't do more) → `importing` → `done`, or `stopped` / `failed` with a stop reason (`import_failed` added). Ticket routes only stage text; nothing reaches a fleet until a staff member's page imports it.

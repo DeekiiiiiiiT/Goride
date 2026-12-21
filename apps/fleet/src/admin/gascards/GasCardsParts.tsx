@@ -177,8 +177,8 @@ export function StatusCard({
       </div>
       <div aria-hidden className="relative hidden items-center justify-center bg-gradient-to-br from-[#e0f2fe] via-[#ecfeff] to-[#d1fae5] lg:flex">
         <div className="relative">
-          <span className="material-symbols-outlined fa-fill text-[120px] text-[#0d9488]/80">local_gas_station</span>
-          <span className="material-symbols-outlined fa-fill absolute -bottom-2 -right-10 rotate-[-12deg] text-[84px] text-[#0ea5e9]/80">credit_card</span>
+          <span className="material-symbols-outlined fa-fill text-[#0d9488]/80" style={{ fontSize: 120 }}>local_gas_station</span>
+          <span className="material-symbols-outlined fa-fill absolute -bottom-2 -right-10 rotate-[-12deg] text-[#0ea5e9]/80" style={{ fontSize: 84 }}>credit_card</span>
         </div>
       </div>
     </SectionCard>

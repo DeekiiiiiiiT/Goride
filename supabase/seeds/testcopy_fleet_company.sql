@@ -686,3 +686,31 @@ BEGIN
 END $$;
 
 COMMIT;
+
+-- Gas cards (Pull from Advance Fleet Card, docs/plans/jaa-pull-build-contract.md §8):
+-- Roam's JAA account, two fake cards on the fake fleet's cars A and B, and one old statement upload
+-- (so the page reads "Never pulled. Last statement upload: Sun 6 Dec.").
+INSERT INTO public.kv_store_37f42386 (key, value) VALUES
+  ('jaa_program:tc-jaa-roam', jsonb_build_object(
+    'id', 'tc-jaa-roam', 'companyCode', '00002920', 'displayName', 'DIGITAL GOODYS', 'mode', 'roam_managed',
+    'organizationId', NULL, 'cardFeeToFleet', NULL, 'source', 'testcopy_seed',
+    'createdAt', '2026-11-01T12:00:00.000Z', 'updatedAt', '2026-11-01T12:00:00.000Z')),
+  ('jaa_csv_import:tc-jaa-upload-1', jsonb_build_object(
+    'id', 'tc-jaa-upload-1', 'fileName', 'CompanyTransactions-Nov30-Dec6.csv', 'source', 'upload', 'status', 'completed',
+    'uploadedAt', '2026-12-06T15:00:00.000Z', 'createdAt', '2026-12-06T15:00:00.000Z',
+    'savedEntries', 0, 'unmatchedCount', 0, 'skippedDuplicates', 0, 'declined', 0, 'feeCount', 0,
+    'fromDate', '2026-11-30', 'toDate', '2026-12-06', 'statementWeeks', '[]'::jsonb, 'createdByName', 'Test staff'))
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO fleet.fuel_cards (id, organization_id, legacy_kv_id, payload_json, created_at, updated_at)
+SELECT k.id, 'a7e50000-0000-4000-8000-000000000001', 'fuel_card:' || k.id,
+  jsonb_build_object(
+    'id', k.id, 'organizationId', 'a7e50000-0000-4000-8000-000000000001', 'cardNumber', k.num,
+    'provider', 'Jamaica Automobile Association (JAA) Advance', 'jaaCompanyCode', '00002920',
+    'status', 'Active', 'jaaCardType', 'rental', 'assignedVehicleId', k.car, 'source', 'testcopy_seed'),
+  now(), now()
+FROM (VALUES
+  ('tc-jaa-card-a', '00002920RN0001', 'tc_car_01'),
+  ('tc-jaa-card-b', '00002920RN0002', 'tc_car_02')
+) AS k(id, num, car)
+ON CONFLICT (id) DO NOTHING;

@@ -394,13 +394,23 @@ async function audit(c: Context, action: string, details: string) {
   });
 }
 
-function staffName(c: Context): string {
-  const user = c.get("rbacUser") as RbacUser & { name?: string };
-  return String(user?.name || user?.email?.split("@")[0] || "Roam staff");
+/** The staff member's name, same order as fleet.jaa_staff_name, so Imports and the Pull log match. */
+async function staffName(c: Context): Promise<string> {
+  const user = c.get("rbacUser") as RbacUser & { email?: string };
+  const pick = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "");
+  try {
+    const { data } = await getServiceClient().auth.admin.getUserById(String(user?.userId || ""));
+    const meta = (data?.user?.user_metadata || {}) as Record<string, unknown>;
+    const name = pick(meta.full_name) || pick(meta.name);
+    if (name) return name;
+  } catch {
+    /* fall back to the email name */
+  }
+  return pick(user?.email?.split("@")[0]) || "Roam staff";
 }
 
 const SETTINGS_LIMITS = {
-  minGapMinutes: [0, 1440], maxPerDay: [1, 50], maxDaysPerPull: [1, 92],
+  minGapMinutes: [1, 1440], maxPerDay: [1, 50], maxDaysPerPull: [1, 92],
 } as const;
 
 /** Check a settings change; returns field errors in plain words. */
@@ -518,7 +528,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         if (!sofar) {
           await saveImportRecord(inner, {
             id: importId, fileName: label, source: "pull", status: "in_progress", parsedRows: 0, savedEntries: 0,
-            createdByName: staffName(c), fromDate: next.fromDate, toDate: next.toDate,
+            createdByName: await staffName(c), fromDate: next.fromDate, toDate: next.toDate,
           });
         }
         const res = await importCsv(inner, part.csv, { importId, allowed });
@@ -538,7 +548,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         id: importId, fileName: label, source: "pull", status: ok ? "completed" : "failed",
         parsedRows: total.rows, savedEntries: total.saved, unmatchedCount: total.unmatched.length,
         skippedDuplicates: total.duplicates, failedSaves: total.failed, summary: summaryText(total),
-        statementWeeks: weeks, createdByName: staffName(c), fromDate: next.fromDate, toDate: next.toDate,
+        statementWeeks: weeks, createdByName: await staffName(c), fromDate: next.fromDate, toDate: next.toDate,
         declined: total.declined, feeCount: total.fees.count,
       });
       await rpc("jaa_pull_complete", { p_run: runId, p_ok: ok, p_summary: { result: total } });
@@ -581,7 +591,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const fileName = String(body.fileName || "statement.csv").slice(0, 120);
       const skip = new Set(((body.skipKeys as string[]) || []).map((k) => String(k).toUpperCase()));
       await saveImportRecord(inner, {
-        id: importId, fileName, source: "upload", status: "in_progress", createdByName: staffName(c),
+        id: importId, fileName, source: "upload", status: "in_progress", createdByName: await staffName(c),
       });
       const res = await importCsv(inner, csv, { importId, allowed: await allowedCodes(), skipKeys: skip });
       // Weeks: the chosen week, else the file's weeks; never a week that isn't over yet.
@@ -594,7 +604,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         id: importId, fileName, source: "upload", status: ok && !res.failed ? "completed" : "failed",
         parsedRows: res.rows, savedEntries: res.saved, unmatchedCount: res.unmatched.length,
         skippedDuplicates: res.duplicates, failedSaves: res.failed, summary: summaryText(res),
-        statementWeeks: res.weeks, createdByName: staffName(c), declined: res.declined, feeCount: res.fees.count,
+        statementWeeks: res.weeks, createdByName: await staffName(c), declined: res.declined, feeCount: res.fees.count,
         fromDate: res.dates[0] || null, toDate: res.dates[1] || null,
       });
       await audit(c, "gas_card_upload", `${fileName}: ${summaryText(res)}`);

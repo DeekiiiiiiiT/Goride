@@ -257,6 +257,7 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
           fromDate: start.fromDate,
           toDate: start.toDate,
           companyCodes: start.companyCodes,
+          rowCap: start.rowCap,
           ...(env.VITE_JAA_TEST_ORIGIN ? { jaaOrigin: env.VITE_JAA_TEST_ORIGIN } : {}),
         },
       });
