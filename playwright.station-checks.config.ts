@@ -1,9 +1,11 @@
 import { defineConfig } from "@playwright/test";
+import { TESTCOPY_SLOT, testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Dominion Fuel S1 — Station checks, on the local TEST COPY (fake data). Puts the fake held fills back before each scenario.
  *
- *   pnpm testcopy                        (once; Dominion on 5180)
+ *   pnpm testcopy [--slot=b --built]     (once; slot a = Dominion 5180, b = 5190, c = 5200)
+ *   $env:TESTCOPY_SLOT = "b"           to run the checks on slot b
  *   pnpm check:station-checks            Dominion scenarios, phone + desktop → "N passed / M failed"
  *   pnpm check:station-checks:fleet      Fleet held-fill scenarios (Fleet on 5181; playwright.station-checks.fleet.config.ts)
  *
@@ -12,8 +14,8 @@ import { defineConfig } from "@playwright/test";
 export function stationChecksConfig(app: "dominion" | "fleet") {
   const fleet = app === "fleet";
   const baseURL = fleet
-    ? process.env.FLEET_URL || "http://localhost:5181"
-    : process.env.DOMINION_URL || "http://127.0.0.1:5180";
+    ? process.env.FLEET_URL || testcopyUrl("fleet", "localhost")
+    : process.env.DOMINION_URL || testcopyUrl("dominion");
 
   return defineConfig({
     testDir: "./e2e",
@@ -33,8 +35,8 @@ export function stationChecksConfig(app: "dominion" | "fleet") {
     use: {
       baseURL,
       storageState: fleet
-        ? "test-results/.fleet-testcopy-owner.json"
-        : "test-results/.dominion-testcopy-owner.json",
+        ? `test-results/.fleet-testcopy-owner-${TESTCOPY_SLOT}.json`
+        : `test-results/.dominion-testcopy-owner-${TESTCOPY_SLOT}.json`,
       actionTimeout: 20_000,
       screenshot: "only-on-failure",
       trace: "off",

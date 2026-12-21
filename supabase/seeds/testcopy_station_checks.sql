@@ -8,7 +8,7 @@
 
 INSERT INTO places.place (id, place_type, name, brand_id, lat, lng, status, pin_state, geofence_m, address, verified_at)
 VALUES
-  ('tc-station-buds', 'gas_station', 'TC Buds Old Harbour Road', '3b5880e6-bd4a-4a88-997e-45164e8a1542', 17.9474, -77.0712, 'verified', 'confirmed', 150, 'Old Harbour Road, Spanish Town', now()),
+  ('tc-station-buds', 'gas_station', 'TC Buds Old Harbour Road', (SELECT id FROM places.brand WHERE name = 'Texaco'), 17.9474, -77.0712, 'verified', 'confirmed', 150, 'Old Harbour Road, Spanish Town', now()),
   ('tc-station-total', 'gas_station', 'TC Total Spanish Town', null, 17.9906, -76.9571, 'pending', 'unchecked', 150, 'Burke Road, Spanish Town', null)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO places.place_facility (place_id, facility_type, source)

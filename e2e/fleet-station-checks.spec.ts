@@ -70,7 +70,7 @@ test("5. The queue refreshes by itself: a release shows within 30 seconds, no re
   test.skip(isPhone(page), "Same timer on phone; one run is enough");
   await openQueue(page);
   await expect(card(page, "Keisha Brown").getByText(/Roam is reviewing this station/)).toBeVisible();
-  sql(`update places.place set brand_id = '65996938-bbce-4a82-9707-cdc1cb1253da', pin_state = 'confirmed' where id = 'tc-station-total'`);
+  sql(`update places.place set brand_id = (select id from places.brand where name = 'TotalEnergies'), pin_state = 'confirmed' where id = 'tc-station-total'`);
   sql(`select places.resolve_station_check('${checkIdFor("tc-fuel-held-2")}', 'verified', null, 'Visited', null)`);
   await runJob("station-check-release");
   await expect(card(page, "Keisha Brown").getByText(/Roam is reviewing this station/)).toHaveCount(0, { timeout: 40_000 });

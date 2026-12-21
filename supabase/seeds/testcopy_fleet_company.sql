@@ -97,10 +97,10 @@ BEGIN
   -- The Dominion owner gets the database role too, as live owners have: Dominion checks the role from the
   -- database, never the sign-in token alone (Station checks, Fuel home).
   INSERT INTO platform.roles (name, display_name, description, level, product_key, is_system)
-  SELECT r.name, r.display_name, r.display_name, r.level, NULL, true
+  SELECT pr.name, pr.display_name, pr.display_name, pr.level, NULL, true
   FROM (VALUES ('platform_owner', 'Platform Owner', 1000), ('platform_support', 'Platform Support', 950),
-               ('platform_analyst', 'Platform Analyst', 500)) AS r(name, display_name, level)
-  WHERE NOT EXISTS (SELECT 1 FROM platform.roles x WHERE x.name = r.name);
+               ('platform_analyst', 'Platform Analyst', 500)) AS pr(name, display_name, level)
+  WHERE NOT EXISTS (SELECT 1 FROM platform.roles x WHERE x.name = pr.name);
   SELECT id INTO v_role FROM platform.roles WHERE name = 'platform_owner';
   INSERT INTO platform.user_roles (user_id, role_id, scope_type, status)
   SELECT 'a7e50001-0000-4000-8000-000000000005'::uuid, v_role, 'global', 'active'

@@ -1,14 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_SLOT } from "./testcopySlot";
 
 /**
  * Station checks (Dominion Fuel S1) on the LOCAL TEST COPY only: put the three fake held fills back
  * (supabase/seeds/testcopy_station_checks.sql), then run the same backfill job live uses.
- * Talks only to the local Docker database and 127.0.0.1:54321. Never live.
+ * Talks only to the chosen slot's local Docker database and API (TESTCOPY_SLOT, default a). Never live.
  */
-const DB = "supabase_db_Goride";
-const EDGE = "supabase_edge_runtime_Goride";
+const DB = TESTCOPY_DB_CONTAINER;
+const EDGE = TESTCOPY_SLOT === "a" ? "supabase_edge_runtime_Goride" : `supabase_edge_runtime_Goride_${TESTCOPY_SLOT}`;
 const env = { ...process.env, MSYS_NO_PATHCONV: "1" };
 
 export function sql(query: string): string {
@@ -32,7 +33,7 @@ function cronSecret(): string {
 }
 
 export async function runJob(path: "station-check-backfill" | "station-check-release"): Promise<Record<string, unknown>> {
-  const res = await fetch(`http://127.0.0.1:54321/functions/v1/fleet-fuel/fuel/${path}/run`, {
+  const res = await fetch(`${TESTCOPY_API}/functions/v1/fleet-fuel/fuel/${path}/run`, {
     method: "POST",
     headers: { "x-fleet-cron-secret": cronSecret(), "Content-Type": "application/json" },
     body: "{}",

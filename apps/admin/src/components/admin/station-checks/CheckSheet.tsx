@@ -45,7 +45,6 @@ function detailTitle(d: StationCheckDetail): string {
 
 function detailPlace(d: StationCheckDetail): string | null {
   if (d.place) return [d.place.address, d.place.parish_name].filter(Boolean).join(", ") || null;
-  if (d.check.lat == null) return "No GPS spot on these fills";
   return null;
 }
 

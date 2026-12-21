@@ -75,7 +75,7 @@ test("3. Filter by why (chips on desktop, Filter sheet on phone), then back to a
 test("4. Sort: oldest first is kept in the address", async ({ page }) => {
   test.skip(isPhone(page), "Phone sorts inside the Filter sheet (scenario 3 covers the sheet)");
   await openChecks(page);
-  await page.getByLabel("Sort").selectOption("oldest");
+  await page.getByLabel("Sort").filter({ visible: true }).selectOption("oldest");
   await expect(page).toHaveURL(/sort=oldest/);
   await expect(page.getByRole("list", { name: "Open station checks" }).getByRole("button")).toHaveCount(3);
 });
@@ -135,7 +135,7 @@ test("7. Verify this station: blocked until the checklist passes (brand, checked
 });
 
 test("8. Verify this station after the fixes: verified through the one gate, fill released", async ({ page }) => {
-  sql(`update places.place set brand_id = '65996938-bbce-4a82-9707-cdc1cb1253da', pin_state = 'confirmed' where id = 'tc-station-total'`);
+  sql(`update places.place set brand_id = (select id from places.brand where name = 'TotalEnergies'), pin_state = 'confirmed' where id = 'tc-station-total'`);
   const id = checkIdFor("tc-fuel-held-2");
   await openChecks(page, `&check=${id}`);
   await sheet(page).getByRole("button", { name: "Verify this station" }).click();
