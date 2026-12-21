@@ -416,6 +416,15 @@ BEGIN
   RETURN FOUND;
 END; $$;
 
+-- A short name for the staff member who started a run (shown as "by Deeki").
+CREATE OR REPLACE FUNCTION fleet.jaa_staff_name(p_user uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = '' AS $$
+  SELECT coalesce(nullif(u.raw_user_meta_data->>'full_name', ''), nullif(u.raw_user_meta_data->>'name', ''),
+                  split_part(u.email, '@', 1))
+  FROM auth.users u WHERE u.id = p_user;
+$$;
+REVOKE ALL ON FUNCTION fleet.jaa_staff_name(uuid) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.jaa_pull_status() RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = '' AS $$
 DECLARE s fleet.jaa_pull_settings%ROWTYPE; r fleet.jaa_pull_runs%ROWTYPE; l fleet.jaa_pull_runs%ROWTYPE;
@@ -433,13 +442,15 @@ BEGIN
       'minExtensionVersion', s.min_extension_version, 'firstPullFrom', s.first_pull_from),
     'pulledUpTo', fleet.jaa_pulled_up_to(),
     'nextAllowedAt', fleet.jaa_next_allowed_at(),
+    'pullsToday', (SELECT count(*) FROM fleet.jaa_pull_runs WHERE NOT quota_refunded
+      AND started_at >= (date_trunc('day', now() AT TIME ZONE 'America/Jamaica') AT TIME ZONE 'America/Jamaica')),
     'lastUploadAt', v_upload,
     'running', CASE WHEN r.id IS NULL THEN NULL ELSE jsonb_build_object('runId', r.id, 'status', r.status,
-      'startedAt', r.started_at, 'startedBy', r.started_by, 'fromDate', r.from_date, 'toDate', r.to_date,
+      'startedAt', r.started_at, 'startedBy', r.started_by, 'startedByName', fleet.jaa_staff_name(r.started_by), 'fromDate', r.from_date, 'toDate', r.to_date,
       'partsReceived', r.parts_received) END,
     'lastRun', CASE WHEN l.id IS NULL THEN NULL ELSE jsonb_build_object('runId', l.id, 'status', l.status,
       'stopReason', l.stop_reason, 'startedAt', l.started_at, 'finishedAt', l.finished_at,
-      'startedBy', l.started_by, 'fromDate', l.from_date, 'toDate', l.to_date, 'summary', l.summary) END);
+      'startedBy', l.started_by, 'startedByName', fleet.jaa_staff_name(l.started_by), 'fromDate', l.from_date, 'toDate', l.to_date, 'summary', l.summary) END);
 END; $$;
 
 CREATE OR REPLACE FUNCTION public.jaa_pull_log(p_before timestamptz DEFAULT NULL, p_limit int DEFAULT 20)
@@ -448,7 +459,8 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     'nextCursor', CASE WHEN count(*) = least(greatest(p_limit, 1), 50) THEN min(x."startedAt") END)
   FROM (
     SELECT id AS "runId", status, stop_reason AS "stopReason", started_at AS "startedAt", finished_at AS "finishedAt",
-      started_by AS "startedBy", from_date AS "fromDate", to_date AS "toDate", rows_received AS "rowsRead", summary
+      started_by AS "startedBy", fleet.jaa_staff_name(started_by) AS "startedByName", from_date AS "fromDate",
+      to_date AS "toDate", rows_received AS "rowsRead", summary
     FROM fleet.jaa_pull_runs
     WHERE p_before IS NULL OR started_at < p_before
     ORDER BY started_at DESC

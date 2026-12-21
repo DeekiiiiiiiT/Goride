@@ -182,19 +182,21 @@ export type ImportResult = {
   duplicates: number;
   declined: number;
   fees: { count: number; amount: number };
-  unmatched: Array<{ key: string; cardCode: string; date: string; amount: number; kind: string }>;
+  unmatched: Array<{ key: string; cardCode: string; date: string; amount: number; kind: string; plate?: string; vehicleModel?: string }>;
   leftOut: number;
   foreignCompany: number;
   problems: string[];
   fleets: FleetTally[];
   savedEntries: Rec[];
   weeks: string[];
+  /** First and last line date in the file. */
+  dates: string[];
 };
 
 function emptyResult(importId: string): ImportResult {
   return {
     importId, rows: 0, saved: 0, failed: 0, duplicates: 0, declined: 0, fees: { count: 0, amount: 0 },
-    unmatched: [], leftOut: 0, foreignCompany: 0, problems: [], fleets: [], savedEntries: [], weeks: [],
+    unmatched: [], leftOut: 0, foreignCompany: 0, problems: [], fleets: [], savedEntries: [], weeks: [], dates: [],
   };
 }
 
@@ -217,7 +219,13 @@ export function mergeResults(a: ImportResult, b: ImportResult): ImportResult {
     leftOut: a.leftOut + b.leftOut, foreignCompany: a.foreignCompany + b.foreignCompany,
     problems: [...a.problems, ...b.problems].slice(0, 50),
     fleets: [...fleets.values()], savedEntries: [], weeks: [...new Set([...a.weeks, ...b.weeks])].sort(),
+    dates: spanOf([...a.dates, ...b.dates]),
   };
+}
+
+function spanOf(dates: string[]): string[] {
+  const d = dates.filter(Boolean).sort();
+  return d.length ? [d[0], d[d.length - 1]] : [];
 }
 
 function keyOf(l: { companyCode: string; key: string }) {
@@ -237,6 +245,7 @@ export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>
   const lines = built.lines.map((l) => ({
     key: l.key, kind: l.kind, cardCode: l.cardCode, date: l.date, time: l.time, amount: l.amount,
     liters: l.liters, station: l.vendor, organizationId: (l.card?.organizationId as string) || null,
+    plate: l.plate || null, vehicleModel: l.vehicleModel || null,
     state: existing.has(keyOf(l)) ? "already_in_roam" : l.kind === "fee" ? "fee" : l.card ? "new" : "unmatched",
   }));
   return { rows: parsed.rows.length, lines, foreignCompany: built.foreignCompany, problems: built.problems };
@@ -326,7 +335,7 @@ export async function importCsv(
         cardCode: l.cardCode, companyCode: l.companyCode, receiptNumber: l.key, amount: l.amount,
         liters: l.liters, fuelAmount: l.fuelAmount, transDate: l.time ? `${l.date}T${l.time}` : l.date,
         vendor: l.vendor, fuelType: l.fuelType, response: l.response, classification: l.kind,
-        importId: opts.importId,
+        importId: opts.importId, plate: l.plate, vehicleModel: l.vehicleModel,
       })),
     });
     if (r.status !== 200) {
@@ -334,13 +343,17 @@ export async function importCsv(
       out.failed += unmatched.length;
       out.problems.push(`unmatched lines not saved (${r.status})`);
     } else {
-      out.unmatched = unmatched.map((l) => ({ key: l.key, cardCode: l.cardCode, date: l.date, amount: l.amount, kind: l.kind }));
+      out.unmatched = unmatched.map((l) => ({
+        key: l.key, cardCode: l.cardCode, date: l.date, amount: l.amount, kind: l.kind,
+        plate: l.plate, vehicleModel: l.vehicleModel,
+      }));
     }
   }
 
   if (release.length) await rpc("jaa_release_keys", { p_import: opts.importId, p_keys: release });
   out.fleets = [...fleets.values()];
   out.weeks = [...new Set(built.lines.map((l) => mondayOf(l.date)))].sort();
+  out.dates = spanOf(built.lines.map((l) => l.date));
   return out;
 }
 
@@ -381,6 +394,37 @@ async function audit(c: Context, action: string, details: string) {
   });
 }
 
+function staffName(c: Context): string {
+  const user = c.get("rbacUser") as RbacUser & { name?: string };
+  return String(user?.name || user?.email?.split("@")[0] || "Roam staff");
+}
+
+const SETTINGS_LIMITS = {
+  minGapMinutes: [0, 1440], maxPerDay: [1, 50], maxDaysPerPull: [1, 92],
+} as const;
+
+/** Check a settings change; returns field errors in plain words. */
+export function checkJaaSettings(body: Rec): { ok: true; patch: Rec } | { ok: false; fieldErrors: Record<string, string> } {
+  const errs: Record<string, string> = {};
+  const patch: Rec = {};
+  if (body.enabled !== undefined) {
+    if (typeof body.enabled !== "boolean") errs.enabled = "Pick on or off.";
+    else patch.enabled = body.enabled;
+  }
+  for (const [k, [lo, hi]] of Object.entries(SETTINGS_LIMITS)) {
+    if (body[k] === undefined) continue;
+    const n = Number(body[k]);
+    if (!Number.isInteger(n) || n < lo || n > hi) errs[k] = `Enter a whole number from ${lo} to ${hi}.`;
+    else patch[k] = n;
+  }
+  if (body.minExtensionVersion !== undefined) {
+    const v = String(body.minExtensionVersion).trim();
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v)) errs.minExtensionVersion = "Use a version like 1.0.0.";
+    else patch.minExtensionVersion = v;
+  }
+  return Object.keys(errs).length ? { ok: false, fieldErrors: errs } : { ok: true, patch };
+}
+
 async function allowedCodes(): Promise<Set<string>> {
   const codes = await rpc<string[]>("jaa_roam_company_codes", {});
   return new Set(codes);
@@ -392,6 +436,35 @@ export function registerJaaPullStaffRoutes(app: Hono) {
   app.get("/jaa-pull/status", guard, async (c: Context) => {
     try {
       return c.json(await rpc("jaa_pull_status", {}));
+    } catch (e) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  app.put("/jaa-pull/settings", guard, async (c: Context) => {
+    try {
+      const user = c.get("rbacUser") as RbacUser;
+      const body = (await c.req.json().catch(() => ({}))) as Rec;
+      const checked = checkJaaSettings(body);
+      if (!checked.ok) {
+        return c.json({ error: "VALIDATION_FAILED", message: "Check the highlighted fields.", fieldErrors: checked.fieldErrors }, 422);
+      }
+      const before = ((await rpc<Rec>("jaa_pull_status", {})).settings || {}) as Rec;
+      const after = await rpc<Rec>("jaa_pull_settings_save", { p_user: user.userId, p_patch: checked.patch });
+      const changed = Object.keys(checked.patch).filter((k) => String(before[k]) !== String(after[k]))
+        .map((k) => `${k}: ${before[k]} → ${after[k]}`);
+      await audit(c, "gas_card_pull_settings", changed.length ? changed.join("; ") : "Saved (no changes)");
+      return c.json(after);
+    } catch (e) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  app.get("/jaa-pull/log", guard, async (c: Context) => {
+    try {
+      const before = c.req.query("before");
+      const ok = before && !Number.isNaN(Date.parse(before));
+      return c.json(await rpc("jaa_pull_log", { p_before: ok ? before : null, p_limit: 20 }));
     } catch (e) {
       return c.json({ error: errMsg(e) }, 500);
     }
@@ -445,6 +518,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         if (!sofar) {
           await saveImportRecord(inner, {
             id: importId, fileName: label, source: "pull", status: "in_progress", parsedRows: 0, savedEntries: 0,
+            createdByName: staffName(c), fromDate: next.fromDate, toDate: next.toDate,
           });
         }
         const res = await importCsv(inner, part.csv, { importId, allowed });
@@ -464,7 +538,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         id: importId, fileName: label, source: "pull", status: ok ? "completed" : "failed",
         parsedRows: total.rows, savedEntries: total.saved, unmatchedCount: total.unmatched.length,
         skippedDuplicates: total.duplicates, failedSaves: total.failed, summary: summaryText(total),
-        statementWeeks: weeks,
+        statementWeeks: weeks, createdByName: staffName(c), fromDate: next.fromDate, toDate: next.toDate,
+        declined: total.declined, feeCount: total.fees.count,
       });
       await rpc("jaa_pull_complete", { p_run: runId, p_ok: ok, p_summary: { result: total } });
       await audit(
@@ -505,7 +580,9 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const importId = crypto.randomUUID();
       const fileName = String(body.fileName || "statement.csv").slice(0, 120);
       const skip = new Set(((body.skipKeys as string[]) || []).map((k) => String(k).toUpperCase()));
-      await saveImportRecord(inner, { id: importId, fileName, source: "upload", status: "in_progress" });
+      await saveImportRecord(inner, {
+        id: importId, fileName, source: "upload", status: "in_progress", createdByName: staffName(c),
+      });
       const res = await importCsv(inner, csv, { importId, allowed: await allowedCodes(), skipKeys: skip });
       // Weeks: the chosen week, else the file's weeks; never a week that isn't over yet.
       const today = jamaicaToday();
@@ -517,7 +594,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         id: importId, fileName, source: "upload", status: ok && !res.failed ? "completed" : "failed",
         parsedRows: res.rows, savedEntries: res.saved, unmatchedCount: res.unmatched.length,
         skippedDuplicates: res.duplicates, failedSaves: res.failed, summary: summaryText(res),
-        statementWeeks: res.weeks,
+        statementWeeks: res.weeks, createdByName: staffName(c), declined: res.declined, feeCount: res.fees.count,
+        fromDate: res.dates[0] || null, toDate: res.dates[1] || null,
       });
       await audit(c, "gas_card_upload", `${fileName}: ${summaryText(res)}`);
       return c.json(res);

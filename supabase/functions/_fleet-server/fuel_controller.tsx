@@ -730,6 +730,8 @@ app.post(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
         fuelType: raw.fuelType || raw.FUEL_TYPE || "",
         response: raw.response || raw.RESPONSE || "",
         classification: raw.classification || "unknown",
+        plate: raw.plate || raw.LICENSE_NUMBER || prior?.plate || undefined,
+        vehicleModel: raw.vehicleModel || raw.VEHICLE_MODEL || prior?.vehicleModel || undefined,
         status: "open",
         importId: raw.importId || prior?.importId || undefined,
         updatedAt: new Date().toISOString(),
@@ -893,6 +895,12 @@ app.post(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
       summary: body.summary ?? existing?.summary ?? null,
       // RF-02: the Monday-to-Sunday weeks this statement covers.
       statementWeeks: normalizeStatementWeeks(body.statementWeeks ?? existing?.statementWeeks),
+      // Gas cards page: who, which dates, and the line counts.
+      createdByName: body.createdByName ?? existing?.createdByName ?? null,
+      fromDate: body.fromDate ?? existing?.fromDate ?? null,
+      toDate: body.toDate ?? existing?.toDate ?? null,
+      declined: Number(body.declined ?? existing?.declined) || 0,
+      feeCount: Number(body.feeCount ?? existing?.feeCount) || 0,
     };
     await kv.set(`jaa_csv_import:${id}`, record);
     // RF-01: a finished statement marks its weeks received for every Roam-card fleet.

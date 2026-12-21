@@ -210,6 +210,9 @@ export type JaaLine = {
   vendor?: string;
   fuelType?: string;
   response: string;
+  /** Car on the JAA line (LICENSE_NUMBER / VEHICLE_MODEL), shown when the card isn't in Roam. */
+  plate?: string;
+  vehicleModel?: string;
   card?: JaaInventoryCard;
   /** The fuel entry body for POST /fuel-entries (matched, non-fee lines only). */
   entry?: Record<string, unknown>;
@@ -253,6 +256,8 @@ export function buildJaaLines(
       key, companyCode, cardCode, kind, date: parsed.date, time: parsed.time, amount,
       liters: liters > 0 ? liters : undefined, fuelAmount: fuelAmount > 0 ? fuelAmount : undefined,
       vendor, fuelType, response, card,
+      plate: (row.LICENSE_NUMBER || "").trim() || undefined,
+      vehicleModel: (row.VEHICLE_MODEL || "").trim() || undefined,
     };
     if (card && kind !== "fee") line.entry = buildFuelEntry(line, row, card);
     lines.push(line);
