@@ -139,7 +139,7 @@ BEGIN
   RETURN toll_system.tag_activity(v_company, p_tag, p_from, p_to);
 END;
 $$;
-REVOKE ALL ON FUNCTION toll_read.tag_activity(text, date, date) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION toll_read.tag_activity(text, date, date) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION toll_read.tag_activity(text, date, date) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.toll_v2_tag_activity(p_tag text, p_from date, p_to date)
@@ -148,7 +148,7 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$ SELECT toll_read.tag_activity(p_tag, p_from, p_to); $$;
-REVOKE ALL ON FUNCTION public.toll_v2_tag_activity(text, date, date) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION public.toll_v2_tag_activity(text, date, date) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.toll_v2_tag_activity(text, date, date) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
