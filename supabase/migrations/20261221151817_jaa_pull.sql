@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS fleet.jaa_pull_runs (
   parts_received int NOT NULL DEFAULT 0 CHECK (parts_received >= 0),
   rows_received int NOT NULL DEFAULT 0 CHECK (rows_received >= 0),
   import_id uuid,
+  -- Set when staff remove the import this run saved: its days count as not pulled again.
+  import_removed_at timestamptz,
   summary jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(summary) = 'object'),
   quota_refunded boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -158,7 +160,7 @@ $$;
 
 -- Last day covered by a complete pull (NULL = never).
 CREATE OR REPLACE FUNCTION fleet.jaa_pulled_up_to() RETURNS date LANGUAGE sql STABLE SET search_path = '' AS $$
-  SELECT max(to_date) FROM fleet.jaa_pull_runs WHERE status = 'done';
+  SELECT max(to_date) FROM fleet.jaa_pull_runs WHERE status = 'done' AND import_removed_at IS NULL;
 $$;
 
 -- Close stale runs: 10 minutes waiting for sign-in, 15 idle minutes while reading, 60 minutes read but not imported.
@@ -520,6 +522,14 @@ BEGIN
   IF r.id IS NULL OR r.id <> p_run THEN RETURN jsonb_build_object('error', 'JAA_TICKET_INVALID', 'status', 401); END IF;
   RETURN jsonb_build_object('companyCodes', to_jsonb(r.company_codes), 'fromDate', r.from_date, 'toDate', r.to_date);
 END; $$;
+
+-- An import was removed: if a pull saved it, that pull no longer counts for "pulled up to".
+CREATE OR REPLACE FUNCTION public.jaa_import_removed(p_import text) RETURNS void LANGUAGE sql
+SECURITY DEFINER SET search_path = '' AS $$
+  UPDATE fleet.jaa_pull_runs SET import_removed_at = now() WHERE import_id::text = p_import AND import_removed_at IS NULL;
+$$;
+REVOKE ALL ON FUNCTION public.jaa_import_removed(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jaa_import_removed(text) TO service_role;
 
 -- Undo jaa_rekey when the save after it failed.
 CREATE OR REPLACE FUNCTION public.jaa_rekey_back(p_company text, p_key text) RETURNS void LANGUAGE sql

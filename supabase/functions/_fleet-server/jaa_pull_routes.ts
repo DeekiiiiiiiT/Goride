@@ -534,6 +534,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const r = await inner("DELETE", `/jaa-csv-imports/${encodeURIComponent(id)}`);
       if (r.status !== 200) return c.json(r.json, r.status as 400);
       const released = await rpc<number>("jaa_release_keys", { p_import: id, p_keys: null });
+      await rpc("jaa_import_removed", { p_import: id });
       await audit(c, "gas_card_import_remove", `Removed import ${id}: ${r.json?.entriesDeleted ?? 0} lines, ${
         r.json?.unmatchedDeleted ?? 0} unmatched`);
       return c.json({ ...r.json, keysReleased: released });
