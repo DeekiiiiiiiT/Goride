@@ -505,6 +505,9 @@ export function requireAuth(options?: RequireAuthOptions) {
       path.includes("/fuel/periods/auto-close") ||
       // Fuel offline-first S6 photo reader: fleet-fuel-cron; the route checks cron/service role.
       path.endsWith("/fuel/photo-read/run") ||
+      // Dominion Fuel revamp S1: Station check release + backfill (cron / service role only).
+      path.endsWith("/fuel/station-check-release/run") ||
+      path.endsWith("/fuel/station-check-backfill/run") ||
       // Public Maps JS bootstrap (browser key only)
       path.includes("/maps-config") ||
       // Server Places proxy — Fleet address fields (key stays server-side).

@@ -1,0 +1,418 @@
+ROAM DOMINION — FUEL CONTROL ROOM FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "App". Don't reuse the Vehicles / Parts project: Fuel has its own colours.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count the drawings as you go: 39 in total.
+- Batches: Screens 1–5 first (Station checks, built first). Then Screens 6–19 (Fuel home and Stations). Then Screens 20–39.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Fuel control room (phone):
+
+Dominion is Roam's console for master data. This section is the control room of a bulk fuel terminal, carried in your pocket: Roam staff keep one trusted list of every fuel station in Jamaica and its pump prices. When a fleet fill happens somewhere Roam hasn't checked, a "station check" lands on a dispatch board; staff look at the map and the pump photo, decide, and clear it. Every page opens with a compact deep petrol-teal control board holding glowing gauges; below it, bright white glass cards hold the work. It is built with phone parts, never a squeezed desktop: cards instead of tables, bottom sheets instead of side panels, a filter sheet, one main button pinned at the bottom with the rest behind ⋯, a Select mode for bulk actions, and full-screen ticket steps for forms. Futuristic, modern and calm, like a premium energy-company operations app: generous spacing, soft elevation, rounded glass, bold numbers. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Fuel Depot)
+- Canvas: a soft gradient from pale steel #f5f7f8 (top) through #f1f7f6 to warm sand #fff3e3 (bottom), with large blurred glows behind the content: amber #f59e0b at 12%, teal #14b8a6 at 10%, flame #f97316 at 8%.
+- Control board: every page starts with a band, 24 px rounded, 16 px from the screen edges, filled with a deep petrol-teal gradient #0b1f2a → #0f2e38 → #123a3f, a faint thin grid pattern and a soft amber glow in one corner. Text on it #e6f1f4, soft text #a3bcc4. It holds the page title and the page's gauges or counters (two per row).
+- Gauges: a 270° arc ring, 96 px, with a dim track rgba(255,255,255,0.12) and a glowing coloured arc (amber #f59e0b, teal #2dd4bf, emerald #34d399 or rose #fb7185), the big number in the middle (26 px extra bold white) and a small label under it. Counters: a big white number with a small soft label and a thin coloured bar under it.
+- Light colours: surface (cards) white glass rgba(255,255,255,0.86) with a 20 px blur and a thin white border; raised (inputs, chips) #eef3f4; quiet border #d5e0e3; control border #5f7b84; text #0d1f26; soft text #3f5761; primary burnt orange #c2410c with white text (hover #9a3412, pressed #7c2d12); accent teal #0f766e; success #047857; warning #a16207; danger #be123c (danger border #e11d48); info #0369a1; focus ring #c2410c; dimmed background behind sheets rgba(7,20,25,0.5).
+- Dark colours (for dark mode, same parts): canvas #071419 with the same glows at half strength; surface rgba(14,34,42,0.84); raised #12303b; border #21434f; control border #6f97a3; text #e6f1f4; soft text #a3bcc4; primary #fb923c with ink text #1c0a02; accent #2dd4bf; success #34d399; warning #fbbf24; danger #fb7185; info #7dd3fc.
+- Fuel grade colours (a 6 px stripe on the left of a card, a round dot or a chip): "Gasolene 87" emerald #059669 → #34d399; "Gasolene 90" rose #be123c → #fb7185; "Auto diesel" gold #a16207 → #facc15; "ULSD" blue #1d4ed8 → #60a5fa.
+- Status lights (a 10 px glowing dot before a status word): Verified emerald #047857; Pending amber #a16207; Duplicate and Closed slate #475569; Not a station rose #be123c; Open check amber.
+- Type: headings "Plus Jakarta Sans" (page title 28 px extra bold, section titles 20 px bold, card titles 16 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Prices and counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Cards: 24 px rounded glass, 16–20 px padding, soft shadow 0 20px 40px -14px rgba(11,31,42,0.18), 12 px apart. Dispatch cards: a status light and a round icon on the left, bold title, a soft line, chips, a chevron.
+- Bottom sheets: white glass, 32 px rounded top corners, a small grab handle, over the dimmed page. Full-screen sheets for long forms with a back arrow at the top.
+- Chips: fully rounded pills, 12 px semibold. Counts: teal #0f766e on #ccfbf1; warnings amber #a16207 on #fef3c7; problems rose #be123c on #ffe4e6; quiet slate #475569 on #f1f5f9.
+- Buttons: 52 px tall, 16 px rounded, full width at the bottom of the screen. Primary = burnt-orange gradient #c2410c → #ea580c with white text and a soft orange glow; secondary = white glass with #0d1f26 text and a 1.5 px #5f7b84 border; danger = white with #be123c text and a #e11d48 border (final confirm solid #be123c with white text). Round 48 px icon buttons for ⋯, filter and close. Nothing looks like a link.
+- Ticket forms: full-screen steps that look like loading tickets: a slim step strip at the top (numbered circles joined by a line, the current one in burnt orange), fields in white glass boxes with labels above, a dashed tear line, and the main button pinned at the bottom.
+- Maps: a soft stylised street map in pale steel and teal tones (no real map tiles, no logos), with round pins: a burnt-orange pulsing pin for the fill spot, emerald pins for verified stations, amber pins for pending ones, and a dashed teal circle for a station's fence.
+- Icons: Material Symbols Rounded, filled, often inside small round tinted circles.
+- Pictures: never generate photos or illustrations of people, hands, cars, fuel brands or logos. A pump photo spot is a plain pale steel #eef3f4 rounded box with a thin outline camera icon.
+- Phone frame: a white glass top bar with a ☰ menu button on the left, a small orange gradient logo tile and "Dominion" in the middle, and the round avatar "DT" on the right. Under the control board, a row of Fuel tab pills that scrolls sideways: "Home", "Stations", "Station checks 7", "Prices", "Refineries", "Analytics", "Gas-card programs" (selected = burnt-orange pill with white text). Inside a deeper page (a check, a station, a step) the top bar becomes a back arrow button, the page title and a ⋯ button.
+- Sample data (use these exact values):
+  - Today is Mon 21 Dec 2026, 10:40 AM. The owner is Deeki T. Money is always written J$ (J$189.47), prices are per litre.
+  - Stations: 206 in all, 60 verified, 146 pending, in 14 parishes. 38 of the 60 verified stations have a live price. 188 stations need fixing (362 fixes: 204 pins, 71 registry names, 65 no brand, 19 duplicates, 3 parish).
+  - Benchmark: Petrojam ex-refinery, week of Thu 17 Dec 2026: Gasolene 87 J$189.47, Gasolene 90 J$197.12, Auto diesel J$203.55, ULSD J$208.30. Status "Current".
+  - Average live pump price: Gasolene 87 J$207.10, Gasolene 90 J$214.80, Auto diesel J$221.40, ULSD J$226.90.
+  - Open station checks: 7 (oldest 4 days), 9 fills waiting, 9 price reports waiting:
+    1. "TOTAL OLD HARBOUR" · Old Harbour, Saint Catherine · at a pending station · 3 fills · 2 price reports · first seen Thu 17 Dec.
+    2. "Near Buds Service Station" · Old Harbour Road, Saint Catherine · outside its fence, 252 m away · 1 fill · first seen Sat 19 Dec, 9:18 AM · GPS ±8 m.
+    3. "RUBIS CONSTANT SPRING" · Constant Spring Road, Saint Andrew · at a pending station · 1 fill · 4 price reports · Sun 20 Dec.
+    4. "Near Texaco Portmore Mall" · Portmore, Saint Catherine · outside its fence, 190 m · 1 fill · 3 price reports · Sun 20 Dec.
+    5. "No station near" · Spanish Town Road, Kingston · 2 fills · Fri 18 Dec · GPS ±12 m.
+    6. "GPS unclear" · Half Way Tree, Saint Andrew · 1 fill · Sun 20 Dec · GPS ±140 m.
+    7. "Plug user pin: Fesco Mandeville" · Manchester Road, Manchester · 1 pin · Mon 21 Dec.
+  - Stations: Rubis Old Harbour Road (Rubis, Saint Catherine, Verified, pin checked, J$207.50, 63 fills); Buds Service Station (Buds, Saint Catherine, Verified, pin not checked, J$206.90, 41 fills); Texaco Portmore Mall (Texaco, Saint Catherine, Verified, pin checked, J$208.20, 55 fills); Blaize Old Harbour Road (Blaize, Saint Catherine, Verified, pin not checked, J$205.80, 18 fills); Fesco Mandeville (FESCO, Manchester, Verified, pin not checked, J$209.10, 7 fills); TOTAL OLD HARBOUR (TotalEnergies, Saint Catherine, Pending, 3 fills waiting); Cool Oasis Washington Boulevard (Cool Oasis, Saint Andrew, Pending); CRYSTAL VISIONS LTD (no brand, Saint Andrew, Pending, possible duplicate, registry name).
+
+DESIGN PRINCIPLES
+- It is a control room in your pocket: the dark board says what matters; the white cards below are where you clear the work.
+- Phone parts only: cards, bottom sheets, filter sheet, ⋯ menus, Select mode, full-screen ticket steps, one main button pinned at the bottom.
+- Plain words only: "Verified", "Pending", "Station check", "Not a fuel station". No system words, codes, version badges or region tags.
+- Little text: titles, labels and values. A small round (i) button holds any explanation.
+- Never show a driver's name, a company name, a car or a fill amount anywhere in this section. Counts, places, times and pump photos only.
+- Touch targets at least 48 px, 8 px spacing grid, lots of air.
+- No pictures of people, cars or brand logos; picture spots are pale boxes with an outline icon.
+
+
+SCREEN 1 — Station checks (dispatch board)
+Phone frame as described above. Tall enough to show everything, no inner scrolling.
+- Control board: title "Station checks" (28 px extra bold white) with a small (i) button; four counters in two rows: "7" "Open checks" (amber bar), "4 days" "Oldest" (rose bar), "9" "Fills waiting" (teal bar), "9" "Price reports waiting" (emerald bar).
+- Fuel tab pills with "Station checks 7" selected.
+- A row with a wide sort pill "Most waiting first" and a round filter button with a small amber dot.
+- Seven dispatch cards, each with an amber light, a 72 × 56 mini map box with a burnt-orange pin, a bold title, a soft place line, chips and a chevron:
+  1. "TOTAL OLD HARBOUR" / "Old Harbour, Saint Catherine" / amber "At a pending station", teal "3 fills", teal "2 reports" / soft "Thu 17 Dec".
+  2. "Near Buds Service Station" / "Old Harbour Road, Saint Catherine" / amber "Outside fence · 252 m", teal "1 fill" / "Sat 19 Dec".
+  3. "RUBIS CONSTANT SPRING" / "Constant Spring Road, Saint Andrew" / "At a pending station", "1 fill", "4 reports" / "Sun 20 Dec".
+  4. "Near Texaco Portmore Mall" / "Portmore, Saint Catherine" / "Outside fence · 190 m", "1 fill", "3 reports" / "Sun 20 Dec".
+  5. "No station near" / "Spanish Town Road, Kingston" / rose "No station near", "2 fills" / "Fri 18 Dec".
+  6. "GPS unclear" / "Half Way Tree, Saint Andrew" / slate "GPS ±140 m", "1 fill" / "Sun 20 Dec".
+  7. "Plug user pin: Fesco Mandeville" / "Manchester Road, Manchester" / info-blue "Plug user pin" / "Mon 21 Dec".
+
+
+SCREEN 2 — Station check: Near Buds Service Station
+Phone frame with a back arrow, the title "Station check" and a ⋯ button. Tall enough to show everything, no inner scrolling. No pictures of people, cars or logos: picture spots are pale boxes with an outline camera icon.
+- Header card: amber light, "Near Buds Service Station" (22 px extra bold), soft "Old Harbour Road, Saint Catherine", chips amber "Outside fence · 252 m", teal "1 fill waiting", slate "GPS ±8 m", slate "Sat 19 Dec, 9:18 AM".
+- Map card (280 px tall): a burnt-orange pulsing pin "Fill spot"; 252 m away an emerald pin "Buds Service Station" with its dashed teal 150 m fence that doesn't reach the spot; a dashed line labelled "252 m".
+- "Nearby stations" card: one row, emerald light, "Buds Service Station" / "Verified · fence 150 m · 252 m" / amber chip "Pin not checked". Soft line "No other station within 1 km".
+- "Pump photo" card: a pale steel box (full width, 200 px) with an outline camera icon, caption "Sat 19 Dec, 9:18 AM".
+- Pinned at the bottom: the primary full-width button "It's this station", and next to it a round 52 px ⋯ button. (The ⋯ holds "Add a new station here" and "Not a fuel station".)
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — It's this station (bottom sheet)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the station check "Near Buds Service Station", dimmed.
+- A tall white glass bottom sheet with a grab handle. Title "Link to a station" (22 px extra bold), soft "1 fill waiting".
+- "Which station?" two radio cards: selected (burnt-orange border, light orange tint) "Buds Service Station" / "Verified · 252 m · fence 150 m"; unselected "Search all stations" with a magnifier.
+- "Also" three checkbox rows (48 px): ticked "Add this spot as a GPS alias"; unticked "Widen its fence to 260 m"; unticked "Move its pin to this spot".
+- "Reason" box filled with "Pump photo shows the Buds canopy. Pin is about 250 m off."
+- Pinned at the bottom: primary full-width "Link and release 1 fill".
+
+
+SCREEN 4 — Not a fuel station (bottom sheet)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the station check "No station near · Spanish Town Road, Kingston", dimmed.
+- A white glass bottom sheet with a grab handle. A round rose icon circle with a "location_off" icon. Title "Not a fuel station?" (22 px extra bold). Soft line "No station match for 2 fills at Spanish Town Road, Kingston."
+- A rose-tinted note: "The 2 fills go back to their companies to decide."
+- "Reason" box filled with "Spot is a private yard tank, not a public station."
+- Pinned at the bottom: solid red full-width "Close check", and under it a secondary full-width "Cancel".
+
+
+SCREEN 5 — Verify a station (full-screen ticket)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and the title "Verify station". Tall enough to show everything, no inner scrolling.
+- Step strip: "Check" (current, burnt orange), "Reason", "Done".
+- Card: "TOTAL OLD HARBOUR" (20 px bold), soft "TotalEnergies · Old Harbour, Saint Catherine".
+- Checklist card, five 56 px rows with a round status icon: emerald tick "Name" / "TOTAL OLD HARBOUR"; tick "Brand" / "TotalEnergies"; tick "Pin inside Jamaica"; rose cross "Pin checked" / "Not checked yet" with a secondary button "Fix"; tick "No duplicate nearby" / "Nearest 4.1 km".
+- Soft amber line "1 item left".
+- Teal note card: "On verify: 3 fills and 2 price reports are released".
+- Pinned at the bottom: the primary full-width "Verify" shown disabled (pale orange #f3d3c3, soft white text).
+
+
+SCREEN 6 — Fuel home
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Fuel" (28 px extra bold white), a round refresh button, soft "Updated 10:40 AM". Four gauges in two rows: "Stations" amber arc 29%, "60" small "/ 206", "Verified"; "Station checks" rose arc, "7", "Open · oldest 4 days"; "Live prices" teal arc 63%, "38" small "/ 60"; "Refinery week" emerald full arc, "J$189.47", "Gasolene 87 · Thu 17 Dec", pill "Current".
+- Fuel tab pills with "Home" selected.
+- "Needs you" card, six 56 px rows with a round tinted icon, the title, a count chip and a chevron: "Station checks waiting" 7; "Price reports to review" 43; "Reports waiting on a station" 9; "Possible duplicates" 19; "Registry names to fix" 71; "Pins to check" 204.
+- "Pump vs benchmark" card with (i): four rows with grade stripes: "Gasolene 87 · J$207.10" / soft "Benchmark J$189.47" / amber chip "+J$17.63"; "Gasolene 90 · J$214.80" / "J$197.12" / "+J$17.68"; "Auto diesel · J$221.40" / "J$203.55" / "+J$17.85"; "ULSD · J$226.90" / "J$208.30" / "+J$18.60". Two amber warning pills: "One reporter sends 99% of reports", "12 prices are outdated".
+- "Recent activity" card: four slim rows: "Station verified · Rubis Old Harbour Road" Mon 21 Dec; "Station check closed · Near Blaize Old Harbour Road" Sun 20 Dec; "Prices published · 14 stations" Sun 20 Dec; "Refinery week added · Petrojam" Thu 17 Dec.
+
+
+SCREEN 7 — Stations (cards)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Stations"; counters in a sideways row: "206" "All", "60" "Verified", "146" "Pending", "38" "Live price", "188" "Need fixing".
+- Fuel tab pills with "Stations" selected; a two-pill switch "All stations" (selected) / "Data fixes 362".
+- A search box "Search stations" and a round filter button; a round ⋯ button (Export CSV, Select).
+- Station cards, each with a status light, bold name, soft address, chips, and on the right the live 87 price with an emerald dot:
+  - "Rubis Old Harbour Road" / "Rubis · Saint Catherine" / emerald "Verified", slate "63 fills" / "J$207.50"
+  - "Buds Service Station" / "Buds · Saint Catherine" / "Verified", amber "Pin not checked", "41 fills" / "J$206.90"
+  - "Texaco Portmore Mall" / "Texaco · Saint Catherine" / "Verified", "55 fills" / "J$208.20"
+  - "TOTAL OLD HARBOUR" / "TotalEnergies · Saint Catherine" / amber "Pending", amber "Open check", teal "3 waiting" / soft "—"
+  - "CRYSTAL VISIONS LTD" / "No brand · Saint Andrew" / "Pending", rose "Possible duplicate", rose "Registry name" / "—"
+- Pinned at the bottom: primary full-width "+ Add station".
+
+
+SCREEN 8 — Station filter sheet
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations cards, dimmed.
+- A tall bottom sheet "Filters" with a grab handle. Groups of chips: "Status": All, Verified, Pending (selected), Duplicate, Closed, Not a station. "Pin": All (selected), Checked, Not checked, Moved. "Issue": All, Duplicates, Registry name, No brand, Parish mismatch, Pin not checked. "Parish" select "All parishes". "Brand" select "All brands". "Source" select "All sources".
+- Pinned at the bottom: secondary "Reset" and primary "Show 146 stations" side by side.
+
+
+SCREEN 9 — Station: Details
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow, the title "Station" and a ⋯ button. Tall enough to show everything, no inner scrolling.
+- Header card: emerald light, "Buds Service Station" (22 px extra bold), chips "Verified", "Buds", "Saint Catherine".
+- Tab pills scrolling sideways: "Details" (selected), "Location", "Prices", "Fills", "History".
+- Fields: "Name" "Buds Service Station"; "Brand" "Buds"; "Address" "Old Harbour Road, Old Harbour"; "Parish" "Saint Catherine" with emerald chip "Matches the map"; "Phone" "876-983-2214"; "Website" placeholder "Add a website".
+- "Amenities" chips: Shop (on), Air pump (on), Restrooms (on), Car wash, ATM, 24 hours, Diesel (on).
+- "Reason for change" box, placeholder "Why are you changing this?".
+- Pinned at the bottom: primary full-width "Save changes". (The ⋯ holds Re-check, Merge into…, Mark closed, Not a station, Demote to pending.)
+
+
+SCREEN 10 — Station: Location
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow, "Station", ⋯. Tall enough to show everything, no inner scrolling.
+- Header card "Buds Service Station" with chips; tab "Location" selected.
+- Map card (320 px): emerald pin with its dashed 150 m fence and a small burnt-orange dot "2 fills outside the fence"; a white pill "Drag the pin to move it".
+- "Plus code" field "77W2+2F Old Harbour" with a secondary button "Move pin"; "Address" "Old Harbour Road" with "Find".
+- "Pin" segmented pills: "Not checked" (selected), "Checked", "Moved".
+- "Fence" slider at "150 m".
+- "GPS aliases" card: row "17.9451, -77.0714 · Mon 21 Dec" with a round remove button; secondary "+ Add alias".
+- "Nearby" card: "Blaize Old Harbour Road · Verified · 1.9 km" with secondary "Merge into this".
+- Pinned at the bottom: primary full-width "Save location".
+
+
+SCREEN 11 — Station: Prices
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow, "Station", ⋯. Tall enough to show everything, no inner scrolling.
+- Header card "Buds Service Station"; tab "Prices" selected.
+- Four price cards with grade stripes: "Gasolene 87" "J$206.90" / chips "Live", "High", "6 reports" / soft "+J$17.43 over benchmark"; "Gasolene 90" "J$214.20" / "Live", "Medium", "2 reports" / "+J$17.08"; "Auto diesel" "J$221.00" / amber "Outdated", "Low", "1 report" / "+J$17.45"; "ULSD" / soft "No price yet".
+- Soft "Valid until Fri 25 Dec". Secondary full-width "Open in Prices".
+
+
+SCREEN 12 — Station: Fills
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow, "Station", ⋯. Tall enough to show everything, no inner scrolling.
+- Header card "Buds Service Station"; tab "Fills" selected.
+- Two counter cards: "41" "Fills matched"; "Sat 19 Dec" "Last fill".
+- "Fills per week" card: eight slim teal bars "26 Oct" … "14 Dec" with counts 3, 5, 4, 6, 7, 5, 6, 5.
+- "Open station check" card: amber light "Near Buds Service Station" / "1 fill · 252 m outside the fence" / secondary "Open check".
+
+
+SCREEN 13 — Station: History
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow, "Station", ⋯. Tall enough to show everything, no inner scrolling.
+- Header card "Buds Service Station"; tab "History" selected.
+- "Changes" timeline: "Verified · Deeki T · Thu 8 Oct" with soft reason "Visited, pumps and canopy match"; "Brand set to Buds · Thu 8 Oct"; "Fence set to 150 m · Fri 2 Oct"; "Added · Imported · Mon 28 Sep".
+- "Evidence" card: "Price report photo · Sat 19 Dec"; "Station photo from Roam Plug · Wed 4 Nov".
+
+
+SCREEN 14 — Merge stations (full-screen)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and the title "Merge stations". Tall enough to show everything, no inner scrolling.
+- Stacked cards with a burnt-orange down arrow between them: "CRYSTAL VISIONS LTD" / "Pending · 53 Hagley Park Road" / slate chip "Becomes a duplicate"; then, selected with an orange border, "Total Hagley Park Road" / "Verified · 46 Hagley Park Road" / emerald chip "Keep this one" / secondary "Choose another".
+- "What moves across" card with teal ticks: "2 GPS aliases", "3 amenities", "0 fills", "1 price report", "0 open checks".
+- "Reason" box filled with "Same site; registry name for Total Hagley Park Road."
+- Pinned at the bottom: primary full-width "Merge".
+
+
+SCREEN 15 — Add station: step 1, Where
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Add station". Tall enough to show everything, no inner scrolling.
+- Step strip: "Where" (current, burnt orange), "What", "Check".
+- Map card (360 px) with a burnt-orange pin at "Spanish Town Road, Kingston"; a round "my location" button on the map.
+- Fields: "Plus code" "VXJ2+4C Kingston" and "Address" "Spanish Town Road", each with a secondary button.
+- A teal note "No station within 150 m".
+- Pinned at the bottom: primary full-width "Next".
+
+
+SCREEN 16 — Add station: step 2, What
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Add station". Tall enough to show everything, no inner scrolling.
+- Step strip: "Where" (done, teal tick), "What" (current), "Check".
+- Fields: "Name" "Petcom Spanish Town Road"; "Brand" select "Petcom"; "Parish" "Kingston" with an emerald chip "From the map".
+- Pinned at the bottom: primary full-width "Next".
+
+
+SCREEN 17 — Add station: step 3, Check
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Add station". Tall enough to show everything, no inner scrolling.
+- Step strip: "Where" and "What" done, "Check" current.
+- Checklist card: ticks "Name", "Brand", "Pin inside Jamaica", "No duplicate nearby"; amber clock "Pin checked: not yet" with a secondary "Mark pin checked".
+- "Reason" box filled with "New Petcom on Spanish Town Road".
+- Pinned at the bottom: primary full-width "Save and verify" (disabled, pale orange) and under it secondary full-width "Save as pending".
+
+
+SCREEN 18 — Stations in Select mode
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar shows a round ✕ and "3 selected". Tall enough to show everything, no inner scrolling.
+- Station cards with round checkboxes; three ticked and tinted light orange: "TOTAL OLD HARBOUR", "Cool Oasis Washington Boulevard", "Cool Oasis Spanish Town"; two unticked below.
+- Pinned at the bottom: a dark board-coloured bar with primary "Verify" and a round ⋯ (Set brand, Mark pin checked, Merge into…, Export).
+- Above the bar a result card "Verify result": emerald "1 verified", rose "2 blocked", rows "Cool Oasis Washington Boulevard · Pin checked missing", "Cool Oasis Spanish Town · Pin checked missing".
+
+
+SCREEN 19 — Data fixes
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Data fixes"; counters "362" "To fix", "18" "Fixed this week".
+- Fuel tab pills with "Stations" selected; switch "Data fixes 362" selected.
+- Five work-queue cards, each with a round tinted icon, big number, title, progress bar and a button: "Pins to check · 204 · 2 of 206 done" with primary "Start"; "Registry names · 71" secondary "Start"; "No brand · 65" "Start"; "Possible duplicates · 19 · 3 done" "Start"; "Parish mismatch · 3" "Start".
+
+
+SCREEN 20 — Fix runner: Pins to check
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Pins to check · 3 of 204". Tall enough to show everything, no inner scrolling.
+- A thin burnt-orange progress bar under the top bar.
+- Map card (380 px): emerald draggable pin "Buds Service Station", its dashed fence, three small orange dots "Recent fills"; secondary button on the map "Street View".
+- Card: "Buds Service Station" (20 px bold), soft "Buds · Old Harbour Road · Saint Catherine", chips "Verified", "41 fills". Segmented pills "Pin is right" (selected) / "Move pin". "Reason" box "Canopy lines up with the pin".
+- Pinned at the bottom: primary full-width "Save and next", and a row of two secondary buttons "Back" and "Skip".
+
+
+SCREEN 21 — Prices: To review
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Prices"; four grade counters in two rows with grade bars: "Gasolene 87 J$207.10", "Gasolene 90 J$214.80", "Auto diesel J$221.40", "ULSD J$226.90".
+- Fuel tab pills with "Prices" selected; inner pills "To review 43" (selected), "Waiting on station 9", "Published", "Reporters", "Settings".
+- A search "Search station" and a round filter button.
+- Price cards with grade stripes:
+  - "Rubis Old Harbour Road" / "Gasolene 87 · Thu 17 Dec" / big "J$219.90" / soft "+J$30.43 vs benchmark" / rose chip "Big change" / soft "Reporter A7 · trust 0.80" / two buttons "Reject" (secondary) and "Approve" (primary-outline orange).
+  - "Texaco Portmore Mall" / "Gasolene 90 · Fri 18 Dec" / "J$214.00" / amber "Unusual for this station" / "Reject", "Approve".
+  - "Blaize Old Harbour Road" / slate stripe "Grade unknown · Sun 20 Dec" / "J$207.00" / slate chip "Grade unknown" / secondary "Set grade".
+
+
+SCREEN 22 — Price report (full-screen)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Price report". Tall enough to show everything, no inner scrolling. No pictures of people, cars or logos: picture spots are pale boxes with an outline camera icon.
+- Card "Rubis Old Harbour Road" / "Gasolene 87 · Thu 17 Dec, 4:12 PM".
+- Pump photo box, full width, 240 px, outline camera icon.
+- Three read-out tiles: "Price per litre J$219.90", "Benchmark J$189.47", "Last published J$207.50".
+- Rose chip "Big change" with (i).
+- Fix fields: "Grade" "Gasolene 87"; "Price per litre" "J$219.90".
+- "Reporter A7 · trust 0.80 · 146 reports".
+- Pinned at the bottom: primary full-width "Approve", and a row of secondary "Fix and approve" and danger-outline "Reject".
+
+
+SCREEN 23 — Prices: Waiting on station
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board and tabs; inner pill "Waiting on station 9" selected.
+- Group cards, each with an amber light, the station title and a secondary "Open check": "TOTAL OLD HARBOUR · Pending" with rows "Gasolene 87 · J$208.90 · Thu 17 Dec", "Auto diesel · J$222.00 · Fri 18 Dec"; "RUBIS CONSTANT SPRING · Pending" with "Gasolene 87 · J$209.50", "Gasolene 90 · J$216.40", "Auto diesel · J$223.10", "ULSD · J$228.00" (all Sun 20 Dec); "Near Texaco Portmore Mall" with "Gasolene 87 · J$208.20", "Gasolene 90 · J$215.00", "Auto diesel · J$221.90". Each price row has its grade dot.
+
+
+SCREEN 24 — Prices: Published
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board and tabs; inner pill "Published" selected.
+- Grade pills scrolling sideways: "Gasolene 87" (selected, emerald), "Gasolene 90", "Auto diesel", "ULSD"; a search and a round filter button; a round ⋯ (Export CSV).
+- Price cards with emerald stripes: "Texaco Portmore Mall · Saint Catherine" / "J$208.20" / chips "Live", "High", "7 reports" / soft "Until Fri 25 Dec"; "Rubis Old Harbour Road" / "J$207.50" / "Live", "High", "6"; "Buds Service Station" / "J$206.90" / "Live", "High", "6"; "Fesco Mandeville · Manchester" / "J$209.10" / "Live", amber "Medium", "2"; "Blaize Old Harbour Road" / "J$205.80" / amber "Outdated", "Low", "1".
+
+
+SCREEN 25 — Published price (full-screen)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Price". Tall enough to show everything, no inner scrolling.
+- Card "Texaco Portmore Mall" / "Gasolene 87 · Saint Catherine"; big "J$208.20"; chips "Live", "High confidence", "7 reports"; soft "Valid until Fri 25 Dec".
+- Chart card "Last 12 weeks": emerald line and a dashed grey "Benchmark" line.
+- "Recent reports" card: "Sun 20 Dec · J$208.20 · Fleet", "Sat 19 Dec · J$208.00 · Fleet", "Fri 18 Dec · J$208.40 · Plug".
+- Pinned at the bottom: secondary full-width "Open station".
+
+
+SCREEN 26 — Prices: Reporters
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board and tabs; inner pill "Reporters" selected.
+- Pills "All", "Fleet", "Plug" and a search "Search reporter code".
+- Reporter cards with a round teal circle showing the code: "A7 · Fleet" / "146 reports · 92% accepted · 4% rejected (all time)" / teal trust bar "0.80" / round ⋯; "C2 · Fleet" / "1 report · 100% rejected" / amber bar "0.55" / ⋯; "P1 · Plug" / "0 reports" / "1.00" / ⋯.
+- A small bottom sheet open for "C2" with one row "Reset trust".
+
+
+SCREEN 27 — Prices: Settings
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board and tabs; inner pill "Settings" selected.
+- One card of fields, each label with an (i): "Lowest allowed" "0.95 × benchmark"; "Highest allowed" "1.35 × benchmark"; "Big change" "12%"; "Outlier strength" "3.0"; "Outlier needs at least" "4 reports"; "Window" "7 days"; "Fleet weight" "2.0"; "Plug weight" "1.0".
+- Teal example card: "With today's benchmark J$189.47, Gasolene 87 prices between J$180.00 and J$255.78 are accepted."
+- Pinned at the bottom: primary full-width "Save" and secondary full-width "Reset to defaults".
+
+
+SCREEN 28 — Refineries
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Refineries"; a glass card on the board "Petrojam" with amber pill "Benchmark", "Week of Thu 17 Dec", emerald pill "Current", soft "Last sync Thu 17 Dec, 3:05 PM"; a round ⋯ (Sync now, Add refinery).
+- Fuel tab pills with "Refineries" selected.
+- "Price board" card: week buttons "‹ Week of Thu 17 Dec ›"; rows with grade stripes: "Gasolene 87 J$189.47 · −J$1.20", "Gasolene 90 J$197.12 · −J$1.18", "Auto diesel J$203.55 · +J$0.40", "ULSD J$208.30 · +J$0.35", "Kerosene J$176.20", "LPG J$71.10".
+- "Trend" card: range pills "12 weeks" (selected), "26 weeks", "1 year", "All", and a line chart with four grade-coloured lines.
+- "Sync health" card: emerald tick "Every week since Jan 2021 is on file", "2 revisions".
+- "Products and units" card: six rows "Gasolene 87 · per litre" … "LPG · per litre" with grade dots and a chevron each.
+- "Weekly history" card: year pill "2026", rows "17 Dec", "10 Dec", "3 Dec" with a chevron each.
+- Pinned at the bottom: primary full-width "Enter week's prices".
+
+
+SCREEN 29 — Enter week's prices: step 1
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Week's prices · Petrojam". Tall enough to show everything, no inner scrolling.
+- Step strip: "Prices" (current), "Source".
+- "Week starting" field "Thu 24 Dec 2026".
+- Six price fields with grade stripes and "J$": Gasolene 87 "189.90" (+J$0.43), Gasolene 90 "197.60" (+J$0.48), Auto diesel "203.10" (−J$0.45), ULSD "207.95" (−J$0.35), Kerosene "176.00" (−J$0.20), LPG "71.10" (J$0.00); each change as a small soft chip.
+- Pinned at the bottom: primary full-width "Next".
+
+
+SCREEN 30 — Enter week's prices: step 2
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Week's prices · Petrojam". Tall enough to show everything, no inner scrolling.
+- Step strip: "Prices" done (teal tick), "Source" current.
+- Radio cards: "Link" (selected) with input "https://www.petrojam.com/price-index"; "Upload a file" with a dashed box "Choose the price sheet".
+- "Reason" box "Weekly Petrojam price index".
+- Summary card "6 prices · week of Thu 24 Dec".
+- Pinned at the bottom: primary full-width "Save prices".
+
+
+SCREEN 31 — Refinery form (full-screen)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Add refinery". Tall enough to show everything, no inner scrolling.
+- Fields: "Name" "Petrojam"; "Operator" "Petroleum Corporation of Jamaica"; "Status" pills "Active" (selected) / "Paused"; "Website" "https://www.petrojam.com"; "Price source" radio cards "Website" (selected) / "Uploaded sheets"; toggle "Benchmark" on with reason "Jamaica's only refinery".
+- Pinned at the bottom: primary full-width "Save refinery".
+
+
+SCREEN 32 — Sync full archive (bottom sheet)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Refineries, dimmed.
+- A bottom sheet with a grab handle: a round amber sync icon, title "Sync the full archive?" (22 px extra bold), soft "Reads every Petrojam week since 2011. Takes a few minutes."
+- Primary full-width "Sync archive", secondary full-width "Cancel".
+
+
+SCREEN 33 — Analytics
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Analytics"; filter pill "Gasolene 87 · 17 Dec · All parishes" with a round filter button; counters "J$207.10" "Average", "J$205.80" "Lowest", "J$219.90" "Highest", "63%" "Coverage".
+- Fuel tab pills with "Analytics" selected.
+- Cards: "By brand" bars (Rubis J$207.60, Texaco J$208.10, TotalEnergies J$207.30, FESCO J$209.10, Buds J$206.90, Blaize J$205.80); "Map" (stylised Jamaica with emerald/rose dots); "By parish" rows (Kingston 12 · 8 priced · J$207.40; Saint Andrew 31 · 14 · J$207.90; Saint Catherine 44 · 11 · J$206.80; Manchester 9 · 2 · J$209.10); "Trend" (emerald average line and dashed benchmark); "Reasons (30 days)" bars (Big change 21, Unusual for this station 9, Station not verified 9, Grade unknown 6, Below benchmark 4); "Data to fix" rows (Pins to check 204, Registry names 71, No brand 65) with chevrons.
+
+
+SCREEN 34 — Gas-card programs
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: title "Gas-card programs"; counters "3" "Programs", "2" "Active".
+- Fuel tab pills with "Gas-card programs" selected.
+- Program cards: "JAA Fleet Card" / "Roam managed" / emerald "Active" / "4 companies" / round ⋯; "Rubis Fleet Card" / "Self-serve" / "Active" / "1 company" / ⋯; "Texaco Starcard" / "Roam managed" / slate "Paused" / "0 companies" / ⋯.
+- A small bottom sheet open for "Texaco Starcard": rows "Edit", "Resume", "Delete" (rose).
+- Pinned at the bottom (behind the sheet): primary full-width "+ Add program".
+
+
+SCREEN 35 — Gas-card program (full-screen)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Top bar: back arrow and "Edit program". Tall enough to show everything, no inner scrolling.
+- Fields: "Code" "JAA-FLEET"; "Name" "JAA Fleet Card"; "Mode" radio cards "Roam managed" (selected) / "Self-serve"; "Card fee to fleet" "J$1,500.00"; "Status" pills "Active" (selected) / "Paused"; "Reason" "Card fee updated for 2027".
+- Pinned at the bottom: primary full-width "Save program".
+
+
+SCREEN 36 — Shared state: loading
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Stations page: control board with the title "Stations" and four soft glowing grey shimmer counters; Fuel tab pills with "Stations" selected; five shimmer cards (rounded pale steel bars and a soft light circle).
+
+
+SCREEN 37 — Shared state: all clear
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Station checks page: control board "Station checks" with counters "0" "Open checks", "—" "Oldest", "0" "Fills waiting", "0" "Price reports waiting"; tab pills with "Station checks" selected.
+- A large centred glass card: round emerald check icon with a soft glow, "All clear" (24 px extra bold), soft "No stations to check."
+
+
+SCREEN 38 — Shared state: couldn't load
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices page: control board "Prices" with counters "—"; tab pills with "Prices" selected.
+- A centred glass card: round rose "cloud_off" icon, "Couldn't load prices" (22 px extra bold), soft "Nothing was changed.", primary full-width "Try again".
+
+
+SCREEN 39 — Shared state: no match and offline
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Stations page with a slim amber banner at the top of the content: "wifi_off" icon, "You're offline · showing 10:40 AM", secondary small button "Retry".
+- The search box reads "Negril" and a filter chip "Verified" is set.
+- In place of the cards, a centred glass card: round slate "search_off" icon, "No stations match" (22 px extra bold), secondary full-width "Reset filters".
+- The pinned "+ Add station" button looks disabled (pale, soft text).
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+THEME
+- Code theme `dominion-fuel-depot` (docs/app-pack/themes/dominion-fuel-depot/tokens.css), scoped to the Fuel pages. Phone check size: iPhone 16, 393 × 852. Touch targets 48 px.
+
+PHONE PARTS
+- Desktop side sheets → full-screen pages with a back arrow (check, station, price, program, merge, verify, add station) or bottom sheets (link, not-a-station, filters, ⋯ menus, sync confirm).
+- Station checks Screen 2: secondary actions ("Add a new station here", "Not a fuel station", "Clear hand review" when shown) live behind the ⋯ next to the pinned primary; "Verify this station" becomes the primary when the nearest is pending.
+- Tables → cards; filters → filter sheet (Screen 8 pattern, reused by Station checks and Prices); bulk → Select mode (Screen 18) with a reason sheet before running.
+- Add station = three full-screen steps (Screens 15–17); desktop uses one sheet.
+- Screen 39 combines no-match and offline; build them as two separate states (offline banner can appear over any page).
+
+INTERACTIONS
+- Same routes and rules as the desktop file's FOR CLAUDE section and plan §5 / §8.2. URL keeps tab, filters, sort, page, open check / station.
+- No driver, company, car or amount anywhere.
+
+SPEC SCREENS / AREA
+| Screen | Area | Desktop screen |
+|---|---|---|
+| 1–5 | Station checks (S1) | 1–5 |
+| 6 | Fuel home | 6 |
+| 7–18 | Stations (8 = filter sheet, 15–17 = add steps, 18 = Select) | 7–15 |
+| 19–20 | Data fixes | 16–17 |
+| 21–27 | Prices | 18–24 |
+| 28–32 | Refineries | 25–29 |
+| 33 | Analytics | 30 |
+| 34–35 | Gas-card programs | 31–32 |
+| 36–39 | Shared states | 33–37 |

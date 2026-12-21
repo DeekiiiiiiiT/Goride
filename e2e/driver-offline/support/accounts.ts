@@ -1,10 +1,9 @@
 /** Test-copy accounts. Passwords are read at run time from the private logins file; never copied. */
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { TESTCOPY_LOGINS, testcopyUrl } from '../../testcopySlot';
 
-export const DRIVER_URL = process.env.DRIVER_OFFLINE_DRIVER_URL || 'http://127.0.0.1:5182';
-export const FLEET_URL = process.env.DRIVER_OFFLINE_FLEET_URL || 'http://127.0.0.1:5181';
+export const DRIVER_URL = process.env.DRIVER_OFFLINE_DRIVER_URL || testcopyUrl('driver');
+export const FLEET_URL = process.env.DRIVER_OFFLINE_FLEET_URL || testcopyUrl('fleet');
 
 for (const u of [DRIVER_URL, FLEET_URL]) {
   if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(u)) throw new Error(`Driver offline checks only run on the local test copy, not ${u}`);
@@ -13,7 +12,7 @@ for (const u of [DRIVER_URL, FLEET_URL]) {
 type Login = { email: string; password: string };
 
 function logins(): Record<string, Login> {
-  const file = join(homedir(), '.roam-testcopy', 'logins.json');
+  const file = TESTCOPY_LOGINS;
   let raw: string;
   try {
     raw = readFileSync(file, 'utf8');

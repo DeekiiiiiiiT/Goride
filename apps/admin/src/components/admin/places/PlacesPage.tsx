@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlacesDesk, PlacesInbox } from "@roam/platform-ops-ui";
+import { PlacesDesk } from "@roam/platform-ops-ui";
 import { DominionEmpty, DominionError, DominionLoading } from "../DominionStates";
 import { API_ENDPOINTS } from "../../../services/apiConfig";
 import { supabase } from "../../../utils/supabase/client";
@@ -66,16 +66,5 @@ export function PlacesPage({
         chip={chip}
       />
     </div>
-  );
-}
-
-export function FuelPlacesReview() {
-  return (
-    <PlacesInbox
-      apiBase={API_ENDPOINTS.explorer}
-      getToken={getToken}
-      states={states}
-      chip="learnt"
-    />
   );
 }

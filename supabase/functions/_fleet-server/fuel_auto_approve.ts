@@ -21,7 +21,8 @@
  * fuel money still posts only at Finalize.
  */
 import { approveRefusal } from "./fuel_review_guards.ts";
-import { resolveDriverClaimStation } from "./fuel_driver_claim_station.ts";
+import { resolveDriverClaimStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
+import { NOT_A_STATION_PROBLEM, STATION_PROBLEM, type StationDecision } from "./fuel_station_check.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -253,7 +254,14 @@ export interface AutoApproveDeps {
    * The Review Queue's own approve steps from the station link on.
    * "blocked" = can't post (no car / no station link); "lost" = someone else decided it first.
    */
-  approve: (tx: Rec) => Promise<"approved" | "blocked" | "lost">;
+  approve: (tx: Rec, station?: VerifiedClaimStation | null, method?: string) => Promise<"approved" | "blocked" | "lost">;
+  /**
+   * Dominion Fuel revamp S1: Roam decides the station (fuel_station_check.ts). When given, a fill
+   * whose station is not verified is held for a Station check instead of waiting in the queue.
+   */
+  decideStation?: (tx: Rec) => Promise<StationDecision>;
+  /** Opens or joins the Station check; returns the hold metadata to save on the fill. */
+  holdForCheck?: (tx: Rec, d: Extract<StationDecision, { kind: "hold" }>, nowIso: string) => Promise<Rec>;
   load: (id: string) => Promise<Rec | null>;
   save: (tx: Rec) => Promise<void>;
   now: () => Date;
@@ -278,20 +286,32 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   const vehicleId = str(fill.vehicleId);
   const nowIso = deps.now().toISOString();
 
-  const claim = await resolveDriverClaimStation(fill, { getStation: deps.getStation, organizationId: orgId || null });
+  const decision: StationDecision = deps.decideStation
+    ? await deps.decideStation(fill)
+    : await resolveDriverClaimStation(fill, { getStation: deps.getStation, organizationId: orgId || null }).then(
+      (claim): StationDecision =>
+        claim.station
+          ? { kind: "verified", station: claim.station, method: "driver_gps_claim" }
+          : { kind: "hold", why: "no_station", placeId: null, lat: null, lng: null, accuracyM: null },
+    );
+  const station = decision.kind === "verified" ? decision.station : null;
   const date = str(fill.date).slice(0, 10) || nowIso.slice(0, 10);
   const recentFills = vehicleId && orgId
     ? await deps.loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date)
     : [];
   const tankCapacity = vehicleId ? await deps.tankCapacity(vehicleId) : null;
-  const problems = cleanFillProblems(fill, { stationVerified: !!claim.station, recentFills, tankCapacity });
+  const problems = cleanFillProblems(fill, { stationVerified: !!station, recentFills, tankCapacity }).map((p) =>
+    p === "Not at a verified station" && deps.decideStation
+      ? decision.kind === "not_a_station" ? NOT_A_STATION_PROBLEM : STATION_PROBLEM
+      : p
+  );
   if (!vehicleId) problems.push("No car on the fill");
   // A photo reading lower than the last fill (or far past it) is a misread: send it to the
   // odometer check, where the owner types the right reading, instead of "Ready to approve".
   const odoFlag = odometerOutOfLine(fill, recentFills);
 
   /** Write why it waited — only onto the stored fill, and only while it is still undecided. */
-  const keep = async (reasons: string[]) => {
+  const keep = async (reasons: string[], extra: Rec = {}) => {
     const current = await deps.load(id);
     if (!current || str(current.status).toLowerCase() !== "pending" || current.reviewClaim) return "skipped" as const;
     const sameReading = pos(current.odometer) === pos(fill.odometer);
@@ -301,10 +321,15 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
         ...meta(current),
         autoApproveCheck: { at: nowIso, passed: false, problems: reasons },
         ...(odoFlag.reason && sameReading ? odometerCheckMeta(odoFlag.reason, odoFlag.last) : {}),
+        ...extra,
       },
     });
     return "kept" as const;
   };
+  // Rule 1: the station is Roam's to check. Hold the fill (no Approve) and put it in a Station check.
+  if (decision.kind === "hold" && deps.decideStation && deps.holdForCheck) {
+    return keep(problems, await deps.holdForCheck(fill, decision, nowIso));
+  }
   if (problems.length) return keep(problems);
 
   const token = await deps.claim(id);
@@ -322,7 +347,7 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
     const tx: Rec = { ...current };
     delete tx.reviewClaim;
     tx.metadata = { ...meta(fill), autoApproveCheck: { at: nowIso, passed: true, problems: [] } };
-    result = await deps.approve(tx);
+    result = await deps.approve(tx, station, decision.kind === "verified" ? decision.method : undefined);
   } catch (e) {
     await deps.release(id, token);
     throw e;

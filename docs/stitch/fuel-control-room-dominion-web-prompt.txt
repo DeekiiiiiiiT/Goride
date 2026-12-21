@@ -1,0 +1,497 @@
+ROAM DOMINION — FUEL CONTROL ROOM FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "Web". Don't reuse the Vehicles / Parts project: Fuel has its own colours.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count the drawings as you go: 37 in total.
+- Batches: Screens 1–5 first (Station checks, built first). Then Screens 6–17 (Fuel home and Stations). Then Screens 18–37.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Fuel control room (desktop):
+
+Dominion is Roam's console for master data. This section is the control room of a bulk fuel terminal: Roam staff keep one trusted list of every fuel station in Jamaica and its pump prices. Fills from fleet companies are checked against that list. When a fill happens somewhere Roam hasn't checked, a "station check" lands on a dispatch board; staff look at the map and the pump photo, decide, and clear it. Every page opens with a deep petrol-teal control board holding glowing gauges and the page's key numbers. Below the board, bright white glass panels hold the work: dispatch-board lists with status lights, product boards with one colour stripe per fuel grade, and ticket-style forms. It should feel futuristic, modern and calm, like a premium energy-company operations app: generous spacing, soft elevation, rounded glass, bold numbers, consumer-grade polish. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Fuel Depot)
+- Canvas: a soft gradient from pale steel #f5f7f8 (top left) through #f1f7f6 to warm sand #fff3e3 (bottom right), with three large blurred glows behind the content: amber #f59e0b at 12%, teal #14b8a6 at 10%, flame #f97316 at 8%.
+- Control board: every page starts with a full-width band, 24 px rounded, filled with a deep petrol-teal gradient #0b1f2a → #0f2e38 → #123a3f, with a faint thin grid pattern and a soft amber glow in one corner. Text on the board is #e6f1f4, soft text #a3bcc4. The board holds the breadcrumb, the page title and the page's gauges or counters.
+- Gauges (on the board): a 270° arc ring, 120 px, with a dim track rgba(255,255,255,0.12) and a glowing coloured arc (amber #f59e0b, teal #2dd4bf, emerald #34d399 or rose #fb7185), the big number in the middle (32 px extra bold white) and a small label under the ring. Counters: a big white number with a small soft label and a thin coloured bar under it.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.86) with a 20 px background blur and a thin white border; raised (inputs, chips) #eef3f4; quiet border #d5e0e3; control border #5f7b84; text #0d1f26; soft text #3f5761; primary burnt orange #c2410c with white text (hover #9a3412, pressed #7c2d12); accent teal #0f766e; success #047857; warning #a16207; danger #be123c (danger border #e11d48); info #0369a1; focus ring #c2410c; dimmed background behind dialogs rgba(7,20,25,0.5).
+- Dark colours (for dark mode, same parts): canvas #071419 with the same glows at half strength; surface rgba(14,34,42,0.84); raised #12303b; border #21434f; control border #6f97a3; text #e6f1f4; soft text #a3bcc4; primary #fb923c with ink text #1c0a02; accent #2dd4bf; success #34d399; warning #fbbf24; danger #fb7185; info #7dd3fc.
+- Fuel grade colours (a 6 px stripe on the left of a row, a small round dot, or a chip): "Gasolene 87" emerald #059669 → #34d399; "Gasolene 90" rose #be123c → #fb7185; "Auto diesel" gold #a16207 → #facc15; "ULSD" blue #1d4ed8 → #60a5fa.
+- Status lights (a 10 px glowing dot before a status word): Verified emerald #047857; Pending amber #a16207; Duplicate slate #475569; Closed slate #475569; Not a station rose #be123c; Open check amber pulse; Closed check emerald.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Prices and counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft shadow 0 20px 40px -14px rgba(11,31,42,0.18). Dialogs 32 px rounded, centred, over the dimmed page. Side sheets slide in from the right, 600 px wide, 32 px rounded on the left, white glass.
+- Dispatch rows (lists): 76 px tall glass rows, 16 px rounded, a status light and a round icon on the left, bold title, one soft line, chips, and a button or chevron on the right. Rows are separated by 8 px of air, not lines.
+- Chips: fully rounded pills, 12 px semibold. Counts: "3 fills" in a teal #0f766e on #ccfbf1 chip; warnings amber #a16207 on #fef3c7; problems rose #be123c on #ffe4e6; quiet slate #475569 on #f1f5f9.
+- Buttons, 48 px tall, 16 px rounded: primary = burnt-orange gradient #c2410c → #ea580c with white text and a soft orange glow; secondary = white glass with #0d1f26 text and a 1.5 px #5f7b84 border; danger = white with #be123c text and a #e11d48 border (the final confirm in a dialog is solid #be123c with white text). Every action is a visible button, never a text link. One primary button per screen or dialog. Round 44 px icon buttons for ⋯, close and filters.
+- Ticket forms: forms look like loading tickets: a slim step strip at the top (numbered circles joined by a line, the current step in burnt orange), fields in white glass boxes with labels above, a dashed tear line before the button area.
+- Maps: map spots are a soft stylised street map in pale steel and teal tones (no real map tiles, no logos), with round pins: a burnt-orange pulsing pin for the fill spot, emerald pins for verified stations, amber pins for pending stations, and a dashed teal circle for a station's fence.
+- Icons: Material Symbols Rounded, filled, often inside small round tinted circles.
+- Pictures: never generate photos or illustrations of people, hands, cars, fuel brands or logos. Every picture spot (a pump photo) is a plain pale steel #eef3f4 rounded box with a thin outline camera icon in the middle.
+- Dominion frame: a dark slate sidebar on the left, 260 px, #0f1f27, with rounded item pills in soft white text. Top: a small orange gradient logo tile and "Dominion" with "Roam Admin Console" under it. Groups in small caps soft text: MASTER DATA (Overview, Vehicles, Places and Maps, Fuel — selected: burnt-orange pill with white text —, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar on white glass: a rounded search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Fuel tabs: under the control board, a white glass pill bar of tabs: "Home", "Stations", "Station checks" (with a small amber count "7"), "Prices", "Refineries", "Analytics", "Gas-card programs". The selected tab is a burnt-orange pill with white text.
+- Sample data (use these exact values):
+  - Today is Mon 21 Dec 2026, 10:40 AM. The owner is Deeki T. Money is always written J$ (J$189.47), prices are per litre.
+  - Stations: 206 in all, 60 verified, 146 pending, in 14 parishes. 38 of the 60 verified stations have a live price.
+  - Benchmark: Petrojam ex-refinery, week of Thu 17 Dec 2026: Gasolene 87 J$189.47, Gasolene 90 J$197.12, Auto diesel J$203.55, ULSD J$208.30. Status "Current".
+  - Average live pump price: Gasolene 87 J$207.10, Gasolene 90 J$214.80, Auto diesel J$221.40, ULSD J$226.90.
+  - Open station checks: 7 (oldest 4 days), 9 fills waiting, 9 price reports waiting:
+    1. "Near Buds Service Station" · Old Harbour Road, Saint Catherine · outside its fence, 252 m away · 1 fill · first seen Sat 19 Dec, 9:18 AM · GPS ±8 m.
+    2. "TOTAL OLD HARBOUR" · Old Harbour, Saint Catherine · at a pending station · 3 fills · 2 price reports · first seen Thu 17 Dec.
+    3. "No station near" · Spanish Town Road, Kingston · 2 fills · first seen Fri 18 Dec · GPS ±12 m.
+    4. "RUBIS CONSTANT SPRING" · Constant Spring Road, Saint Andrew · at a pending station · 1 fill · 4 price reports · first seen Sun 20 Dec.
+    5. "GPS unclear" · Half Way Tree, Saint Andrew · 1 fill · first seen Sun 20 Dec · GPS ±140 m.
+    6. "Plug user pin: Fesco Mandeville" · Manchester Road, Manchester · 1 pin · first seen Mon 21 Dec.
+    7. "Near Texaco Portmore Mall" · Portmore, Saint Catherine · outside its fence, 190 m away · 1 fill · 3 price reports · first seen Sun 20 Dec.
+  - Stations used in lists: Buds Service Station (Buds, Saint Catherine, Verified, pin not checked, J$206.90, 41 fills); Rubis Old Harbour Road (Rubis, Saint Catherine, Verified, pin checked, J$207.50, 63 fills); Blaize Old Harbour Road (Blaize, Saint Catherine, Verified, pin not checked, J$205.80, 18 fills); Texaco Portmore Mall (Texaco, Saint Catherine, Verified, pin checked, J$208.20, 55 fills); TOTAL OLD HARBOUR (TotalEnergies, Saint Catherine, Pending, pin not checked, no price, 3 fills waiting); Fesco Mandeville (FESCO, Manchester, Verified, pin not checked, J$209.10, 7 fills); Cool Oasis Washington Boulevard (Cool Oasis, Saint Andrew, Pending, pin not checked, no price, 0 fills); CRYSTAL VISIONS LTD (no brand, Saint Andrew, Pending, pin not checked, possible duplicate, registry name).
+  - Data to fix: 19 possible duplicates, 71 registry names, 204 pins to check, 3 parish mismatches, 65 with no brand.
+
+DESIGN PRINCIPLES
+- It is a control room: the dark board on top says what matters; the white panels below are where you clear the work.
+- Plain words only: "Verified", "Pending", "Station check", "Not a fuel station". No system words, codes, version badges or region tags.
+- Little text: titles, labels and values. No explaining sentences under titles; a small round (i) button holds any explanation.
+- Every number on screen is a real count; nothing decorative.
+- Never show a driver's name, a company name, a car or a fill amount anywhere in this section. Show counts ("3 fills"), places, times and pump photos only.
+- One clear primary button per screen; everything else secondary or behind a ⋯ menu.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of people, cars or brand logos; picture spots are pale boxes with an outline icon.
+
+
+SCREEN 1 — Station checks (dispatch board)
+Dominion frame as described above. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb buttons "Fuel" › "Station checks" in soft text; title "Station checks" (40 px extra bold white) with a small round (i) button. Four counters across the board: "7" "Open checks" (amber bar); "4 days" "Oldest" (rose bar); "9" "Fills waiting" (teal bar); "9" "Price reports waiting" (emerald bar).
+- Fuel tabs with "Station checks" selected.
+- Filter row on white glass: pills "All 7" (selected, burnt orange), "At a pending station 2", "Outside a fence 2", "No station near 1", "GPS unclear 1", "Plug user pin 1"; on the right a sort select "Most waiting first".
+- Dispatch board: 7 glass rows, 96 px tall each. Left: an amber glowing status light, then a 96 × 72 mini map box (pale steel street map with a burnt-orange pin). Middle: bold title, soft line with the place, then chips. Right: "First seen" soft label with the date, and a chevron button.
+  1. "TOTAL OLD HARBOUR" / "Old Harbour, Saint Catherine" / chips amber "At a pending station", teal "3 fills", teal "2 price reports" / "Thu 17 Dec".
+  2. "Near Buds Service Station" / "Old Harbour Road, Saint Catherine" / chips amber "Outside its fence · 252 m", teal "1 fill", slate "GPS ±8 m" / "Sat 19 Dec".
+  3. "RUBIS CONSTANT SPRING" / "Constant Spring Road, Saint Andrew" / "At a pending station", "1 fill", "4 price reports" / "Sun 20 Dec".
+  4. "Near Texaco Portmore Mall" / "Portmore, Saint Catherine" / "Outside its fence · 190 m", "1 fill", "3 price reports" / "Sun 20 Dec".
+  5. "No station near" / "Spanish Town Road, Kingston" / rose "No station near", "2 fills", "GPS ±12 m" / "Fri 18 Dec".
+  6. "GPS unclear" / "Half Way Tree, Saint Andrew" / slate "GPS ±140 m", "1 fill" / "Sun 20 Dec".
+  7. "Plug user pin: Fesco Mandeville" / "Manchester Road, Manchester" / info-blue "Plug user pin", slate "1 pin" / "Mon 21 Dec".
+
+
+SCREEN 2 — Station check open: Near Buds Service Station
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of people, cars or logos: picture spots are pale boxes with an outline camera icon.
+- Background page: the Station checks dispatch board, dimmed.
+- A white glass side sheet from the right, 600 px wide. Top: an amber status light, title "Near Buds Service Station" (28 px extra bold), soft line "Old Harbour Road, Saint Catherine", a round close ✕ button.
+- Chip row: amber "Outside its fence · 252 m", teal "1 fill waiting", slate "GPS ±8 m", slate "First seen Sat 19 Dec, 9:18 AM".
+- Map panel (320 px tall, 24 px rounded): pale steel street map; a burnt-orange pulsing pin labelled "Fill spot"; 252 m away an emerald pin labelled "Buds Service Station" with a dashed teal circle (its 150 m fence) that does not reach the fill spot; a thin dashed line between them labelled "252 m".
+- Section "Nearby stations" (within 1 km): one dispatch row: emerald light, "Buds Service Station" / "Buds · Verified · fence 150 m" / amber chip "Pin not checked" / soft "252 m". Under it soft text "No other station within 1 km".
+- Section "Pump photo": one pale steel box 240 × 180 with an outline camera icon, and a soft caption "Sat 19 Dec, 9:18 AM".
+- Action area at the bottom of the sheet: primary button "It's this station"; secondary button "Add a new station here"; danger outline button "Not a fuel station".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — It's this station (link sheet)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Station checks dispatch board, dimmed.
+- A centred white glass dialog, 640 px wide, 32 px rounded. Title "Link to a station" (28 px extra bold), soft line "Near Buds Service Station · 1 fill waiting".
+- "Which station?" — two radio cards: selected (burnt-orange border, light orange tint) "Buds Service Station" / "Verified · 252 m · fence 150 m"; unselected "Search all stations" with a magnifier icon.
+- "Also" — three checkbox rows with a round icon each: ticked "Add this spot as a GPS alias" / "Next fills here match by themselves"; unticked "Widen its fence to 260 m"; unticked "Move its pin to this spot".
+- "Reason" text box (white glass, 3 lines) filled with "Pump photo shows the Buds canopy. Pin is about 250 m off."
+- A dashed tear line, then on the right: secondary button "Cancel" and primary button "Link and release 1 fill".
+
+
+SCREEN 4 — Not a fuel station
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Station checks dispatch board, dimmed.
+- A centred white glass dialog, 560 px wide, 32 px rounded. A round rose icon circle with a "location_off" icon. Title "Not a fuel station?" (28 px extra bold). Soft line "No station match for 2 fills at Spanish Town Road, Kingston."
+- A rose-tinted note panel with an info icon: "The 2 fills go back to their companies to decide."
+- "Reason" text box filled with "Spot is a private yard tank, not a public station."
+- A dashed tear line, then on the right: secondary button "Cancel" and solid red button "Close check".
+
+
+SCREEN 5 — Verify a station (checklist ticket)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Station checks dispatch board, dimmed.
+- A white glass side sheet from the right, 600 px wide. Title "Verify TOTAL OLD HARBOUR" (28 px extra bold), soft line "TotalEnergies · Old Harbour, Saint Catherine", round close ✕.
+- A ticket-style step strip: three circles "Check" (current, burnt orange), "Reason", "Done".
+- Checklist panel, five rows each with a round status icon on the left:
+  - emerald tick "Name" / "TOTAL OLD HARBOUR"
+  - emerald tick "Brand" / "TotalEnergies"
+  - emerald tick "Pin inside Jamaica" / "Old Harbour, Saint Catherine"
+  - rose cross "Pin checked" / "Not checked yet" / a secondary button on the right "Fix"
+  - emerald tick "No duplicate nearby" / "Nearest station 4.1 km"
+- Soft amber line under the list: "1 item left".
+- "Reason" text box, empty, placeholder "Why is this station right?".
+- Waiting panel (teal tint): "On verify: 3 fills and 2 price reports are released".
+- Bottom: secondary button "Cancel" and the primary button "Verify" shown disabled (pale orange #f3d3c3 with soft white text).
+
+
+
+SCREEN 6 — Fuel home (control board)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board, taller (300 px): breadcrumb "Dominion" › "Master data" › "Fuel" in soft text; title "Fuel" (40 px extra bold white); on the right a secondary glass button with a refresh icon "Refresh" and the soft line "Updated 10:40 AM". Four gauges across the board, each clickable:
+  - "Stations": amber arc at 29%, big "60" with small "/ 206", label "Verified".
+  - "Station checks": rose arc, big "7", label "Open · oldest 4 days".
+  - "Live prices": teal arc at 63%, big "38" with small "/ 60", label "Verified stations priced".
+  - "Refinery week": emerald arc full, big "J$189.47", label "Gasolene 87 · week of Thu 17 Dec", a small emerald pill "Current".
+- Fuel tabs with "Home" selected.
+- Two columns below.
+- Left (wider) glass panel "Needs you" with a soft count "6". Dispatch rows, each with a round tinted icon, a bold title, a count chip and a secondary button "Open":
+  - "Station checks waiting" / amber count "7"
+  - "Price reports to review" / "43" / soft "Oldest Thu 17 Dec"
+  - "Reports waiting on a station" / "9"
+  - "Possible duplicates" / "19"
+  - "Registry names to fix" / "71"
+  - "Pins to check" / "204"
+- Right glass panel "Pump vs benchmark" with a small (i) button. Four product rows, each with its grade colour stripe on the left: "Gasolene 87" / "J$207.10" bold / soft "Benchmark J$189.47" / amber chip "+J$17.63 · 9.3%"; "Gasolene 90" / "J$214.80" / "Benchmark J$197.12" / "+J$17.68 · 9.0%"; "Auto diesel" / "J$221.40" / "Benchmark J$203.55" / "+J$17.85 · 8.8%"; "ULSD" / "J$226.90" / "Benchmark J$208.30" / "+J$18.60 · 8.9%". Under them two amber warning pills with an (i) button each: "One reporter sends 99% of reports" and "12 prices are outdated".
+- Full-width glass panel "Recent activity": six slim rows with a small coloured dot, the event and a date on the right: "Station verified · Rubis Old Harbour Road" Mon 21 Dec; "Station check closed · Near Blaize Old Harbour Road" Sun 20 Dec; "Prices published · 14 stations" Sun 20 Dec; "Refinery week added · Petrojam 17 Dec" Thu 17 Dec; "Stations merged · Texaco Portmore" Wed 16 Dec; "Pin checked · Fesco Mandeville" Tue 15 Dec.
+
+
+SCREEN 7 — Stations (master list)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Stations"; title "Stations" (40 px extra bold white); on the right the primary button "+ Add station" and a round ⋯ button. Five counters across the board, each clickable: "206" "All"; "60" "Verified" (emerald bar); "146" "Pending" (amber bar); "38" "Live price" (teal bar); "188" "Need fixing" (rose bar).
+- Fuel tabs with "Stations" selected; under them a small two-pill switch "All stations" (selected) / "Data fixes 362".
+- Search and filters row on white glass: a wide search "Search name, brand, address or plus code"; select pills "Status: All", "Parish: All", "Brand: All", "Pin: All", "Source: All", "Issue: All"; a secondary button "Reset".
+- Dispatch-board table on white glass. Column labels in 12 px semibold soft text: Station · Brand · Parish · Status · Pin · Live 87 price · Fills · Issues · Updated. Each row 76 px with a status light at the far left and a chevron at the far right:
+  - "Rubis Old Harbour Road" / "Old Harbour Road" · "Rubis" · "Saint Catherine" · emerald "Verified" · "Checked" · "J$207.50" with an emerald 87 dot · "63 · Sat 19 Dec" · soft "None" · "2 days ago"
+  - "Buds Service Station" / "Old Harbour Road" · "Buds" · "Saint Catherine" · "Verified" · amber "Not checked" · "J$206.90" · "41 · Sat 19 Dec" · amber chip "Pin not checked" · "2 days ago"
+  - "Texaco Portmore Mall" / "Portmore" · "Texaco" · "Saint Catherine" · "Verified" · "Checked" · "J$208.20" · "55 · Sun 20 Dec" · "None" · "5 days ago"
+  - "Blaize Old Harbour Road" / "Old Harbour Road" · "Blaize" · "Saint Catherine" · "Verified" · "Not checked" · "J$205.80" · "18 · Fri 18 Dec" · "Pin not checked" · "1 week ago"
+  - "Fesco Mandeville" / "Manchester Road" · "FESCO" · "Manchester" · "Verified" · "Not checked" · "J$209.10" · "7 · Wed 16 Dec" · "Pin not checked" · "6 days ago"
+  - "TOTAL OLD HARBOUR" / "Old Harbour" · "TotalEnergies" · "Saint Catherine" · amber "Pending" · "Not checked" · soft "—" · teal chip "3 waiting" · amber chip "Open check" · "4 days ago"
+  - "Cool Oasis Washington Boulevard" / "Washington Boulevard" · "Cool Oasis" · "Saint Andrew" · "Pending" · "Not checked" · "—" · "0" · "Pin not checked" · "2 months ago"
+  - "CRYSTAL VISIONS LTD" / "53 Hagley Park Road" · soft "No brand" · "Saint Andrew" · "Pending" · "Not checked" · "—" · "0" · rose chips "Possible duplicate", "Registry name", "+2" · "2 months ago"
+- Under the table: soft "Showing 1–50 of 206" and page buttons "Previous" and "Next".
+
+
+SCREEN 8 — Station sheet: Details
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- A white glass side sheet from the right, 600 px wide. Header: an emerald status light, title "Buds Service Station" (28 px extra bold), chips "Verified", "Buds", "Saint Catherine"; on the right the primary button "Re-check", a round ⋯ button and a round close ✕.
+- Tab pills inside the sheet: "Details" (selected, burnt orange), "Location", "Prices", "Fills", "History".
+- Fields in white glass boxes with labels above: "Name" "Buds Service Station"; "Brand" select "Buds"; "Address" "Old Harbour Road, Old Harbour"; "Parish" "Saint Catherine" with a small emerald chip "Matches the map"; "Phone" "876-983-2214"; "Website" empty with placeholder "Add a website".
+- "Amenities" toggle chips: "Shop" (on), "Air pump" (on), "Restrooms" (on), "Car wash" (off), "ATM" (off), "24 hours" (off), "Diesel" (on).
+- "Reason for change" text box, empty, placeholder "Why are you changing this?".
+- Bottom: secondary button "Cancel" and primary button "Save changes".
+
+
+SCREEN 9 — Station sheet: Location
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- The same white glass side sheet for "Buds Service Station" (emerald light, chips Verified, Buds, Saint Catherine, primary "Re-check", ⋯, ✕), tab "Location" selected.
+- Map panel (360 px tall): stylised street map, an emerald draggable pin "Buds Service Station" with its dashed teal 150 m fence circle, and a small burnt-orange dot labelled "2 fills outside the fence". A floating white pill on the map: "Drag the pin to move it".
+- Row of two inputs with buttons: "Plus code" "77W2+2F Old Harbour" with secondary button "Move pin"; "Address" "Old Harbour Road" with secondary button "Find".
+- "Pin" segmented pills: "Not checked" (selected, amber), "Checked", "Moved".
+- "Fence" slider from 10 m to 2,000 m set at "150 m".
+- "GPS aliases" list: two rows "17.9451, -77.0714" / "Added Mon 21 Dec" with a small secondary "Remove" button each; then a secondary button "+ Add alias".
+- "Nearby stations": one row "Blaize Old Harbour Road" / "Verified · 1.9 km" with secondary button "Merge into this".
+- Bottom: secondary "Cancel", primary "Save location".
+
+
+SCREEN 10 — Station sheet: Prices
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- The same side sheet for "Buds Service Station", tab "Prices" selected.
+- Four product rows, each with its grade colour stripe: "Gasolene 87" / "J$206.90" bold / chips emerald "Live", "High confidence", soft "6 reports" / soft "+J$17.43 over benchmark"; "Gasolene 90" / "J$214.20" / "Live", "Medium", "2 reports" / "+J$17.08"; "Auto diesel" / "J$221.00" / amber "Outdated", "Low", "1 report" / "+J$17.45"; "ULSD" / soft "No price yet".
+- Soft line "Valid until Fri 25 Dec".
+- Secondary button "Open in Prices".
+
+
+SCREEN 11 — Station sheet: Fills
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- The same side sheet for "Buds Service Station", tab "Fills" selected.
+- Two counters: "41" "Fills matched" and "Sat 19 Dec" "Last fill".
+- A bar chart panel "Fills per week": eight slim teal bars for the weeks "26 Oct" to "14 Dec" with counts 3, 5, 4, 6, 7, 5, 6, 5.
+- A panel "Open station check": one dispatch row with an amber light "Near Buds Service Station" / "1 fill waiting · 252 m outside the fence" and a secondary button "Open check".
+- Small soft line with an (i) button: "Counts only."
+
+
+SCREEN 12 — Station sheet: History
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- The same side sheet for "Buds Service Station", tab "History" selected.
+- Section "Changes": a vertical timeline with dots and rows: "Verified" / "Deeki T · Thu 8 Oct" / soft reason "Visited, pumps and canopy match"; "Brand set to Buds" / "Deeki T · Thu 8 Oct"; "Fence set to 150 m" / "Deeki T · Fri 2 Oct"; "Added" / "Imported · Mon 28 Sep".
+- Section "Evidence": two rows with a small icon: "Price report photo" / "Sat 19 Dec"; "Station photo from Roam Plug" / "Wed 4 Nov".
+
+
+SCREEN 13 — Merge two stations
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- A centred white glass dialog, 760 px wide. Title "Merge stations" (28 px extra bold).
+- Two station cards side by side with a burnt-orange arrow between them pointing right: left card "CRYSTAL VISIONS LTD" / "Pending · 53 Hagley Park Road" with a slate chip "Becomes a duplicate"; right card, selected with a burnt-orange border, "Total Hagley Park Road" / "Verified · 46 Hagley Park Road" with an emerald chip "Keep this one". Under the right card a secondary button "Choose another".
+- "What moves across" list with teal ticks: "2 GPS aliases", "3 amenities", "0 fills", "1 price report", "0 open checks".
+- "Reason" text box filled with "Same site; registry name for Total Hagley Park Road."
+- Bottom right: secondary "Cancel", primary "Merge".
+
+
+SCREEN 14 — Add station (one ticket)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- A white glass side sheet from the right, 600 px wide. Title "Add station" (28 px extra bold), round close ✕.
+- Step strip: "Where" (done, teal tick), "What" (current, burnt orange), "Check".
+- "Where" summary card: a small map box with a burnt-orange pin and the line "Spanish Town Road, Kingston · 18.0003, -76.8202" and a secondary button "Change".
+- A teal note row: "No station within 150 m".
+- "What" fields: "Name" "Petcom Spanish Town Road"; "Brand" select "Petcom"; "Parish" "Kingston" with an emerald chip "From the map".
+- A dashed tear line. A mini checklist preview: ticks for Name, Brand, Pin inside Jamaica; amber "Pin checked: not yet"; tick "No duplicate nearby".
+- Bottom: secondary "Back", secondary "Save as pending", primary "Next".
+
+
+SCREEN 15 — Stations in Select mode
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Stations page (control board with title "Stations" and counters 206 · 60 · 146 · 38 · 188, Fuel tabs with Stations selected, search and filters row with "Status: Pending" set).
+- The table shows checkboxes at the start of every row; three rows ticked and tinted light orange: "TOTAL OLD HARBOUR", "Cool Oasis Washington Boulevard", "Cool Oasis Spanish Town" (Cool Oasis, Saint Catherine, Pending).
+- A floating dark board-coloured action bar at the bottom of the page, 24 px rounded: "3 selected" in white; secondary glass buttons "Set brand", "Mark pin checked", "Merge into…", "Export"; the primary button "Verify"; a round ✕ "Clear".
+- Above the bar a small result card (white glass) titled "Verify result": "1 verified" (emerald) and "2 blocked" (rose) with two rows: "Cool Oasis Washington Boulevard · Pin checked missing", "Cool Oasis Spanish Town · Pin checked missing".
+
+
+SCREEN 16 — Data fixes
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Stations" › "Data fixes"; title "Data fixes" (40 px extra bold white); counters "362" "To fix", "18" "Fixed this week".
+- Fuel tabs with "Stations" selected; the switch shows "Data fixes 362" selected.
+- Five large work-queue cards in a grid (3 then 2), each with a round tinted icon, a big number, a title, a thin progress bar and a primary or secondary button:
+  - "Pins to check" / "204" / soft "Verified stations first" / progress "2 of 206 done" / primary button "Start".
+  - "Registry names" / "71" / soft "Company names, not station names" / "0 done" / secondary "Start".
+  - "No brand" / "65" / "0 done" / secondary "Start".
+  - "Possible duplicates" / "19" / "3 done" / secondary "Start".
+  - "Parish mismatch" / "3" / "0 done" / secondary "Start".
+
+
+SCREEN 17 — Fix runner: Pins to check
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board, slim: breadcrumb "Fuel" › "Data fixes" › "Pins to check"; title "Pins to check"; a wide progress bar "3 of 204" with a burnt-orange fill; a secondary glass button "Stop".
+- Two columns.
+- Left (60%): a large map panel (520 px tall) with an emerald draggable pin "Buds Service Station", its dashed fence circle, and three small burnt-orange dots "Recent fills". A secondary button on the map "Open in Street View".
+- Right (40%) glass panel: title "Buds Service Station" (22 px bold), soft "Buds · Old Harbour Road · Saint Catherine", chips "Verified", "41 fills". Segmented pills "Pin is right" (selected) / "Move pin". A soft line "Plus code 77W2+2F". "Reason" box filled with "Canopy lines up with the pin".
+- Bottom of the right panel: secondary "Back", secondary "Skip", primary "Save and next".
+
+SCREEN 18 — Prices: To review
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Prices"; title "Prices" (40 px extra bold white); a round ⋯ button on the right. Four product counters across the board, each with its grade colour bar: "Gasolene 87" "J$207.10" "avg live"; "Gasolene 90" "J$214.80"; "Auto diesel" "J$221.40"; "ULSD" "J$226.90".
+- Fuel tabs with "Prices" selected; under them inner tab pills: "To review 43" (selected), "Waiting on station 9", "Published", "Reporters", "Settings".
+- Filter row: source pills "All", "Fleet", "Plug"; selects "Reason: All", "Grade: All", "Parish: All"; a search "Search station".
+- Product-board rows (each with its grade stripe at the left), 76 px, with a checkbox:
+  - "Rubis Old Harbour Road" / "Gasolene 87" / bold "J$219.90" / soft "+J$30.43 vs benchmark · +J$12.40 vs last" / rose chip "Big change" / soft "Fleet reporter A7 · trust 0.80" / "Thu 17 Dec" / secondary "Reject", primary-outline "Approve".
+  - "Texaco Portmore Mall" / "Gasolene 90" / "J$214.00" / "+J$16.88 · −J$0.40" / amber chip "Unusual for this station" / "Fleet reporter A7 · 0.80" / "Fri 18 Dec" / "Reject", "Approve".
+  - "Fesco Mandeville" / "Auto diesel" / "J$198.00" / "−J$5.55 · −J$23.10" / rose "Below benchmark" / "Fleet reporter C2 · 0.55" / "Sat 19 Dec" / "Reject", "Approve".
+  - "Blaize Old Harbour Road" / "Grade unknown" (slate stripe) / "J$207.00" / slate chip "Grade unknown" / "Fleet reporter A7 · 0.80" / "Sun 20 Dec" / secondary "Set grade".
+  - "Buds Service Station" / "Gasolene 87" / "J$207.49" / "+J$18.02 · +J$0.59" / amber "Duplicate" / "Fleet reporter A7 · 0.80" / "Sat 19 Dec" / "Reject", "Approve".
+- Pages "1–25 of 43" with "Previous" and "Next".
+
+
+SCREEN 19 — Price report split view
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of people, cars or logos: picture spots are pale boxes with an outline camera icon.
+- Background page: the Prices "To review" list, dimmed.
+- A white glass side sheet, 640 px wide. Title "Rubis Old Harbour Road" (28 px extra bold), soft "Gasolene 87 · Thu 17 Dec, 4:12 PM", round close ✕.
+- Pump photo box (full width, 260 px, pale steel with an outline camera icon).
+- Read-out cards in a row: "Price per litre" "J$219.90"; "Benchmark" "J$189.47"; "Last published" "J$207.50".
+- Reason chips: rose "Big change" with an (i) button.
+- Fix row: "Grade" select "Gasolene 87"; "Price per litre" input "J$219.90".
+- "Reporter": "Fleet reporter A7" / "trust 0.80 · 146 reports".
+- Bottom: danger-outline "Reject", secondary "Fix and approve", primary "Approve".
+
+
+SCREEN 20 — Prices: Waiting on station
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board (title "Prices", four product counters), Fuel tabs with "Prices" selected, inner tabs with "Waiting on station 9" selected.
+- Product-board rows grouped under small station headings, each heading with an amber light and a secondary button "Open check":
+  - "TOTAL OLD HARBOUR" (Pending): rows "Gasolene 87 · J$208.90 · Thu 17 Dec", "Auto diesel · J$222.00 · Fri 18 Dec".
+  - "RUBIS CONSTANT SPRING" (Pending): "Gasolene 87 · J$209.50 · Sun 20 Dec", "Gasolene 90 · J$216.40 · Sun 20 Dec", "Auto diesel · J$223.10 · Sun 20 Dec", "ULSD · J$228.00 · Sun 20 Dec".
+  - "Near Texaco Portmore Mall" (outside the fence): "Gasolene 87 · J$208.20 · Sun 20 Dec", "Gasolene 90 · J$215.00 · Sun 20 Dec", "Auto diesel · J$221.90 · Sun 20 Dec".
+- Each price row has its grade stripe on the left.
+
+
+SCREEN 21 — Prices: Published
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board, Fuel tabs with "Prices" selected, inner tabs with "Published" selected.
+- Filter row: grade pills "All", "Gasolene 87" (selected, emerald), "Gasolene 90", "Auto diesel", "ULSD"; select "Confidence: All"; a toggle "Show outdated"; search "Search name, brand or road"; secondary button "Export CSV".
+- Product-board table with an emerald 87 stripe on each row. Columns: Station · Parish · Price · Confidence · Reports · Valid until · State:
+  - "Texaco Portmore Mall" · "Saint Catherine" · "J$208.20" · emerald "High" · "7" · "Fri 25 Dec" · emerald "Live"
+  - "Rubis Old Harbour Road" · "Saint Catherine" · "J$207.50" · "High" · "6" · "Fri 25 Dec" · "Live"
+  - "Buds Service Station" · "Saint Catherine" · "J$206.90" · "High" · "6" · "Fri 25 Dec" · "Live"
+  - "Fesco Mandeville" · "Manchester" · "J$209.10" · amber "Medium" · "2" · "Fri 25 Dec" · "Live"
+  - "Blaize Old Harbour Road" · "Saint Catherine" · "J$205.80" · slate "Low" · "1" · "Fri 11 Dec" · amber "Outdated"
+- Pages "1–25 of 38".
+
+
+SCREEN 22 — Published price drawer
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Published list, dimmed.
+- A white glass side sheet, 600 px wide. Title "Texaco Portmore Mall" (28 px extra bold), soft "Gasolene 87 · Saint Catherine", round close ✕.
+- Big read-out "J$208.20" with chips emerald "Live", "High confidence", "7 reports", soft "Valid until Fri 25 Dec".
+- Line chart panel "Last 12 weeks": an emerald line for this station and a dashed grey line "Benchmark", with week labels "5 Oct" … "21 Dec", values from about J$201 up to J$208.20.
+- Small table "Recent reports": "Sun 20 Dec · J$208.20 · Fleet"; "Sat 19 Dec · J$208.00 · Fleet"; "Fri 18 Dec · J$208.40 · Plug".
+- Bottom: secondary button "Open station".
+
+
+SCREEN 23 — Prices: Reporters
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board, Fuel tabs with "Prices" selected, inner tabs with "Reporters" selected.
+- Filter row: pills "All", "Fleet", "Plug"; select "Trust: All"; search "Search reporter code".
+- Table rows (each with a round teal initial circle showing the code, never a name). Columns: Reporter · Source · Reports · Accepted · Rejected (all time) · Trust:
+  - "A7" · "Fleet" · "146" · "92%" · "4%" · a teal bar "0.80" · round ⋯ button
+  - "C2" · "Fleet" · "1" · "0%" · "100%" · amber bar "0.55" · ⋯
+  - "P1" · "Plug" · "0" · "—" · "—" · "1.00" · ⋯
+- A small open ⋯ menu on row "C2" with "Reset trust".
+
+
+SCREEN 24 — Prices: Settings
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices control board, Fuel tabs with "Prices" selected, inner tabs with "Settings" selected.
+- One white glass panel, two columns of fields, each with an (i) button next to its label:
+  - "Lowest allowed" "0.95 × benchmark"; "Highest allowed" "1.35 × benchmark".
+  - "Big change" "12%".
+  - "Outlier strength" "3.0"; "Outlier needs at least" "4 reports".
+  - "Window" "7 days".
+  - "Fleet weight" "2.0"; "Plug weight" "1.0".
+- A teal example card: "With today's benchmark J$189.47, Gasolene 87 prices between J$180.00 and J$255.78 are accepted."
+- Bottom: secondary "Reset to defaults", primary "Save".
+
+
+SCREEN 25 — Refineries
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Refineries"; title "Refineries" (40 px extra bold white); on the right the primary button "Enter week's prices" and a round ⋯ button. On the board one refinery card in glass: "Petrojam" with an amber pill "Benchmark", "Week of Thu 17 Dec", emerald pill "Current", soft "Last sync Thu 17 Dec, 3:05 PM"; next to it a dashed glass card "+ Add refinery".
+- Fuel tabs with "Refineries" selected.
+- Panel "Price board": week buttons "‹" "Week of Thu 17 Dec" "›"; four product rows with grade stripes: "Gasolene 87 J$189.47 · −J$1.20", "Gasolene 90 J$197.12 · −J$1.18", "Auto diesel J$203.55 · +J$0.40", "ULSD J$208.30 · +J$0.35"; plus "Kerosene J$176.20", "LPG J$71.10" with slate stripes.
+- Panel "Trend": range pills "12 weeks" (selected), "26 weeks", "1 year", "5 years", "All"; product chips; a line chart with four grade-coloured lines.
+- Panel "Products and units": a compact table with rows "Gasolene 87 · per litre", "Gasolene 90 · per litre", "Auto diesel · per litre", "ULSD · per litre", "Kerosene · per litre", "LPG · per litre", each with its grade dot and a round edit button.
+- Two panels side by side: "Sync health" (emerald tick "Every week since Jan 2021 is on file", "2 revisions") and "Weekly history" (year select "2026", secondary "Export CSV", a short table of weeks "17 Dec", "10 Dec", "3 Dec" with four prices each).
+
+
+SCREEN 26 — Enter week's prices: step 1
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Refineries, dimmed.
+- A centred white glass ticket dialog, 720 px wide. Title "Enter week's prices · Petrojam". Step strip: "Prices" (current), "Source".
+- "Week starting" date field "Thu 24 Dec 2026".
+- Six price inputs, each with its grade stripe and "J$": Gasolene 87 "189.90", Gasolene 90 "197.60", Auto diesel "203.10", ULSD "207.95", Kerosene "176.00", LPG "71.10"; next to each a soft change chip vs last week ("+J$0.43", "+J$0.48", "−J$0.45", "−J$0.35", "−J$0.20", "J$0.00").
+- Bottom: secondary "Cancel", primary "Next".
+
+
+SCREEN 27 — Enter week's prices: step 2
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Refineries, dimmed.
+- The same ticket dialog, step "Source" current, "Prices" done with a teal tick.
+- Two radio cards: "Link" (selected) with an input "https://www.petrojam.com/price-index"; "Upload a file" with a dashed drop box "Drop the price sheet here".
+- "Reason" box filled with "Weekly Petrojam price index".
+- A summary row: "6 prices · week of Thu 24 Dec".
+- Bottom: secondary "Back", primary "Save prices".
+
+
+SCREEN 28 — Refinery form
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Refineries, dimmed.
+- A white glass side sheet, 600 px. Title "Add refinery", round close ✕.
+- Fields: "Name" "Petrojam"; "Operator" "Petroleum Corporation of Jamaica"; "Status" pills "Active" (selected) / "Paused"; "Website" "https://www.petrojam.com"; "Price source" radio cards "Website" (selected) / "Uploaded sheets".
+- Toggle row "Benchmark" (on) with a reason box "Jamaica's only refinery".
+- Bottom: secondary "Cancel", primary "Save refinery".
+
+
+SCREEN 29 — Sync full archive (confirm)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Refineries, dimmed.
+- A centred white glass dialog, 520 px. A round amber icon circle with a sync icon. Title "Sync the full archive?" (24 px extra bold). Soft line "Reads every Petrojam week since 2011. Takes a few minutes."
+- Bottom: secondary "Cancel", primary "Sync archive".
+
+
+SCREEN 30 — Analytics
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Analytics"; title "Analytics" (40 px extra bold white); filter selects in glass on the board: "Grade: Gasolene 87", "Week: 17 Dec", "Parish: All", "Brand: All", secondary "Reset". Counters: "J$207.10" "Average"; "J$205.80" "Lowest · Blaize Old Harbour Road"; "J$219.90" "Highest · Rubis Old Harbour Road"; "63%" "Coverage".
+- Fuel tabs with "Analytics" selected.
+- Grid of glass panels:
+  - "By brand": horizontal bars: Rubis J$207.60, Texaco J$208.10, TotalEnergies J$207.30, FESCO J$209.10, Buds J$206.90, Blaize J$205.80.
+  - "Map": stylised Jamaica map with coloured station dots (emerald = cheaper, rose = dearer).
+  - "By parish": table rows "Kingston 12 stations · 8 priced · J$207.40", "Saint Andrew 31 · 14 · J$207.90", "Saint Catherine 44 · 11 · J$206.80", "Manchester 9 · 2 · J$209.10".
+  - "Trend": an emerald line "Average pump" and a dashed grey "Benchmark" over 12 weeks.
+  - "Reasons (30 days)": bars "Big change 21", "Unusual for this station 9", "Grade unknown 6", "Below benchmark 4", "Station not verified 9".
+  - "Station prices": compact table with search and secondary "Export CSV".
+  - "Data to fix": three rows "Pins to check 204", "Registry names 71", "No brand 65", each with secondary "Open".
+
+
+SCREEN 31 — Gas-card programs
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "Gas-card programs"; title "Gas-card programs" (40 px extra bold white); primary button "+ Add program". Counters "3" "Programs", "2" "Active".
+- Fuel tabs with "Gas-card programs" selected.
+- Table rows: columns Program · Mode · Status · Companies:
+  - "JAA Fleet Card" · "Roam managed" · emerald "Active" · "4 companies" · round ⋯
+  - "Rubis Fleet Card" · "Self-serve" · "Active" · "1 company" · ⋯
+  - "Texaco Starcard" · "Roam managed" · slate "Paused" · "0 companies" · ⋯
+- An open ⋯ menu on "Texaco Starcard": "Edit", "Resume", "Delete" (in rose).
+
+
+SCREEN 32 — Gas-card program sheet
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: Gas-card programs, dimmed.
+- A white glass side sheet, 600 px. Title "Edit program", round close ✕.
+- Fields: "Code" "JAA-FLEET"; "Name" "JAA Fleet Card"; "Mode" radio cards "Roam managed" (selected) / "Self-serve"; "Card fee to fleet" "J$1,500.00"; "Status" pills "Active" (selected) / "Paused".
+- "Reason" box filled with "Card fee updated for 2027".
+- Bottom: secondary "Cancel", primary "Save program".
+
+
+SCREEN 33 — Shared state: loading
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Stations page frame: control board with title "Stations", but the counters are soft glowing grey shimmer blocks; Fuel tabs with "Stations" selected; the table shows six shimmer rows (rounded pale steel bars) with soft status-light circles.
+
+
+SCREEN 34 — Shared state: all clear (empty)
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Station checks page: control board with title "Station checks" and counters "0" "Open checks", "—" "Oldest", "0" "Fills waiting", "0" "Price reports waiting"; Fuel tabs with "Station checks" selected.
+- In the board area below, a large centred glass card: a round emerald icon circle with a check mark and a soft emerald glow, title "All clear" (28 px extra bold), soft line "No stations to check."
+
+
+SCREEN 35 — Shared state: couldn't load
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Prices page: control board with title "Prices" (counters blank "—"), Fuel tabs with "Prices" selected.
+- A large centred glass card: a round rose icon circle with a "cloud_off" icon, title "Couldn't load prices" (28 px extra bold), soft line "Nothing was changed.", and the primary button "Try again".
+
+
+SCREEN 36 — Shared state: no match
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Stations page with the search box reading "Negril" and the filter "Status: Verified" set.
+- In place of the table, a centred glass card: a round slate icon circle with a search-off icon, title "No stations match" (24 px extra bold), and a secondary button "Reset filters".
+
+
+SCREEN 37 — Shared state: offline
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Fuel home page (control board with the four gauges Stations 60/206, Station checks 7, Live prices 38/60, Refinery week J$189.47; Needs you panel; Pump vs benchmark panel).
+- A slim amber banner across the top of the content: a "wifi_off" icon, "You're offline · showing 10:40 AM", and a secondary button "Retry".
+- Every "Open" button and the Refresh button look disabled (pale, soft text).
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+THEME
+- Code theme: `dominion-fuel-depot` (tokens in docs/app-pack/themes/dominion-fuel-depot/tokens.css). Scope the tokens to the Fuel pages only; the Dominion sidebar and top bar are not redrawn. The drawn sidebar is only context.
+- Grade colours: gradients.grade87 / grade90 / gradeDiesel / gradeUlsd. Grade labels everywhere: Gasolene 87, Gasolene 90, Auto diesel, ULSD (from the refinery product list, never raw codes).
+- Light is drawn; dark uses the theme's dark tokens with the same parts (Dominion has light and dark).
+
+ADDITIONAL UI COMPONENTS (build once in the Fuel kit)
+- FuelBoard (control board band: breadcrumb, title, actions slot, gauges or counters slot), FuelGauge (270° arc), FuelCounter, FuelTabs (URL-driven), DispatchRow, StatusLight, GradeStripe/GradeDot/GradeChip, TicketSteps, ReasonBox (required on every master-data write), FuelSideSheet (600 px desktop; full-screen sheet on phone), FuelDialog, FuelMap (Leaflet with a pale custom style; pins and fence circle), StateCard (loading/empty/error/no-match/offline).
+- Shared confirm/result/filter/export pop-ups come from this kit; they are not drawn separately.
+
+INTERACTIONS
+- Screens 1–5 (S1): GET /admin/station-checks, GET /admin/station-checks/:id, POST …/link | verify | add | not-a-station | clear-hand-review (plan §8.2). After an action: toast "Released 1 fill" with counts from the response; the row leaves the list. Photos are 10-minute signed links. Open check id lives in the URL.
+- Screen 2: "Verify this station" replaces "It's this station" as the primary button when the nearest station is pending; "Clear hand review" appears only when a waiting fill has handReview (secondary, reason sheet).
+- Screen 5: Verify enabled only when every item passes; "Fix" opens the station sheet on the field (Pin checked → Location tab).
+- Screen 6: gauges link to Stations, Station checks, Prices (Published), Refineries. Needs-you rows hide at 0; dead release rows add "Release failed · N" (plan §7). Refinery row appears only when the week is Late.
+- Screen 7: counters filter the list; every column sorts on the server (fill_count included); Export CSV via GET /admin/register/export; filters/sort/page in the URL.
+- Screens 8–12: Status is not editable in Details; ⋯ = Merge into…, Mark closed, Not a station, Demote to pending (all with reason). Pin moves only by dragging. Save keeps facilities not shown as toggles.
+- Screen 13: POST /admin/register/:id/merge (merge_place + Rule 5 moves).
+- Screen 14 desktop: one sheet with the three steps; "Save as pending" skips verify; "Next" → Check step → "Save and verify" calls places.verify_station.
+- Screen 15: bulk actions need a reason sheet before running; Verify shows the blocked list.
+- Screen 17: Save and next writes and loads the next station; Skip keeps it in the queue; "Not a duplicate" (duplicates runner) is remembered.
+- Screens 18–24: server filters and paging; keyboard A/R act on the focused row only; Reset trust and Settings are owner only (fuel.settings); support sees no Settings tab.
+- Screen 25: Sync split options (latest / year / month / full archive) live behind ⋯; the old "Console States & Exceptions" panel is gone.
+- Screen 31: Delete only when Companies = 0 (confirm). Fleet's /jaa-programs reads the same table.
+- No driver, company, car or amount appears anywhere; the server strips them and the test checks every response.
+
+SPEC SCREENS / AREA
+| Screen | Area | Plan |
+|---|---|---|
+| 1–5 | Station checks (S1) | §5.3, §5.2 Verify |
+| 6 | Fuel home | §5.1 |
+| 7–15 | Stations | §5.2 |
+| 16–17 | Data fixes | §5.4 |
+| 18–24 | Prices | §5.5 |
+| 25–29 | Refineries | §5.6 |
+| 30 | Analytics | §5.7 |
+| 31–32 | Gas-card programs | §5.8 |
+| 33–37 | Shared states | §5.10 |

@@ -2,9 +2,10 @@ import { chromium, expect, test, type BrowserContext, type Page, type TestInfo }
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
+import { TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopySlot";
 
 /**
  * The 35 T-Tag pull scenarios (plan docs/plans/ttag-pull.md, Screen 1-9, FOR CLAUDE notes).
@@ -19,8 +20,8 @@ const EXT_DIR = "C:/Roam/goride-ttag-pull/apps/ttag-extension/dist/dev";
 const ORG = "a7e50000-0000-4000-8000-000000000001";
 const OWNER = "a7e50001-0000-4000-8000-000000000001";
 const MANAGER = "a7e50001-0000-4000-8000-000000000002";
-const DB = "supabase_db_Goride";
-const LOGINS = join(homedir(), ".roam-testcopy", "logins.json");
+const DB = TESTCOPY_DB_CONTAINER;
+const LOGINS = TESTCOPY_LOGINS;
 const AUTH_DIR = join(tmpdir(), "ttag-pull-auth");
 const SHOTS = join(tmpdir(), "ttag-pull-screens");
 const DESKTOP = { width: 1440, height: 900 };

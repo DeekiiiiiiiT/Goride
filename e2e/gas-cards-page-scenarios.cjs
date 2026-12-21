@@ -14,8 +14,11 @@ const FN = `${API}/functions/v1/fleet-fuel`;
 const ORG = "a7e50000-0000-4000-8000-000000000001";
 const env = readFileSync("C:/Roam/goride-jaa-pull/apps/fleet/.env.testcopy", "utf8");
 const ANON = env.match(/VITE_SUPABASE_PUBLISHABLE_KEY=(.*)/)[1].trim();
-const logins = JSON.parse(readFileSync(process.env.USERPROFILE + "/.roam-testcopy/logins.json", "utf8"));
-const sql = (q) => execFileSync("docker", ["exec", "-i", "supabase_db_Goride", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1"], { input: q, encoding: "utf8" }).trim();
+// Test-copy slot (TESTCOPY_SLOT=a|b|c, default a), same numbers as e2e/testcopySlot.ts.
+const SLOT = (process.env.TESTCOPY_SLOT || "a").trim().toLowerCase();
+const DB_CONTAINER = SLOT === "a" ? "supabase_db_Goride" : `supabase_db_Goride_${SLOT}`;
+const logins = JSON.parse(readFileSync(process.env.USERPROFILE + (SLOT === "a" ? "/.roam-testcopy/logins.json" : `/.roam-testcopy/logins-${SLOT}.json`), "utf8"));
+const sql = (q) => execFileSync("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1"], { input: q, encoding: "utf8" }).trim();
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 393, height: 852 }, TABLET = { width: 820, height: 1180 };
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";

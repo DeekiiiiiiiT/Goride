@@ -1,9 +1,10 @@
 import { execSync } from 'node:child_process';
+import { TESTCOPY_DB_CONTAINER } from '../testcopySlot';
 
 export const INV_DONE_ORG = 'f6010000-0000-4000-8000-000000000099';
 
 const dbUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const dbContainer = process.env.SUPABASE_DB_CONTAINER || 'supabase_db_Goride';
+const dbContainer = process.env.SUPABASE_DB_CONTAINER || TESTCOPY_DB_CONTAINER;
 
 function psqlOnPath() {
   try {

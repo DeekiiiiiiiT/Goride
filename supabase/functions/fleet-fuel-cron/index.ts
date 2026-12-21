@@ -11,6 +11,8 @@ const JOBS: Record<string, string> = {
   "auto-close": "/fuel/periods/auto-close?orgId=all",
   // Fuel offline-first S6: the photo reader (pg_cron fuel-photo-read, every 10 minutes).
   "photo-read": "/fuel/photo-read/run",
+  // Dominion Fuel revamp S1: Station check release (pg_cron station-check-release, every minute).
+  "station-check-release": "/fuel/station-check-release/run",
 };
 
 function sameSecret(a: string, b: string): boolean {

@@ -1,0 +1,9 @@
+BRAND IDENTITY (theme: Dominion Fuel Depot)
+Mood: a bulk fuel terminal control room: white glass panels under a deep petrol-teal control board, one burnt-orange action colour, glowing gauges, one colour per fuel grade.
+Light mode is the default; dark mode keeps the same parts.
+Light colours: canvas #f5f7f8, surface rgba(255, 255, 255, 0.86), raised #eef3f4, border #d5e0e3, controlBorder #5f7b84, text #0d1f26, muted #3f5761, primary #c2410c, onPrimary #ffffff, primaryHover #9a3412, primaryPressed #7c2d12, accent #0f766e, success #047857, warning #a16207, danger #be123c, info #0369a1, dangerBorder #e11d48, focus #c2410c.
+Dark colours: canvas #071419, surface rgba(14, 34, 42, 0.84), raised #12303b, border #21434f, controlBorder #6f97a3, text #e6f1f4, muted #a3bcc4, primary #fb923c, onPrimary #1c0a02, primaryHover #fdba74, primaryPressed #f97316, accent #2dd4bf, success #34d399, warning #fbbf24, danger #fb7185, info #7dd3fc, dangerBorder #fb7185, focus #fdba74.
+Fonts: headings Plus Jakarta Sans, body Inter, numbers Plus Jakarta Sans with tabular figures. Sizes: title 28px, body 15px, labels 12px.
+Corners: cards 24px, buttons 16px, sheets 32px. Spacing only from 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
+Buttons: at least 48px tall on phones. Primary = solid primary colour with onPrimary text. Secondary = raised fill with a visible controlBorder. Danger = danger-coloured text with a dangerBorder outline; the final confirm is solid. Nothing looks like a link.
+Charts use, in order: light #c2410c, #0f766e, #047857, #be123c, #1d4ed8, #a16207; dark #fb923c, #2dd4bf, #34d399, #fb7185, #93c5fd, #fbbf24.

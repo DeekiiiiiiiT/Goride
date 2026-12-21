@@ -132,3 +132,4 @@ tmp_secrets*.txt
 
 # Test copy built apps (pnpm testcopy --built)
 build-testcopy/
+build-testcopy-*/

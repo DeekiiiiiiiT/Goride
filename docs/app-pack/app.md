@@ -74,7 +74,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- none right now (Driver Cockpit redesign + offline went live 19 Dec 2026, PR #153)
+- dominion-fuel-revamp · `C:/Roam/goride-dominion-fuel-revamp` / `dominion-fuel-revamp` · Dominion Fuel pages, places.* station + price functions, Fleet fuel auto-approve / station hold (21 Dec 2026)
 
 ## Domain rules
 Each rule binds every screen and server change. Reasons are in the owner's memory notes.
@@ -121,10 +121,10 @@ x driver share %                         = driver's share
 - Phone apps change only after a new store build (Driver on Google Play; check Play's last version code first).
 
 ## Test-environment rule
-- **One shared local test copy** (fake data), used by several sessions at once.
+- **Local test copy slots a, b, c** (fake data), one per session: claim a free one (`pnpm testcopy:slots`, `pnpm testcopy --slot=<id>`), never touch a slot another session holds, free it when done. See runbook.md "Test copy".
 - **Screen checks never write to it:** fake saves with `page.route`, or save with no signal in a throw-away browser. Also fake `/auth/v1/logout`.
-- Never reset, rebuild or restart it while another session may be using it.
-- Before a Playwright run, check that no other session is running one.
+- Never reset, rebuild or restart a slot another session holds (the scripts refuse; `--take` only when that session is finished).
+- Playwright runs go to your own slot (`TESTCOPY_SLOT`).
 - Money, data and sign-in proof that needs real writes runs where it can't disturb others (own reset window, or confirm with the owner).
 - Never test on live data or the Play reviewer account.
 

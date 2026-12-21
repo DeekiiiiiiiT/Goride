@@ -6,7 +6,7 @@ export const extractionStatus = {
     "fuel": {
       "slug": "fleet-fuel",
       "cutover": "done",
-      "routeCount": 179
+      "routeCount": 174
     },
     "toll": {
       "slug": "fleet-toll",

@@ -1,17 +1,24 @@
 #!/usr/bin/env node
 /**
  * Prove test-copy logins against local Supabase (password + TOTP for Dominion owner).
- * Usage: node scripts/verify-testcopy-auth.mjs
+ * Usage: node scripts/verify-testcopy-auth.mjs [--slot=b]   (pnpm testcopy:verify-auth --slot=b)
+ * Read-only: signs in on the slot's own Supabase and checks its four app links answer.
  */
 import crypto from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  APP_LINKS,
   DOMINION_TOTP_FACTOR_ID,
+  LOCAL_API_URL,
+  SLOT,
   TESTCOPY_ACCOUNTS,
   ensureLogins,
   localStatus,
+  readAppEnv,
+  slotCmd,
 } from './lib/testcopyLocal.mjs';
+import { noteSlot } from './lib/testcopySlots.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -32,7 +39,7 @@ const ACCOUNTS = [
 ];
 
 // Agent logins from supabase/seeds/testcopy_fleet_company.sql; passwords + authenticator key from
-// the private file (%USERPROFILE%\\.roam-testcopy\\logins.json), never from the repo.
+// the slot's private file (%USERPROFILE%\\.roam-testcopy\\logins.json, logins-b.json, …), never from the repo.
 const { data: privateLogins } = ensureLogins();
 for (const a of TESTCOPY_ACCOUNTS) {
   const { role, check: app } = a;
@@ -88,12 +95,8 @@ async function appLoginStep(base, anonKey, acct, token) {
   return `unknown app ${acct.app}`;
 }
 
-const APP_PORTS = [
-  { name: 'dominion', url: 'http://127.0.0.1:5180' },
-  { name: 'fleet', url: 'http://127.0.0.1:5181' },
-  { name: 'driver', url: 'http://127.0.0.1:5182' },
-  { name: 'plug', url: 'http://127.0.0.1:5183' },
-];
+const APP_NAMES = { admin: 'dominion', fleet: 'fleet', driver: 'driver', plug: 'plug' };
+const APP_PORTS = APP_LINKS.map((a) => ({ name: APP_NAMES[a.folder], folder: a.folder, url: `http://127.0.0.1:${a.port}` }));
 
 function base32Decode(input) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -126,9 +129,9 @@ function jwtPayload(token) {
 function localKeys() {
   // The installed CLI (the repo's pinned npx copy crashes on Windows), see scripts/lib/testcopyLocal.mjs.
   const st = localStatus(ROOT);
-  if (!st) throw new Error('The local test copy is not running. Start it first: pnpm testcopy');
+  if (!st) throw new Error(`Test copy slot ${SLOT.label} is not running. Start it first: ${slotCmd('testcopy')}`);
   return {
-    base: (st.API_URL || 'http://127.0.0.1:54321').replace(/\/$/, ''),
+    base: (st.API_URL || LOCAL_API_URL).replace(/\/$/, ''),
     anonKey: st.PUBLISHABLE_KEY || st.ANON_KEY,
   };
 }
@@ -170,32 +173,12 @@ async function signInWithMfa(base, anonKey, email, password, acct = {}) {
 }
 
 async function checkAppsPointLocal() {
-  const { readFileSync, existsSync } = await import('node:fs');
-  const loadEnv = (_mode, dir) => {
-    const file = join(dir, '.env.testcopy');
-    if (!existsSync(file)) return {};
-    const out = {};
-    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-      const m = line.match(/^\s*(VITE_[A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m) out[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
-    }
-    return out;
-  };
   const results = [];
-  const appDirs = {
-    dominion: 'admin',
-    fleet: 'fleet',
-    driver: 'driver',
-    plug: 'plug',
-  };
   for (const app of APP_PORTS) {
-    const dir = join(ROOT, 'apps', appDirs[app.name]);
-    const fleetEnv = app.name === 'driver' || app.name === 'plug'
-      ? loadEnv('testcopy', join(ROOT, 'apps', 'fleet'), 'VITE_')
-      : {};
-    const appEnv = loadEnv('testcopy', dir, 'VITE_');
+    const fleetEnv = app.name === 'driver' || app.name === 'plug' ? readAppEnv(ROOT, 'fleet') : {};
+    const appEnv = readAppEnv(ROOT, app.folder);
     const url = (appEnv.VITE_SUPABASE_URL || fleetEnv.VITE_SUPABASE_URL || '').trim();
-    const configOk = url === 'http://127.0.0.1:54321';
+    const configOk = url === LOCAL_API_URL;
     let httpOk = false;
     try {
       const res = await fetch(app.url);
@@ -213,6 +196,7 @@ async function checkAppsPointLocal() {
 }
 
 async function main() {
+  noteSlot(SLOT, ROOT);
   const { base, anonKey } = localKeys();
   const authResults = [];
 

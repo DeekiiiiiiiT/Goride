@@ -36,14 +36,16 @@ Several sessions run at once. Your work must never show up in, or break, another
 
 Testing, QA and screen checks by agents run on the local test copy, never on live data or the Play reviewer account.
 
-- Start: `pnpm testcopy` (in a worktree: `pnpm testcopy --built`; only some apps: `--only=fleet,driver`). Also `pnpm testcopy:reset`, `testcopy:check`, `testcopy:stop`.
-- Links: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183.
-- Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Passwords are only in `%USERPROFILE%\.roam-testcopy\logins.json`: read them from there, never copy them into the repo, chat or reports.
-- Never rebuild, reset or restart the test copy while another session may be using it; if it's broken, stop and say so.
-- **Known gap, to fix later (18 Dec):** there is only ONE test copy for all sessions (one fake database, one set of apps on 5180–5183, same logins and fake company), and nothing shows who is using it. Whoever starts it decides whose build those ports show, and one session's checks can change another's fake data. Fixes, cheapest first:
-  1. **"Who's using it" note:** `pnpm testcopy` writes a note (which session/copy started it, when); every session reads it before rebuilding, resetting or running checks, and waits or tells the owner if it's someone else's; `testcopy:stop` clears it. Plus one rule line here.
-  2. **A fake company per session:** each session gets its own fake company + test logins in the same database, so checks can't touch each other's data (seed + logins file change). Apps stay shared.
-  3. **A full test copy per session:** own database + apps on own ports. Full separation, but several GB of memory each and minutes to start.
+- **Three slots, one per session.** Each slot is its own full test copy (own containers, database, fake data and logins):
+  - slot **a**: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183 (Supabase project `Goride`, 54321)
+  - slot **b**: 5190, 5191, 5192, 5193 (`Goride_b`, 54421)
+  - slot **c**: 5200, 5201, 5202, 5203 (`Goride_c`, 54521)
+- **Claim a free slot first:** `pnpm testcopy:slots` shows each slot as free or held (by which worktree and branch), running or stopped. Then `pnpm testcopy --slot=b --built` (default slot a; `--only=fleet,driver` for some apps) loads your worktree's code into it and writes its "who's using it" note. Use that one slot for the whole session.
+- **Never touch a slot another session holds.** The scripts refuse and name the holder; pass `--take` only when the owner says that session is finished. A slot running with no note was started before slots existed: treat it as in use.
+- Every command takes `--slot=`: `testcopy:reset`, `testcopy:check`, `testcopy:code`, `testcopy:verify-auth`, `testcopy:stop`. Playwright checks: set `TESTCOPY_SLOT=b` (default a).
+- **Free it when the job is done:** `pnpm testcopy:stop --slot=b` stops it (about 4 GB of memory each), keeps its data and clears the note.
+- Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Each slot has its own passwords, only in `%USERPROFILE%\.roam-testcopy\logins.json` (slot a), `logins-b.json`, `logins-c.json`: read them from there, never copy them into the repo, chat or reports.
+- If your slot is broken, fix or reset your own slot; never another's.
 - If the fake data doesn't match how live works, that's a test-copy gap: check live read-only, then fix the seed (`supabase/tests/testcopy_fleet_company_checks.sql`), not the app.
 
 ## GitHub and Vercel

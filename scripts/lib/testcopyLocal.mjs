@@ -3,25 +3,35 @@
  *
  * The test copy is a separate Supabase stack on this computer (Docker) with fake data only.
  * Logins live in a PRIVATE file outside the repo (the GitHub repo is public):
- *   %USERPROFILE%\.roam-testcopy\logins.json   (override: ROAM_TESTCOPY_LOGINS)
+ *   %USERPROFILE%\.roam-testcopy\logins.json    slot a (override: ROAM_TESTCOPY_LOGINS)
+ *   %USERPROFILE%\.roam-testcopy\logins-b.json  slot b (logins-c.json for slot c)
  * Passwords and the Dominion authenticator key are made fresh on each computer.
+ *
+ * Every helper works on the slot picked with --slot=<a|b|c> or TESTCOPY_SLOT (default a), see
+ * scripts/lib/testcopySlots.mjs. LOCAL_API_URL, DB_CONTAINER and APP_LINKS are that slot's.
  */
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { slotEnv, slotFromArgs } from './testcopySlots.mjs';
 
 export const isWin = process.platform === 'win32';
-export const LOCAL_API_URL = 'http://127.0.0.1:54321';
-export const DB_CONTAINER = 'supabase_db_Goride';
+/** The slot this command works on (--slot=b or TESTCOPY_SLOT=b; default a). */
+export const SLOT = slotFromArgs();
+export const LOCAL_API_URL = SLOT.apiUrl;
+export const DB_CONTAINER = SLOT.dbContainer;
+export const APP_LINKS = SLOT.apps;
 
-export const APP_LINKS = [
-  { app: 'Dominion', folder: 'admin', filter: '@roam/admin', port: 5180 },
-  { app: 'Roam Fleet', folder: 'fleet', filter: '@roam/fleet', port: 5181 },
-  { app: 'Roam Driver', folder: 'driver', filter: '@roam/driver', port: 5182 },
-  { app: 'Roam Plug', folder: 'plug', filter: '@roam/plug', port: 5183 },
-];
+/** process.env plus this slot's Supabase CLI settings (project id, ports, local sign-in origins). */
+export function cliEnv(extra = {}) {
+  return { ...process.env, ...slotEnv(SLOT), ...extra };
+}
+
+/** How to type a command for this slot (`pnpm testcopy:code` or `pnpm testcopy:code --slot=b`). */
+export function slotCmd(name) {
+  return SLOT.id === 'a' ? `pnpm ${name}` : `pnpm ${name} --slot=${SLOT.id}`;
+}
 
 /** Other drivers of Harbour Test Fleet (supabase/seeds/testcopy_fleet_company.sql), all able to sign in. */
 const MORE_FLEET_DRIVERS = [
@@ -55,7 +65,7 @@ export const DOMINION_TOTP_FACTOR_ID = 'a7e50003-0000-4000-8000-000000000005';
 export const DOMINION_OWNER_ID = 'a7e50001-0000-4000-8000-000000000005';
 
 export function loginsFilePath() {
-  return process.env.ROAM_TESTCOPY_LOGINS || join(homedir(), '.roam-testcopy', 'logins.json');
+  return process.env.ROAM_TESTCOPY_LOGINS || SLOT.loginsFile;
 }
 
 function randomPassword() {
@@ -99,9 +109,12 @@ export function ensureLogins() {
     data.dominionTotpSecret = randomBase32();
     changed = true;
   }
+  const first = APP_LINKS[0].port;
+  const last = APP_LINKS[APP_LINKS.length - 1].port;
+  // Slot a keeps its original wording; slot b/c name their own links.
   data.note =
-    'PRIVATE. Logins for the LOCAL test copy only (http://127.0.0.1:5180-5183). They do not work on live. ' +
-    'Never copy this file into the repo. Dominion 6-digit code: pnpm testcopy:code';
+    `PRIVATE. Logins for the LOCAL test copy${SLOT.id === 'a' ? '' : ` slot ${SLOT.label}`} only (http://127.0.0.1:${first}-${last}). They do not work on live. ` +
+    `Never copy this file into the repo. Dominion 6-digit code: ${slotCmd('testcopy:code')}`;
   if (changed) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
@@ -162,7 +175,7 @@ export function supabaseCli() {
 export function localStatus(root) {
   const cli = supabaseCli();
   const r = spawnSync(cli.cmd, [...cli.pre, 'status', '-o', 'json'], {
-    cwd: root, encoding: 'utf8', shell: isWin, env: { ...process.env, NO_COLOR: '1' },
+    cwd: root, encoding: 'utf8', shell: isWin, env: cliEnv({ NO_COLOR: '1' }),
   });
   const out = r.stdout || '';
   const start = out.indexOf('{');
@@ -211,15 +224,38 @@ export function applyLogins(data) {
 }
 
 /**
- * The `.env.testcopy` each app loads in test mode. Every server address is this computer, the
- * key is the local stack's own publishable key, and error reporting is off. Written fresh on
- * every start so a worktree or a new computer always has them.
+ * The test settings file of one app for this slot. Slot a: `.env.testcopy` (vite loads it in
+ * testcopy mode). Slot b/c: `.env.testcopy-b` / `.env.testcopy-c`, a record only: their values reach
+ * vite as process env (which beats every .env file), so one worktree can serve two slots without
+ * one overwriting the other's settings. The vite mode stays `testcopy` for every slot.
+ */
+export function appEnvFile(root, folder) {
+  return join(root, 'apps', folder, SLOT.id === 'a' ? '.env.testcopy' : `.env.testcopy-${SLOT.id}`);
+}
+
+/** Read an app's test settings for this slot as { VITE_…: value }. */
+export function readAppEnv(root, folder) {
+  const file = appEnvFile(root, folder);
+  const out = {};
+  if (!existsSync(file)) return out;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*(VITE_[A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m) out[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  }
+  return out;
+}
+
+/**
+ * The test settings each app runs with. Every server address is this computer, the key is the
+ * local stack's own publishable key, and error reporting is off. Written fresh on every start so a
+ * worktree or a new computer always has them. Returns { folder: { VITE_…: value } }.
  */
 export function writeAppEnvFiles(root, status) {
   const key = status?.PUBLISHABLE_KEY || status?.ANON_KEY;
   // Dominion test copy types the test owner's 6-digit code itself (apps/admin/src/components/auth/testcopyCode.ts).
   const dominionTotpSecret = ensureLogins().data.dominionTotpSecret || '';
   if (!key) throw new Error('Local Supabase did not report a publishable key.');
+  const envs = {};
   for (const a of APP_LINKS) {
     const lines = [
       '# Written by scripts/testcopy.mjs: LOCAL test copy only. Do not edit; it is rewritten on every start.',
@@ -232,14 +268,21 @@ export function writeAppEnvFiles(root, status) {
     if (a.folder === 'fleet') lines.push('VITE_FLEET_USE_FUEL_BRAIN=0', 'VITE_FLEET_USE_TOLL_BRAIN=0', 'VITE_RECON_WIZARD=1');
     if (a.folder === 'plug') lines.push(`VITE_PLUG_PUBLIC_ORIGIN=http://127.0.0.1:${a.port}`);
     if (a.folder === 'admin' && dominionTotpSecret) lines.push(`VITE_TESTCOPY_TOTP_SECRET=${dominionTotpSecret}`);
-    writeFileSync(join(root, 'apps', a.folder, '.env.testcopy'), lines.join('\n') + '\n', 'utf8');
+    if (SLOT.id !== 'a') {
+      lines[0] = `# Written by scripts/testcopy.mjs for test-copy slot ${SLOT.label}. A record only: these reach vite as process env.`;
+    }
+    writeFileSync(appEnvFile(root, a.folder), lines.join('\n') + '\n', 'utf8');
+    envs[a.folder] = Object.fromEntries(
+      lines.filter((l) => l.startsWith('VITE_')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    );
   }
+  return envs;
 }
 
 export function printLogins(file, data) {
-  console.log('\nTest copy links (this computer only):');
+  console.log(`\nTest copy slot ${SLOT.label} links (this computer only):`);
   for (const a of APP_LINKS) console.log(`  ${a.app.padEnd(12)} http://127.0.0.1:${a.port}`);
   console.log(`\nLogins (passwords are in your private file, never in the repo):\n  ${file}`);
   for (const a of TESTCOPY_ACCOUNTS) console.log(`  ${a.app.padEnd(12)} ${a.email.padEnd(36)} ${a.what}`);
-  console.log('\nDominion 6-digit code: pnpm testcopy:code\n');
+  console.log(`\nDominion 6-digit code: ${slotCmd('testcopy:code')}\n`);
 }

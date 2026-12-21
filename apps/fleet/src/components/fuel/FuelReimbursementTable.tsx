@@ -111,75 +111,6 @@ function isGenericFuelVendor(vendor?: string): boolean {
     return /unspecified|unknown/i.test(v) || v === 'Unspecified Vendor';
 }
 
-/** Plain-language checklist for station-gate rows (shown in detail overlay). */
-function buildStationHoldDiagnostics(tx: FinancialTransaction): string[] {
-    const m = tx.metadata as Record<string, unknown> | undefined;
-    const lines: string[] = [];
-    const coords = pickTransactionCoords(tx);
-    const gateReason = typeof m?.gateReason === 'string' ? m.gateReason.trim() : '';
-    const holdReason = typeof m?.holdReason === 'string' ? m.holdReason.trim() : '';
-    const locationStatus =
-        typeof m?.locationStatus === 'string' ? m.locationStatus.trim() : '';
-    const learntRaw = m?.learntLocationId;
-    const learntId = typeof learntRaw === 'string' ? learntRaw.trim() : '';
-    const matchedId =
-        (typeof m?.matchedStationId === 'string' && m.matchedStationId) ||
-        (typeof (tx as FinancialTransaction & { matchedStationId?: string }).matchedStationId === 'string'
-            ? (tx as FinancialTransaction & { matchedStationId?: string }).matchedStationId
-            : '') ||
-        '';
-
-    if (coords) {
-        const acc =
-            coords.accuracy != null && Number.isFinite(coords.accuracy)
-                ? ` · GPS accuracy about ±${Math.round(coords.accuracy)} m`
-                : '';
-        lines.push(
-            `GPS saved (${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)})${acc}.`
-        );
-    } else {
-        lines.push(
-            'No GPS coordinates on this expense — the system cannot place this fill-up on the map or match it to a station.'
-        );
-    }
-
-    if (gateReason) {
-        lines.push(`Detail: ${gateReason}`);
-    } else if (holdReason) {
-        lines.push(`Detail: ${holdReason}`);
-    }
-
-    if (locationStatus && locationStatus !== 'verified') {
-        lines.push(`Station link state: ${locationStatus}.`);
-    }
-
-    if (!matchedId) {
-        lines.push('Not linked to a verified station in the master station list yet.');
-    }
-
-    if (learntId) {
-        const short = learntId.length > 14 ? `${learntId.slice(0, 8)}…${learntId.slice(-4)}` : learntId;
-        lines.push(
-            `Staging reference: ${short} — Roam ops will match this to a verified station.`
-        );
-    } else {
-        lines.push(
-            'No staging record is attached yet — Roam ops will resolve the station match.'
-        );
-    }
-
-    const vendorLabel =
-        (tx.vendor && tx.vendor.trim()) ||
-        (typeof m?.originalVendor === 'string' ? m.originalVendor.trim() : '');
-    if (isGenericFuelVendor(vendorLabel)) {
-        lines.push(
-            'Vendor / station name is missing or generic — add the real station when you edit, if you know it.'
-        );
-    }
-
-    return lines;
-}
-
 interface FuelReimbursementTableProps {
     transactions: FinancialTransaction[];
     logs?: FuelEntry[];
@@ -404,7 +335,8 @@ export function FuelReimbursementTable({
 
     const confirmAction = () => {
         if (!selectedTx || !action) return;
-        if (isStationGateHeld(selectedTx)) return;
+        // Held for a Roam station check: Reject is still the company's call; Approve waits for Roam.
+        if (action === 'approve' && isStationGateHeld(selectedTx)) return;
         if (action === 'approve') {
             // Car / driver lines are applied by the server itself; send only what it can't know.
             let serviceLine: ClaimServiceLine | undefined;
@@ -556,6 +488,8 @@ export function FuelReimbursementTable({
                     const m = (tx.metadata || {}) as Record<string, unknown>;
                     const held = isStationGateHeld(tx);
                     const rowActions = !held;
+                    // Station checks (S1): Roam checks the station; the company may still reject the fill.
+                    const canRejectRow = tx.status === 'Pending' && can('fuel.reject');
                     const amount = Math.abs(Number(tx.amount) || Number(m.totalCost) || 0);
                     const vol = computeResolvedFuelLiters(tx);
                     const ppl = Number(m.pricePerLiter) || (vol && amount ? amount / vol : 0);
@@ -641,7 +575,7 @@ export function FuelReimbursementTable({
                                         ];
                                         if (canFixNumbers) acts.push({ key: 'fix', label: 'Fix numbers', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => setFixingId(tx.id) });
                                         if (canEditRow && onEdit) acts.push({ key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onEdit(tx) });
-                                        if (rowActions && can('fuel.reject')) acts.push({ key: 'reject', label: 'Reject', icon: <X className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => open('reject') });
+                                        if (canRejectRow) acts.push({ key: 'reject', label: 'Reject', icon: <X className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => open('reject') });
                                         if (canDeleteRow && onDelete) acts.push({ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => onDelete(tx.id) });
                                         setPhoneMenu({ title: tx.driverName || 'Fill', actions: acts });
                                     }}
@@ -715,7 +649,7 @@ export function FuelReimbursementTable({
                                 {held ? (
                                     <div className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                         <span className="material-symbols-outlined text-[18px]">info</span>
-                                        Roam is checking this station. You can approve it once the check is done.
+                                        Roam is reviewing this station. You can approve it once that's done.
                                     </div>
                                 ) : (
                                     <div className="flex flex-col gap-2">
@@ -739,7 +673,7 @@ export function FuelReimbursementTable({
                                     </div>
                                 )}
                                 <div className="flex w-full md:w-auto flex-wrap items-center justify-end gap-2">
-                                    {rowActions && can('fuel.reject') ? (
+                                    {canRejectRow ? (
                                         <button type="button" className={`${btn} text-[#ba1a1a] ring-[#ffdad6] hover:bg-[#ffdad6]`} onClick={() => open('reject')}>
                                             Reject
                                         </button>
@@ -993,26 +927,10 @@ export function FuelReimbursementTable({
 
                                 <div className="flex flex-col gap-5 px-6 py-6 sm:px-8">
                                     {held ? (
-                                        <>
-                                            <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
-                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
-                                                Roam is checking where this fill was. Approve and reject come back once the station is confirmed.
-                                            </div>
-                                            <div className="rounded-xl bg-[#fffbeb] p-4">
-                                                <div className="mb-2 flex items-center gap-2 text-[17px] font-semibold text-amber-950">
-                                                    <span className="material-symbols-outlined text-[18px] text-amber-700">help_center</span>
-                                                    What&apos;s missing
-                                                </div>
-                                                <ul className="space-y-1.5 pl-1 text-[15px] leading-relaxed text-amber-900">
-                                                    {buildStationHoldDiagnostics(tx).map((line, i) => (
-                                                        <li key={i} className="flex items-start gap-2">
-                                                            <span className="mt-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                                                            {line}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        </>
+                                        <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
+                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
+                                            Roam is reviewing the station for this fill. It comes back here to approve when that's done. You can still reject it.
+                                        </div>
                                     ) : null}
 
                                     <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -1264,13 +1182,24 @@ export function FuelReimbursementTable({
 
                                 {/* Bottom bar */}
                                 <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-[#f8f9ff] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-zinc-800 dark:bg-zinc-900/60">
-                                    {held ? (
+                                    {held && action !== 'reject' ? (
                                         <>
                                             <span className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                                 <span className="material-symbols-outlined text-[18px]">lock</span>
-                                                Approve and reject are off until the station is confirmed.
+                                                Approve comes back when Roam has checked the station.
                                             </span>
-                                            <button type="button" className={secondaryBtn} onClick={() => setIsDetailsOpen(false)}>Close</button>
+                                            <div className="flex gap-3">
+                                                {pending && can('fuel.reject') ? (
+                                                    <button
+                                                        type="button"
+                                                        className="min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6]"
+                                                        onClick={() => { setAction('reject'); setNotes(''); }}
+                                                    >
+                                                        Reject
+                                                    </button>
+                                                ) : null}
+                                                <button type="button" className={secondaryBtn} onClick={() => setIsDetailsOpen(false)}>Close</button>
+                                            </div>
                                         </>
                                     ) : !pending ? (
                                         <>

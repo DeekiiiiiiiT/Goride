@@ -3,16 +3,20 @@
  * Start the LOCAL test copy: Supabase in Docker (fake data only), the edge functions, and the four
  * focus apps on their own ports. Nothing here can reach the live project.
  *
- *   pnpm testcopy            start (apps in dev mode)
+ *   pnpm testcopy            start slot a (apps in dev mode)
+ *   pnpm testcopy --slot=b   start slot b instead (a, b or c; see scripts/lib/testcopySlots.mjs).
+ *                            Claims the slot for this worktree; refuses if another worktree holds it
+ *                            (--take to take it over). pnpm testcopy:slots lists every slot.
  *   pnpm testcopy --built    build the apps once and serve the built copy (use in a git worktree,
  *                            where Fleet's dev server cannot start)
  *   pnpm testcopy --only=fleet,driver   start only some apps
  *   pnpm testcopy:reset      wipe + rebuild the fake data
  *   pnpm testcopy:code       Dominion 6-digit code
- *   pnpm testcopy:stop       stop everything
+ *   pnpm testcopy:stop       stop the slot (data kept) and free it
  *
- * Links: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183.
- * Logins: private file %USERPROFILE%\.roam-testcopy\logins.json (never in the repo).
+ * Links: slot a Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183; slot b 5190-5193;
+ * slot c 5200-5203. Logins: private file %USERPROFILE%\.roam-testcopy\logins.json (slot a),
+ * logins-b.json, logins-c.json (never in the repo).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -23,23 +27,29 @@ import {
   APP_LINKS,
   DB_CONTAINER,
   LOCAL_API_URL,
+  SLOT,
   TESTCOPY_ACCOUNTS,
   applyLogins,
+  cliEnv,
   ensureLogins,
   isWin,
   localSql,
   localStatus,
   printLogins,
+  slotCmd,
   supabaseCli,
   writeAppEnvFiles,
 } from './lib/testcopyLocal.mjs';
+import { guardSlot, killSlotFunctionsServe, writeHolder } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pnpm = isWin ? 'pnpm.cmd' : 'pnpm';
-const stateDir = join(root, '.testcopy');
+// Per-slot state outside every worktree: %USERPROFILE%\.roam-testcopy\slots\<slot>\
+const stateDir = SLOT.dir;
 const stateFile = join(stateDir, 'pids.json');
 const args = process.argv.slice(2);
 const built = args.includes('--built');
+const take = args.includes('--take');
 const onlyArg = args.find((a) => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length).split(',').map((s) => s.trim().toLowerCase()) : null;
 
@@ -116,9 +126,9 @@ function fail(message) {
   process.exit(1);
 }
 
-function run(cmd, cmdArgs, label = `${cmd} ${cmdArgs.join(' ')}`, tries = 1) {
+function run(cmd, cmdArgs, label = `${cmd} ${cmdArgs.join(' ')}`, tries = 1, env = cliEnv()) {
   for (let i = 1; i <= tries; i++) {
-    const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit', shell: isWin });
+    const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit', shell: isWin, env });
     if (r.status === 0) return;
     // Windows sometimes blocks esbuild's temp files ("Access is denied"). Test builds minify with terser
     // (esbuild's minify step hits it on Dominion's big files); a second try covers the rest.
@@ -127,8 +137,8 @@ function run(cmd, cmdArgs, label = `${cmd} ${cmdArgs.join(' ')}`, tries = 1) {
   fail(`testcopy failed while running ${label}.`);
 }
 
-function spawnBg(label, cmd, cmdArgs, cwd = root) {
-  const child = spawn(cmd, cmdArgs, { cwd, stdio: 'ignore', shell: isWin, detached: !isWin });
+function spawnBg(label, cmd, cmdArgs, cwd = root, env = cliEnv()) {
+  const child = spawn(cmd, cmdArgs, { cwd, stdio: 'ignore', shell: isWin, detached: !isWin, env });
   children.push({ label, pid: child.pid, cmd, args: cmdArgs });
   return child;
 }
@@ -153,22 +163,34 @@ async function waitForHttp(url, timeoutMs = 240_000) {
 
 function saveState() {
   mkdirSync(stateDir, { recursive: true });
-  writeFileSync(stateFile, JSON.stringify({ startedAt: new Date().toISOString(), children }, null, 2), 'utf8');
+  writeFileSync(stateFile, JSON.stringify({ slot: SLOT.id, worktree: root, startedAt: new Date().toISOString(), children }, null, 2), 'utf8');
 }
 
-function killFunctionsServe() {
-  if (isWin) {
-    spawnSync(
-      'powershell',
-      [
-        '-NoProfile',
-        '-Command',
-        "Get-CimInstance Win32_Process -Filter \"Name='node.exe' OR Name='supabase.exe'\" | Where-Object { $_.CommandLine -match 'functions serve' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-      ],
-      { stdio: 'ignore', shell: true },
-    );
-  } else {
-    spawnSync('pkill', ['-f', 'supabase functions serve'], { stdio: 'ignore' });
+const wanted = (folder, name) => !only || only.some((o) => folder.includes(o) || name.toLowerCase().includes(o));
+
+/** Stop this slot's apps left over from an earlier start (its own ports only; with --only, only those apps). */
+function killOldApps() {
+  try {
+    const old = JSON.parse(readFileSync(stateFile, 'utf8'));
+    for (const c of old.children || []) {
+      const app = APP_LINKS.find((a) => a.folder === c.label);
+      if (!app || !c.pid || !wanted(app.folder, app.app)) continue;
+      if (isWin) spawnSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore', shell: true });
+      else {
+        try {
+          process.kill(c.pid, 'SIGTERM');
+        } catch {
+          /* gone */
+        }
+      }
+    }
+  } catch {
+    /* no earlier start */
+  }
+  for (const a of APP_LINKS) {
+    if (!wanted(a.folder, a.app)) continue;
+    if (isWin) spawnSync('npx', ['--yes', 'kill-port', String(a.port)], { cwd: root, stdio: 'ignore', shell: true });
+    else spawnSync('fuser', ['-k', `${a.port}/tcp`], { stdio: 'ignore' });
   }
 }
 
@@ -181,9 +203,13 @@ async function main() {
   if (!dockerReady()) {
     fail('Docker Desktop is not running. Open Docker Desktop, wait for it to say "running", then run pnpm testcopy again.');
   }
+  // Who's using it: refuse when another worktree holds this slot, then claim it for this worktree.
+  guardSlot(SLOT, root, `load this worktree's code into slot ${SLOT.label}`, { take });
+  const note = writeHolder(SLOT, root);
+  console.error(`Slot ${SLOT.label} (${SLOT.projectId}) is now held by ${note.worktree} (branch ${note.branch}).`);
   const cli = supabaseCli();
 
-  console.error('Starting local Supabase (test copy)…');
+  console.error(`Starting local Supabase (test copy slot ${SLOT.label}, project ${SLOT.projectId})…`);
   run(cli.cmd, [...cli.pre, 'start', '-x', SUPABASE_START_EXCLUDE], 'supabase start');
   await waitForHttp(`${LOCAL_API_URL}/rest/v1/`);
 
@@ -193,7 +219,7 @@ async function main() {
   }
 
   // Safe settings for every app (local address + local key only, error reporting off).
-  writeAppEnvFiles(root, status);
+  const appEnvs = writeAppEnvFiles(root, status);
 
   // Private test logins (passwords made on this computer, never in the repo).
   const { file, data } = ensureLogins();
@@ -205,7 +231,9 @@ async function main() {
     console.error(`Could not set the test logins: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  killFunctionsServe();
+  // Stop only THIS slot's old functions server and apps (never another slot's).
+  killSlotFunctionsServe(SLOT);
+  killOldApps();
   mkdirSync(stateDir, { recursive: true });
   const functionsEnvFile = join(stateDir, 'functions.env');
   const ownerKeys = ownerKeysFromEnvLocal();
@@ -242,17 +270,22 @@ async function main() {
   await new Promise((r) => setTimeout(r, 8000));
   await waitForHttp(`${LOCAL_API_URL}/functions/v1/fleet-core`);
 
-  const apps = APP_LINKS.filter((a) => !only || only.some((o) => a.folder.includes(o) || a.app.toLowerCase().includes(o)));
+  const apps = APP_LINKS.filter((a) => wanted(a.folder, a.app));
   for (const app of apps) {
     const appDir = join(root, 'apps', app.folder);
+    // Slot b/c settings reach vite as process env (they beat every .env file); slot a uses .env.testcopy.
+    const appEnv = SLOT.id === 'a' ? process.env : { ...process.env, ...appEnvs[app.folder], TESTCOPY_SLOT: SLOT.id };
     if (built) {
-      console.error(`Building ${app.app} (test mode)…`);
-      run(pnpm, ['--filter', app.filter, 'exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'build-testcopy', '--emptyOutDir', '--minify', 'terser'], `${app.app} build`, 2);
+      console.error(`Building ${app.app} (test mode, slot ${SLOT.label})…`);
+      run(pnpm, ['--filter', app.filter, 'exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', SLOT.buildDir, '--emptyOutDir', '--minify', 'terser'], `${app.app} build`, 2, appEnv);
       console.error(`Serving ${app.app} on http://127.0.0.1:${app.port}…`);
-      spawnBg(app.folder, pnpm, ['exec', 'vite', 'preview', '--mode', 'testcopy', '--outDir', 'build-testcopy', '--host', '127.0.0.1', '--port', String(app.port), '--strictPort'], appDir);
-    } else {
+      spawnBg(app.folder, pnpm, ['exec', 'vite', 'preview', '--mode', 'testcopy', '--outDir', SLOT.buildDir, '--host', '127.0.0.1', '--port', String(app.port), '--strictPort'], appDir, appEnv);
+    } else if (SLOT.id === 'a') {
       console.error(`Starting ${app.app} on http://127.0.0.1:${app.port}…`);
       spawnBg(app.folder, pnpm, ['--filter', app.filter, 'run', 'dev:testcopy']);
+    } else {
+      console.error(`Starting ${app.app} on http://127.0.0.1:${app.port}…`);
+      spawnBg(app.folder, pnpm, ['exec', 'vite', '--mode', 'testcopy', '--host', '127.0.0.1', '--port', String(app.port), '--strictPort'], appDir, appEnv);
     }
   }
 
@@ -262,12 +295,12 @@ async function main() {
     await waitForHttp(`http://127.0.0.1:${app.port}/`);
   }
 
-  console.log('\nTest copy is running (database container: ' + DB_CONTAINER + ').');
+  console.log(`\nTest copy slot ${SLOT.label} is running (database container: ${DB_CONTAINER}), held by this worktree.`);
   if (accounts < TESTCOPY_ACCOUNTS.length) {
-    console.log('The fake company is not loaded yet. Run once: pnpm testcopy:reset');
+    console.log(`The fake company is not loaded yet. Run once: ${slotCmd('testcopy:reset')}`);
   }
   printLogins(file, data);
-  console.log('Stop everything: pnpm testcopy:stop\n');
+  console.log(`Stop it and free the slot: ${slotCmd('testcopy:stop')}\n`);
 }
 
 main().catch((err) => {

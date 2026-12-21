@@ -23,6 +23,10 @@ import {
 import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin } from "./place_admin.ts";
+import { attachStationCheckRoutes } from "./station_checks_admin.ts";
+import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
+import { logAdminAction } from "../_shared/auditLog.ts";
+import { signFileLink } from "../_shared/objectStorage/fileLink.ts";
 import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
@@ -1101,6 +1105,22 @@ async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string |
 }
 
 registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin });
+// Dominion Fuel revamp S1: Station checks (database role, 10-minute photo links, audit on view).
+attachStationCheckRoutes(app, {
+  admin,
+  // deno-lint-ignore no-explicit-any
+  requirePlatformAdmin: requirePlatformAdmin as any,
+  roleNames: fetchUserRoleNames,
+  signPhoto: (key) =>
+    signFileLink({
+      key,
+      secret: Deno.env.get("FILE_LINK_SECRET") ?? "",
+      supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
+      seconds: 600,
+    }),
+  audit: (actorUserId, action, resourceId, request) =>
+    logAdminAction({ actorUserId, action, resourceType: "station_check", resourceId, request }),
+});
 registerPriceEngineAdmin(app, { admin, requireOwner });
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {

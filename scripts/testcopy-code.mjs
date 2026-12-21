@@ -3,7 +3,8 @@
  * Print the current 6-digit Dominion sign-in code for the LOCAL test copy owner
  * (testdominion-owner@local.test). The key lives only in the private logins file.
  *
- *   pnpm testcopy:code
+ *   pnpm testcopy:code             slot a
+ *   pnpm testcopy:code --slot=b    slot b (each slot has its own key, in its own logins file)
  */
 import { ensureLogins, totpCode } from './lib/testcopyLocal.mjs';
 

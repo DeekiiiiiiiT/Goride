@@ -21,10 +21,13 @@ export const PRICE_RANGE_MAX = 300;
 const VAGUE = new Set(['Not ready to approve', 'Not a photo-read phone fill']);
 
 /** Plain reasons the fill did not approve itself; empty when it passed or was never checked. */
+/** Station lines are Roam's job (Station checks): the held card already says "Roam is reviewing", so they are not listed. */
+const ROAM_STATION_LINES = new Set(["Not at a verified station", "Waiting for Roam to check the station"]);
+
 export function waitingReasons(t: FinancialTransaction): string[] {
   const check = ((t.metadata || {}) as Meta).autoApproveCheck as { passed?: unknown; problems?: unknown } | undefined;
   if (!check || check.passed !== false || !Array.isArray(check.problems)) return [];
-  return [...new Set(check.problems.map(String).filter((p) => p && !VAGUE.has(p)))];
+  return [...new Set(check.problems.map(String).filter((p) => p && !VAGUE.has(p) && !ROAM_STATION_LINES.has(p)))];
 }
 
 /** True when a price per litre is outside what any Jamaican pump charges. */

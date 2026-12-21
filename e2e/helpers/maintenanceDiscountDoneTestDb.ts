@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { TESTCOPY_DB_CONTAINER } from '../testcopySlot';
 
 export const MD_DISC_ORG = 'd6010000-0000-4000-8000-000000000088';
 export const MD_DISC_VEHICLE_ID = 'md-disc-veh-001';
@@ -7,7 +8,7 @@ export const MD_DISC_OWNER_EMAIL = 'md-disc-done-owner@local.test';
 export const MD_DISC_OWNER_ID = 'd6010001-0000-4000-8000-000000000001';
 
 const dbUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const dbContainer = process.env.SUPABASE_DB_CONTAINER || 'supabase_db_Goride';
+const dbContainer = process.env.SUPABASE_DB_CONTAINER || TESTCOPY_DB_CONTAINER;
 
 /** CR-09: the done-test helper only ever talks to a local database. */
 export function assertLocalDbUrl(url: string): void {

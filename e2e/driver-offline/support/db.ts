@@ -3,8 +3,9 @@
  * own database container. SQL goes in on stdin: Windows cuts a multi-line -c at the first line break.
  */
 import { execSync } from 'node:child_process';
+import { TESTCOPY_DB_CONTAINER } from '../../testcopySlot';
 
-const container = process.env.SUPABASE_DB_CONTAINER || 'supabase_db_Goride';
+const container = process.env.SUPABASE_DB_CONTAINER || TESTCOPY_DB_CONTAINER;
 
 function run(sql: string, flags: string): string {
   return execSync(`docker exec -i ${container} psql -U postgres -d postgres ${flags} -v ON_ERROR_STOP=1 -f -`, {

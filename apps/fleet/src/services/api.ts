@@ -1852,22 +1852,6 @@ export const api = {
     return accumulated;
   },
 
-  /** Pending fuel transactions with station gate hold (Station Database → Evidence inbox). */
-  async getStationGateEvidence(options?: { limit?: number }) {
-    const params = new URLSearchParams();
-    if (options?.limit != null) params.set('limit', String(options.limit));
-    const qs = params.toString();
-    const url = `${API_ENDPOINTS.financial}/admin/station-gate-evidence${qs ? `?${qs}` : ''}`;
-    const response = await fetchWithRetry(url, {
-      headers: await getHeaders(null),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Failed to fetch station gate evidence');
-    }
-    return response.json();
-  },
-
   async saveTransaction(transaction: Partial<FinancialTransaction>) {
     // Phase 1: Use JWT for proper org scoping
     const response = await fetchWithRetry(`${API_ENDPOINTS.financial}/transactions`, {
@@ -2419,64 +2403,6 @@ export const api = {
     return response.json();
   },
 
-  async promoteLearntLocationToMaster(payload: { learntId: string, action: 'merge' | 'create', targetStationId?: string, stationData?: any }) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/stations/promote-learnt`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify(payload)
-    });
-    if (!response.ok) {
-      // Phase 7-8 fix: Show actual error message from server
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `Promotion failed with status ${response.status}`);
-    }
-    return response.json();
-  },
-
-  /** Evidence Inbox — create learnt staging from GPS if needed (Secure Ledger / Verify Location). */
-  async ensureLearntForGateHeldTransaction(transactionId: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/evidence-inbox/ensure-learnt`, {
-      method: 'POST',
-      headers: await requireAuthHeaders(),
-      body: JSON.stringify({ transactionId }),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Failed to ensure learnt staging');
-    }
-    return response.json() as Promise<{ success: boolean; learntId: string }>;
-  },
-
-  /** Evidence Inbox — permanently delete a gate-held transaction (and linked learnt / fuel_entry if any). */
-  async deleteGateHeldEvidence(transactionId: string) {
-    const response = await fetchWithRetry(
-      `${API_ENDPOINTS.fuel}/admin/evidence-inbox/gate-held/${encodeURIComponent(transactionId)}`,
-      {
-        method: 'DELETE',
-        headers: await requireAuthHeaders(null),
-      },
-    );
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Failed to delete gate-held transaction');
-    }
-    return response.json() as Promise<{ success: boolean; transactionDeleted: boolean; learntDeleted: boolean }>;
-  },
-
-  /** Evidence Inbox — merge gate-held fuel reimbursement into a station (same as Learnt merge). */
-  async mergeGateHeldTransactionToStation(transactionId: string, targetStationId: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/evidence-inbox/merge-to-station`, {
-      method: 'POST',
-      headers: await requireAuthHeaders(),
-      body: JSON.stringify({ transactionId, targetStationId }),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Failed to merge transaction to station');
-    }
-    return response.json();
-  },
-
   async getStations() {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/stations`, {
         headers: await requireAuthHeaders(null)
@@ -2505,27 +2431,6 @@ export const api = {
         headers: await requireAuthHeaders(null)
     });
     if (!response.ok) throw new Error("Failed to reconcile orphans");
-    return response.json();
-  },
-
-  async getSpatialReviewQueue(): Promise<{ items: any[]; count: number }> {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/spatial-review-queue`, {
-      headers: await requireAuthHeaders(null),
-    });
-    if (!response.ok) throw new Error('Failed to fetch spatial review queue');
-    return response.json();
-  },
-
-  async deleteSpatialReviewRecord(payload: { recordType: 'fuel_entry' | 'transaction'; id: string }) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/spatial-review/delete`, {
-      method: 'POST',
-      headers: await requireAuthHeaders(),
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as any).error || 'Failed to delete record');
-    }
     return response.json();
   },
 
@@ -2575,63 +2480,6 @@ export const api = {
         headers: await requireAuthHeaders(null)
     });
     if (!response.ok) throw new Error("Failed to fetch proof of work");
-    return response.json();
-  },
-
-  async getLearntLocations() {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations`, {
-        headers: await requireAuthHeaders(null)
-    });
-    if (!response.ok) throw new Error("Failed to fetch learnt locations");
-    return response.json();
-  },
-
-  async rescanLearntLocations(radius: number = 75) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations/rescan`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify({ radius })
-    });
-    if (!response.ok) throw new Error("Bulk re-scan failed");
-    return response.json();
-  },
-
-  async promoteLearntLocation(id: string, stationDetails: any) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations/promote`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify({ id, stationDetails })
-    });
-    if (!response.ok) throw new Error("Failed to promote location");
-    return response.json();
-  },
-
-  async rejectLearntLocation(id: string, reason: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations/${id}/reject`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify({ reason })
-    });
-    if (!response.ok) throw new Error("Failed to reject location");
-    return response.json();
-  },
-
-  async deleteLearntLocation(id: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations/${id}`, {
-        method: 'DELETE',
-        headers: await requireAuthHeaders(null)
-    });
-    if (!response.ok) throw new Error("Failed to delete learnt location");
-    return response.json();
-  },
-
-  async mergeLearntLocation(id: string, targetStationId: string, updateMasterPin: boolean = false) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/learnt-locations/merge`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify({ id, targetStationId, updateMasterPin })
-    });
-    if (!response.ok) throw new Error("Failed to merge location");
     return response.json();
   },
 
