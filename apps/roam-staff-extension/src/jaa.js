@@ -330,15 +330,59 @@
     return { ok: true, entries };
   }
 
-  /** Pull "ExportUrlBase":"…" out of the report page HTML, with \u0026 etc. unescaped. */
-  function extractExportUrlBase(html) {
-    const m = String(html || '').match(/"ExportUrlBase"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-    if (!m) return null;
+  function validExportBase(escaped) {
     let value;
-    try { value = JSON.parse('"' + m[1] + '"'); } catch (_) { return null; }
+    try { value = JSON.parse('"' + escaped + '"'); } catch (_) { return null; }
     if (!/Reserved\.ReportViewerWebControl\.axd/i.test(value)) return null;
     if (!/OpType=Export/i.test(value) || !/Format=$/.test(value)) return null;
     return value;
+  }
+
+  /** Pull "ExportUrlBase":"…" out of the report page HTML, with \u0026 etc. unescaped. */
+  function extractExportUrlBase(html) {
+    const m = String(html || '').match(/"ExportUrlBase"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    return m ? validExportBase(m[1]) : null;
+  }
+
+  // The file JAA gives only after "Switch to raw view" is clicked on the drawn report (seen 21 Dec 2026).
+  // The report's own export ("Company Transactions") and "Raw with Hdr" have other columns.
+  const RAW_FILE_NAME = 'Company Transactions - Raw';
+  const RAW_LINK_TEXT = 'Switch to raw view';
+
+  function exportFileName(exportUrlBase) {
+    const q = String(exportUrlBase || '').split('?')[1] || '';
+    const m = q.match(/(?:^|&)FileName=([^&]*)/);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (_) { return null; }
+  }
+
+  /** Every Raw view export link in the page, in page order. */
+  function findRawExportUrlBases(html) {
+    const re = /"ExportUrlBase"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+    const out = [];
+    let m;
+    while ((m = re.exec(String(html || '')))) {
+      const value = validExportBase(m[1]);
+      if (value && exportFileName(value) === RAW_FILE_NAME) out.push(value);
+    }
+    return out;
+  }
+
+  /** The newest Raw view export link not in `seen` (those were there before the click), or null. */
+  function findRawExportUrlBase(html, seen) {
+    const skip = new Set(seen || []);
+    const fresh = findRawExportUrlBases(html).filter((v) => !skip.has(v));
+    return fresh.length ? fresh[fresh.length - 1] : null;
+  }
+
+  /** The report picker shows Company Transactions (its value is a report path ending in that name). */
+  function isCompanyTransactionsReport(value, text) {
+    const last = String(value || '').split('/').pop().trim().toLowerCase();
+    return last === 'company transactions' || String(text || '').trim().toLowerCase() === 'company transactions';
+  }
+
+  function isRawLinkText(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim().toLowerCase() === RAW_LINK_TEXT.toLowerCase();
   }
 
   /** The CSV export URL, only if it stays on the JAA origin. */
@@ -482,7 +526,8 @@
   const api = {
     JAA_ORIGIN, FAKE_JAA_ORIGIN, FAKE_JAA_HOST, REPORT_PATH, PROD_API_BASE, API_PATH_PREFIX,
     REQUEST_GAP_MS, MAX_CHUNK_DAYS, MAX_RANGE_DAYS, ROW_CAP, MAX_PART_BYTES, CSV_HEADER, CSV_COLUMNS,
-    STOP_REASONS, SEL,
+    STOP_REASONS, SEL, RAW_FILE_NAME, RAW_LINK_TEXT,
+    exportFileName, findRawExportUrlBase, findRawExportUrlBases, isRawLinkText, isCompanyTransactionsReport,
     isDevManifest, isAllowedRoamOrigin, isAllowedRoamSenderUrl, isAllowedJaaOrigin, isAllowedApiBase,
     isAllowedApiPath, isIsoDay, rangeDays, splitDateRange, toJaaDate, rangeLabel, readingLabel,
     isPublicKey, validTicket, validUuid, validateStartPayload, isSignInPath, companyCodeFromText,

@@ -29,7 +29,7 @@ describe('manifest', () => {
   it('store build: only tabs/storage/alarms and only JAA + roamfleet.co', () => {
     expect(storeManifest.manifest_version).toBe(3);
     expect(storeManifest.name).toBe('Roam staff reader');
-    expect(storeManifest.version).toBe('1.0.0');
+    expect(storeManifest.version).toBe('1.0.1');
     expect([...storeManifest.permissions].sort()).toEqual(['alarms', 'storage', 'tabs']);
     expect(storeManifest.optional_permissions).toBeUndefined();
     expect(storeManifest.host_permissions).toEqual([
@@ -66,13 +66,18 @@ describe('manifest', () => {
     for (const p of forbidden) expect(devManifest.permissions).not.toContain(p);
   });
 
-  it('no source file touches cookies, downloads, password fill or clicks', () => {
+  it('no source file touches cookies, downloads, password fill or clicks (only Run Report and Switch to raw view)', () => {
     const dir = join(APP, 'src');
     for (const file of readdirSync(dir)) {
       const src = readFileSync(join(dir, file), 'utf8');
-      expect(src, file).not.toMatch(/chrome\.cookies|document\.cookie|chrome\.downloads|\.click\(\)|localStorage|webRequest/);
+      expect(src, file).not.toMatch(/chrome\.cookies|document\.cookie|chrome\.downloads|localStorage|webRequest/);
       expect(src, file).not.toMatch(/password[^\n]*\.value\s*=/i);
       expect(src, file).not.toMatch(/chrome\.storage\.local/);
+      const clicks = src.match(/[\w$.]*\.click\(\)/g) || [];
+      // The page reader presses the report's Run Report button and the drawn report's "Switch to raw view" link.
+      // Nothing else is ever clicked: never Log In.
+      expect(clicks, file).toEqual(file === 'page-reader.js' ? ['run.click()', 'link.click()'] : []);
+      expect(src, file).not.toMatch(/LoginButton/i);
     }
   });
 });
@@ -331,6 +336,44 @@ describe('export URL', () => {
     expect(J.exportCsvUrl('https://evil.example/Reserved.ReportViewerWebControl.axd?OpType=Export&Format=', 'https://www.advancefleetcard.com')).toBe(null);
     expect(J.exportCsvUrl('//evil.example/x?Format=', 'https://www.advancefleetcard.com')).toBe(null);
     expect(J.exportCsvUrl(null, 'https://www.advancefleetcard.com')).toBe(null);
+  });
+
+  it('picks only the Raw view export (after "Switch to raw view"), never the report or "Raw with Hdr"', () => {
+    const part = (name, stack) => '{"ExportUrlBase":"/Reserved.ReportViewerWebControl.axd?ReportSession=s1\\u0026ReportStack=' + stack +
+      '\\u0026OpType=Export\\u0026FileName=' + name + '\\u0026ContentDisposition=OnlyHtmlInline\\u0026Format="}';
+    const report = part('Company+Transactions', 1);
+    const raw = part('Company+Transactions+-+Raw', 2);
+    const rawHdr = part('Company+Transactions+-+Raw+with+Hdr', 2);
+    expect(J.findRawExportUrlBase(report)).toBe(null);
+    expect(J.findRawExportUrlBase(report + rawHdr)).toBe(null);
+    const found = J.findRawExportUrlBase(report + '\n' + raw);
+    expect(found).toContain('ReportStack=2');
+    expect(J.exportFileName(found)).toBe('Company Transactions - Raw');
+    expect(J.findRawExportUrlBase('{"ExportUrlBase":"/elsewhere?FileName=Company+Transactions+-+Raw\\u0026Format="}')).toBe(null);
+    expect(J.findRawExportUrlBase(null)).toBe(null);
+  });
+
+  it('after the click, takes the newest Raw export that was not there before', () => {
+    const part = (session) => '{"ExportUrlBase":"/Reserved.ReportViewerWebControl.axd?ReportSession=' + session +
+      '\\u0026ReportStack=2\\u0026OpType=Export\\u0026FileName=Company+Transactions+-+Raw\\u0026Format="}';
+    const before = J.findRawExportUrlBases(part('old'));
+    expect(before).toHaveLength(1);
+    expect(J.findRawExportUrlBase(part('old'), before)).toBe(null);
+    expect(J.findRawExportUrlBase(part('old') + part('new'), before)).toContain('ReportSession=new');
+  });
+
+  it('checks the report picker shows Company Transactions (real path value or plain text)', () => {
+    expect(J.isCompanyTransactionsReport('/Vehicle Management Reports JA Live/Company Transactions', 'Company Transactions')).toBe(true);
+    expect(J.isCompanyTransactionsReport('Company Transactions', '')).toBe(true);
+    expect(J.isCompanyTransactionsReport('/Vehicle Management Reports JA Live/Card Balances', 'Card Balances')).toBe(false);
+    expect(J.isCompanyTransactionsReport('0', 'Select a report')).toBe(false);
+  });
+
+  it('knows the "Switch to raw view" link by its exact words', () => {
+    expect(J.isRawLinkText('Switch to raw view')).toBe(true);
+    expect(J.isRawLinkText('  Switch to\n raw   view ')).toBe(true);
+    expect(J.isRawLinkText('Switch to raw view with header')).toBe(false);
+    expect(J.isRawLinkText('')).toBe(false);
   });
 
   it('classifies export answers', () => {

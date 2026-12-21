@@ -76,6 +76,7 @@
     "testcopy:code": "node scripts/testcopy-code.mjs",
     "testcopy:check": "node scripts/testcopy-check.mjs",
     "testcopy:verify-auth": "node scripts/verify-testcopy-auth.mjs",
+    "testcopy:slots": "node scripts/testcopy-slots.mjs",
     "dev:local-stack:free-ports": "npx --yes kill-port 3000 3001 3002 5174 5175",
     "dev:local-stack": "pnpm --parallel --filter @roam/fleet --filter @roam/admin --filter @roam/driver --filter @roam/dash-customer --filter @roam/dash-merchant --filter @roam/rides-passenger run dev",
     "build": "pnpm -r build",

@@ -9,8 +9,9 @@ It copies the shape of the real site in `docs/plans/jaa-pull-build-contract.md` 
 | `GET /login.aspx` | Log In form: `#username`, `#password`, `Remember me`, **Log In** button. No captcha. |
 | `POST /login.aspx` | Any non-empty user name + password sets the session cookie and redirects to `/default.aspx`. |
 | `GET /reports/myreports.aspx?report=Company+Transactions` | Signed out → `/login.aspx`. Signed in → the report form with the real field ids. |
-| `POST /reports/myreports.aspx` | Runs the report for the posted dates, re-renders with `"ExportUrlBase"` (with `\u0026`). |
-| `GET /Reserved.ReportViewerWebControl.axd?...&Format=CSV` | The CSV of the last report run in that session (`text/csv; charset=us-ascii`, CRLF, no BOM). |
+| `POST /reports/myreports.aspx` | Runs the report for the posted dates, re-renders with the report's own `"ExportUrlBase"` (`FileName=Company+Transactions`, `ReportStack=1`) and the **Switch to raw view** / **…with header** links. |
+| `POST /reports/myreports.aspx` with `__ASYNCPOST=true` | What the **Switch to raw view** link sends (page code `fakeDrill`): swaps the session to the Raw view and answers the Raw `"ExportUrlBase"` (`ReportStack=2`), which the page adds to `<head>`. |
+| `GET /Reserved.ReportViewerWebControl.axd?...&Format=CSV` | The CSV of the view on screen (`text/csv; charset=us-ascii`, CRLF, no BOM). Only the Raw view gives the Raw header; the report's own export has `textbox39,…,textbox92` like the real site, and "with header" swaps two columns. |
 | `GET /__ctl?<switch>` | Sets switches; `?reset=1` clears them. `GET /__ctl` returns the state + counters (reportRuns, exportHits, loginHits). |
 
 ## Switches (`/__ctl?...`)
@@ -28,6 +29,7 @@ It copies the shape of the real site in `docs/plans/jaa-pull-build-contract.md` 
 | `departments=2` | Department select has `[All]` plus `Operations` and `Fuel`. |
 | `delayMs=<n>` | Slow answers (report POST and export GET). |
 | `blank=card\|department\|receipt\|date` | Blanks that cell on the first returned row (for the incomplete-export check). |
+| `rawlink=missing` | The drawn report has no **Switch to raw view** link (the reader must stop `site_changed`). |
 
 ## Fixtures (regenerate with `node .../fixtures/make-fixtures.mjs`)
 

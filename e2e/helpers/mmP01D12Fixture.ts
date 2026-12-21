@@ -5,6 +5,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { TESTCOPY_DB_CONTAINER } from "../testcopySlot";
 
 const PART_OVERLAP = "e2000003-0000-4000-8000-000000000077";
 const RULE_A = "e2000010-0000-4000-8000-000000000030";
@@ -40,7 +41,7 @@ export function resetMmP01D12Fixture() {
   writeFileSync(file, sql, "utf8");
   try {
     const payload = readFileSync(file);
-    execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+    execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
       input: payload,
       stdio: ["pipe", "pipe", "pipe"],
     });

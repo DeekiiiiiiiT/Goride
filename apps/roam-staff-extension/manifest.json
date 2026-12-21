@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Roam staff reader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Roam staff only: reads Roam's own Advance Fleet Card transactions in the signed-in staff browser.",
   "permissions": ["tabs", "storage", "alarms"],
   "host_permissions": [

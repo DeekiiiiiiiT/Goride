@@ -2,9 +2,10 @@ import { chromium, expect, type Browser, type BrowserContext, type Page, type Te
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lookProblems } from "./fleetMaintenanceCheckHelpers";
+import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS, testcopyUrl } from "./testcopySlot";
 
 /**
  * Shared pieces for the 49 "Pull from Advance Fleet Card" scenarios.
@@ -12,17 +13,17 @@ import { lookProblems } from "./fleetMaintenanceCheckHelpers";
  * %USERPROFILE%\.roam-testcopy\logins.json; nothing here ever calls advancefleetcard.com.
  */
 
-export const BASE = "http://127.0.0.1:5181";
-export const API = "http://127.0.0.1:54321";
+export const BASE = testcopyUrl("fleet");
+export const API = TESTCOPY_API;
 export const FUNCTIONS = `${API}/functions/v1`;
 export const FAKE = "http://127.0.0.1:5186";
 export const ORG = "a7e50000-0000-4000-8000-000000000001";
 export const ORG2 = "bbbbbbbb-bbbb-4bbb-8bbb-000000000001";
-export const DB = "supabase_db_Goride";
+export const DB = TESTCOPY_DB_CONTAINER;
 export const STAFF_ID = "a7e50001-0000-4000-8000-000000000005";
 export const EXT_DIR = join(process.cwd(), "apps", "roam-staff-extension", "dist", "dev");
 export const FIXTURES = join(process.cwd(), "apps", "roam-staff-extension", "test-site", "fixtures");
-export const LOGINS = join(homedir(), ".roam-testcopy", "logins.json");
+export const LOGINS = TESTCOPY_LOGINS;
 export const AUTH_DIR = join(tmpdir(), "jaa-pull-auth");
 export const SHOTS = join(tmpdir(), "jaa-pull-screens");
 export const DESKTOP = { width: 1440, height: 900 };

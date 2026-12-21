@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Pull from Advance Fleet Card: scenarios 1–49 against the local test copy (5181 + local functions on
@@ -20,7 +21,7 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   reporter: [["line"]],
   use: {
-    baseURL: "http://127.0.0.1:5181",
+    baseURL: testcopyUrl("fleet"),
     actionTimeout: 20_000,
     screenshot: "only-on-failure",
     trace: "off",

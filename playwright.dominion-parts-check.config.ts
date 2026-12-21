@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Dominion Parts database checks on the local TEST COPY (fake data). No AI, no cost: run it as often as you like.
@@ -9,7 +10,7 @@ import { defineConfig } from "@playwright/test";
  *
  * Another Dominion copy: set DOMINION_URL, e.g. DOMINION_URL=http://127.0.0.1:3002 (a test-copy build only, never live).
  */
-const baseURL = process.env.DOMINION_URL || "http://127.0.0.1:5180";
+const baseURL = process.env.DOMINION_URL || testcopyUrl("dominion");
 
 export default defineConfig({
   testDir: "./e2e",

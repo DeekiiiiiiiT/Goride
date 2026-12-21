@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TESTCOPY_DB_CONTAINER } from "../testcopySlot";
 
 export const MM_P01_PASSWORD = "MmP01Local2026!";
 export const MM_P01_TOTP_SECRET = "JBSWY3DPEHPK3PXP";
@@ -132,7 +133,7 @@ export async function getLocalSupabaseKeys(): Promise<{
 
 export function applyMmP01HttpSeed() {
   const sql = readFileSync(join(process.cwd(), "e2e", "fixtures", "mm_p01_http_seed.sql"), "utf8");
-  execSync(`docker exec -i supabase_db_Goride psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+  execSync(`docker exec -i ${TESTCOPY_DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
     input: sql,
     stdio: ["pipe", "pipe", "pipe"],
   });
