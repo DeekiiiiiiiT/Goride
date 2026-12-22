@@ -3,6 +3,7 @@
 ## Where we stopped
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
+- **P1 planned (22 Dec 2026), nothing of it is built.** §16 has the slice order and the full spec of slice 1, **Scan and receipt**.
 - **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -12,14 +13,14 @@
 - **22 Dec 2026, Rev 2:**
   - DSH second opinion ([plug-partners-auto-parts-review.md](plug-partners-auto-parts-review.md)): 26 findings. Claude re-checked the key ones on live data and in code.
   - 23 were taken as written, 3 were taken in part. They're listed at the end of §11.
-  - Nothing is built.
 - **Rev 1 (22 Dec):** first plan.
-- Worktree `C:/Roam/goride-plug-partners-plan`.
 - Size: **Full** (a new app with sign-in, permissions and business data).
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
 - **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 50 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 51 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
-  1. My account wording fix (each sign-in way named once) goes live on the owner's yes. 2. Ask the owner before removing this worktree and branch. 3. Next round of features: §3 P1.
+  1. Add slice 1's four screens (§16.3, New drawings) to the design prompts, and get them drawn.
+  2. Build slice 1, Scan and receipt.
+  3. Write slice 2's full spec in §16.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -73,7 +74,7 @@
 | | What |
 |---|---|
 | **P0 (this build)** | Account and sign-up. Business, locations and staff, including owner hand-over. Sections page: Auto Parts on, the other 3 Coming soon. Stock items, linked to confirmed catalogue parts where possible. Receive, sell, customer return, transfer between locations, correct and undo, all as recorded moves. **Several parts in one sale. Shelf spot, genuine or aftermarket, and cost price (owners and managers only) on each item. Faulty returns kept apart from stock for sale.** Low and out-of-stock filters. Spreadsheet upload. Barcode lookup by typing or a USB scanner. Roam Plug Admin with the MFA step: approve, suspend and reopen businesses, search stock across all stores, link unlinked items, action log. Every loading, empty, error, offline, pending, suspended and closed state. Desktop and phone layouts. |
-| **P1 (after P0 works end to end)** | Phone-camera barcode scan and printable labels. Item photos. Moves export (CSV). Bulk price change (phone Select mode). Low-stock push or email. Offline queue for sales. "Ask Roam to add this part" sent to Dominion's part-request queue, without the store's name. Data cleanup 12 months after a business closes. Android store build. **Added in Rev 3:** (1) sales and profit reports, best sellers, parts that aren't selling; (2) full shelf count, part by part; (3) "Time to reorder" list; (4) supplier list, and who each part came from; (5) hold a part for a customer; (6) printed or WhatsApp receipt; (7) "This one fits too" swaps, only after each fitment group is checked (sharing a group doesn't prove two parts can replace each other); (8) download the full stock list. |
+| **P1 (planned in §16)** | Phone-camera barcode scan and printable labels. Item photos. Moves export (CSV). Bulk price change (phone Select mode). Low-stock push or email. Offline queue for sales. "Ask Roam to add this part" sent to Dominion's part-request queue, without the store's name. Data cleanup 12 months after a business closes. Android store build. **Added in Rev 3:** (1) sales and profit reports, best sellers, parts that aren't selling; (2) full shelf count, part by part; (3) "Time to reorder" list; (4) supplier list, and who each part came from; (5) hold a part for a customer; (6) printed or WhatsApp receipt; (7) "This one fits too" swaps, only after each fitment group is checked (sharing a group doesn't prove two parts can replace each other); (8) download the full stock list. |
 | **Later (own plans)** | Roam Plug shows "in stock near you" and customers buy (orders, payments, commission, payouts). Roam Fleet buys from stores. Mechanics. Facilities. Online motor vehicle services. **Catalogue growth** in Dominion (today 63 car versions and 49 confirmed parts). Links to stores' own till systems. If stores ask: supplier orders, quotes, customer credit, discounts, warranty and serial numbers, selling by the litre or pair. |
 
 **Out of scope (this build will not):**
@@ -724,4 +725,289 @@ Status for every row: **To build**. "OK" means keep it as drawn, with 15.1 appli
 
 ### 15.4 Still open before Gate 5
 
-- Web Screen 35 must be drawn. It holds up only that one screen: slice 1 (Data) and slice 2 (Server) don't need it.
+Nothing. Web Screen 35 was drawn and built on 22 Dec.
+
+---
+
+## 16. P1: the second round (planned 22 Dec 2026)
+
+**Goal:** make each day in the shop quicker, then tell the owner what the sales mean.
+
+**Where things stand (live, read-only, 22 Dec):** no open store, no stock and no moves on live yet. So the first slices must help a store from its first day. Features that need weeks of sales come after.
+
+**Same rules as P0:** §4 (who can do what), §5 (rules) and the shared states S1–S6 still hold. New phone screens also follow the owner's six phone rules: alerts never push the page, one job per screen, title in the top bar, nothing behind the bottom bar, main things on the first view, and a fixed top.
+
+### 16.1 What we can reuse and what is missing
+
+| Item | Already there | Missing |
+|---|---|---|
+| Camera scan | `PickItem`, `StockSearch` and `useScan` (`ui/search.tsx`) turn a typed or USB-scanned code into its part (`exactId`) | A camera and a code reader. No app in the repo has one. |
+| Receipts | `GET sales/:id` has the shop, time, parts, prices, returns and undos. `GET shops` has address and phone. `POST sales` already answers with `saleId`. | The receipt itself, Print and WhatsApp |
+| Sales and profit reports | Every move keeps its price, cost, person, shop and time. There is an index by business and time. | One database function that adds up. No new table. |
+| Downloads | `saveCsv` (`lib/stockFile.ts`), and the upload's column names | A larger page size: `list_stock` and `list_moves` stop at 100 rows a call |
+| Time to reorder, low-stock alerts | Low-stock level, Low and Out filters, "Needs restocking" on the desktop Home, the email sender (`email.ts`) | A suggested amount, a phone screen, a daily job, an on/off switch per person |
+| Suppliers | Only a free-text note on Receive | A supplier table, and a supplier on each received move |
+| Labels | `qrcode.react` is installed; every item has an SKU | A barcode drawer and print sizes |
+| Full shelf count | Corrections refuse when the stock changed meanwhile (rule 3) | A saved count that can be paused and resumed, by shelf spot |
+| Bulk price change | `PATCH stock/:id`, one item at a time | An all-or-nothing database function, Select mode, and a price history (none is kept today) |
+| Hold a part | Row locks in the sale functions | A hold table, and "free to sell = count − held" in every function that takes stock out |
+| Item photos | R2 storage helpers (`_shared/objectStorage/`, `_shared/fileMagic.ts`) | A storage purpose for partner photos, and a photo on the item |
+| Offline sales | The kept Sell list and its request key | A queue on the phone, a "sold at" time, and a list of sales that didn't fit the stock. Request keys are kept only 7 days. |
+| Ask Roam to add this part | Two part queues in `public` | Neither fits: `parts_sourcing_requests` needs a fleet and a vehicle, and `part_type_request` stores who asked. A nameless request is needed. |
+| Part swaps | Parts share a `part_interchange_group` | A "checked" mark per group. Only **3** groups have 2 or more confirmed parts today. |
+| 12-month cleanup | `business.closed_at` | The cleanup job. Nothing can be due before December 2027. |
+| Android app, push | The Driver and Plug Android builds, `_shared/fcmSend.ts` | The Partners Android project and phone tokens |
+
+### 16.2 The slices, in order
+
+Each slice goes live alone. Value to the store decides the order; a slice moves later when it needs sales history or another slice first.
+
+| # | Slice | What the store gets | Why here | Data and server | Drawings (phone + desktop) |
+|---|---|---|---|---|---|
+| **1** | **Scan and receipt** | Scan any barcode with the phone's camera; give a receipt by WhatsApp or print | Useful from the first sale, with no scanner to buy. Nothing changes in the database, so it carries the least risk. | None | 3 + 1 |
+| 2 | **Sales report and downloads** | Sales, profit, best sellers, parts not selling; download stock and moves | The owner's main question once sales exist. The data is already saved. | 1 report function, 2 download calls | 2 + 2 |
+| 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on received moves, daily email job | 3 + 3 |
+| 4 | **Labels and full shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf | Uses slice 1's camera to count | Count tables, count functions | 4 + 4 |
+| 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
+| 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up | 2 + 2 |
+| 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo on the item, storage purpose | 2 + 1 |
+| 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
+| 9 | **Ask Roam to add this part** | Send a missing part to Roam | Helps Roam's catalogue more than the shop's day | Own request table; a nameless copy for Dominion | 1 + 1 |
+| 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
+| 11 | **Swaps and 12-month cleanup** | "This one fits too"; old closed stores are cleaned up | Swaps wait for checked groups in Dominion; the first cleanup can't be due before December 2027 | Checked mark on groups, cleanup job | 1 + 1 |
+
+**Drawings for the whole round: 40** (22 phone, 18 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
+
+**Facts each later slice must keep:**
+- **2:** a sold part with no saved cost is never counted as free: the report says "Cost missing on 6 parts" and leaves them out of profit. Undone sales count as nothing. Returns lower sales and profit. Staff never see cost or profit. The stock download uses the upload's column names, so it can be loaded again, and Cost is only in an owner's or manager's file. Text starting with `=`, `+`, `-` or `@` is made safe for Excel.
+- **3:** the daily email job must be added to `scripts/lib/testcopyJobs.mjs`, so the test copy never calls live.
+- **6:** a customer's name and phone are private. They are removed after the hold ends.
+- **8:** an offline sale that no longer fits the stock is never dropped and never makes a count go below 0. It waits under "needs attention".
+- **9:** the store's name, id and staff never reach Dominion.
+- **11:** sharing a group doesn't prove two parts can replace each other.
+
+### 16.3 Slice 1: Scan and receipt
+
+**Goal:** a counter person with only a phone scans a part, sells it, and gives the customer a receipt.
+
+**How we know it worked:**
+- Two parts are scanned and sold from Home in under 20 seconds.
+- A receipt is ready in WhatsApp 2 taps after the sale.
+
+**In this slice:** camera scan everywhere the app asks for a part, and in the Barcode box; receipt on screen, by WhatsApp and printed.
+
+**Not in this slice:**
+- Printing labels (slice 4), offline sales (slice 8), and a camera button inside the Stock list's own search.
+- Receipt numbers, tax invoices or GCT, a PDF file, the store's logo, and saving a customer's phone number. The app holds none of these. A receipt is found again by its date in Moves.
+- Reading codes from a saved picture.
+
+**Who can use it**
+
+| | Staff | Manager | Owner | Business suspended |
+|---|---|---|---|---|
+| Scan to find a part | Yes | Yes | Yes | Yes |
+| Scan into Sell, Receive, Return | Yes | Yes | Yes | No (read-only) |
+| Scan into Transfer; scan into the Barcode box; "Add item" after no match | No | Yes | Yes | No |
+| Receipt | Yes | Yes | Yes | Yes |
+
+A closed business can't be opened, so it has neither.
+
+#### Rules
+
+- **P1-1. Exact match only.** The camera opens or adds a part only when the server returns `exactId`. A close match is never picked by itself, even when it is the only result.
+- **P1-2. Same code, two spellings.** A 12-digit UPC code can be read as 13 digits with a 0 in front. If the first search finds no exact part, the app tries the other spelling once: 13 digits starting with 0 → without it; 12 digits → with a 0 in front. When both spellings belong to different parts, the one read as scanned wins.
+- **P1-3. One look, one count.** In Sell the camera stays open for the next part. The same code counts again only after it has been out of view for 2 seconds.
+- **P1-4. The camera is off unless it's on screen.** It stops on close, Back, sign-out, a hidden tab or a locked phone. No picture or video is saved or sent. Codes are read on the phone.
+- **P1-5. The camera button** shows only on touch devices with a camera. Computers keep typing and USB scanners.
+- **P1-6. A receipt shows what the customer kept.** Undone parts are left off. Returned parts are listed under "Returned" and taken off the total. A fully undone sale has no receipt.
+- **P1-7. A receipt never shows** cost, staff names, the sale's note, the SKU or the shelf spot.
+- **P1-8. WhatsApp opens with the message written;** the person picks the chat and sends it. Roam sends nothing and doesn't ask for a number.
+
+#### Data and server
+
+- **No table, migration, function or edge change.** Calls used, all existing:
+
+| Call | Used for | Problems it can answer with |
+|---|---|---|
+| `GET /b/:business/stock?q=&shop=&limit=8` | Find the scanned part; `exactId` decides | 401 sign in again; 403 no access; 429 slow down; no connection |
+| `POST /b/:business/sales` | As today. The app starts using the `saleId` it already returns. | As today (§9) |
+| `GET /b/:business/sales/:id` | The receipt's lines | 404 "We couldn't find that sale." |
+| `GET /b/:business/shops` | The shop's name, address and phone on the receipt | As today |
+
+- **Code reader:** the `zxing-wasm` package (MIT licence), its reader part only, on every device. iPhone's browser has no reader of its own, and one reader means one behaviour to test. It is loaded the first time the camera opens, not with the app. Its `.wasm` file is **served from our own site**: left alone, the package fetches it from an outside address.
+- **Codes read:** EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR and Data Matrix. A code longer than 80 characters is treated as no match, because the Barcode box holds 80.
+
+#### State
+
+- The camera is a layer on top of the page or sheet, with its own step in the browser's history. Back closes only the camera, and the Sell list under it stays.
+- Lookups use the existing `['b', business, 'find', shop, code]` key and always ask the server again. The receipt uses `['b', business, 'sale', id]` and `['b', business, 'shops']`. Nothing new is saved on the device.
+- After a sale the app already refreshes everything under `['b', business]`; nothing changes there. Scanning and receipts write nothing, so they refresh nothing.
+- "Add item" after no match passes the code to the form. An item already being added is kept: its Barcode is filled only if empty. **Start over** then starts with the scanned code.
+
+#### Screens
+
+**C2. Camera (new)**
+
+| | Layout |
+|---|---|
+| **Phone** (393) | Full screen. Top bar: Close, title "Scan a barcode", light button. Camera picture with a wide frame in the middle. Below it: the result, then the sticky button. |
+| **Tablet** (820) | A centred 520px dialog with the same parts. Built from the phone drawing. |
+| **Desktop** (1440) | None (P1-5). |
+
+| Opened from | When a part is found | Camera then |
+|---|---|---|
+| Search on Home (phone) or the top bar (tablet) | Opens the item | Closes |
+| Sell, Add another part | Adds 1, or raises its quantity by 1. Shows "Front brake pads added · 2 in this sale". | Stays open; **Done** goes back to the list |
+| Receive, Customer return, Transfer | Chooses the part | Closes |
+| The Barcode box (add or edit item) | Fills the box; nothing is looked up. Save still catches duplicates. | Closes |
+
+Every state:
+
+| State | What shows |
+|---|---|
+| Starting | "Starting the camera…" |
+| Asking | The phone's own camera question; ours says "Allow the camera to scan" |
+| Looking | The frame, "Point at the barcode" |
+| Checking | The frame stays; a small spinner |
+| Found | A short buzz (where the phone allows) and the result above |
+| Out of stock, in Sell or Transfer | "Front brake pads: none in stock". Not added. Camera stays open. |
+| Sell list already has 50 parts | "This sale is full (50 parts)". A part already in the list can still go up. |
+| More than the count, in Sell | Added; the list shows today's "Only 2 in stock" |
+| **No match** | "No match for 4902…" with **Scan again** (main), **Search stock** (puts the code in the search) and, for managers on Home, **Add item** |
+| Camera not allowed | "The camera is blocked. Allow it in your phone's settings for this site." with **Type the code** |
+| No camera, or in use by another app | "We couldn't start the camera." with **Try again** and **Type the code** |
+| Reader couldn't load | "The scanner didn't load." with **Try again** and **Type the code** |
+| Offline | "You're offline. Scanning needs a connection." The Barcode box still works if the reader is already loaded. |
+| Search failed | The server's message with **Try again**; the code is kept |
+| Light | Shown only when the phone's camera offers one; on/off |
+
+**Type the code** closes the camera and puts the cursor in the box it came from.
+
+**Camera button (changed screens):** a 48px round button at the right end of the Home and top-bar search, `PickItem` and the Barcode box, labelled "Scan with the camera". In the search boxes it changes to Clear while there is text. The small scanner picture on the left stays as decoration.
+
+**D15. Receipt (new)**
+
+Opened from **Receipt** on the message after a sale, and from **Receipt** on the Sale sheet (D14).
+
+| | Layout |
+|---|---|
+| **Phone** | Bottom sheet, title "Receipt". The receipt as a white paper card. Sticky buttons: **WhatsApp** (main) and **Print**. Close in the top corner. |
+| **Tablet, desktop** | Centred 520px dialog, same card. **Print** is the main button on desktop, **WhatsApp** on tablet. |
+
+On the receipt, top to bottom:
+1. Business name; shop name; address and parish; phone.
+2. Date and time of the sale, Jamaica time.
+3. Each part: name, part number if there is one, "2 × J$4,500", line total.
+4. **Total.** With returns: "Returned" lines, then **Total after returns**.
+5. "Not a tax invoice."
+
+| State | What shows |
+|---|---|
+| Loading | S1 inside the sheet |
+| Couldn't load, or offline and not loaded before | S3 with **Try again** |
+| Sale fully undone meanwhile | "This sale was undone." No WhatsApp or Print |
+| Shop closed since | The receipt still shows that shop's details |
+
+- **WhatsApp** opens `https://wa.me/?text=…` with the receipt as plain text. The message lists the first 25 parts, then "and 5 more parts"; its total always covers all of them.
+- **Print** opens the device's own print window with only the receipt on the page: black on white, one narrow column (72mm) that suits a till-roll printer and plain paper. All parts print.
+
+**Message after a sale (changed):** "Sold 2 · 5 left" gains a **Receipt** button and stays 8 seconds. It floats over the page and pushes nothing.
+
+**D14 Sale (changed):** footer gains **Receipt** as the main button. For managers, **Undo sale** moves behind ⋯ in the sheet, so the footer stays at two buttons: Close, Receipt.
+
+#### Edge cases
+
+- **Two codes in view:** the one nearest the middle of the frame is used.
+- **A worn or bent label:** the camera keeps looking. After 10 seconds the hint becomes "Hold still, move closer, or type the code".
+- **The part is in another shop only:** no match, because the search is for this shop. **Search stock** opens this shop's list, where the shop can be changed.
+- **An archived part:** no match.
+- **One part's SKU equals another part's barcode:** the server returns no `exactId`, so it's no match and **Search stock** lists both.
+- **A web link in a QR code:** treated as a code. It is never opened.
+- **Closing the camera while the search runs:** the late answer is ignored.
+- **The phone locks during a scan:** the camera stops and starts again on return; the Sell list is kept.
+- **A person is removed or the business suspended while scanning:** the next call answers as in §10.
+- **The shop's address changes after a sale:** the receipt shows today's address.
+- **A part is renamed after a sale:** the receipt shows today's name, as D14 does. Quantities and prices never change.
+
+#### Scenario list
+
+Run each at the sizes shown: **P** phone 393×852, **T** tablet 820×1180, **D** desktop 1440×900.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Home search: scan a known barcode → the item opens | P T |
+| 2 | Home search: scan a known SKU label (Code 128) → the item opens | P T |
+| 3 | Sell: scan two different parts, Done, Record sale | P T |
+| 4 | Sell: hold one code in view for 5 seconds → quantity 1; look away 2 seconds, scan again → 2 | P |
+| 5 | Sell: scan an out-of-stock part → not added, camera stays | P |
+| 6 | Sell: the 51st part is refused; a listed one still goes up | P |
+| 7 | Sell: scan more than the count → "Only N in stock" on the line | P |
+| 8 | Receive, Customer return and Transfer each choose the scanned part | P T |
+| 9 | Barcode box: scan fills it in Add item and Edit item; a duplicate is caught on Save | P T |
+| 10 | No match → Scan again; → Search stock; → Add item with the code filled in | P T |
+| 11 | No match as staff → no Add item button | P |
+| 12 | No match, Add item, with an item already being added → kept; Start over uses the new code | P |
+| 13 | A close match that isn't exact → no match | P |
+| 14 | 13-digit read finds a stored 12-digit code, and the other way round | P |
+| 15 | Camera refused → message, Type the code lands in the right box | P T |
+| 16 | No camera; camera busy → message, Try again | P |
+| 17 | Reader file fails to load → message, Try again works | P |
+| 18 | Offline before and during a scan; back online → works | P |
+| 19 | Search fails (500, 429) → message, Try again with the same code | P |
+| 20 | Back closes only the camera; the Sell list is still there | P T |
+| 21 | Close, Back, hidden tab, sign-out → the camera is off | P |
+| 22 | Reload with the camera open → the page returns without an error, and the kept Sell list is there | P |
+| 23 | Computer without touch → no camera button; typing and a USB scanner still work | D |
+| 24 | Suspended: scan to find works; Sell, Receive and Return are off | P |
+| 25 | Receipt from the message after a sale: one part, three parts | P T D |
+| 26 | Receipt from the Sale sheet, days later, as staff and as manager | P T D |
+| 27 | Receipt after one part is undone; after one is returned; after all are undone | P D |
+| 28 | WhatsApp: text is right for 1 part, 3 parts and 30 parts; names with &, #, + and new lines stay whole | P D |
+| 29 | Print: only the receipt is on the page, black on white, in dark and light mode; 50 parts run over pages without a cut line | P D |
+| 30 | Receipt: loading, couldn't load, offline, sale not found | P D |
+| 31 | Receipt shows no cost, staff name, note, SKU or shelf spot, for all three roles | D |
+| 32 | Undo sale still works from ⋯, and staff don't see it | P D |
+| 33 | Another store's sale id → "We couldn't find that sale." | D |
+| 34 | Coming back: sign out and in, reopen, already signed in, switch business → no camera left on, no old receipt | P |
+| 35 | Look check on every new and changed screen, dark and light | P T D |
+
+**Can't run on the test copy:** a real camera with a real box, a real print, and WhatsApp itself opening (the check reads the link instead).
+
+#### Done tests
+
+Test copy only, with the test logins.
+
+1. Scenarios 1–35 pass at their sizes in `pnpm check:partners`. The camera ones use a made-up camera picture: Chrome's fake camera plays a generated barcode video, one browser start per video, in `e2e/partners-scan.spec.ts`. Receipt ones are in `e2e/partners-receipt.spec.ts`.
+2. All earlier partners checks still pass, including `pnpm check:partners:api`.
+3. While a scan runs, the browser contacts only the app's own address and its server. No outside address is called for the reader.
+4. Opening Home without touching the camera downloads no part of the reader.
+5. After the camera closes, every video track is ended.
+6. Unit tests pass for: the two code spellings (P1-2), the 2-second rule (P1-3), and the receipt's lines and totals with undone and returned parts (P1-6).
+7. For a sale of 2 × J$4,500 and 1 × J$1,250.50 with 1 of the first returned, the receipt says Total J$10,250.50, Returned J$4,500, Total after returns J$5,750.50.
+8. No migration and no file under `supabase/` changed.
+9. **Real Android phone:** 10 real part boxes, at least 9 read within 3 seconds each. It can open the test copy through a USB cable.
+10. **Real iPhone:** the same 10 boxes, one WhatsApp receipt and one print. A phone browser allows the camera only on a secure address, so this runs on the live site straight after release, with a test store that is closed afterwards.
+
+#### New drawings for slice 1
+
+Four, added to the existing prompt files, `plug-partners-auto-parts-phone-prompt.txt` and `-web-prompt.txt`:
+
+| Prompt | Screen | Shows |
+|---|---|---|
+| Phone 52 | Camera | Scanning from Sell, with "Front brake pads added · 2 in this sale" and Done |
+| Phone 53 | Camera, no match | Message with Scan again, Search stock, Add item |
+| Phone 54 | Receipt | Paper card with 3 parts and a total; WhatsApp and Print |
+| Desktop 51 | Receipt | The same card in a dialog; Print and WhatsApp |
+
+Built from drawn parts, no drawing needed: the tablet camera, the camera button, the message with a button, the changed Sale sheet, and the blocked or failed camera (the S3 card).
+
+### 16.4 Findings from this check
+
+| # | Problem | Fix |
+|---|---|---|
+| P1-F1 | `useScan` opens the only search result even when it isn't an exact match. With a camera, a misread could sell the wrong part. | The camera path uses `exactId` only (P1-1). Typing keeps today's behaviour. |
+| P1-F2 | A code stored as 12 digits isn't found when read as 13, or the other way round: the server compares barcodes letter for letter. | The app tries the other spelling once (P1-2). |
+| P1-F3 | The reader package loads its file from an outside address unless told otherwise. | Serve it from our own site; done test 3 proves it. |
+| P1-F4 | `record_sale` returns `saleId`, but the app throws it away, so there is no way to a receipt after a sale. | Keep it for the Receipt button. |
+| P1-F5 | Item price changes leave no history. | Slice 5 adds it before bulk changes exist. |
+| P1-F6 | Sharing a fitment group is not proof of a swap, and only 3 groups have 2 or more confirmed parts. | Swaps stay last (slice 11), behind a checked mark. |
