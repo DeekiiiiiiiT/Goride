@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, Crosshair, Info, MapPin, MapPinOff, MoreHorizontal, Plus, Search, ShieldCheck, Target, X, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, Copy, Crosshair, ExternalLink, Info, MapPin, MapPinOff, MoreHorizontal, Plus, PersonStanding, Search, ShieldCheck, Target, X, XCircle } from "lucide-react";
 import { CheckMap } from "./CheckMap";
 import {
   fetchStationCheck,
@@ -10,7 +10,7 @@ import {
   type ResolveResult,
   type StationCheckDetail,
 } from "./stationChecksApi";
-import { WHY_LABEL, checkTitle, distanceLabel, jamaicaDateTime, waitingLabel } from "./stationChecksFormat";
+import { WHY_LABEL, checkTitle, distanceLabel, jamaicaDateTime, mapLinks, waitingLabel } from "./stationChecksFormat";
 
 type ActionKind = ResolveAction["kind"];
 
@@ -133,6 +133,7 @@ export function CheckSheet({
               {d.check.lat == null && !d.place ? null : (
                 <div className="fd-card p-2">
                   <CheckMap lat={d.check.lat ?? d.place?.lat ?? null} lng={d.check.lng ?? d.place?.lng ?? null} spreadM={d.check.spreadM} nearby={d.nearby} selectedId={nearest?.id ?? null} />
+                  {d.check.lat != null && d.check.lng != null ? <SpotLinks lat={d.check.lat} lng={d.check.lng} /> : null}
                 </div>
               )}
 
@@ -269,6 +270,44 @@ export function CheckSheet({
         />
       ) : null}
     </>
+  );
+}
+
+/** Look at the fill's exact spot outside Dominion, or copy its map link to send to someone. */
+function SpotLinks({ lat, lng }: { lat: number; lng: number }) {
+  const links = mapLinks(lat, lng);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(links.map);
+      setCopied("yes");
+    } catch {
+      setCopied("no");
+    }
+  };
+  return (
+    <div className="p-2 pt-3" role="group" aria-label="Fill spot">
+      <p className="text-sm fd-muted">
+        Fill spot <span className="fd-num tabular-nums select-all">{lat.toFixed(6)}, {lng.toFixed(6)}</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <a className="fd-btn fd-btn-secondary col-span-2" href={links.map} target="_blank" rel="noreferrer noopener">
+          <ExternalLink size={18} aria-hidden /> Open in Google Maps
+        </a>
+        <a className="fd-btn fd-btn-ghost" href={links.street} target="_blank" rel="noreferrer noopener">
+          <PersonStanding size={18} aria-hidden /> Street View
+        </a>
+        <button type="button" className="fd-btn fd-btn-ghost" onClick={() => void copy()}>
+          {copied === "yes" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+          <span aria-live="polite">{copied === "yes" ? "Copied" : copied === "no" ? "Couldn't copy" : "Copy link"}</span>
+        </button>
+      </div>
+    </div>
   );
 }
 

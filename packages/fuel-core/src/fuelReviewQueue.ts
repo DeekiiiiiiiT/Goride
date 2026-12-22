@@ -73,6 +73,14 @@ export function isStationGateHeld(t: FuelClassifyFields): boolean {
   return metaFlagOn(t.metadata?.stationGateHold);
 }
 
+/**
+ * Held with an open Station check: Roam answers first, so the company can neither approve nor reject.
+ * A hold with no check behind it (older kinds) stays rejectable, or nobody could ever clear it.
+ */
+export function isRoamCheckingStation(t: FuelClassifyFields): boolean {
+  return isStationGateHeld(t) && Boolean(t.metadata?.stationCheckId);
+}
+
 /** Expense rows that belong in fuel/driver-merge context. */
 export function isLedgerFuelExpenseRow(t: FuelClassifyFields): boolean {
   const typ = String(t.type || '').toLowerCase();

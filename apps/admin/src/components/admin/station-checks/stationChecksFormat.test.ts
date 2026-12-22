@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageLabel, checkTitle, jamaicaDay, sinceLabel, distanceLabel, releasedLine, waitingLabel } from "./stationChecksFormat";
+import { ageLabel, checkTitle, jamaicaDay, mapLinks, sinceLabel, distanceLabel, releasedLine, waitingLabel } from "./stationChecksFormat";
 
 describe("station checks format", () => {
   it("counts what is waiting, never an amount", () => {
@@ -41,5 +41,12 @@ describe("station checks format", () => {
     expect(checkTitle({ why: "no_station", nearest_name: "Buds" })).toBe("No station near");
     expect(checkTitle({ why: "gps_unclear" })).toBe("GPS unclear");
     expect(checkTitle({ why: "plug_pin", lat: 18.01, lng: -76.8 })).toBe("18.0100, -76.8000");
+  });
+
+  it("links the exact spot to Google Maps and Street View", () => {
+    expect(mapLinks(18.001234, -77.05)).toEqual({
+      map: "https://www.google.com/maps/search/?api=1&query=18.001234%2C-77.05",
+      street: "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=18.001234%2C-77.05",
+    });
   });
 });

@@ -74,3 +74,12 @@ export function checkTitle(c: { why: CheckWhy; place_name?: string | null; neare
   if (c.lat != null && c.lng != null) return `${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
   return "No location";
 }
+
+/** Google Maps with a pin on the spot, and Street View at it. Only the coordinates are sent, never who filled up. */
+export function mapLinks(lat: number, lng: number): { map: string; street: string } {
+  const at = encodeURIComponent(`${lat},${lng}`);
+  return {
+    map: `https://www.google.com/maps/search/?api=1&query=${at}`,
+    street: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at}`,
+  };
+}
