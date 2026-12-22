@@ -474,6 +474,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       const fuelLogOverlapsExpense = (t: FinancialTransaction, txDate: Date): boolean => {
         const tDay = format(txDate, 'yyyy-MM-dd');
         const a = txAmountAbs(t);
+        // Amount still coming (read from the photo later): no number to match on, so it is its own fill.
+        if (a < 0.02) return false;
         return myFuel.some((f: any) => {
           let fd = '';
           if (f.date) {

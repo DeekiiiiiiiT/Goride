@@ -4,7 +4,7 @@ import { runJob } from '../stationChecksTestcopy';
 import { one, q } from './support/db';
 import { expect, test } from './support/fixtures';
 import { choosePay, logFuel, openLogExpenses, type FuelPay } from './support/flows';
-import { button, newest, waitForState } from './support/phone';
+import { button, menu, newest, waitForState } from './support/phone';
 
 const SAVE = { latitude: 18.0179, longitude: -76.8099, accuracy: 8 };
 
@@ -145,4 +145,23 @@ test('the app closed half-way: photos, grade and photo spots are still there', a
   const m = meta(await newest(driver, 'SUBMIT_FUEL_EXPENSE'));
   expect(m.fuelType).toBe('Diesel');
   expect(m.locationMetadata.evidence.pump.lat).toBe(18.0179);
+});
+
+test('a cash fill and a Gas Card fill on one day, both waiting for their amount, are both on the list', async ({ driver }) => {
+  await logFuel(driver, 'Gas Card');
+  await waitForState(driver, (await newest(driver, 'SUBMIT_GAS_CARD_ANCHOR')).id, ['sent', 'review'], 90_000);
+  await logFuel(driver, 'Cash');
+  await waitForState(driver, (await newest(driver, 'SUBMIT_FUEL_EXPENSE')).id, ['sent', 'review'], 90_000);
+  await driver.reload();
+  await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 60_000 });
+  await menu(driver, 'Expenses');
+  const list = driver.getByLabel('Expense logs');
+  const all = driver.getByRole('button', { name: /^Show all/ });
+  await expect(list).toBeVisible();
+  if (await all.count()) await all.click();
+  await expect(list.getByText('Gas Card · amount from statement').first()).toBeVisible();
+  await expect(list).toContainText(/Fuel\s*Amount coming/);
+  // The day it was logged, not the day before (a plain date is not London time).
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Jamaica' }).replace(',', '');
+  await expect(list.getByText(today).first()).toBeVisible();
 });
