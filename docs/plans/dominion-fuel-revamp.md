@@ -92,6 +92,11 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - No database change.
   - Checks on slot B: fuel-s5 68, fuel-prices 75, fuel-stations 59, station-checks 35, fuel-server-rules 14, Fleet station checks 11 (all pass; size-only skips). The station-checks reset now clears checks the Prices suite leaves.
   - Next: go-live on the owner's word (PR, merge, edge + Vercel). Then the revamp is done.
+- **22 Dec 2026: S6 LIVE (#175). Follow-up built (not live): gas-card programs in their own table [R4.4].**
+  - `places.gas_card_program` (service_role only, RLS on, unique digits-only code, self-serve needs a company). Migration `20261222063712_fuel_gas_card_program_table` copies the `jaa_program:` KV rows once and moves Dominion's functions and the Fuel home count to the table.
+  - Roam Fleet's server reads and saves through `_fleet-server/jaa_program_store.ts` (same camelCase shape, 60s list cache, fresh single read).
+  - Go-live order: migration on prod (with logbook line) → merge (edge + Vercel deploy) → then run `fuel_gas_card_program_kv_cleanup` on prod (carries over any newer KV edit, deletes the KV copies) → its file onto main in its own small PR.
+  - Checks on slot B: database check passes; fuel-s5 68 pass (incl. Fleet G7/G8 against the table), fuel-stations 59 pass, explorer Deno 74/74.
 
 ## 1. Goal
 
