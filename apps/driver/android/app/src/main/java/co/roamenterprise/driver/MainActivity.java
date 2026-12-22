@@ -1,6 +1,7 @@
 package co.roamenterprise.driver;
 
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.RenderProcessGoneDetail;
@@ -73,7 +74,8 @@ public class MainActivity extends BridgeActivity {
      * bars are 0 high. Send the real sizes so the app's top bar and bottom buttons keep clear of them.
      * The keyboard covers the page too, so the page is made shorter to end at the keyboard's top edge:
      * otherwise the phone pushes the whole page up and the top bar slides under the clock.
-     * On older phones the system does this itself and the keyboard is reported as 0 here.
+     * Android 11 to 14 make that room themselves and report the keyboard as 0 here. Android 10 and older
+     * make it too but still report the keyboard, so it is not counted there.
      */
     private void watchSystemBars() {
         View content = findViewById(android.R.id.content);
@@ -85,7 +87,9 @@ public class MainActivity extends BridgeActivity {
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
             float density = getResources().getDisplayMetrics().density;
-            int keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            int keyboard = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                ? 0
+                : windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             safeTop = bars.top / density;
             // The keyboard sits over the phone's own buttons, so no room is needed for them then.
             safeBottom = keyboard > 0 ? 0 : bars.bottom / density;

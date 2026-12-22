@@ -47,6 +47,12 @@ android {
                 applicationIdSuffix ".testcopy"
                 versionNameSuffix "-testcopy"
                 manifestPlaceholders = [appLabel: "Roam Driver TEST", usesCleartextTraffic: "true", authScheme: "co.roamenterprise.driver.testcopy"]
+                // --release-like: shrunk by R8 with the same rules as the Play build, to catch what only breaks there.
+                if (project.hasProperty('roamTestcopyShrunk')) {
+                    debuggable false
+                    minifyEnabled true
+                    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                }
             }
         }
         release {

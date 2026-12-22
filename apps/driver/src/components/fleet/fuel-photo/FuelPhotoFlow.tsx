@@ -172,6 +172,8 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const [pumpReadFailed, setPumpReadFailed] = useState(false);
   /** Which pump photo was last sent to the reader, so a photo is read once per signal. */
   const pumpReadFor = useRef<Blob | null>(null);
+  /** The odometer photo being read: an answer for a photo that was retaken is dropped. */
+  const odoReadFor = useRef<Blob | null>(null);
   /** Gas Card: the card found for this driver's car (saved on the phone for no-signal fills). */
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -354,22 +356,28 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     stopGpsIn(kind === 'pump' ? PHOTO_WINDOW_MS + 1_000 : GPS_IDLE_MS);
     if (kind === 'odometer') {
       setOdoPhoto(file);
-      update({ hasOdometerPhoto: true, step: 'pay' });
+      // Numbers belong to the photo they were read from: a new photo starts without any.
+      setKmText('');
+      update({ hasOdometerPhoto: true, step: 'pay', odometerKm: undefined, odometerSource: undefined });
       void readOdometer(file);
     } else {
       setPumpPhoto(file);
-      update({ hasPumpPhoto: true, step: 'grade' });
+      setTotalText('');
+      setLitersText('');
+      update({ hasPumpPhoto: true, step: 'grade', total: undefined, liters: undefined, totalSource: undefined });
       void readPump(file);
     }
   };
 
   const readOdometer = async (file: Blob) => {
+    odoReadFor.current = file;
     try {
       const res: any = await withTimeout(
         api.scanOdometerWithAI(file instanceof File ? file : new File([file], 'odometer.jpg', { type: 'image/jpeg' })),
         READ_LIMIT_MS,
         'Odometer reading',
       );
+      if (odoReadFor.current !== file) return;
       const reading = Number(res?.data?.reading);
       if (Number.isFinite(reading) && reading > 0) {
         setKmText(formatKm(reading));
@@ -389,6 +397,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         PUMP_READ_LIMIT_MS,
         'Pump reading',
       );
+      if (pumpReadFor.current !== file) return;
       const patch: Partial<FuelPhotoDraft> = {};
       if (res.amount && res.amount > 0) {
         patch.total = res.amount;
@@ -401,6 +410,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       if (Object.keys(patch).length) update({ ...patch, totalSource: 'photo' });
       if (!patch.total || !patch.liters) setPumpReadFailed(true);
     } catch (e) {
+      if (pumpReadFor.current !== file) return;
       setPumpReadFailed(true);
       // No signal: let the read run again once signal is back.
       if (typeof navigator !== 'undefined' && !navigator.onLine) pumpReadFor.current = null;
@@ -460,6 +470,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     photoTimesRef.current = {};
     setGpsOn(true);
     setGpsRun((n) => n + 1);
+    odoReadFor.current = null;
+    pumpReadFor.current = null;
+    setPumpReadFailed(false);
     setOdoPhoto(null);
     setPumpPhoto(null);
     setKmText('');
@@ -782,6 +795,15 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
               );
             })}
           </div>
+          {/* The answer comes after this screen opened: say it while the driver is still at the pump. */}
+          {draft.payment !== 'gas_card' && draft.hasPumpPhoto && pumpReadFailed && isOnline ? (
+            <div className="ck-glass mt-3 flex flex-wrap items-center justify-between gap-3 px-5 py-3" role="status">
+              <p className="min-w-0 flex-1 basis-40 text-[14px] ck-text">We couldn't read the pump photo. Retake it if it's blurry.</p>
+              <button type="button" onClick={() => void takePhoto('pump')} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
+                <RefreshCw className="h-4 w-4" aria-hidden /> Retake
+              </button>
+            </div>
+          ) : null}
         </Screen>
       );
     }

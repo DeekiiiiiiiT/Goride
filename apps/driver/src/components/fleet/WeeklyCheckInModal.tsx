@@ -166,6 +166,16 @@ export function WeeklyCheckInModal({
     };
   }, []);
 
+  // The phone's Back (sent as Escape) on the last screen is the same as Done.
+  useEffect(() => {
+    if (!isOpen || step !== 'SAVED') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, step, onClose]);
+
   const abortInFlightScan = () => {
     scanAbortRef.current?.abort();
     scanAbortRef.current = null;

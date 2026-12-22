@@ -70,7 +70,12 @@ export function PinEntryModal({ isOpen, onClose, onSubmit, error }: PinEntryModa
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="relative w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-slate-900 shadow-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rider-pin-title"
+        className="relative w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-slate-900 shadow-xl"
+      >
         <button
           type="button"
           onClick={onClose}
@@ -86,7 +91,7 @@ export function PinEntryModal({ isOpen, onClose, onSubmit, error }: PinEntryModa
             <div className="mx-auto w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
               <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            <h2 id="rider-pin-title" className="text-lg font-semibold text-slate-900 dark:text-white">
               Verify rider PIN
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">

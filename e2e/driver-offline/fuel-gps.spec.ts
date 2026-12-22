@@ -120,6 +120,50 @@ test('a fill the phone read in full is judged too: held with the reason, nothing
   expect(learnt()).toBe(before);
 });
 
+test('a pump photo that is retaken loses the old numbers, and a photo nobody could read says so at the pump', async ({ driver, context }) => {
+  await readsPhotos(context);
+  await context.setGeolocation(SAVE);
+  await toPump(driver);
+  await button(driver, /^Take photo$/).click();
+  await button(driver, 'Back').click();
+  await expect(driver.getByText(/3,500/).first()).toBeVisible();
+  // The second photo can't be read.
+  await context.unroute(/process-fuel-receipt/);
+  await context.route(/process-fuel-receipt/, (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' })));
+  await button(driver, 'Retake').click();
+  await expect(driver.getByRole('heading', { name: 'Fuel grade' })).toBeVisible();
+  await expect(driver.getByText("We couldn't read the pump photo. Retake it if it's blurry.")).toBeVisible();
+  await expect(button(driver, 'Retake')).toBeVisible();
+  await driver.getByRole('radio', { name: '87', exact: true }).click();
+  await button(driver, /^Save fill/).click();
+  const item = await newest(driver, 'SUBMIT_FUEL_EXPENSE');
+  expect((item.item.payload as any).transaction.amount).toBeUndefined();
+  expect(meta(item).fuelVolume).toBeUndefined();
+});
+
+test('a Gas Card + Cash fill waiting for its statement is one row on the list', async ({ driver, context }) => {
+  await readsPhotos(context);
+  await context.setGeolocation(SAVE);
+  await toPump(driver, 'Gas Card + Cash');
+  await button(driver, /^Take photo$/).click();
+  await button(driver, 'Back').click();
+  await expect(driver.getByText(/3,500/).first()).toBeVisible();
+  await button(driver, /^Next/).click();
+  await driver.getByRole('radio', { name: '87', exact: true }).click();
+  await button(driver, /^Save fill/).click();
+  await waitForState(driver, (await newest(driver, 'SUBMIT_SPLIT_FUEL_FILL')).id, ['sent', 'review'], 90_000);
+  await driver.reload();
+  await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 60_000 });
+  await menu(driver, 'Expenses');
+  const list = driver.getByLabel('Expense logs');
+  await expect(list).toBeVisible();
+  const all = driver.getByRole('button', { name: /^Show all/ });
+  if (await all.count()) await all.click();
+  // The card half is the row (under its station's name); the cash half waits for its amount.
+  await expect(list).toContainText('J$0.00');
+  await expect(list.getByText(/cash portion/)).toHaveCount(0);
+});
+
 test('location refused: the fill still saves and says why', async ({ driver, context }) => {
   await context.clearPermissions();
   await logFuel(driver, 'Cash');

@@ -5,6 +5,7 @@
 const shown = (el: Element) => el.getClientRects().length > 0 && (el as HTMLElement).dataset.state !== 'closed';
 
 const BACK = 'button[aria-label="Back"]:not([disabled])';
+const CLOSE = 'button[aria-label="Close"]:not([disabled])';
 
 /** How high an element is stacked: the highest z-index on it or around it. */
 function layerOf(el: Element): number {
@@ -19,9 +20,10 @@ export function pressPhoneBack(doc: Document = document): boolean {
     .reduce<Element | null>((top, el) => (!top || layerOf(el) >= layerOf(top) ? el : top), null);
 
   if (sheet) {
-    const back = [...sheet.querySelectorAll<HTMLElement>(BACK)].filter(shown).pop();
-    if (back) back.click();
-    // Every sheet already closes on Escape, and stays while it is saving. Same rule here.
+    const tap = (what: string) => [...sheet.querySelectorAll<HTMLElement>(what)].filter(shown).pop();
+    const out = tap(BACK) ?? tap(CLOSE);
+    if (out) out.click();
+    // No button for it (a tip, a question): Escape. A sheet that is saving stays open either way.
     else {
       const from = sheet.contains(doc.activeElement) ? doc.activeElement! : sheet;
       from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

@@ -471,6 +471,11 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
       const txAmountAbs = (t: FinancialTransaction) => Math.abs(Number(t.amount) || 0);
 
+      /** Gas Card + Cash: fills whose card half is on the list. Until the statement gives the cash half an amount, one row is enough. */
+      const cardHalves = new Set(
+        myFuel.filter((f: any) => f.metadata?.splitRole === 'card' && f.metadata?.fillGroupId).map((f: any) => String(f.metadata.fillGroupId)),
+      );
+
       const fuelLogOverlapsExpense = (t: FinancialTransaction, txDate: Date): boolean => {
         const tDay = format(txDate, 'yyyy-MM-dd');
         const a = txAmountAbs(t);
@@ -550,6 +555,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           const st = String(t.status || 'pending').toLowerCase().trim();
           if (st !== 'pending') return;
           if (fuelLogOverlapsExpense(t, txDate)) return;
+          const group = (t.metadata as Record<string, unknown> | undefined)?.fillGroupId;
+          if (txAmountAbs(t) < 0.02 && group && cardHalves.has(String(group))) return;
         }
 
         const isToll = isTollCategory(t.category) || String(t.category || '').toLowerCase().includes('toll');

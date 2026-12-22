@@ -49,6 +49,15 @@ describe('the phone Back button', () => {
     expect(taps).toEqual(['inside']);
   });
 
+  it('taps the Close button of a sheet that has no Back arrow, and not while it is off', () => {
+    const taps = page(`<button id="page" aria-label="Back"></button><div role="dialog"><button id="x" aria-label="Close"></button></div>`);
+    expect(pressPhoneBack()).toBe(true);
+    expect(taps).toEqual(['x']);
+    const saving = page(`<button id="page" aria-label="Back"></button><div role="dialog"><button id="x" aria-label="Close" disabled></button></div>`);
+    expect(pressPhoneBack()).toBe(true);
+    expect(saving).toEqual([]);
+  });
+
   it('ignores a sheet that is hidden or closing, and a Back arrow that is off', () => {
     const taps = page(`<div role="dialog" data-state="closed"></div><div role="dialog" hidden></div><button id="back" aria-label="Back" disabled></button>${nav('trips')}`);
     expect(pressPhoneBack()).toBe(true);
