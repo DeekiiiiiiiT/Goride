@@ -415,7 +415,7 @@ test("24. Coming back: tab and filters survive a reload; switching tabs starts t
 
 test("25. Analytics' price drawer is the same shared drawer", async ({ page }) => {
   await page.goto("/?page=fuel-analytics");
-  const row = page.locator("tbody tr.cursor-pointer").filter({ hasText: /Verified|Pending/ }).first();
+  const row = page.locator(".an-st-row").filter({ hasText: /Verified|Pending/ }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   await row.click();
   await expect(dialog(page).getByText("Last 12 weeks").first()).toBeVisible({ timeout: 30_000 });

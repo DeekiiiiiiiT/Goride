@@ -39,10 +39,6 @@ if (!fs.existsSync(CONTROLLER)) {
       'PATCH /transactions/:id/lock must require transactions.edit',
     ],
     [
-      /app\.get\([^)]*\/admin\/spatial-review-queue[^,]*,\s*requirePlatformStaff\(\s*\)/,
-      'GET /admin/spatial-review-queue must requirePlatformStaff',
-    ],
-    [
       /app\.get\([^)]*\/fuel-reconciliation\/periods-health[^,]*,\s*requirePermission\(\s*["']fuel\.view["']\s*\)/,
       'GET /fuel-reconciliation/periods-health must require fuel.view',
     ],
@@ -67,6 +63,11 @@ if (!fs.existsSync(CONTROLLER)) {
 
   for (const [re, msg] of checks) {
     if (!re.test(src)) fail(`fuel_controller.tsx: ${msg}`);
+  }
+
+  // The old Resolution Queue routes are retired (Dominion Fuel revamp S6): they must not come back.
+  for (const gone of ['/admin/spatial-review-queue', '/learnt-locations', '/admin/evidence-inbox/', '/stations/promote-learnt', '/admin/bulk-assign-station']) {
+    if (src.includes(`\${BASE_PATH}${gone}`)) fail(`fuel_controller.tsx: retired route ${gone} is back`);
   }
 }
 
