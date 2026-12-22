@@ -27,7 +27,27 @@ The browser checks already prove the screens at every size (745 of 755). This pa
 | 15 | C | Phone text size at its largest (put back after). | Nothing important is cut off on Home, Fuel, Settlement and a ride. |
 | 16 | You | Use it for a minute, anywhere you like. | Nothing feels slow, stuck or odd. |
 
-**Result:** "N of 16 pass", plus what failed and what was done.
+## Result: 22 Dec 2026, Redmi 12, Android 15, 3-button bar
+**11 of 16 pass** (1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13). Two pass in part, three are not done.
+
+| # | Result |
+|---|---|
+| 7 | Passes on Trips search, Log expense (Other) and the cash screen. Personal information has no box to type in. Sign in not checked. |
+| 14 | The four stages pass with the button clear. The live map can't show: the test copy has no map key. |
+| 4, 15 | Not done: they change the phone's own settings, so they wait for the owner's OK. |
+| 16 | Not done: for the owner. |
+
+Claude did 5, 6, 11, 12 and 13 over the cable, with real swipes and the phone's real Back button. The toll photo came from a pretend camera, no signal was made by cutting the relay (not airplane mode), and the app was closed by force instead of a swipe. The owner did 8 and 9 with the real camera.
+
+Found and fixed:
+- The keyboard covered the lower boxes and the main button.
+- The phone's Back button left the app from most screens.
+- The phone's own buttons could not be seen in light mode.
+- The Fare due arc ran out of its box.
+- Fuel steps shared a screen: now one screen for each step.
+- Expenses showed a day early, and a Monday expense counted in the week before.
+- A cash fill waiting for its amount was hidden when a Gas Card fill was waiting the same day.
+- After "Yes, cancel trip" the Start trip sheet opened again: now it goes to Home.
 
 ## After
 Claude puts back every phone setting it changed, and removes the test app only when the owner says so.
