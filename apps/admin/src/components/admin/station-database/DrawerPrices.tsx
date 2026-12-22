@@ -21,7 +21,7 @@ export function DrawerPrices({ detail, onOpenEngine }: { detail?: StationDetail;
           </div>
         );
       })}
-      <button type="button" className="text-blue-600 font-bold text-left" onClick={onOpenEngine}>Open in Price Engine</button>
+      <button type="button" className="text-blue-600 font-bold text-left" onClick={onOpenEngine}>Open in Prices</button>
     </div>
   );
 }

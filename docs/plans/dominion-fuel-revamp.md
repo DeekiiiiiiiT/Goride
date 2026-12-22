@@ -69,6 +69,14 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - Checks: `pnpm check:fuel-stations` 59 pass + 4 size-only skips (phone, tablet, desktop); Station checks 35 + 3 skips; server rules 14/14; Deno 61/61; SQL checks pass; vitest 11/11.
   - Not built from the drawings: Street View link (would open a new tab), Data fixes "fixed this week" numbers (no data for it yet).
   - Next: owner tries slot B, then go-live on the owner's word (run the S3 migration on prod with its logbook line, merge, edge + Vercel), then S4.
+- **22 Dec 2026: S3 LIVE (#172). S4 Prices built and checked on test copy slot B (not live).**
+  - New migration `20261222025601_fuel_s4_prices`: places.price_reporter_reset (log), places.price_station view, price_like, price_board, price_review_list, price_waiting_list, price_published_list, price_history, price_reporter_reset_trust. All service-role only.
+  - Server (explorer `price_engine_admin.ts`): board, server-side review filters + paging (25), waiting groups, bulk review (≤100), published paging + CSV export, price history, reporters by short code only, reset trust (owner, reason required), settings with defaults.
+  - Screens (`fuel-prices/Prices*.tsx`): To review (desktop rows, phone cards, Select mode, A/R/G keys on the focused row), price report view, Waiting on station (Open check), Published + shared price drawer (12-week chart; Analytics uses it too), Reporters, Settings (owner). Menu label "Prices". Old PriceEngine* screens deleted; old Price Engine drawings P1–P7 marked superseded.
+  - Fake data: `supabase/seeds/testcopy_prices.sql` (loaded by `e2e/pricesTestcopy.ts`).
+  - Checks: `pnpm check:fuel-prices` 75/75 (25 scenarios × phone, tablet, desktop); Deno 64/64; SQL `supabase/tests/fuel_prices_checks.sql` passes.
+  - Not checkable on the test copy: screens as support/analyst (the screen's role comes from the sign-in token, not the database); the server refusals are covered by Deno tests.
+  - Next: owner tries slot B, then go-live on the owner's word (S4 migration on prod with its logbook line, merge, edge + Vercel), then S5.
 
 ## 1. Goal
 
