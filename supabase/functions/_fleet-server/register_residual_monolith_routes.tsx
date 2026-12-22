@@ -223,7 +223,7 @@ import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
 import { linkApprovedFillStation, stationForApproval, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
-import { decideStation, holdForStationCheck } from "./station_check_release.ts";
+import { decideStation, holdForStationCheck, stationOnArrival } from "./station_check_release.ts";
 import {
   buildFuelTxCascadePlan,
   collectRelatedTxIdsForEntry,
@@ -3379,10 +3379,21 @@ export function registerResidualMonolithRoutes(app: Hono) {
       let smartMatchDistance: number = Infinity;
       let allStationsCache: any[] = [];
 
+      // Roam decides the station of a driver's photo fill (GPS trust, fence, Station check): never the
+      // loose match below, and nothing is learnt from its spot.
+      const isDriverPhotoFill = isFuel && transaction.status === 'Pending' && captureIdOf(transaction as Record<string, unknown>) !== '';
+      let waitForStation = false;
+      if (isDriverPhotoFill) {
+          const arrival = await stationOnArrival(transaction as Record<string, unknown>, txOrgId || null, new Date().toISOString());
+          Object.assign(transaction, arrival.tx);
+          smartMatchedStation = arrival.station;
+          waitForStation = arrival.wait;
+      }
+
       if (isFuel) {
           // --- GEOLOCATION MATCHING (Smart Ambiguity-Aware — replaces dual 150m calls) ---
           const locationMetadata = transaction.metadata?.locationMetadata;
-          if (locationMetadata?.lat && locationMetadata?.lng) {
+          if (!isDriverPhotoFill && locationMetadata?.lat && locationMetadata?.lng) {
               try {
                   // Fetch all stations from KV (single load, reused below)
                   const stationsRaw = await listStationRecords();
@@ -3645,6 +3656,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // STATION VERIFICATION GATE: ALL fuel logs must pass station verification.
           // If the station is not verified, hold the transaction for admin review
           // via Learnt Locations tab — regardless of odometer method (AI or manual).
+          if (waitForStation) {
+              // A misread odometer is still flagged, so it shows when the fill comes back from Roam.
+              const odoFlag = isAiVerified ? await odometerOutOfLineFlag(transaction, txOrgId) : null;
+              transaction.metadata = { ...transaction.metadata, ...(isAiVerified ? {} : { needsLogReview: true }), ...(odoFlag || {}) };
+              await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
+              return c.json({ success: true, data: transaction, held: transaction.metadata.stationGateHold === true });
+          }
           const locationStatus = transaction.metadata?.locationStatus;
           if (locationStatus !== 'verified') {
               transaction.status = 'Pending';

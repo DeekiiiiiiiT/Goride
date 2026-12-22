@@ -88,6 +88,36 @@ test('the two photos were taken in different places: Roam checks it with that re
   expect(doubtOf(item.id)).toBe('apart');
 });
 
+/** The phone reads both photos itself (faked reader answers), so the server gets a complete fill. */
+async function readsPhotos(context: BrowserContext) {
+  const head = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+  await context.route(/process-fuel-receipt/, (r) =>
+    r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 200, headers: head, body: JSON.stringify({ success: true, data: { amount: 3500, liters: 17.2 }, amount: 3500, liters: 17.2 }) }));
+}
+
+test('a fill the phone read in full is judged too: held with the reason, nothing learnt, not approved', async ({ driver, context }) => {
+  await readsPhotos(context);
+  const learnt = () => one(`select count(*) from public.kv_store_37f42386 where key like 'learnt_location:%'`);
+  const before = learnt();
+  let leave = standAt(context, SAVE);
+  await toPump(driver);
+  leave();
+  leave = standAt(context, { ...SAVE, latitude: 18.0209 });
+  await driver.waitForTimeout(16_000);
+  await button(driver, /^Take photo$/).click();
+  await expect(driver.getByText(/3,500/).first()).toBeVisible();
+  await driver.waitForTimeout(3_000);
+  await driver.getByRole('radio', { name: '87', exact: true }).click();
+  await button(driver, /^Save fill/).click();
+  leave();
+  const item = await newest(driver, 'SUBMIT_FUEL_EXPENSE');
+  expect((item.item.payload as any).transaction.amount).toBe(-3500);
+  await waitForState(driver, item.id, ['sent', 'review'], 90_000);
+  expect(doubtOf(item.id)).toBe('apart');
+  expect(one(`select status || '/' || (payload_json->'metadata'->>'stationGateHold') from fleet.transactions where id = ${q(item.id)}`)).toBe('Pending/true');
+  expect(learnt()).toBe(before);
+});
+
 test('location refused: the fill still saves and says why', async ({ driver, context }) => {
   await context.clearPermissions();
   await logFuel(driver, 'Cash');

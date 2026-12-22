@@ -26,7 +26,7 @@ import {
   type OpenCheckArgs,
   type StationDecision,
 } from "./fuel_station_check.ts";
-import { linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
+import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
 import { isAutoApproveCandidate } from "./fuel_auto_approve.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 
@@ -96,6 +96,34 @@ export async function holdForStationCheck(
 ): Promise<Rec> {
   const checkId = await openOrJoinStationCheck(openCheckArgs(tx, d, pumpPhotoKey(tx, keyFromFileLink)));
   return holdMeta(d.why, checkId, nowIso);
+}
+
+/**
+ * A driver's photo fill saved with every number already read on the phone (nothing left for the photo
+ * reader): the same station decision, made as it is saved. `wait` = save it Pending and stop there.
+ * If the station can't be looked up, the fill is still saved; approving it asks again.
+ */
+export async function stationOnArrival(
+  tx: Rec,
+  organizationId: string | null,
+  nowIso: string,
+  deps: { decide: typeof decideStation; hold: typeof holdForStationCheck } = { decide: decideStation, hold: holdForStationCheck },
+): Promise<{ tx: Rec; station: VerifiedClaimStation | null; wait: boolean }> {
+  const fill: Rec = { ...tx, organizationId: organizationId || tx.organizationId, metadata: { ...((tx.metadata as Rec) || {}) } };
+  try {
+    const d = await deps.decide(fill);
+    if (d.kind === "verified") {
+      linkTransactionToVerifiedStation(fill, d.station, { method: d.method });
+      return { tx: fill, station: d.station, wait: false };
+    }
+    if (d.kind === "hold") {
+      const held = await deps.hold(fill, d, nowIso);
+      fill.metadata = { ...(fill.metadata as Rec), ...held, decisionReason: "HOLD_STATION" };
+    }
+  } catch (e) {
+    console.error(`[station-on-arrival] ${String(tx.id)}:`, e instanceof Error ? e.message : e);
+  }
+  return { tx: fill, station: null, wait: true };
 }
 
 // ---------- release job ----------
