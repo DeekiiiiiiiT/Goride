@@ -40,6 +40,7 @@ import {
   supabaseCli,
   writeAppEnvFiles,
 } from './lib/testcopyLocal.mjs';
+import { keepJobsLocal } from './lib/testcopyJobs.mjs';
 import { guardSlot, killSlotFunctionsServe, writeHolder } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -216,6 +217,13 @@ async function main() {
   const status = localStatus(root);
   if (!status || !String(status.API_URL || '').startsWith(LOCAL_API_URL)) {
     fail('Local Supabase did not report a 127.0.0.1 address; refusing to continue.');
+  }
+
+  // Scheduled jobs call this slot, never live. Before the cron key is made, so no job can run first.
+  try {
+    keepJobsLocal({ realKeys: ownerKeysFromEnvLocal().length > 0 });
+  } catch (err) {
+    fail(`Could not point the scheduled jobs at this computer: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Safe settings for every app (local address + local key only, error reporting off).
