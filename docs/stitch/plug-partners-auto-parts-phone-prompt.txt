@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 56 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 59 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -540,12 +540,47 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
   - brake disc · "Front brake pads" "NiBK · Half Way Tree" "Last sold 1 Oct 2026" · "J$6,300" "3 in stock"
 
 
+SCREEN 57 — Reorder
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Reorder" and a round ⋯ button on the right. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- A two-part switch across the page: "To order 5" (selected, cyan outline) and "Ordered 3".
+- Chips in one row: "Enough for 1 month ▾" with a calendar icon, "All shops ▾" with a pin icon.
+- One line of text: bold "5 parts · about J$194,800" with a small (i) after it.
+- Smoked glass card "Kingston Auto Imports", soft "2 parts · J$69,700", and on the right of the header a cyan outlined button "Send list" with a send icon. Two rows; each has a part icon tile, the name bold, brand soft, a small state line, then on the right a rounded amount control with − and + around the number, and a small ⋯:
+  - brake disc · "Front brake pads" "Toyota" amber "3 left · about 6 days" · 17
+  - lightning bolt · "Spark plug" "NGK" amber "4 left · about 4 days" · 34
+- Smoked glass card "Yard Battery and Oil", soft "2 parts · J$119,700", the same "Send list" button:
+  - car battery · "Car battery 55B24L" "Yuasa" red "Out of stock" · 5
+  - oil can · "Engine oil 5W-30, 4 L" "Castrol" amber "2 left · about 6 days" · 11
+- Smoked glass card "No supplier yet", soft "1 part · J$5,400", and an outlined button "Pick supplier":
+  - windscreen wiper · "Wiper blade 22 in" "Bosch" red "Out of stock" · 6
+
+
+SCREEN 58 — Send list
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project. The Reorder page is dimmed behind a tall bottom sheet with a grab handle.
+- Sheet header: send icon, title "Send list", round close button.
+- A row: truck icon tile, "Kingston Auto Imports" bold, soft "876-555-0142".
+- A raised message box, like a chat message, with this text on separate lines:
+  "Hi Kingston Auto Imports, Half Way Tree Auto Supplies would like to order:"
+  "17 × Front brake pads, Toyota, 04465-52260"
+  "34 × Spark plug, NGK, BKR6E"
+  "Deliver to: Half Way Tree shop"
+- Sticky at the bottom of the sheet: one full-width cyan button "Open WhatsApp" with a chat icon, and under it a full-width outlined button "Copy" with a copy icon.
+
+
+SCREEN 59 — Suppliers
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Suppliers" and a round cyan + button on the right. No bottom bar on this page.
+- Three smoked glass cards, each with a truck icon tile, the name bold, the phone soft, a small soft line, and a chevron:
+  - "Kingston Auto Imports" "876-555-0142" "8 parts · last delivery 14 Dec"
+  - "Mobay Parts Depot" "876-555-0177" "3 parts · last delivery 28 Nov"
+  - "Yard Battery and Oil" "876-555-0119" "5 parts · last delivery 9 Dec"
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 

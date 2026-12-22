@@ -5,8 +5,9 @@
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
-- **P1 slices 3–11: planned, not built.** §16 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 56 of 56 drawn, desktop 53 of 53 (slice 1's four are in §16.3, slice 2's four in §16.6; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 3, Time to reorder: full spec in §16.8, all six screens drawn, not built.**
+- **P1 slices 4–11: planned, not built.** §16 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 59 of 59 drawn, desktop 56 of 56 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -18,11 +19,11 @@
 - **Rev 1 (22 Dec):** first plan.
 - Size: **Full** (a new app with sign-in, permissions and business data).
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
-- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 53 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 56 screens (phone adds the More menu and a Suspend sheet).
+- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 56 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 59 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
   2. Slice 2 goes live on the owner's yes, in the order in §16.7.
-  3. Write the full spec and drawings for slice 3, Time to reorder.
+  3. Build slice 3, Time to reorder (§16.8), on the owner's yes.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -768,7 +769,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 |---|---|---|---|---|---|
 | **1** | **Scan and receipt** | Scan any barcode with the phone's camera; give a receipt by WhatsApp or print | Useful from the first sale, with no scanner to buy. Nothing changes in the database, so it carries the least risk. | None | 3 + 1 |
 | 2 | **Sales report and downloads** | Sales, profit, best sellers, parts not selling; download stock and moves | The owner's main question once sales exist. The data is already saved. | 1 report function, 2 download calls | 2 + 2 |
-| 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on received moves, daily email job | 3 + 3 |
+| 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on parts and deliveries, an Ordered mark, morning email job | 3 + 3 |
 | 4 | **Labels and full shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf | Uses slice 1's camera to count | Count tables, count functions | 4 + 4 |
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up | 2 + 2 |
@@ -1209,3 +1210,267 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Not run:** opening the files in Excel itself, and saving a file on a real phone.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. The new pages need 1 and 2 first; the live app keeps working in between.
+
+### 16.8 Slice 3: Time to reorder (spec, 22 Dec 2026, not built)
+
+**Goal:** the owner knows each morning what to buy, how many and from whom, and sends the list in under a minute.
+
+**How we know it worked:**
+- From Home, the owner sends a supplier a finished list in 4 taps.
+- A part that is already ordered isn't suggested again.
+- Nobody gets a morning email that says the same as yesterday's.
+
+**In this slice:** a Reorder page, a list to send by WhatsApp or copy, an Ordered mark, suppliers, a supplier on each delivery, and a morning email.
+
+**Not in this slice:** numbered purchase orders, prices agreed with a supplier, paying suppliers, ordering inside the app, delivery dates, a Supplier column in the stock upload, a Supplier filter on Stock, suggesting a move from another shop, and push alerts (slice 10).
+
+**Added while planning: the Ordered mark and "Don't reorder".** Without the first, a part would be suggested every day until it arrives, and could be bought twice. Without the second, a part the shop has stopped selling would stay on the list for good.
+
+**Who can use it:**
+
+| | Owner, manager | Staff |
+|---|---|---|
+| Reorder page, Suppliers page, supplier phones, morning email | yes | no (server says 403) |
+| Pick a supplier when receiving; see the supplier's name on a part or move | yes | yes, name only |
+| While suspended | look only | look only |
+
+#### Rules
+
+- **P1-18. A part is on the list when** it isn't archived, ordered or marked "Don't reorder", and one of these is true:
+  1. **Out:** the count is 0, and it has a low-stock level above 0 or sold at least once in the last 180 days.
+  2. **Low:** the count is above 0 and at or under its low-stock level (rule 8).
+  3. **Running out:** at its sales speed, what's left lasts 14 days or less, and at least 2 were sold in the days counted.
+
+  A part shows only the first that fits.
+- **P1-19. Sales speed** = parts sold, less parts returned, a day, over the last 90 days. A part first stocked later counts from that day, but never over fewer than 14 days. For a part that is out, the 90 days end on the day it ran out, so empty shelves don't make it look slow. Undone moves count as nothing. Speed is never below 0. "Sold in 90 days" on the page is the same number, and days left are rounded down.
+- **P1-20. Suggested amount** = speed × days to cover, rounded up, + low-stock level − count, and at least 1. Worked out as sold × cover ÷ days, so 1/3 a day never rounds up one too many. Days to cover: 2 weeks (14), **1 month (30, chosen)** or 2 months (60).
+- **P1-21. The suggestion is only a start.** The person can change any amount from 0 to 100,000. 0 leaves the part off the list being sent.
+- **P1-22. Order of the list:** supplier groups by name, "No supplier yet" last. Inside a group: out first, then the fewest days left, then name.
+- **P1-23. A part's supplier** is the one on its latest delivery, or the one picked by hand if that was later. Undoing a delivery doesn't change it back.
+- **P1-24. A supplier belongs to one business.** Roam staff and Dominion never see suppliers. Two active suppliers can't share a name (capitals and outer spaces ignored). Removing one hides it from choices and takes it off parts; old deliveries keep its name.
+- **P1-25. The app never says a list was sent.** It opens WhatsApp or copies the text, then asks. Only **Mark as ordered** marks the parts.
+- **P1-26. Ordered** keeps the amount and the day. A delivery takes its amount off; at 0 the mark goes. **Not coming** removes the mark. Undoing a delivery doesn't bring the mark back. A correction, return or transfer never changes it. After 30 days it shows "Ordered 30 days ago" in amber, and it stays until someone acts.
+- **P1-27. The morning email** goes out from 7:00 am Jamaica time, one for each business, only when a part is newly on the list or ran out since the day before. It goes to owners unless they turn it off, and to managers who turn it on. It never holds costs, prices, supplier phones or staff names.
+- **P1-28. A missing cost is never 0.** The total says "about J$194,800" and, when some lack a cost, "2 with no cost".
+
+#### Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.supplier`** | `id`, `business_id`, `name` (1–80), `phone` (40 at most, can be empty), `note` (300 at most), `removed_at`, `created_by`, `created_at`, `updated_at`. Unique `(id, business_id)`. Unique `(business_id, lower(btrim(name)))` while not removed. |
+| `partners.stock_item` | + `supplier_id` with a key to `(supplier.id, business_id)`; `reorder_off boolean not null default false`; `ordered_qty integer` (1–100,000) and `ordered_at`, both filled or both empty |
+| `partners.stock_move` | + `supplier_id`, same key, only allowed on `received`. The table still can't be edited or deleted from. |
+| `partners.member` | + `morning_email boolean`. Empty means the default for the role: on for owners, off for managers. Staff never get it. |
+| **New table `partners.reorder_seen`** | `stock_item_id` (key), `state` (out, low, running_out), `since`. What the last morning run saw. |
+| **New table `partners.morning_email`** | `id`, `business_id`, `member_id`, `day`, `new_items`, `status` (waiting, sending, sent, failed), `attempts`, `next_try_at`, `sent_at`. Unique `(member_id, day)`. Holds no address and no text. Rows go after 30 days (`partners.clean_up`). |
+
+- Indexes: `supplier (business_id)`, `stock_item (supplier_id)` where filled, `morning_email (next_try_at)` where waiting.
+- All new columns can be empty or have a default, so the live app keeps working before the new one is out.
+- The new tables follow the rest of `partners`: row security on, no direct access for anyone, functions only for the server role.
+- Supplier names and phones may be a person's own. They are removed with the business in the 12-month cleanup (slice 11), and never logged.
+- Account deletion: a deleted person's `morning_email` rows go with their membership; suppliers stay with the business.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/reorder` | manager+ | Takes `cover` (14, 30, 60), `shop`. Gives `items`: `{ itemId, name, brand, partNumber, shopId, supplierId, onHand, lowStockAt, state, daysLeft (empty if no sales), sold, suggest, cost }`, most urgent 200; `total` (all that match); `ordered`: how many |
+| `GET /b/:business/reorder/ordered` | manager+ | Parts marked ordered: `{ itemId, name, brand, shopId, supplierId, onHand, qty, at }`, oldest first, 50 a page |
+| `POST /b/:business/reorder/ordered` | manager+ | `{ items: [{ itemId, qty }] }`, 1–200, all or nothing. 409 lists parts archived or already ordered meanwhile |
+| `DELETE /b/:business/reorder/ordered/:item` | manager+ | Not coming |
+| `GET /b/:business/suppliers` | member | Staff: `id`, `name`. Manager+: also `phone`, `note`, `parts`, `lastDelivery` |
+| `POST /b/:business/suppliers`, `PATCH …/:id`, `DELETE …/:id` | manager+ | Add, change, remove. Same name: 409 "You already have this supplier." with its id. 300 active suppliers at most |
+| `GET` and `PATCH /b/:business/morning-email` | manager+, own setting only | On or off. Works while suspended |
+| `POST /jobs/morning-email` | the database's timer only | See below |
+
+**Changed calls:** receiving takes `supplierId`; adding and editing an item take `supplierId` and `reorder`; an item and a move give back `supplier: { id, name }`. An old app that sends none of these works as before.
+
+- Every write needs a request key, checks the role in the database, and counts in the 120 writes a minute.
+- `record_move` gets one more argument with a default. The old version is dropped in the same migration, so two versions never exist side by side.
+- A supplier id from another business: 422 "Pick a supplier from the list."
+- **Speed:** with 10,000 parts and 50,000 moves, the list answers in under 1 second. It shares the 60-a-minute report limit.
+
+**The morning email job**
+1. `partners.prepare_morning_emails()` runs in the database at 7:00 am Jamaica time (12:00 UTC). It builds each business's list with P1-18, compares it with `reorder_seen`, updates `reorder_seen`, and adds one waiting row for each person who should get an email. Suspended and closed businesses are skipped. Running it twice in a day adds nothing.
+2. `private.invoke_partners_morning_email()` runs every 5 minutes. It calls the server only when a row is waiting, with the timer's secret in a header, compared in constant time. A wrong or missing secret: 403.
+3. The server takes 25 rows at a time, marks each `sending` before it sends, and `sent` after. A clear refusal is tried again after 10 minutes and after 1 hour, then `failed`. A row left at `sending` by a crash is never sent again: a missed email is better than two.
+4. Before each send it checks again that the person is still active, still allowed and still wants it.
+5. At most 500 of these a day across the app; the rest wait for the next morning, and it is logged.
+- The address comes from the sign-in account at sending time. Logs hold counts and ids only.
+- `scripts/lib/testcopyJobs.mjs` already turns any `invoke_` job to the test copy. A new check in `pnpm testcopy:check` proves this one is covered. The test copy has no mail settings, so nothing can leave it.
+
+**The email**
+
+> **Subject:** 3 parts to reorder at Half Way Tree Auto Supplies
+>
+> **New today:** Car battery 55B24L (Yuasa): out of stock · Spark plug (NGK): 4 left · Engine oil 5W-30, 4 L (Castrol): 2 left
+>
+> 5 parts to reorder in all.
+>
+> **[See the list]**
+>
+> You get this because you're an owner of Half Way Tree Auto Supplies. Turn it off in Reorder.
+
+A manager's last line says "because you turned it on". With 2 or more shops each part also names its shop. At most 10 parts are listed, then "and 6 more". The button opens `/reorder`. The turn-off link opens the switch, after sign-in.
+
+**State:** cover, shop and tab sit in the page address. Changed amounts are kept on the device for that person and business, like the Sell list. They go when the parts are marked ordered, after 24 hours, or on sign-out. Keys start `['b', business, 'reorder' | 'suppliers', …]`, so every save refreshes them.
+
+#### Screens
+
+**O1. Reorder (new)**
+
+| | Layout |
+|---|---|
+| **Way in** | Phone: a row on Home under the four tiles, "Time to reorder · 5 parts" (hidden at 0), and **Reorder** in More under Sales. Tablet and desktop: **Reorder** on the left rail under Stock, and **See all** on Home's "Needs restocking" card. The email's button. |
+| **Top** | Two tabs with counts: **To order 5** and **Ordered 3**. Chips: **Enough for 1 month ▾**, and the shop chip with 2 or more shops. |
+| **Total** | "5 parts · about J$194,800" with (i): "Based on what you sold in the last 90 days, plus your low-stock level. Change any amount." |
+| **Groups** | One card for each supplier: name, "2 parts · J$69,700", and **Send list**. Rows: part icon, name, brand, "3 left · about 6 days" (amber) or "Out of stock" (red), the amount with − and +, and ⋯. |
+| **No supplier yet** | The same card, last, with **Pick supplier** instead of Send list. |
+| **Row ⋯** | Open part · Mark as ordered · Change supplier · Don't reorder this part |
+| **Ordered tab** | Rows: name, "17 ordered 19 Dec · Kingston Auto Imports", **Receive** (opens Receive with that amount and supplier filled in), ⋯ → **Not coming**. |
+| **Page ⋯** | Suppliers · Morning email (a sheet with one switch) |
+
+Tablet and desktop show each group as a table: Part, In stock, Lasts, Sold in 90 days, Order, Cost.
+
+**O2. Send list (new; a sheet on phone, a dialog on desktop)**
+
+- Title "Send list", the supplier's name and phone, and the message as it will be sent:
+
+  > Hi Kingston Auto Imports, Half Way Tree Auto Supplies would like to order:
+  > 17 × Front brake pads, Toyota, 04465-52260
+  > 34 × Spark plug, NGK, BKR6E
+  > Deliver to: Half Way Tree shop
+- **Open WhatsApp** (main) and **Copy**. With no phone saved WhatsApp asks who to send it to, and the sheet offers **Add phone**. Parts from two shops: the list is split by shop.
+- After either button: "Did you send it?" with **Mark 2 parts as ordered** (main) and **Not yet**. It is still there after coming back from WhatsApp, and after a reload.
+- Costs are never in the message.
+
+**O3. Suppliers (new)**
+
+A list: name, phone, "8 parts · last delivery 14 Dec". **Add supplier** at the top. A row opens the sheet: Name, Phone (WhatsApp), Note, **Save**, and ⋯ → **Remove supplier** (says what happens first).
+
+**Changed screens**
+
+| Screen | Change |
+|---|---|
+| Receive | A **Supplier** list after the quantity, filled with the part's supplier, with "No supplier" and, for managers, "Add supplier". The Note's hint becomes "Invoice number". |
+| Item | "Supplier" and, when ordered, "17 ordered 19 Dec". |
+| Add and edit item | **Supplier**, and a switch **Remind me to reorder** (on). |
+| Moves | A delivery shows its supplier. The moves download gets one more column at the end, Supplier. |
+| Home, desktop | "Needs restocking" uses the Reorder list for owners and managers, so the two never disagree. Staff keep today's card. |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Loading, couldn't load, offline | S1, S3, and the last list seen with the offline banner. Sending and marking are off when offline |
+| Nothing to order | "Nothing to reorder" with "Parts show here when they run low." |
+| No sales yet and no low-stock levels | "Nothing to reorder yet" with **Set low-stock levels** (opens Stock) |
+| Ordered tab empty | "Nothing on order" |
+| More than 200 | "Showing the 200 most urgent of 312". The J$ total and the group totals count only the parts shown |
+| No suppliers | O3: "No suppliers yet" with **Add supplier** |
+| All amounts at 0 in a group | Send list is off |
+| Someone else ordered it first | "2 parts were already ordered by someone else." and the list refreshes |
+| Role lowered to staff while open | S6 |
+
+#### Edge cases
+
+- **Sold more than was counted, then corrected:** corrections aren't sales, so they don't change the speed.
+- **Returned more than sold in the 90 days:** speed 0; the part is listed only if it is out or low.
+- **Low-stock level 0:** the same as none. At a count of 0 the part is listed only if it sold in the last 180 days.
+- **Same part in two shops:** two rows, each with its own speed and amount.
+- **A part-delivery:** 10 of 17 arrive, "7 ordered" stays.
+- **More arrives than was ordered:** the mark goes, nothing below 0.
+- **Two managers mark the same part at once:** the second gets 409.
+- **A supplier is removed while another person has the Receive sheet open:** 422, "Pick a supplier from the list."
+- **A phone typed as 876-555-0142, (876) 555 0142 or +1 876…** opens the same WhatsApp chat. A number that can't be a real phone is refused when saved.
+- **A long list:** WhatsApp links stop working when very long. Over 40 parts or 3,000 characters the sheet offers only **Copy** and says why.
+- **A name with &, #, % or an emoji** arrives in WhatsApp unchanged. A supplier or part name can't add a line break to an email subject.
+- **An owner of two businesses** gets one email for each.
+- **First morning after go-live:** each business with parts to order gets one email with everything as new.
+- **An owner who never opens the app** still gets at most one email a day, and only when something changed.
+
+#### Scenario list
+
+**P** phone 393×852, **T** tablet 820×1180, **D** desktop 1440×900. **A** = server check.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Open Reorder from Home, More, the rail and the email's link | P T D |
+| 2 | The worked example in done test 1 | D A |
+| 3 | Out, low and running out: each at, just inside and just outside its limit | A |
+| 4 | Left out: archived, ordered, Don't reorder, out with no level and no sale in 180 days | A |
+| 5 | Speed: new part (3 days old), part out for 60 days, returns, undone sale, no sales | A |
+| 6 | 2 weeks, 1 month, 2 months; reload and Back keep the choice | P D A |
+| 7 | Change amounts with − + and by typing; 0; leave and come back | P D |
+| 8 | Send list by WhatsApp: right number, right text, symbols; no phone | P D |
+| 9 | Copy; copy refused by the browser | P D |
+| 10 | "Did you send it?" after coming back and after reload; Not yet | P |
+| 11 | Mark as ordered: moves to the Ordered tab; the same tap twice; ordered by someone else first | P D A |
+| 12 | Receive from Ordered: all, part, more than ordered; undo the delivery | P D A |
+| 13 | Not coming; ordered 30 days ago | P A |
+| 14 | Don't reorder, and turning it back on in Edit item | P D A |
+| 15 | Suppliers: add, same name, change, remove, 300 at most | P D A |
+| 16 | Pick a supplier for a part; for all of "No supplier yet" | P D |
+| 17 | Receive with a supplier, with a new one, with none; staff receive | P D A |
+| 18 | A removed supplier still shows on old deliveries | A |
+| 19 | One shop and two shops; the list split by shop | P D A |
+| 20 | Staff: no row, no rail button, typed address, server 403, no phone or cost in any answer | P D A |
+| 21 | Another business's part, supplier or id | A |
+| 22 | Suspended: look only. Closed: refused | P A |
+| 23 | Empty, loading, couldn't load, offline, over 200 | P D |
+| 24 | Morning email: new part, same list as yesterday, low to out, nothing | A |
+| 25 | Morning email: owner off, manager on, removed, made staff, suspended, two businesses | A |
+| 26 | The job: run twice, crash while sending, refusal and retry, wrong secret, 500 limit | A |
+| 27 | Email text: 1 part, 10, 16, two shops, symbols; no cost, price or phone | A |
+| 28 | The morning email switch: on, off, after reload | P D |
+| 29 | Moves and the moves file show the supplier; the stock file still loads back | D |
+| 30 | The old app's calls (no supplier) still work with the new server | A |
+| 31 | Switch business and sign out: no list or amounts from before | P |
+| 32 | 10,000 parts and 50,000 moves: under 1 second | A |
+| 33 | Look check, dark and light, long names, large amounts | P T D |
+
+#### Done tests
+
+1. Five parts, 90 days of sales, 1 month chosen:
+
+| Part | Sold | Left | Level | Shows | Order | Cost each | Cost |
+|---|---|---|---|---|---|---|---|
+| Front brake pads | 45 | 3 | 5 | 3 left · about 6 days | 17 | J$3,000 | J$51,000 |
+| Spark plug | 90 | 4 | 8 | 4 left · about 4 days | 34 | J$550 | J$18,700 |
+| Car battery | 9 | 0 | 2 | Out of stock | 5 | J$13,600 | J$68,000 |
+| Engine oil | 27 | 2 | 4 | 2 left · about 6 days | 11 | J$4,700 | J$51,700 |
+| Wiper blade | 18 | 0 | none | Out of stock | 6 | J$900 | J$5,400 |
+
+   The page says **5 parts · about J$194,800**.
+2. Scenarios 1–33 pass in `pnpm check:partners` (new `e2e/partners-reorder.spec.ts`), `pnpm check:partners:api` and the server unit tests.
+3. All earlier partners checks still pass.
+4. The migration replays from empty on the test copy.
+5. After go-live: one real morning email arrives and its button opens the list; a real WhatsApp chat opens with the list in it.
+
+**Going live, in this order:** database file, server function, app. Until the server is out, waiting emails just stay waiting.
+
+#### New drawings for slice 3
+
+| Prompt | Screen | Shows |
+|---|---|---|
+| Phone 57 | O1 Reorder | To order, three groups, 5 parts |
+| Phone 58 | O2 Send list | The sheet with the message |
+| Phone 59 | O3 Suppliers | Three suppliers |
+| Desktop 54 | O1 Reorder | The same, as tables |
+| Desktop 55 | O2 Send list | The dialog over Reorder |
+| Desktop 56 | O3 Suppliers | The list as a table |
+
+Built from drawn parts, no drawing needed: the Ordered tab, the supplier sheet, the supplier list in Receive and Edit item, the morning email switch, Home's row, and the email itself (same look as the invite email).
+
+All six drawn on 22 Dec 2026 and compared with the prompts. Phone project 11502744826090261108: 57 `fbed7094070d469eaab786473443ef70`, 58 `46e51d3a7530422e9f85c05343b22a56`, 59 `f6486cbddc1e4ccc89715b1951df63a0`. Desktop project 9179282005204682940: 54 `08e3b1bfafd84da98b1d9ff22ba557a2`, 55 `7d6650d6d39e4aa4bbdda7093c8879c2`, 56 `f77a638f22024bbf8ef309a591ae8214`.
+
+Slips to fix in code (15.1 also applies):
+- **Phone 57:** the −, +, ⋯, Send list and Pick supplier buttons and the chips are too small: 48px. That leaves too little room beside the name, and "Car battery 55B24L" is already cut off, so the amount and ⋯ go on a second line under the name.
+- **Phone 57 and 59:** the title sits in the middle on one and on the left on the other: use the app's own top bar.
+- **Phone 58:** two message lines are cyan and look like links: all plain text.
+- **Phone 57 and desktop 54:** the wiper icon is a brush on one and a drop on the other: the app's own wiper icon.
+- **Desktop 54:** the columns don't line up from card to card: fixed widths. − and + are too small: 44px. Brand goes under the part name, as on Stock.
+- **Desktop 55:** the page behind is a different Reorder page: use 54.
+- **Desktop 56:** the rail's Reorder and Sales icons differ from 54: use 54's.

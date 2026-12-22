@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 53 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 56 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -525,12 +525,48 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
   - brake disc · Front brake pads / NiBK · Half Way Tree · 3 · 1 Oct 2026 · J$6,300
 
 
+SCREEN 54 — Reorder
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has one more button, "Reorder" with a cart-and-arrow icon, between Stock and Moves, and it is selected; "Sales" with a bar chart icon stays between Moves and Uploads. Tall enough to show everything, no inner scrolling.
+- Title row: page title "Reorder"; right-aligned chips "Enough for 1 month ▾" with a calendar icon, "All shops ▾" with a pin icon, and a round ⋯ button.
+- Under it a two-part switch "To order 5" (selected, cyan outline) and "Ordered 3", and on the same line at the right, bold "5 parts · about J$194,800" with a small (i).
+- Three smoked glass cards, one for each supplier, each with a header line and a table with the columns Part, In stock, Lasts, Sold in 90 days, Order, Cost, and a small ⋯ last. The Order column is a rounded control with − and + around the number.
+  - "Kingston Auto Imports", soft "2 parts · J$69,700", at the right a cyan outlined button "Send list" with a send icon:
+    - brake disc · Front brake pads / Toyota · 3 · amber "About 6 days" · 45 · 17 · J$51,000
+    - lightning bolt · Spark plug / NGK · 4 · amber "About 4 days" · 90 · 34 · J$18,700
+  - "Yard Battery and Oil", soft "2 parts · J$119,700", the same "Send list" button:
+    - car battery · Car battery 55B24L / Yuasa · 0 · red chip "Out" · 9 · 5 · J$68,000
+    - oil can · Engine oil 5W-30, 4 L / Castrol · 2 · amber "About 6 days" · 27 · 11 · J$51,700
+  - "No supplier yet", soft "1 part · J$5,400", an outlined button "Pick supplier":
+    - windscreen wiper · Wiper blade 22 in / Bosch · 0 · red chip "Out" · 18 · 6 · J$5,400
+
+
+SCREEN 55 — Send list
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The Reorder page is dimmed behind one centred dialog, 520 px wide.
+- Dialog header: send icon, title "Send list", round close button.
+- A row: truck icon tile, "Kingston Auto Imports" bold, soft "876-555-0142".
+- A raised message box, like a chat message, with this text on separate lines:
+  "Hi Kingston Auto Imports, Half Way Tree Auto Supplies would like to order:"
+  "17 × Front brake pads, Toyota, 04465-52260"
+  "34 × Spark plug, NGK, BKR6E"
+  "Deliver to: Half Way Tree shop"
+- Footer, right-aligned: outlined button "Copy" with a copy icon, then the main cyan button "Open WhatsApp" with a chat icon.
+
+
+SCREEN 56 — Suppliers
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with the "Reorder" button on the left rail between Stock and Moves, selected.
+- A secondary "Reorder" button with a back arrow, then the page title "Suppliers". On the title row, right-aligned, the main cyan button "Add supplier" with a plus icon.
+- One smoked glass table with the columns Supplier, Phone, Parts, Last delivery, Note, and a chevron last. Rows with a truck icon tile and the name bold:
+  - Kingston Auto Imports · 876-555-0142 · 8 · 14 Dec 2026 · "Closed Saturdays"
+  - Mobay Parts Depot · 876-555-0177 · 3 · 28 Nov 2026 · —
+  - Yard Battery and Oil · 876-555-0119 · 5 · 9 Dec 2026 · "Ask for the trade price"
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6).
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 
