@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CloudOff, Info, RefreshCw, SearchX, SlidersHorizontal, WifiOff, X } from "lucide-react";
 import { CheckSheet } from "./CheckSheet";
 import { FuelTabs } from "../fuel-kit/FuelTabs";
-import { ListSkeleton as KitSkeleton, Meter, StateCard, timeOnly, useOnline } from "../fuel-kit/FuelKit";
+import { ListSkeleton as KitSkeleton, Meter, SheetLayer, StateCard, timeOnly, useOnline } from "../fuel-kit/FuelKit";
 import { fetchStationChecks, retryReleases, type CheckWhy, type ResolveResult, type StationCheckRow } from "./stationChecksApi";
 import { WHY_LABEL, WHY_ORDER, ageLabel, checkTitle, distanceLabel, jamaicaDay, releasedLine } from "./stationChecksFormat";
 
@@ -222,6 +222,7 @@ export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) 
         ) : null}
       </div>
 
+      <SheetLayer>
       {filters ? (
         <>
           <div className="fd-overlay" onClick={() => setFilters(false)} aria-hidden />
@@ -279,6 +280,7 @@ export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) 
           {toast}
         </div>
       ) : null}
+      </SheetLayer>
     </div>
   );
 }

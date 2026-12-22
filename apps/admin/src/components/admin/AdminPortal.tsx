@@ -32,7 +32,7 @@ const GctLedgerPage = lazyNamed(() => import('./gct/GctLedgerPage'), 'GctLedgerP
 const GctRemittancePage = lazyNamed(() => import('./gct/GctRemittancePage'), 'GctRemittancePage');
 const GctKnowledgeBasePage = lazyNamed(() => import('./gct/GctKnowledgeBasePage'), 'GctKnowledgeBasePage');
 import { ErrorBoundary } from '@roam/roam-shared';
-const StationDatabasePage = lazyNamed(() => import('./station-database/StationDatabasePage'), 'StationDatabasePage');
+const StationsPage = lazyNamed(() => import('./station-database/StationsPage'), 'StationsPage');
 const PlacesPage = lazyNamed(() => import('./places/PlacesPage'), 'PlacesPage');
 const StationChecksPage = lazyNamed(() => import('./station-checks/StationChecksPage'), 'StationChecksPage');
 const StationAnalyticsPage = lazyNamed(() => import('./station-analytics/StationAnalyticsPage'), 'StationAnalyticsPage');
@@ -106,7 +106,7 @@ export function AdminPortal() {
     const allowed: Record<string, string[]> = {
       'fuel-analytics': ['grade', 'week', 'pcode', 'brand'],
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
-      'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p'],
+      'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'queue', 'station', 'sheet'],
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
       'pending-motor-vehicles': ['tab'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
@@ -257,7 +257,7 @@ export function AdminPortal() {
         />
       )}
       {currentPage === 'fuel-stations' && (
-        <StationDatabasePage canWrite={role === 'platform_owner'} onNavigate={setCurrentPage} />
+        <StationsPage role={role} onNavigate={setCurrentPage} />
       )}
       {currentPage === 'fuel-station-checks' && <StationChecksPage onNavigate={setCurrentPage} />}
       {currentPage === 'plug-places' && <PlacesPage mode="review" chip="plug" />}

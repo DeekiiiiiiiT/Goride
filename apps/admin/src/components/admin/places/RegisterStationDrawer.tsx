@@ -60,6 +60,7 @@ export function RegisterStationDrawer({
     not_verified: place.status !== "verified",
     fill_count: 0,
     last_fill_at: null,
+    open_check: null,
   };
   return (
     <>

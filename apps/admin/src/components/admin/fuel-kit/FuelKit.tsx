@@ -4,6 +4,7 @@
  * so the look and the behaviour stay the same everywhere. Look: the owner's Stitch "Fuel control room".
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChevronRight, CloudOff, Info, MoreHorizontal, RefreshCw, SearchX, WifiOff } from "lucide-react";
 import "./fuelKit.css";
 
@@ -192,7 +193,7 @@ export function Gauge({
             <span className={`fd-num font-extrabold ${value.length > 6 ? "text-lg md:text-xl" : "text-2xl md:text-[28px]"}`}>{value}</span>
             {of ? <span className="text-xs fd-board-muted">/ {of}</span> : null}
           </span>
-          <span className="text-xs fd-board-muted max-md:hidden">{label}</span>
+          <span className="fd-gauge-label fd-board-muted max-md:hidden">{label}</span>
         </span>
       </span>
       <span className="text-sm font-semibold md:hidden">{label}</span>
@@ -326,3 +327,12 @@ export const GRADES: Record<string, { label: string; colour: string }> = {
 };
 export const gradeLabel = (g: string) => GRADES[g]?.label ?? g;
 export const gradeColour = (g: string) => GRADES[g]?.colour ?? "#64748b";
+
+/**
+ * Sheets and pop-overs render here: at the top of the page, above Dominion's own top bar and menu
+ * (a sheet inside the page sat under them). Keeps the Fuel colours by wrapping in a bare .fd layer.
+ */
+export function SheetLayer({ children }: { children: ReactNode }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(<div className="fd fd-layer">{children}</div>, document.body);
+}

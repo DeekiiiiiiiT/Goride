@@ -10,7 +10,9 @@ type Ctx = { req: { header: (name: string) => string | undefined; query: (name: 
 const PAGE = 50;
 const PCODE = /^JM\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ISSUES = new Set(["duplicate", "no_brand", "parish_mismatch", "pin_unchecked", "company_name", "not_verified"]);
+const ISSUES = new Set(["duplicate", "no_brand", "parish_mismatch", "pin_unchecked", "company_name", "not_verified", "needs_fixing", "live_price"]);
+/** "Needs fixing" on the Stations page: any master-data problem (not just "not verified yet"). */
+const NEEDS_FIXING = "possible_duplicate.eq.true,no_brand.eq.true,parish_text_mismatch.eq.true,pin_unchecked.eq.true,company_style_name.eq.true";
 const PINS = new Set(["unchecked", "confirmed", "offset"]);
 const SOURCES = new Set(["fleet", "plug", "manual", "import"]);
 const SORTS = new Set(["issue_count", "name", "updated_at", "parish_name", "status", "brand_name", "geofence_m", "price_e10_87", "pin_state"]);
@@ -187,6 +189,7 @@ export function summarizeStationFlags(rows: FlagRow[]) {
     not_verified: 0,
   };
   let verified = 0;
+  let needsFixing = 0;
   let pending = 0;
   let priced = 0;
   const parishes = new Map<string, string>();
@@ -201,6 +204,7 @@ export function summarizeStationFlags(rows: FlagRow[]) {
     if (row.pin_state === "unchecked") issues.pin_unchecked += 1;
     if (row.company_style_name) issues.company_name += 1;
     if (row.status !== "verified") issues.not_verified += 1;
+    if (row.possible_duplicate || !row.brand_id || row.parish_text_mismatch || row.pin_state === "unchecked" || row.company_style_name) needsFixing += 1;
     if (row.pcode1 && row.parish_name) parishes.set(row.pcode1, row.parish_name);
     if (row.brand_id && row.brand_name) brands.set(row.brand_id, row.brand_name);
   }
@@ -210,6 +214,7 @@ export function summarizeStationFlags(rows: FlagRow[]) {
       verified,
       pending,
       priced,
+      needs_fixing: needsFixing,
       issues,
     },
     parishes: [...parishes.entries()].map(([pcode, name]) => ({ pcode, name })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -381,7 +386,7 @@ export function registerPlaceAdmin(
       if (!data) return c.json({ error: "Place not found" }, 404);
       const [evidenceResult, historyResult, pricesResult, publicResult] = await Promise.all([
         places(sb).from("place_evidence").select(PLACE_EVIDENCE_COLUMNS).eq("place_id", id).order("created_at", { ascending: false }).limit(20),
-        sb.schema("fleet").from("master_change_log").select("action, reason, actor, created_at").eq("dataset", "place").eq("record_id", id).order("created_at", { ascending: false }).limit(20),
+        sb.rpc("fleet_place_changes", { p_record: id, p_limit: 20 }),
         places(sb).from("price_current").select(PLACE_PRICE_COLUMNS).eq("place_id", id),
         places(sb).from("public_place").select("id").eq("id", id).maybeSingle(),
       ]);
@@ -1021,6 +1026,8 @@ async function loadGasStations(sb: SupabaseClient, filters: StationListQuery) {
   if (filters.issue === "pin_unchecked") query = query.eq("pin_unchecked", true);
   if (filters.issue === "company_name") query = query.eq("company_style_name", true);
   if (filters.issue === "not_verified") query = query.eq("not_verified", true);
+  if (filters.issue === "needs_fixing") query = query.or(NEEDS_FIXING);
+  if (filters.issue === "live_price") query = query.not("price_e10_87", "is", null);
   if (filters.q) {
     const { data: aliasHits } = await db.from("place_alias").select("place_id").ilike("normalized_value", `%${filters.q.toLowerCase()}%`).limit(50);
     const ids = (aliasHits || []).map((row) => row.place_id).filter(Boolean);
@@ -1049,10 +1056,26 @@ async function loadGasStations(sb: SupabaseClient, filters: StationListQuery) {
       if (row.station_id) fillById.set(row.station_id, { fill_count: Number(row.fill_count || 0), last_fill_at: row.last_fill_at || null });
     }
   }
+  // Each listed station's open Station check and how many fills and reports wait in it (plan §5.2).
+  const listedIds = ((listed.data || []) as Array<{ id: string }>).map((r) => String(r.id));
+  const checkByPlace = new Map<string, { id: string; waiting: number }>();
+  if (listedIds.length) {
+    const open = await db.from("station_check").select("id, place_id").eq("status", "open").in("place_id", listedIds);
+    const checks = (open.data || []) as Array<{ id: string; place_id: string }>;
+    if (checks.length) {
+      const items = await db.from("station_check_item").select("check_id").in("check_id", checks.map((x) => x.id)).is("released_at", null).is("withdrawn_at", null);
+      const waiting = new Map<string, number>();
+      for (const it of (items.data || []) as Array<{ check_id: string }>) waiting.set(it.check_id, (waiting.get(it.check_id) || 0) + 1);
+      for (const ch of checks) checkByPlace.set(ch.place_id, { id: ch.id, waiting: waiting.get(ch.id) || 0 });
+    }
+  }
   const rows = ((listed.data || []) as Array<Record<string, unknown>>).map((row) => {
     const fill = fillById.get(String(row.id));
-    return { ...row, fill_count: fill?.fill_count ?? 0, last_fill_at: fill?.last_fill_at ?? null };
+    return { ...row, fill_count: fill?.fill_count ?? 0, last_fill_at: fill?.last_fill_at ?? null, open_check: checkByPlace.get(String(row.id)) ?? null };
   });
   const rolled = summarizeStationFlags((summaryQuery.data || []) as FlagRow[]);
+  // Every active brand (not only the ones in use), so pickers offer "Independent" too (plan §5.4, R6.3).
+  const allBrands = await db.from("brand").select("id, name").eq("active", true).order("name");
+  if (!allBrands.error && allBrands.data?.length) rolled.brands = allBrands.data as { id: string; name: string }[];
   return { rows, total: listed.count || 0, page: filters.page, ...rolled };
 }

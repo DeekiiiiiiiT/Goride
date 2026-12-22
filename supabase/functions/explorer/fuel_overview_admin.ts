@@ -83,10 +83,12 @@ export async function fuelHomeExtra(sb: any): Promise<FuelHomeExtra> {
     places().from("station_list_row").select("id", head).eq("possible_duplicate", true).in("status", LIVE),
     places().from("station_list_row").select("id", head).eq("company_style_name", true).in("status", LIVE),
     places().from("station_list_row").select("id", head).eq("pin_unchecked", true).in("status", LIVE),
-    sb.schema("fleet").from("master_change_log").select("action, before_json, after_json, created_at").eq("dataset", "place").order("created_at", { ascending: false }).limit(30),
+    sb.rpc("fleet_recent_station_changes", { p_limit: 30 }),
     places().from("station_check").select("resolution, resolved_at, place_id, resolved_place_id").eq("status", "closed").order("resolved_at", { ascending: false }).limit(6),
     places().from("published_fuel_price").select("published_at").order("published_at", { ascending: false }).limit(1),
     places().rpc("latest_petrojam_date"),
+    // Not live = flagged outdated or past valid_until (the same rule as places.price_is_live).
+    places().from("price_current").select("place_id", head).or(`outdated.eq.true,valid_until.lt.${new Date().toISOString()},valid_until.is.null`),
   ]);
   for (const r of [open, oldest, waiting, dups, names, pins, log, closed, published, week, outdated]) {
     if (r.error) throw r.error;

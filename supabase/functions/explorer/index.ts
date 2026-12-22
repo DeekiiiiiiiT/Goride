@@ -23,6 +23,7 @@ import {
 import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
+import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -1131,6 +1132,7 @@ async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string |
 }
 
 registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin, can: fuelCan });
+attachStationToolsRoutes(app, { admin, can: fuelCan });
 // Dominion Fuel revamp S1: Station checks (database role, 10-minute photo links, audit on view).
 attachStationCheckRoutes(app, {
   admin,

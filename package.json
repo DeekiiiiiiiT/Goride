@@ -214,7 +214,8 @@
     "check:weekrecon": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-scenarios.spec.ts",
     "check:weekrecon:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-side-by-side.spec.ts",
     "check:bf": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-bf-check.config.ts e2e/fleet-bf-scenarios.spec.ts",
-    "check:bf:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-bf-check.config.ts e2e/fleet-bf-side-by-side.spec.ts"
+    "check:bf:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-bf-check.config.ts e2e/fleet-bf-side-by-side.spec.ts",
+    "check:fuel-stations": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-stations.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
