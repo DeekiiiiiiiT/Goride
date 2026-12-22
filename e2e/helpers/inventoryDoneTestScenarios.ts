@@ -236,7 +236,10 @@ export async function runDoneTest06(page: Page) {
   const reportButton = page.getByRole('button', { name: /Report a problem/i }).first();
   await expect(reportButton).toBeVisible({ timeout: 60_000 });
   // "Service coming up" loads after the kit; wait for every request to finish so the kit isn't caught mid-refresh.
+  // It has its own tab; the report button is back on the Kit tab.
+  await page.getByRole('tab', { name: /^Service/ }).click();
   await expect(page.getByText(/Service coming up/i).first()).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('tab', { name: /^Kit/ }).click();
   // The kit loads once, then again for the driver's car when the check-in answer comes back.
   await network.quiet();
   network.stop();
@@ -285,7 +288,10 @@ export async function runDoneTest07(page: Page) {
   ).not.toBe('0');
   await seedInventoryDriverSession(page);
   await gotoDriverCarKit(page);
-  await expect(page.getByText(/report fixed|Fixed/i).first()).toBeVisible({ timeout: 60_000 });
+  // The news waits in the bell; it never pushes the kit down.
+  await expect(page.getByTestId('alerts-bell')).toHaveAttribute('aria-label', /[1-9]\d* new/, { timeout: 60_000 });
+  await page.getByTestId('alerts-bell').click();
+  await expect(page.getByTestId('alerts-list').getByText(/reports? fixed by the fleet/i)).toBeVisible({ timeout: 30_000 });
   await saveLiveScreenshot(page, 'my_car_kit_vehicle_checklist', false);
 }
 
