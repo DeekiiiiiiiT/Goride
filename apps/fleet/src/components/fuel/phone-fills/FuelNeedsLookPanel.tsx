@@ -6,19 +6,18 @@
  * Save numbers → POST /fuel/fill/:id/numbers. Save and approve → that, then the normal approve
  * (approval is the one step that posts a fill). Reject → the normal reject, with a reason.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { isLogReviewEligible, isStationGateHeld } from '@roam/fuel-core';
+import { isLogReviewEligible, isRoamCheckingStation, isStationGateHeld } from '@roam/fuel-core';
 import type { FinancialTransaction } from '../../../types/data';
 import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
 import { PriceWarning, WhyWaiting } from './FillNumbersCheck';
+import { noStationWords } from '../fuelReviewPhoneStation';
 
 type Meta = Record<string, unknown>;
-type StationLite = { id: string; name: string; address?: string };
-type StationOpts = { matchedStationId?: string; stationLocation?: string };
-type ApproveFn = (id: string, stationOpts?: StationOpts) => Promise<void> | void;
-type ApproveWithOdometerFn = (id: string, odometer: number, stationOpts?: StationOpts) => Promise<void> | void;
+type ApproveFn = (id: string) => Promise<void> | void;
+type ApproveWithOdometerFn = (id: string, odometer: number) => Promise<void> | void;
 export type VehicleLite = { plate?: string; car?: string };
 
 export function isPhoneFillNeedingLook(t: FinancialTransaction): boolean {
@@ -108,92 +107,6 @@ function SourceTag({ children }: { children: React.ReactNode }) {
   return <span className="rounded bg-[#e6eeff] px-2 py-0.5 text-[12px] font-semibold text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300">{children}</span>;
 }
 
-/** Stitch screen 5 — "Where was this fill?" */
-function StationPicker({
-  stations,
-  initial,
-  onCancel,
-  onUse,
-}: {
-  stations: StationLite[];
-  initial: string | null;
-  onCancel: () => void;
-  onUse: (id: string) => void;
-}) {
-  const [q, setQ] = useState('');
-  const [pick, setPick] = useState<string | null>(initial);
-  const needle = q.trim().toLowerCase();
-  const list = stations
-    .filter((s) => !needle || s.name.toLowerCase().includes(needle) || (s.address || '').toLowerCase().includes(needle))
-    .slice(0, 5);
-  return (
-    <div className="bg-[#eff4ff]/70 p-4 sm:p-8 dark:bg-zinc-900/60">
-      <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-7 dark:bg-[#2a2a2d]">
-        <div className="flex flex-col gap-1 pb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e6eeff] text-black dark:bg-zinc-800 dark:text-zinc-100">
-              <span className="material-symbols-outlined text-[20px]">pin_drop</span>
-            </div>
-            <h3 className="text-[20px] font-semibold leading-7 tracking-tight text-[#0d1c2e] dark:text-zinc-50">Where was this fill?</h3>
-          </div>
-          <p className="mt-1 text-[15px] text-[#47464c] dark:text-zinc-400">The phone didn't send a location for this fill.</p>
-        </div>
-        <div className="relative mb-6">
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-[#47464c]">search</span>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search stations…"
-            className="h-12 w-full rounded-xl bg-[#f8f9ff] pl-12 pr-4 text-[15px] text-[#0d1c2e] placeholder:text-[#47464c]/60 focus:outline-none focus:ring-2 focus:ring-black dark:bg-zinc-900 dark:text-zinc-100"
-          />
-        </div>
-        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Stations">
-          {list.length === 0 ? <p className="text-[15px] text-[#47464c]">No station matches.</p> : null}
-          {list.map((s) => {
-            const on = pick === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => setPick(s.id)}
-                className={`flex min-h-[56px] items-center justify-between rounded-xl p-4 text-left transition-colors ${on ? 'bg-[#dce9ff]/60' : 'bg-[#f8f9ff] hover:bg-[#eff4ff] dark:bg-zinc-900'}`}
-              >
-                <span className="flex items-center gap-4">
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full ${on ? 'bg-white' : 'bg-[#e6eeff]'}`}>
-                    {on ? <span className="h-2.5 w-2.5 rounded-full bg-black" /> : null}
-                  </span>
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-100">{s.name}</span>
-                    {s.address ? <span className="mt-0.5 text-[13px] text-[#47464c] dark:text-zinc-400">{s.address}</span> : null}
-                  </span>
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#47464c] dark:bg-zinc-800">
-                  <span className="material-symbols-outlined text-[18px]">local_gas_station</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className="h-11 rounded-xl bg-white px-5 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff]">
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={!pick}
-            onClick={() => pick && onUse(pick)}
-            className="h-11 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md disabled:opacity-40"
-          >
-            Use this station
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function FillCard({
   t,
   driverName,
@@ -202,7 +115,6 @@ function FillCard({
   onApprove,
   onApproveWithOdometer,
   onReject,
-  stations,
 }: {
   t: FinancialTransaction;
   driverName?: string;
@@ -211,11 +123,8 @@ function FillCard({
   onApprove: ApproveFn;
   onApproveWithOdometer: ApproveWithOdometerFn;
   onReject: (id: string, reason?: string) => Promise<void> | void;
-  stations: StationLite[];
 }) {
   const m = (t.metadata || {}) as Meta;
-  const [stationId, setStationId] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
   const [total, setTotal] = useState('');
   const [liters, setLiters] = useState('');
   const [odoInput, setOdoInput] = useState('');
@@ -237,8 +146,8 @@ function FillCard({
   const odoOutOfLine = isOdometerOutOfLine(t);
   const lastFillOdo = odoOutOfLine ? Number(m.odometerLastFill) || 0 : 0;
   const noLocation = !m.locationMetadata;
-  const chosen = stations.find((s) => s.id === stationId);
-  const stationName = chosen?.name || String(m.stationName || (t as { vendor?: string }).vendor || '');
+  // Roam decides the station, never the company: shown here, not chosen here.
+  const stationName = String(m.stationName || (t as { vendor?: string }).vendor || '');
   const refused = typeof m.refusedCode === 'string';
   const isCard = String(t.paymentMethod || '').toLowerCase().includes('card');
   const waitingSplit = isWaitingSplitFill(t);
@@ -257,6 +166,7 @@ function FillCard({
   const odoNeeded = waitingSplit ? !odo : isOdometerCheckFill(t) || !odo;
   // Station checks (Dominion Fuel S1): while Roam checks the station there is no Approve; numbers can still be saved.
   const held = isStationGateHeld(t);
+  const roamChecking = isRoamCheckingStation(t);
   const canApprove = !held && (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
   const startEditing = () => {
     setTotal(amount ? String(amount) : '');
@@ -297,9 +207,8 @@ function FillCard({
         toast.success(waitingSplit ? 'Card and cash parts made. The cash part waits for the card statement.' : 'Numbers saved — ready to approve');
         return;
       }
-      const stationOpts = chosen ? { matchedStationId: chosen.id, stationLocation: chosen.address || chosen.name } : undefined;
-      if (odoNeeded && odoTyped) await onApproveWithOdometer(t.id, Math.round(odoTyped), stationOpts);
-      else await onApprove(t.id, stationOpts);
+      if (odoNeeded && odoTyped) await onApproveWithOdometer(t.id, Math.round(odoTyped));
+      else await onApprove(t.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not save the numbers');
     } finally {
@@ -578,18 +487,8 @@ function FillCard({
                       </div>
                     ) : null}
                     <span className="text-[12px] font-semibold text-[#47464c] dark:text-zinc-400">
-                      {chosen ? 'Chosen by you' : noLocation ? 'No location from the phone' : 'From location'}
+                      {stationName ? (noLocation ? 'No location from the phone' : 'From location') : noStationWords(t)}
                     </span>
-                    {noLocation ? (
-                      <button
-                        type="button"
-                        onClick={() => setPicking(true)}
-                        className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff]"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">pin_drop</span>
-                        {chosen ? 'Change station' : 'Choose station'}
-                      </button>
-                    ) : null}
                   </div>
                   <div className={box}>
                     <span className={`${label} block`}>5. Payment type</span>
@@ -617,21 +516,9 @@ function FillCard({
           </div>
         </div>
 
-        {picking ? (
-          <StationPicker
-            stations={stations}
-            initial={stationId}
-            onCancel={() => setPicking(false)}
-            onUse={(id) => {
-              setStationId(id);
-              setPicking(false);
-            }}
-          />
-        ) : null}
-
         {/* Bottom bar */}
         <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#e6eeff] bg-[#eff4ff] p-4 sm:flex-row sm:items-center sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/60">
-          {rejecting ? (
+          {rejecting && !roamChecking ? (
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
               <label className="flex-1 text-[13px] font-medium text-[#0d1c2e] dark:text-zinc-100">
                 Why reject this fill? The driver sees this.
@@ -664,13 +551,13 @@ function FillCard({
             </div>
           ) : (
             <>
-              <button
+              {roamChecking ? <span /> : <button
                 type="button"
                 onClick={() => setRejecting(true)}
                 className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6]"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span> Reject
-              </button>
+              </button>}
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
                 {waitingSplit ? (
                   <button
@@ -736,26 +623,6 @@ export function FuelNeedsLookPanel({
   onReject: (id: string, reason?: string) => Promise<void> | void;
 }) {
   const needs = transactions.filter(isFillNeedingLook);
-  const anyNoLocation = needs.some((t) => !((t.metadata || {}) as Meta).locationMetadata);
-  const [stations, setStations] = useState<StationLite[]>([]);
-  useEffect(() => {
-    if (!anyNoLocation || stations.length) return;
-    let live = true;
-    fuelService
-      .getStations()
-      .then((all: any[]) => {
-        if (!live) return;
-        setStations(
-          (all || [])
-            .filter((s) => s?.status === 'verified')
-            .map((s) => ({ id: String(s.id), name: String(s.name || ''), address: s.address ? String(s.address) : undefined })),
-        );
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [anyNoLocation, stations.length]);
   const reading = transactions.filter(isPhoneFillBeingRead).length;
   if (!needs.length && !reading) return null;
   return (
@@ -776,7 +643,6 @@ export function FuelNeedsLookPanel({
           onApprove={onApprove}
           onApproveWithOdometer={onApproveWithOdometer}
           onReject={onReject}
-          stations={stations}
         />
       ))}
       {reading ? (

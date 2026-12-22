@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { driverNoteOf, isDriverPhoneFill, phoneStationOf } from './fuelReviewPhoneStation';
+import { driverNoteOf, isDriverPhoneFill, noStationWords, phoneStationOf } from './fuelReviewPhoneStation';
 import { FixNumbersForm, PriceWarning, WhyWaiting } from './phone-fills/FillNumbersCheck';
 import { 
     Table, 
@@ -16,10 +16,8 @@ import { Check, X, Eye, FileText, Calendar, User, DollarSign, Pencil, Trash2, Lo
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { EvidenceFromRecord } from '../evidence/EvidenceFromRecord';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
-import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "../ui/utils";
@@ -28,14 +26,13 @@ import '../drivers/look/driversLook.css';
 import { FuelEntry } from '../../types/fuel';
 
 import { usePermissions } from '../../hooks/usePermissions';
-import { fuelService } from '../../services/fuelService';
-import { StationProfile } from '../../types/station';
 import {
     isLogReviewEligible,
     isPendingFuelQueueRow,
     isPendingTabRow,
     isStationHeldQueueRow,
     isStationGateHeld,
+    isRoamCheckingStation,
     isUnresolvedSplitVariance,
     isAwaitingCashTx,
     isStaleAwaitingCash,
@@ -117,7 +114,6 @@ interface FuelReimbursementTableProps {
     onApprove: (
       id: string,
       notes?: string,
-      stationOpts?: { matchedStationId?: string; stationLocation?: string },
       serviceLine?: 'rideshare' | 'rush_delivery',
     ) => void;
     onReject: (id: string, reason?: string) => void;
@@ -175,100 +171,10 @@ export function FuelReimbursementTable({
         setApproveServiceLine(null);
     }, [selectedTx?.id]);
 
-    const [verifiedStations, setVerifiedStations] = useState<StationProfile[]>([]);
-    const [stationsLoading, setStationsLoading] = useState(false);
-    const [approvalBrand, setApprovalBrand] = useState('');
-    const [approvalMatchedStationId, setApprovalMatchedStationId] = useState('');
-    const [approvalStationLocation, setApprovalStationLocation] = useState('');
     const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(() => new Set());
     const [bulkSetBusy, setBulkSetBusy] = useState(false);
 
     const bulkSelectEnabled = Boolean(showServiceLineControls && onBulkSetServiceLine);
-
-    useEffect(() => {
-        if (!isDetailsOpen) return;
-        let cancelled = false;
-        setStationsLoading(true);
-        fuelService
-            .getStations()
-            .then((all) => {
-                if (cancelled) return;
-                setVerifiedStations((all || []).filter((s: StationProfile) => s.status === 'verified'));
-            })
-            .catch(() => {
-                if (!cancelled) setVerifiedStations([]);
-            })
-            .finally(() => {
-                if (!cancelled) setStationsLoading(false);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [isDetailsOpen]);
-
-    useEffect(() => {
-        if (!selectedTx || !isDetailsOpen) return;
-        const mid =
-            selectedTx.matchedStationId ||
-            selectedTx.metadata?.matchedStationId ||
-            (selectedTx.metadata?.suggestedStationId as string | undefined) ||
-            '';
-        if (mid && verifiedStations.length > 0) {
-            const st = verifiedStations.find((s) => s.id === mid);
-            if (st) {
-                setApprovalBrand(st.brand || '');
-                setApprovalMatchedStationId(st.id);
-                setApprovalStationLocation(
-                    st.address || (typeof selectedTx.metadata?.stationLocation === 'string' ? selectedTx.metadata.stationLocation : '') || ''
-                );
-                return;
-            }
-        }
-        setApprovalBrand('');
-        setApprovalMatchedStationId('');
-        setApprovalStationLocation('');
-    }, [selectedTx?.id, isDetailsOpen, verifiedStations]);
-
-    const brandOptions = useMemo(() => {
-        const set = new Set<string>();
-        verifiedStations.forEach((s) => {
-            if (s.brand) set.add(s.brand);
-        });
-        return Array.from(set).sort();
-    }, [verifiedStations]);
-
-    const getStationsForBrand = useCallback(
-        (brand: string): StationProfile[] => {
-            if (!brand) return [];
-            return verifiedStations.filter((s) => s.brand === brand).sort((a, b) => a.name.localeCompare(b.name));
-        },
-        [verifiedStations]
-    );
-
-    const handleApprovalBrandChange = (brand: string) => {
-        if (brand === '__other_brand__') {
-            setApprovalBrand('');
-            setApprovalMatchedStationId('');
-            setApprovalStationLocation('');
-            return;
-        }
-        setApprovalBrand(brand);
-        setApprovalMatchedStationId('');
-        setApprovalStationLocation('');
-    };
-
-    const handleApprovalVerifiedStationSelect = (stationId: string) => {
-        if (stationId === '__custom__') {
-            setApprovalMatchedStationId('');
-            setApprovalStationLocation('');
-            return;
-        }
-        const st = verifiedStations.find((s) => s.id === stationId);
-        if (st) {
-            setApprovalMatchedStationId(st.id);
-            setApprovalStationLocation(st.address || '');
-        }
-    };
 
     // Find the settlement transaction for a given source ID
     const findSettlementTx = (sourceId: string) => {
@@ -335,8 +241,8 @@ export function FuelReimbursementTable({
 
     const confirmAction = () => {
         if (!selectedTx || !action) return;
-        // Held for a Roam station check: Reject is still the company's call; Approve waits for Roam.
-        if (action === 'approve' && isStationGateHeld(selectedTx)) return;
+        // Roam answers its station check first; then the company approves or rejects.
+        if (isRoamCheckingStation(selectedTx) || (action === 'approve' && isStationGateHeld(selectedTx))) return;
         if (action === 'approve') {
             // Car / driver lines are applied by the server itself; send only what it can't know.
             let serviceLine: ClaimServiceLine | undefined;
@@ -346,10 +252,7 @@ export function FuelReimbursementTable({
                 else if (approveServiceLine) serviceLine = approveServiceLine;
                 else return;
             }
-            onApprove(selectedTx.id, notes, {
-                matchedStationId: approvalMatchedStationId || undefined,
-                stationLocation: approvalStationLocation || undefined,
-            }, serviceLine);
+            onApprove(selectedTx.id, notes, serviceLine);
         } else {
             onReject(selectedTx.id, notes);
         }
@@ -488,8 +391,8 @@ export function FuelReimbursementTable({
                     const m = (tx.metadata || {}) as Record<string, unknown>;
                     const held = isStationGateHeld(tx);
                     const rowActions = !held;
-                    // Station checks (S1): Roam checks the station; the company may still reject the fill.
-                    const canRejectRow = tx.status === 'Pending' && can('fuel.reject');
+                    // Rejecting would end Roam's station check, so Reject comes back with Approve once Roam has answered.
+                    const canRejectRow = tx.status === 'Pending' && !isRoamCheckingStation(tx) && can('fuel.reject');
                     const amount = Math.abs(Number(tx.amount) || Number(m.totalCost) || 0);
                     const vol = computeResolvedFuelLiters(tx);
                     const ppl = Number(m.pricePerLiter) || (vol && amount ? amount / vol : 0);
@@ -873,13 +776,13 @@ export function FuelReimbursementTable({
                         const pumpRead = fromPhoto.includes('amount');
                         const odometerPhotoUrl = resolveOdometerProofUrl(tx);
                         const station = resolveDescription(tx).replace(/^Fuel( Reimbursement)? Expense - /, '');
-                        const matchingStations = approvalBrand ? getStationsForBrand(approvalBrand) : [];
-                        const hasVerifiedStations = matchingStations.length > 0;
-                        // Phone already recorded the station → shown read-only, linked on Approve.
                         const phoneStation = phoneStationOf(tx);
                         const driverNote = driverNoteOf(tx);
-                        const showFuelStationPicker =
-                            pending && (tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement') && !held && action !== 'reject' && !phoneStation;
+                        // Roam decides the station of a fill, never the company: shown here, not chosen here.
+                        const vendor = String(tx.vendor || '');
+                        const knownStation = phoneStation?.name
+                            || (/unknown/i.test(vendor) ? '' : vendor)
+                            || (/station not known/i.test(station) || /^Fuel( Reimbursement)?$/.test(station) ? '' : station);
                         const source = String(m.source || '');
                         const canEditHere =
                             Boolean(onEdit) && pending && !held && !isDriverPhoneFill(tx) && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
@@ -929,7 +832,7 @@ export function FuelReimbursementTable({
                                     {held ? (
                                         <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
-                                            Roam is reviewing the station for this fill. It comes back here to approve when that's done. You can still reject it.
+                                            Roam is reviewing the station for this fill. You can approve or reject it when that's done.
                                         </div>
                                     ) : null}
 
@@ -998,123 +901,20 @@ export function FuelReimbursementTable({
                                                         {isCard ? 'Gas Card' : 'Cash'}
                                                     </span>
                                                 </div>
-                                                {!showFuelStationPicker ? (
-                                                    <div className={row}>
-                                                        <span className={rowLabel}>{held ? 'Location' : 'Station'}</span>
-                                                        <span className={rowValue}>
-                                                            {held && coords
-                                                                ? String(m.stationLocation || m.locationAddress || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`)
-                                                                : phoneStation
-                                                                    ? phoneStation.name
-                                                                    : /station not known/i.test(station) || /^Fuel$/.test(station) ? '—' : station}
-                                                        </span>
-                                                    </div>
-                                                ) : null}
+                                                <div className={row}>
+                                                    <span className={rowLabel}>{held ? 'Location' : 'Station'}</span>
+                                                    <span className={rowValue}>
+                                                        {held && coords
+                                                            ? String(m.stationLocation || m.locationAddress || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`)
+                                                            : knownStation || (pending ? noStationWords(tx) : '—')}
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             {driverNote ? (
                                                 <div className="rounded-xl bg-[#f8f9ff] p-4 text-[15px] text-slate-900 ring-1 ring-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-100">
                                                     <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-500">Driver&apos;s note</span>
                                                     {driverNote}
-                                                </div>
-                                            ) : null}
-
-                                            {showFuelStationPicker ? (
-                                                <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-5 dark:bg-zinc-900/50">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-[17px] font-semibold text-slate-900 dark:text-zinc-50">Fuel station</span>
-                                                        {approvalMatchedStationId ? (
-                                                            <span className="flex items-center gap-1 rounded-full bg-[#82f5c1] px-2.5 py-0.5 text-[12px] font-semibold text-[#00714e]">
-                                                                <span className="material-symbols-outlined text-[14px]">verified</span> Verified station
-                                                            </span>
-                                                        ) : stationsLoading ? (
-                                                            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-                                                        ) : null}
-                                                    </div>
-                                                    <p className="-mt-2 text-[13px] text-slate-500 dark:text-zinc-400">
-                                                        Optional — pick the station if the phone&apos;s location didn&apos;t match one.
-                                                    </p>
-                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                        <div className="flex flex-col gap-1.5">
-                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Brand</span>
-                                                            <Select value={approvalBrand} onValueChange={handleApprovalBrandChange}>
-                                                                <SelectTrigger className="h-11 rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900">
-                                                                    <SelectValue placeholder="Choose a brand" />
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    {brandOptions.map((b) => (
-                                                                        <SelectItem key={b} value={b}>
-                                                                            <span className="flex items-center gap-2">
-                                                                                {b}
-                                                                                {getStationsForBrand(b).length > 0 && (
-                                                                                    <span className="rounded-full bg-emerald-50 px-1.5 text-[10px] text-emerald-700">
-                                                                                        {getStationsForBrand(b).length} verified
-                                                                                    </span>
-                                                                                )}
-                                                                            </span>
-                                                                        </SelectItem>
-                                                                    ))}
-                                                                    <SelectItem value="__other_brand__">
-                                                                        <span className="italic text-slate-500">Other / not listed</span>
-                                                                    </SelectItem>
-                                                                </SelectContent>
-                                                            </Select>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1.5">
-                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Station</span>
-                                                            {hasVerifiedStations ? (
-                                                                <Select
-                                                                    value={approvalMatchedStationId || ''}
-                                                                    onValueChange={(val) => {
-                                                                        if (val === '__custom__') {
-                                                                            setApprovalMatchedStationId('');
-                                                                            setApprovalStationLocation('');
-                                                                        } else {
-                                                                            handleApprovalVerifiedStationSelect(val);
-                                                                        }
-                                                                    }}
-                                                                >
-                                                                    <SelectTrigger className="h-11 rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900">
-                                                                        <SelectValue placeholder="Choose a station" />
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        {matchingStations.map((s) => (
-                                                                            <SelectItem key={s.id} value={s.id}>
-                                                                                <span className="flex flex-col text-left">
-                                                                                    <span className="text-sm font-medium">{s.name}</span>
-                                                                                    {s.address && <span className="max-w-[220px] truncate text-[10px] text-slate-400">{s.address}</span>}
-                                                                                </span>
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                        <SelectItem value="__custom__">
-                                                                            <span className="text-xs italic text-slate-500">Station not listed — type the address</span>
-                                                                        </SelectItem>
-                                                                    </SelectContent>
-                                                                </Select>
-                                                            ) : (
-                                                                <Input
-                                                                    value={approvalStationLocation}
-                                                                    onChange={(e) => setApprovalStationLocation(e.target.value)}
-                                                                    placeholder={approvalBrand ? 'Type the address' : 'Choose a brand first'}
-                                                                    className="h-11 rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900"
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    {hasVerifiedStations && approvalMatchedStationId && approvalStationLocation ? (
-                                                        <div className="flex items-center gap-1.5 text-[13px] text-slate-500">
-                                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#069669]" />
-                                                            <span className="truncate">{approvalStationLocation}</span>
-                                                        </div>
-                                                    ) : null}
-                                                    {hasVerifiedStations && !approvalMatchedStationId ? (
-                                                        <Input
-                                                            className="h-11 rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900"
-                                                            value={approvalStationLocation}
-                                                            onChange={(e) => setApprovalStationLocation(e.target.value)}
-                                                            placeholder="Type the address"
-                                                        />
-                                                    ) : null}
                                                 </div>
                                             ) : null}
 
@@ -1186,10 +986,10 @@ export function FuelReimbursementTable({
                                         <>
                                             <span className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                                 <span className="material-symbols-outlined text-[18px]">lock</span>
-                                                Approve comes back when Roam has checked the station.
+                                                Approve and Reject come back when Roam has checked the station.
                                             </span>
                                             <div className="flex gap-3">
-                                                {pending && can('fuel.reject') ? (
+                                                {pending && !isRoamCheckingStation(tx) && can('fuel.reject') ? (
                                                     <button
                                                         type="button"
                                                         className="min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6]"

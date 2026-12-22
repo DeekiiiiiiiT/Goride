@@ -293,3 +293,30 @@ test("18. A page past the end (old link, or the last check on a page closed) goe
   await expect(page.getByText("No stations to check")).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("p")).toBeNull();
 });
+
+test("19. The fill's exact spot: Google Maps, Street View and Copy link", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const id = checkIdFor("tc-fuel-held-1");
+  const [lat, lng] = sql(`select lat || ',' || lng from places.station_check where id = '${id}'`).split(",").map(Number);
+  await openChecks(page, `&check=${id}`);
+  const spot = sheet(page).getByRole("group", { name: "Fill spot" });
+  await expect(spot).toContainText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+  const at = encodeURIComponent(`${lat},${lng}`);
+  const map = spot.getByRole("link", { name: "Open in Google Maps" });
+  await expect(map).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${at}`);
+  await expect(map).toHaveAttribute("target", "_blank");
+  await expect(spot.getByRole("link", { name: "Street View" })).toHaveAttribute("href", new RegExp(`viewpoint=${at}$`));
+  for (const b of await spot.locator(".fd-btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(isPhone(page) ? 48 : 44);
+  await spot.getByRole("button", { name: "Copy link" }).click();
+  await expect(spot.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await map.getAttribute("href"));
+  await noSideScroll(page);
+});
+
+test("20. No GPS on the fill: no map buttons to a made-up spot", async ({ page }) => {
+  const id = checkIdFor("tc-fuel-held-3");
+  sql(`update places.station_check set lat = null, lng = null where id = '${id}'`);
+  await openChecks(page, `&check=${id}`);
+  await expect(sheet(page).getByRole("heading", { name: "Nearby stations" })).toBeVisible();
+  await expect(sheet(page).getByRole("group", { name: "Fill spot" })).toHaveCount(0);
+});

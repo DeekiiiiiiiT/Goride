@@ -49,3 +49,9 @@ export function isDriverPhoneFill(tx: TxLike): boolean {
   if (src === 'Manual' || src === 'Bulk Manual' || text(m.entrySource) === 'admin-manual') return false;
   return text(m.captureId) !== '' || m.photoFirst === true || text(m.entrySource) === 'driver-portal';
 }
+
+/** Words for a fill with no known station: Roam still has to check it, or already found none. */
+export function noStationWords(tx: TxLike): string {
+  const check = (tx.metadata || {}).stationCheck as { resolution?: unknown } | null | undefined;
+  return check?.resolution === 'not_a_station' ? 'Roam found no station here' : 'Roam will check it';
+}

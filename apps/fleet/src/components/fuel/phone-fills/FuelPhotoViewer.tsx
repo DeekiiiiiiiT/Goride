@@ -4,6 +4,28 @@
  */
 import React, { useEffect, useState } from 'react';
 
+/** The photo itself. If it can't load it says so, with Try again — never a blank box. */
+function PhotoImage({ url, label, className, onFailedChange }: { url: string; label: string; className: string; onFailedChange?: (failed: boolean) => void }) {
+  const [failed, setFailed] = useState(false);
+  const mark = (v: boolean) => {
+    setFailed(v);
+    onFailedChange?.(v);
+  };
+  if (!failed) return <img src={url} alt={label} className={className} onError={() => mark(true)} />;
+  return (
+    <div role="alert" className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[12px] font-medium text-white">
+      <span>Photo didn&apos;t load</span>
+      <button
+        type="button"
+        onClick={() => mark(false)}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#0d1c2e] shadow-sm"
+      >
+        Try again
+      </button>
+    </div>
+  );
+}
+
 export function FullSizePhoto({ url, label, onClose }: { url: string; label: string; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -12,7 +34,7 @@ export function FullSizePhoto({ url, label, onClose }: { url: string; label: str
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6 backdrop-blur-sm" role="dialog" aria-label={label}>
-      <img src={url} alt={label} className="max-h-full max-w-full rounded-xl object-contain" />
+      <PhotoImage key={url} url={url} label={label} className="max-h-full max-w-full rounded-xl object-contain" />
       <button
         type="button"
         onClick={onClose}
@@ -27,6 +49,8 @@ export function FullSizePhoto({ url, label, onClose }: { url: string; label: str
 /** A photo with a "View full size" button that opens FullSizePhoto. */
 export function ViewablePhoto({ url, label, className }: { url?: string; label: string; className?: string }) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [url]);
   if (!url) {
     return (
       <div className={`flex items-center justify-center rounded-xl bg-[#eff4ff] text-[13px] text-[#47464c] ${className || 'h-40'}`}>
@@ -36,14 +60,16 @@ export function ViewablePhoto({ url, label, className }: { url?: string; label: 
   }
   return (
     <div className={`relative overflow-hidden rounded-xl bg-[#1b192e] ${className || 'h-40'}`}>
-      <img src={url} alt={label} className="h-full w-full object-contain" />
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="absolute bottom-2.5 right-2.5 inline-flex h-11 items-center rounded-lg bg-white px-3 text-[13px] font-semibold text-[#0d1c2e] shadow-sm"
-      >
-        View full size
-      </button>
+      <PhotoImage key={url} url={url} label={label} className="h-full w-full object-contain" onFailedChange={setFailed} />
+      {failed ? null : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="absolute bottom-2.5 right-2.5 inline-flex h-11 items-center rounded-lg bg-white px-3 text-[13px] font-semibold text-[#0d1c2e] shadow-sm"
+        >
+          View full size
+        </button>
+      )}
       {open ? <FullSizePhoto url={url} label={label} onClose={() => setOpen(false)} /> : null}
     </div>
   );
@@ -68,6 +94,8 @@ export function FuelPhotoTile({
   note?: PhotoNote;
 }) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [url]);
   const noteCls =
     note?.tone === 'good'
       ? 'bg-[#82f5c1] text-[#00714e]'
@@ -78,7 +106,7 @@ export function FuelPhotoTile({
   return (
     <div className="flex flex-col gap-2">
       <div className="relative h-56 w-full overflow-hidden rounded-xl bg-[#1b192e] shadow-sm">
-        {url ? <img src={url} alt={label} className="h-full w-full object-cover" /> : (
+        {url ? <PhotoImage key={url} url={url} label={label} className="h-full w-full object-cover" onFailedChange={setFailed} /> : (
           <div className="flex h-full items-center justify-center text-[13px] text-[#84819a]">No photo</div>
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80" />
@@ -87,7 +115,7 @@ export function FuelPhotoTile({
         </div>
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
           <span className={`text-[13px] font-bold tabular-nums ${overlayBad ? 'text-[#ffdad6]' : 'text-white'}`}>{overlayValue || ''}</span>
-          {url ? (
+          {url && !failed ? (
             <button
               type="button"
               onClick={() => setOpen(true)}

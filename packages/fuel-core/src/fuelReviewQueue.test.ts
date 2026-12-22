@@ -9,6 +9,7 @@ import {
   isPendingTabRow,
   isStationHeldQueueRow,
   isStationGateHeld,
+  isRoamCheckingStation,
   isUnresolvedSplitVariance,
   listAwaitingCashStatement,
   listStaleAwaitingCashStatement,
@@ -51,6 +52,12 @@ describe('station hold + log review', () => {
   it('detects station gate hold', () => {
     expect(isStationGateHeld(tx({ id: '1', metadata: { stationGateHold: true } }))).toBe(true);
     expect(isStationGateHeld(tx({ id: '2', metadata: { stationGateHold: 'true' } }))).toBe(true);
+  });
+
+  it('Roam is checking only when the hold has a Station check behind it', () => {
+    expect(isRoamCheckingStation(tx({ id: '1', metadata: { stationGateHold: true, stationCheckId: 'c1' } }))).toBe(true);
+    expect(isRoamCheckingStation(tx({ id: '2', metadata: { stationGateHold: true } }))).toBe(false);
+    expect(isRoamCheckingStation(tx({ id: '3', metadata: { stationGateHold: false, stationCheckId: 'c1' } }))).toBe(false);
   });
 
   it('excludes station holds from log review and ready', () => {

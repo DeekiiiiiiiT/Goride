@@ -968,7 +968,7 @@ function FuelManagementInner({
     if ((e as { code?: string } | null)?.code !== 'STATION_CHECK') return false;
     setTransactions((prev) =>
       prev.map((t) =>
-        t.id === id ? { ...t, metadata: { ...(t.metadata || {}), stationGateHold: true, gateReason: 'Roam is checking this station' } } : t,
+        t.id === id ? { ...t, metadata: { ...(t.metadata || {}), stationGateHold: true, stationCheckId: t.metadata?.stationCheckId || 'opening', gateReason: 'Roam is checking this station' } } : t,
       ),
     );
     invalidateReviewQueueCounts();
@@ -1669,10 +1669,9 @@ function FuelManagementInner({
       id: string,
       odometer: number,
       notes?: string,
-      stationOpts?: { matchedStationId?: string; stationLocation?: string },
   ) => {
       try {
-          const updated = await api.approveExpense(id, notes, odometer, stationOpts);
+          const updated = await api.approveExpense(id, notes, odometer);
           // RQ-08: update the one row; Transaction Logs loads its own list when opened.
           setTransactions(prev => prev.map(t => t.id === id ? updated : t));
           invalidateReviewQueueCounts();
@@ -1688,7 +1687,6 @@ function FuelManagementInner({
   const handleApproveReimbursement = useCallback(async (
       id: string,
       notes?: string,
-      stationOpts?: { matchedStationId?: string; stationLocation?: string },
       serviceLine?: 'rideshare' | 'rush_delivery',
   ) => {
       try {
@@ -1697,7 +1695,7 @@ function FuelManagementInner({
               toast.error('Cash amount waits for the gas card statement — cannot approve yet');
               return;
           }
-          const updated = await api.approveExpense(id, notes, undefined, stationOpts);
+          const updated = await api.approveExpense(id, notes);
           setTransactions(prev => prev.map(t => t.id === id ? updated : t));
 
           if (updated.category === 'Fuel' || updated.category === 'Fuel Reimbursement') {
@@ -2441,8 +2439,8 @@ function FuelManagementInner({
               driverNames={driverNameById}
               vehicles={phoneFillVehicles}
               onSaved={(updated) => setTransactions((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))}
-              onApprove={(id, stationOpts) => handleApproveReimbursement(id, undefined, stationOpts)}
-              onApproveWithOdometer={(id, odometer, stationOpts) => handleApproveLogReview(id, odometer, undefined, stationOpts)}
+              onApprove={(id) => handleApproveReimbursement(id)}
+              onApproveWithOdometer={(id, odometer) => handleApproveLogReview(id, odometer)}
               onReject={handleRejectReimbursement}
           />
           <FuelReimbursementTable
