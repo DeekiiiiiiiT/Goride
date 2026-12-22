@@ -23,6 +23,8 @@ type FleetPriceEntry = {
     stationResolutionState?: string;
     matchedStationId?: string;
     fuelType?: string;
+    /** "driver" = the driver tapped the grade. */
+    fuelGradeFrom?: string;
     jaaFuelType?: string;
     jaaMatchedDriverEntryId?: string;
     catalogFuelGrade?: string;
