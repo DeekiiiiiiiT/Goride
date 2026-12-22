@@ -56,7 +56,7 @@ export function PricesPublished({ onOpenStation, onToast }: { onOpenStation: (pl
   const d = list.data;
   const rows = d?.items ?? [];
   const pageSize = d?.pageSize || PAGE_SIZE;
-  const pages = d ? Math.max(1, Math.ceil(d.total / pageSize)) : 1;
+  const pages = d ? Math.max(1, Math.ceil((Number(d.total) || 0) / pageSize)) : 1;
 
   useEffect(() => writeUrl(filters), [filters]);
   useEffect(() => () => writeUrl(null), []);

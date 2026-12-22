@@ -85,7 +85,7 @@ export function PricesReview({ canCheck, onToast, onOpenStation }: { canCheck: b
   const list = useReview(filters);
   const d = list.data;
   const rows = useMemo(() => d?.items ?? [], [d]);
-  const pages = d ? Math.max(1, Math.ceil(d.total / d.pageSize)) : 1;
+  const pages = d ? Math.max(1, Math.ceil((Number(d.total) || 0) / (d.pageSize || 25))) : 1;
   const activeCount = (["source", "reason", "grade", "parish"] as const).filter((k) => filters[k]).length;
 
   useEffect(() => writeUrl(filters, open), [filters, open]);

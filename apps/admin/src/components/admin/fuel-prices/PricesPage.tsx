@@ -77,7 +77,7 @@ export function PricesPage({ role, onNavigate }: { role: string | null | undefin
     }
   }
 
-  const count = (id: PricesTab) => (id === "review" ? b?.counts.review : id === "waiting" ? b?.counts.waiting : undefined);
+  const count = (id: PricesTab) => (id === "review" ? b?.counts?.review : id === "waiting" ? b?.counts?.waiting : undefined);
 
   return (
     <FuelPage wide>
@@ -115,7 +115,7 @@ export function PricesPage({ role, onNavigate }: { role: string | null | undefin
           })}
         </div>
       </FuelBoard>
-      <FuelTabs current="fuel-price-engine" onNavigate={onNavigate} counts={{ "fuel-price-engine": b?.counts.review }} />
+      <FuelTabs current="fuel-price-engine" onNavigate={onNavigate} counts={{ "fuel-price-engine": b?.counts?.review }} />
 
       <div className="fd-subtabs pr-subtabs" role="tablist" aria-label="Prices views">
         {tabs.map((t) => (
