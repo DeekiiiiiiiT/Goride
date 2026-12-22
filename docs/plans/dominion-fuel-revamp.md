@@ -62,6 +62,13 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   1. Theme chosen (§2): A, the control room, with its own fuel colours `dominion-fuel-depot`.
   2. Stitch prompts written (§16). Owner draws batch 1 (Screens 1–5, desktop and phone) in a new Stitch project.
   3. Build slice S1 (§14). S1 does not wait for the drawings, except for its one Dominion screen.
+- **22 Dec 2026: S3 built and checked on test copy slot B (not live).**
+  - Commits on `dominion-fuel-revamp`: 3de3394f0 (Fuel kit + Fuel home), 952cf7c64 (Stations, sheets, Data fixes), 90242dba6 (review fixes). Not pushed.
+  - New migration `20261222012949_fuel_s3_station_tools`: places.place_not_duplicate, station_list_row skips remembered pairs, fleet.station_fill_weeks, Independent brand, and three service-role-only public wrappers (fleet_station_fill_weeks, fleet_place_changes, fleet_recent_station_changes).
+  - Found: the data API never exposes the `fleet` schema (pgrst.db_schemas on authenticator, live too). Any explorer read of `fleet.*` must go through a public wrapper. This also fixes the station History list, which was silently empty on live.
+  - Checks: `pnpm check:fuel-stations` 59 pass + 4 size-only skips (phone, tablet, desktop); Station checks 35 + 3 skips; server rules 14/14; Deno 61/61; SQL checks pass; vitest 11/11.
+  - Not built from the drawings: Street View link (would open a new tab), Data fixes "fixed this week" numbers (no data for it yet).
+  - Next: owner tries slot B, then go-live on the owner's word (run the S3 migration on prod with its logbook line, merge, edge + Vercel), then S4.
 
 ## 1. Goal
 
