@@ -306,7 +306,7 @@ test("G2. Add program: code must be digits, then it shows in the list", async ({
   await sheet.getByLabel(/^Name/).fill("TC S5 New Card");
   await sheet.getByRole("button", { name: "Save program" }).click();
   await expect(programRow(page, "TC S5 New Card")).toContainText("00009933", { timeout: 15_000 });
-  expect(sql("select count(*) from public.kv_store_37f42386 where key like 'jaa_program:%' and value->>'companyCode' = '00009933'")).toBe("1");
+  expect(sql("select count(*) from places.gas_card_program where code = '00009933'")).toBe("1");
 });
 
 test("G3. Edit program needs a reason; the new name saves", async ({ page }) => {
@@ -388,7 +388,6 @@ async function fleetFuel(page: Page, token: string, path: string, body: unknown)
   return { status: res.status(), body: (await res.json().catch(() => ({}))) as { error?: string } };
 }
 
-const kvStatus = (key: string) => sql(`select coalesce(value->>'status', 'active') from public.kv_store_37f42386 where key = '${key}';`).trim();
 const cardSaved = (id: string) =>
   sql(`select count(*) from public.kv_store_37f42386 where key = 'fuel_card:${id}';`).trim() !== "0" ||
   sql(`select count(*) from fleet.fuel_cards where legacy_kv_id = '${id}' or payload_json->>'id' = '${id}';`).trim() !== "0";
@@ -398,7 +397,7 @@ test("G7. Roam Fleet: saving a paused program with a new code keeps it Paused", 
   const token = await ownerToken(page);
   const res = await fleetFuel(page, token, "/jaa-programs", { id: "tc-s5-paused", companyCode: "00007799", displayName: "TC S5 Paused Card", mode: "roam_managed" });
   expect(res.status, res.body.error).toBe(200);
-  expect(kvStatus("jaa_program:tc-s5-paused")).toBe("paused");
+  expect(sql("select status from places.gas_card_program where id = 'tc-s5-paused'")).toBe("paused");
 });
 
 test("G8. Roam Fleet: a new card on a program paused a moment ago is refused and not kept", async ({ page }) => {
@@ -409,7 +408,7 @@ test("G8. Roam Fleet: a new card on a program paused a moment ago is refused and
   const first = await fleetFuel(page, token, "/fuel-cards", card("tc-s5-card-0001"));
   expect(first.status, first.body.error).toBe(200);
   // Dominion pauses it; the next card must be refused even while Fleet's list still says active.
-  sql(`update public.kv_store_37f42386 set value = value || '{"status":"paused"}'::jsonb where key = 'jaa_program:tc-s5-unused';`);
+  sql("update places.gas_card_program set status = 'paused' where id = 'tc-s5-unused';");
   const second = await fleetFuel(page, token, "/fuel-cards", card("tc-s5-card-0002"));
   expect(second.status).toBe(400);
   expect(second.body.error).toMatch(/paused/);

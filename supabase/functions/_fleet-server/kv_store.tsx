@@ -25,7 +25,7 @@ const client = () =>
 const KV_PAGE_SIZE = 1000;
 
 /** Short catalogs. A 60s cache stops fuel settings and week recon from re-sorting them. */
-const CACHED_PREFIXES = new Set(["jaa_program:", "fuel_scenario:"]);
+const CACHED_PREFIXES = new Set(["fuel_scenario:"]);
 const PREFIX_CACHE_TTL_MS = 60_000;
 const prefixCache = new Map<string, { at: number; rows: any[] }>();
 
