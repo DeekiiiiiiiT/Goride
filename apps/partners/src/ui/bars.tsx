@@ -21,7 +21,7 @@ export function Bars({ bars, unit }: { bars: SalesBar[]; unit: Unit }) {
     e.preventDefault(); pick(to); (e.currentTarget.children[Math.max(0, Math.min(n - 1, to))] as HTMLElement).focus();
   };
   const at = ((on + 0.5) / n) * 100;
-  const marks = bars.map((_, i) => i).filter((i) => i === 0 || (phone || unit === 'week' ? i === n - 1 : unit === 'month' ? true : i % 7 === 0 || (i === n - 1 && i % 7 > 3)));
+  const marks = bars.map((_, i) => i).filter((i) => i === 0 || (phone || unit === 'week' ? i === n - 1 : unit === 'month' ? true : i % 7 === 0 || (i === n - 1 && (i % 7 > 3 || n < 7))));
   const under = (b: SalesBar) => (unit === 'month' ? monthOf(b.from) : date(unit === 'week' && b === bars[n - 1] ? b.to : b.from));
   return (
     <div>
