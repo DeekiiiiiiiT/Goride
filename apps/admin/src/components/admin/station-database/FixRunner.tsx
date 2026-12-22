@@ -135,7 +135,11 @@ function plusCodeOf(lat: number, lng: number) {
   }
 }
 
-type Choice = "a" | "b";
+/** Pins queue: a = pin is right, b = move it by hand, c = the spot the fills agree on. */
+type Choice = "a" | "b" | "c";
+
+/** Under this the pin and the fills already agree. */
+const SAME_SPOT_M = 10;
 
 export function FixRunner({
   queue,
@@ -195,7 +199,7 @@ export function FixRunner({
 
   const row = items[at];
   useEffect(() => {
-    setChoice("a");
+    setChoice(queue === "pins" && row?.suggest && (row.suggest.move_m ?? 0) > SAME_SPOT_M ? "c" : "a");
     setMoved(null);
     setError("");
     setName(row?.suggested_name || row?.name || "");
@@ -217,7 +221,9 @@ export function FixRunner({
 
   const save = async () => {
     if (!row || !canEdit) return;
-    const why = reason.trim();
+    const s = queue === "pins" ? row.suggest : null;
+    // The fills are the reason when their spot is used; a person can still type their own.
+    const why = reason.trim() || (s && choice === "c" ? `${s.fills} fills on ${s.days} days put the pumps here` : "");
     if (!why) {
       setError("Add a reason first.");
       return;
@@ -233,6 +239,7 @@ export function FixRunner({
           setBusy(false);
           return;
         }
+        if (choice === "c" && s) Object.assign(changed, { lat: s.lat, lng: s.lng, plusCode: plusCodeOf(s.lat, s.lng) });
         await patchStation(row.id, changed, why);
       } else if (queue === "names") {
         if (!name.trim()) throw new Error("Type the station name.");
@@ -263,10 +270,12 @@ export function FixRunner({
   const position = Math.min(at + 1, Math.max(total, at + 1));
   const progress = total ? Math.min(1, done / total) : 0;
   const title = QUEUE_TITLE[queue];
-  const lat = moved?.lat ?? row?.lat ?? 18.0;
-  const lng = moved?.lng ?? row?.lng ?? -76.8;
+  const suggest = queue === "pins" ? row?.suggest ?? null : null;
+  const useFills = Boolean(suggest && choice === "c");
+  const lat = (useFills ? suggest?.lat : moved?.lat) ?? row?.lat ?? 18.0;
+  const lng = (useFills ? suggest?.lng : moved?.lng) ?? row?.lng ?? -76.8;
   const code = useMemo(() => plusCodeOf(lat, lng), [lat, lng]);
-  const others = queue === "duplicates" && row?.candidate?.lat != null && row.candidate.lng != null ? [{ lat: Number(row.candidate.lat), lng: Number(row.candidate.lng), label: row.candidate.name }] : [];
+  const others = useFills && row ? [{ lat: Number(row.lat), lng: Number(row.lng), label: "Pin now" }] : queue === "duplicates" && row?.candidate?.lat != null && row.candidate.lng != null ? [{ lat: Number(row.candidate.lat), lng: Number(row.candidate.lng), label: row.candidate.name }] : [];
 
   const mainLabel =
     queue === "duplicates" ? (choice === "a" ? "Merge and next" : "Save and next") : "Save and next";
@@ -335,7 +344,7 @@ export function FixRunner({
               movable={queue === "pins" && choice === "b" && canEdit}
               onMove={(la, ln) => setMoved({ lat: la, lng: ln })}
               others={others}
-              hint={queue === "pins" && choice === "b" ? "Drag pin to adjust location" : undefined}
+              hint={useFills ? "Red dot: the pin now" : queue === "pins" && choice === "b" ? "Drag pin to adjust location" : undefined}
             />
           </div>
 
@@ -366,7 +375,17 @@ export function FixRunner({
             {queue === "pins" ? (
               <div className="space-y-4">
                 <p className="fd-label">Pin assessment</p>
-                <div className="fx-seg" role="group" aria-label="Pin assessment">
+                {suggest ? (
+                  <p className="fd-note" data-tone={(suggest.move_m ?? 0) > SAME_SPOT_M ? "warning" : "success"}>
+                    {suggest.fills} fills agree on a spot {(suggest.move_m ?? 0) > SAME_SPOT_M ? `${suggest.move_m} m from the pin.` : "at the pin."}
+                  </p>
+                ) : null}
+                <div className="fx-seg" data-three={suggest && (suggest.move_m ?? 0) > SAME_SPOT_M ? "" : undefined} role="group" aria-label="Pin assessment">
+                  {suggest && (suggest.move_m ?? 0) > SAME_SPOT_M ? (
+                    <button type="button" aria-pressed={choice === "c"} onClick={() => { setChoice("c"); setMoved(null); }}>
+                      Use fills' spot
+                    </button>
+                  ) : null}
                   <button type="button" aria-pressed={choice === "a"} onClick={() => { setChoice("a"); setMoved(null); }}>
                     Pin is right
                   </button>
@@ -462,7 +481,7 @@ export function FixRunner({
 
             <label className="mt-5 block space-y-2">
               <span className="fd-label">Reason</span>
-              <textarea className="w-full min-h-[96px]" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why, in a few words" disabled={!canEdit} />
+              <textarea className="w-full min-h-[96px]" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={useFills && suggest ? `${suggest.fills} fills on ${suggest.days} days put the pumps here` : "Why, in a few words"} disabled={!canEdit} />
             </label>
             {!canEdit ? <p className="mt-2 text-sm fd-muted">Your role can look but not change stations.</p> : null}
             {error ? (
@@ -479,7 +498,7 @@ export function FixRunner({
                 Skip
               </button>
               <span className="flex-1 max-md:hidden" />
-              <button type="submit" className="fd-btn fd-btn-primary fx-main" disabled={!canEdit || busy || !reason.trim()}>
+              <button type="submit" className="fd-btn fd-btn-primary fx-main" disabled={!canEdit || busy || (!reason.trim() && !useFills)}>
                 {busy ? "Saving…" : mainLabel} <ArrowRight size={18} aria-hidden />
               </button>
             </div>

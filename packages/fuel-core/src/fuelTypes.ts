@@ -4,7 +4,7 @@
  * Structurally compatible with apps/fleet/src/types/fuel.ts.
  */
 
-export type FuelType = 'Gasoline_87' | 'Gasoline_91' | 'Gasoline_93' | 'Diesel' | 'Electric' | 'Hybrid';
+export type FuelType = 'Gasoline_87' | 'Gasoline_90' | 'Gasoline_91' | 'Gasoline_93' | 'Diesel' | 'ULSD' | 'Electric' | 'Hybrid';
 
 export type JaaCardType = 'rental' | 'driver_tied';
 

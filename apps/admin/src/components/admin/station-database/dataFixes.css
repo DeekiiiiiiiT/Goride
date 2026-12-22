@@ -40,6 +40,7 @@
 .fd .fx-panel { padding: 28px; border-radius: 24px; }
 @media (max-width: 767px) { .fd .fx-panel { padding: 18px; border-radius: 20px; } }
 .fd .fx-seg, .fd-sheet .fx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border-radius: 18px; background: var(--fd-raised); border: 1px solid var(--fd-border); }
+.fd .fx-seg[data-three] { grid-template-columns: 1fr 1fr 1fr; }
 .fd .fx-seg button, .fd-sheet .fx-seg button { min-height: var(--fd-touch); border-radius: 14px; font-weight: 600; color: var(--fd-muted); }
 .fd .fx-seg button[aria-pressed="true"], .fd-sheet .fx-seg button[aria-pressed="true"] { background: linear-gradient(135deg, #c2410c, #9a3412); color: #fff; box-shadow: 0 8px 16px -8px rgba(194, 65, 12, 0.6); }
 .fd .fx-field { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: var(--fd-raised); border: 1px solid var(--fd-border); }

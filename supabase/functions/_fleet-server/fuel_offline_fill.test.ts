@@ -205,6 +205,8 @@ Deno.test("S7: fix age is photo time minus fix time, not arrival", () => {
   const out = withFixAgeFromCapture(tx);
   assertEquals(((out.metadata as Record<string, unknown>).locationMetadata as Record<string, unknown>).ageS, 35);
   assertEquals(withFixAgeFromCapture({ metadata: {} }), { metadata: {} });
+  const proven = { metadata: { capturedAt: "2026-11-25T12:03:40Z", locationMetadata: { fixAt: "2026-11-25T12:06:00Z", ageS: 2, evidence: { v: 1 } } } };
+  assertEquals(withFixAgeFromCapture(proven), proven);
 });
 
 Deno.test("S9: refused phone fill becomes one review row with the reason and payload", () => {

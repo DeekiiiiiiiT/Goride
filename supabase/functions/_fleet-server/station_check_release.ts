@@ -68,6 +68,7 @@ export async function openOrJoinStationCheck(a: OpenCheckArgs): Promise<string> 
     p_why: a.why,
     p_photo_key: a.photoKey,
     p_hand_review: a.handReview,
+    p_gps_doubt: a.gpsDoubt,
   });
   if (error) throw new Error(`station check: ${error.message}`);
   return String(data);

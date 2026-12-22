@@ -6,8 +6,8 @@ import {
   fillChipForServerFill,
   newFuelPhotoDraft,
   pricePerLitre,
-  stationQuestion,
-  distanceLabel,
+  fillLocation,
+  stationInside,
   type FuelPhotoDraft,
 } from './fuelPhotoFill';
 
@@ -17,7 +17,7 @@ const AT = new Date(2026, 10, 25, 7, 3, 40).getTime(); // 25 Nov 2026, 7:03:40 l
 const ctx = { driverId: 'zz-driver-1', driverName: 'Test Driver', vehicleId: '5179KZ', vehiclePlate: '5179KZ' };
 
 function draft(extra: Partial<FuelPhotoDraft> = {}): FuelPhotoDraft {
-  return { ...newFuelPhotoDraft(CAPTURE, AT), hasOdometerPhoto: true, ...extra };
+  return { ...newFuelPhotoDraft(CAPTURE, AT), hasOdometerPhoto: true, grade: 'Gasoline_87', ...extra };
 }
 
 describe('Gas Card + Cash in the new flow', () => {
@@ -54,41 +54,58 @@ describe('Gas Card + Cash in the new flow', () => {
   });
 });
 
-describe('Where did you fuel? (screen 12)', () => {
-  // Flat-earth metres for the test: 0.001° ≈ 111 m.
+describe('Where the fill was: GPS only, never the driver', () => {
   const dist = (aLat: number, aLng: number, bLat: number, bLng: number) => Math.hypot(aLat - bLat, aLng - bLng) * 111_000;
-  const fix = { lat: 18, lng: -77, accuracy: 8, timestamp: '', fixAt: '' };
+  const spot = (lat: number, x = {}) => ({ lat, lng: -77, accuracy: 8, fixAt: '2026-11-25T12:03:41.000Z', photoAt: '2026-11-25T12:03:44.000Z', readings: 4, agree: 3, ...x });
   const stations = [
     { id: 'blaize', name: 'Blaize Old Harbour Road', location: { lat: 18.0009, lng: -77 } },
-    { id: 'rubis', name: 'RUBIS Old Harbour Road', location: { lat: 18.0036, lng: -77 } },
-    { id: 'total', name: 'TotalEnergies, Old Hope Road', location: { lat: 18.011, lng: -77 } },
-    { id: 'far', name: 'Far away', location: { lat: 18.2, lng: -77 } },
     { id: 'new', name: 'Not verified', status: 'learnt', location: { lat: 18.0001, lng: -77 } },
   ];
+  const cash = (extra: Partial<FuelPhotoDraft>) => draft({ payment: 'rideshare_cash', hasPumpPhoto: true, ...extra });
 
-  it('no fix = no question', () => {
-    expect(stationQuestion(undefined, stations, dist)).toEqual({ inside: null, options: [] });
+  it('uses the spot of the pump photo, with the proof beside it', () => {
+    const loc = fillLocation(cash({ spots: { odometer: spot(18), pump: spot(18.0009, { fixAt: '2026-11-25T12:03:42.000Z' }) } }))!;
+    expect(loc).toMatchObject({ lat: 18.0009, accuracy: 8, ageS: 2, evidence: { v: 1, wanted: 'pump' } });
+    expect(loc.evidence?.odometer?.lat).toBe(18);
   });
 
-  it('inside a station = that station, no question', () => {
-    const r = stationQuestion({ ...fix, lat: 18.0009 }, stations, dist);
-    expect(r.inside?.id).toBe('blaize');
-    expect(r.options).toEqual([]);
+  it('a Gas Card fill uses the odometer photo, never a left-over pump photo', () => {
+    const loc = fillLocation(draft({ payment: 'gas_card', spots: { odometer: spot(18), pump: spot(18.5) } }))!;
+    expect(loc.lat).toBe(18);
+    expect(loc.evidence).toEqual({ v: 1, wanted: 'odometer', odometer: spot(18) });
   });
 
-  it('outside = nearest three verified within 5 km', () => {
-    const r = stationQuestion(fix, stations, dist);
-    expect(r.inside).toBeNull();
-    expect(r.options.map((o) => o.id)).toEqual(['blaize', 'rubis', 'total']);
-    expect(distanceLabel(r.options[0].distanceM)).toBe('0.1 km away');
+  it('no reading at the pump: the odometer spot is sent, marked as not from the pump', () => {
+    const loc = fillLocation(cash({ spots: { odometer: spot(18) } }))!;
+    expect(loc.lat).toBe(18);
+    expect(loc.evidence?.pump).toBeUndefined();
+    expect(stationInside(loc, stations, dist)).toBeNull();
   });
 
-  it('the tapped station goes on the fill', () => {
-    const tx = (buildFuelPhotoQueueAction(
-      draft({ payment: 'rideshare_cash', hasPumpPhoto: true, stationClaim: { stationId: 'blaize', stationName: 'Blaize Old Harbour Road' } }),
-      ctx,
-    ).payload as any).transaction;
-    expect(tx.metadata.driverClaim).toMatchObject({ stationId: 'blaize', leftStation: true });
+  it('names a verified station only when inside it and the location is trusted', () => {
+    const at = (lat: number, x = {}) => fillLocation(cash({ spots: { odometer: spot(lat), pump: spot(lat, x) } }));
+    expect(stationInside(at(18.0009), stations, dist)).toEqual({ id: 'blaize', name: 'Blaize Old Harbour Road' });
+    expect(stationInside(at(18.0001), stations, dist)).toBeNull();
+    expect(stationInside(at(18.0009, { moving: true }), stations, dist)).toBeNull();
+    expect(stationInside(undefined, stations, dist)).toBeNull();
+  });
+
+  it('the station goes on the fill as the one GPS was inside', () => {
+    const tx = (buildFuelPhotoQueueAction(cash({}), ctx, { id: 'blaize', name: 'Blaize' }).payload as any).transaction;
+    expect(tx.metadata.driverClaim).toMatchObject({ stationId: 'blaize', leftStation: false });
+    expect((buildFuelPhotoQueueAction(cash({}), ctx).payload as any).transaction.metadata.driverClaim).toBeUndefined();
+  });
+});
+
+describe('Fuel grade', () => {
+  it('is needed to save and goes on every kind of fill', () => {
+    expect(canSave(draft({ payment: 'gas_card', grade: undefined }))).toBe(false);
+    const p = (payment: FuelPhotoDraft['payment']) => buildFuelPhotoQueueAction(draft({ payment, hasPumpPhoto: true }), ctx).payload as any;
+    for (const fill of [p('rideshare_cash').transaction, p('gas_card').fuelEntry, p('gas_card_and_cash').cashTransaction, p('gas_card_and_cash').cardFuelEntry]) {
+      expect(fill.metadata).toMatchObject({ fuelType: 'Gasoline_87', fuelGradeFrom: 'driver' });
+    }
+    expect(p('gas_card').fuelEntry.fuelType).toBe('Gasoline_87');
+    expect(p('gas_card_and_cash').cardFuelEntry.fuelType).toBe('Gasoline_87');
   });
 });
 
@@ -169,10 +186,10 @@ describe('Save → one waiting item (FO-05)', () => {
     expect(buildFuelPhotoQueueAction(draft({ payment: 'gas_card' }), { ...ctx, cardId: 'card-1' }).payload).toMatchObject({ fuelEntry: { cardId: 'card-1' } });
   });
 
-  it('GPS age is measured against the photo', () => {
+  it('a draft from an older app version: its one location, aged against the screen opening', () => {
     const fixAt = new Date(AT - 35_000).toISOString();
     const tx = (buildFuelPhotoQueueAction(
-      draft({ payment: 'rideshare_cash', hasPumpPhoto: true, location: { lat: 18, lng: -77, accuracy: 8, timestamp: fixAt, fixAt, ageS: 0 } }),
+      draft({ payment: 'rideshare_cash', hasPumpPhoto: true, spots: undefined, location: { lat: 18, lng: -77, accuracy: 8, timestamp: fixAt, fixAt, ageS: 0 } }),
       ctx,
     ).payload as any).transaction;
     expect(tx.metadata.locationMetadata.ageS).toBe(35);

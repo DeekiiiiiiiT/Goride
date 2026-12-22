@@ -64,8 +64,10 @@ export async function syncFleetPriceReport(
 
   const placeId = entry.matchedStationId || entry.metadata?.matchedStationId || null;
   const catalog = await catalogGrade(sb, entry.vehicleId || entry.vehicle_id, entry.metadata?.catalogFuelGrade);
+  // What the driver tapped is what went in the tank; the car's usual grade is only a guess.
+  const tapped = entry.metadata?.fuelGradeFrom === "driver";
   const resolved = resolveFleetGrade({
-    catalog,
+    catalog: tapped ? null : catalog,
     fill: entry.fuelType || entry.metadata?.fuelType,
     statement: entry.metadata?.jaaFuelType,
   });

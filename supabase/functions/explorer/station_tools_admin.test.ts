@@ -144,3 +144,16 @@ Deno.test("fuel home activity: each change in words", () => {
   assertEquals(changeTitle("update", { name: "A" }, { name: "B" }), "Station renamed");
   assertEquals(changeTitle("update", { phone: "1" }, { phone: "2" }), "Station updated");
 });
+
+Deno.test("pins to check: the fills' spot comes first, with how far the pin is from it", async () => {
+  const row = (id: string, status: string) => ({ id, name: id, status, pin_unchecked: true });
+  const { sb } = fakeSb(
+    { station_list_row: [row("a", "pending"), row("b", "verified")], place: PLACES },
+    { fleet_station_pin_suggestions: [{ station_id: "a", lat: 18.0002, lng: -77, fills: 5, days: 4, spread_m: 6 }] },
+  );
+  const res = await appWith(sb).request("/admin/fixes?queue=pins", { headers: { Authorization: "Bearer analyst" } });
+  const body = await res.json();
+  assertEquals(body.rows.map((r: FixRow) => r.id), ["a", "b"]);
+  assertEquals(body.rows[0].suggest, { lat: 18.0002, lng: -77, fills: 5, days: 4, spread_m: 6, move_m: 22 });
+  assertEquals(body.rows[1].suggest, null);
+});

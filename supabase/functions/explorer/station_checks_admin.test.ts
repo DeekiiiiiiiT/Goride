@@ -56,6 +56,18 @@ Deno.test("reason, station, name and brand are required", async () => {
   assertEquals((await post(app, `/admin/station-checks/${CHECK}/add`, { reason: "x", name: "P" })).status, 400);
 });
 
+Deno.test("add: the moved pin is sent on; a pin outside Jamaica is refused", async () => {
+  const brandId = "5c000000-0000-4000-8000-000000000001";
+  const { app, calls } = makeApp(["platform_owner"], () => ({ data: { place_id: "new", fills: 1, reports: 0 }, error: null }));
+  const add = (extra: Record<string, unknown>) => post(app, `/admin/station-checks/${CHECK}/add`, { reason: "x", name: "Multipet", brandId, ...extra });
+  assertEquals((await add({ lat: 17.9460625, lng: -77.0730781 })).status, 200);
+  assertEquals(calls[0][1].p_options, { name: "Multipet", brand_id: brandId, lat: 17.9460625, lng: -77.0730781 });
+  assertEquals((await add({})).status, 200);
+  assertEquals(calls[1][1].p_options, { name: "Multipet", brand_id: brandId });
+  for (const bad of [{ lat: 40, lng: -77 }, { lat: 18 }, { lat: "18", lng: "-77" }]) assertEquals((await add(bad)).status, 400);
+  assertEquals(calls.length, 2);
+});
+
 Deno.test("checklist refusal comes back in plain words; closed check is 409", async () => {
   const a = makeApp(["platform_owner"], () => ({ data: null, error: { message: "Not ready to verify. Missing: Brand, Pin checked" } }));
   const r1 = await post(a.app, `/admin/station-checks/${CHECK}/verify`, { reason: "x" });

@@ -3,6 +3,8 @@ import { supabase } from "../../../utils/supabase/client";
 
 export type CheckWhy = "pending_station" | "outside_fence" | "no_station" | "gps_unclear" | "plug_pin";
 
+export type GpsDoubt = "mock" | "no_reading" | "moving" | "apart" | "weak" | "single";
+
 export type StationCheckRow = {
   id: string;
   why: CheckWhy;
@@ -56,6 +58,7 @@ export type StationCheckDetail = {
     lng: number | null;
     spreadM: number | null;
     accuracyM: number | null;
+    gpsDoubt?: GpsDoubt | null;
     firstSeen: string;
     lastSeen: string;
     status: "open" | "closed";
@@ -129,7 +132,8 @@ export function retryReleases() {
 export type ResolveAction =
   | { kind: "link"; placeId: string; addAlias: boolean; widenFence: boolean; movePin: boolean; reason: string }
   | { kind: "verify"; reason: string }
-  | { kind: "add"; name: string; brandId: string; reason: string }
+  /** lat/lng: where staff put the pin; left out = the fill's own spot. */
+  | { kind: "add"; name: string; brandId: string; lat?: number; lng?: number; reason: string }
   | { kind: "not-a-station"; reason: string };
 
 export function resolveStationCheck(id: string, action: ResolveAction) {

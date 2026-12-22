@@ -5,6 +5,8 @@
  * Order:
  *  1. Roam already closed a Station check for this fill (metadata.stationCheck): use its station,
  *     or "not a station" (the company then decides the rest).
+ *  1b. The phone's readings can't be trusted (weak, moving, or the two photos disagree): held, with
+ *     the reason. Nobody asks the driver.
  *  2. The driver's claim of a verified station.
  *  3. GPS (accuracy ≤ GPS_CLEAR_M): a verified station whose fence holds the spot.
  *  Anything else is held for a Station check: at a pending station, near a station but outside
@@ -12,6 +14,7 @@
  *
  * Pure apart from the injected lookups. Money, litres and odometer are never touched here.
  */
+import { type GpsDoubt, gpsDoubt } from "../../../packages/fuel-core/src/fillGps.ts";
 import {
   readDriverClaim,
   resolveDriverClaimStation,
@@ -44,6 +47,8 @@ export type StationDecision =
     lat: number | null;
     lng: number | null;
     accuracyM: number | null;
+    /** Why the phone's location can't be trusted, when that is the reason. */
+    gpsDoubt?: GpsDoubt | null;
   };
 
 export type StationDecisionDeps = {
@@ -128,6 +133,10 @@ export async function decideFillStation(tx: Rec, deps: StationDecisionDeps): Pro
     }
   }
 
+  // 1b. A location Roam can't trust names no station, whatever the phone said it was inside.
+  const doubt = gpsDoubt(meta(tx).locationMetadata);
+  if (doubt) return { kind: "hold", why: "gps_unclear", placeId: null, ...spot, gpsDoubt: doubt };
+
   // 2. The driver's claim of a verified station.
   const claim = await resolveDriverClaimStation(tx, { getStation: deps.getStation, organizationId: deps.organizationId });
   if (claim.station) return { kind: "verified", station: claim.station, method: "driver_gps_claim" };
@@ -205,6 +214,7 @@ export type OpenCheckArgs = {
   why: StationCheckWhy;
   photoKey: string | null;
   handReview: boolean;
+  gpsDoubt: GpsDoubt | null;
 };
 
 /** Args for places.open_or_join_station_check from a held decision. */
@@ -224,5 +234,6 @@ export function openCheckArgs(
     why: d.why,
     photoKey,
     handReview: m.handReview === true || m.handReview === "true",
+    gpsDoubt: d.gpsDoubt ?? null,
   };
 }
