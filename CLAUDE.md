@@ -4,7 +4,7 @@ This repository is built with the **Vibe Coder App Factory** (`C:/Users/deeki/.d
 
 ## Focus apps
 
-Only 4 apps are being worked on right now:
+Only 5 apps are being worked on right now:
 
 | App | Folder |
 |---|---|
@@ -12,10 +12,11 @@ Only 4 apps are being worked on right now:
 | Roam Fleet | `apps/fleet` |
 | Roam Plug | `apps/plug` |
 | Roam Driver | `apps/driver` |
+| Roam Plug Partners | `apps/partners` |
 
-Shared code (`packages/`, `supabase/`) is in scope only where one of these 4 apps uses it.
+Shared code (`packages/`, `supabase/`) is in scope only where one of these 5 apps uses it.
 
-- Audits, reviews and fixes cover these 4 apps only. Don't spend time reading, auditing or fixing the other apps (dash-*, rush-command, haul, enterprise, rides-passenger).
+- Audits, reviews and fixes cover these 5 apps only. Don't spend time reading, auditing or fixing the other apps (dash-*, rush-command, haul, enterprise, rides-passenger).
 - If a problem is found that only affects another app, mention it in one line under "Outside focus" and move on.
 - If a shared change would also affect another app, say so, but don't fix the other app.
 
@@ -37,14 +38,14 @@ Several sessions run at once. Your work must never show up in, or break, another
 Testing, QA and screen checks by agents run on the local test copy, never on live data or the Play reviewer account.
 
 - **Three slots, one per session.** Each slot is its own full test copy (own containers, database, fake data and logins):
-  - slot **a**: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183 (Supabase project `Goride`, 54321)
-  - slot **b**: 5190, 5191, 5192, 5193 (`Goride_b`, 54421)
-  - slot **c**: 5200, 5201, 5202, 5203 (`Goride_c`, 54521)
+  - slot **a**: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183, Roam Plug Partners 5184 (Supabase project `Goride`, 54321)
+  - slot **b**: 5190, 5191, 5192, 5193, 5194 (`Goride_b`, 54421)
+  - slot **c**: 5200, 5201, 5202, 5203, 5204 (`Goride_c`, 54521)
 - **Claim a free slot first:** `pnpm testcopy:slots` shows each slot as free or held (by which worktree and branch), running or stopped. Then `pnpm testcopy --slot=b --built` (default slot a; `--only=fleet,driver` for some apps) loads your worktree's code into it and writes its "who's using it" note. Use that one slot for the whole session.
 - **Never touch a slot another session holds.** The scripts refuse and name the holder; pass `--take` only when the owner says that session is finished. A slot running with no note was started before slots existed: treat it as in use.
 - Every command takes `--slot=`: `testcopy:reset`, `testcopy:check`, `testcopy:code`, `testcopy:verify-auth`, `testcopy:stop`. Playwright checks: set `TESTCOPY_SLOT=b` (default a).
 - **Free it when the job is done:** `pnpm testcopy:stop --slot=b` stops it (about 4 GB of memory each), keeps its data and clears the note.
-- Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Each slot has its own passwords, only in `%USERPROFILE%\.roam-testcopy\logins.json` (slot a), `logins-b.json`, `logins-c.json`: read them from there, never copy them into the repo, chat or reports.
+- Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`, `testpartner-owner`, `testpartner-manager`, `testpartner-staff`, `testpartner-other`. Each slot has its own passwords, only in `%USERPROFILE%\.roam-testcopy\logins.json` (slot a), `logins-b.json`, `logins-c.json`: read them from there, never copy them into the repo, chat or reports.
 - If your slot is broken, fix or reset your own slot; never another's.
 - If the fake data doesn't match how live works, that's a test-copy gap: check live read-only, then fix the seed (`supabase/tests/testcopy_fleet_company_checks.sql`), not the app.
 

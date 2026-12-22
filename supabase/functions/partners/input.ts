@@ -1,0 +1,165 @@
+/** Every input the `partners` server accepts. Strict: an unknown field is refused. Plan §9. */
+import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
+
+export { z };
+
+export const PARISHES = [
+  "Kingston", "St Andrew", "St Thomas", "Portland", "St Mary", "St Ann", "Trelawny", "St James",
+  "Hanover", "Westmoreland", "St Elizabeth", "Manchester", "Clarendon", "St Catherine",
+] as const;
+
+const need = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Use ${max} letters or fewer`);
+const opt = (max: number) => z.string().trim().max(max, `Use ${max} letters or fewer`).nullable().optional();
+export const id = z.string().uuid("Something went wrong. Try again.");
+const parish = z.enum(PARISHES, { message: "Pick a parish" });
+const email = z.string().trim().toLowerCase().email("Enter a valid email").max(254);
+const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").min(1, "Enter 1 or more").max(1_000_000);
+const count = z.number({ message: "Enter how many" }).int("Use a whole number").min(0, "Can't be below 0").max(1_000_000);
+const money = z.number({ message: "Enter an amount" }).min(0, "Can't be below 0").max(9_999_999_999)
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-4, "Use 2 decimals at most");
+const reason = need(200, "Say why");
+const note = opt(500);
+const condition = z.enum(["new", "used", "rebuilt"]);
+const partType = z.enum(["genuine", "aftermarket"]);
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 08:00");
+const day = z.tuple([time, time]).refine(([a, b]) => a < b, "Closing must be after opening").nullable();
+const hours = z.object({ mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: day }).partial().strict();
+
+const shopFields = {
+  name: need(80, "Enter a name"),
+  address: opt(300),
+  parish,
+  phone: opt(40),
+  hours: hours.optional(),
+  lat: z.number().min(17.6, "Put the pin in Jamaica").max(18.6, "Put the pin in Jamaica").nullable().optional(),
+  lng: z.number().min(-78.5, "Put the pin in Jamaica").max(-76, "Put the pin in Jamaica").nullable().optional(),
+};
+const bothOrNeither = (v: { lat?: number | null; lng?: number | null }) =>
+  (v.lat === undefined) === (v.lng === undefined) && (v.lat == null) === (v.lng == null);
+const pinMessage = { message: "Put the pin on the map again", path: ["lat"] };
+const notEmpty = (v: Record<string, unknown>) => Object.keys(v).length > 0;
+
+const businessFields = {
+  name: need(120, "Enter a name"),
+  phone: opt(40),
+  email: email.nullable().optional(),
+  parish,
+};
+const itemFields = {
+  partMasterId: id.nullable().optional(),
+  name: need(160, "Enter a name"),
+  brand: opt(80),
+  partNumber: opt(80),
+  condition: condition.optional(),
+  partType: partType.nullable().optional(),
+  price: money.nullable().optional(),
+  cost: money.nullable().optional(),
+  shelfSpot: opt(40),
+  sku: opt(60),
+  barcode: opt(80),
+  lowStockAt: count.nullable().optional(),
+};
+
+const shop = z.object(shopFields).strict();
+const item = z.object(itemFields).strict();
+
+export const body = {
+  none: z.object({}).strict(),
+  join: z.object({ business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage) }).strict(),
+  editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
+  closeBusiness: z.object({ name: z.string().max(200) }).strict(),
+  addShop: shop.refine(bothOrNeither, pinMessage),
+  editShop: shop.partial().refine(notEmpty, "Nothing to save").refine(bothOrNeither, pinMessage),
+  invite: z.object({ email, role: z.enum(["manager", "staff"]) }).strict(),
+  token: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/, "This invite link isn't complete. Open it from the email again.") }).strict(),
+  role: z.object({ role: z.enum(["owner", "manager", "staff"]) }).strict(),
+  addItem: item.extend({ shopId: id, count }).strict(),
+  editItem: item.partial().refine(notEmpty, "Nothing to save"),
+  sale: z.object({
+    shopId: id,
+    lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
+    note,
+  }).strict(),
+  move: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), note }).strict(),
+    z.object({ kind: z.literal("returned"), itemId: id, qty, reason, sellable: z.boolean(), returnsMoveId: id.nullable().optional(), price: money.nullable().optional(), note }).strict(),
+    z.object({ kind: z.literal("correction"), itemId: id, qty: count, expected: count, reason, note }).strict(),
+  ]),
+  faulty: z.object({ qty, outcome: z.enum(["sent_back", "thrown_away", "fixed"]), note }).strict(),
+  transfer: z.object({ itemId: id, toShopId: id, qty }).strict(),
+  reason: z.object({ reason }).strict(),
+  startUpload: z.object({
+    shopId: id,
+    fileName: need(255, "Pick a file"),
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/i),
+    rows: z.number().int().min(1, "This file has no rows").max(1_000_000),
+  }).strict(),
+  uploadRows: z.object({
+    rows: z.array(z.object({
+      rowNo: z.number().int().min(1).max(5000),
+      // A very long cell is cut here, so only its own row is skipped (every field's limit is far below 1,000).
+      cells: z.record(z.string().max(40), z.union([z.string().transform((v) => v.slice(0, 1000)), z.number(), z.boolean(), z.null()])),
+    }).strict()).min(1).max(500, "Send 500 rows at a time")
+      .refine((rows) => new Set(rows.map((r) => r.rowNo)).size === rows.length, "The same row was sent twice"),
+  }).strict(),
+  loadUpload: z.object({ noLinks: z.array(z.number().int().min(1).max(5000)).max(5000).optional() }).strict(),
+  roamReason: z.object({ reason: need(500, "Say why") }).strict(),
+  link: z.object({ businessId: id, partId: id, itemIds: z.array(id).min(1, "Tick a part first").max(500) }).strict(),
+};
+
+// Query strings: everything arrives as text.
+const flag = z.enum(["1", "0"]).transform((v) => v === "1").optional();
+const q = z.string().trim().max(100).optional().transform((v) => v || undefined);
+const limit = z.coerce.number().int().min(1).max(100).optional();
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(v)), "Pick a date").optional();
+const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
+const cursorTogether = (a: string, b: string) => (v: Record<string, unknown>) => (v[a] === undefined) === (v[b] === undefined);
+
+export const query = {
+  none: z.object({}).strict(),
+  home: z.object({ shop: id.optional() }).strict(),
+  cars: z.object({ make: z.string().trim().min(1).max(80).optional(), model: z.string().trim().min(1).max(80).optional() }).strict().refine(cursorTogether("make", "model")),
+  parts: z.object({ q, car: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional() }).strict(),
+  stock: z.object({
+    shop: id.optional(), q, low: flag, out: flag, notLinked: flag, faulty: flag, archived: flag,
+    condition: condition.optional(), partType: partType.optional(),
+    sort: z.enum(["name", "count", "recent"]).optional(), afterKey: z.string().max(200).optional(), afterId: id.optional(), limit,
+  }).strict().refine(cursorTogether("afterKey", "afterId")).refine((v) =>
+    v.afterKey === undefined || (v.sort === "count" ? /^\d{1,9}$/.test(v.afterKey) : v.sort === "recent" ? stamp.safeParse(v.afterKey).success : true)),
+  moves: z.object({
+    kinds: z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
+      "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
+    ])).min(1)).optional(),
+    from: date, to: date, who: id.optional(), shop: id.optional(), item: id.optional(), q,
+    afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(), limit,
+  }).strict().refine(cursorTogether("afterAt", "afterSeq")),
+  upload: z.object({
+    show: z.enum(["all", "new", "updated", "skipped", "matched"]).optional(),
+    after: z.coerce.number().int().min(0).max(5000).optional(),
+    limit: z.coerce.number().int().min(1).max(500).optional(),
+  }).strict(),
+  uploads: z.object({ before: stamp, limit }).strict(),
+  adminBusinesses: z.object({
+    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+  }).strict().refine(cursorTogether("afterName", "afterId")),
+  adminStock: z.object({
+    q, car: id.optional(), component: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional(), parish: parish.optional(),
+    condition: condition.optional(), partType: partType.optional(), inStock: flag, business: id.optional(),
+    afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+  }).strict().refine(cursorTogether("afterName", "afterId")),
+  adminUnlinked: z.object({ q, business: id.optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit }).strict()
+    .refine(cursorTogether("afterName", "afterId")),
+  linkPreview: z.object({ business: id, part: id }).strict(),
+  adminLog: z.object({ who: id.optional(), from: date, to: date, afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
+};
+
+/** { "business.name": "Enter a name" } */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.join(".") || "form";
+    if (!(key in out)) out[key] = issue.code === "unrecognized_keys" ? "Something went wrong. Try again." : issue.message;
+  }
+  return out;
+}

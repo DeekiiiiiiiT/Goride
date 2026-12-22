@@ -17,6 +17,7 @@ Only these 4 are being worked on. Everything else in `apps/` is out of scope (CL
 | **Roam Driver** | `apps/driver` | drivers | **phone only** (iPad and the web copy show the phone layout) | **Cockpit**: the phone is the driver's futuristic car dashboard |
 | **Roam Dominion** | `apps/admin` | platform admin | desktop + phone | new colourful look (see Look) |
 | **Roam Plug** | `apps/plug` | car owners (customers) | phone + desktop | to be chosen |
+| **Roam Plug Partners** | `apps/partners` | auto parts stores, plus Roam staff at `/admin` | phone + tablet + desktop | Holo Parts Vault |
 
 Shared code (`packages/`, `supabase/`) is in scope only where one of these apps uses it.
 
@@ -46,6 +47,7 @@ Shared code (`packages/`, `supabase/`) is in scope only where one of these apps 
   - The BRAND IDENTITY block in `docs/stitch/driver-section-fleet-web-prompt.txt`: Roam dusk gradient `#4f46e5 → #0ea5e9`, colour-washed canvas, white 24px cards with soft colourful shadows, per-person gradient avatars, Plus Jakarta Sans + Inter, no mono, light only, 48px buttons, 76px two-line rows.
   - **The desktop top navigation stays exactly as it is.** Port page content only.
 - **Roam Fleet Admin** (inside `apps/fleet`): the revamp look in `docs/stitch/fleet-admin-revamp-prompt.txt`.
+- **Roam Plug Partners, Holo Parts Vault** (chosen 22 Dec 2026): a futuristic parts vault seen through a heads-up display. Deep navy smoked glass, electric cyan light lines, violet accent, an outline icon for every part type, ring gauges for stock, moves as a live feed, sections as vault doors (Coming soon ones sealed). Dark first; light is frosted white glass. Theme file: factory `libraries/design/themes/holo-parts-vault.json`, tokens in `docs/app-pack/themes/holo-parts-vault/`. Prompts: `docs/stitch/plug-partners-*-prompt.txt`.
 - **Roam Dominion:** the new look in `docs/stitch/manuals-library-dominion-prompt.txt` (gradient canvas, glass panels, per-maker colour worlds, glowing status colours, Plus Jakarta Sans). Colour names go dark in admin dark mode; paint new pages' own backgrounds.
 - **Every redesign starts a fresh Stitch project.** Never copy the old look (old `DESIGN.md`, `globals.css`, older prompts).
 - **Stitch drawings:** desktop (Web) + phone (App) only, no tablet. Driver gets phone only.
@@ -74,6 +76,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-partners-plan · `C:/Roam/goride-plug-partners-plan` / `plug-partners-plan` · the new Roam Plug Partners app (Auto Parts): database, server and screens built on test copy slot C, not live (22 Dec 2026)
 - dominion-fuel-revamp · `C:/Roam/goride-dominion-fuel-revamp` / `dominion-fuel-revamp` · Dominion Fuel pages, places.* station + price functions, Fleet fuel auto-approve / station hold (21 Dec 2026)
 
 ## Domain rules

@@ -49,6 +49,7 @@ const MORE_FLEET_DRIVERS = [
 /**
  * Agent logins made by supabase/seeds/testcopy_fleet_company.sql. Passwords are set by testcopy-reset.
  * `check` = which app's login step scripts/verify-testcopy-auth.mjs walks; `role` = expected app role. */
+const DOMINION_ANALYST_FACTOR_ID = 'a7e50003-0000-4000-8000-000000000025';
 export const TESTCOPY_ACCOUNTS = [
   { key: 'fleetOwner', app: 'Roam Fleet', check: 'fleet', role: 'fleet_owner', email: 'testfleet-owner@local.test', what: 'Owner of the fake company "Harbour Test Fleet"' },
   { key: 'fleetManager', app: 'Roam Fleet', check: 'fleet', role: 'fleet_manager', email: 'testfleet-manager@local.test', what: 'Manager in the same company' },
@@ -60,9 +61,20 @@ export const TESTCOPY_ACCOUNTS = [
   { key: 'independentDriver', app: 'Roam Driver', check: 'driver', role: 'driver', email: 'testfleet-independent@local.test', what: 'Nadia Spence, independent driver (no company; invite her from Fleet)' },
   { key: 'plugCustomer', app: 'Roam Plug', check: 'plug', role: 'explorer_user', email: 'testplug-customer@local.test', what: 'Jordan Ellis, Plug customer' },
   { key: 'dominionOwner', app: 'Dominion', check: 'dominion', role: 'platform_owner', email: 'testdominion-owner@local.test', what: 'Platform owner (needs the 6-digit code: pnpm testcopy:code)', totp: true },
+  // Roam Plug Partners (supabase/seeds/testcopy_partners.sql). check 'none': only the password is checked here; `pnpm check:partners` checks the app.
+  { key: 'dominionAnalyst', app: 'Dominion', check: 'dominion', role: 'platform_analyst', email: 'testdominion-analyst@local.test', what: 'Platform analyst, read-only (same 6-digit code)', totp: true, factorId: DOMINION_ANALYST_FACTOR_ID },
+  { key: 'partnerOwner', app: 'Partners', check: 'none', role: null, email: 'testpartner-owner@local.test', what: 'Paulette Grant, owner of Half Way Tree Auto Supplies' },
+  { key: 'partnerManager', app: 'Partners', check: 'none', role: null, email: 'testpartner-manager@local.test', what: 'Andre Wright, manager there' },
+  { key: 'partnerStaff', app: 'Partners', check: 'none', role: null, email: 'testpartner-staff@local.test', what: 'Kerry-Ann Lewis, counter staff there' },
+  { key: 'partnerOther', app: 'Partners', check: 'none', role: null, email: 'testpartner-other@local.test', what: 'Devon Clarke, owner of Mobay Spares Centre (waiting)' },
 ];
 export const DOMINION_TOTP_FACTOR_ID = 'a7e50003-0000-4000-8000-000000000005';
 export const DOMINION_OWNER_ID = 'a7e50001-0000-4000-8000-000000000005';
+/** Every account with the 6-digit step (one shared test key): [factor id, user id]. */
+const TOTP_FACTORS = [
+  [DOMINION_TOTP_FACTOR_ID, DOMINION_OWNER_ID],
+  [DOMINION_ANALYST_FACTOR_ID, 'a7e50001-0000-4000-8000-000000000025'],
+];
 
 export function loginsFilePath() {
   return process.env.ROAM_TESTCOPY_LOGINS || SLOT.loginsFile;
@@ -211,11 +223,15 @@ export function applyLogins(data) {
         `email_confirmed_at = coalesce(email_confirmed_at, now()) WHERE email = ${sqlText(a.email)};`,
     );
   }
+  for (const [factorId, userId] of TOTP_FACTORS) {
+    parts.push(
+      `DELETE FROM auth.mfa_factors WHERE user_id = '${userId}';`,
+      `INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) ` +
+        `SELECT '${factorId}', '${userId}', 'Test copy authenticator', 'totp', 'verified', now(), now(), ${sqlText(data.dominionTotpSecret)} ` +
+        `WHERE EXISTS (SELECT 1 FROM auth.users WHERE id = '${userId}');`,
+    );
+  }
   parts.push(
-    `DELETE FROM auth.mfa_factors WHERE user_id = '${DOMINION_OWNER_ID}';`,
-    `INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) ` +
-      `SELECT '${DOMINION_TOTP_FACTOR_ID}', '${DOMINION_OWNER_ID}', 'Test copy authenticator', 'totp', 'verified', now(), now(), ${sqlText(data.dominionTotpSecret)} ` +
-      `WHERE EXISTS (SELECT 1 FROM auth.users WHERE id = '${DOMINION_OWNER_ID}');`,
     `SELECT count(*) FROM auth.users WHERE email IN (${TESTCOPY_ACCOUNTS.map((a) => sqlText(a.email)).join(', ')});`,
     'COMMIT;',
   );

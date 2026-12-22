@@ -123,6 +123,7 @@ jobs:
             before-user-created
             custom-access-token
             explorer
+            partners
           )
 
           deploy_with_retry() {

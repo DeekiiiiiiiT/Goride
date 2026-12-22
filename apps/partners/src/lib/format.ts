@@ -1,0 +1,85 @@
+import type { BusinessStatus, Condition, Move, MoveKind, PartType, Role } from './types';
+
+const TZ = 'America/Jamaica';
+const money2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** J$4,500 (cents only when there are any). */
+export function money(v: number | null | undefined): string {
+  if (v === null || v === undefined) return '—';
+  const n = Number(v);
+  return `J$${Number.isInteger(n) ? whole.format(n) : money2.format(n)}`;
+}
+export const count = (n: number) => whole.format(n);
+export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+
+const parts = (d: Date, o: Intl.DateTimeFormatOptions) =>
+  Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...o }).formatToParts(d).map((p) => [p.type, p.value]));
+
+/** Sat 19 Dec 2026 */
+export function day(v: string | Date, withYear = true): string {
+  const p = parts(new Date(v), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return `${p.weekday} ${p.day} ${p.month}${withYear ? ` ${p.year}` : ''}`;
+}
+/** 3:40 pm */
+export function time(v: string | Date): string {
+  const p = parts(new Date(v), { hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
+}
+export const isoDay = (v: string | Date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(v));
+const thisYear = (v: string | Date) => isoDay(v).slice(0, 4) === isoDay().slice(0, 4);
+export const dayTime = (v: string) => `${day(v, !thisYear(v))}, ${time(v)}`;
+/** Today → 2:40 pm; before that → Mon 21 Dec, 2:40 pm */
+export const when = (v: string) => (isoDay(v) === isoDay() ? time(v) : dayTime(v));
+
+const noon = (iso: string) => new Date(`${iso}T12:00:00-05:00`);
+export const addDays = (iso: string, n: number) => isoDay(new Date(noon(iso).getTime() + n * 86400000));
+export const dayOf = (iso: string, withYear = false) => day(noon(iso), withYear);
+/** Monday to Sunday of the week holding this day. */
+export function weekOf(iso = isoDay()): { from: string; to: string } {
+  const p = parts(noon(iso), { weekday: 'short' });
+  const from = addDays(iso, -['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday));
+  return { from, to: addDays(from, 6) };
+}
+/** 08:00 → 8:00 am */
+export function clock(v: string): string {
+  const [h, m] = v.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+export const initials = (name: string) => {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? '?') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+};
+
+export const roleName: Record<Role, string> = { owner: 'Owner', manager: 'Manager', staff: 'Staff' };
+export const statusName: Record<BusinessStatus, string> = { waiting: 'Waiting for check', approved: 'Approved', suspended: 'Suspended', closed: 'Closed' };
+export const statusBadge: Record<BusinessStatus, string> = { waiting: 'badge-low', approved: 'badge-ok', suspended: 'badge-out', closed: 'badge-plain' };
+export const conditionName: Record<Condition, string> = { new: 'New', used: 'Used', rebuilt: 'Rebuilt' };
+export const partTypeName: Record<PartType, string> = { genuine: 'Genuine', aftermarket: 'Aftermarket' };
+export const PARISHES = ['Kingston', 'St Andrew', 'St Thomas', 'Portland', 'St Mary', 'St Ann', 'Trelawny', 'St James', 'Hanover', 'Westmoreland', 'St Elizabeth', 'Manchester', 'Clarendon', 'St Catherine'];
+
+export const kindIcon: Record<MoveKind, string> = { sold: 'shopping_cart', received: 'move_to_inbox', returned: 'undo', transfer_out: 'swap_horiz', transfer_in: 'swap_horiz', correction: 'edit', faulty_out: 'delete', faulty_fixed: 'build', undo: 'history' };
+export const kindColour: Record<MoveKind, string> = { sold: 'text-warning', received: 'text-success', returned: 'text-primary', transfer_out: 'text-accent', transfer_in: 'text-accent', correction: 'text-muted', faulty_out: 'text-danger', faulty_fixed: 'text-success', undo: 'text-muted' };
+const undone: Record<MoveKind, string> = { sold: 'sale', received: 'delivery', returned: 'return', transfer_out: 'shop move', transfer_in: 'shop move', correction: 'count fix', faulty_out: 'faulty parts', faulty_fixed: 'faulty fix', undo: 'undo' };
+
+/** The words for one move. `item` is left out on the item's own page. */
+export function moveTitle(m: Move, shopName: (id: string | null) => string, withItem = true): string {
+  const n = count(Math.abs(m.qty));
+  const what = withItem ? ` ${m.item.name}` : '';
+  switch (m.kind) {
+    case 'sold': return `Sold ${n}${what}`;
+    case 'received': return `Received ${n}${what}`;
+    case 'returned': return `Took back ${n}${what}${m.reason ? ` · ${m.reason}` : ''}${m.bucket === 'faulty' ? ' · Kept as faulty' : ''}`;
+    case 'transfer_out': return `Moved ${n}${what} to ${shopName(m.otherShopId)}`;
+    case 'transfer_in': return `Moved ${n}${what} from ${shopName(m.otherShopId)}`;
+    case 'correction': return `Count fixed${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
+    case 'faulty_out': return `${m.reason ?? 'Took out'} · ${n} faulty${what}`;
+    case 'faulty_fixed': return `Fixed ${n}${what}`;
+    case 'undo': return `Undid a ${undone[m.undoes?.kind ?? 'undo']}${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
+  }
+}
+export function carYears(c: { yearFrom: number | null; yearTo: number | null }): string {
+  if (!c.yearFrom) return '';
+  return c.yearTo ? (c.yearTo === c.yearFrom ? String(c.yearFrom) : `${c.yearFrom}–${c.yearTo}`) : `${c.yearFrom} – now`;
+}

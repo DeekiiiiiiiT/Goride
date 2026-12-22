@@ -1,0 +1,494 @@
+ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 51 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug Partners - Auto Parts (phone):
+
+Roam Plug Partners is the app where Jamaican businesses work with Roam. This first section is for auto parts stores: the owner and counter staff keep their whole stock in it from their phone — find a part, sell it, record a delivery, move stock between shops, load a stock list — and Roam staff check the stores. Theme concept: a futuristic parts vault seen through a heads-up display. Deep navy smoked glass, thin electric cyan light lines, a violet accent, ring gauges for stock levels, moves as a live feed, and a clean outline icon for every part type so staff read the screen at a glance. Built with phone parts, never a squeezed desktop: big scan-or-search bar, cards instead of tables, bottom sheets instead of dialogs, one main button with the rest behind ⋯, filter sheets, and full-screen steps with a sticky bottom button. Phone 390 px wide, dark mode. Airy, generous spacing, soft elevation, rounded glass cards, consumer-grade. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Holo Parts Vault)
+- Dark mode is the default; light mode keeps the same parts, never a plain inversion.
+- Dark colours: canvas #050b1a with a soft cyan glow at the top (rgba(34,211,238,0.16) fading to nothing); surface (cards) rgba(14,27,51,0.9) smoked glass with a 1 px #1d3358 border and a thin inner top highlight rgba(103,232,249,0.14); raised (inputs, chips) #0f1f3d; control border #4a6a9a; text #eaf2ff; soft text #9fb3d6; primary electric cyan #22d3ee with ink text #04131f (hover #3ee0f5, pressed #10b6d0); accent violet #a78bfa; success #4ade80; warning #fbbf24; danger #ff8a8a (border #e5484d); info #7dd3fc; focus ring #67e8f9; dimmed background behind sheets rgba(0,0,0,0.6).
+- Light colours (light mode, same parts): canvas #eef4ff; surface rgba(255,255,255,0.92) frosted glass; raised #f7faff; border #d6e2f5; control border #6b7fa3; text #0a1630; soft text #42557a; primary #0e7490 with white text; accent #6d28d9; success #15803d; warning #92400e; danger #b42318 (border #c4554c); info #0369a1.
+- Stock colours (rings, counts, dots): in stock = success #4ade80; low = warning #fbbf24; out = danger #ff8a8a; not linked to cars = violet #a78bfa.
+- Type: headings "Space Grotesk" (page title 24 px bold, section titles 18 px bold); body "Inter" 15 px; small print 13 px; labels 12 px medium. Counts, prices and part numbers in Space Grotesk with tabular figures. No monospace fonts.
+- Cards: 16 px rounded smoked glass, 16 px padding; a soft cyan glow 0 0 18px rgba(34,211,238,0.25) only on the selected or main card.
+- Ring gauge: a 64 px circle drawn as a 6 px ring in the stock colour, number in the middle (Space Grotesk 20 px bold), 12 px label under it.
+- Part icons: Material Symbols Rounded, outline, 24 px, cyan #22d3ee, inside a 44 px rounded-square #0f1f3d tile with a thin #1d3358 border. One icon per part type: brake pads = a brake disc; oil = an oil can; battery = a car battery; spark plug = a lightning bolt; filter = a filter funnel; wiper blade = a windscreen wiper; bulb = a light bulb; belt = a loop; tyre = a tyre. Unknown part = a cube.
+- Move icons: received = a box with a down arrow (green #4ade80); sold = a shopping cart (amber #fbbf24); customer return = a curved back arrow (cyan #7dd3fc); transfer = two swap arrows (violet #a78bfa); correction = a pencil-in-square (soft text #9fb3d6); undo = an undo arrow (danger #ff8a8a).
+- Part cards: 76 px tall smoked-glass cards: part icon tile left, bold name, a soft line (brand · part number), the count big on the right in its stock colour, and a small status chip under it.
+- Chips: fully rounded pills, 12 px medium, in rows that scroll sideways. Status chips: "Low" amber #fbbf24 on rgba(251,191,36,0.14); "Out" #ff8a8a on rgba(255,138,138,0.14); "Not linked" #a78bfa on rgba(167,139,250,0.14); "New" / "Used" / "Rebuilt" soft text on #0f1f3d.
+- Buttons: 52 px tall, 14 px rounded, full width at the bottom. Primary = solid cyan #22d3ee with ink #04131f text and a soft cyan glow; secondary = #0f1f3d fill with #eaf2ff text and a 1.5 px #4a6a9a border; danger = transparent with #ff8a8a text and a 1.5 px #e5484d border (the final confirm is solid #e5484d with white text). Round 48 px icon buttons for ⋯, filter, scan and close. Nothing looks like a link.
+- Bottom sheets: smoked glass, 24 px rounded top corners, a small grab handle, a title row with an icon and a round ✕, content, and a sticky footer with the buttons (main button full width, Cancel secondary above it or beside it).
+- Pictures: never generate photos or illustrations of parts, cars, people, hands or logos. Every picture spot is a plain #0f1f3d rounded box with a thin outline icon.
+- Phone frame: top bar of smoked glass with the business chip "Half Way Tree Auto Supplies ▾" on the left (storefront icon) and the round avatar "MB" on the right; under it a shop chip with a pin "Half Way Tree shop ▾". Bottom bar of smoked glass with five items: Home (house), Stock (cube), a raised 56 px round cyan button in the middle with a scan icon labelled "Sell", Moves (swap arrows), More (three dots). Selected = cyan icon and label with a short cyan line above it. Inside a deeper page the top bar becomes a back arrow button, the page title and a ⋯ button.
+- Sample data (use these exact values):
+  - Business "Half Way Tree Auto Supplies", St Andrew, Approved. Shops: "Half Way Tree shop" (Half Way Tree, St Andrew) and "Spanish Town shop" (Spanish Town, St Catherine). Owner Marcia Brown (MB), manager Andre Campbell, staff Kemar Reid.
+  - Home numbers (Half Way Tree shop): Items 312, Low 14, Out 3, Not linked 41.
+  - Items (part, brand, part number, condition, price, count, low level, fits):
+    - Front brake pads · Toyota · 04465-B1190 · New · J$4,500 · 12 · low at 4 · fits 6 car versions
+    - Front brake pads · NiBK · PN5562 · New · J$3,200 · 3 · low at 4 (Low) · fits 6
+    - Front brake pads · Akebono · AN-754WK · New · J$3,800 · 0 (Out) · fits 6
+    - Engine oil 5W-30, 4 L · Castrol · no number · New · J$6,900 · 24 · low at 6 · Not linked
+    - Car battery 55B24L · Yuasa · no number · New · J$18,500 · 2 · low at 3 (Low) · Not linked
+    - Spark plug · NGK · no number · New · J$950 · 40 · low at 10 · Not linked
+    - Wiper blade 16 in · Bosch · no number · New · J$1,600 · 0 (Out) · Not linked
+    - Headlight bulb H4 · Philips · no number · New · J$1,200 · 18 · low at 5 · Not linked
+  - Toyota front brake pads fit: Toyota Roomy 2WD · 1.0 L petrol (Nov 2016 – Sep 2020 and Sep 2020 – now), Toyota Roomy 2WD · 1.0 L turbo petrol (both), Toyota Tank 2WD · 1.0 L petrol 2016–2020, Daihatsu Thor 2WD · 1.0 L petrol 2016–now.
+  - Today is Tue 22 Dec 2026. Moves today: 2:40 pm Kemar Reid sold 2 Front brake pads (Toyota) at J$4,500 each, J$9,000; 1:15 pm Andre Campbell received 10 Spark plugs (NGK); 11:05 am Andre Campbell moved 2 Front brake pads (Toyota) to Spanish Town shop; 10:30 am Kemar Reid took back 1 Headlight bulb H4, "Wrong part", J$1,200. Mon 21 Dec 4:50 pm Marcia Brown corrected Engine oil 5W-30 from 22 to 24, "Counted the shelf". Fri 18 Dec 9:20 am Andre Campbell received 16 Front brake pads (Toyota).
+  - Upload: "stock-dec-2026.xlsx", 500 rows: 452 new items, 28 updates, 20 rows with problems, 37 matched to catalogue parts. Problems: row 14 "Price isn't a number"; row 88 "Looks like a date" (part number "1-Mar"); row 203 "Name is missing".
+
+DESIGN PRINCIPLES
+- A futuristic heads-up vault on the phone: smoked glass, thin cyan light lines, ring gauges and icons. Never flat grey list screens.
+- Icons first: every part card, move, section and main button carries its outline icon.
+- Phone parts: big scan-or-search bar, swipeable chips, cards instead of tables, bottom sheets instead of dialogs, filters in a filter sheet, full-screen steps with a sticky bottom button.
+- Little text: titles, labels and values only; explanations behind a small (i) button.
+- One main (cyan) button per screen, full width at the bottom; everything else secondary or behind ⋯.
+- Money always as J$ with a comma (J$4,500). Dates like "Tue 22 Dec, 2:40 pm".
+- Touch targets at least 48 px, 8 px spacing grid, lots of air.
+- No pictures of parts, cars or people; picture spots are dark boxes with an outline icon.
+
+
+SCREEN 1 — Home
+Phone frame as described above, Home selected in the bottom bar. Tall enough to show everything, no inner scrolling.
+- A 56 px scan-or-search bar with a cyan scan icon: "Scan a barcode or search parts".
+- A 2×2 grid of ring gauge cards, each tappable: Items 312 (green), Low stock 14 (amber), Out of stock 3 (red), Not linked to cars 41 (violet).
+- A row of three round quick-action buttons with labels: "Receive" (box down arrow), "Add item" (plus), "More" (⋯ — holds Return, Transfer, Upload).
+- "Live feed" card: a thin vertical cyan line with move icons along it: cart "Sold 2 Front brake pads · Toyota" "J$9,000 · Kemar Reid · 2:40 pm"; box "Received 10 Spark plugs · NGK" "Andre Campbell · 1:15 pm"; swap arrows "Moved 2 Front brake pads · Toyota to Spanish Town shop" "11:05 am"; back arrow "Took back 1 Headlight bulb H4 · Wrong part" "J$1,200 · 10:30 am". A secondary "All moves".
+- Sticky above the bottom bar: primary full-width "Sell" with a cart icon.
+
+
+SCREEN 2 — Stock
+Phone frame as described above, Stock selected. Tall enough to show everything, no inner scrolling.
+- Title "Stock" with "312 items" soft, and a 48 px round cyan "+" button on the right (Add item).
+- Search box "Search name, part number or barcode" with a scan icon, and a 48 px filter button with a small cyan dot.
+- A sideways chip row: "All" (selected), "Low 14", "Out 3", "Not linked 41", "Archived".
+- Part cards (icon tile, name, brand · part number, count right in its colour, chip under the count):
+  - brake disc · Front brake pads · "Toyota · 04465-B1190" · 12 green
+  - brake disc · Front brake pads · "NiBK · PN5562" · 3 amber · "Low"
+  - brake disc · Front brake pads · "Akebono · AN-754WK" · 0 red · "Out"
+  - car battery · Car battery 55B24L · "Yuasa" · 2 amber · "Low"
+  - oil can · Engine oil 5W-30, 4 L · "Castrol" · 24 green · violet "Not linked"
+  - light bulb · Headlight bulb H4 · "Philips" · 18 green · "Not linked"
+  - bolt · Spark plug · "NGK" · 40 green · "Not linked"
+  - wiper · Wiper blade 16 in · "Bosch" · 0 red · "Out"
+- A secondary "Load more".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Item: Front brake pads (Toyota)
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, title "Front brake pads" and a ⋯ button. Tall enough to show everything, no inner scrolling.
+- Hero card with a cyan glow: a 120 px green ring "12" "in stock" in the centre, "Low at 4" small under it. Under the ring: a 56 px brake disc icon tile, "Front brake pads" (24 px bold), "Toyota · 04465-B1190", chips "New" and "Half Way Tree shop", and "J$4,500" large.
+- Card "Fits these cars" with a car icon: "Toyota Roomy · 2WD · 1.0 L petrol" "Nov 2016 – Sep 2020, Sep 2020 – now"; "Toyota Roomy · 2WD · 1.0 L turbo petrol" "both"; "Toyota Tank · 2WD · 1.0 L petrol" "2016–2020"; "Daihatsu Thor · 2WD · 1.0 L petrol" "2016–now".
+- Card "Details": SKU "HWT-0112", Barcode "4 901234 567894", Low-stock level "4".
+- Card "Moves" as a timeline: cart "Sold 2" "J$4,500 each · Kemar Reid · Tue 22 Dec, 2:40 pm"; swap arrows "Moved 2 to Spanish Town shop" "Tue 22 Dec, 11:05 am"; box "Received 16" "Fri 18 Dec, 9:20 am". Each row has a small ⋯.
+- Sticky footer: primary "Sell" (cart) and a secondary "Receive" (box) side by side.
+
+
+SCREEN 4 — Sell sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Item page for Front brake pads (Toyota), dimmed.
+- Bottom sheet, title "Sell" with a cart icon and a round ✕.
+- Item card: brake disc tile, "Front brake pads · Toyota", "04465-B1190 · 12 in stock".
+- A big stepper: round 56 px "−", "2" huge, round 56 px "+".
+- "Price each" field "J$4,500" with a small (i). "Note" field, placeholder "Optional".
+- Total line "Total" and "J$9,000" in Space Grotesk 22 px bold.
+- Sticky footer: primary "Record sale" (cart icon).
+
+
+SCREEN 5 — Receive sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Home, dimmed.
+- Bottom sheet "Receive stock" with a box-down-arrow icon and a round ✕.
+- Item card: bolt tile, "Spark plug · NGK", "40 in stock", small secondary "Change".
+- Big stepper "10". "Note" field "Delivery from supplier, invoice 2214".
+- Soft line "After this: 50 in stock".
+- Sticky footer: primary "Record delivery".
+
+
+SCREEN 6 — Customer return sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Item page for Headlight bulb H4, dimmed.
+- Bottom sheet "Customer return" with a curved back-arrow icon and a round ✕.
+- Item card: light bulb tile, "Headlight bulb H4 · Philips", "17 in stock".
+- "Which sale" radio cards: "Sold 1 · J$1,200 · Mon 21 Dec, 3:10 pm" (selected), "Sold 2 · J$1,200 each · Sat 19 Dec, 11:45 am", "Not from a recorded sale".
+- Stepper "1". Reason chips: "Wrong part" (selected), "Not needed", "Faulty", "Other".
+- Line "Back into stock: 1 · J$1,200".
+- Sticky footer: primary "Record return".
+
+
+SCREEN 7 — Transfer sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Item page for Front brake pads (Toyota), dimmed.
+- Bottom sheet "Move to another shop" with a violet swap-arrows icon and a round ✕.
+- Item card: brake disc tile, "Front brake pads · Toyota", "12 in Half Way Tree shop".
+- A vertical route: "From" card "Half Way Tree shop" (pin), a violet down arrow, "To" picker card "Spanish Town shop ▾".
+- Stepper "3" with soft "Up to 12".
+- Line "After this: Half Way Tree 9 · Spanish Town 5".
+- Sticky footer: primary "Move stock".
+
+
+SCREEN 8 — Correct count sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Item page for Engine oil 5W-30, dimmed.
+- Bottom sheet "Correct the count" with a pencil icon and a round ✕.
+- Item card: oil can tile, "Engine oil 5W-30, 4 L · Castrol".
+- Two number boxes: "Count now" "24" (soft, read-only) and "On the shelf" "21" (cyan focus ring). Soft "Difference: −3".
+- Reason chips: "Counted the shelf" (selected), "Damaged", "Lost", "Other". "Note" field "Two cans dented, one missing".
+- An amber notice with a warning icon (stale-count state): "Stock changed. It's now 23. Check the shelf again." and a secondary "Use 23".
+- Sticky footer: primary "Save count".
+
+
+SCREEN 9 — Undo a move sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Moves, dimmed.
+- Bottom sheet "Undo this move?" with a red undo-arrow icon and a round ✕.
+- Move card: swap arrows "Moved 2 Front brake pads · Toyota to Spanish Town shop" "Andre Campbell · Tue 22 Dec, 11:05 am", and two small lines "Half Way Tree shop +2", "Spanish Town shop −2".
+- "Reason" field (required) "Sent to the wrong shop".
+- Soft "The move stays in the history with this undo next to it."
+- Sticky footer: secondary "Cancel", danger outline "Undo move".
+
+
+SCREEN 10 — Archive item sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Item page for Wiper blade 16 in, dimmed.
+- Bottom sheet "Archive this item?" with an archive-box icon and a round ✕.
+- Item card: wiper tile, "Wiper blade 16 in · Bosch", "0 in stock".
+- Soft "It leaves your stock list. Its history is kept, and you can restore it from Archived."
+- Sticky footer: secondary "Cancel", danger outline "Archive item".
+
+
+SCREEN 11 — Add item, step 1: Which part is it? (search)
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step with a ✕ top-left and no bottom bar. Tall enough to show everything, no inner scrolling.
+- A step bar lit like a cyan progress beam: "1 Which part" (lit), "2 Details", "3 How many".
+- Title "Which part is it?". Two pill tabs: "Search" (selected) and "Pick a car" (car icon).
+- Search box "04465" with a scan icon.
+- Result cards with part icon tiles: "Front brake pad set · Toyota · 04465-B1190" "fits 6 car versions" (selected, cyan glow, tick); "Front brake pad set · Daihatsu · 04465-B1190"; "Front brake pad set · Daihatsu · 04465-B1320".
+- Secondary with a cube icon: "Not in the list — add without linking".
+- Sticky footer: primary "Next".
+
+
+SCREEN 12 — Add item, step 1: Pick a car
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step with a ✕ and no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "1 Which part" lit. Title "Which part is it?". Tabs "Search" and "Pick a car" (selected).
+- Chosen car card: car icon, "Toyota Roomy", "2WD · 1.0 L petrol · Nov 2016 – Sep 2020", small secondary "Change".
+- Sideways part-area chips with icons: "Brakes" (selected), "Filters", "Battery and electrical", "Lighting", "Suspension", "Cooling".
+- Part cards: "Front brake pad set · Toyota · 04465-B1190" (selected, tick); "Front brake pads · Toyota · 04491-B1190"; "Front brake pad set · NiBK · PN5562"; "Front brake pad set · Akebono · AN-754WK".
+- Soft card: "Other cars: if a car has no parts listed yet, search by name or number."
+- Sticky footer: primary "Next".
+
+
+SCREEN 13 — Add item, step 2: Details
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "2 Details" lit, step 1 ticked.
+- Linked-part card with a violet link icon: "Linked to Front brake pad set · Toyota · 04465-B1190" "fits 6 car versions", secondary "Change".
+- Fields stacked: "Name" "Front brake pads"; "Brand" "Toyota"; "Part number" "04465-B1190"; "Condition" segmented "New" (selected) / "Used" / "Rebuilt"; "Price" "J$4,500"; "SKU" empty, soft "Leave blank and we'll make one"; "Barcode" "4 901234 567894" with a scan button; "Low-stock level" "4" with (i).
+- Sticky footer: secondary "Back", primary "Next".
+
+
+SCREEN 14 — Add item, step 3: How many do you have?
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "3 How many" lit, steps 1–2 ticked.
+- Summary card: brake disc tile, "Front brake pads · Toyota", "04465-B1190 · New · J$4,500".
+- Title "How many do you have now?" and a huge stepper "16". Chip "Half Way Tree shop".
+- Soft "Saved as your first delivery."
+- Sticky footer: primary "Save item".
+
+
+SCREEN 15 — Moves
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project, Moves selected. Tall enough to show everything, no inner scrolling.
+- Title "Moves" and a 48 px filter button.
+- Chip "This week · Mon 21 – Sun 27 Dec ▾", then a sideways row with icons: "Sold", "Received", "Returned", "Moved", "Corrected", "Undone".
+- Day header "Tue 22 Dec". Move cards (icon left, title, soft line, qty right):
+  - cart "Front brake pads · Toyota" "Sold · Kemar Reid · 2:40 pm" "−2" and "J$9,000"
+  - box "Spark plug · NGK" "Received · Andre Campbell · 1:15 pm" "+10"
+  - swap arrows "Front brake pads · Toyota" "Moved to Spanish Town · Andre Campbell · 11:05 am" "2"
+  - back arrow "Headlight bulb H4 · Philips" "Returned · Kemar Reid · 10:30 am" "+1" and "J$1,200"
+- Day header "Mon 21 Dec": pencil "Engine oil 5W-30 · Castrol" "Corrected · Marcia Brown · 4:50 pm" "+2".
+- A secondary "Load more".
+
+
+SCREEN 16 — Load a stock list
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step with a ✕, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar: "1 File" (lit), "2 Columns", "3 Check", "4 Done".
+- Title "Load a stock list" with a small (i) ("Check that Excel didn't change numbers into dates.").
+- "Shop" picker "Half Way Tree shop ▾".
+- A large dashed card with an upload icon: "Choose a CSV or Excel file", soft "Up to 5,000 rows", secondary "Choose file".
+- Card with a download icon: "Our template" and secondary "Download template".
+- Sticky footer: primary "Next".
+
+
+SCREEN 17 — Match your columns
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "2 Columns" lit. File chip "stock-dec-2026.xlsx · 500 rows".
+- Title "Match your columns".
+- Stacked cards, each "Our field" with a picker of the file's columns and a green tick: Name → "Item description" ✓ (Required); Brand → "Make" ✓; Part number → "Part no" ✓; Condition → "Condition" ✓; Price → "Sell price" ✓; Count → "Qty on hand" ✓ (Required); SKU → "Code" ✓; Barcode → "Not in my file"; Low-stock level → "Reorder level" ✓.
+- Sticky footer: secondary "Back", primary "Next".
+
+
+SCREEN 18 — Check before loading
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "3 Check" lit.
+- A 2×2 grid of rings: "New items 452" (green), "Updates 28" (cyan), "Problems 20" (red), "Linked to cars 37" (violet).
+- Card "Rows with problems" (red icon): "Row 14 · Price isn't a number"; "Row 88 · Looks like a date (1-Mar)"; "Row 203 · Name is missing"; secondary "Show all 20"; soft "These rows are skipped."
+- Card "Linked to cars" (violet link icon) with ticked rows: "Front brake pads · Toyota 04465-B1190" ✓; "Front brake pads · NiBK PN5562" ✓; secondary "Show all 37".
+- Sticky footer: primary "Load 480 items".
+
+
+SCREEN 19 — Upload done
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "4 Done" lit, all ticked.
+- Centred hero: large green ring "480" "items loaded", and "20 rows skipped" under it.
+- Secondary "Download skipped rows" (download icon). Sticky footer: primary "Go to stock".
+
+
+SCREEN 20 — Past uploads
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and title "Uploads". Tall enough to show everything, no inner scrolling.
+- Upload cards with a file icon: "stock-dec-2026.xlsx" "Half Way Tree shop · Andre Campbell · Tue 22 Dec, 9:05 am" chips "480 loaded" (green) "20 skipped" (red); "spanish-town-stock.csv" "Spanish Town shop · Marcia Brown · Mon 14 Dec, 4:30 pm" chip "126 loaded".
+- An amber info strip: "You already loaded stock-dec-2026.xlsx here on Tue 22 Dec."
+- Sticky footer: primary "Load a stock list".
+
+
+SCREEN 21 — Business
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, title "Business" and a ⋯ button (holds "Close business"). Tall enough to show everything, no inner scrolling.
+- A green "Approved" chip with a shield tick.
+- Fields: "Business name" "Half Way Tree Auto Supplies"; "Phone" "876-555-0142"; "Email" "orders@hwtautosupplies.com"; "Parish" "St Andrew".
+- Sticky footer: primary "Save".
+
+
+SCREEN 22 — Shops
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and title "Shops". Tall enough to show everything, no inner scrolling.
+- Shop cards with a small dark map box and cyan pin: "Half Way Tree shop" "Half Way Tree, St Andrew" "312 items"; "Spanish Town shop" "Spanish Town, St Catherine" "131 items". Chevron on each.
+- Sticky footer: primary "Add shop".
+
+
+SCREEN 23 — Shop form
+Same Roam Plug Partners colours, cards and style as the earlier screens in this project; full-screen form with a back arrow, title "Spanish Town shop" and a ⋯ button (holds "Close shop"). Tall enough to show everything, no inner scrolling.
+- Fields: "Shop name" "Spanish Town shop"; "Address" "12 Brunswick Street, Spanish Town"; "Parish" "St Catherine"; "Phone" "876-555-0177".
+- "Opening hours": switch "Same every weekday" on; Mon–Fri "8:00 am – 5:30 pm"; Sat "8:00 am – 2:00 pm"; Sun "Closed".
+- A dark map box with a cyan pin, secondary "Use my location", soft "Drag the pin to the shop door".
+- Sticky footer: primary "Save".
+
+
+SCREEN 24 — Staff
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and title "Staff". Tall enough to show everything, no inner scrolling.
+- People cards with a round initials avatar (cyan-to-violet), name, email, role chip and ⋯: "Marcia Brown" "marcia@hwtautosupplies.com" "Owner"; "Andre Campbell" "andre@hwtautosupplies.com" "Manager"; "Kemar Reid" "kemar@hwtautosupplies.com" "Staff"; "shanice@hwtautosupplies.com" "Staff" with an amber chip "Invited · expires Tue 29 Dec".
+- Sticky footer: primary "Invite" (person plus).
+
+
+SCREEN 25 — Invite sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Staff, dimmed.
+- Bottom sheet "Invite someone" with a person-plus icon and a round ✕.
+- "Email" "shanice@hwtautosupplies.com".
+- Two role cards with icons: "Manager" "Stock, prices, uploads" and "Staff" "Sell and receive" (selected).
+- Soft "The link works for 7 days."
+- Sticky footer: primary "Send invite".
+
+
+SCREEN 26 — Change role sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Staff, dimmed.
+- Bottom sheet with avatar "AC" and "Andre Campbell", round ✕.
+- Role cards: "Owner" (crown icon, selected), "Manager", "Staff".
+- A violet notice: "Make Andre Campbell an owner? They can do everything you can."
+- A danger outline "Remove from business".
+- Sticky footer: primary "Save role".
+
+
+SCREEN 27 — Sections
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and title "Sections". Tall enough to show everything, no inner scrolling.
+- Four stacked vault-door cards: "Auto parts" open (cyan glow, open-vault icon, green "On", "312 items"); "Mechanics" sealed (lock + wrench icon, "Coming soon"); "Facilities" sealed (lock + restroom/parking icon, "Coming soon"); "Online motor vehicle services" sealed (lock + laptop icon, "Coming soon").
+
+
+SCREEN 28 — Sign in
+Same Roam Plug Partners colours and style as the earlier screens in this project, no top bar or bottom bar. Tall enough to show everything, no inner scrolling.
+- On the glowing canvas: the cyan-to-violet logo tile, "Roam Plug Partners" (24 px bold), soft "Sign in to your business".
+- Primary "Continue with Google" (a plain outline "G" letter, no logo).
+- Divider "or". Fields "Email" and "Password" (eye icon). Secondary "Sign in".
+- Red error strip example: "Email or password is wrong."
+- Secondary "Forgot password", secondary "Create an account", and a collapsed row "More ways to sign in ▾".
+
+
+SCREEN 29 — Create account
+Same Roam Plug Partners colours and style as the earlier screens in this project, no top or bottom bar. Tall enough to show everything, no inner scrolling.
+- Logo tile, title "Create your account".
+- Fields: "Your name" "Marcia Brown"; "Email" "marcia@hwtautosupplies.com"; "Password" with eye; rule lines with ticks "8 characters or more" ✓, "A number" ✓, "A capital letter" ✓.
+- Primary "Create account"; divider "or"; secondary "Continue with Google"; secondary "I have an account".
+
+
+SCREEN 30 — Reset password
+Same Roam Plug Partners colours and style as the earlier screens in this project, back arrow top-left, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Key icon in a cyan ring, title "Reset your password", field "Email" "marcia@hwtautosupplies.com", primary "Send link".
+- Sent state as a green card with a mail icon: "If that email has an account, we sent a link."
+
+
+SCREEN 31 — Accept invite
+Same Roam Plug Partners colours and style as the earlier screens in this project, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Storefront icon in a cyan ring, "Half Way Tree Auto Supplies", soft "invited shanice@hwtautosupplies.com as Staff", "Signed in as shanice@hwtautosupplies.com".
+- Primary "Accept invite", secondary "Decline".
+- A second small amber card (wrong-account state): "You're signed in as kemar.reid@gmail.com" and secondary "Sign in as shanice@hwtautosupplies.com".
+
+
+SCREEN 32 — My account
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and title "My account". Tall enough to show everything, no inner scrolling.
+- Card: avatar "MB", "Your name" "Marcia Brown", "Email" "marcia@hwtautosupplies.com", "Signs in with" "Google".
+- Card "Your businesses": "Half Way Tree Auto Supplies · Owner", secondary "Switch business".
+- Secondary "Sign out". Danger outline "Delete my account".
+- Red notice (last-owner state): "You're the only owner of Half Way Tree Auto Supplies. Make someone else owner first, or close the business."
+
+
+SCREEN 33 — Businesses sheet
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: Home, dimmed.
+- Bottom sheet "Your businesses" with a storefront icon and a round ✕.
+- Rows: "Half Way Tree Auto Supplies" "Owner · Approved" (ticked); "Mobay Spares Centre" "Manager · Waiting for check".
+- Secondary full-width "Add a business" (plus).
+
+
+SCREEN 34 — Join, step 1: Your business
+Same Roam Plug Partners colours and style as the earlier screens in this project; full-screen step with a ✕, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar like a cyan beam: "1 Business" (lit), "2 Shop", "3 Sections". Title "Your business".
+- Fields: "Business name" "Half Way Tree Auto Supplies"; "Phone" "876-555-0142"; "Email" "orders@hwtautosupplies.com"; "Parish" "St Andrew ▾".
+- Sticky footer: primary "Next".
+
+
+SCREEN 35 — Join, step 2: Your shop
+Same Roam Plug Partners colours and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "2 Shop" lit, step 1 ticked. Title "Your shop".
+- Fields: "Shop name" "Main shop"; "Address" "34 Constant Spring Road, Half Way Tree"; "Parish" "St Andrew"; "Phone" "876-555-0142".
+- "Opening hours": switch "Same every weekday" on; Mon–Fri "8:00 am – 5:30 pm"; Sat "8:00 am – 2:00 pm"; Sun "Closed".
+- Dark map box with a cyan pin, secondary "Use my location", soft "Drag the pin to the shop door".
+- Sticky footer: secondary "Back", primary "Next".
+
+
+SCREEN 36 — Join, step 3: Your sections
+Same Roam Plug Partners colours and style as the earlier screens in this project; full-screen step, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Step bar "3 Sections" lit. Title "Your sections".
+- Stacked vault-door cards: "Auto parts" open, cyan glow, green "On"; "Mechanics", "Facilities", "Online motor vehicle services" sealed with locks and "Coming soon".
+- Sticky footer: secondary "Back", primary "Finish".
+
+
+SCREEN 37 — You're in
+Same Roam Plug Partners colours and style as the earlier screens in this project, no bottom bar. Tall enough to show everything, no inner scrolling.
+- Large open-vault icon in a cyan ring, "You're in", soft "Roam is checking your business. You can set up your stock now."
+- Two big choice cards: "Load a stock list" (upload tray, cyan outline and glow) and "Add your first item" (plus cube).
+
+
+SCREEN 38 — Roam Plug Admin: second sign-in step
+Same Roam Plug Partners colours and style as the earlier screens in this project, no bottom bar; the logo tile has a small violet "Admin" chip. Tall enough to show everything, no inner scrolling.
+- Shield-lock icon in a cyan ring, "One more step", soft "Enter the 6-digit code from your authenticator app."
+- Six single-digit boxes, first three filled "4 8 1".
+- Sticky footer: primary "Confirm"; secondary "Sign out" above it.
+
+
+SCREEN 39 — Admin: Businesses
+Admin phone frame: top bar with the logo tile and a violet "Admin" chip, avatar "DT"; bottom bar with four items: Businesses (storefront, selected), Find stock (search), Not linked (link-off), Log (list). Same colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Businesses", search box "Search businesses".
+- Sideways tabs with counts: "Waiting 3" (selected), "Approved 12", "Suspended 1", "Closed 0".
+- Business cards (storefront icon, name, parish · shops · items, signed-up date, chevron): "Mobay Spares Centre" "St James · 1 shop · 86 items" "Tue 22 Dec"; "Mandeville Motor Parts" "Manchester · 1 shop · 0 items" "Mon 21 Dec"; "May Pen Auto Mart" "Clarendon · 2 shops · 240 items" "Sat 19 Dec".
+
+
+SCREEN 40 — Admin: Business
+Same admin phone frame, Businesses selected; top bar with a back arrow and title "Mobay Spares Centre". Same colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Amber chip "Waiting for check".
+- Card "Details": Phone 876-555-0193, Email info@mobayspares.com, Parish St James, Signed up Tue 22 Dec 2026.
+- Card "Shops": "Montego Bay shop · 7 Barnett Street" with a small dark map box and cyan pin.
+- Card "Staff": "2 people". Card "Sections": "Auto parts · On".
+- Card "Stock": four small rings Items 86, Low 5, Out 2, Not linked 30, and a secondary "View stock".
+- Sticky footer: primary "Approve" (shield tick) and a danger outline "Suspend" beside it.
+
+
+SCREEN 41 — Admin: Suspend sheet
+Same admin phone frame, colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Mobay Spares Centre business page, dimmed.
+- Bottom sheet "Suspend Mobay Spares Centre?" with a red pause icon and a round ✕.
+- "Reason (the business sees this)" field "Shop address doesn't match".
+- Soft "They can view their stock but can't change it until you reopen."
+- Sticky footer: secondary "Cancel", danger solid "Suspend business".
+
+
+SCREEN 42 — Admin: Find stock
+Same admin phone frame, Find stock selected, same colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Find stock". Pill tabs "Search" and "Pick a car" (selected).
+- Chosen card: "Toyota Roomy · 2WD · 1.0 L petrol · Nov 2016 – Sep 2020", part "Front brake pad set" (brake disc icon).
+- Chips: "Parish ▾", "Condition ▾", "In stock only" (on).
+- Result cards (store, shop · parish, part, count right, price): "Half Way Tree Auto Supplies" "Half Way Tree shop · St Andrew" "Toyota 04465-B1190" 12 "J$4,500"; "Half Way Tree Auto Supplies" "Spanish Town shop · St Catherine" "Toyota 04465-B1190" 2 "J$4,500"; "Half Way Tree Auto Supplies" "Half Way Tree shop · St Andrew" "NiBK PN5562" 3 "J$3,200"; "May Pen Auto Mart" "May Pen shop · Clarendon" "Toyota 04465-B1190" 6 "J$4,800".
+
+
+SCREEN 43 — Admin: Not linked to cars
+Same admin phone frame, Not linked selected, same colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Not linked to cars" "41 items". Chip "Half Way Tree Auto Supplies ▾".
+- Item cards with violet "Not linked" chips: "Front brake pads · SB Nagamochi BP25562" "Spanish Town shop"; "Front brake pads · SB Nagamochi BP25562" "Half Way Tree shop"; "Car battery 55B24L · Yuasa" "Half Way Tree shop". Each card has a secondary "Link".
+- Bottom sheet open over the lower half: "Link to a part" — chosen part card "Front brake pad set · SB Nagamochi · BP25562 · fits 6 car versions"; "Matching items in Half Way Tree Auto Supplies" with ticked rows "Spanish Town shop" ✓ and "Half Way Tree shop" ✓; sticky primary "Link 2 items".
+
+
+SCREEN 44 — Admin: Action log
+Same admin phone frame, Log selected, same colours and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Title "Action log". Chips "Person ▾", "This week ▾".
+- Timeline: shield tick "Approved May Pen Auto Mart" "Deeki T · Mon 21 Dec, 10:15 am"; link "Linked 2 items to Front brake pad set · SB Nagamochi BP25562" "Half Way Tree Auto Supplies · Deeki T · Mon 21 Dec, 9:40 am"; red pause "Suspended Ocho Rios Auto World" "Shop address doesn't match · Deeki T · Sun 20 Dec, 3:05 pm".
+
+
+SCREEN 45 — Loading
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Stock selected. Tall enough to show everything, no inner scrolling.
+- Title "Stock", then soft shimmering smoked-glass placeholders: a search bar, a chip row, and seven part-card placeholders with square icon placeholders. No other text.
+
+
+SCREEN 46 — Empty
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Home selected. Tall enough to show everything, no inner scrolling.
+- Centred: large empty-vault icon in a cyan ring, "No stock yet", soft "Add your parts one by one or load a stock list."
+- Primary "Load a stock list", secondary "Add item".
+
+
+SCREEN 47 — Couldn't load
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Stock selected. Tall enough to show everything, no inner scrolling.
+- Centred: red cloud-off icon, "Couldn't load your stock", soft "Check your connection and try again."
+- Primary "Try again".
+
+
+SCREEN 48 — No match
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Stock selected. Tall enough to show everything, no inner scrolling.
+- Search box with "timing belt", chip "Out 3" selected.
+- Centred: search-off icon, "No parts match", soft "Try another name or part number."
+- Secondary "Clear search".
+
+
+SCREEN 49 — Offline
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Home selected. Tall enough to show everything, no inner scrolling.
+- Amber strip under the top bar with a wifi-off icon: "You're offline. Sales and changes need a connection."
+- Home underneath (rings 312 / 14 / 3 / 41, live feed) with the Sell, Receive and Add item buttons faded.
+
+
+SCREEN 50 — No access and status banners
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project, Home selected. Tall enough to show everything, no inner scrolling.
+- Three stacked banners at the top as examples: cyan with an hourglass "Roam is checking your business. You can keep setting up."; red with a pause icon "Paused by Roam: Shop address doesn't match. You can view your stock, but not change it."; grey with a closed-door icon "This business is closed."
+- Below them a card with a lock icon: "This page is for owners", soft "Ask Marcia Brown if you need changes here.", secondary "Go to Home".
+
+
+SCREEN 51 — More
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project, More selected. Tall enough to show everything, no inner scrolling.
+- Top card: storefront icon, "Half Way Tree Auto Supplies", "Owner · Approved", secondary "Switch".
+- Menu rows (icon tile, label, chevron), 56 px each: "Customer return" (back arrow), "Move to another shop" (swap arrows), "Uploads" (upload tray), "Shops" (pin), "Staff" (people), "Sections" (grid), "Business" (storefront), "My account" (person circle).
+- A small soft line at the bottom: "Roam Plug Partners".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
+
+Screen → page:
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page).
+
+Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
+
+Reused patterns (not drawn separately): the danger sheet of Screens 9/10 for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. ⋯ menus: Item → Return, Transfer, Correct count, Edit, Archive/Restore; move card → Undo; staff card → Change role, Remove, Resend/Revoke invite.
+
+Role differences, page-specific state words and things to drop on sight: same as the desktop file's FOR CLAUDE section.

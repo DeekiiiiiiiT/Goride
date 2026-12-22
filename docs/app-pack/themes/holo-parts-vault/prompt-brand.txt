@@ -1,0 +1,9 @@
+BRAND IDENTITY (theme: Holo Parts Vault)
+Mood: futuristic parts vault seen through a heads-up display: deep navy smoked glass, electric cyan light lines, violet accent, an outline icon for every part; dark first, frosted white glass in light.
+Dark mode is the default; light mode keeps the same parts, never a plain inversion.
+Light colours: canvas #eef4ff, surface rgba(255, 255, 255, 0.92), raised #f7faff, border #d6e2f5, controlBorder #6b7fa3, text #0a1630, muted #42557a, primary #0e7490, onPrimary #ffffff, primaryHover #0c6680, primaryPressed #0a5870, accent #6d28d9, success #15803d, warning #92400e, danger #b42318, info #0369a1, dangerBorder #c4554c, focus #0e7490.
+Dark colours: canvas #050b1a, surface rgba(14, 27, 51, 0.9), raised #0f1f3d, border #1d3358, controlBorder #4a6a9a, text #eaf2ff, muted #9fb3d6, primary #22d3ee, onPrimary #04131f, primaryHover #3ee0f5, primaryPressed #10b6d0, accent #a78bfa, success #4ade80, warning #fbbf24, danger #ff8a8a, info #7dd3fc, dangerBorder #e5484d, focus #67e8f9.
+Fonts: headings Space Grotesk, body Inter, numbers Space Grotesk with tabular figures. Sizes: title 24px, body 15px, labels 12px.
+Corners: cards 16px, buttons 14px, sheets 24px. Spacing only from 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
+Buttons: at least 48px tall on phones. Primary = solid primary colour with onPrimary text. Secondary = raised fill with a visible controlBorder. Danger = danger-coloured text with a dangerBorder outline; the final confirm is solid. Nothing looks like a link.
+Charts use, in order: light #0e7490, #6d28d9, #15803d, #92400e, #b42318, #0369a1; dark #22d3ee, #a78bfa, #4ade80, #fbbf24, #ff8a8a, #7dd3fc.

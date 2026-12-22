@@ -14,8 +14,8 @@
  *   pnpm testcopy:code       Dominion 6-digit code
  *   pnpm testcopy:stop       stop the slot (data kept) and free it
  *
- * Links: slot a Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183; slot b 5190-5193;
- * slot c 5200-5203. Logins: private file %USERPROFILE%\.roam-testcopy\logins.json (slot a),
+ * Links: slot a Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183, Roam Plug Partners 5184; slot b 5190-5194;
+ * slot c 5200-5204. Logins: private file %USERPROFILE%\.roam-testcopy\logins.json (slot a),
  * logins-b.json, logins-c.json (never in the repo).
  */
 import { spawn, spawnSync } from 'node:child_process';

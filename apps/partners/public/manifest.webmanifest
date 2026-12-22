@@ -1,0 +1,11 @@
+{
+  "id": "/",
+  "name": "Roam Plug Partners",
+  "short_name": "Plug Partners",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050b1a",
+  "theme_color": "#050b1a",
+  "icons": [{ "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
