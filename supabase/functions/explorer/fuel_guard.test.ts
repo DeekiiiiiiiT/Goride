@@ -126,11 +126,28 @@ Deno.test("Rule 8: the review list carries no litres, amount or reporter id", as
   assert(!text.includes("7d3c9a8e"), "the company id must not leave the server");
   assertEquals(body.items[0].reporter_code, await reporterCode(row.reporter_key));
   assertEquals(body.items[0].price_per_litre, 212.5);
-  assertEquals(body.items[0].photo, null, "only a https photo link leaves the server");
+  assertEquals(body.items[0].photo, null, "a stored web address never leaves the server");
   assertEquals(body.total, 1);
   // Filters and paging happen in the database; an unknown grade is dropped, not passed on.
   assertEquals(calls[0].name, "price_review_list");
   assertEquals(calls[0].args, { p_source: "fleet", p_reason: "BIG_CHANGE", p_grade: null, p_parish: null, p_q: "Buds", p_limit: 25, p_offset: 25 });
+});
+
+Deno.test("Rule 8: a pump photo leaves only as a 10-minute link, never as its stored address", async () => {
+  const app = new Hono();
+  const rows = [
+    { source: "fleet", report_id: "r1", price_per_litre: 210, photo: "fuel/pumps/r1.jpg" },
+    { source: "fleet", report_id: "r2", price_per_litre: 211, photo: "https://old.example/storage/r2.jpg" },
+    { source: "fleet", report_id: "r3", price_per_litre: 212, photo: null },
+  ];
+  registerPriceEngineAdmin(app, {
+    admin: () => sbWith([], { rpc: () => ({ total: 3, rows }) }),
+    can: can(),
+    signPhoto: async (key) => `signed-10min:${key}`,
+  });
+  const body = await (await req(app, "/admin/prices/review", "platform_owner")).json();
+  assertEquals(body.items.map((i: { photo: string | null }) => i.photo), ["signed-10min:fuel/pumps/r1.jpg", null, null]);
+  assert(!JSON.stringify(body).includes("old.example"), "the stored address must not leave the server");
 });
 
 Deno.test("bulk review: support approves many, analyst can't, a grade must be real", async () => {

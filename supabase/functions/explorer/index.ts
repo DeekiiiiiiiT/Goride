@@ -1149,7 +1149,18 @@ attachStationCheckRoutes(app, {
   audit: (actorUserId, action, resourceId, request) =>
     logAdminAction({ actorUserId, action, resourceType: "station_check", resourceId, request }),
 });
-registerPriceEngineAdmin(app, { admin, can: fuelCan });
+registerPriceEngineAdmin(app, {
+  admin,
+  can: fuelCan,
+  // Pump photos on Prices: 10-minute links, like Station checks (plan §5.5, Rule 8).
+  signPhoto: (key) =>
+    signFileLink({
+      key,
+      secret: Deno.env.get("FILE_LINK_SECRET") ?? "",
+      supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
+      seconds: 600,
+    }),
+});
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
   Deno.serve(() => Response.json({ error: "PLUG_USER_HASH_PEPPER is not set" }, { status: 500 }));

@@ -58,9 +58,17 @@ const text = (value: string | undefined, max = 80) => {
 };
 const pageOf = (value: string | undefined) => Math.max(1, Math.min(10_000, Number(value) || 1));
 
-/** Only a web link to the pump photo leaves the server; anything else is dropped. */
-function photoLink(value: unknown): string | null {
-  return typeof value === "string" && /^https:\/\//i.test(value) ? value : null;
+/**
+ * Plan §5.5 / Rule 8: a pump photo leaves only as a file link that expires after 10 minutes.
+ * A stored file key is signed here; a stored full web address (old storage) is never sent.
+ */
+async function photoLink(value: unknown, sign?: (key: string) => Promise<string>): Promise<string | null> {
+  if (typeof value !== "string" || !value.trim() || /^[a-z][a-z0-9+.-]*:/i.test(value) || !sign) return null;
+  try {
+    return await sign(value.trim());
+  } catch {
+    return null;
+  }
 }
 
 /** The reporter key becomes its short code; the key itself never leaves the server. */
@@ -84,6 +92,8 @@ export function registerPriceEngineAdmin(
     admin: () => SupabaseClient;
     /** Database role + Dominion right, or a 403 (fuel_guard.ts). */
     can: FuelCan;
+    /** A 10-minute link to a stored pump photo (the same signer Station checks uses). */
+    signPhoto?: (key: string) => Promise<string>;
   },
 ) {
   /** Rule 8: refuse any answer that still carries customer data. */
@@ -162,7 +172,7 @@ export function registerPriceEngineAdmin(
       });
       if (error) throw error;
       const d = (data || {}) as Rec;
-      const rows = await Promise.all(((d.rows as Rec[]) || []).map(async (row) => ({ ...(await withCode(row)), photo: photoLink(row.photo) })));
+      const rows = await Promise.all(((d.rows as Rec[]) || []).map(async (row) => ({ ...(await withCode(row)), photo: await photoLink(row.photo, deps.signPhoto) })));
       return send(c, { total: Number(d.total) || 0, parishes: d.parishes ?? [], items: rows, page, pageSize: PAGE_SIZE }, "Could not load review");
     } catch {
       return c.json({ error: "Couldn't load the reports." }, 400);
