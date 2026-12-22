@@ -279,6 +279,12 @@ jobs:
       - name: Deno test places review chips
         run: deno test --allow-read --allow-env supabase/functions/explorer/place_admin.test.ts
 
+      - name: Deno test Roam Plug Partners server
+        run: >
+          deno test --allow-read --allow-env
+          supabase/functions/partners/partners.test.ts
+          supabase/functions/_shared/accountDeletion.test.ts
+
       - name: Deno test approved driver station claim
         run: >
           deno test --allow-read --allow-env
@@ -290,6 +296,9 @@ jobs:
           VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
         run: pnpm --filter @roam/plug typecheck
+
+      - name: Typecheck Roam Plug Partners
+        run: pnpm --filter @roam/partners typecheck
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

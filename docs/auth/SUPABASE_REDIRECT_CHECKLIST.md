@@ -37,7 +37,7 @@ Include **scheme + host + port + path** where your apps handle the post-auth lan
 | Roam Haul admin | `http://localhost:3004/admin` | `https://roamhaul.co/admin` |
 | Roam Plug | `http://localhost:3016/**` | `https://roamplug.app/**` and `https://roam-plug.vercel.app/**` |
 | Roam Plug (Android app) | — | `co.roam.plug://login` |
-| Test copy (local only, see `docs/test-copy-guide.md`) | `http://127.0.0.1:5180/**` … `5183/**` and `http://localhost:5180/**` … `5183/**` | — (never production) |
+| Test copy (local only, see `docs/test-copy-guide.md`) | `http://127.0.0.1:5180/**` … `5184/**` and `http://localhost:5180/**` … `5184/**` | — (never production) |
 | Test copy slots b and c (local only) | `5190/**` … `5193/**` and `5200/**` … `5203/**` (127.0.0.1 and localhost). Not in `supabase/config.toml`: `scripts/lib/testcopySlots.mjs` gives them to the local slot stack only (SUPABASE_AUTH_ADDITIONAL_REDIRECT_URLS) | — (never production; never add to the live list) |
 
 Also add:

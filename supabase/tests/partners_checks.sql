@@ -1,0 +1,327 @@
+-- Roam Plug Partners, slice 1 (plan: docs/plans/plug-partners-auto-parts.md §5, §8, §11).
+-- Run on a test copy: docker exec -i supabase_db_Goride_c psql -U postgres -v ON_ERROR_STOP=1 -q < this file
+-- Makes its own businesses. Everything is rolled back. Two-people-at-once cases: scripts/partners-race-checks.mjs
+begin;
+
+-- Runs a statement that must be refused with this status and code.
+create function pg_temp.refused(p_sql text, p_state text, p_code text, p_label text) returns text language plpgsql as $$
+declare d text; m text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics d = pg_exception_detail, m = message_text;
+    if sqlstate <> p_state or (p_code is not null and (d is null or d = '' or d::jsonb ->> 'code' is distinct from p_code)) then
+      raise exception '%: wrong refusal % / % / %', p_label, sqlstate, m, d;
+    end if;
+    return m;
+  end;
+  raise exception '%: was allowed', p_label;
+end $$;
+create function pg_temp.is(a anyelement, b anyelement, p_label text) returns void language plpgsql as $$
+begin if a is distinct from b then raise exception '%: expected %, got %', p_label, b, a; end if; end $$;
+create function pg_temp.id(n int) returns uuid language sql immutable as $$ select ('c4ec0000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
+create function pg_temp.item(p_loc int, p_sku text) returns uuid language sql as $$ select id from partners.stock_item where location_id = pg_temp.id(p_loc) and sku = p_sku $$;
+create function pg_temp.n(p_loc int, p_sku text) returns text language sql as $$ select on_hand || '/' || faulty_on_hand from partners.stock_item where location_id = pg_temp.id(p_loc) and sku = p_sku $$;
+create function pg_temp.move(p_item uuid, p_kind text) returns uuid language sql as $$ select id from partners.stock_move where stock_item_id = p_item and kind = p_kind order by seq desc limit 1 $$;
+
+-- 1. Access: nobody but the server, and the server only through the checked functions --------------
+do $$
+declare r record; t text;
+begin
+  for r in select c.oid, c.relname, c.relrowsecurity from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' loop
+    if not r.relrowsecurity then raise exception 'RLS off on %', r.relname; end if;
+    foreach t in array array['anon', 'authenticated'] loop
+      if has_table_privilege(t, r.oid, 'select, insert, update, delete') then raise exception '% reaches %', t, r.relname; end if;
+    end loop;
+  end loop;
+  if has_schema_privilege('anon', 'partners', 'usage') or has_schema_privilege('authenticated', 'partners', 'usage') then raise exception 'schema open'; end if;
+  for r in select p.oid, p.proname from pg_proc p where p.pronamespace = 'partners'::regnamespace loop
+    if has_function_privilege('anon', r.oid, 'execute') or has_function_privilege('authenticated', r.oid, 'execute') then raise exception 'public can run %', r.proname; end if;
+  end loop;
+  if has_function_privilege('service_role', 'partners.post_move(partners.stock_move)', 'execute') then raise exception 'server can post raw moves'; end if;
+  for r in select c.oid, c.relname from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' loop
+    if has_table_privilege('service_role', r.oid, 'insert, update, delete, truncate') or has_any_column_privilege('service_role', r.oid, 'insert, update') then
+      raise exception 'server can write % directly', r.relname;
+    end if;
+  end loop;
+  -- Everything the server can run is a definer function with a fixed search path.
+  for r in select p.oid, p.proname, p.prosecdef, p.proconfig from pg_proc p where p.pronamespace = 'partners'::regnamespace and has_function_privilege('service_role', p.oid, 'execute') loop
+    if not r.prosecdef or not coalesce(r.proconfig @> array['search_path=""'], false) then raise exception '% is open but not safe', r.proname; end if;
+  end loop;
+end $$;
+
+-- 2. Setup: business A (2 shops: 11, 12) and business B (shop 21) ---------------------------------
+insert into auth.users (instance_id, id, aud, role, email)
+  select '00000000-0000-0000-0000-000000000000', pg_temp.id(n), 'authenticated', 'authenticated', 'partners-check-' || n || '@local.test' from generate_series(1, 6) n;
+insert into partners.business (id, name, parish, status, created_by) values
+  (pg_temp.id(10), 'Check A', 'Kingston', 'approved', pg_temp.id(1)), (pg_temp.id(20), 'Check B', 'St Ann', 'waiting', pg_temp.id(4));
+insert into partners.member (business_id, user_id, role, created_by) values
+  (pg_temp.id(10), pg_temp.id(1), 'owner', pg_temp.id(1)), (pg_temp.id(10), pg_temp.id(2), 'manager', pg_temp.id(1)),
+  (pg_temp.id(10), pg_temp.id(3), 'staff', pg_temp.id(1)), (pg_temp.id(20), pg_temp.id(4), 'owner', pg_temp.id(4));
+insert into partners.location (id, business_id, name, parish, created_by) values
+  (pg_temp.id(11), pg_temp.id(10), 'One', 'Kingston', pg_temp.id(1)), (pg_temp.id(12), pg_temp.id(10), 'Two', 'Kingston', pg_temp.id(1)),
+  (pg_temp.id(21), pg_temp.id(20), 'B', 'St Ann', pg_temp.id(4));
+
+
+-- 3. Add items; the first count is a received move; duplicates open the existing one --------------
+do $$
+declare v jsonb; a uuid := pg_temp.id(10); l uuid := pg_temp.id(11); mgr uuid := pg_temp.id(2); s text;
+begin
+  v := partners.create_item(mgr, a, l, '{"name":"Pads","sku":"PAD","barcode":"111","price":4500,"cost":3000,"shelfSpot":"Aisle 3, Bin 12","partType":"genuine","lowStockAt":2}', 4, 'key-item-1');
+  perform pg_temp.is(v ->> 'onHand', '4', 'first count');
+  perform pg_temp.is(partners.create_item(mgr, a, l, '{"name":"Pads","sku":"PAD"}', 4, 'key-item-1'), v, 'same key gives the first answer');
+  perform partners.create_item(mgr, a, l, '{"name":"Oil","sku":"OIL","price":7000}', 10, 'key-item-2');
+  perform partners.create_item(mgr, a, l, '{"name":"Filter","sku":"FIL","price":500,"cost":300}', 5, 'key-item-3');
+  v := partners.create_item(mgr, a, l, '{"name":"No sku"}', 0, 'key-item-4');
+  select sku into s from partners.stock_item where id = (v ->> 'itemId')::uuid;
+  if s !~ '^P-\d{6}$' then raise exception 'made-up SKU wrong: %', s; end if;
+  perform pg_temp.is((select count(*) from partners.stock_move where stock_item_id = (v ->> 'itemId')::uuid), 0::bigint, 'no move for a count of 0');
+  perform pg_temp.refused(format('select partners.create_item(%L,%L,%L,''{"name":"X","sku":"pad"}'',1,''key-dup-01'')', mgr, a, l), 'PT409', 'duplicate_item', 'same SKU, other capitals');
+  perform pg_temp.refused(format('select partners.create_item(%L,%L,%L,''{"name":"X","barcode":"111"}'',1,''key-dup-02'')', mgr, a, l), 'PT409', 'duplicate_item', 'same barcode');
+  perform partners.create_item(mgr, a, pg_temp.id(12), '{"name":"Oil two","sku":"OIL","condition":"used"}', 1, 'key-item-5');
+  perform pg_temp.refused(format('select partners.create_item(%L,%L,%L,''{"name":"X"}'',1,''key-staff-1'')', pg_temp.id(3), a, l), 'PT403', 'not_allowed', 'staff add an item');
+  perform pg_temp.refused(format('select partners.create_item(%L,%L,%L,''{"name":"X"}'',1,''key-other-1'')', pg_temp.id(4), a, l), 'PT404', 'not_found', 'another business adds here');
+  perform pg_temp.refused(format('select partners.create_item(%L,%L,%L,''{"name":"X"}'',1,''key-other-2'')', mgr, a, pg_temp.id(21)), 'PT404', 'not_found', 'another business''s shop');
+end $$;
+
+-- 4. Sales: one and many parts, all or nothing, no repeats ----------------------------------------
+do $$
+declare v jsonb; v2 jsonb; a uuid := pg_temp.id(10); l uuid := pg_temp.id(11); st uuid := pg_temp.id(3); mgr uuid := pg_temp.id(2);
+  pad uuid := pg_temp.item(11, 'PAD'); oil uuid := pg_temp.item(11, 'OIL'); fil uuid := pg_temp.item(11, 'FIL'); lines jsonb; m text; n bigint;
+begin
+  v := partners.record_sale(st, a, l, jsonb_build_array(jsonb_build_object('itemId', pad, 'qty', 1)), null, 'key-sale-1');
+  perform pg_temp.is(pg_temp.n(11, 'PAD'), '3/0', 'one sold');
+  perform pg_temp.is((select unit_price_jmd || '/' || unit_cost_jmd from partners.stock_move where sale_id = (v ->> 'saleId')::uuid), '4500.00/3000.00', 'price and cost saved');
+  v2 := partners.record_sale(st, a, l, jsonb_build_array(jsonb_build_object('itemId', pad, 'qty', 1)), null, 'key-sale-1');
+  perform pg_temp.is(v2, v, 'same sale twice'); perform pg_temp.is(pg_temp.n(11, 'PAD'), '3/0', 'sold once');
+  m := pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-sale-2'')', st, a, l, jsonb_build_array(jsonb_build_object('itemId', pad, 'qty', 4))), 'PT409', 'below_zero', 'sell 4 of 3');
+  if m not like 'Only 3 in stock%' then raise exception 'wrong words: %', m; end if;
+  lines := jsonb_build_array(jsonb_build_object('itemId', pad, 'qty', 1), jsonb_build_object('itemId', oil, 'qty', 2, 'price', 6500), jsonb_build_object('itemId', fil, 'qty', 9));
+  select count(*) into n from partners.stock_move;
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-sale-3'')', st, a, l, lines), 'PT409', 'below_zero', 'one part short');
+  perform pg_temp.is((select count(*) from partners.stock_move), n, 'nothing sold when one is short');
+  lines := jsonb_set(lines, '{2,qty}', '2');
+  v := partners.record_sale(st, a, l, lines, 'Mr Brown', 'key-sale-3');  -- the refused try freed its key
+  perform pg_temp.is((v ->> 'total')::numeric, 18500.00, '3-part total');
+  perform pg_temp.is(pg_temp.n(11, 'PAD') || ' ' || pg_temp.n(11, 'OIL') || ' ' || pg_temp.n(11, 'FIL'), '2/0 8/0 3/0', 'all three dropped');
+  if v::text ~* 'cost' then raise exception 'a sale answer carries cost'; end if;
+  perform pg_temp.is((select unit_cost_jmd from partners.stock_move where sale_id = (v ->> 'saleId')::uuid and stock_item_id = oil), null::numeric, 'no cost stays empty');
+  update partners.stock_item set cost_jmd = 9999 where id = pad;
+  perform pg_temp.is((select unit_cost_jmd from partners.stock_move where sale_id = (v ->> 'saleId')::uuid and stock_item_id = pad), 3000.00, 'old sale keeps its cost');
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-sale-4'')', st, a, l, '[]'), 'PT422', 'lines', 'empty sale');
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-sale-5'')', st, a, l, jsonb_build_array(lines -> 0, lines -> 0)), 'PT422', 'lines', 'same part twice');
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-sale-6'')', st, a, pg_temp.id(12), jsonb_build_array(lines -> 0)), 'PT422', 'other_shop', 'part from another shop');
+
+  -- Undo one part, then the whole sale: the rest comes back, the first isn't added twice.
+  perform pg_temp.refused(format('select partners.undo_sale(%L,%L,%L,''x'',''key-undo-0'')', st, a, v ->> 'saleId'), 'PT403', 'not_allowed', 'staff undo');
+  perform partners.undo_move(mgr, a, (select id from partners.stock_move where sale_id = (v ->> 'saleId')::uuid and stock_item_id = pad), 'Wrong part', 'key-undo-1');
+  perform partners.undo_sale(mgr, a, (v ->> 'saleId')::uuid, 'Changed mind', 'key-undo-2');
+  perform pg_temp.is(pg_temp.n(11, 'PAD') || ' ' || pg_temp.n(11, 'OIL') || ' ' || pg_temp.n(11, 'FIL'), '3/0 10/0 5/0', 'sale undone once');
+  perform pg_temp.refused(format('select partners.undo_sale(%L,%L,%L,''x'',''key-undo-3'')', mgr, a, v ->> 'saleId'), 'PT409', 'already_undone', 'undo a sale twice');
+  perform pg_temp.refused(format('select partners.undo_move(%L,%L,%L,''x'',''key-undo-4'')', mgr, a, pg_temp.move(pad, 'undo')), 'PT409', 'is_an_undo', 'undo an undo');
+end $$;
+
+-- 5. Returns, faulty parts ------------------------------------------------------------------------
+do $$
+declare v jsonb; a uuid := pg_temp.id(10); l uuid := pg_temp.id(11); st uuid := pg_temp.id(3); mgr uuid := pg_temp.id(2); oil uuid := pg_temp.item(11, 'OIL'); sold uuid; m text;
+begin
+  v := partners.record_sale(st, a, l, jsonb_build_array(jsonb_build_object('itemId', oil, 'qty', 2, 'price', 6000)), null, 'key-ret-s1');
+  sold := pg_temp.move(oil, 'sold');
+  perform partners.record_move(st, a, oil, 'returned', 1, 'key-ret-01', p_price => 1, p_reason => 'Not needed', p_returns_move => sold);
+  perform pg_temp.is(pg_temp.n(11, 'OIL'), '9/0', 'good return');
+  perform pg_temp.is((select unit_price_jmd from partners.stock_move where id = pg_temp.move(oil, 'returned')), 6000.00, 'return uses the sale''s price');
+  m := pg_temp.refused(format('select partners.record_move(%L,%L,%L,''returned'',2,''key-ret-02'',p_reason=>''Faulty'',p_returns_move=>%L)', st, a, oil, sold), 'PT409', 'more_than_sold', 'return more than sold');
+  perform pg_temp.is(m, 'Only 2 were sold. 1 is already returned.', 'words');
+  perform pg_temp.refused(format('select partners.undo_move(%L,%L,%L,''x'',''key-ret-03'')', mgr, a, sold), 'PT409', 'has_return', 'undo a returned sale line');
+  perform pg_temp.refused(format('select partners.undo_sale(%L,%L,%L,''x'',''key-ret-04'')', mgr, a, v ->> 'saleId'), 'PT409', 'has_return', 'undo a returned sale');
+  perform partners.undo_move(mgr, a, pg_temp.move(oil, 'returned'), 'Mistake', 'key-ret-05');
+  perform partners.record_move(st, a, oil, 'returned', 2, 'key-ret-06', p_reason => 'Faulty', p_sellable => false, p_returns_move => sold);
+  perform pg_temp.is(pg_temp.n(11, 'OIL'), '8/2', 'faulty kept apart');
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''key-ret-07'')', st, a, l, jsonb_build_array(jsonb_build_object('itemId', oil, 'qty', 9))), 'PT409', 'below_zero', 'sell a faulty one');
+  perform pg_temp.refused(format('select partners.sort_faulty(%L,%L,%L,1,''fixed'',null,''key-flt-00'')', st, a, oil), 'PT403', 'not_allowed', 'staff sort faulty');
+  perform pg_temp.refused(format('select partners.sort_faulty(%L,%L,%L,3,''fixed'',null,''key-flt-01'')', mgr, a, oil), 'PT409', 'below_zero_faulty', 'more than are faulty');
+  perform partners.sort_faulty(mgr, a, oil, 1, 'fixed', null, 'key-flt-02');
+  perform pg_temp.is(pg_temp.n(11, 'OIL'), '9/1', 'fixed');
+  perform partners.undo_move(mgr, a, pg_temp.move(oil, 'faulty_fixed'), 'Not fixed', 'key-flt-03');
+  perform pg_temp.is(pg_temp.n(11, 'OIL'), '8/2', 'fixed undone as a pair');
+  perform partners.sort_faulty(mgr, a, oil, 1, 'sent_back', null, 'key-flt-04');
+  perform partners.sort_faulty(mgr, a, oil, 1, 'thrown_away', null, 'key-flt-05');
+  perform pg_temp.is(pg_temp.n(11, 'OIL'), '8/0', 'sent back and thrown away');
+  perform pg_temp.refused(format('select partners.undo_move(%L,%L,%L,''x'',''key-flt-06'')', mgr, a, pg_temp.move(oil, 'returned')), 'PT409', 'below_zero_faulty', 'undo a faulty return already sent back');
+end $$;
+
+-- 6. Receive with cost, correct count, transfer ---------------------------------------------------
+do $$
+declare v jsonb; a uuid := pg_temp.id(10); st uuid := pg_temp.id(3); mgr uuid := pg_temp.id(2); fil uuid := pg_temp.item(11, 'FIL'); oil uuid := pg_temp.item(11, 'OIL'); m text; n bigint;
+begin
+  perform partners.record_move(st, a, fil, 'received', 1, 'key-rcv-01');
+  perform pg_temp.refused(format('select partners.record_move(%L,%L,%L,''received'',1,''key-rcv-02'',p_cost=>5)', st, a, fil), 'PT403', 'not_allowed', 'staff enter a cost');
+  v := partners.record_move(mgr, a, fil, 'received', 1, 'key-rcv-03', p_cost => 350);
+  perform pg_temp.is((select cost_jmd from partners.stock_item where id = fil), 350.00, 'latest cost kept');
+  if exists (select 1 from partners.request_log where result::text ~* 'cost') then raise exception 'cost in the request log'; end if;
+  perform pg_temp.refused(format('select partners.record_move(%L,%L,%L,''received'',0,''key-rcv-04'')', st, a, fil), 'PT422', 'quantity', 'receive 0');
+  perform pg_temp.refused(format('select partners.record_move(%L,%L,%L,''sold'',1,''key-rcv-05'')', mgr, a, fil), 'PT422', 'kind', 'sell outside a sale');
+
+  m := pg_temp.refused(format('select partners.record_move(%L,%L,%L,''correction'',5,''key-cor-01'',p_reason=>''Lost'',p_expected=>6)', mgr, a, fil), 'PT409', 'stock_changed', 'old count on screen');
+  perform pg_temp.is(m, 'Stock changed. It''s now 7. Check the shelf again.', 'words');
+  perform pg_temp.refused(format('select partners.record_move(%L,%L,%L,''correction'',5,''key-cor-02'',p_reason=>''Lost'',p_expected=>7)', st, a, fil), 'PT403', 'not_allowed', 'staff correct');
+  perform partners.record_move(mgr, a, fil, 'correction', 5, 'key-cor-03', p_reason => 'Lost', p_expected => 7);
+  perform pg_temp.is((select qty_change from partners.stock_move where id = pg_temp.move(fil, 'correction')), -2, 'correction is the difference');
+  select count(*) into n from partners.stock_move;
+  perform partners.record_move(mgr, a, fil, 'correction', 5, 'key-cor-04', p_reason => 'Counted the shelf', p_expected => 5);
+  perform pg_temp.is((select count(*) from partners.stock_move), n, 'same count adds no move');
+
+  v := partners.transfer(mgr, a, fil, pg_temp.id(12), 2, 'key-trn-01');
+  perform pg_temp.is(pg_temp.n(11, 'FIL') || ' ' || pg_temp.n(12, 'FIL'), '3/0 2/0', 'transfer, item made there');
+  perform pg_temp.is((select coalesce(shelf_spot, 'none') || price_jmd || cost_jmd from partners.stock_item where id = pg_temp.item(12, 'FIL')), 'none500.00350.00', 'price and cost copied, shelf spot not');
+  perform partners.undo_move(mgr, a, pg_temp.move(pg_temp.item(12, 'FIL'), 'transfer_in'), 'Wrong shop', 'key-trn-02');
+  perform pg_temp.is(pg_temp.n(11, 'FIL') || ' ' || pg_temp.n(12, 'FIL'), '5/0 0/0', 'transfer undone as a pair');
+  perform pg_temp.refused(format('select partners.undo_move(%L,%L,%L,''x'',''key-trn-03'')', mgr, a, pg_temp.move(fil, 'transfer_out')), 'PT409', 'already_undone', 'undo the other side');
+  perform pg_temp.refused(format('select partners.transfer(%L,%L,%L,%L,6,''key-trn-04'')', mgr, a, fil, pg_temp.id(12)), 'PT409', 'below_zero', 'move more than there is');
+  perform pg_temp.refused(format('select partners.transfer(%L,%L,%L,%L,1,''key-trn-05'')', st, a, fil, pg_temp.id(12)), 'PT403', 'not_allowed', 'staff transfer');
+  -- Same SKU there but used, not new: a new item with its own SKU.
+  v := partners.transfer(mgr, a, oil, pg_temp.id(12), 1, 'key-trn-06');
+  if v -> 'to' ->> 'itemId' = pg_temp.item(12, 'OIL')::text then raise exception 'new and used mixed'; end if;
+  perform pg_temp.is(pg_temp.n(12, 'OIL'), '1/0', 'used one untouched');
+end $$;
+
+-- 7. Archive, close a shop, suspend, close the business -------------------------------------------
+do $$
+declare a uuid := pg_temp.id(10); mgr uuid := pg_temp.id(2); pad uuid := pg_temp.item(11, 'PAD'); f2 uuid := pg_temp.item(12, 'FIL'); q text;
+begin
+  perform pg_temp.refused(format('update partners.stock_item set archived_at = now() where id = %L', pad), '23514', null, 'archive with stock');
+  update partners.stock_item set archived_at = now() where id = f2;
+  perform pg_temp.refused(format('select partners.record_move(%L,%L,%L,''received'',1,''key-arc-01'')', mgr, a, f2), 'PT409', 'archived', 'receive an archived part');
+  perform partners.transfer(mgr, a, pg_temp.item(11, 'FIL'), pg_temp.id(12), 1, 'key-arc-02');
+  perform pg_temp.is((select archived_at is null and on_hand = 1 from partners.stock_item where id = f2), true, 'a transfer brings it back');
+  perform pg_temp.refused(format('update partners.location set status = ''closed'' where id = %L', pg_temp.id(12)), 'PT409', 'location_has_stock', 'close a shop with stock');
+  q := format('select partners.record_move(%L,%L,%L,''received'',1,''key-sus-01'')', mgr, a, pad);
+  perform pg_temp.refused(format('update partners.business set status = ''suspended'' where id = %L', a), '23514', null, 'suspend without a reason');
+  update partners.business set status = 'suspended', status_reason = 'Check' where id = a;
+  perform pg_temp.refused(q, 'PT423', 'suspended', 'write while suspended');
+  update partners.business set status = 'closed', status_reason = null, closed_at = now(), closed_by = pg_temp.id(1) where id = a;
+  perform pg_temp.refused(q, 'PT423', 'closed', 'write while closed');
+  update partners.business set status = 'approved' where id = a;
+  update partners.member set status = 'removed', removed_at = now() where business_id = a and user_id = mgr;
+  perform pg_temp.refused(q, 'PT403', 'removed', 'removed person');
+  update partners.member set status = 'active', removed_at = null where business_id = a and user_id = mgr;
+  perform partners.record_move(mgr, a, pad, 'received', 1, 'key-sus-01');
+  perform pg_temp.refused(format('insert into partners.business_section (business_id, section, is_on, created_by) values (%L, ''mechanics'', true, %L)', a, mgr), '23514', null, 'turn on a coming-soon section');
+end $$;
+
+-- 8. The last owner ---------------------------------------------------------------------------------
+do $$
+declare a uuid := pg_temp.id(10);
+begin
+  perform pg_temp.refused(format('update partners.member set role = ''staff'' where business_id = %L and user_id = %L', a, pg_temp.id(1)), 'PT409', 'last_owner', 'demote the last owner');
+  perform pg_temp.refused(format('update partners.member set status = ''removed'', removed_at = now() where business_id = %L and user_id = %L', a, pg_temp.id(1)), 'PT409', 'last_owner', 'remove the last owner');
+  update partners.member set role = 'owner' where business_id = a and user_id = pg_temp.id(2);
+  update partners.member set role = 'manager' where business_id = a and user_id = pg_temp.id(1);
+  update partners.member set role = 'owner' where business_id = a and user_id = pg_temp.id(1);
+end $$;
+
+-- 9. Upload -----------------------------------------------------------------------------------------
+do $$
+declare v jsonb; a uuid := pg_temp.id(10); l uuid := pg_temp.id(11); mgr uuid := pg_temp.id(2); b uuid; b2 uuid; t timestamptz; n int;
+begin
+  insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, rows_total, created_by)
+    values (a, l, 'stock.csv', repeat('a', 64), 'checked', 7, mgr) returning id into b;
+  insert into partners.upload_row (batch_id, row_no, raw, data, result, problem) values
+    (b, 1, '{}', '{"name":"Pads","sku":"pad","count":20}', 'updated', null),
+    (b, 2, '{}', '{"name":"New one","sku":"NEW1","count":3,"price":10,"cost":5,"shelfSpot":"Z","partType":"aftermarket"}', 'new', null),
+    (b, 3, '{}', '{"name":"Bad"}', 'skipped', 'Count isn''t a number'),
+    (b, 4, '{}', '{"name":"Again","sku":"new1","count":9}', 'new', null),
+    (b, 5, '{}', '{"name":"Hose","brand":"Gates","partNumber":"RH-22","count":2}', 'new', null),
+    (b, 6, '{}', '{"name":"Zero","sku":"ZERO","count":0}', 'new', null),
+    (b, 7, '{}', '{"name":"Clash","sku":"PAD","barcode":"none","count":1}', 'new', null);
+  v := partners.load_upload(mgr, a, b, 'key-upl-01');
+  perform pg_temp.is(v - 'batchId', '{"loaded":4,"skipped":3}'::jsonb, 'good rows load, bad and repeated ones don''t');
+  perform pg_temp.is(pg_temp.n(11, 'PAD') || ' ' || pg_temp.n(11, 'NEW1'), '20/0 3/0', 'counts from the file');
+  perform pg_temp.is((select kind || reason from partners.stock_move where upload_batch_id = b and stock_item_id = pg_temp.item(11, 'PAD')), 'correctionSpreadsheet upload', 'count change is a correction');
+  perform pg_temp.is((select shelf_spot || part_type || price_jmd || barcode from partners.stock_item where id = pg_temp.item(11, 'PAD')), 'Aisle 3, Bin 12genuine4500.00111', 'empty cells wipe nothing');
+  insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by) values (a, l, 'stock.csv', repeat('a', 64), 'checked', mgr) returning id into b2;
+  perform pg_temp.refused(format('select partners.load_upload(%L,%L,%L,''key-upl-02'')', mgr, a, b2), 'PT409', 'already_loaded', 'same file, same shop');
+  update partners.upload_batch set location_id = pg_temp.id(12) where id = b2;
+  perform partners.load_upload(mgr, a, b2, 'key-upl-03');
+  -- An edited list with no SKU updates the same part instead of adding it again.
+  insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by) values (a, l, 'v2.csv', repeat('b', 64), 'checked', mgr) returning id into b2;
+  insert into partners.upload_row (batch_id, row_no, raw, data) values (b2, 1, '{}', '{"name":"Hose","brand":"gates","partNumber":"RH 22","count":7}');
+  perform partners.load_upload(mgr, a, b2, 'key-upl-04');
+  perform pg_temp.is((select count(*) || '/' || sum(on_hand) from partners.stock_item where location_id = l and part_number_norm = 'RH22'), '1/7', 'no duplicate without a SKU');
+  -- 5,000 rows.
+  insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by) values (a, l, 'big.csv', repeat('c', 64), 'checked', mgr) returning id into b2;
+  insert into partners.upload_row (batch_id, row_no, raw, data) select b2, g, '{}', jsonb_build_object('name', 'Big ' || g, 'partNumber', 'BIG-' || g, 'count', g % 9) from generate_series(1, 5000) g;
+  t := clock_timestamp();
+  v := partners.load_upload(mgr, a, b2, 'key-upl-05');
+  perform pg_temp.is((v ->> 'loaded')::int, 5000, 'big file');
+  raise notice '5,000 rows loaded in % s', round(extract(epoch from clock_timestamp() - t)::numeric, 1);
+  if clock_timestamp() - t > interval '7 seconds' then raise exception 'the big file takes too long'; end if;
+end $$;
+
+-- 10. Tiles, Find stock, counts equal moves, limiter --------------------------------------------------
+do $$
+declare v jsonb; r record; n int;
+begin
+  v := partners.stock_summary(pg_temp.id(20));
+  perform pg_temp.is(v, '{"items":0,"low":0,"out":0,"notLinked":0,"faulty":0}'::jsonb, 'empty store');
+  perform partners.create_item(pg_temp.id(4), pg_temp.id(20), pg_temp.id(21), '{"name":"Zed_50% bulb","partNumber":"ZZ-9","price":5,"cost":1,"lowStockAt":3,"partType":"genuine"}', 3, 'key-b-0001');
+  perform partners.create_item(pg_temp.id(4), pg_temp.id(20), pg_temp.id(21), '{"name":"Zed out"}', 0, 'key-b-0002');
+  perform pg_temp.is(partners.stock_summary(pg_temp.id(20), pg_temp.id(21)), '{"items":2,"low":1,"out":1,"notLinked":2,"faulty":0}'::jsonb, 'tiles');
+  select count(*) into n from partners.find_stock('zed_50%'); perform pg_temp.is(n, 1, 'search words are plain text');
+  select count(*) into n from partners.find_stock('zz9', p_in_stock => true, p_part_type => 'genuine', p_parish => 'St Ann'); perform pg_temp.is(n, 1, 'search by number and filters');
+  select * into r from partners.find_stock('zed', p_limit => 1);
+  select count(*) into n from partners.find_stock('zed', p_after_name => r.name, p_after_id => r.item_id); perform pg_temp.is(n, 1, 'next page');
+  if to_jsonb(r)::text ~* 'cost|shelf' then raise exception 'find stock shows cost or shelf'; end if;
+  select count(*) into n from partners.check_on_hand(); perform pg_temp.is(n, 0, 'counts equal moves');
+  perform pg_temp.is(partners.take_token('check', 2, 3600), null::int, 'token 1'); perform pg_temp.is(partners.take_token('check', 2, 3600), null::int, 'token 2');
+  if coalesce(partners.take_token('check', 2, 3600), 0) not between 1 and 3600 then raise exception 'third token allowed'; end if;
+end $$;
+
+-- 11. History can't be rewritten, even by hand ----------------------------------------------------------
+do $$
+begin
+  perform pg_temp.refused('update partners.stock_move set note = ''x''', 'PT409', null, 'edit a move');
+  perform pg_temp.refused('delete from partners.stock_move', 'PT409', null, 'delete a move');
+  perform pg_temp.refused('delete from partners.sale', 'PT409', null, 'delete a sale');
+  perform pg_temp.refused('truncate partners.stock_move cascade', 'PT409', null, 'empty the moves');
+end $$;
+
+-- 12. Catalogue link: confirmed only; dropped when no longer confirmed or deleted --------------------------
+do $$
+declare p uuid := gen_random_uuid(); p2 uuid := gen_random_uuid(); pad uuid := pg_temp.item(11, 'PAD'); c uuid;
+begin
+  insert into public.part_category (slug, label) values ('partners-check', 'Partners check') returning id into c;
+  insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision) values (p, c, 'Chk', 'CHK-1', 'Chk', 'https://example.test/x', 'pending'), (p2, c, 'Chk2', 'CHK-2', 'Chk', 'https://example.test/x', 'confirmed');
+  perform pg_temp.refused(format('update partners.stock_item set part_master_id = %L where id = %L', p, pad), 'PT422', 'part_not_confirmed', 'link a pending part');
+  update partners.stock_item set part_master_id = p2 where id = pad;
+  update public.part_master set catalog_decision = 'pending' where id = p2;
+  perform pg_temp.is((select part_master_id from partners.stock_item where id = pad), null::uuid, 'unlinked when not confirmed');
+  update public.part_master set catalog_decision = 'confirmed' where id = p2;
+  update partners.stock_item set part_master_id = p2 where id = pad;
+  delete from public.part_master where id = p2;
+  perform pg_temp.is((select part_master_id is null and on_hand = 20 from partners.stock_item where id = pad), true, 'unlinked when deleted, stock kept');
+end $$;
+
+-- 13. Delete my account --------------------------------------------------------------------------------------
+do $$
+declare v jsonb; n bigint;
+begin
+  update partners.member set role = 'manager' where business_id = pg_temp.id(10) and user_id = pg_temp.id(2);
+  v := platform.delete_own_account(pg_temp.id(1));
+  perform pg_temp.is(v ->> 'blocker', 'last_partner_owner', 'last owner blocked');
+  perform pg_temp.is(v -> 'company' ->> 'name', 'Check A', 'says which business');
+  insert into partners.invite (business_id, email, role, token_hash, created_by, accepted_at, accepted_by) values (pg_temp.id(10), 'Partners-Check-3@local.test', 'staff', 'h1', pg_temp.id(1), now(), pg_temp.id(3));
+  insert into partners.invite (business_id, email, role, token_hash, created_by) values (pg_temp.id(20), 'partners-check-3@local.test ', 'staff', 'h2', pg_temp.id(4));
+  select count(*) into n from partners.stock_move where created_by = pg_temp.id(3);
+  v := platform.delete_own_account(pg_temp.id(3));
+  perform pg_temp.is(v ->> 'deleted', 'true', 'staff can delete');
+  perform pg_temp.is((select status from partners.member where user_id = pg_temp.id(3)), 'removed', 'membership ended');
+  perform pg_temp.is((select count(*) from partners.stock_move where created_by = pg_temp.id(3)), n, 'their moves stay');
+  perform pg_temp.is((select count(*) from partners.invite where email is not null or (accepted_at is null and revoked_at is null)), 0::bigint, 'invites ended, email gone');
+  update partners.business set status = 'closed', closed_at = now() where id = pg_temp.id(20);
+  perform pg_temp.is(platform.delete_own_account(pg_temp.id(4)) ->> 'deleted', 'true', 'owner of a closed business can delete');
+end $$;
+
+rollback;
+\echo 'partners_checks: all passed'

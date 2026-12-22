@@ -49,7 +49,7 @@ for (const a of TESTCOPY_ACCOUNTS) {
     role,
     mfa: Boolean(a.totp),
     app,
-    ...(a.totp ? { factorId: DOMINION_TOTP_FACTOR_ID, totpSecret: privateLogins.dominionTotpSecret } : {}),
+    ...(a.totp ? { factorId: a.factorId || DOMINION_TOTP_FACTOR_ID, totpSecret: privateLogins.dominionTotpSecret } : {}),
   });
 }
 
@@ -92,10 +92,11 @@ async function appLoginStep(base, anonKey, acct, token) {
     const r = await postJson(`${fn}/explorer/join`, { apikey: anonKey, Authorization: `Bearer ${token}` }, {});
     return r.status === 200 ? null : `plug join ${r.status} ${JSON.stringify(r.data)}`;
   }
+  if (acct.app === 'none') return null; // password only: this app has its own checks
   return `unknown app ${acct.app}`;
 }
 
-const APP_NAMES = { admin: 'dominion', fleet: 'fleet', driver: 'driver', plug: 'plug' };
+const APP_NAMES = { admin: 'dominion', fleet: 'fleet', driver: 'driver', plug: 'plug', partners: 'partners' };
 const APP_PORTS = APP_LINKS.map((a) => ({ name: APP_NAMES[a.folder], folder: a.folder, url: `http://127.0.0.1:${a.port}` }));
 
 function base32Decode(input) {
@@ -175,7 +176,7 @@ async function signInWithMfa(base, anonKey, email, password, acct = {}) {
 async function checkAppsPointLocal() {
   const results = [];
   for (const app of APP_PORTS) {
-    const fleetEnv = app.name === 'driver' || app.name === 'plug' ? readAppEnv(ROOT, 'fleet') : {};
+    const fleetEnv = app.name === 'driver' || app.name === 'plug' || app.name === 'partners' ? readAppEnv(ROOT, 'fleet') : {};
     const appEnv = readAppEnv(ROOT, app.folder);
     const url = (appEnv.VITE_SUPABASE_URL || fleetEnv.VITE_SUPABASE_URL || '').trim();
     const configOk = url === LOCAL_API_URL;
@@ -206,7 +207,7 @@ async function main() {
         ? await signInWithMfa(base, anonKey, acct.email, acct.password, acct)
         : (await signInPassword(base, anonKey, acct.email, acct.password)).access_token;
       const meta = jwtPayload(token).app_metadata || {};
-      const role = meta.role || meta.roles?.[0];
+      const role = meta.role || meta.roles?.[0] || null;
       const loginStepError = await appLoginStep(base, anonKey, acct, token);
       const ok = role === acct.role && loginStepError === null;
       authResults.push({

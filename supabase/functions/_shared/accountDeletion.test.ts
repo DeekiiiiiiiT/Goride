@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { ownsCompanyMessage, tokenSubject, usesApple } from "./accountDeletion.ts";
+import { blockedMessage, ownsCompanyMessage, tokenSubject, usesApple } from "./accountDeletion.ts";
 import { appleClientSecret, appleConfig, revokeAppleWithCode } from "./appleRevoke.ts";
 
 Deno.test("usesApple: Apple identity or provider list", () => {
@@ -15,6 +15,15 @@ Deno.test("ownsCompanyMessage: plain words, singular and plural", () => {
   );
   assert(ownsCompanyMessage({ id: "o", name: "Harbour", otherPeople: 3 }).includes("3 other people"));
   assert(ownsCompanyMessage(null).includes("your company"));
+});
+
+Deno.test("blockedMessage: the only owner of a partner business", () => {
+  const company = { id: "b", name: "Half Way Tree Auto", otherPeople: 2 };
+  assertEquals(
+    blockedMessage("last_partner_owner", company),
+    "You're the only owner of Half Way Tree Auto. Make someone else an owner first, or close the business in Roam Plug Partners.",
+  );
+  assertEquals(blockedMessage("owns_company", company), ownsCompanyMessage(company));
 });
 
 Deno.test("Apple revoke: no keys on the server -> not_configured, no network call", async () => {

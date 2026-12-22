@@ -10,7 +10,7 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-schemas = ["public", "graphql_public", "delivery", "payments", "rides", "freight", "logistics", "platform", "rush_money", "risk", "rush_config", "recon", "geo", "places", "explorer", "fleet"]
+schemas = ["public", "graphql_public", "delivery", "payments", "rides", "freight", "logistics", "platform", "rush_money", "risk", "rush_config", "recon", "geo", "places", "explorer", "fleet", "partners"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions", "delivery", "payments", "rides"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
@@ -69,6 +69,7 @@ sql_paths = [
   "./seeds/testcopy_driver_plug.sql",
   "./seeds/testcopy_fleet_company.sql",
   "./seeds/testcopy_parts.sql",
+  "./seeds/testcopy_partners.sql",
 ]
 
 [db.network_restrictions]
@@ -194,6 +195,8 @@ additional_redirect_urls = [
   "http://127.0.0.1:5182/**",
   "http://localhost:5183/**",
   "http://127.0.0.1:5183/**",
+  "http://localhost:5184/**",
+  "http://127.0.0.1:5184/**",
   "http://localhost:3016/**",
   "http://127.0.0.1:3016/**",
 ]
@@ -583,6 +586,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.explorer]
+verify_jwt = false
+
+[functions.partners]
 verify_jwt = false
 
 [functions.driver]

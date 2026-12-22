@@ -1,0 +1,37 @@
+import { useActions } from '../lib/actions';
+import { useBusiness } from '../lib/session';
+import { MovesFilterSheet } from '../screens/moves';
+import { StockFilterSheet } from '../screens/stock';
+import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
+import { SaleSheet, UndoSheet } from './moves';
+import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
+
+const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale']);
+const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
+/** Draws the one sheet that's open, over whatever page is showing. */
+export function ActionHost() {
+  const { action: a, close } = useActions(); const { isManager, isOwner } = useBusiness();
+  if (!a || (MANAGER.has(a.do) && !isManager) || (OWNER.has(a.do) && !isOwner)) return null;
+  switch (a.do) {
+    case 'sell': return <SellSheet item={a.item} onClose={close} />;
+    case 'receive': return <ReceiveSheet item={a.item} onClose={close} />;
+    case 'return': return <ReturnSheet item={a.item} move={a.move} onClose={close} />;
+    case 'transfer': return <TransferSheet item={a.item} onClose={close} />;
+    case 'correct': return <CorrectSheet item={a.item} onClose={close} />;
+    case 'faulty': return <FaultySheet item={a.item} onClose={close} />;
+    case 'archive': return <ArchiveSheet item={a.item} onClose={close} />;
+    case 'link': return <LinkSheet item={a.item} onClose={close} />;
+    case 'undo': return <UndoSheet m={a.move} onClose={close} />;
+    case 'sale': return <SaleSheet id={a.sale} onClose={close} />;
+    case 'undo-sale': return <SaleSheet key="undo" id={a.sale} undoing onClose={close} />;
+    case 'businesses': return <BusinessesSheet onClose={close} />;
+    case 'invite': return <InviteSheet onClose={close} />;
+    case 'role': return <RoleSheet member={a.member} onClose={close} />;
+    case 'remove': return <RemoveSheet member={a.member} onClose={close} />;
+    case 'revoke': return <RevokeSheet id={a.id} email={a.email} onClose={close} />;
+    case 'close-business': return <CloseBusinessSheet onClose={close} />;
+    case 'close-shop': return <CloseShopSheet id={a.id} name={a.name} onClose={close} />;
+    case 'stock-filter': return <StockFilterSheet onClose={close} />;
+    case 'moves-filter': return <MovesFilterSheet onClose={close} />;
+  }
+}

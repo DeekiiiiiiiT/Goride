@@ -1,0 +1,103 @@
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { rememberNext, takeNext, wantsNewPassword } from './lib/auth';
+import { BusinessProvider, useBusiness, useMe, useSession } from './lib/session';
+import type { Me } from './lib/types';
+import { AcceptInvite, AuthBusy, Closed, CreateAccount, NewPassword, ResetPassword, SignIn } from './screens/auth';
+import { Join, Joined } from './screens/join';
+import { Home } from './screens/home';
+import { StockList } from './screens/stock';
+import { ItemPage } from './screens/item';
+import { AddItem, EditItem } from './screens/itemForm';
+import { Moves } from './screens/moves';
+import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
+import { Uploads } from './screens/uploads';
+import { ActionHost } from './sheets/host';
+import { useActions } from './lib/actions';
+import { Page } from './shell/frame';
+import { Button } from './ui/kit';
+import { NoAccess, StateCard } from './ui/states';
+
+const LoadList = lazy(() => import('./screens/loadList').then((m) => ({ default: m.LoadList })));
+const Admin = lazy(() => import('./admin/admin').then((m) => ({ default: m.Admin })));
+
+/** New page: top. Back: where it was. */
+function KeepScroll() {
+  const loc = useLocation(); const type = useNavigationType(); const seen = useRef<Record<string, number>>({}); const path = useRef(loc.pathname);
+  useEffect(() => { window.history.scrollRestoration = 'manual'; const on = () => { seen.current[loc.key] = window.scrollY; }; window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, [loc.key]);
+  useLayoutEffect(() => { const moved = path.current !== loc.pathname; path.current = loc.pathname; if (!moved) { seen.current[loc.key] = window.scrollY; return; } window.scrollTo(0, type === 'POP' ? seen.current[loc.key] ?? 0 : 0); }, [loc.key, loc.pathname, type]);
+  return null;
+}
+
+export function App() {
+  const { session, ready, signOut } = useSession(); const me = useMe(); const loc = useLocation(); const nav = useNavigate();
+  const [recovering, setRecovering] = useState(wantsNewPassword);
+  const user = session?.user.id;
+  useEffect(() => { if (!user) return; const next = takeNext(); if (next) nav(next, { replace: true }); }, [user, nav]);
+  if (!ready) return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
+  if (!session) return (
+    <Routes>
+      <Route path="/sign-in" element={<SignIn />} /><Route path="/create-account" element={<CreateAccount />} /><Route path="/reset" element={<ResetPassword />} />
+      <Route path="/invite" element={<AcceptInvite me={null} onAccepted={() => undefined} />} /><Route path="*" element={<ToSignIn />} />
+    </Routes>
+  );
+  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
+  if (!me.data) return <AuthBusy error={me.isError ? me.error : null} retry={() => void me.refetch()} signOut={() => void signOut()} />;
+  if (['/sign-in', '/create-account', '/reset'].includes(loc.pathname)) return <Navigate to="/" replace />;
+  return <><KeepScroll /><SignedIn me={me.data} /></>;
+}
+function ToSignIn() {
+  const { pathname, search } = useLocation(); const { left } = useSession();
+  useEffect(() => { if (pathname !== '/' && !left) rememberNext(pathname + search); }, [pathname, search, left]);
+  return <Navigate to="/sign-in" replace />;
+}
+
+function SignedIn({ me }: { me: Me }) {
+  return (
+    <BusinessProvider me={me}>
+      <Suspense fallback={<AuthBusy retry={() => undefined} signOut={() => undefined} />}>
+        <Routes>
+          <Route path="/admin/*" element={<Admin me={me} />} />
+          <Route path="/invite" element={<InviteRoute me={me} />} />
+          <Route path="/join" element={<JoinRoute me={me} />} />
+          <Route path="*" element={me.businesses.length ? <BusinessApp /> : <Navigate to={me.roamRole ? '/admin' : '/join'} replace />} />
+        </Routes>
+      </Suspense>
+    </BusinessProvider>
+  );
+}
+/** Put the new business in front, once the server lists it. */
+function useOpenBusiness(me: Me) {
+  const qc = useQueryClient(); const nav = useNavigate();
+  return async (id: string, to: string) => { localStorage.setItem(`partners-business:${me.id}`, id); await qc.refetchQueries({ queryKey: ['me'] }); window.dispatchEvent(new CustomEvent('partners-open', { detail: id })); nav(to, { replace: true }); };
+}
+function InviteRoute({ me }: { me: Me }) { const open = useOpenBusiness(me); return <AcceptInvite me={me} onAccepted={(id) => void open(id, '/')} />; }
+function JoinRoute({ me }: { me: Me }) {
+  const open = useOpenBusiness(me); const nav = useNavigate(); const { signOut } = useSession();
+  // First time: closing means signing out. Adding another business: back to the one that's open.
+  return <Join me={me} onJoined={(id) => void open(id, '/join/done')} onClose={() => { if (me.businesses.length || me.roamRole) nav('/', { replace: true }); else void signOut(); }} />;
+}
+
+function BusinessApp() {
+  const { business } = useBusiness(); const nav = useNavigate(); const { open } = useActions();
+  if (business.status === 'closed') return <><Closed name={business.name}><Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button><Button onClick={() => nav('/join')}>Add a business</Button></Closed><ActionHost /></>;
+  return (
+    <div key={business.id}>
+      <Routes>
+        <Route path="/" element={<Home />} /><Route path="/join/done" element={<Joined />} />
+        <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
+        <Route path="/moves" element={<Moves />} />
+        <Route path="/uploads" element={<Managers><Uploads /></Managers>} /><Route path="/uploads/new" element={<Managers><LoadList /></Managers>} />
+        <Route path="/more" element={<More />} /><Route path="/business" element={<BusinessPage />} /><Route path="/shops" element={<ShopsPage />} /><Route path="/shops/:id" element={<ShopPage />} />
+        <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
+        <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
+      </Routes>
+      <ActionHost />
+    </div>
+  );
+}
+function Managers({ children }: { children: React.ReactNode }) {
+  const { isManager } = useBusiness(); const nav = useNavigate();
+  return isManager ? <>{children}</> : <Page title="No access" hideTitle><NoAccess title="This page is for owners and managers" onBack={() => nav('/')} /></Page>;
+}

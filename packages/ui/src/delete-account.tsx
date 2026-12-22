@@ -16,7 +16,8 @@ const CONFIRM_WORD = "DELETE";
 
 export type DeleteAccountCheck = {
   canDelete: boolean;
-  blocker: "owns_company" | null;
+  /** last_partner_owner: the only owner of a Roam Plug Partners business. */
+  blocker: "owns_company" | "last_partner_owner" | null;
   company: { id: string; name: string; otherPeople: number } | null;
   usesApple: boolean;
 };
@@ -160,7 +161,8 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       }
       if (e instanceof HttpError && e.status === 409) {
         const company = (e.body?.company as DeleteAccountCheck["company"]) ?? null;
-        setCheck((c) => ({ canDelete: false, blocker: "owns_company", company, usesApple: c?.usesApple ?? false }));
+        const blocker = e.body?.code === "last_partner_owner" ? "last_partner_owner" : "owns_company";
+        setCheck((c) => ({ canDelete: false, blocker, company, usesApple: c?.usesApple ?? false }));
         setStep("blocked");
       } else {
         setError("Your account wasn't deleted. Try again.");
@@ -237,7 +239,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
             <DialogPrimitive.Title
               className={cn("flex-1 text-center text-base font-semibold", fleet && "text-[20px] font-bold tracking-[-0.01em]")}
             >
-              {step === "blocked" ? "Hand over your company first" : step === "confirm" ? "Confirm" : "Delete your account?"}
+              {step === "blocked" ? (check?.blocker === "last_partner_owner" ? "Hand over your business first" : "Hand over your company first") : step === "confirm" ? "Confirm" : "Delete your account?"}
             </DialogPrimitive.Title>
             <button
               type="button"
@@ -304,7 +306,16 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
               </div>
             ) : null}
 
-            {step === "blocked" ? (
+            {step === "blocked" && check?.blocker === "last_partner_owner" ? (
+              <div className={cn("space-y-4 text-sm leading-6", fleet && "text-[15px]")} role="alert">
+                <DialogPrimitive.Description>
+                  You&apos;re the only owner of <strong>{check.company?.name || "a business"}</strong>.
+                </DialogPrimitive.Description>
+                <p className="text-slate-600 dark:text-slate-300">
+                  Make someone else an owner first, or close the business in Roam Plug Partners. Nothing has been changed.
+                </p>
+              </div>
+            ) : step === "blocked" ? (
               <div className={cn("space-y-4 text-sm leading-6", fleet && "text-[15px]")} role="alert">
                 <DialogPrimitive.Description>
                   You own <strong>{check?.company?.name || "a company"}</strong>. It has{" "}
@@ -409,7 +420,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 <a href={props.contactHref} className={btn.secondary}>
                   Contact us
                 </a>
-                {props.onHandOver ? (
+                {props.onHandOver && check?.blocker !== "last_partner_owner" ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -508,7 +519,7 @@ function DriverLook(p: {
                 <AlertTriangle className="h-7 w-7" aria-hidden />
               </span>
               <DialogPrimitive.Title className="ck-head text-[28px] font-bold leading-tight ck-text">
-                {step === "blocked" ? "Hand over your company first" : "Delete your account?"}
+                {step === "blocked" ? (p.check?.blocker === "last_partner_owner" ? "Hand over your business first" : "Hand over your company first") : "Delete your account?"}
               </DialogPrimitive.Title>
               {step === "info" ? (
                 <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--ck-danger-border)] px-3 text-[14px] font-medium text-[var(--ck-danger)]">
@@ -533,8 +544,17 @@ function DriverLook(p: {
             {step === "blocked" ? (
               <div className="mt-6 space-y-3 text-[15px] ck-text" role="alert">
                 <DialogPrimitive.Description>
-                  You own <strong>{p.check?.company?.name || "a company"}</strong>. Hand it to another staff member, or
-                  contact us to close it. Nothing has been changed.
+                  {p.check?.blocker === "last_partner_owner" ? (
+                    <>
+                      You&apos;re the only owner of <strong>{p.check.company?.name || "a business"}</strong>. Make someone else an
+                      owner first, or close the business in Roam Plug Partners. Nothing has been changed.
+                    </>
+                  ) : (
+                    <>
+                      You own <strong>{p.check?.company?.name || "a company"}</strong>. Hand it to another staff member, or
+                      contact us to close it. Nothing has been changed.
+                    </>
+                  )}
                 </DialogPrimitive.Description>
               </div>
             ) : null}

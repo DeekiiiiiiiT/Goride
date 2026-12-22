@@ -1,0 +1,32 @@
+export type Role = 'owner' | 'manager' | 'staff';
+export type BusinessStatus = 'waiting' | 'approved' | 'suspended' | 'closed';
+export type ShopRef = { id: string; name: string; parish: string; status: 'open' | 'closed' };
+export type Membership = {
+  id: string; name: string; status: BusinessStatus; statusReason: string | null; role: Role; memberId: string;
+  sections: Record<string, boolean>; shops: ShopRef[];
+};
+export type Me = { id: string; email: string; secondStep: boolean; name: string; roamRole: string | null; businesses: Membership[] };
+export type Condition = 'new' | 'used' | 'rebuilt';
+export type PartType = 'genuine' | 'aftermarket';
+export type Item = {
+  id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
+  price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
+  onHand: number; faulty: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
+};
+export type CatalogPart = { id: string; name: string; manufacturer: string; partNumber: string; type?: string; position?: string | null };
+export type Car = { id: string; make: string; model: string; yearFrom: number | null; yearTo: number | null; trim: string | null; frame: string | null; engine: string | null; drive: string | null; fuel: string | null };
+export type MoveKind = 'received' | 'sold' | 'returned' | 'transfer_out' | 'transfer_in' | 'correction' | 'faulty_out' | 'faulty_fixed' | 'undo';
+export type Move = {
+  id: string; at: string; kind: MoveKind; bucket: 'for_sale' | 'faulty'; qty: number; price: number | null; cost?: number | null; reason: string | null; note: string | null;
+  shopId: string; who: string; item: { id: string; name: string; sku: string; partNumber: string | null }; otherShopId: string | null;
+  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null;
+};
+export type Sale = { id: string; at: string; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
+export type Hours = Record<string, [string, string] | null>;
+export type Shop = ShopRef & { address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
+export type Business = { id: string; name: string; phone: string; email: string; parish: string; status: BusinessStatus; statusReason: string | null; people: { userId: string; name: string }[] };
+export type Member = { id: string; name: string; email: string; role: Role; isMe: boolean };
+export type Invite = { id: string; email: string; role: Role; expiresAt: string; expired: boolean; sentAt: string | null };
+export type Upload = { id: string; shopId: string; fileName: string; status: string; who: string; at: string; loadedAt: string | null; total: number; loaded: number; skipped: number };
+export type UploadRow = { rowNo: number; result: 'new' | 'updated' | 'skipped'; problem: string | null; raw: Record<string, string>; data: Record<string, unknown> | null; itemId: string | null; part: CatalogPart | null };
+export type Counts = { itemId: string; onHand: number; faulty: number };

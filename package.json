@@ -217,7 +217,9 @@
     "check:bf:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-bf-check.config.ts e2e/fleet-bf-side-by-side.spec.ts",
     "check:fuel-stations": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-stations.config.ts",
     "check:fuel-prices": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-prices.config.ts",
-    "check:fuel-s5": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-s5.config.ts"
+    "check:fuel-s5": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-s5.config.ts",
+    "check:partners": "node node_modules/@playwright/test/cli.js test -c playwright.partners.config.ts",
+    "check:partners:api": "node scripts/partners-api-checks.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

@@ -20,16 +20,19 @@ import { revokeAppleWithCode, type AppleRevokeResult } from "./appleRevoke.ts";
 
 export const DELETE_CONFIRM_WORD = "DELETE";
 
+/** owns_company: a Fleet company. last_partner_owner: the only owner of a Roam Plug Partners business. */
+export type DeletionBlocker = "owns_company" | "last_partner_owner";
+
 export type DeletionCheck = {
   canDelete: boolean;
-  blocker: "owns_company" | null;
+  blocker: DeletionBlocker | null;
   company: { id: string; name: string; otherPeople: number } | null;
   usesApple: boolean;
 };
 
 export type DeleteResult =
   | { ok: true; apple: AppleRevokeResult | null }
-  | { ok: false; status: 409; code: "owns_company"; message: string; company: DeletionCheck["company"] };
+  | { ok: false; status: 409; code: DeletionBlocker; message: string; company: DeletionCheck["company"] };
 
 export function usesApple(user: Pick<User, "identities" | "app_metadata">): boolean {
   if ((user.identities || []).some((i) => i?.provider === "apple")) return true;
@@ -44,13 +47,22 @@ export function ownsCompanyMessage(company: DeletionCheck["company"]): string {
   return `You own ${name}. It has ${people}. Before you delete your account, hand the company to another staff member, or contact us to close it.`;
 }
 
+function blockerOf(value: unknown): DeletionBlocker | null {
+  return value === "owns_company" || value === "last_partner_owner" ? value : null;
+}
+
+export function blockedMessage(blocker: DeletionBlocker, company: DeletionCheck["company"]): string {
+  if (blocker === "owns_company") return ownsCompanyMessage(company);
+  return `You're the only owner of ${company?.name?.trim() || "your business"}. Make someone else an owner first, or close the business in Roam Plug Partners.`;
+}
+
 export async function accountDeletionCheck(admin: SupabaseClient, user: User): Promise<DeletionCheck> {
   const { data, error } = await admin.schema("platform").rpc("account_deletion_check", { p_user: user.id });
   if (error) throw new Error(error.message);
   const row = (data || {}) as Partial<DeletionCheck>;
   return {
     canDelete: row.canDelete === true,
-    blocker: row.blocker === "owns_company" ? "owns_company" : null,
+    blocker: blockerOf(row.blocker),
     company: row.company ?? null,
     usesApple: usesApple(user),
   };
@@ -136,9 +148,11 @@ export async function deleteOwnAccount(
 
   const { data, error } = await admin.schema("platform").rpc("delete_own_account", { p_user: user.id });
   if (error) throw new Error(error.message);
-  const row = (data || {}) as { deleted?: boolean; company?: DeletionCheck["company"]; files?: unknown };
+  const row = (data || {}) as { deleted?: boolean; blocker?: unknown; company?: DeletionCheck["company"]; files?: unknown };
   if (row.deleted !== true) {
-    return { ok: false, status: 409, code: "owns_company", message: ownsCompanyMessage(row.company ?? null), company: row.company ?? null };
+    const code = blockerOf(row.blocker) ?? "owns_company";
+    const company = row.company ?? null;
+    return { ok: false, status: 409, code, message: blockedMessage(code, company), company };
   }
 
   // The database step has committed and cleared the file links, so a retry would not see these

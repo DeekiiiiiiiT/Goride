@@ -1,9 +1,9 @@
 /**
  * Test-copy SLOTS: several fully separate local test copies, one per Claude session.
  *
- *   slot a  project Goride    Supabase 54321 (db 54322)   apps 5180-5183   logins.json      (the original test copy)
- *   slot b  project Goride_b  Supabase 54421 (db 54422)   apps 5190-5193   logins-b.json
- *   slot c  project Goride_c  Supabase 54521 (db 54522)   apps 5200-5203   logins-c.json
+ *   slot a  project Goride    Supabase 54321 (db 54322)   apps 5180-5184   logins.json      (the original test copy)
+ *   slot b  project Goride_b  Supabase 54421 (db 54422)   apps 5190-5194   logins-b.json
+ *   slot c  project Goride_c  Supabase 54521 (db 54522)   apps 5200-5204   logins-c.json
  *
  * Each slot has its own Docker containers and volumes (named by project id), so its database and
  * fake data never touch another slot. The shared supabase/config.toml is not edited per slot: the
@@ -26,6 +26,7 @@ const APPS = [
   { app: 'Roam Fleet', folder: 'fleet', filter: '@roam/fleet', offset: 1 },
   { app: 'Roam Driver', folder: 'driver', filter: '@roam/driver', offset: 2 },
   { app: 'Roam Plug', folder: 'plug', filter: '@roam/plug', offset: 3 },
+  { app: 'Roam Plug Partners', folder: 'partners', filter: '@roam/partners', offset: 4 },
 ];
 
 /** Where slot notes, process ids and the functions env file live (outside every worktree). */

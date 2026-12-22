@@ -6,3 +6,5 @@ useDefault = true
 [allowlist]
 description = "Lock files hold package hashes, not secrets"
 paths = ['''(^|/)deno\.lock$''', '''(^|/)pnpm-lock\.yaml$''']
+# Made-up request key in supabase/functions/partners/partners.test.ts
+regexes = ['''^key-12345678$''']

@@ -1,0 +1,350 @@
+/**
+ * Roam Plug Partners server. Plan: docs/plans/plug-partners-auto-parts.md §4, §9.
+ *
+ * Every call: who is asking (their sign-in, checked by the auth server) → strict input → one database function, which
+ * checks the person's business, role and the business status itself, in the same transaction as the change.
+ * Every change needs an `Idempotency-Key` header; a repeat gets the first answer.
+ * Errors: { code, message, fieldErrors?, … }. `message` is safe to show.
+ */
+import { Hono, type Context } from "npm:hono@4.3.11";
+import { applyCorsNpm } from "../_shared/corsAllowlistNpm.ts";
+import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
+import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
+import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
+import { cleanRow } from "./stockList.ts";
+import { inviteMail, type Mail, PARTNERS_APP_URL } from "./email.ts";
+
+type Rec = Record<string, unknown>;
+export type RpcError = { code?: string; message?: string; details?: string | null };
+export type Person = { id: string; email: string };
+export type Deps = {
+  /** The signed-in person, or null when the token isn't good. Throws when the sign-in service can't answer. */
+  getPerson: (token: string) => Promise<Person | null>;
+  /** One database function in the `partners` schema. */
+  rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
+  sendMail: (mail: Mail) => Promise<boolean>;
+  appUrl?: string;
+};
+type Env = { Variables: { me: Person; auth: string; print: string } };
+
+class Refused extends Error {
+  constructor(public status: number, public body: Rec) { super(String(body.message ?? body.code)); }
+}
+const OOPS = "Something went wrong. Try again.";
+const MAX_BODY = 64 * 1024;
+const MAX_UPLOAD_BODY = 2 * 1024 * 1024;
+
+/** A database refusal (SQLSTATE PTxxx, details in DETAIL) as an HTTP answer. */
+export function refusal(fn: string, e: RpcError): Refused {
+  const status = /^PT(4\d\d)$/.exec(e.code ?? "")?.[1];
+  if (status) {
+    let extra: Rec = {};
+    try { extra = JSON.parse(e.details || "{}"); } catch { /* no details */ }
+    return new Refused(Number(status), { code: "refused", ...extra, message: e.message || OOPS });
+  }
+  // Input the checks let through but the table refused: the person's to fix, not a crash.
+  if (/^(22|23514|23502)/.test(e.code ?? "")) {
+    console.warn("[partners] input refused by the database", fn, e.code);
+    return new Refused(422, { code: "invalid", message: "Check what you typed and try again." });
+  }
+  if (e.code === "23505" || e.code === "40P01" || e.code === "55P03") {
+    console.warn("[partners] busy", fn, e.code);
+    return new Refused(409, { code: "busy", message: "Someone else changed this just now. Try again." });
+  }
+  console.error("[partners] database error", fn, e.code ?? "", e.message ?? "");
+  return new Refused(500, { code: "server_error", message: OOPS });
+}
+
+async function sha256(s: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function newToken(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function createApp(deps: Deps) {
+  const app = new Hono<Env>().basePath("/partners");
+  applyCorsNpm(app as unknown as Hono, { exposeHeaders: [...CORS_EXPOSE_HEADERS, "Retry-After"] });
+
+  app.onError((err, c) => {
+    if (err instanceof Refused) {
+      if (err.body.retryAfter) c.header("Retry-After", String(err.body.retryAfter));
+      return c.json(err.body, err.status as 400);
+    }
+    console.error("[partners] crash", c.req.method, c.req.routePath, err instanceof Error ? err.message : "unknown");
+    return c.json({ code: "server_error", message: OOPS }, 500);
+  });
+  app.notFound((c) => c.json({ code: "not_found", message: "We couldn't find that." }, 404));
+  // Answers are one person's own: never kept by a browser or proxy.
+  app.use("*", async (c, next) => { await next(); c.header("Cache-Control", "no-store"); });
+
+  const call = async <T = Rec>(fn: string, args: Rec): Promise<T> => {
+    const { data, error } = await deps.rpc(fn, args);
+    if (error) throw refusal(fn, error);
+    return data as T;
+  };
+  const limit = async (key: string, max: number, seconds: number, message: string) => {
+    const wait = await call<number | null>("take_token", { p_key: key, p_max: max, p_window_seconds: seconds });
+    if (wait != null) throw new Refused(429, { code: "too_many", message, retryAfter: wait });
+  };
+
+  const readBody = async <S extends z.ZodTypeAny>(c: Context, schema: S, max = MAX_BODY): Promise<z.infer<S>> => {
+    const tooBig = new Refused(413, { code: "too_big", message: "That's too much at once. Try again with less." });
+    if (Number(c.req.header("content-length") ?? 0) > max) throw tooBig;
+    const text = await c.req.text();
+    if (text.length > max) throw tooBig;
+    let json: unknown = {};
+    if (text.trim()) {
+      try { json = JSON.parse(text); } catch { throw new Refused(400, { code: "bad_json", message: OOPS }); }
+    }
+    return check(schema, json);
+  };
+  const readQuery = <S extends z.ZodTypeAny>(c: Context, schema: S): z.infer<S> => check(schema, c.req.query());
+  const check = <S extends z.ZodTypeAny>(schema: S, value: unknown): z.infer<S> => {
+    const r = schema.safeParse(value);
+    if (r.success) return r.data;
+    const errors = fieldErrors(r.error);
+    throw new Refused(422, { code: "invalid", message: Object.values(errors)[0] ?? "Check what you typed and try again.", fieldErrors: errors });
+  };
+  /** An id in the address. A made-up one is simply not found. */
+  const param = (c: Context, name: string): string => {
+    const v = c.req.param(name);
+    if (!v || !uuid.safeParse(v).success) throw new Refused(404, { code: "not_found", message: "We couldn't find that." });
+    return v;
+  };
+  const key = (c: Context<Env>): string => {
+    const k = (c.req.header("Idempotency-Key") ?? "").trim();
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(k)) throw new Refused(422, { code: "request_key", message: OOPS });
+    return `${k}|${c.get("print") ?? ""}`;
+  };
+
+  // Open to someone holding an invite link, before they sign in. The token can't be guessed; the limit stops hammering.
+  app.post("/invites/look", async (c) => {
+    const ip = (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 64);
+    const { token } = await readBody(c, body.token);
+    await limit(`look:${(await sha256(ip)).slice(0, 24)}`, 60, 60, "Too many tries. Wait a minute.");
+    return c.json(await call("look_at_invite", { p_token_hash: await sha256(token) }));
+  });
+  app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
+
+  // Everything below needs a sign-in.
+  app.use("*", async (c, next) => {
+    const auth = c.req.header("Authorization") ?? "";
+    const token = /^Bearer\s+(\S+)$/i.exec(auth)?.[1];
+    let me: Person | null = null;
+    try {
+      if (token) me = await deps.getPerson(token);
+    } catch (e) {
+      // Not the person's fault: never tell them they're signed out.
+      console.error("[partners] sign-in service didn't answer", e instanceof Error ? e.message : "unknown");
+      throw new Refused(503, { code: "try_again", message: OOPS });
+    }
+    if (!me) throw new Refused(401, { code: "signed_out", message: "Please sign in again." });
+    c.set("me", me);
+    c.set("auth", auth);
+    // What this request asks for. The database refuses a repeated key that asks for something else.
+    if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_BODY) {
+      c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${await c.req.text()}`)).slice(0, 32));
+    }
+    if (c.req.method !== "GET") await limit(`write:${me.id}`, 120, 60, "You're going very fast. Wait a minute.");
+    await next();
+  });
+
+  app.get("/me", async (c) => {
+    const me = c.get("me");
+    return c.json({ id: me.id, email: me.email, secondStep: jwtAssuranceLevel(c.get("auth")) === "aal2", ...await call("me", { p_actor: me.id }) });
+  });
+  app.post("/join", async (c) => {
+    const p_data = await readBody(c, body.join);
+    return c.json(await call("join_business", { p_actor: c.get("me").id, p_data, p_key: key(c) }), 201);
+  });
+  app.post("/invites/accept", async (c) => {
+    const { token } = await readBody(c, body.token);
+    return c.json(await call("accept_invite", { p_actor: c.get("me").id, p_token_hash: await sha256(token), p_key: key(c) }));
+  });
+  app.get("/catalogue/cars", async (c) => {
+    const f = readQuery(c, query.cars);
+    return c.json(await call("catalogue_cars", { p_actor: c.get("me").id, p_make: f.make ?? null, p_model: f.model ?? null }));
+  });
+  app.get("/catalogue/parts", async (c) => {
+    const f = readQuery(c, query.parts);
+    return c.json(await call("catalogue_parts", { p_actor: c.get("me").id, p_query: f.q ?? null, p_car: f.car ?? null, p_year: f.year ?? null }));
+  });
+
+  // ---- One business: /b/:business/… The database function checks membership and role. ----
+  const who = (c: Context<Env>) => ({ p_actor: c.get("me").id, p_business: param(c, "business") });
+
+  app.get("/b/:business", async (c) => c.json(await call("get_business", who(c))));
+  app.patch("/b/:business", async (c) => c.json(await call("edit_business", { ...who(c), d: await readBody(c, body.editBusiness), p_key: key(c) })));
+  app.post("/b/:business/close", async (c) =>
+    c.json(await call("close_business", { ...who(c), p_name: (await readBody(c, body.closeBusiness)).name, p_key: key(c) })));
+
+  app.get("/b/:business/shops", async (c) => c.json({ shops: await call("list_shops", who(c)) }));
+  app.post("/b/:business/shops", async (c) =>
+    c.json(await call("save_shop", { ...who(c), p_shop: null, d: await readBody(c, body.addShop), p_key: key(c) }), 201));
+  app.patch("/b/:business/shops/:id", async (c) =>
+    c.json(await call("save_shop", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.editShop), p_key: key(c) })));
+  app.post("/b/:business/shops/:id/close", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("close_shop", { ...who(c), p_shop: param(c, "id"), p_key: key(c) }));
+  });
+
+  // People and invites
+  app.get("/b/:business/people", async (c) => c.json(await call("list_people", who(c))));
+  /** Email the link just made. A repeated request made no new link, so it sends nothing and reports what happened the first time. */
+  const mailInvite = async (inviteId: string, token: string, tokenHash: string): Promise<boolean> => {
+    const i = await call<{ email: string; role: string; business: string; by: string } | null>("invite_to_send", { p_invite: inviteId, p_token_hash: tokenHash });
+    if (!i) return await call<boolean>("invite_was_sent", { p_invite: inviteId });
+    const sent = await deps.sendMail(inviteMail(i, token, deps.appUrl || PARTNERS_APP_URL));
+    if (sent) await call("invite_sent", { p_invite: inviteId, p_token_hash: tokenHash });
+    return sent;
+  };
+  app.post("/b/:business/invites", async (c) => {
+    const b = await readBody(c, body.invite);
+    const token = newToken();
+    const hash = await sha256(token);
+    const { inviteId } = await call<{ inviteId: string }>("send_invite", { ...who(c), p_email: b.email, p_role: b.role, p_token_hash: hash, p_key: key(c) });
+    return c.json({ inviteId, emailSent: await mailInvite(inviteId, token, hash) }, 201);
+  });
+  app.post("/b/:business/invites/:id/resend", async (c) => {
+    await readBody(c, body.none);
+    const token = newToken();
+    const hash = await sha256(token);
+    const { inviteId } = await call<{ inviteId: string }>("resend_invite", { ...who(c), p_invite: param(c, "id"), p_token_hash: hash, p_key: key(c) });
+    return c.json({ inviteId, emailSent: await mailInvite(inviteId, token, hash) });
+  });
+  app.delete("/b/:business/invites/:id", async (c) => c.json(await call("revoke_invite", { ...who(c), p_invite: param(c, "id"), p_key: key(c) })));
+  app.patch("/b/:business/people/:id", async (c) =>
+    c.json(await call("change_role", { ...who(c), p_member: param(c, "id"), p_role: (await readBody(c, body.role)).role, p_key: key(c) })));
+  app.delete("/b/:business/people/:id", async (c) => c.json(await call("remove_member", { ...who(c), p_member: param(c, "id"), p_key: key(c) })));
+
+  // Stock
+  app.get("/b/:business/home", async (c) => c.json(await call("home_tiles", { ...who(c), p_shop: readQuery(c, query.home).shop ?? null })));
+  app.get("/b/:business/stock", async (c) => c.json(await call("list_stock", { ...who(c), f: readQuery(c, query.stock) })));
+  app.post("/b/:business/stock", async (c) => {
+    const { shopId, count, ...p_item } = await readBody(c, body.addItem);
+    return c.json(await call("create_item", { ...who(c), p_location: shopId, p_item, p_count: count, p_key: key(c) }), 201);
+  });
+  app.get("/b/:business/stock/:id", async (c) => c.json(await call("get_item", { ...who(c), p_item: param(c, "id") })));
+  app.get("/b/:business/stock/:id/fits", async (c) => c.json(await call("item_fits", { ...who(c), p_item: param(c, "id") })));
+  app.patch("/b/:business/stock/:id", async (c) =>
+    c.json(await call("edit_item", { ...who(c), p_item: param(c, "id"), d: await readBody(c, body.editItem), p_key: key(c) })));
+  for (const what of ["archive", "restore"] as const) {
+    app.post(`/b/:business/stock/:id/${what}`, async (c) => {
+      await readBody(c, body.none);
+      return c.json(await call("archive_item", { ...who(c), p_item: param(c, "id"), p_archive: what === "archive", p_key: key(c) }));
+    });
+  }
+  app.post("/b/:business/stock/:id/faulty", async (c) => {
+    const b = await readBody(c, body.faulty);
+    return c.json(await call("sort_faulty", { ...who(c), p_item: param(c, "id"), p_qty: b.qty, p_outcome: b.outcome, p_note: b.note ?? null, p_key: key(c) }));
+  });
+
+  // Sales and moves
+  app.post("/b/:business/sales", async (c) => {
+    const b = await readBody(c, body.sale);
+    return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c) }), 201);
+  });
+  app.get("/b/:business/sales/:id", async (c) => c.json(await call("get_sale", { ...who(c), p_sale: param(c, "id") })));
+  app.post("/b/:business/sales/:id/undo", async (c) =>
+    c.json(await call("undo_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
+  app.get("/b/:business/moves", async (c) => c.json(await call("list_moves", { ...who(c), f: readQuery(c, query.moves) })));
+  app.post("/b/:business/moves", async (c) => {
+    const b = await readBody(c, body.move);
+    const args: Rec = { ...who(c), p_item: b.itemId, p_kind: b.kind, p_qty: b.qty, p_note: b.note ?? null, p_key: key(c) };
+    if (b.kind === "received") args.p_cost = b.cost ?? null;
+    if (b.kind === "returned") Object.assign(args, { p_reason: b.reason, p_sellable: b.sellable, p_returns_move: b.returnsMoveId ?? null, p_price: b.price ?? null });
+    if (b.kind === "correction") Object.assign(args, { p_reason: b.reason, p_expected: b.expected });
+    return c.json(await call("record_move", args), 201);
+  });
+  app.post("/b/:business/moves/:id/undo", async (c) =>
+    c.json(await call("undo_move", { ...who(c), p_move: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
+  app.post("/b/:business/transfers", async (c) => {
+    const b = await readBody(c, body.transfer);
+    return c.json(await call("transfer", { ...who(c), p_item: b.itemId, p_to_location: b.toShopId, p_qty: b.qty, p_key: key(c) }), 201);
+  });
+
+  // Stock lists: start → rows (500 at a time) → check → look → load
+  app.get("/b/:business/uploads", async (c) => {
+    const f = readQuery(c, query.uploads);
+    return c.json(await call("list_uploads", { ...who(c), p_before: f.before ?? null, p_limit: f.limit ?? null }));
+  });
+  app.post("/b/:business/uploads", async (c) => {
+    const b = await readBody(c, body.startUpload);
+    return c.json(await call("start_upload", { ...who(c), p_shop: b.shopId, p_file: b.fileName, p_fingerprint: b.fingerprint.toLowerCase(), p_rows: b.rows, p_key: key(c) }), 201);
+  });
+  app.post("/b/:business/uploads/:id/rows", async (c) => {
+    const b = await readBody(c, body.uploadRows, MAX_UPLOAD_BODY);
+    return c.json(await call("put_upload_rows", { ...who(c), p_batch: param(c, "id"), p_rows: b.rows.map((r) => cleanRow(r.rowNo, r.cells)) }));
+  });
+  app.post("/b/:business/uploads/:id/check", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("check_upload", { ...who(c), p_batch: param(c, "id") }));
+  });
+  app.get("/b/:business/uploads/:id", async (c) => {
+    const f = readQuery(c, query.upload);
+    return c.json(await call("get_upload", { ...who(c), p_batch: param(c, "id"), p_show: f.show ?? null, p_after: f.after ?? null, p_limit: f.limit ?? null }));
+  });
+  app.post("/b/:business/uploads/:id/load", async (c) =>
+    c.json(await call("load_upload", { ...who(c), p_batch: param(c, "id"), p_no_links: (await readBody(c, body.loadUpload)).noLinks ?? [], p_key: key(c) })));
+
+  // ---- Roam Plug Admin: Roam staff and analysts, with the second sign-in step. Analysts only look. ----
+  app.use("/admin/*", async (c, next) => {
+    const role = await call<string | null>("roam_role", { p_actor: c.get("me").id });
+    if (!role) throw new Refused(403, { code: "not_roam_staff", message: "This page is for Roam staff." });
+    if (jwtAssuranceLevel(c.get("auth")) !== "aal2") throw new Refused(403, { code: "mfa_required", message: "Enter your 6-digit code first." });
+    if (c.req.method !== "GET" && role === "platform_analyst") throw new Refused(403, { code: "not_allowed", message: "Analysts can look, but not change anything." });
+    await next();
+  });
+  const after = (f: { afterName?: string; afterId?: string; limit?: number }) => ({ p_after_name: f.afterName ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null });
+
+  app.get("/admin/businesses", async (c) => {
+    const f = readQuery(c, query.adminBusinesses);
+    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, ...after(f) }));
+  });
+  app.get("/admin/businesses/:business", async (c) => c.json(await call("admin_business", who(c))));
+  for (const what of ["approve", "suspend", "reopen"] as const) {
+    app.post(`/admin/businesses/:business/${what}`, async (c) => {
+      const b = what === "approve" ? await readBody(c, body.none) : await readBody(c, body.roamReason);
+      return c.json(await call("admin_set_status", { ...who(c), p_action: what, p_reason: "reason" in b ? b.reason : null, p_key: key(c) }));
+    });
+  }
+  app.get("/admin/stock", async (c) => {
+    const f = readQuery(c, query.adminStock);
+    await limit(`find:${c.get("me").id}`, 60, 60, "That's a lot of searches. Wait a minute.");
+    const size = f.limit ?? 50;
+    const rows = await call<Rec[]>("find_stock", {
+      p_query: f.q ?? null, p_catalog: f.car ?? null, p_component: f.component ?? null, p_year: f.year ?? null, p_parish: f.parish ?? null,
+      p_condition: f.condition ?? null, p_part_type: f.partType ?? null, p_in_stock: f.inStock ?? false, p_business: f.business ?? null, ...after(f), p_limit: size,
+    });
+    const last = rows[rows.length - 1];
+    return c.json({
+      items: rows.map((r) => ({
+        id: r.item_id, businessId: r.business_id, store: r.business_name, shop: r.location_name, parish: r.parish, name: r.name, brand: r.brand,
+        partNumber: r.part_number, condition: r.condition, partType: r.part_type, price: r.price_jmd, onHand: r.on_hand, linked: r.part_master_id != null, updatedAt: r.updated_at,
+      })),
+      next: rows.length === size ? { afterName: last.name, afterId: last.item_id } : null,
+    });
+  });
+  app.get("/admin/unlinked", async (c) => {
+    const f = readQuery(c, query.adminUnlinked);
+    return c.json(await call("admin_unlinked", { p_actor: c.get("me").id, p_query: f.q ?? null, p_business: f.business ?? null, ...after(f) }));
+  });
+  app.get("/admin/link", async (c) => {
+    const f = readQuery(c, query.linkPreview);
+    return c.json(await call("admin_link_preview", { p_actor: c.get("me").id, p_business: f.business, p_part: f.part }));
+  });
+  app.post("/admin/link", async (c) => {
+    const b = await readBody(c, body.link);
+    return c.json(await call("admin_link", { p_actor: c.get("me").id, p_business: b.businessId, p_part: b.partId, p_items: b.itemIds, p_key: key(c) }));
+  });
+  app.get("/admin/log", async (c) => {
+    const f = readQuery(c, query.adminLog);
+    return c.json(await call("admin_log", {
+      p_actor: c.get("me").id, p_who: f.who ?? null, p_from: f.from ?? null, p_to: f.to ?? null, p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null,
+    }));
+  });
+
+  return app;
+}

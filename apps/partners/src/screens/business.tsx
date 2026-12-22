@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
+import { accountDeletionMailto } from '@roam/business-config/legalUrls.ts';
+import { DeleteAccountDialog } from '@roam/ui/delete-account.tsx';
+import { api } from '../lib/api';
+import { supabase } from '../lib/auth';
+import { useActions } from '../lib/actions';
+import { applyTheme, isDark, useOnline, usePhone } from '../lib/device';
+import { day, plural, roleName, statusBadge, statusName } from '../lib/format';
+import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
+import { useBusiness, useSave, useSession } from '../lib/session';
+import { useErrors } from '../lib/useErrors';
+import type { Business, Role, Shop } from '../lib/types';
+import { Page, useBack } from '../shell/frame';
+import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
+import { ShopMap } from '../ui/map';
+import { Menu, useToast } from '../ui/overlay';
+import { fromShop, newShop, ParishField, ShopFields, shopErrors, showError, type ShopValues } from '../ui/shopForm';
+import { LoadFailed, Loading, NoAccess, StateCard } from '../ui/states';
+import { SectionCards } from './join';
+
+const more = { to: '/more', label: 'More' };
+/** Phone reaches these from More; on desktop they're in the rail, so no back button. */
+const useParent = (to = more) => (usePhone() ? to : undefined);
+
+export function More() {
+  const { me, business, role, isManager, isOwner } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
+  const row = (icon: string, label: string, to: string) => <button key={to} type="button" onClick={() => nav(to)} className="flex min-h-16 w-full items-center gap-3 border-b border-line px-3 text-left last:border-0 hover:bg-raised"><IconTile name={icon} /><span className="flex-1 font-medium">{label}</span><Icon name="chevron_right" className="text-muted" /></button>;
+  return (
+    <Page title="More" hideTitle={phone}>
+      <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
+      <section className="card overflow-hidden">{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
+    </Page>
+  );
+}
+
+export function BusinessPage() {
+  const q = useBusinessDetails(); const back = useParent(); const nav = useNavigate(); const { business, isOwner, canSave } = useBusiness(); const { open } = useActions(); const phone = usePhone();
+  const menu = isOwner ? <Menu items={[{ label: 'Close business', icon: 'lock', danger: true, disabled: !canSave, onPick: () => open({ do: 'close-business' }) }]} /> : null;
+  return (
+    <Page title="Business" narrow back={back} menu={menu} note={<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span>}>
+      {phone ? <span className={`badge w-fit ${statusBadge[business.status]}`}>{statusName[business.status]}</span> : null}
+      {q.data ? <Details key={q.data.id} b={q.data} /> : q.isError ? <LoadFailed what="your business" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}
+      <Button icon="location_on" className="md:w-fit" onClick={() => nav('/shops')}>Shops</Button>
+    </Page>
+  );
+}
+function Details({ b }: { b: Business }) {
+  const { isOwner, canSave } = useBusiness(); const toast = useToast(); const from = (x: Business) => ({ name: x.name, phone: x.phone ?? '', email: x.email ?? '', parish: x.parish });
+  const [f, set] = useState(() => from(b)); const [errors, setErrors] = useErrors(f);
+  const save = useSave<void>((_a, key) => api(`/b/${b.id}`, { method: 'PATCH', key, body: { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null, parish: f.parish } }), () => toast('Saved'), { me: true });
+  useEffect(() => { if (save.error) setErrors(save.error.fieldErrors); }, [save.error]);
+  if (!isOwner) return <section className="card px-4 py-1 md:px-6"><dl><Row label="Name">{b.name}</Row><Row label="Phone">{b.phone || '—'}</Row><Row label="Email"><span className="break-all">{b.email || '—'}</span></Row><Row label="Parish">{b.parish}</Row></dl></section>;
+  const same = JSON.stringify(f) === JSON.stringify(from(b));
+  return (
+    <form noValidate className="card grid gap-4 p-4 md:grid-cols-2 md:p-6" onSubmit={(e) => { e.preventDefault(); const x: Record<string, string> = {}; if (f.name.trim().length < 2) x.name = 'Enter your business name.'; if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) x.email = 'Check this email.'; setErrors(x); if (!Object.keys(x).length) void save.run(); }}>
+      <TextField label="Name" maxLength={120} value={f.name} error={errors.name} onChange={(e) => set({ ...f, name: e.target.value })} /><TextField label="Phone" type="tel" inputMode="tel" maxLength={40} value={f.phone} error={errors.phone} onChange={(e) => set({ ...f, phone: e.target.value })} />
+      <TextField label="Email" type="email" inputMode="email" maxLength={254} value={f.email} error={errors.email} onChange={(e) => set({ ...f, email: e.target.value })} /><ParishField value={f.parish} error={errors.parish} onChange={(parish) => set({ ...f, parish })} />
+      {save.error && !Object.keys(save.error.fieldErrors).length ? <div className="md:col-span-2"><Notice look="out">{save.error.message}</Notice></div> : null}
+      <div className="flex md:col-span-2 md:justify-end"><Button look="primary" type="submit" busy={save.busy} disabled={!canSave || same} className="w-full md:w-auto">Save</Button></div>
+    </form>
+  );
+}
+
+export function ShopsPage() {
+  const q = useShops(); const { isOwner, canSave } = useBusiness(); const nav = useNavigate(); const phone = usePhone(); const shops = q.data?.shops ?? [];
+  const add = isOwner ? phone ? <RoundButton look="primary" icon="add" label="Add shop" disabled={!canSave} onClick={() => nav('/shops/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/shops/new')}>Add shop</Button> : null;
+  return (
+    <Page title="Shops" back={phone ? more : { to: '/business', label: 'Business' }} actions={phone ? null : add} menu={phone ? add : null}>
+      {q.isPending ? <Loading rows={2} /> : q.isError ? <LoadFailed what="your shops" error={q.error} retry={() => void q.refetch()} /> : !shops.length ? <StateCard icon="storefront" title="No shops yet" />
+        : <ul className="grid gap-3 md:grid-cols-2 md:gap-4">{shops.map((s) => (
+          <li key={s.id} className="card overflow-hidden hover:border-primary"><button type="button" onClick={() => nav(`/shops/${s.id}`)} className="flex min-h-[72px] w-full items-start gap-3 p-4 text-left"><IconTile name="location_on" /><span className="min-w-0 flex-1"><span className="num block text-[17px] font-bold">{s.name}</span><span className="block text-[13px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</span><span className="mt-2 flex gap-2"><Badge look="cyan">{plural(s.items ?? 0, 'item')}</Badge>{s.status === 'closed' ? <Badge>Closed</Badge> : null}</span></span><Icon name="chevron_right" className="mt-3 text-muted" /></button>
+            {!phone && s.lat && s.lng ? <div className="px-4 pb-4"><ShopMap lat={s.lat} lng={s.lng} height={150} label={`Map of ${s.name}`} /></div> : null}</li>))}</ul>}
+    </Page>
+  );
+}
+export function ShopPage() {
+  const { id } = useParams(); const q = useShops(); const { isOwner } = useBusiness(); const nav = useNavigate(); const back = { to: '/shops', label: 'Shops' };
+  if (id === 'new') return isOwner ? <ShopForm key="new" /> : <Page title="Add shop" back={back} hideTitle><NoAccess title="This page is for owners" onBack={() => nav('/')} /></Page>;
+  const s = q.data?.shops.find((x) => x.id === id);
+  if (!s) return <Page title="Shop" back={back} hideTitle>{q.isError ? <LoadFailed what="this shop" error={q.error} retry={() => void q.refetch()} /> : q.isPending ? <Loading rows={3} /> : <StateCard icon="search" title="We couldn't find that shop" />}</Page>;
+  return <ShopForm key={s.id} s={s} />;
+}
+function ShopForm({ s }: { s?: Shop }) {
+  const { isOwner, canSave, path, business } = useBusiness(); const toast = useToast(); const { open } = useActions(); const goBack = useBack('/shops'); const readOnly = !isOwner || s?.status === 'closed';
+  const [v, set] = useState<ShopValues>(() => (s ? { ...fromShop(s), address: s.address ?? '', phone: s.phone ?? '', hours: s.hours ?? {} } : newShop('', business.shops[0]?.parish ?? ''))); const [errors, setErrors] = useErrors(v);
+  const save = useSave<void>((_a, key) => api(path(s ? `/shops/${s.id}` : '/shops'), { method: s ? 'PATCH' : 'POST', key, body: { ...v, name: v.name.trim(), address: v.address.trim(), phone: v.phone.trim() } }), () => { toast(s ? 'Saved' : `${v.name.trim()} added`); goBack(); }, { me: true });
+  useEffect(() => { if (save.error) setErrors(Object.fromEntries(Object.entries(save.error.fieldErrors).map(([k, x]) => [k.split('.')[0], x]))); }, [save.error]);
+  const submit = () => { const e = shopErrors(v); setErrors(e); if (Object.keys(e).length) showError(); else void save.run(); };
+  return (
+    <Page title={s?.name ?? 'Add shop'} narrow back={{ to: '/shops', label: 'Shops' }} note={s?.status === 'closed' ? 'Closed' : null} menu={s && isOwner && s.status === 'open' ? <Menu items={[{ label: 'Close shop', icon: 'lock', danger: true, disabled: !canSave, onPick: () => open({ do: 'close-shop', id: s.id, name: s.name }) }]} /> : null}
+      bottom={readOnly ? null : <><Button onClick={goBack}>Cancel</Button><Button look="primary" busy={save.busy} disabled={!canSave} onClick={submit}>{s ? 'Save' : 'Add shop'}</Button></>}>
+      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
+    </Page>
+  );
+}
+
+export function StaffPage() {
+  const { isOwner, path } = useBusiness(); const online = useOnline(); const { canSave } = useBusiness(); const q = usePeople(isOwner); const back = useParent(); const nav = useNavigate(); const phone = usePhone(); const { open } = useActions(); const toast = useToast();
+  // One sender for the page, so a double tap can't send two emails.
+  const resend = useSave<string, { emailSent: boolean }>((id, key) => api(path(`/invites/${id}/resend`), { method: 'POST', key, body: {} }), (r) => toast(r.emailSent ? 'Invite sent again' : "The email didn't send. Try again later.", !r.emailSent));
+  if (!isOwner) return <Page title="Staff" back={back} hideTitle><NoAccess title="This page is for owners" onBack={() => nav('/')} /></Page>;
+  const invite = phone ? <RoundButton look="primary" icon="person_add" label="Invite" disabled={!canSave} onClick={() => open({ do: 'invite' })} /> : <Button look="primary" icon="person_add" disabled={!canSave} onClick={() => open({ do: 'invite' })}>Invite</Button>;
+  const role = (r: Role) => <Badge look={r === 'owner' ? 'cyan' : 'plain'}>{roleName[r]}</Badge>;
+  const row = 'flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 md:px-6';
+  return (
+    <Page title="Staff" narrow back={back} actions={phone ? null : invite} menu={phone ? invite : null}>
+      {resend.error ? <Notice look="out">{resend.error.message}</Notice> : null}
+      {q.isPending ? <Loading rows={3} /> : q.isError ? <LoadFailed what="your staff" error={q.error} retry={() => void q.refetch()} /> : <>
+        <ul className="card">{q.data.members.map((m) => (
+          <li key={m.id} className={row}><Avatar name={m.name} /><span className="min-w-0 flex-1"><span className="block font-semibold">{m.name}{m.isMe ? <span className="font-normal text-muted"> (you)</span> : null}</span><span className="block truncate text-[13px] text-muted" title={m.email}>{m.email}</span>{phone ? <span className="mt-1 block">{role(m.role)}</span> : null}</span>{phone ? null : role(m.role)}
+            <Menu label={`Options for ${m.name}`} items={[{ label: 'Change role', icon: 'badge', disabled: !online, onPick: () => open({ do: 'role', member: m }) }, { label: m.isMe ? 'Leave business' : 'Remove', icon: 'person_remove', danger: true, disabled: !online, onPick: () => open({ do: 'remove', member: m }) }]} /></li>))}</ul>
+        {q.data.invites.length ? <><h2>Invited</h2><ul className="card">{q.data.invites.map((i) => (
+          <li key={i.id} className={row}><span className="tile grid h-11 w-11 shrink-0 place-items-center !rounded-full text-muted"><Icon name="mail" /></span><span className="min-w-0 flex-1"><span className="block truncate font-medium" title={i.email}>{i.email}</span><span className={cx('block text-[13px]', i.expired ? 'text-warning' : 'text-muted')}>{i.expired ? 'Expired' : `Works until ${day(i.expiresAt, false)}`}</span>{phone ? <span className="mt-1 block"><Badge>{roleName[i.role]}</Badge></span> : null}</span>{phone ? null : <Badge>{roleName[i.role]}</Badge>}
+            <Menu label={`Options for ${i.email}`} items={[{ label: 'Resend', icon: 'send', disabled: !online || resend.busy, onPick: () => void resend.run(i.id) }, { label: 'Cancel invite', icon: 'close', danger: true, disabled: !online, onPick: () => open({ do: 'revoke', id: i.id, email: i.email }) }]} /></li>))}</ul></> : null}
+      </>}
+    </Page>
+  );
+}
+
+export function SectionsPage() { const nav = useNavigate(); return <Page title="Sections" back={useParent()}><SectionCards onOpen={() => nav('/stock')} /></Page>; }
+
+export function AccountPage() { const { me, business, role } = useBusiness(); const { open } = useActions(); const back = useParent();
+  return <Page title="My account" narrow back={back}><AccountCards me={me} businesses={<section className="card flex items-center gap-3 p-4 md:p-6"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="block text-[13px] text-muted">{roleName[role]}</span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch business</Button></section>} /></Page>;
+}
+/** Shared with Roam Plug Admin. */
+export function AccountCards({ me, businesses }: { me: { id: string; name: string; email: string }; businesses?: React.ReactNode }) {
+  const { session, signOut } = useSession(); const online = useOnline(); const qc = useQueryClient(); const toast = useToast();
+  const [name, setName] = useState(me.name); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [dark, setDark] = useState(isDark); const [deleting, setDeleting] = useState(false);
+  const ways = (session?.user.app_metadata.providers as string[] | undefined ?? ['email']).map((p) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : 'Email and password')).join(', ');
+  const saveName = async () => {
+    setError(''); if (name.trim().length < 2) { setError('Enter your name.'); return; }
+    setBusy(true); const { error: e } = await supabase.auth.updateUser({ data: { full_name: name.trim() } }); setBusy(false);
+    if (e) { setError("We couldn't save that. Try again."); return; }
+    void qc.invalidateQueries(); toast('Saved');
+  };
+  return (
+    <>
+      <form noValidate className="card flex flex-col gap-4 p-4 md:p-6" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
+        <div className="flex items-center gap-4"><Avatar name={me.name} size={56} /><span className="min-w-0"><span className="block font-semibold">{me.name}</span><span className="block break-all text-[13px] text-muted">{me.email}</span></span></div>
+        <div className="flex items-end gap-3"><TextField label="Your name" wrapClass="flex-1" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /><Button type="submit" busy={busy} disabled={!online || name.trim() === me.name} className="!min-h-12">Save</Button></div>
+        {error ? <Notice look="out">{error}</Notice> : null}
+        <dl><Row label="Signs in with">{ways}</Row></dl>
+        <div className="-my-2 flex items-center justify-between"><span className="text-[14px] text-muted">Dark mode</span><Switch label="Dark mode" on={dark} onChange={(on) => { setDark(on); applyTheme(on); }} /></div>
+      </form>
+      {businesses}
+      <div className="flex flex-col gap-3 md:flex-row"><Button icon="logout" onClick={() => void signOut()}>Sign out</Button><Button look="danger" icon="delete" disabled={!online} onClick={() => setDeleting(true)}>Delete my account</Button></div>
+      <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} functionsBaseUrl={getSupabaseFunctionsBaseUrl()} apiKey={publicAnonKey} contactHref={accountDeletionMailto()} getAccessToken={async () => (await supabase.auth.getSession()).data.session?.access_token ?? null} onDeleted={signOut} extraGoes={['Your access to every business in Roam Plug Partners']} />
+    </>
+  );
+}

@@ -13458,6 +13458,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const targetEmail = targetUser.user.email || "";
 
+      // The only owner of a Roam Plug Partners business can't be deleted (the database refuses), so stop
+      // before anything is removed.
+      const { data: deletion, error: deletionErr } = await supabase.schema("platform").rpc("account_deletion_check", { p_user: userId });
+      if (deletionErr) throw new Error(deletionErr.message);
+      if (deletion?.blocker === "last_partner_owner") {
+        return c.json({
+          error: "last_partner_owner",
+          message: `They are the only owner of ${deletion.company?.name || "a Roam Plug Partners business"}. Another owner is needed, or the business must be closed first.`,
+        }, 409);
+      }
+
       // Track what was cleaned up
       const cleanedUp: string[] = [];
 
