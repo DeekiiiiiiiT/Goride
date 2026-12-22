@@ -9,6 +9,12 @@ export const CAPACITOR_WEBVIEW_ORIGINS = [
   "ionic://localhost",
 ] as const;
 
+/**
+ * Our own web addresses that are always allowed, next to the CORS_ALLOWED_ORIGINS setting. A listed address also
+ * covers its subdomains: this one lets in Roam Plug and Roam Plug Partners (partners.roamplug.app).
+ */
+export const ROAM_WEB_ORIGINS = ["https://roamplug.app"] as const;
+
 /** Local Vite/Next ports (http://localhost:3000) — not the same string as http://localhost. */
 function isLoopbackBrowserOrigin(origin: string): boolean {
   try {
@@ -40,7 +46,7 @@ export function buildCorsOriginFn(): (origin: string) => string | null {
   if (viteUrl) allowed.push(viteUrl.toLowerCase());
   if (supabaseUrl) allowed.push(supabaseUrl.toLowerCase());
 
-  for (const o of CAPACITOR_WEBVIEW_ORIGINS) {
+  for (const o of [...CAPACITOR_WEBVIEW_ORIGINS, ...ROAM_WEB_ORIGINS]) {
     allowed.push(o);
   }
 

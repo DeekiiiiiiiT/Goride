@@ -168,6 +168,7 @@ additional_redirect_urls = [
   "https://roamhaul.co/**",
   "https://roamplug.app/**",
   "https://www.roamplug.app/**",
+  "https://partners.roamplug.app/**",
   "https://roam-plug.vercel.app/**",
   "co.roamenterprise.fleet://login",
   "co.roamenterprise.driver://login",
