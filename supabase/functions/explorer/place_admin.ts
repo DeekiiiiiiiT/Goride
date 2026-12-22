@@ -710,11 +710,10 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
       }
     }
     const patch = placePatchFromBody(body);
-    if (patch.status === "verified" || patch.verified_at) {
-      const err = new Error("Use Verify to verify a place: it runs the checklist.") as Error & { status: number };
-      err.status = 400;
-      throw err;
-    }
+    // Choosing "Verified" runs the one verify gate after the other changes are saved; it never sets it directly.
+    const wantsVerify = patch.status === "verified";
+    if (wantsVerify) delete patch.status;
+    if (patch.verified_at) delete patch.verified_at;
     if (patch.status === "duplicate" || patch.duplicate_of) {
       const err = new Error("Use Merge for a duplicate: it moves prices and checks to the kept place.") as Error & { status: number };
       err.status = 400;
@@ -723,11 +722,14 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     const facilities = Array.isArray(body.facilities) ? body.facilities : null;
     const addAlias = body.addAlias && typeof body.addAlias === "object" ? body.addAlias as Record<string, unknown> : null;
     const removeAlias = body.removeAliasId ? String(body.removeAliasId) : null;
-    if (!Object.keys(patch).length && facilities == null && !addAlias && !removeAlias) {
+    const verifyAsked = body.verify === true || wantsVerify;
+    const nothingElse = !Object.keys(patch).length && facilities == null && !addAlias && !removeAlias;
+    if (nothingElse && !verifyAsked) {
       throw new Error("Nothing to change");
     }
-    await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
-    if (body.verify === true) {
+    const onlyVerify = nothingElse && verifyAsked;
+    if (!onlyVerify) await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
+    if (verifyAsked) {
       const missing = await verifyPlace(sb, id, ownerId, reason || "Verified");
       if (missing.length) return { id, ok: false, missing };
     }

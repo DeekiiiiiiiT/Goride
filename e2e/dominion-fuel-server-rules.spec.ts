@@ -96,10 +96,10 @@ test("2 reporters: a short code only", async ({ page }) => {
   noCustomerData(r.body);
 });
 
-test("3 a plain save can't verify a station", async ({ page }) => {
-  const r = await call(page, "/admin/register/tc-station-total", "PATCH", { status: "verified" });
+test("3 a plain save can't mark a duplicate", async ({ page }) => {
+  const r = await call(page, "/admin/register/tc-station-total", "PATCH", { status: "duplicate" });
   expect(r.status).toBe(400);
-  expect(r.body.error).toContain("Use Verify");
+  expect(r.body.error).toContain("Use Merge");
   expect(sql(`select status from places.place where id = 'tc-station-total'`)).toBe("pending");
 });
 
@@ -177,4 +177,60 @@ test("10 Price Engine screen: reporter code and one price field on Fix", async (
   await expect(page.getByText(/Reporter R-[0-9A-F]{6}/).first()).toBeVisible({ timeout: 30_000 });
   const text = await page.locator("body").innerText();
   for (const w of [ORG, DRIVER, "27,000", "27000"]) expect(text).not.toContain(w);
+});
+
+function plugPin(id: string, type: string) {
+  sql(`
+    delete from places.place_change_proposal where place_id = '${id}';
+    delete from places.public_place where id = '${id}';
+    delete from places.place where id = '${id}';
+    insert into places.place (id, place_type, name, lat, lng, status, pin_state, origin_app)
+    values ('${id}', '${type}', 'TC Plug Pin', 18.0050, -76.7900, 'pending', 'unchecked', 'roam_plug');
+    insert into places.place_change_proposal (place_id, kind, payload) values ('${id}', 'new', '{}');
+  `);
+  return sql(`select id from places.place_change_proposal where place_id = '${id}'`);
+}
+
+test("11 Plug pin approve: approving counts as the pin check, the place goes on the map", async ({ page }) => {
+  const proposal = plugPin("tc-plug-shop", "supermarket");
+  try {
+    const r = await call(page, `/admin/places/${proposal}`, "POST", { action: "approve", name: "TC Plug Shop" });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(sql(`select status || '|' || pin_state || '|' || name from places.place where id = 'tc-plug-shop'`)).toBe("verified|confirmed|TC Plug Shop");
+    expect(sql(`select status from places.place_change_proposal where id = '${proposal}'`)).toBe("approved");
+  } finally {
+    sql(`delete from places.place_change_proposal where place_id = 'tc-plug-shop'; delete from places.public_place where id = 'tc-plug-shop'; delete from places.place where id = 'tc-plug-shop';`);
+  }
+});
+
+test("12 Plug pin approve for a station with no brand: refused, nothing changed", async ({ page }) => {
+  const proposal = plugPin("tc-plug-gas", "gas_station");
+  try {
+    const r = await call(page, `/admin/places/${proposal}`, "POST", { action: "approve", name: "Renamed Gas" });
+    expect(r.status).toBe(400);
+    expect(r.body.missing).toEqual(expect.arrayContaining(["Brand"]));
+    expect(sql(`select status || '|' || pin_state || '|' || name from places.place where id = 'tc-plug-gas'`)).toBe("pending|unchecked|TC Plug Pin");
+    expect(sql(`select status from places.place_change_proposal where id = '${proposal}'`)).toBe("pending");
+  } finally {
+    sql(`delete from places.place_change_proposal where place_id = 'tc-plug-gas'; delete from places.place where id = 'tc-plug-gas';`);
+  }
+});
+
+test("13 Station drawer: choosing Verified runs the checklist", async ({ page }) => {
+  const r = await call(page, "/admin/register/tc-station-total", "PATCH", { status: "verified", reason: "Looked" });
+  expect(r.status, JSON.stringify(r.body)).toBe(200);
+  expect(r.body.ok).toBe(false);
+  expect(r.body.missing).toEqual(expect.arrayContaining(["Brand", "Pin checked"]));
+  expect(sql(`select status from places.place where id = 'tc-station-total'`)).toBe("pending");
+});
+
+test("14 an offset pin does not pass Verify", async ({ page }) => {
+  sql(`update places.place set pin_state = 'offset' where id = 'tc-station-total'`);
+  try {
+    const r = await call(page, "/admin/register/tc-station-total/verify", "POST", { reason: "Looked" });
+    expect(r.status).toBe(400);
+    expect(r.body.missing).toContain("Pin checked");
+  } finally {
+    sql(`update places.place set pin_state = 'unchecked' where id = 'tc-station-total'`);
+  }
 });

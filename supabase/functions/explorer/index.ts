@@ -1015,13 +1015,26 @@ app.post("/admin/places/:id", async (c) => {
       if (removeError) throw removeError;
     } else if (action === "approve") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
-      if (name) {
-        const { error: nameError } = await sb.schema("places").from("place").update({ name }).eq("id", proposal.place_id);
-        if (nameError) throw nameError;
+      const { data: before, error: beforeError } = await sb.schema("places").from("place").select("name,pin_state").eq("id", proposal.place_id).maybeSingle();
+      if (beforeError) throw beforeError;
+      if (!before) return c.json({ error: "That place is gone" }, 404);
+      // Approving a Plug pin is the pin check: staff looked at the pin and its photo.
+      const change: Record<string, unknown> = {};
+      if (name && name !== before.name) change.name = name;
+      if (!before.pin_state || before.pin_state === "unchecked") change.pin_state = "confirmed";
+      if (Object.keys(change).length) {
+        const { error: changeError } = await sb.schema("places").from("place").update(change).eq("id", proposal.place_id);
+        if (changeError) throw changeError;
       }
-      // The one verify gate (Rule 4): a station still needs its brand, a checked pin and no duplicate.
+      // The one verify gate (Rule 4): a station still needs its brand and no duplicate nearby.
       const missing = await verifyPlace(sb, String(proposal.place_id), owner.id, "Plug pin approved");
-      if (missing.length) return c.json({ error: `Not ready to verify. Missing: ${missing.join(", ")}`, missing }, 400);
+      if (missing.length) {
+        // Refused: put the place back exactly as it was.
+        if (Object.keys(change).length) {
+          await sb.schema("places").from("place").update({ name: before.name, pin_state: before.pin_state }).eq("id", proposal.place_id);
+        }
+        return c.json({ error: `Not ready to verify. Missing: ${missing.join(", ")}`, missing }, 400);
+      }
     } else if (action === "reject") {
       if (proposalKind !== "facility_add" && proposalKind !== "facility_remove") {
         await sb.schema("places").from("place").update({ status: "rejected" }).eq("id", proposal.place_id);

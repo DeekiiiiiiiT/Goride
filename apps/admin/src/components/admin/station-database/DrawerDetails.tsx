@@ -45,7 +45,6 @@ export function DrawerDetails({
         <select className="font-normal border border-slate-200 rounded-lg px-3 py-2" value={String(draft.status ?? place?.status ?? row.status)} disabled={locked} onChange={(event) => onChange({ status: event.target.value })}>
           <option value="pending">Pending</option>
           <option value="verified">Verified</option>
-          <option value="duplicate">Duplicate</option>
           <option value="closed">Closed</option>
         </select>
       </label>

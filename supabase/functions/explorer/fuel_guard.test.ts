@@ -200,14 +200,17 @@ Deno.test("bulk verify: every station through the gate, blocked ones listed with
   assertEquals(calls.filter((c) => c.name === "verify_station").length, 2);
 });
 
-Deno.test("a plain save can't verify or mark a duplicate", async () => {
+Deno.test("choosing Verified in a save runs the gate; a bare duplicate is refused", async () => {
   const calls: Calls = [];
-  const app = placeApp(calls, STATION, { ok: true });
-  const verified = await req(app, "/admin/register/s1", "platform_owner", "PATCH", { status: "verified" });
-  assertEquals(verified.status, 400);
-  const dup = await req(app, "/admin/register/s1", "platform_owner", "PATCH", { status: "duplicate" });
+  const refused = placeApp(calls, STATION, { ok: false, missing: ["Brand"] });
+  const no = await req(refused, "/admin/register/s1", "platform_owner", "PATCH", { status: "verified", name: "Buds" });
+  assertEquals(no.status, 200);
+  assertEquals(await no.json(), { id: "s1", ok: false, missing: ["Brand"] });
+  const patch = calls.find((c) => c.name === "apply_register_update" || "p_patch" in c.args);
+  if (patch) assertEquals("status" in (patch.args.p_patch as Record<string, unknown>), false);
+  assertEquals(calls.filter((c) => c.name === "verify_station").length, 1);
+  const dup = await req(refused, "/admin/register/s1", "platform_owner", "PATCH", { status: "duplicate" });
   assertEquals(dup.status, 400);
-  assertEquals(calls.length, 0);
 });
 
 Deno.test("save with duplicateOf and bulk duplicate_of are real merges", async () => {

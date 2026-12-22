@@ -1,5 +1,5 @@
 -- Dominion Fuel revamp S2: one live-price rule, one station count, a real merge,
--- and "pin checked or moved" in the verify gate.
+-- (the verify gate keeps needing a confirmed pin).
 -- (docs/plans/dominion-fuel-revamp.md §6 Rules 4, 5 and 6; §11 findings 7, 9 and 10; §14 S2.)
 
 -- 1. One "live price" rule: valid_until is in the future AND the price is not flagged outdated.
@@ -858,49 +858,8 @@ $$;
 revoke all on function places.station_analytics(text, date, text, uuid, boolean) from public, anon, authenticated;
 grant execute on function places.station_analytics(text, date, text, uuid, boolean) to service_role;
 
--- 7. Verify gate: "pin checked or moved" (Rule 4). Same name, arguments and missing-item words;
---    only the pin line now accepts 'offset' as well as 'confirmed'.
-create or replace function places.station_verify_missing(p_place_id text)
-returns text[]
-language plpgsql
-stable
-security definer
-set search_path to 'places', 'geo', 'public'
-as $$
-declare
-  p places.place;
-  missing text[] := array[]::text[];
-begin
-  select * into p from places.place where id = p_place_id;
-  if p.id is null then
-    return array['Station not found'];
-  end if;
-  if nullif(btrim(p.name), '') is null then missing := array_append(missing, 'Name'::text); end if;
-  if p.brand_id is null then missing := array_append(missing, 'Brand'::text); end if;
-  -- The parish map decides; a database without the map (test copy) falls back to Jamaica's box.
-  if places.parish_name_at(p.lat, p.lng) is null and (
-    exists (select 1 from geo.boundaries where admin_level = 1)
-    or not (p.lat between 17.6 and 18.6 and p.lng between -78.45 and -76.15)
-  ) then
-    missing := array_append(missing, 'Pin inside Jamaica'::text);
-  end if;
-  if p.pin_state not in ('confirmed', 'offset') then missing := array_append(missing, 'Pin checked'::text); end if;
-  if exists (
-    select 1 from places.place o
-    where o.id <> p.id
-      and o.place_type = p.place_type
-      and o.status in ('pending','learnt','verified')
-      and o.duplicate_of is null
-      and public.st_dwithin(o.geog, p.geog, 50)
-  ) then
-    missing := array_append(missing, 'No duplicate nearby'::text);
-  end if;
-  return missing;
-end;
-$$;
-
-revoke all on function places.station_verify_missing(text) from public, anon, authenticated;
-grant execute on function places.station_verify_missing(text) to service_role;
+-- 7. Verify gate: unchanged. A pin must be 'confirmed'. 'offset' means the pin is known to be off:
+--    the Fleet matcher skips offset stations and the public map hides them, so it can't count as checked.
 
 -- 8. Merge moves everything (Rule 5), in the caller's transaction.
 --    Keeps the same signature and answers as before: errors 'Choose two different places',
@@ -949,15 +908,24 @@ begin
     and (c.place_id = p_drop or c.resolved_place_id = p_drop);
 
   -- 8b. Aliases and facilities (same as before).
-  insert into places.place_alias (place_id, kind, raw_value, normalized_value, lat, lng, source)
-  select p_keep, a.kind, a.raw_value, a.normalized_value, a.lat, a.lng, 'import'
+  --     A merchant name (a company's card-statement name) can belong to one place only
+  --     (place_alias_merchant_one), so it MOVES to the kept station, keeping its company and issuer.
+  update places.place_alias set place_id = p_keep
+  where place_id = p_drop and kind = 'merchant_name';
+
+  --     Every other alias is copied, keeping its company and issuer.
+  insert into places.place_alias (place_id, kind, organization_id, issuer, raw_value, normalized_value, lat, lng, source)
+  select p_keep, a.kind, a.organization_id, a.issuer, a.raw_value, a.normalized_value, a.lat, a.lng, 'import'
   from places.place_alias a
   where a.place_id = p_drop
+    and a.kind is distinct from 'merchant_name'
     and not exists (
       select 1
       from places.place_alias kept
       where kept.place_id = p_keep
         and kept.kind is not distinct from a.kind
+        and kept.organization_id is not distinct from a.organization_id
+        and kept.issuer is not distinct from a.issuer
         and kept.normalized_value is not distinct from a.normalized_value
     );
 

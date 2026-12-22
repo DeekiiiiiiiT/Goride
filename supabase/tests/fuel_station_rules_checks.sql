@@ -16,7 +16,7 @@ VALUES
   -- Merge pair: both have price rows; the kept station has an open check too.
   ('fr-keep', 'gas_station', 'FR Keep', '7d000000-0000-4000-8000-000000000001', 17.9900, -77.1200, 'verified', 'confirmed'),
   ('fr-drop', 'gas_station', 'FR Drop', '7d000000-0000-4000-8000-000000000001', 18.0100, -77.1400, 'pending', 'unchecked'),
-  -- Verify gate: pin moved on purpose.
+  -- Verify gate: pin known to be off.
   ('fr-v', 'gas_station', 'FR Verify Gate', '7d000000-0000-4000-8000-000000000001', 18.1500, -77.3000, 'pending', 'offset'),
   -- Second merge pair: only the dropped station has an open check, so the check moves.
   ('fr-keep2', 'gas_station', 'FR Keep Two', null, 18.2000, -77.3500, 'pending', 'unchecked'),
@@ -25,6 +25,9 @@ VALUES
 -- Aliases + facilities on the dropped station.
 INSERT INTO places.place_alias (place_id, kind, raw_value, normalized_value, source)
 VALUES ('fr-drop', 'gps', 'fr old pin', 'fr old pin', 'import');
+-- A company's card-statement name: it must stay that company's after the merge.
+INSERT INTO places.place_alias (place_id, kind, organization_id, issuer, raw_value, normalized_value, source)
+VALUES ('fr-drop', 'merchant_name', 'fr-org-1', 'fr-bank', 'FR DROP SS', 'fr drop ss', 'import');
 INSERT INTO places.place_facility (place_id, facility_type, source)
 VALUES ('fr-drop', 'fuel_pump', 'admin');
 
@@ -223,10 +226,10 @@ BEGIN
     RAISE EXCEPTION 'price_engine_overview parish live counts do not use the live rule';
   END IF;
 
-  -- 4. Verify gate: "pin checked or moved" accepts offset; unchecked still misses 'Pin checked'.
+  -- 4. Verify gate: an offset pin (known to be off; Fleet skips it, the map hides it) is not checked.
   v_missing := places.station_verify_missing('fr-v');
-  IF 'Pin checked' = ANY (v_missing) THEN
-    RAISE EXCEPTION 'verify gate refused a pin marked moved (offset): %', v_missing;
+  IF NOT ('Pin checked' = ANY (v_missing)) THEN
+    RAISE EXCEPTION 'verify gate passed an offset pin: %', v_missing;
   END IF;
   UPDATE places.place SET pin_state = 'unchecked' WHERE id = 'fr-v';
   v_missing := places.station_verify_missing('fr-v');
@@ -300,6 +303,10 @@ BEGIN
 
   IF NOT EXISTS (SELECT 1 FROM places.place_alias WHERE place_id = 'fr-keep' AND normalized_value = 'fr old pin') THEN
     RAISE EXCEPTION 'merge did not move the alias';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM places.place_alias WHERE place_id = 'fr-keep' AND normalized_value = 'fr drop ss'
+                 AND organization_id = 'fr-org-1' AND issuer = 'fr-bank') THEN
+    RAISE EXCEPTION 'merge lost the company or issuer of a merchant-name alias';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM places.place_facility WHERE place_id = 'fr-keep' AND facility_type = 'fuel_pump') THEN
     RAISE EXCEPTION 'merge did not move the facility';

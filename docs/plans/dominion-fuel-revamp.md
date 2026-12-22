@@ -48,10 +48,16 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - Found, not changed (outside S2): an analyst can't open any Dominion server route, on live too. `platform.is_platform_user` lets in level 900+ only (support, owner). Live has no analysts today.
   - Old `packages/platform-ops-ui/src/stations/StationList.tsx` "Promote" still writes `verified` directly, but nothing in Dominion uses it now; S6 deletes it.
   - Checks: explorer Deno 55/55 (14 new in `fuel_guard.test.ts`); admin tsc clean; slot B Playwright `pnpm check:fuel-server-rules` 10/10; Station checks 35 pass, 3 skipped by design.
+- **22 Dec 2026: DSH's database half merged** (`fuel-s2-db` `b15e41035`, migration `20261221235732_fuel_s2_station_rules.sql`). Every database step it replaces matched live before the change. Older fills outside any station check keep pointing at a merged-away station (moving them would scan every fill; Disk IO rule).
+- **Code review fixes (S2):**
+  - Approving a Plug pin counts as the pin check (pin set to confirmed), then runs the one gate; a refusal puts the name and pin back.
+  - Choosing "Verified" in the Station database drawer runs the gate instead of being refused; the drawer's bare "Duplicate" option is gone (Mark duplicate merges).
+  - **Rule 4 changed back:** the verify gate needs a `confirmed` pin. `offset` means the pin is known to be off (Fleet's matcher skips it, the public map hides it), so it can't count as checked. DSH's change to `station_verify_missing` was taken out.
+  - Merge moves a company's merchant-name aliases (one place only, kept company + issuer) and copies other aliases with their company and issuer.
+  - Checks: SQL `fuel_station_rules_checks.sql` + `station_check_checks.sql` pass on slot B; explorer Deno 55/55; tsc clean; `check:fuel-server-rules` 14/14; Station checks 35 pass + 3 skipped by design; Fleet 11 pass + 1 skipped.
 - **Next:**
-  1. Review DSH's database half, merge it into this branch, re-run all checks on slot B.
-  2. Code review of S2 as a whole.
-  3. Put S2 live on the owner's word (both migrations, logbook lines in the pasted SQL only).
+  1. Put S2 live on the owner's word: push, PR, both migrations on production (logbook lines in the pasted SQL only), merge when green.
+  2. S3 once the owner's Stitch drawings (web 6–17 + 33–37, phone 6–20 + 36–39) are in.
 - **Earlier next steps (done):**
   1. Theme chosen (§2): A, the control room, with its own fuel colours `dominion-fuel-depot`.
   2. Stitch prompts written (§16). Owner draws batch 1 (Screens 1–5, desktop and phone) in a new Stitch project.
