@@ -25,6 +25,7 @@ import {
   slotCmd,
   supabaseCli,
 } from './lib/testcopyLocal.mjs';
+import { keepJobsLocal } from './lib/testcopyJobs.mjs';
 import { guardSlot } from './lib/testcopySlots.mjs';
 import { runTestcopyChecks } from './testcopy-check.mjs';
 
@@ -45,6 +46,9 @@ if (r.status !== 0) {
   console.error('Reset failed. Read the error above; a seed file may need updating for a new migration.');
   process.exit(1);
 }
+
+// The rebuilt database has live's addresses in its scheduled jobs again.
+keepJobsLocal();
 
 const { file, data } = ensureLogins();
 const found = applyLogins(data);

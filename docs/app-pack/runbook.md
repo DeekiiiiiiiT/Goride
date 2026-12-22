@@ -36,6 +36,7 @@ The exact commands and places for this repository. The factory playbook says **w
 - **Playwright checks:** set `TESTCOPY_SLOT=b` (PowerShell: `$env:TESTCOPY_SLOT = "b"`) and the checks use that slot's links, Supabase, database container and logins file (`e2e/testcopySlot.ts`). Default slot a.
 - **Test accounts** (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Each slot has its own passwords, only in its file in `%USERPROFILE%\.roam-testcopy\`. Never copy them anywhere.
 - **Fake data seed:** `supabase/tests/testcopy_fleet_company_checks.sql` and `supabase/seeds/testcopy_fleet_company.sql`. When the fake data doesn't match live, check live read-only, then fix the seed, not the app.
+- **Scheduled jobs stay local:** every start and reset points the database's jobs at the slot's own server (`scripts/lib/testcopyJobs.mjs`), never live; `pnpm testcopy:check` guards it. The week calculator wake-up is off there (it runs on Google Cloud). With `TESTCOPY_REAL_KEYS=1` only the fuel photo reader and station-check jobs run.
 - **If the local API times out:** the local `anon` role has `statement_timeout=3s`. Set it to 15s locally only (`alter role anon set statement_timeout='15s'`), then restart that slot's `supabase_rest_Goride` (`_b`, `_c`) container.
 - **Known gaps:** no live ride feed (fake it), test driver not on the rides pilot, `VITE_CASH_SETTLEMENT` off (use a temporary flag-on build), and some server functions can't run on the test copy.
 
