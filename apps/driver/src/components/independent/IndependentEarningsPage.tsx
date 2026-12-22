@@ -40,7 +40,7 @@ function SplitLabel({
       {loading ? (
         <Skeleton className="mt-1.5 h-4 w-20" />
       ) : (
-        <p className={`ck-num mt-0.5 truncate text-[15px] font-semibold ${tone === 'gold' ? 'ck-gold' : 'ck-text'}`}>{amount}</p>
+        <p className={`ck-num mt-0.5 [overflow-wrap:anywhere] text-[15px] font-semibold ${tone === 'gold' ? 'ck-gold' : 'ck-text'}`}>{amount}</p>
       )}
     </div>
   );
@@ -70,7 +70,7 @@ function FigureTile({
       {loading ? (
         <Skeleton className="mt-2 h-6 w-28" />
       ) : (
-        <p className="ck-num mt-0.5 truncate text-[20px] font-bold ck-text">{amount}</p>
+        <p className="ck-num mt-0.5 [overflow-wrap:anywhere] text-[20px] font-bold ck-text">{amount}</p>
       )}
     </div>
   );

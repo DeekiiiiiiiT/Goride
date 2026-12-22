@@ -575,7 +575,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     <div className="ck-glass flex min-h-[64px] items-center justify-between gap-3 px-5 py-3">
       <span className="text-[14px] ck-muted">{label}</span>
       <span className="flex min-w-0 items-center gap-1">
-        <span className={`truncate ${value ? 'ck-num text-[20px] font-bold ck-text' : 'text-[17px] ck-text'}`}>{value || fallback}</span>
+        <span className={`text-right ${value ? 'ck-num text-[20px] font-bold ck-text' : 'text-[17px] ck-text'}`}>{value || fallback}</span>
         {tip ? <InfoTip label={`About ${label.toLowerCase()}`} text={tip} /> : null}
       </span>
     </div>
