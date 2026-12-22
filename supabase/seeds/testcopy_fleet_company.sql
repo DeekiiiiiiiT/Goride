@@ -706,11 +706,12 @@ COMMIT;
 -- Gas cards (Pull from Advance Fleet Card, docs/plans/jaa-pull-build-contract.md §8):
 -- Roam's JAA account, two fake cards on the fake fleet's cars A and B, and one old statement upload
 -- (so the page reads "Never pulled. Last statement upload: Sun 6 Dec.").
+INSERT INTO places.gas_card_program (id, code, display_name, mode, organization_id, card_fee_to_fleet, status, created_at, updated_at)
+VALUES ('tc-jaa-roam', '00002920', 'DIGITAL GOODYS', 'roam_managed', NULL, NULL, 'active',
+  '2026-11-01T12:00:00Z', '2026-11-01T12:00:00Z')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.kv_store_37f42386 (key, value) VALUES
-  ('jaa_program:tc-jaa-roam', jsonb_build_object(
-    'id', 'tc-jaa-roam', 'companyCode', '00002920', 'displayName', 'DIGITAL GOODYS', 'mode', 'roam_managed',
-    'organizationId', NULL, 'cardFeeToFleet', NULL, 'source', 'testcopy_seed',
-    'createdAt', '2026-11-01T12:00:00.000Z', 'updatedAt', '2026-11-01T12:00:00.000Z')),
   ('jaa_csv_import:tc-jaa-upload-1', jsonb_build_object(
     'id', 'tc-jaa-upload-1', 'fileName', 'CompanyTransactions-Nov30-Dec6.csv', 'source', 'upload', 'status', 'completed',
     'uploadedAt', '2026-12-06T15:00:00.000Z', 'createdAt', '2026-12-06T15:00:00.000Z',

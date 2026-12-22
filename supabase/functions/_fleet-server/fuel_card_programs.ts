@@ -7,7 +7,7 @@
  *          the fleet uploads its own statement.
  */
 import { getServiceClient } from "./service_client.ts";
-import * as kv from "./kv_store.tsx";
+import { listJaaPrograms } from "./jaa_program_store.ts";
 
 export type JaaProgramLike = { companyCode?: string | null; mode?: string | null; organizationId?: string | null };
 export type FuelCardLike = { jaaCompanyCode?: string | null; status?: string | null };
@@ -50,7 +50,7 @@ export async function fuelCardProgramsForOrg(orgId: string): Promise<{ roam: boo
   const cards = (rows ?? []).map((r) => ((r as { payload_json?: FuelCardLike }).payload_json ?? {}) as FuelCardLike);
   let programs: JaaProgramLike[] = [];
   try {
-    programs = ((await kv.getByPrefix("jaa_program:")) || []) as JaaProgramLike[];
+    programs = await listJaaPrograms();
   } catch {
     programs = [];
   }
@@ -60,7 +60,7 @@ export async function fuelCardProgramsForOrg(orgId: string): Promise<{ roam: boo
 /** Every fleet that holds a card on a Roam-managed program (for registering Roam's statement). */
 export async function fleetsWithRoamCards(): Promise<string[]> {
   let programs: JaaProgramLike[] = [];
-  programs = ((await kv.getByPrefix("jaa_program:")) || []) as JaaProgramLike[];
+  programs = await listJaaPrograms();
   const roamCodes = new Set(programs.filter((p) => p.mode === "roam_managed").map((p) => code(p.companyCode)).filter(Boolean));
   if (roamCodes.size === 0) return [];
   const { data: rows, error } = await getServiceClient()

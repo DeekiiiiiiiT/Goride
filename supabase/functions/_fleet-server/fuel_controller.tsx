@@ -211,6 +211,7 @@ function narrowPlatformOrg<T extends Record<string, unknown>>(records: T[], c: C
 }
 
 import { FUEL_HTTP_PREFIX } from "./fuel_http_prefix.ts";
+import { listJaaPrograms, getJaaProgram, saveJaaProgram, deleteJaaProgram, JaaProgramCodeTaken } from "./jaa_program_store.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -501,7 +502,7 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
       if (!belongsToOrg(existing, c)) return c.json({ error: "Forbidden" }, 403);
       const cc = String(existing.jaaCompanyCode || card.jaaCompanyCode || "").replace(/\D/g, "");
       if (cc) {
-        const programs = (await kv.getByPrefix("jaa_program:")) || [];
+        const programs = await listJaaPrograms();
         const program = programs.find(
           (p: any) => String(p.companyCode || "").replace(/\D/g, "") === cc,
         );
@@ -533,7 +534,7 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
     /** Set when this save puts the card on a program: checked again after the write (Dominion may delete it meanwhile). */
     let newProgramId: string | null = null;
     if (companyCode) {
-      const programs = (await kv.getByPrefix("jaa_program:")) || [];
+      const programs = await listJaaPrograms();
       const program = programs.find(
         (p: any) => String(p.companyCode || "").replace(/\D/g, "") === companyCode,
       );
@@ -593,7 +594,7 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
     // The program list above can be up to 60s old, and Dominion deletes a program only when no card is
     // on it. Read the program fresh: if it was deleted or paused meanwhile, undo this save.
     if (newProgramId) {
-      const fresh = await kv.get(`jaa_program:${newProgramId}`);
+      const fresh = await getJaaProgram(newProgramId);
       if (!fresh || fresh.status === "paused") {
         if (existing) await kv.set(`fuel_card:${stamped.id}`, existing);
         else await kv.del(`fuel_card:${stamped.id}`);
@@ -619,7 +620,7 @@ app.delete(`${BASE_PATH}/fuel-cards/:id`, requirePermission("fuel.delete_entry")
 
     // Fleet cannot delete Roam-managed cards
     if (!isPlatformCaller(c) && existing.jaaCompanyCode) {
-      const programs = (await kv.getByPrefix("jaa_program:")) || [];
+      const programs = await listJaaPrograms();
       const cc = String(existing.jaaCompanyCode).replace(/\D/g, "");
       const program = programs.find(
         (p: any) => String(p.companyCode || "").replace(/\D/g, "") === cc,
@@ -639,7 +640,7 @@ app.delete(`${BASE_PATH}/fuel-cards/:id`, requirePermission("fuel.delete_entry")
 // --- JAA PROGRAMS (Roam-managed vs self-serve company codes) ---
 app.get(`${BASE_PATH}/jaa-programs`, async (c) => {
   try {
-    const programs = (await kv.getByPrefix("jaa_program:")) || [];
+    const programs = await listJaaPrograms();
     if (isPlatformCaller(c)) return c.json(programs);
     const orgId = getOrgId(c);
     // Fleet sees: roam_managed (read-only catalog) + their own self_serve
@@ -657,7 +658,8 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
     const body = await c.req.json();
     const companyCode = String(body.companyCode || "").replace(/\D/g, "");
     if (!companyCode) return c.json({ error: "companyCode is required" }, 400);
-    const mode = body.mode === "self_serve" ? "self_serve" : "roam_managed";
+    if (companyCode.length > 20) return c.json({ error: "The JAA company code is too long (20 digits at most)." }, 400);
+    const mode: "self_serve" | "roam_managed" = body.mode === "self_serve" ? "self_serve" : "roam_managed";
 
     if (mode === "roam_managed" && !isPlatformCaller(c)) {
       return c.json({ error: "Only platform admin can register Roam-managed JAA programs." }, 403);
@@ -671,7 +673,7 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
       return c.json({ error: "organizationId required for self_serve programs" }, 400);
     }
 
-    const existing = (await kv.getByPrefix("jaa_program:")) || [];
+    const existing = await listJaaPrograms();
     const dup = existing.find(
       (p: any) => String(p.companyCode || "").replace(/\D/g, "") === companyCode,
     );
@@ -684,7 +686,7 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
     const program = {
       id: body.id || dup?.id || crypto.randomUUID(),
       companyCode,
-      displayName: String(body.displayName || "").trim() || companyCode,
+      displayName: (String(body.displayName || "").trim() || companyCode).slice(0, 80),
       mode,
       organizationId: mode === "self_serve" ? body.organizationId : (body.organizationId || null),
       // What Roam charges a fleet per card per month (JAA charges Roam its own fee).
@@ -696,13 +698,14 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
         return before?.cardFeeToFleet ?? null;
       })(),
       // Paused is set in Dominion (Gas-card programs); a save from Fleet keeps it, even with a new code.
-      ...(before?.status ? { status: before.status } : {}),
+      status: before?.status === "paused" ? "paused" as const : "active" as const,
       updatedAt: new Date().toISOString(),
       createdAt: before?.createdAt || new Date().toISOString(),
     };
-    await kv.set(`jaa_program:${program.id}`, program);
-    return c.json({ success: true, data: program });
+    const saved = await saveJaaProgram(program);
+    return c.json({ success: true, data: saved });
   } catch (e: any) {
+    if (e instanceof JaaProgramCodeTaken) return c.json({ error: e.message }, 409);
     return c.json({ error: e.message }, 500);
   }
 });
@@ -710,7 +713,7 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
 app.delete(`${BASE_PATH}/jaa-programs/:id`, requirePlatformStaff(), async (c) => {
   const id = c.req.param("id");
   try {
-    await kv.del(`jaa_program:${id}`);
+    await deleteJaaProgram(id);
     return c.json({ success: true });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);

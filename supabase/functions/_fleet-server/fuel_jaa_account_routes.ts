@@ -20,6 +20,7 @@ import { requirePermission, requirePlatformStaff } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { logAdminAction } from "./audit_log.ts";
 import { releaseBankLinks } from "./bank_line_release.ts";
+import { listJaaPrograms } from "./jaa_program_store.ts";
 import {
   buildFleetBalances,
   buildFleetCardAccount,
@@ -48,7 +49,7 @@ function actor(c: Context): { id: string; name: string } {
 }
 
 async function cardFeeByCompany(): Promise<Record<string, number>> {
-  const programs = ((await kv.getByPrefix("jaa_program:")) || []) as Rec[];
+  const programs = (await listJaaPrograms()) as unknown as Rec[];
   const out: Record<string, number> = {};
   for (const p of programs) {
     const code = companyCodeOf(p.companyCode);
@@ -68,7 +69,7 @@ const FLEET_FILL_READ_LIMIT = 1000;
 
 /** A fleet's gas card account (Roam-managed JAA cards): balance, months and top-ups. */
 export async function loadFleetCardAccount(orgId: string): Promise<FleetCardAccount> {
-  const programs = ((await kv.getByPrefix("jaa_program:")) || []) as Rec[];
+  const programs = (await listJaaPrograms()) as unknown as Rec[];
   const roam = programs.filter((p) => p.mode === "roam_managed");
   const roamCodes = new Set(roam.map((p) => companyCodeOf(p.companyCode)).filter(Boolean));
   const priceRaw = Number(roam[0]?.cardFeeToFleet);

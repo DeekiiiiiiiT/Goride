@@ -6,19 +6,14 @@ delete from fleet.fuel_cards where legacy_kv_id like 'tc-s5-card-%' or payload_j
 delete from public.kv_store_37f42386 where key like 'fuel_card:tc-s5-card-%';
 
 -- Gas-card programs: the seeded one (in use) stays; add one paused and one nobody uses.
-delete from public.kv_store_37f42386 where key in ('jaa_program:tc-s5-paused', 'jaa_program:tc-s5-unused')
-   or (key like 'jaa_program:%' and value->>'source' = 'tc_s5_added');
+delete from places.gas_card_program where id in ('tc-s5-paused', 'tc-s5-unused') or code = '00009933';
 delete from places.gas_card_program_change where program_id in ('tc-s5-paused', 'tc-s5-unused');
-update public.kv_store_37f42386
-   set value = (value - 'status') || jsonb_build_object('displayName', 'DIGITAL GOODYS', 'cardFeeToFleet', null)
- where key = 'jaa_program:tc-jaa-roam';
-insert into public.kv_store_37f42386 (key, value) values
-  ('jaa_program:tc-s5-paused', jsonb_build_object('id', 'tc-s5-paused', 'companyCode', '00007711', 'displayName', 'TC S5 Paused Card',
-     'mode', 'roam_managed', 'status', 'paused', 'organizationId', null, 'cardFeeToFleet', 1500, 'source', 'testcopy_seed',
-     'createdAt', '2026-11-05T12:00:00.000Z', 'updatedAt', '2026-11-05T12:00:00.000Z')),
-  ('jaa_program:tc-s5-unused', jsonb_build_object('id', 'tc-s5-unused', 'companyCode', '00008822', 'displayName', 'TC S5 Spare Card',
-     'mode', 'roam_managed', 'organizationId', null, 'cardFeeToFleet', null, 'source', 'testcopy_seed',
-     'createdAt', '2026-11-06T12:00:00.000Z', 'updatedAt', '2026-11-06T12:00:00.000Z'));
+update places.gas_card_program
+   set display_name = 'DIGITAL GOODYS', card_fee_to_fleet = null, status = 'active', code = '00002920', mode = 'roam_managed'
+ where id = 'tc-jaa-roam';
+insert into places.gas_card_program (id, code, display_name, mode, organization_id, card_fee_to_fleet, status, created_at, updated_at) values
+  ('tc-s5-paused', '00007711', 'TC S5 Paused Card', 'roam_managed', null, 1500, 'paused', '2026-11-05T12:00:00Z', '2026-11-05T12:00:00Z'),
+  ('tc-s5-unused', '00008822', 'TC S5 Spare Card', 'roam_managed', null, null, 'active', '2026-11-06T12:00:00Z', '2026-11-06T12:00:00Z');
 
 -- Refinery sync runs, so Sync health has something to show.
 delete from fuel.refinery_sync_run where mode = 'tc_s5';
@@ -40,4 +35,3 @@ delete from fuel.refinery where slug like 'tc-s5-%';
 update fuel.refinery set name = 'Petrojam', status = 'active' where slug = 'petrojam';
 update fuel.refinery_product set label = 'Kerosene', unit = null where code = 'kerosene';
 delete from fuel.refinery_price where source = 'manual' and reason like 'TC S5%';
-delete from public.kv_store_37f42386 where key like 'jaa_program:%' and value->>'companyCode' = '00009933';

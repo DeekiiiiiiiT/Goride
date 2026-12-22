@@ -6,7 +6,7 @@
  * POST   /admin/fuel/gas-card-programs/:id/status   fuel.settings  { status: active|paused, reason }
  * DELETE /admin/fuel/gas-card-programs/:id          fuel.settings  { reason } (body or ?reason=); refused while companies use it
  *
- * Programs stay in the KV rows Roam Fleet reads (`jaa_program:<id>`); the database functions
+ * Programs live in places.gas_card_program (Roam Fleet reads the same table); the database functions
  * (places.gas_card_program_*) do the work and log every change with its reason.
  * Nothing here returns a company id, card number, driver or amount other than the program's card fee.
  */
