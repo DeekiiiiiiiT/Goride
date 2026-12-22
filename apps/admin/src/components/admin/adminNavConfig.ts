@@ -64,7 +64,7 @@ export const FUEL_MANAGEMENT_CHILDREN: NavChild[] = [
   { id: 'fuel-jaa-cards', label: 'JAA Gas Cards', icon: CreditCard },
   { id: 'fuel-brain', label: 'Fuel Brain', icon: Brain },
   { id: 'fuel-prices', label: 'Refineries', icon: DollarSign },
-  { id: 'fuel-price-engine', label: 'Price Engine', icon: DollarSign },
+  { id: 'fuel-price-engine', label: 'Prices', icon: DollarSign },
   { id: 'fuel-stations', label: 'Station Database', icon: Database },
   { id: 'fuel-station-checks', label: 'Station checks', icon: MapPin },
   { id: 'plug-places', label: 'Places Review', icon: MapPin },

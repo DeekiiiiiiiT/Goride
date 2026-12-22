@@ -1,8 +1,8 @@
 // Stitch: dominion-redesign/4016415050784fcdbbaa4a9e516fa47b
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DominionError, DominionLoading } from "../DominionStates";
-import { PriceEngineStationDrawer } from "../fuel-prices/PriceEnginePublished";
-import { peFetch, type Published } from "../fuel-prices/priceEngineApi";
+import { SheetLayer } from "../fuel-kit/FuelKit";
+import { PublishedPriceSheet } from "../fuel-prices/PublishedPriceSheet";
 import { AnalyticsKpiRow } from "./AnalyticsKpiRow";
 import { AnalyticsNarrative } from "./AnalyticsNarrative";
 import { BrandBars } from "./BrandBars";
@@ -47,8 +47,6 @@ export function StationAnalyticsPage({ onNavigate }: { onNavigate: (page: string
   const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 640px)").matches);
   const [brandChoices, setBrandChoices] = useState<Array<{ brandId: string | null; name: string }>>([]);
   const [drawerId, setDrawerId] = useState<string | null>(null);
-  const [recalcBusy, setRecalcBusy] = useState(false);
-  const [recalcError, setRecalcError] = useState("");
   const query = useStationAnalytics(filters);
   const data = query.data;
 
@@ -76,29 +74,13 @@ export function StationAnalyticsPage({ onNavigate }: { onNavigate: (page: string
   const reviewPrices = useCallback(() => onNavigate("fuel-price-engine"), [onNavigate]);
 
   const drawer = useMemo(() => data?.stations.find((station) => station.placeId === drawerId) ?? null, [data, drawerId]);
-  const grades: Published[] = drawer && drawer.price != null ? [{
-    place_id: drawer.placeId,
-    place_name: drawer.name,
-    grade: data?.meta.grade || filters.grade,
-    price_per_litre: drawer.price,
-    confidence: drawer.confidence,
-    report_count: drawer.reportCount,
-    outdated: Boolean(drawer.outdated),
-    observed_at: drawer.lastReportAt,
-  }] : [];
-
-  async function recalculate() {
-    setRecalcBusy(true);
-    setRecalcError("");
-    try {
-      await peFetch("/admin/prices/recalculate-all", { method: "POST" });
-      await query.refetch();
-    } catch (err) {
-      setRecalcError(err instanceof Error ? err.message : "Could not recalculate prices");
-    } finally {
-      setRecalcBusy(false);
-    }
-  }
+  const drawerGrade = data?.meta.grade || filters.grade;
+  /** The shared price drawer's "Open station" opens the station on Stations (Back returns here). */
+  const openOnStations = useCallback((placeId: string) => {
+    const url = new URL(window.location.href);
+    window.history.pushState({ page: "fuel-stations" }, "", `${url.pathname}?page=fuel-stations&station=${encodeURIComponent(placeId)}`);
+    onNavigate("fuel-stations");
+  }, [onNavigate]);
 
   if (query.isLoading && !data) return <DominionLoading />;
   if (query.isError && !data) {
@@ -170,16 +152,10 @@ export function StationAnalyticsPage({ onNavigate }: { onNavigate: (page: string
       </div>
       <StationPriceTable data={data} onOpen={openStation} />
       <DataToFixPanel quality={data.quality} onNavigate={onNavigate} />
-      {recalcError ? <p className="text-xs text-red-700">{recalcError}</p> : null}
       {drawer ? (
-        <PriceEngineStationDrawer
-          placeId={drawer.placeId}
-          placeName={drawer.name}
-          grades={grades}
-          onClose={() => setDrawerId(null)}
-          onRecalculate={() => { void recalculate(); }}
-          recalcBusy={recalcBusy}
-        />
+        <SheetLayer>
+          <PublishedPriceSheet placeId={drawer.placeId} grade={drawerGrade} onClose={() => setDrawerId(null)} onOpenStation={openOnStations} />
+        </SheetLayer>
       ) : null}
     </div>
   );

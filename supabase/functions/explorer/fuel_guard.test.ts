@@ -74,6 +74,9 @@ Deno.test("guard: analyst reads, cannot review, fix or change settings", async (
   registerPriceEngineAdmin(app, { admin: () => sbWith(calls), can: can() });
   assertEquals((await req(app, "/admin/prices/review", "platform_analyst")).status, 200);
   assertEquals((await req(app, "/admin/prices/published", "platform_analyst")).status, 200);
+  assertEquals((await req(app, "/admin/prices/waiting", "platform_analyst")).status, 200);
+  assertEquals((await req(app, "/admin/prices/board", "platform_analyst")).status, 200);
+  calls.length = 0; // the reads above; nothing below may reach the database
   for (const [path, method] of [
     ["/admin/prices/review/fleet/r1", "POST"],
     ["/admin/prices/review/fleet/r1/fix", "POST"],
@@ -113,8 +116,9 @@ Deno.test("Rule 8: the review list carries no litres, amount or reporter id", as
     source: "fleet", report_id: "r1", status: "review", price_per_litre: 212.5,
     reporter_key: "fleet:7d3c9a8e-0000-4000-8000-000000000001", litres: 30, amount: 6375, place_name: "Buds",
   };
-  registerPriceEngineAdmin(app, { admin: () => sbWith([], { rows: [row] }), can: can() });
-  const res = await req(app, "/admin/prices/review", "platform_owner");
+  const calls: Calls = [];
+  registerPriceEngineAdmin(app, { admin: () => sbWith(calls, { rpc: () => ({ total: 1, rows: [{ ...row, photo: "file:///x.png" }] }) }), can: can() });
+  const res = await req(app, "/admin/prices/review?source=fleet&reason=BIG_CHANGE&grade=nope&q=%20Buds%20&page=2", "platform_owner");
   assertEquals(res.status, 200);
   const body = await res.json();
   assertEquals(customerKeys(body), []);
@@ -122,6 +126,78 @@ Deno.test("Rule 8: the review list carries no litres, amount or reporter id", as
   assert(!text.includes("7d3c9a8e"), "the company id must not leave the server");
   assertEquals(body.items[0].reporter_code, await reporterCode(row.reporter_key));
   assertEquals(body.items[0].price_per_litre, 212.5);
+  assertEquals(body.items[0].photo, null, "a stored web address never leaves the server");
+  assertEquals(body.total, 1);
+  // Filters and paging happen in the database; an unknown grade is dropped, not passed on.
+  assertEquals(calls[0].name, "price_review_list");
+  assertEquals(calls[0].args, { p_source: "fleet", p_reason: "BIG_CHANGE", p_grade: null, p_parish: null, p_q: "Buds", p_limit: 25, p_offset: 25 });
+});
+
+Deno.test("Rule 8: a pump photo leaves only as a 10-minute link, never as its stored address", async () => {
+  const app = new Hono();
+  const rows = [
+    { source: "fleet", report_id: "r1", price_per_litre: 210, photo: "fuel/pumps/r1.jpg" },
+    { source: "fleet", report_id: "r2", price_per_litre: 211, photo: "https://old.example/storage/r2.jpg" },
+    { source: "fleet", report_id: "r3", price_per_litre: 212, photo: null },
+  ];
+  registerPriceEngineAdmin(app, {
+    admin: () => sbWith([], { rpc: () => ({ total: 3, rows }) }),
+    can: can(),
+    signPhoto: async (key) => `signed-10min:${key}`,
+  });
+  const body = await (await req(app, "/admin/prices/review", "platform_owner")).json();
+  assertEquals(body.items.map((i: { photo: string | null }) => i.photo), ["signed-10min:fuel/pumps/r1.jpg", null, null]);
+  assert(!JSON.stringify(body).includes("old.example"), "the stored address must not leave the server");
+});
+
+Deno.test("bulk review: support approves many, analyst can't, a grade must be real", async () => {
+  const calls: Calls = [];
+  const app = new Hono();
+  registerPriceEngineAdmin(app, { admin: () => sbWith(calls), can: can() });
+  const a = "00000000-0000-4000-8000-000000000001";
+  const b = "00000000-0000-4000-8000-000000000002";
+  assertEquals((await req(app, "/admin/prices/review/bulk", "platform_analyst", "POST", { items: [{ source: "fleet", id: a }], decision: "approve" })).status, 403);
+  assertEquals((await req(app, "/admin/prices/review/bulk", "platform_support", "POST", { items: [{ source: "fleet", id: a }], grade: "unknown" })).status, 400);
+  const ok = await req(app, "/admin/prices/review/bulk", "platform_support", "POST", {
+    items: [{ source: "fleet", id: a }, { source: "plug", id: b }, { source: "fleet", id: "not-a-uuid" }],
+    decision: "approve",
+  });
+  assertEquals(await ok.json(), { done: 2, failed: ["not-a-uuid"] });
+  assertEquals(calls.map((c) => [c.name, c.args.p_decision]), [["price_engine_review", "approved"], ["price_engine_review", "approved"]]);
+  calls.length = 0;
+  await req(app, "/admin/prices/review/bulk", "platform_support", "POST", { items: [{ source: "fleet", id: a }], grade: "e10_90" });
+  assertEquals(calls.map((c) => [c.name, c.args.p_grade]), [["price_engine_set_grade", "e10_90"]]);
+});
+
+Deno.test("reset trust: owner only, needs a reason, finds the reporter by its short code", async () => {
+  const calls: Calls = [];
+  const app = new Hono();
+  const rows = [
+    { reporter_key: "fleet:aaa", source: "fleet", trust_weight: 0.5, reports: 3 },
+    { reporter_key: "fleet:bbb", source: "fleet", trust_weight: 2, reports: 9 },
+  ];
+  registerPriceEngineAdmin(app, { admin: () => sbWith(calls, { rows, rpc: () => 2 }), can: can() });
+  const code = await reporterCode("fleet:aaa");
+  assertEquals((await req(app, `/admin/prices/reporters/${code}/reset-trust`, "platform_support", "POST", { reason: "x" })).status, 403);
+  assertEquals((await req(app, `/admin/prices/reporters/${code}/reset-trust`, "platform_owner", "POST", { reason: "  " })).status, 400);
+  assertEquals((await req(app, `/admin/prices/reporters/R-000000/reset-trust`, "platform_owner", "POST", { reason: "x" })).status, 404);
+  const ok = await req(app, `/admin/prices/reporters/${code}/reset-trust`, "platform_owner", "POST", { reason: "New phone, old mistakes" });
+  assertEquals(await ok.json(), { trust: 2 });
+  assertEquals(calls[0].name, "price_reporter_reset_trust");
+  assertEquals(calls[0].args.p_key, "fleet:aaa");
+  assertEquals(calls[0].args.p_reason, "New phone, old mistakes");
+});
+
+Deno.test("published export: a CSV with no customer data and no spreadsheet formulas", async () => {
+  const app = new Hono();
+  const rows = [{ place_name: "=HYPERLINK(1)", brand_name: "Rubis", parish_name: "Saint Catherine", grade: "e10_87", price_per_litre: 207.5, confidence: "high", report_count: 6, valid_until: "2026-12-25", live: true }];
+  registerPriceEngineAdmin(app, { admin: () => sbWith([], { rpc: () => ({ total: 1, rows }) }), can: can() });
+  const res = await req(app, "/admin/prices/published/export?grade=e10_87&outdated=0", "platform_analyst");
+  assertEquals(res.status, 200);
+  assertEquals(res.headers.get("Content-Type"), "text/csv; charset=utf-8");
+  const csv = await res.text();
+  assert(csv.startsWith('station,brand,parish,grade'));
+  assert(csv.includes(`"'=HYPERLINK(1)","Rubis","Saint Catherine","Gasolene 87","207.5","high","6","2026-12-25","Live"`));
 });
 
 Deno.test("Rule 8: reporters are a short code, the same every time", async () => {

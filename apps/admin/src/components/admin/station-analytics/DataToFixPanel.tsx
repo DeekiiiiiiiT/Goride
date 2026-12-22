@@ -14,7 +14,7 @@ export function DataToFixPanel({
     { count: quality.noBrand, label: "No brand set", page: "fuel-stations", action: "Open in Station database" },
     { count: quality.pinUnchecked, label: "Pin not checked", page: "places-review", action: "Places review" },
     { count: quality.verifiedNoDate, label: "Verified but no verified date", page: "", action: "Cleared automatically" },
-    { count: quality.inReview, label: "Reports waiting in Price Engine review", page: "fuel-price-engine", action: "Price Engine" },
+    { count: quality.inReview, label: "Price reports to review", page: "fuel-price-engine", action: "Prices" },
   ];
   const issues = lines.filter((line) => line.count > 0).length;
   const records = lines.reduce((sum, line) => sum + line.count, 0);

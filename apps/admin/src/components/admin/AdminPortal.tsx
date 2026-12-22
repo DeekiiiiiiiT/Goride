@@ -45,7 +45,7 @@ const GlobalIdentitySearch = lazyNamed(() => import('./platform/GlobalIdentitySe
 const MatchingBrainPage = lazyNamed(() => import('./matching-brain/MatchingBrainPage'), 'MatchingBrainPage');
 const FuelBrainPage = lazyNamed(() => import('./fuel-brain/FuelBrainPage'), 'FuelBrainPage');
 const RefineriesPage = lazyNamed(() => import('./refineries/RefineriesPage'), 'RefineriesPage');
-const PriceEnginePage = lazyNamed(() => import('./fuel-prices/PriceEnginePage'), 'PriceEnginePage');
+const PricesPage = lazyNamed(() => import('./fuel-prices/PricesPage'), 'PricesPage');
 const AdminJaaGasCardsPage = lazyNamed(() => import('./fuel/AdminJaaGasCardsPage'), 'AdminJaaGasCardsPage');
 const TollBrainPage = lazyNamed(() => import('./toll-brain/TollBrainPage'), 'TollBrainPage');
 import { applyPortalTheme } from '../../hooks/usePortalTheme';
@@ -108,6 +108,7 @@ export function AdminPortal() {
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
       'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'queue', 'station', 'sheet'],
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
+      'fuel-price-engine': ['tab', 'source', 'reason', 'grade', 'parish', 'q', 'p', 'report', 'conf', 'outdated'],
       'pending-motor-vehicles': ['tab'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
@@ -245,11 +246,7 @@ export function AdminPortal() {
           <RefineriesPage />
         </div>
       )}
-      {currentPage === 'fuel-price-engine' && (
-        <div className="min-h-[560px] overflow-x-auto bg-[#f4f3fa] -m-4 lg:-m-8">
-          <PriceEnginePage />
-        </div>
-      )}
+      {currentPage === 'fuel-price-engine' && <PricesPage role={role} onNavigate={setCurrentPage} />}
       {currentPage === 'activity-log' && (
         <ActivityLog
           conflictId={portalQuery.get('conflict')}
