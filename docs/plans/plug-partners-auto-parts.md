@@ -4,7 +4,7 @@
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
-- **P1 slice 2, Sales report and downloads: full spec and 4 drawings in §16.6, not built.**
+- **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
 - **P1 slices 3–11: planned, not built.** §16 has the order.
 - **Drawings (checked 22 Dec 2026).** Phone 56 of 56 drawn, desktop 53 of 53 (slice 1's four are in §16.3, slice 2's four in §16.6; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
@@ -21,7 +21,8 @@
 - **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 53 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 56 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
-  2. Build slice 2, Sales report and downloads (§16.6).
+  2. Slice 2 goes live on the owner's yes, in the order in §16.7.
+  3. Write the full spec and drawings for slice 3, Time to reorder.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -1025,7 +1026,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Code review:** 5 problems found and fixed: a part counted twice after a failed search, a dead Back step after turning the phone, GS1 labels read with brackets, 8-digit UPC-E codes never matching, and Scan again going straight back to No match. After Scan again, the code that did not match counts again only once it has been out of view for 2 seconds.
 - **Not run yet:** a real phone camera on real boxes, a real print, and WhatsApp itself opening (done tests 9 and 10).
 
-### 16.6 Slice 2: Sales report and downloads (spec, 22 Dec 2026, not built)
+### 16.6 Slice 2: Sales report and downloads (built 22 Dec 2026, results in §16.7)
 
 **Goal:** the owner sees what the shop sold, what it made, and what is sitting on the shelf.
 
@@ -1108,7 +1109,7 @@ While it runs: "Getting your file… 3,000 of 12,400" with **Cancel**. Leaving t
 | Offline | The last figures seen in this visit with the offline banner; otherwise S5. Downloads are off |
 | Nothing sold | "No sales in these dates" with **See last 30 days** |
 | Only returns | Sales below 0 with a minus sign, never red text alone |
-| Nothing to list in R2 | "Everything has sold in the last 60 days" |
+| Nothing to list in R2 | "Nothing has sat for 60 days" (changed while building: a part that arrived last week hasn't sold, so "Everything has sold" could be untrue) |
 | No stock at all | R2: "No parts in stock" |
 | Download stopped half way | "We couldn't finish your file." with **Try again**. No half file is ever saved |
 | Nothing to download | "Nothing to download" |
@@ -1194,3 +1195,17 @@ Slips to fix in code (15.1 also applies):
 - Rises are green and falls are amber, each with ▲ or ▼, on every size. Desktop 52 draws them in cyan.
 - Desktop: part name on one line and brand under it, as on Stock. Desktop 52 puts them on one line.
 - The Not selling rows on Desktop 52 get their part icons.
+
+### 16.7 Slice 2 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- Screen checks (`pnpm check:partners`, old and new): 214 pass, 74 skipped because they aren't meant for that size.
+- Server checks: 384 of 384. 50,000 moves answer in under 1 second. Database checks: all pass. Server unit tests: 10 of 10. App unit tests: 15 of 15.
+- The whole database was rebuilt from empty with the new file, and every check above except the server unit tests ran on that fresh copy.
+- All 35 scenarios and all 5 done tests in §16.6 pass.
+- **Review:** 3 problems found and fixed: amounts in the millions broke over two lines on a tablet; an undone sale still had a Total in the moves file, so the column didn't add up to the Sales page; an impossible date such as 31 February gave a server error instead of a clear refusal.
+- **Choices made while building:** the bars card is hidden when no day in the dates sold more than came back. The stock file holds every part in the shop on screen, whatever the filters say; with All shops chosen it has one more column, Shop. A stock file over 5,000 rows must be split before it can be loaded back.
+- **Not run:** opening the files in Excel itself, and saving a file on a real phone.
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. The new pages need 1 and 2 first; the live app keeps working in between.

@@ -1,13 +1,15 @@
 import { useActions } from '../lib/actions';
 import { useBusiness } from '../lib/session';
 import { MovesFilterSheet } from '../screens/moves';
+import { NoCostSheet, SalesDatesSheet } from '../screens/sales';
 import { StockFilterSheet } from '../screens/stock';
 import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
+import { DownloadSheet } from './download';
 import { SaleSheet, UndoSheet } from './moves';
 import { ReceiptSheet } from './receipt';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale']);
+const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -35,5 +37,8 @@ export function ActionHost() {
     case 'close-shop': return <CloseShopSheet id={a.id} name={a.name} onClose={close} />;
     case 'stock-filter': return <StockFilterSheet onClose={close} />;
     case 'moves-filter': return <MovesFilterSheet onClose={close} />;
+    case 'sales-dates': return <SalesDatesSheet onClose={close} />;
+    case 'no-cost': return <NoCostSheet onClose={close} />;
+    case 'download': return <DownloadSheet what={a.what} onClose={close} />;
   }
 }

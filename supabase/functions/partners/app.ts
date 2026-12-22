@@ -250,6 +250,23 @@ export function createApp(deps: Deps) {
   app.post("/b/:business/sales/:id/undo", async (c) =>
     c.json(await call("undo_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
   app.get("/b/:business/moves", async (c) => c.json(await call("list_moves", { ...who(c), f: readQuery(c, query.moves) })));
+  // Reports and downloads: owners and managers (the database checks). They add up a lot, so they have their own limit.
+  const report = (c: Context<Env>) => limit(`report:${c.get("me").id}`, 60, 60, "You're going very fast. Wait a minute.");
+  app.get("/b/:business/reports/sales", async (c) => {
+    const f = readQuery(c, query.salesReport);
+    await report(c);
+    return c.json(await call("sales_report", { ...who(c), p_from: f.from, p_to: f.to, p_before_from: f.beforeFrom ?? null, p_before_to: f.beforeTo ?? null, p_shop: f.shop ?? null }));
+  });
+  app.get("/b/:business/reports/not-selling", async (c) => {
+    const f = readQuery(c, query.notSelling);
+    await report(c);
+    return c.json(await call("not_selling", { ...who(c), p_days: f.days, p_shop: f.shop ?? null, p_after_key: f.afterKey ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null }));
+  });
+  app.get("/b/:business/download", async (c) => {
+    const f = readQuery(c, query.download);
+    await report(c);
+    return c.json(await call("download_rows", { ...who(c), f }));
+  });
   app.post("/b/:business/moves", async (c) => {
     const b = await readBody(c, body.move);
     const args: Rec = { ...who(c), p_item: b.itemId, p_kind: b.kind, p_qty: b.qty, p_note: b.note ?? null, p_key: key(c) };

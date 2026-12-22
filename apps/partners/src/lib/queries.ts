@@ -1,7 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api, qs } from './api';
 import { useBusiness } from './session';
-import type { Business, Car, CatalogPart, Invite, Item, Member, Move, Sale, Shop, Upload } from './types';
+import type { SalesDates } from './salesDates';
+import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, Sale, SalesReport, Shop, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
@@ -43,6 +44,18 @@ export function useMoves(f: MoveFilters, enabled = true) {
   return fresh(useInfiniteQuery({
     queryKey: ['b', business.id, 'moves', f], enabled, initialPageParam: null as MovePage['next'],
     queryFn: ({ signal, pageParam }) => api<MovePage>(path(`/moves${qs({ ...f, ...(pageParam ?? {}) })}`), { signal }),
+    getNextPageParam: (p) => p.next, placeholderData: keepPreviousData,
+  }));
+}
+export function useSalesReport(d: SalesDates, shop: string | null) {
+  const { business, path } = useBusiness(); const f = { from: d.from, to: d.to, beforeFrom: d.before.from, beforeTo: d.before.to, shop };
+  return fresh(useQuery({ queryKey: ['b', business.id, 'report', 'sales', f], queryFn: ({ signal }) => api<SalesReport>(path(`/reports/sales${qs(f)}`), { signal }), placeholderData: keepPreviousData }));
+}
+export function useNotSelling(days: number, shop: string | null, limit = 50) {
+  const { business, path } = useBusiness();
+  return fresh(useInfiniteQuery({
+    queryKey: ['b', business.id, 'report', 'not-selling', days, shop, limit], initialPageParam: null as NotSelling['next'],
+    queryFn: ({ signal, pageParam }) => api<NotSelling>(path(`/reports/not-selling${qs({ days, shop, limit, ...(pageParam ?? {}) })}`), { signal }),
     getNextPageParam: (p) => p.next, placeholderData: keepPreviousData,
   }));
 }

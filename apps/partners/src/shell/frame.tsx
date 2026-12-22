@@ -95,7 +95,7 @@ export function Page({ title, children, note, actions, back, menu, bottom, hideT
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 py-4 no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" /><RailLink to="/stock" icon="deployed_code" label="Stock" /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><UploadsLink /></nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" /><RailLink to="/stock" icon="deployed_code" label="Stock" /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 py-3 backdrop-blur-md">
@@ -112,6 +112,7 @@ export function Page({ title, children, note, actions, back, menu, bottom, hideT
     </div>
   );
 }
+function SalesLink() { return useBusiness().isManager ? <RailLink to="/sales" icon="bar_chart" label="Sales" /> : null; }
 function UploadsLink() { return useBusiness().isManager ? <RailLink to="/uploads" icon="upload" label="Uploads" /> : null; }
 function StaffLink() { return useBusiness().isOwner ? <RailLink to="/staff" icon="group" label="Staff" /> : null; }
 

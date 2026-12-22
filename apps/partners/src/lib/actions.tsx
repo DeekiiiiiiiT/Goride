@@ -9,7 +9,7 @@ export type Action =
   | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'receipt'; sale: string } | { do: 'undo-sale'; sale: string }
   | { do: 'businesses' } | { do: 'invite' } | { do: 'role'; member: Member } | { do: 'remove'; member: Member } | { do: 'revoke'; id: string; email: string }
   | { do: 'close-business' } | { do: 'close-shop'; id: string; name: string }
-  | { do: 'stock-filter' } | { do: 'moves-filter' };
+  | { do: 'stock-filter' } | { do: 'moves-filter' } | { do: 'sales-dates' } | { do: 'no-cost' } | { do: 'download'; what: 'stock' | 'moves' };
 
 export function useActions() {
   const nav = useNavigate(); const loc = useLocation();

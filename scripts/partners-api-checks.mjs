@@ -470,6 +470,171 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   check('back to approved', (await go(manager, 'GET', '/me')).b.businesses[0].status === 'approved');
 }
 
+// 10b. Sales report, not selling and downloads (plan §16.6; "r4" is scenario 4 there) ---------------------------------------
+{
+  const boss = await newPerson('Boss'); const clerk = await newPerson('Clerk'); const gone = await newPerson('Gone'); const quick = await newPerson('Quick');
+  const j = await go(boss, 'POST', '/join', joinBody); const R = j.b.businessId; const S1 = j.b.shopId;
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+    insert into partners.member (business_id, user_id, role, status, removed_at, created_by) values (${q(R)}, ${q(clerk.id)}, 'staff', 'active', null, ${q(boss.id)}),
+      (${q(R)}, ${q(gone.id)}, 'manager', 'removed', now(), ${q(boss.id)}), (${q(R)}, ${q(quick.id)}, 'manager', 'active', null, ${q(boss.id)});`);
+  const S2 = (await go(boss, 'POST', `/b/${R}/shops`, { name: 'Second shop', parish: 'St James' })).b.shopId;
+  const item = async (o) => (await go(boss, 'POST', `/b/${R}/stock`, { shopId: S1, name: 'Part', price: 100, count: 100, ...o })).b.itemId;
+  /** Moves can't be changed, so only the test copy's own database owner can put one on another day. */
+  const moveTo = (ids, at) => localSql(`set session_replication_role = replica; update partners.stock_move set created_at = ${q(at)} where id in (${ids.map(q)});`);
+  const lineOf = (sale, itemId) => localSql(`select id from partners.stock_move where sale_id = ${q(sale)} and stock_item_id = ${q(itemId)}`);
+  const opening = (itemId, at) => localSql(`set session_replication_role = replica; update partners.stock_move set created_at = ${q(at)} where stock_item_id = ${q(itemId)};`);
+  const sell = async (lines, at, shopId = S1) => {
+    const r = await go(boss, 'POST', `/b/${R}/sales`, { shopId, lines: lines.map(([itemId, qty, price]) => ({ itemId, qty, price })) });
+    if (r.s !== 201) throw new Error(r.text);
+    const moves = lines.map(([i]) => lineOf(r.b.saleId, i)); moveTo(moves, at); return { sale: r.b.saleId, moves };
+  };
+  const giveBack = async (o, at) => {
+    const r = await go(boss, 'POST', `/b/${R}/moves`, { kind: 'returned', reason: 'Not needed', sellable: true, ...o }); if (r.s !== 201) throw new Error(r.text);
+    moveTo([r.b.moveId], at); return r.b.moveId;
+  };
+  const rep = async (f, w = boss) => go(w, 'GET', `/b/${R}/reports/sales?${new URLSearchParams(f)}`);
+  const totals = async (from, to, more = {}) => (await rep({ from, to, ...more })).b.totals;
+  const same = (name, got, want) => check(name, Object.entries(want).every(([k, v]) => JSON.stringify(got?.[k]) === JSON.stringify(v)), JSON.stringify(got));
+
+  // r4: Monday 2 Nov 2026, then Tuesday.
+  const good = await item({ name: 'Costed', cost: 3000 }); const bare = await item({ name: 'No cost' });
+  const week = await sell([[good, 2, 4500], [bare, 1, 1250.5]], '2026-11-02T15:00:00Z');
+  await giveBack({ itemId: good, qty: 1, returnsMoveId: week.moves[0] }, '2026-11-03T15:00:00Z');
+  const r4 = (await rep({ from: '2026-11-02', to: '2026-11-08', beforeFrom: '2026-10-26', beforeTo: '2026-11-01' })).b;
+  same('r4: the worked example', r4.totals, { sales: 5750.5, profit: 1500, parts: 2, saleCount: 1, returnedParts: 1, returnedMoney: 4500, noCostParts: 1, noCostMoney: 1250.5 });
+  check('r4: Monday and Tuesday bars, and 0 for a day with no sales', r4.bars.length === 7 && r4.bars[0].sales === 10250.5 && r4.bars[1].sales === -4500 && r4.bars[2].sales === 0 && r4.bars[0].from === '2026-11-02', r4.bars);
+  check('r4: the part with no cost is listed', r4.noCostItems.length === 1 && r4.noCostItems[0].itemId === bare, r4.noCostItems);
+  same('r9: nothing sold before is 0, profit unknown', r4.before, { sales: 0, profit: null, parts: 0, saleCount: 0 });
+
+  // r5: a return in a later week lowers that week only.
+  await giveBack({ itemId: good, qty: 1, returnsMoveId: week.moves[0] }, '2026-11-10T15:00:00Z');
+  same('r5: the week of the sale stays', await totals('2026-11-02', '2026-11-08'), { sales: 5750.5, profit: 1500 });
+  same('r5: the later week goes below 0', await totals('2026-11-09', '2026-11-15'), { sales: -4500, profit: -1500, parts: -1, saleCount: 0 });
+
+  // r6: undone counts as nothing, on its own day.
+  const two = await sell([[good, 1, 4500], [bare, 2, 100]], '2026-11-17T15:00:00Z');
+  const back = await giveBack({ itemId: bare, qty: 1, returnsMoveId: two.moves[1] }, '2026-11-18T15:00:00Z');
+  await go(boss, 'POST', `/b/${R}/moves/${back}/undo`, { reason: 'Mistake' });
+  same('r6: an undone return', await totals('2026-11-16', '2026-11-22'), { sales: 4700, parts: 3, returnedParts: 0, saleCount: 1 });
+  await go(boss, 'POST', `/b/${R}/moves/${two.moves[0]}/undo`, { reason: 'Mistake' });
+  same('r6: one part undone', await totals('2026-11-16', '2026-11-22'), { sales: 200, parts: 2, saleCount: 1, profit: null });
+  await go(boss, 'POST', `/b/${R}/sales/${two.sale}/undo`, { reason: 'Mistake' });
+  same('r6: the whole sale undone', await totals('2026-11-16', '2026-11-22'), { sales: 0, parts: 0, saleCount: 0, noCostParts: 0 });
+
+  // r7: all costs missing, and a cost of 0.
+  const free = await item({ name: 'Free gift', cost: 0 });
+  await sell([[bare, 3, 100]], '2026-11-24T15:00:00Z');
+  same('r7: every cost missing: no profit figure', await totals('2026-11-23', '2026-11-29'), { sales: 300, profit: null, noCostParts: 3 });
+  await sell([[free, 1, 50]], '2026-11-25T15:00:00Z');
+  same('r7: a cost of 0 is a real 0', await totals('2026-11-23', '2026-11-29'), { sales: 350, profit: 50, noCostParts: 3 });
+
+  // r14: Jamaica midnight is 5:00 in the world clock.
+  await sell([[free, 1, 11]], '2026-10-06T04:59:59Z'); await sell([[free, 1, 22]], '2026-10-06T05:00:00Z');
+  same('r14: 11:59 pm counts on that day', await totals('2026-10-05', '2026-10-05'), { sales: 11 });
+  same('r14: midnight counts on the next', await totals('2026-10-06', '2026-10-06'), { sales: 22 });
+
+  // r10: bars.
+  const bars = async (from, to) => (await rep({ from, to })).b.bars;
+  const [d31, d32, d92, d93] = await Promise.all([bars('2026-10-01', '2026-10-31'), bars('2026-10-01', '2026-11-01'), bars('2026-09-01', '2026-12-01'), bars('2026-09-01', '2026-12-02')]);
+  check('r10: 31 days: a bar a day', d31.length === 31 && d31[4].sales === 11 && d31[5].sales === 22, d31.length);
+  check('r10: 32 days: a bar a week, cut to the dates', d32.length === 5 && d32[0].from === '2026-10-01' && d32[0].to === '2026-10-04' && d32[1].from === '2026-10-05' && d32[1].sales === 33 && d32[4].to === '2026-11-01', d32);
+  check('r10: 92 days: weeks. 93: months', d92.length === 14 && d93.length === 4 && d93[1].sales === 33 && d93[3].from === '2026-12-01' && d93[3].to === '2026-12-02', d93);
+  const sum = d93.reduce((a, b) => a + b.sales, 0); same('r10: the bars add up to the total', await totals('2026-09-01', '2026-12-02'), { sales: sum });
+
+  // r11, r12, r13: best sellers and shops, in September.
+  const a1 = await item({ name: 'Alpha', brand: 'KYB' }); const a2 = await item({ name: 'Alpha', brand: 'KYB', shopId: S2 }); const beta = await item({ name: 'Beta', count: 5 });
+  await sell([[a1, 1, 1000], [beta, 5, 10]], '2026-09-10T15:00:00Z'); await sell([[a2, 1, 1000]], '2026-09-10T16:00:00Z', S2);
+  is('archive a sold-out part', await go(boss, 'POST', `/b/${R}/stock/${beta}/archive`, {}), 200);
+  const best = (await rep({ from: '2026-09-01', to: '2026-09-30' })).b;
+  check('r11: by money: a tie is two rows, each with its shop', best.bestByMoney.map((x) => x.sales).join() === '1000,1000,50' && new Set(best.bestByMoney.slice(0, 2).map((x) => x.shopId)).size === 2, best.bestByMoney);
+  check('r11: by count: the archived part leads', best.bestByCount[0].itemId === beta && best.bestByCount[0].archived === true && best.bestByCount[0].parts === 5, best.bestByCount);
+  same('r12: one shop', await totals('2026-09-01', '2026-09-30', { shop: S2 }), { sales: 1000, saleCount: 1 });
+  localSql(`set session_replication_role = replica; update partners.location set status = 'closed' where id = ${q(S2)};`);
+  same('r13: a closed shop still counts', await totals('2026-09-01', '2026-09-30'), { sales: 2050, saleCount: 2 });
+  localSql(`set session_replication_role = replica; update partners.location set status = 'open' where id = ${q(S2)};`);
+
+  // r3: dates.
+  for (const [n, f] of Object.entries({ backwards: { from: '2026-11-08', to: '2026-11-02' }, 'not a day': { from: '2026-13-01', to: '2026-13-02' }, 'one missing': { from: '2026-11-02' }, 'half a comparison': { from: '2026-11-02', to: '2026-11-03', beforeFrom: '2026-10-01' }, '367 days': { from: '2025-11-01', to: '2026-11-02' }, 'something extra': { from: '2026-11-02', to: '2026-11-03', x: '1' } })) is(`r3: ${n} is refused`, await rep(f), 422);
+  is('r3: 366 days is fine', await rep({ from: '2025-11-02', to: '2026-11-02' }), 200);
+
+  // r16–r19: not selling.
+  const ago = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const still = async (days, more = {}) => (await go(boss, 'GET', `/b/${R}/reports/not-selling?${new URLSearchParams({ days, ...more })}`)).b;
+  const old = {}; for (const [k, o] of Object.entries({ never: { cost: 10, count: 3 }, sold40: { cost: 20 }, sold70: { cost: 5 }, noCost: {}, fresh: { cost: 1 }, undone: { cost: 1, count: 7 }, empty: { count: 2 }, topped: { cost: 1, count: 1 } })) old[k] = await item({ name: `Shelf ${k}`, price: 50, ...o });
+  for (const k of Object.keys(old)) if (k !== 'fresh') opening(old[k], ago(200));
+  await sell([[old.sold40, 1, 50]], ago(40)); await sell([[old.sold70, 1, 50]], ago(70)); await sell([[old.empty, 2, 50]], ago(100));
+  const u = await sell([[old.undone, 7, 50]], ago(10)); await go(boss, 'POST', `/b/${R}/sales/${u.sale}/undo`, { reason: 'Mistake' });
+  await sell([[old.topped, 1, 50]], ago(100)); await go(boss, 'POST', `/b/${R}/moves`, { kind: 'received', itemId: old.topped, qty: 5 });
+  const mine = (r) => Object.entries(old).filter(([, i]) => r.items.some((x) => x.itemId === i)).map(([k]) => k).sort().join();
+  const [n30, n60, n90] = await Promise.all([still(30), still(60), still(90)]);
+  check('r16: 30 days', mine(n30) === 'never,noCost,sold40,sold70,undone', mine(n30));
+  check('r16, r17: 60 days leaves out sold in the period, new, out of stock and just back in', mine(n60) === 'never,noCost,sold70,undone', mine(n60));
+  check('r16: 90 days', mine(n90) === 'never,noCost,undone', mine(n90));
+  const row = (r, k) => r.items.find((x) => x.itemId === old[k]);
+  check('r16, r18: never sold, last sold, an undone sale never happened', row(n60, 'never').lastSoldAt === null && row(n60, 'sold70').lastSoldAt?.slice(0, 10) === ago(70).slice(0, 10) && row(n60, 'undone').lastSoldAt === null, n60.items);
+  check('r16: money on the shelf, most first, unknown last', row(n60, 'sold70').tiedUp === 495 && row(n60, 'noCost').tiedUp === null && n60.items[0].itemId === old.sold70 && n60.items.at(-1).tiedUp === null, n60.items);
+  const mark = async (o) => { const r = await go(boss, 'PATCH', `/b/${R}/stock/${old.noCost}`, o); return r.s; }; await mark({ name: 'Shelf nothing' });
+  const archived = await item({ name: 'Shelf archived', count: 0 }); await go(boss, 'POST', `/b/${R}/stock/${archived}/archive`, {});
+  check('r17: an archived part is left out', !(await still(30)).items.some((x) => x.itemId === archived));
+  const many = await Promise.all(Array.from({ length: 12 }, (_, i) => item({ name: `Many ${i}`, cost: i % 3 ? 2 : undefined, count: 1 }))); for (const i of many) opening(i, ago(200));
+  { // No part twice, none missed, whatever the page size.
+    const seen = []; let next = null; let t = null;
+    do { const r = await still(60, { limit: 5, ...(next ?? {}) }); seen.push(...r.items.map((x) => x.itemId)); next = r.next; t = r.totals; } while (next && seen.length < 200);
+    check('r19: pages: each part once', seen.length === t.items && new Set(seen).size === seen.length && many.every((i) => seen.includes(i)), { seen: seen.length, t });
+  }
+  is('report: 31 February is refused', await go(boss, 'GET', `/b/${R}/reports/sales?from=2026-02-31&to=2026-03-02`), 422);
+  is('moves download: 31 February is refused', await go(boss, 'GET', `/b/${R}/download?what=moves&from=2026-02-31`), 422);
+  is('not selling: only 30, 60 or 90', await go(boss, 'GET', `/b/${R}/reports/not-selling?days=45`), 422);
+
+  // r20–r22: who may look.
+  const all = ['/reports/sales?from=2026-11-02&to=2026-11-08', '/reports/not-selling?days=60', '/download?what=stock', '/download?what=moves'];
+  for (const p of all) {
+    is(`r20: staff: ${p}`, await go(clerk, 'GET', `/b/${R}${p}`), 403, 'not_allowed'); is(`r21: removed: ${p}`, await go(gone, 'GET', `/b/${R}${p}`), 403, 'removed');
+    is(`r21: another business: ${p}`, await go(owner, 'GET', `/b/${R}${p}`), 404, 'not_found'); is(`r21: signed out: ${p}`, await go(null, 'GET', `/b/${R}${p}`), 401);
+  }
+  localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`);
+  for (const p of all) is(`r22: suspended: ${p}`, await go(quick, 'GET', `/b/${R}${p}`), 200);
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}`);
+
+  // r23, r25, r26: downloads.
+  const dl = async (f) => go(quick, 'GET', `/b/${R}/download?${new URLSearchParams(f)}`);
+  const every = async (f, between) => { const rows = []; let r = (await dl(f)).b; const first = r; rows.push(...r.rows); while (r.next) { await between?.(); r = (await dl({ ...f, ...r.next, ...(first.upTo != null ? { upTo: first.upTo } : {}) })).b; rows.push(...r.rows); } return { rows, total: first.total }; };
+  const st = await every({ what: 'stock', shop: S1, limit: 7 });
+  const real = Number(localSql(`select count(*) from partners.stock_item where business_id = ${q(R)} and location_id = ${q(S1)} and archived_at is null`));
+  check('r23: stock: every part once, by name', st.rows.length === real && st.total === real && new Set(st.rows.map((x) => x.id)).size === real && st.rows.every((x) => !x.archived), { got: st.rows.length, real });
+  let added = 0; const before = Number(localSql(`select count(*) from partners.stock_move where business_id = ${q(R)}`));
+  const mv = await every({ what: 'moves', limit: 20 }, async () => { if (added++ < 2) await go(boss, 'POST', `/b/${R}/sales`, { shopId: S1, lines: [{ itemId: free, qty: 1, price: 1 }] }); });
+  check('r26: moves made meanwhile neither repeat nor drop a row', mv.rows.length === before && mv.total === before && new Set(mv.rows.map((x) => x.id)).size === before, { got: mv.rows.length, before });
+  const f25 = { kinds: 'sold', from: '2026-09-01', to: '2026-09-30', shop: S1, q: 'alp' }; const [file, page] = [await every({ what: 'moves', ...f25 }), (await go(boss, 'GET', `/b/${R}/moves?${new URLSearchParams(f25)}`)).b.moves];
+  check('r25: the file holds what the page shows', file.rows.length === 1 && file.rows[0].id === page[0].id && file.rows[0].cost === null, file.rows);
+  { // done test 5: the file added up by hand gives the report.
+    const days = await every({ what: 'moves', from: '2026-11-02', to: '2026-11-30' }); const t = await totals('2026-11-02', '2026-11-30');
+    const hand = days.rows.filter((m) => ['sold', 'returned'].includes(m.kind) && !m.undoneAt).reduce((a, m) => ({ sales: a.sales - m.qty * m.price, profit: a.profit - (m.cost == null ? 0 : m.qty * (m.price - m.cost)) }), { sales: 0, profit: 0 });
+    check('done 5: the moves file adds up to the report', hand.sales === t.sales && hand.profit === t.profit, { hand, t });
+  }
+
+  // r27, r34: 50,001 moves.
+  const bulk = await item({ name: 'Bulk', cost: 1 });
+  const fill = (n) => localSql(`set session_replication_role = replica; insert into partners.sale (id, business_id, location_id, created_by, created_at) select ('00000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'))::uuid, ${q(R)}, ${q(S1)}, ${q(boss.id)}, timestamptz '2026-03-01' + g * interval '6 minutes' from generate_series(1, ${n}) g;
+    insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, unit_price_jmd, unit_cost_jmd, sale_id, created_by, created_at) select business_id, location_id, ${q(bulk)}, 'sold', 'for_sale', -1, 2.5, 1, id, created_by, created_at from partners.sale where id::text like '00000000-0000-4000-8000-%' and business_id = ${q(R)}; analyze partners.stock_move;`);
+  const empty = () => localSql(`set session_replication_role = replica; delete from partners.stock_move where stock_item_id = ${q(bulk)} and sale_id is not null; delete from partners.sale where business_id = ${q(R)} and id::text like '00000000-0000-4000-8000-%';`);
+  try {
+    fill(50000);
+    const timed = async (name, p) => { const at = performance.now(); const r = await go(quick, 'GET', `/b/${R}${p}`); const ms = performance.now() - at; check(`r34: ${name} in under 1 second with 50,000 moves`, r.s === 200 && ms < 1000, `${r.s} ${Math.round(ms)} ms`); return r.b; };
+    await timed('warm up', '/reports/not-selling?days=60');
+    const yr = await timed('a year of sales', '/reports/sales?from=2025-12-02&to=2026-12-02&beforeFrom=2024-12-02&beforeTo=2025-12-01'); check('r34: and it adds up', yr.bestByCount[0].parts === 50000 && yr.bestByCount[0].sales === 125000, yr.bestByCount[0]);
+    await timed('not selling', '/reports/not-selling?days=90'); await timed('a page of moves', '/download?what=moves&from=2026-03-01&to=2026-03-31');
+    is('r27: too many moves for one file', await dl({ what: 'moves' }), 422, 'too_many_rows');
+  } finally { empty(); }
+
+  // r33
+  let last = { s: 200 }; let calls = 0;
+  while (last.s === 200 && calls < 70) { const rs = await Promise.all(Array.from({ length: 10 }, () => go(boss, 'GET', `/b/${R}/reports/not-selling?days=60`))); calls += 10; last = rs.find((r) => r.s !== 200) ?? rs[0]; }
+  check('r33: too many reports in a minute: 429 with Retry-After', last.s === 429 && last.b.message === "You're going very fast. Wait a minute." && Number(last.h.get('retry-after')) > 0, `${last.s} ${last.text}`);
+  await go(quick, 'GET', '/me'); localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`);
+  is('r22: closed', await go(quick, 'GET', `/b/${R}/reports/sales?from=2026-11-02&to=2026-11-08`), 423, 'closed');
+}
+
 // 11. Invite limit (done 35), counts, and direct access -------------------------------------------------------------------------
 {
   let last;

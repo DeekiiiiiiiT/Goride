@@ -112,8 +112,11 @@ export const body = {
 const flag = z.enum(["1", "0"]).transform((v) => v === "1").optional();
 const q = z.string().trim().max(100).optional().transform((v) => v || undefined);
 const limit = z.coerce.number().int().min(1).max(100).optional();
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(v)), "Pick a date").optional();
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a date").optional(); // 31 Feb is not a day
 const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
+const moveKinds = z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
+  "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
+])).min(1)).optional();
 const cursorTogether = (a: string, b: string) => (v: Record<string, unknown>) => (v[a] === undefined) === (v[b] === undefined);
 
 export const query = {
@@ -128,12 +131,21 @@ export const query = {
   }).strict().refine(cursorTogether("afterKey", "afterId")).refine((v) =>
     v.afterKey === undefined || (v.sort === "count" ? /^\d{1,9}$/.test(v.afterKey) : v.sort === "recent" ? stamp.safeParse(v.afterKey).success : true)),
   moves: z.object({
-    kinds: z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
-      "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
-    ])).min(1)).optional(),
+    kinds: moveKinds,
     from: date, to: date, who: id.optional(), shop: id.optional(), item: id.optional(), q,
     afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(), limit,
   }).strict().refine(cursorTogether("afterAt", "afterSeq")),
+  salesReport: z.object({ from: date, to: date, beforeFrom: date, beforeTo: date, shop: id.optional() }).strict()
+    .refine((v) => v.from && v.to && v.from <= v.to && (!v.beforeFrom || !v.beforeTo || v.beforeFrom <= v.beforeTo), "Check the dates.")
+    .refine(cursorTogether("beforeFrom", "beforeTo"), "Check the dates."),
+  notSelling: z.object({
+    days: z.enum(["30", "60", "90"]).transform(Number), shop: id.optional(), afterKey: z.string().regex(/^-?\d{1,18}(\.\d{1,2})?$/).optional(), afterId: id.optional(), limit,
+  }).strict().refine(cursorTogether("afterKey", "afterId")),
+  download: z.object({
+    what: z.enum(["stock", "moves"]), shop: id.optional(), kinds: moveKinds, from: date, to: date, who: id.optional(), item: id.optional(), q,
+    afterKey: z.string().max(200).optional(), afterId: id.optional(), afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(),
+    upTo: z.string().regex(/^\d{1,18}$/).optional(), limit: z.coerce.number().int().min(1).max(1000).optional(),
+  }).strict().refine(cursorTogether("afterKey", "afterId")).refine(cursorTogether("afterAt", "afterSeq")),
   upload: z.object({
     show: z.enum(["all", "new", "updated", "skipped", "matched"]).optional(),
     after: z.coerce.number().int().min(0).max(5000).optional(),

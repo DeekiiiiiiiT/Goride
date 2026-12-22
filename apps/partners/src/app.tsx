@@ -12,6 +12,7 @@ import { ItemPage } from './screens/item';
 import { AddItem, EditItem } from './screens/itemForm';
 import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
+import { NotSelling, Sales } from './screens/sales';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
@@ -92,6 +93,7 @@ function BusinessApp() {
         <Route path="/" element={<Home />} /><Route path="/join/done" element={<Joined />} />
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
+        <Route path="/sales" element={<Managers><Sales /></Managers>} /><Route path="/sales/not-selling" element={<Managers><NotSelling /></Managers>} />
         <Route path="/uploads" element={<Managers><Uploads /></Managers>} /><Route path="/uploads/new" element={<Managers><LoadList /></Managers>} />
         <Route path="/more" element={<More />} /><Route path="/business" element={<BusinessPage />} /><Route path="/shops" element={<ShopsPage />} /><Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />

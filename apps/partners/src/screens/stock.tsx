@@ -7,6 +7,7 @@ import { pages, useHome, useStock, type StockFilters, type StockTotals } from '.
 import { useBusiness } from '../lib/session';
 import type { Condition, Item, PartType } from '../lib/types';
 import { Page } from '../shell/frame';
+import { DownloadMenu } from '../sheets/download';
 import { Badge, Button, Chips, cx, Icon, PartTile, RoundButton } from '../ui/kit';
 import { Menu, Sheet, type MenuItem } from '../ui/overlay';
 import { StockBadge, subline } from '../ui/search';
@@ -49,7 +50,7 @@ export function StockList() {
   const extra = [f.condition, f.type, f.all, f.sort !== 'name'].filter(Boolean).length;
   const chips = <>{chip(null, 'All')}{chip('low', `Low${t ? ` ${count(t.low)}` : ''}`)}{chip('out', `Out${t ? ` ${count(t.out)}` : ''}`)}{chip('notLinked', `Not linked${t ? ` ${count(t.notLinked)}` : ''}`)}{chip('faulty', 'Faulty')}</>;
   return (
-    <Page title="Stock" note={total !== null && list.data ? plural(total, 'item') : null} actions={add ? phone ? <RoundButton look="primary" icon="add" label="Add item" disabled={!canSave} onClick={() => nav('/stock/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button> : null}>
+    <Page title="Stock" note={total !== null && list.data ? plural(total, 'item') : null} actions={add ? <>{phone ? <RoundButton look="primary" icon="add" label="Add item" disabled={!canSave} onClick={() => nav('/stock/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button>}<DownloadMenu what="stock" /></> : null}>
       {phone ? <>
         <div className="flex gap-2">{search}<span className="relative"><RoundButton icon="tune" label={`Filters${extra ? `, ${extra} on` : ''}`} onClick={() => open({ do: 'stock-filter' })} />{extra ? <span className="absolute right-0 top-0 h-3 w-3 rounded-full bg-primary" /> : null}</span></div>
         <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5">{chips}{chip('archived', 'Archived')}</div>
