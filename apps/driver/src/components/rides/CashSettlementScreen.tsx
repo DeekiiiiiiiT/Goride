@@ -89,8 +89,7 @@ export function CashSettlementScreen({ ride, submitting, onSubmit }: Props) {
         <section className="ck-glass overflow-hidden p-5 text-center" aria-label="Fare due">
           <div className="relative mx-auto h-[92px] w-[240px]">
             <svg viewBox="0 0 240 92" className="absolute inset-0 h-full w-full" aria-hidden>
-              <path d="M12 90 A108 108 0 0 1 228 90" fill="none" stroke="var(--ck-track)" strokeWidth="4" strokeLinecap="round" />
-              <path d="M12 90 A108 108 0 0 1 196 26" fill="none" stroke="var(--ck-primary)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M12 90 A111.4 111.4 0 0 1 228 90" fill="none" stroke="var(--ck-primary)" strokeWidth="4" strokeLinecap="round" />
             </svg>
             <div className="absolute inset-x-0 bottom-0">
               <p className="text-[12px] font-semibold uppercase tracking-widest ck-muted">Fare due</p>
