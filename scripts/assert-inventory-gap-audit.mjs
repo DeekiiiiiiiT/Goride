@@ -387,7 +387,9 @@ function scanR35DriverCarKitAudit() {
     !/className="driver-car-kit-stitch sticky top-0/.test(carKitPageText) &&
     !/className="[^"]*driver-car-kit-stitch[^"]*sticky top-0/.test(carKitPageText) &&
     // Cockpit redesign: the page has its own header inside the Driver frame.
-    !/<header className="[^"]*"/.test(carKitPageText)
+    !/<header className="[^"]*"/.test(carKitPageText) &&
+    // Six screen rules (22 Dec 2026): the shared Screen draws the top bar, always fixed.
+    !/<Screen\s[^>]*title=/.test(carKitPageText)
   ) {
     fail('car-kit-page', carKitPageFile, 'sticky top bar must include driver-car-kit-stitch (R35-03)');
   }
