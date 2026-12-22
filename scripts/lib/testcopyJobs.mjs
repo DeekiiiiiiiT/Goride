@@ -26,6 +26,8 @@ const HOSTED_FUNCTIONS = `
 const CALLING_JOBS = "command ~* '(invoke_|vehicle_picture_minute_tick|net\\.http_)'";
 /** Jobs that may still run with real outside keys: the fuel photo reader and its station checks. */
 const REAL_KEY_JOBS = "('fuel-photo-read', 'station-check-release')";
+/** Wakes the week calculator on Google Cloud; the test copy has no login for it, so it stays off. */
+const NO_LOCAL_SERVER = "('recon-worker-wake')";
 
 /**
  * Point every scheduled call at this slot. Safe to run again.
@@ -62,7 +64,7 @@ update private.fleet_ops_secrets
   where name = 'functions_base_url' and value ~* '${HOSTED}';
 do $do$
 begin
-  perform cron.alter_job(jobid, active := ${realKeys ? `jobname in ${REAL_KEY_JOBS}` : 'true'})
+  perform cron.alter_job(jobid, active := ${realKeys ? `jobname in ${REAL_KEY_JOBS}` : `jobname not in ${NO_LOCAL_SERVER}`})
   from cron.job where ${CALLING_JOBS};
 end;
 $do$;
