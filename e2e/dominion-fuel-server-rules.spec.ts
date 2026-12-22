@@ -171,10 +171,10 @@ test("9 no Dominion role: refused in plain words", async ({ page }) => {
   }
 });
 
-test("10 Price Engine screen: reporter code and one price field on Fix", async ({ page }) => {
+test("10 Prices screen: reporters by short code only, no company or amount", async ({ page }) => {
   resetPrice();
   await page.goto("/?page=fuel-price-engine");
-  await expect(page.getByText(/Reporter R-[0-9A-F]{6}/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/reporter [0-9A-F]{6}/i).first()).toBeVisible({ timeout: 30_000 });
   const text = await page.locator("body").innerText();
   for (const w of [ORG, DRIVER, "27,000", "27000"]) expect(text).not.toContain(w);
 });

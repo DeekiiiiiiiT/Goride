@@ -132,8 +132,8 @@ test('register blocks verify until the checklist is clear', async ({ page }) => 
   await expect(dialog.getByText('A place of this type is already inside the geofence.')).toBeVisible();
 
   await page.goto('/?page=fuel-price-engine');
-  await expect(page.getByRole('heading', { name: 'Price Engine' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Review/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prices', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /To review/ })).toBeVisible();
 
   await page.goto('/?page=places-register');
   await page.getByRole('button', { name: 'Add a place' }).click();
