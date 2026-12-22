@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, type ApiError } from '../lib/api';
 import { useActions } from '../lib/actions';
+import { canScan } from '../lib/device';
 import { draftKey, readDraft, useDraft } from '../lib/drafts';
 import { conditionName, partTypeName } from '../lib/format';
 import { useItem } from '../lib/queries';
@@ -9,7 +10,8 @@ import { useBusiness, useSave } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
 import type { CatalogPart, Condition, Counts, Item, PartType } from '../lib/types';
 import { Page, Steps, useBack } from '../shell/frame';
-import { Badge, Button, Chips, Field, fromMoney, MoneyField, Notice, PartTile, SelectField, StepBar, Stepper, TextField, toMoney } from '../ui/kit';
+import { Badge, Button, Chips, cx, Field, fromMoney, MoneyField, Notice, PartTile, SelectField, StepBar, Stepper, TextField, toMoney } from '../ui/kit';
+import { Camera, CameraButton, useCamera } from '../ui/camera';
 import { useToast } from '../ui/overlay';
 import { emptyPicker, LinkedTo, PartPicker, type PickerState } from '../ui/partPicker';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
@@ -31,9 +33,21 @@ function Details({ f, set, errors, editing }: { f: Form; set: (f: Form) => void;
       <MoneyField label="Cost" tip="What you paid for one. Only owners and managers see this." placeholder="Optional" value={f.cost} error={errors.cost} onValue={(cost) => set({ ...f, cost })} />
       <TextField label="Shelf spot" maxLength={40} placeholder="Aisle 3, Bin 12" {...text('shelfSpot')} />
       <TextField label="SKU" tip="Your own code for this part." maxLength={60} placeholder={editing ? undefined : "Leave blank and we'll make one"} {...text('sku')} />
-      <TextField label="Barcode" maxLength={80} placeholder="Type it or scan it" autoComplete="off" onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} {...text('barcode')} />
+      <BarcodeField value={f.barcode} error={errors.barcode} onValue={(barcode) => set({ ...f, barcode })} />
       <TextField label="Low-stock level" tip="We mark the part Low at this count or below." inputMode="numeric" placeholder="Optional" value={f.lowStockAt} error={errors.lowStockAt} onChange={(e) => set({ ...f, lowStockAt: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
     </section>
+  );
+}
+function BarcodeField({ value, error, onValue }: { value: string; error?: string; onValue: (v: string) => void }) {
+  const box = useRef<HTMLInputElement>(null); const camera = useCamera();
+  return (
+    <Field label="Barcode" error={error}>{(p) => (
+      <div className="relative">
+        <input {...p} ref={box} maxLength={80} placeholder="Type it or scan it" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} className={cx('field', canScan() && 'pr-13')} />
+        <CameraButton onClick={camera.show} className="absolute right-0 top-0" />
+        {camera.on ? <Camera box={box} onClose={camera.hide} onCode={(code) => { onValue(code); camera.hide(); }} /> : null}
+      </div>
+    )}</Field>
   );
 }
 function SaveError({ error }: { error: ApiError | null }) {
@@ -46,10 +60,12 @@ type Draft = { step: number; picker: PickerState; part: CatalogPart | null; from
 export function AddItem() {
   const { me, business, shop, openShops, canSave, path } = useBusiness(); const nav = useNavigate(); const toast = useToast(); const goBack = useBack('/stock');
   const key = draftKey(me.id, business.id, 'add-item'); const [resumed, setResumed] = useState(() => readDraft(key) !== null);
-  const fresh = (): Draft => ({ step: 1, picker: emptyPicker(), part: null, from: null, form: blank, count: 1, shopId: shop?.id ?? '' });
+  const [scanned] = useState((useLocation().state as { barcode?: string } | null)?.barcode ?? ''); // from a scan that matched nothing
+  const fresh = (): Draft => ({ step: 1, picker: emptyPicker(), part: null, from: null, form: { ...blank, barcode: scanned }, count: 1, shopId: shop?.id ?? '' });
   const [d, set, clear] = useDraft<Draft>(key, fresh); const [errors, setErrors] = useErrors({ ...d.form, count: d.count, shopId: d.shopId });
   const save = useSave<Record<string, unknown>, Counts>((b, k) => api(path('/stock'), { method: 'POST', key: k, body: b }), (r) => { clear(); toast('Added to your stock'); nav(`/stock/${r.itemId}`, { replace: true }); }, { keep: key });
   useEffect(() => { window.scrollTo(0, 0); }, [d.step]);
+  useEffect(() => { if (scanned && !d.form.barcode) set((v) => ({ ...v, form: { ...v.form, barcode: scanned } })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = save.error?.fieldErrors ?? {}; if (Object.keys(f).length) { setErrors(f); set((v) => ({ ...v, step: f.count || f.shopId ? 3 : 2 })); } }, [save.error, set]);
   const shopId = openShops.some((s) => s.id === d.shopId) ? d.shopId : shop?.id ?? '';
   const details = (part: CatalogPart | null) => {

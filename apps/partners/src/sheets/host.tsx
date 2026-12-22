@@ -4,6 +4,7 @@ import { MovesFilterSheet } from '../screens/moves';
 import { StockFilterSheet } from '../screens/stock';
 import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
 import { SaleSheet, UndoSheet } from './moves';
+import { ReceiptSheet } from './receipt';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
 const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale']);
@@ -23,6 +24,7 @@ export function ActionHost() {
     case 'link': return <LinkSheet item={a.item} onClose={close} />;
     case 'undo': return <UndoSheet m={a.move} onClose={close} />;
     case 'sale': return <SaleSheet id={a.sale} onClose={close} />;
+    case 'receipt': return <ReceiptSheet id={a.sale} onClose={close} />;
     case 'undo-sale': return <SaleSheet key="undo" id={a.sale} undoing onClose={close} />;
     case 'businesses': return <BusinessesSheet onClose={close} />;
     case 'invite': return <InviteSheet onClose={close} />;

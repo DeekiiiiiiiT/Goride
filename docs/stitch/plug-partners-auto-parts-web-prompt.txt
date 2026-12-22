@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 50 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 51 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -482,12 +482,24 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
 - Below them the Home rings (312 / 14 / 3 / 41).
 
 
+SCREEN 51 — Receipt
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, Moves selected. A centred smoked-glass dialog, 520 px wide, over the dimmed Moves page. Tall enough to show everything, no inner scrolling.
+- Dialog header: a receipt icon, the title "Receipt", a round ✕ button on the right.
+- In the dialog a white #ffffff paper card, 400 px wide, centred, with dark #0a1630 text, 12 px rounded corners and a soft shadow, like a clean till receipt:
+  - Centred: bold "Half Way Tree Auto Supplies", then "Half Way Tree shop", "22 Hagley Park Road, St Andrew", "876-555-0142".
+  - A thin dashed line. "Tue 22 Dec 2026, 2:40 pm".
+  - A thin dashed line. Three parts, each with the name and line total on one row and a soft line under it: "Front brake pads" "J$9,000" · "04465-B1190 · 2 × J$4,500"; "Spark plug" "J$3,800" · "4 × J$950"; "Headlight bulb H4" "J$1,200" · "1 × J$1,200".
+  - A thin dashed line. "Total" and a large bold "J$14,000".
+  - Centred small soft text "Not a tax invoice".
+- Dialog footer, buttons right-aligned: secondary "WhatsApp" with a send icon, primary "Print" with a printer icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners.
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 

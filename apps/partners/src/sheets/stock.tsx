@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { draftKey, useDraft } from '../lib/drafts';
 import { conditionName, count, dayTime, money, plural } from '../lib/format';
+import { useActions } from '../lib/actions';
 import { pages, useItem, useMoves } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { CatalogPart, Counts, Item, Move } from '../lib/types';
 import { Badge, Button, Chips, cx, Field, fromMoney, Icon, MoneyField, Notice, OptionCard, PartTile, SelectField, Stepper, TextField, toMoney } from '../ui/kit';
 import { Sheet, useToast } from '../ui/overlay';
 import { PartPicker, emptyPicker, LinkedTo } from '../ui/partPicker';
+import type { Said } from '../ui/camera';
 import { PickItem, subline } from '../ui/search';
 import { LoadFailed, Loading } from '../ui/states';
 
@@ -43,17 +45,25 @@ export function SellSheet({ item, onClose }: P & { item?: string }) {
 }
 function SellList({ shopId, first, onClose }: P & { shopId: string; first?: Item }) {
   const { me, business, canSave, path, shop, shopName } = useBusiness(); const toast = useToast(); const key = draftKey(me.id, business.id, `sell:${shopId}`);
-  const [d, set, clear] = useDraft<SellDraft>(key, () => ({ lines: [], note: '' }));
+  const [d, set, clear] = useDraft<SellDraft>(key, () => ({ lines: [], note: '' })); const { open } = useActions(); const lines = useRef(d.lines); lines.current = d.lines;
   const [short, setShort] = useState<Record<string, number>>({}); const [adding, setAdding] = useState(!first && !d.lines.length);
   const line = (i: Item): SellLine => ({ id: i.id, name: i.name, qty: 1, price: fromMoney(i.price) });
   const put = (id: string, p: Partial<SellLine>) => { setShort((s) => { const { [id]: _gone, ...rest } = s; return rest; }); set((v) => ({ ...v, lines: v.lines.map((l) => (l.id === id ? { ...l, ...p } : l)) })); };
-  const add = (i: Item) => { setAdding(false); set((v) => (v.lines.some((l) => l.id === i.id) ? { ...v, lines: v.lines.map((l) => (l.id === i.id ? { ...l, qty: l.qty + 1 } : l)) } : { ...v, lines: [...v.lines, line(i)] })); };
+  const drop = (i: Item) => set((v) => (v.lines.some((l) => l.id === i.id) ? { ...v, lines: v.lines.map((l) => (l.id === i.id ? { ...l, qty: l.qty + 1 } : l)) } : { ...v, lines: [...v.lines, line(i)] }));
+  const add = (i: Item) => { setAdding(false); drop(i); };
+  /** The camera stays open for the next part, so it says here what happened to this one. */
+  const scanned = (i: Item): Said => {
+    const had = lines.current.find((l) => l.id === i.id);
+    if (i.onHand === 0) return { bad: true, item: i.name, title: `${i.name}: none in stock` };
+    if (!had && lines.current.length >= 50) return { bad: true, item: i.name, title: 'This sale is full (50 parts)' };
+    drop(i); return { item: i.name, title: `${i.name} added`, text: [i.brand, `${count((had?.qty ?? 0) + 1)} in this sale`].filter(Boolean).join(' · ') };
+  };
   const started = useRef(false);
   useEffect(() => { if (started.current || !first) return; started.current = true; if (!d.lines.some((l) => l.id === first.id)) set((v) => ({ ...v, lines: [...v.lines, line(first)] })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const total = d.lines.reduce((s, l) => s + Math.round((toMoney(l.price) ?? 0) * 100) * l.qty, 0) / 100;
   type Body = { shopId: string; lines: { itemId: string; qty: number; price: number | null }[]; note: string | null };
-  const save = useSave<Body, { total: number; items: Moved[] }>((body, k) => api(path('/sales'), { method: 'POST', body, key: k }), (r, body) => {
-    clear(); onClose(); toast(body.lines.length === 1 ? `Sold ${count(body.lines[0].qty)} · ${count(r.items[0].onHand)} left` : `Sold ${body.lines.length} parts · ${money(r.total)}`);
+  const save = useSave<Body, { saleId: string; total: number; items: Moved[] }>((body, k) => api(path('/sales'), { method: 'POST', body, key: k }), (r, body) => {
+    clear(); onClose(); toast(body.lines.length === 1 ? `Sold ${count(body.lines[0].qty)} · ${count(r.items[0].onHand)} left` : `Sold ${body.lines.length} parts · ${money(r.total)}`, false, { label: 'Receipt', icon: 'receipt_long', onPick: () => open({ do: 'receipt', sale: r.saleId }) });
   }, { keep: key });
   useEffect(() => { const b = save.error?.body; if (b?.lines) setShort(Object.fromEntries((b.lines as Counts[]).map((l) => [l.itemId, l.onHand]))); else if (b?.itemId && typeof b.onHand === 'number') setShort({ [b.itemId]: b.onHand }); }, [save.error]);
   const noPrice = d.lines.some((l) => toMoney(l.price) === null);
@@ -62,7 +72,7 @@ function SellList({ shopId, first, onClose }: P & { shopId: string; first?: Item
     <Sheet title="Sell" icon="shopping_cart" onClose={onClose} onSubmit={submit} footer={<>{d.lines.length ? <Button onClick={() => { clear(); save.forget(); save.setError(null); setShort({}); setAdding(true); }}>Clear list</Button> : <Button onClick={onClose}>Cancel</Button>}<Button look="primary" type="submit" icon="shopping_cart" busy={save.busy} disabled={!canSave || !d.lines.length || noPrice}>Record sale</Button></>}>
       {shopId !== shop?.id ? <div><Badge icon="location_on">{shopName(shopId)}</Badge></div> : null}
       {d.lines.length ? <ul className="flex flex-col gap-3">{d.lines.map((l) => <Line key={l.id} l={l} short={short[l.id]} put={(p) => put(l.id, p)} remove={() => { set((v) => ({ ...v, lines: v.lines.filter((x) => x.id !== l.id) })); if (d.lines.length === 1) { save.forget(); setAdding(true); } }} />)}</ul> : null}
-      {adding || !d.lines.length ? <PickItem label="Scan a barcode or search parts" action="Add" shopId={shopId} onPick={add} focus /> : d.lines.length < 50 ? <Button icon="add" onClick={() => setAdding(true)}>Add another part</Button> : null}
+      {adding || !d.lines.length ? <PickItem label="Scan a barcode or search parts" action="Add" shopId={shopId} onPick={add} onScanned={scanned} onScanDone={() => { if (lines.current.length) setAdding(false); }} focus /> : d.lines.length < 50 ? <Button icon="add" onClick={() => setAdding(true)}>Add another part</Button> : null}
       {d.lines.length ? <><TextField label="Note" placeholder="Optional" maxLength={500} value={d.note} onChange={(e) => set({ ...d, note: e.target.value })} />
         <div className="flex items-center justify-between border-t border-line pt-3"><span className="text-muted">Total</span><span className="num text-[24px] font-bold" data-testid="sale-total">{money(total)}</span></div></> : null}
       {save.error && !Object.keys(short).length ? <Failed error={save.error} /> : null}

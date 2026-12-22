@@ -93,7 +93,7 @@ export async function look(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250);
   const bad = await page.evaluate((min) => {
     const out: string[] = []; const over = document.documentElement.scrollWidth - innerWidth; if (over > 0) out.push(`side-scroll ${over}px`);
-    const top = document.querySelector('[role="dialog"]') ?? document.body;
+    const top = document.querySelector('[data-camera]') ?? document.querySelector('[role="dialog"]') ?? document.body;
     for (const e of top.querySelectorAll<HTMLElement>('button, a[href], input:not([type="hidden"]), select, textarea, [role="switch"]')) {
       const r = e.getBoundingClientRect(); const s = getComputedStyle(e); if (!r.width || !r.height || s.visibility === "hidden" || s.opacity === "0" || e.closest(".sr-only, .leaflet-container, [hidden]") || e.classList.contains("sr-only")) continue;
       // The (i) and small ticks get their size from the area around them.

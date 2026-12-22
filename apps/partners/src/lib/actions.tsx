@@ -6,7 +6,7 @@ import type { Member, Move } from './types';
 export type Action =
   | { do: 'sell'; item?: string } | { do: 'receive'; item?: string } | { do: 'return'; item?: string; move?: Move } | { do: 'transfer'; item?: string }
   | { do: 'correct'; item: string } | { do: 'faulty'; item: string } | { do: 'archive'; item: string } | { do: 'link'; item: string }
-  | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'undo-sale'; sale: string }
+  | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'receipt'; sale: string } | { do: 'undo-sale'; sale: string }
   | { do: 'businesses' } | { do: 'invite' } | { do: 'role'; member: Member } | { do: 'remove'; member: Member } | { do: 'revoke'; id: string; email: string }
   | { do: 'close-business' } | { do: 'close-shop'; id: string; name: string }
   | { do: 'stock-filter' } | { do: 'moves-filter' };
@@ -15,7 +15,7 @@ export function useActions() {
   const nav = useNavigate(); const loc = useLocation();
   const action = (loc.state as { action?: Action } | null)?.action ?? null;
   const open = useCallback((a: Action) => {
-    const swap = !!(window.history.state?.usr as { action?: Action } | null)?.action;
+    const now = window.history.state?.usr as { action?: Action; camera?: string } | null; const swap = !!(now?.action || now?.camera);
     nav(window.location.pathname + window.location.search, { state: { action: a }, replace: swap });
   }, [nav]);
   const close = useCallback(() => { if ((window.history.state?.usr as { action?: Action } | null)?.action) nav(-1); }, [nav]);

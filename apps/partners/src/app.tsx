@@ -17,6 +17,7 @@ import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
 import { Page } from './shell/frame';
 import { Button } from './ui/kit';
+import { useDropToastAction } from './ui/overlay';
 import { NoAccess, StateCard } from './ui/states';
 
 const LoadList = lazy(() => import('./screens/loadList').then((m) => ({ default: m.LoadList })));
@@ -33,6 +34,9 @@ function KeepScroll() {
 export function App() {
   const { session, ready, signOut } = useSession(); const me = useMe(); const loc = useLocation(); const nav = useNavigate();
   const [recovering, setRecovering] = useState(wantsNewPassword);
+  // Reloaded with the camera open: it stays off, and its step in the history goes.
+  const cleaned = useRef(false);
+  useEffect(() => { if (!cleaned.current && (window.history.state?.usr as { camera?: string } | null)?.camera) nav(-1); cleaned.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const user = session?.user.id;
   useEffect(() => { if (!user) return; const next = takeNext(); if (next) nav(next, { replace: true }); }, [user, nav]);
   if (!ready) return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
@@ -80,7 +84,7 @@ function JoinRoute({ me }: { me: Me }) {
 }
 
 function BusinessApp() {
-  const { business } = useBusiness(); const nav = useNavigate(); const { open } = useActions();
+  const { business } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions();
   if (business.status === 'closed') return <><Closed name={business.name}><Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button><Button onClick={() => nav('/join')}>Add a business</Button></Closed><ActionHost /></>;
   return (
     <div key={business.id}>

@@ -9,7 +9,7 @@ test("home, stock, item: tiles, filters, labels and shelf spot (done 19, 37, 49,
   const glance = page.getByLabel("Stock at a glance");
   await expect(glance).toContainText("3"); await look(page, "home");
   await glance.getByText("Low stock").click(); await expect(page).toHaveURL(/show=low/);
-  await expect(page.getByRole("heading", { name: "Stock" })).toBeVisible(); await expect(page.getByText("Front brake pad set")).toBeVisible(); await expect(page.getByText("Radiator cap")).toHaveCount(0); await expect(page.getByText("Aisle 3, Bin 12")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stock", exact: true })).toBeVisible(); await expect(page.getByText("Front brake pad set")).toBeVisible(); await expect(page.getByText("Radiator cap")).toHaveCount(0); await expect(page.getByText("Aisle 3, Bin 12")).toBeVisible();
   await btn(page, /^Out/).click(); await expect(page.getByText("Wiper blade")).toBeVisible(); await expect(page.getByText("Front brake pad set")).toHaveCount(0);
   await btn(page, "All").click(); await expect(page.getByText("Radiator cap")).toBeVisible(); await look(page, "stock");
   if (isPhone(page)) { await btn(page, "Filters").click(); await look(page, "stock-filter"); await sBtn(page, "Genuine").click(); await sBtn(page, "Show parts").click(); }
@@ -79,7 +79,7 @@ test("undo one line, then the whole sale; a returned sale can't be undone (done 
   const s = await store(); const [a, b, c] = [await s.item({ name: "Alpha part" }), await s.item({ name: "Bravo part" }), await s.item({ name: "Charlie part" })]; const sale = await s.sell([[a, 1], [b, 1], [c, 1]]);
   await call(s.owner, "POST", `/b/${s.id}/moves/${sale.items[0].moveId}/undo`, { reason: "Mistake" });
   await open(page, s.owner, `/stock/${b}`); await menu(page, "See sale", "Options for this move");
-  await expect(sheet(page).getByText("Alpha part")).toBeVisible(); await expect(sheet(page).getByText("Total").locator("xpath=..")).toContainText("J$3,000"); await look(page, "sale"); await sBtn(page, "Undo sale").click(); await sheet(page).getByLabel("Why").fill("Customer left"); await sBtn(page, "Undo sale").click(); await toast(page, "Sale undone"); expect([s.count(a), s.count(b), s.count(c)]).toEqual([4, 4, 4]);
+  await expect(sheet(page).getByText("Alpha part")).toBeVisible(); await expect(sheet(page).getByText("Total").locator("xpath=..")).toContainText("J$3,000"); await look(page, "sale"); await menu(page, "Undo sale"); await sheet(page).getByLabel("Why").fill("Customer left"); await sBtn(page, "Undo sale").click(); await toast(page, "Sale undone"); expect([s.count(a), s.count(b), s.count(c)]).toEqual([4, 4, 4]);
   await s.sell([[a, 2]]); await page.goto(`/stock/${a}`); await menu(page, "Customer return"); await sheet(page).getByRole("combobox", { name: "From sale" }).selectOption({ index: 1 }); await sBtn(page, "Wrong part").click(); await sBtn(page, "Record return").click(); await expect(sheet(page)).toHaveCount(0);
   await page.goto("/moves"); await expect(page.getByText(/Alpha part/).first()).toBeVisible(); await expect(page.getByText("1 returned").first()).toBeVisible();
 });

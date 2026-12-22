@@ -3,8 +3,9 @@
 ## Where we stopped
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
-- **P1 planned (22 Dec 2026), nothing of it is built.** §16 has the slice order and the full spec of slice 1, **Scan and receipt**.
-- **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
+- **P1 slices 2–11: planned, not built.** §16 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 54 of 54 drawn, desktop 51 of 51 (the last four are slice 1's, ids in §16.3; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -16,11 +17,10 @@
 - **Rev 1 (22 Dec):** first plan.
 - Size: **Full** (a new app with sign-in, permissions and business data).
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
-- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 50 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 51 screens (phone adds the More menu and a Suspend sheet).
+- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 51 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 54 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
-  1. Add slice 1's four screens (§16.3, New drawings) to the design prompts, and get them drawn.
-  2. Build slice 1, Scan and receipt.
-  3. Write slice 2's full spec in §16.
+  1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
+  2. Write slice 2's full spec in §16.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -636,7 +636,7 @@ Filled 22 Dec 2026 from the exports. Every drawing was read (words) and looked a
 - Phone: `C:/Users/deeki/Downloads/stitch_roam_plug_auto_parts/stitch_roam_plug_auto_parts` (Stitch project 11502744826090261108, account livewareint)
 - Desktop: `C:/Users/deeki/Downloads/stitch_roam_auto_parts_vault/stitch_roam_auto_parts_vault` (Stitch project 9179282005204682940, account deeki)
 
-**Count:** phone 51 of 51. Desktop **50 of 50** (Screen 35, "Join, step 2: Your shop", was drawn last, on 22 Dec 2026). Its white boxes are a Stitch slip: the app keeps dark ones. Its top row (logo, steps, close) is used on all three Join steps.
+**Count (P0; slice 1's four more are in §16.3):** phone 51 of 51. Desktop **50 of 50** (Screen 35, "Join, step 2: Your shop", was drawn last, on 22 Dec 2026). Its white boxes are a Stitch slip: the app keeps dark ones. Its top row (logo, steps, close) is used on all three Join steps.
 
 ### 15.1 Fixes that apply to every screen
 
@@ -815,7 +815,7 @@ A closed business can't be opened, so it has neither.
 #### Rules
 
 - **P1-1. Exact match only.** The camera opens or adds a part only when the server returns `exactId`. A close match is never picked by itself, even when it is the only result.
-- **P1-2. Same code, two spellings.** A 12-digit UPC code can be read as 13 digits with a 0 in front. If the first search finds no exact part, the app tries the other spelling once: 13 digits starting with 0 → without it; 12 digits → with a 0 in front. When both spellings belong to different parts, the one read as scanned wins.
+- **P1-2. Same code, other spellings.** A 12-digit UPC code can be read as 13 digits with a 0 in front. If the first search finds no exact part, the app tries the other spelling once: 13 digits starting with 0 → without it; 12 digits → with a 0 in front. A small pack prints only 8 digits (UPC-E) but reads as the long code, so the 8 digits are tried last. A label with bracketed parts (GS1) is read without the brackets, as a USB scanner types it. When both spellings belong to different parts, the one read as scanned wins.
 - **P1-3. One look, one count.** In Sell the camera stays open for the next part. The same code counts again only after it has been out of view for 2 seconds.
 - **P1-4. The camera is off unless it's on screen.** It stops on close, Back, sign-out, a hidden tab or a locked phone. No picture or video is saved or sent. Codes are read on the phone.
 - **P1-5. The camera button** shows only on touch devices with a camera. Computers keep typing and USB scanners.
@@ -999,6 +999,8 @@ Four, added to the existing prompt files, `plug-partners-auto-parts-phone-prompt
 | Phone 54 | Receipt | Paper card with 3 parts and a total; WhatsApp and Print |
 | Desktop 51 | Receipt | The same card in a dialog; Print and WhatsApp |
 
+All four drawn on 22 Dec 2026 and compared with the prompts. Phone project 11502744826090261108: 52 `b655e1691c2c4ef081763f48e9f85896`, 53 `0ca97dc8fed24224a4385f4ec86a346e`, 54 `9e4d1276e0864cfa945b45f4c4d270d4`. Desktop project 9179282005204682940: 51 `d7845764b44a413da9c9b06c04e8726c`.
+
 Built from drawn parts, no drawing needed: the tablet camera, the camera button, the message with a button, the changed Sale sheet, and the blocked or failed camera (the S3 card).
 
 ### 16.4 Findings from this check
@@ -1011,3 +1013,13 @@ Built from drawn parts, no drawing needed: the tablet camera, the camera button,
 | P1-F4 | `record_sale` returns `saleId`, but the app throws it away, so there is no way to a receipt after a sale. | Keep it for the Receipt button. |
 | P1-F5 | Item price changes leave no history. | Slice 5 adds it before bulk changes exist. |
 | P1-F6 | Sharing a fitment group is not proof of a swap, and only 3 groups have 2 or more confirmed parts. | Swaps stay last (slice 11), behind a checked mark. |
+
+### 16.5 Slice 1 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- Screen checks (`pnpm check:partners`, old and new): 186 pass (80 phone, 106 tablet and desktop). 60 are skipped: nearly all are checks not meant for that size. Two failed in the full run and passed when run again: one check needed updating for the Scan again change below, one hit a test-server restart.
+- Server checks: 313 of 313. Unit tests: 9 of 9.
+- No file under `supabase/` changed.
+- **Code review:** 5 problems found and fixed: a part counted twice after a failed search, a dead Back step after turning the phone, GS1 labels read with brackets, 8-digit UPC-E codes never matching, and Scan again going straight back to No match. After Scan again, the code that did not match counts again only once it has been out of view for 2 seconds.
+- **Not run yet:** a real phone camera on real boxes, a real print, and WhatsApp itself opening (done tests 9 and 10).

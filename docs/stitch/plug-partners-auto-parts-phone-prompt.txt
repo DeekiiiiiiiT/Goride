@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 51 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 54 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -480,12 +480,41 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
 - A small soft line at the bottom: "Roam Plug Partners".
 
 
+SCREEN 52 — Scan with the camera
+Same Roam Plug Partners phone colours and style as the earlier screens in this project. A full-screen camera page, 390 × 844, no bottom navigation bar.
+- Top bar of smoked glass: a round ✕ button on the left, the title "Scan a barcode", a round button with a flashlight icon on the right.
+- The camera view fills the whole space between the top bar and the bottom panel: a plain very dark navy area (#02060f), no photo, no illustration, no hands.
+- In the middle of it a wide rounded scan frame, 310 × 180, drawn only as four bright cyan #22d3ee corner brackets with a soft cyan glow and one thin horizontal cyan line across the middle.
+- Under the frame, centred soft text "Point at the barcode".
+- Bottom panel of smoked glass with 24 px rounded top corners: a result card with a green #4ade80 border, a brake disc icon tile, bold "Front brake pads added", soft "Toyota · 2 in this sale", and a green tick icon on the right. Under it one full-width primary button "Done".
+
+
+SCREEN 53 — Scan, no match
+Same Roam Plug Partners phone colours and style as the earlier screens in this project. A full-screen camera page, 390 × 844, no bottom navigation bar.
+- Top bar of smoked glass: a round ✕ button on the left, the title "Scan a barcode", a round button with a flashlight icon on the right.
+- The camera area under it is a plain very dark navy area (#02060f), dimmed, with the four corner brackets of a wide rounded scan frame in soft grey-blue. No photo, no illustration, no hands.
+- Bottom panel of smoked glass with 24 px rounded top corners: a barcode icon with a small question mark in an amber #fbbf24 ring, the title "No match", soft "4902505163128".
+- Three full-width buttons stacked: primary "Scan again" with a scan icon, secondary "Search stock" with a magnifier icon, secondary "Add item" with a plus icon.
+
+
+SCREEN 54 — Receipt
+Same Roam Plug Partners phone colours and style as the earlier screens in this project. A tall bottom sheet over the dimmed Moves page.
+- Sheet header: a grab handle, a receipt icon, the title "Receipt", a round ✕ button on the right.
+- In the sheet a white #ffffff paper card with dark #0a1630 text, 12 px rounded corners and a soft shadow, like a clean till receipt:
+  - Centred: bold "Half Way Tree Auto Supplies", then "Half Way Tree shop", "22 Hagley Park Road, St Andrew", "876-555-0142".
+  - A thin dashed line. "Tue 22 Dec 2026, 2:40 pm".
+  - A thin dashed line. Three parts, each with the name and line total on one row and a soft line under it: "Front brake pads" "J$9,000" · "04465-B1190 · 2 × J$4,500"; "Spark plug" "J$3,800" · "4 × J$950"; "Headlight bulb H4" "J$1,200" · "1 × J$1,200".
+  - A thin dashed line. "Total" and a large bold "J$14,000".
+  - Centred small soft text "Not a tax invoice".
+- Sticky sheet footer with two buttons side by side: secondary "Print" with a printer icon, primary "WhatsApp" with a send icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 
