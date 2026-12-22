@@ -16,6 +16,18 @@ import {
   staticMissing,
   summarizeStationFlags,
 } from "./place_admin.ts";
+import { fuelCanFrom } from "./fuel_guard.ts";
+
+/** The real guard, with the database role faked: "staff" is an analyst, anyone else the owner. */
+function canAs(staffRole = "platform_analyst") {
+  const requirePlatformAdmin = async (c: { req: { header: (n: string) => string | undefined }; json: (b: unknown, s?: number) => Response }) => {
+    const header = c.req.header("Authorization") || "";
+    if (header.includes("staff")) return { id: "staff" };
+    if (header.includes("owner")) return { id: "owner" };
+    return c.json({ error: "Forbidden" }, 403);
+  };
+  return fuelCanFrom({ requirePlatformAdmin, roleNames: async (id) => (id === "staff" ? [staffRole] : ["platform_owner"]) });
+}
 
 Deno.test("imported pending places are not hand review", () => {
   assertEquals(reviewChipForPlace({
@@ -101,11 +113,8 @@ Deno.test("register route: staff can read, staff cannot patch, owner can patch, 
     requireOwner: async () => {
       throw new Error("Only the owner can change master data");
     },
-    requirePlatformAdmin: async (c) => {
-      const header = c.req.header("Authorization") || "";
-      if (header.includes("staff")) return { id: "staff" };
-      return c.json({ error: "Forbidden" }, 403);
-    },
+    requirePlatformAdmin: async () => ({ id: "staff" }),
+    can: canAs(),
   });
 
   const staffList = await staffApp.request("/admin/register?type=gas_station", {
@@ -139,6 +148,7 @@ Deno.test("register route: staff can read, staff cannot patch, owner can patch, 
     }) as never,
     requireOwner: async () => ({ id: "owner" }),
     requirePlatformAdmin: async () => ({ id: "owner" }),
+    can: canAs(),
   });
   const ownerPatch = await ownerApp.request("/admin/register/station-1", {
     method: "PATCH",

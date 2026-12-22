@@ -177,7 +177,7 @@ export function PriceEngineReviewTab({
       if (parishFilter && item.parish !== parishFilter) return false;
       if (reasonFilter && !(item.reasons || []).includes(reasonFilter)) return false;
       if (q) {
-        const hay = `${stationName(item)} ${item.parish || ""} ${item.reporter_key || ""}`.toLowerCase();
+        const hay = `${stationName(item)} ${item.parish || ""} ${item.reporter_code || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -736,14 +736,14 @@ export function PriceEngineReviewTab({
                           {item.source === "plug" ? (
                             <>
                               <div className="font-mono font-medium text-on-surface">
-                                Plug user {item.reporter_key ? `#${item.reporter_key.slice(0, 4).toUpperCase()}` : ""}
+                                Plug user {item.reporter_code || ""}
                               </div>
                               <div className="font-mono text-[11px] text-outline">Direct ingestion</div>
                             </>
                           ) : (
                             <>
                               <div className="font-medium text-on-surface">
-                                Driver: {item.reporter_key ? item.reporter_key.slice(0, 14) : "—"}
+                                Reporter {item.reporter_code || "—"}
                               </div>
                               <div className="font-mono text-[11px] text-outline flex items-center gap-1">
                                 <span>Trust rating:</span>
@@ -903,29 +903,26 @@ function ReviewSplitView({
 }) {
   const benchmarkName = useBenchmarkName();
   const [grade, setGrade] = useState(reportGrade(item));
-  const [fixLitres, setFixLitres] = useState(item.litres != null ? String(item.litres) : "");
-  const [fixAmount, setFixAmount] = useState(item.amount != null ? String(item.amount) : "");
+  const [fixPrice, setFixPrice] = useState(item.price_per_litre != null ? String(item.price_per_litre) : "");
   const price = reportPrice(item);
   const wholesale = item.detail?.wholesale;
   const reportLabel = item.report_id.slice(0, 8).toUpperCase();
 
   useEffect(() => {
     setGrade(reportGrade(item));
-    setFixLitres(item.litres != null ? String(item.litres) : "");
-    setFixAmount(item.amount != null ? String(item.amount) : "");
+    setFixPrice(item.price_per_litre != null ? String(item.price_per_litre) : "");
   }, [item]);
 
   const fixAndApprove = async () => {
-    const litres = Number(fixLitres);
-    const amount = Number(fixAmount);
-    if (!(litres > 0) || !(amount > 0)) {
-      onError("Enter the corrected amount and litres");
+    const pricePerLitre = Number(fixPrice);
+    if (!(pricePerLitre > 0)) {
+      onError("Enter the price per litre");
       return;
     }
     try {
       await peFetch(`/admin/prices/review/${item.source}/${item.report_id}/fix`, {
         method: "POST",
-        body: JSON.stringify({ litres, amount }),
+        body: JSON.stringify({ pricePerLitre }),
       });
       onChanged();
       onBack();
@@ -1118,30 +1115,18 @@ function ReviewSplitView({
               Fix the reading
             </div>
             <p className="text-[11px] text-on-surface-variant">
-              The original stays on the fill. The corrected amount and litres are what get published.
+              The fill itself never changes. The price you enter is what gets published.
             </p>
             <label className="text-xs text-on-surface-variant flex flex-col gap-1">
-              Amount (J$)
+              Price per litre (J$)
               <input
                 inputMode="decimal"
-                value={fixAmount}
-                onChange={(event) => setFixAmount(event.target.value)}
-                className="rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"
+                value={fixPrice}
+                onChange={(event) => setFixPrice(event.target.value)}
+                className="rounded-lg bg-surface-container-lowest px-3 py-3 text-sm text-on-surface min-h-[44px]"
               />
               <span className="text-[11px] text-outline line-through">
-                Original {item.amount != null ? money(Number(item.amount)) : "—"}
-              </span>
-            </label>
-            <label className="text-xs text-on-surface-variant flex flex-col gap-1">
-              Litres
-              <input
-                inputMode="decimal"
-                value={fixLitres}
-                onChange={(event) => setFixLitres(event.target.value)}
-                className="rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"
-              />
-              <span className="text-[11px] text-outline line-through">
-                Original {item.litres != null ? `${Number(item.litres)} L` : "—"}
+                Reported {item.price_per_litre != null ? money(Number(item.price_per_litre)) : "—"}
               </span>
             </label>
             <button

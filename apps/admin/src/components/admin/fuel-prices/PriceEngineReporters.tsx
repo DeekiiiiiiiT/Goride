@@ -7,24 +7,13 @@ function Ms({ name, className = "" }: { name: string; className?: string }) {
 
 type SourceSegment = "fleet" | "plug";
 
-function reporterLabel(key: string, source: string): string {
-  if (source === "plug") {
-    const short = key.length > 4 ? key.slice(0, 4).toUpperCase() : key.toUpperCase();
-    return `Plug user #${short}`;
-  }
-  const parts = key.split(/[-_]/);
-  if (parts.length >= 2) {
-    return `${parts[0].slice(0, 1).toUpperCase()}${parts[0].slice(1, 2).toLowerCase()}. ${parts[1].slice(0, 1).toUpperCase()}.`;
-  }
-  return key.length > 12 ? `${key.slice(0, 8)}…` : key;
+function reporterLabel(code: string, source: string): string {
+  return `${source === "plug" ? "Plug user" : "Fleet reporter"} ${code}`;
 }
 
 function reporterInitials(key: string, source: string): string {
   if (source === "plug") return "#";
-  const label = reporterLabel(key, source);
-  const letters = label.replace(/[^A-Za-z]/g, "");
-  if (letters.length >= 2) return letters.slice(0, 2).toUpperCase();
-  return key.slice(0, 2).toUpperCase();
+  return key.replace(/^R-/, "").slice(0, 2).toUpperCase();
 }
 
 function avatarClass(weight: number, source: string): string {
@@ -156,7 +145,7 @@ export function PriceEngineReportersTab({
       if (trustFilter === "high" && Number(r.trust_weight) <= 2) return false;
       if (trustFilter === "low" && Number(r.trust_weight) >= 1) return false;
       if (q) {
-        const hay = `${r.reporter_key} ${reporterLabel(r.reporter_key, r.source)}`.toLowerCase();
+        const hay = `${r.reporter_code} ${reporterLabel(r.reporter_code, r.source)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -363,10 +352,10 @@ export function PriceEngineReportersTab({
                       pageRows.map((row, idx) => {
                         const weight = Number(row.trust_weight);
                         const barPct = Math.min(100, (weight / 3) * 100);
-                        const display = reporterLabel(row.reporter_key, row.source);
+                        const display = reporterLabel(row.reporter_code, row.source);
                         return (
                           <tr
-                            key={row.reporter_key}
+                            key={row.reporter_code}
                             className={`hover:bg-surface-container-low/60 transition-colors group ${
                               idx % 2 === 1 ? "bg-surface-container-low/20" : ""
                             }`}
@@ -376,11 +365,11 @@ export function PriceEngineReportersTab({
                                 <div
                                   className={`w-8 h-8 rounded-full font-headline font-bold flex items-center justify-center text-xs ${avatarClass(weight, row.source)}`}
                                 >
-                                  {reporterInitials(row.reporter_key, row.source)}
+                                  {reporterInitials(row.reporter_code, row.source)}
                                 </div>
                                 <div>
                                   <div className="font-headline font-semibold text-on-surface">{display}</div>
-                                  <div className="text-[11px] text-outline font-mono">{row.reporter_key}</div>
+                                  <div className="text-[11px] text-outline font-mono">{row.reporter_code}</div>
                                 </div>
                               </div>
                             </td>
@@ -484,10 +473,10 @@ export function PriceEngineReportersTab({
             </div>
             <div className="space-y-3">
               {influential.map((row, i) => {
-                const name = reporterLabel(row.reporter_key, row.source);
+                const name = reporterLabel(row.reporter_code, row.source);
                 const warn = row.share > 30 && i === 0;
                 return (
-                  <div key={row.reporter_key}>
+                  <div key={row.reporter_code}>
                     {warn ? (
                       <div className="flex flex-col gap-1.5 p-3 rounded-xl bg-surface-container-low">
                         <div className="flex items-center justify-between text-xs">

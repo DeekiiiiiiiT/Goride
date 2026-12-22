@@ -17,6 +17,9 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { dominionCan, type DominionAction } from "../../../packages/auth-client/src/dominionPermissions.ts";
+import { customerKeys, dbRole, requireFuelRight as fuelRight } from "./fuel_guard.ts";
+
+export { customerKeys, dbRole };
 
 type Rec = Record<string, unknown>;
 type Ctx = {
@@ -35,40 +38,13 @@ export type StationCheckDeps = {
   audit: (actorId: string, action: string, checkId: string, request: Request) => Promise<void>;
 };
 
-const ROLE_ORDER = ["superadmin", "platform_owner", "platform_support", "platform_analyst"];
 const WHYS = new Set(["pending_station", "outside_fence", "no_station", "gps_unclear", "plug_pin"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PHOTOS = 6;
 
-/** Keys that would carry customer data into Dominion (plan Rule 8). Any of them refuses the answer. */
-const CUSTOMER_KEY = /^(organi[sz]ation(_?id)?|org_?id|company(_?id)?|driver(_?id|_?name)?|vehicle(_?id|_?plate)?|plate|card(_?number)?|amount|total_?cost|litres|liters|fuel_?volume)$/i;
-
-export function customerKeys(value: unknown, found: string[] = []): string[] {
-  if (!value || typeof value !== "object") return found;
-  if (Array.isArray(value)) {
-    for (const item of value) customerKeys(item, found);
-    return found;
-  }
-  for (const [key, child] of Object.entries(value as Rec)) {
-    if (CUSTOMER_KEY.test(key)) found.push(key);
-    customerKeys(child, found);
-  }
-  return found;
-}
-
-export function dbRole(names: string[]): string | null {
-  for (const r of ROLE_ORDER) if (names.includes(r)) return r;
-  return null;
-}
-
 /** Database role + right, or a 403 in plain words. */
 export async function requireFuelRight(c: Ctx, deps: StationCheckDeps, right: DominionAction): Promise<PlatformUser | Response> {
-  const auth = await deps.requirePlatformAdmin(c);
-  if (auth instanceof Response) return auth;
-  const role = dbRole(await deps.roleNames(auth.id));
-  if (!role) return c.json({ error: "You don't have a Dominion role." }, 403);
-  if (!dominionCan(role, right)) return c.json({ error: "Your role can't do this." }, 403);
-  return { ...auth, role };
+  return await fuelRight(c, deps, right);
 }
 
 /** The database's words → one plain line for the screen. */

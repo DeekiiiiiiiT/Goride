@@ -22,7 +22,8 @@ import {
 } from "../_shared/plugCore.ts";
 import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
-import { registerPlaceAdmin } from "./place_admin.ts";
+import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
+import { fuelCanFrom } from "./fuel_guard.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
 import { logAdminAction } from "../_shared/auditLog.ts";
@@ -951,9 +952,13 @@ app.get("/contributions", async (c) => {
   }
 });
 
+// Dominion's one guard (plan §4): the role from the database, then the right; 403 in plain words.
+const fuelCan = fuelCanFrom({ requirePlatformAdmin, roleNames: fetchUserRoleNames });
+
 app.get("/admin/places", async (c) => {
   try {
-    await requireOwner(c);
+    const who = await fuelCan(c, "fuel.view");
+    if (who instanceof Response) return who;
     const sb = admin();
     const { data, error } = await sb.schema("places").from("place_change_proposal").select("*").eq("status", "pending").order("created_at");
     if (error) throw error;
@@ -980,7 +985,8 @@ app.get("/admin/places", async (c) => {
 
 app.post("/admin/places/:id", async (c) => {
   try {
-    const owner = await requireOwner(c);
+    const owner = await fuelCan(c, "stations.verify");
+    if (owner instanceof Response) return owner;
     const body = await c.req.json();
     const sb = admin();
     const id = c.req.param("id");
@@ -1009,13 +1015,26 @@ app.post("/admin/places/:id", async (c) => {
       if (removeError) throw removeError;
     } else if (action === "approve") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
-      const { error: verifyError } = await sb.schema("places").from("place").update({
-        status: "verified",
-        verified_at: new Date().toISOString(),
-        verified_by: owner.id,
-        ...(name ? { name } : {}),
-      }).eq("id", proposal.place_id);
-      if (verifyError) throw verifyError;
+      const { data: before, error: beforeError } = await sb.schema("places").from("place").select("name,pin_state").eq("id", proposal.place_id).maybeSingle();
+      if (beforeError) throw beforeError;
+      if (!before) return c.json({ error: "That place is gone" }, 404);
+      // Approving a Plug pin is the pin check: staff looked at the pin and its photo.
+      const change: Record<string, unknown> = {};
+      if (name && name !== before.name) change.name = name;
+      if (!before.pin_state || before.pin_state === "unchecked") change.pin_state = "confirmed";
+      if (Object.keys(change).length) {
+        const { error: changeError } = await sb.schema("places").from("place").update(change).eq("id", proposal.place_id);
+        if (changeError) throw changeError;
+      }
+      // The one verify gate (Rule 4): a station still needs its brand and no duplicate nearby.
+      const missing = await verifyPlace(sb, String(proposal.place_id), owner.id, "Plug pin approved");
+      if (missing.length) {
+        // Refused: put the place back exactly as it was.
+        if (Object.keys(change).length) {
+          await sb.schema("places").from("place").update({ name: before.name, pin_state: before.pin_state }).eq("id", proposal.place_id);
+        }
+        return c.json({ error: `Not ready to verify. Missing: ${missing.join(", ")}`, missing }, 400);
+      }
     } else if (action === "reject") {
       if (proposalKind !== "facility_add" && proposalKind !== "facility_remove") {
         await sb.schema("places").from("place").update({ status: "rejected" }).eq("id", proposal.place_id);
@@ -1027,7 +1046,14 @@ app.post("/admin/places/:id", async (c) => {
       if (typeError) throw typeError;
     } else if (action === "merge" && body.intoId) {
       await sb.schema("places").from("place_evidence").update({ place_id: body.intoId }).eq("place_id", proposal.place_id);
-      await sb.schema("places").from("place").update({ status: "duplicate", duplicate_of: body.intoId }).eq("id", proposal.place_id);
+      // A real merge (Rule 5): aliases, facilities, price reports and checks move too.
+      const { error: mergeError } = await sb.schema("places").rpc("merge_place", {
+        p_keep: String(body.intoId),
+        p_drop: String(proposal.place_id),
+        p_reason: "Plug pin matched to a place already on the map",
+        p_actor: owner.id,
+      });
+      if (mergeError) throw mergeError;
     } else {
       return c.json({ error: "Choose approve, reject, or merge" }, 400);
     }
@@ -1104,7 +1130,7 @@ async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string |
   return typeof data.fuel_grade === "string" ? data.fuel_grade : null;
 }
 
-registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin });
+registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin, can: fuelCan });
 // Dominion Fuel revamp S1: Station checks (database role, 10-minute photo links, audit on view).
 attachStationCheckRoutes(app, {
   admin,
@@ -1121,7 +1147,7 @@ attachStationCheckRoutes(app, {
   audit: (actorUserId, action, resourceId, request) =>
     logAdminAction({ actorUserId, action, resourceType: "station_check", resourceId, request }),
 });
-registerPriceEngineAdmin(app, { admin, requireOwner });
+registerPriceEngineAdmin(app, { admin, can: fuelCan });
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
   Deno.serve(() => Response.json({ error: "PLUG_USER_HASH_PEPPER is not set" }, { status: 500 }));

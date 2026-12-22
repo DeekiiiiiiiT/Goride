@@ -1,6 +1,8 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registerTaxonomyRoutes } from "./taxonomy_admin.ts";
+import { customerKeys, type FuelCan } from "./fuel_guard.ts";
+import { dominionCan } from "../../../packages/auth-client/src/dominionPermissions.ts";
 
 type Owner = { id: string };
 type Ctx = { req: { header: (name: string) => string | undefined; query: (name: string) => string | undefined; param: (name: string) => string; json: () => Promise<Record<string, unknown>> } };
@@ -269,12 +271,18 @@ type ReadGuard = (c: any) => Promise<Owner | Response>;
 
 export function registerPlaceAdmin(
   app: Hono,
-  deps: { admin: () => SupabaseClient; requireOwner: (c: any) => Promise<Owner>; requirePlatformAdmin: ReadGuard },
+  deps: {
+    admin: () => SupabaseClient;
+    /** Places categories only (registerTaxonomyRoutes); every station route uses `can`. */
+    requireOwner: (c: any) => Promise<Owner>;
+    requirePlatformAdmin: ReadGuard;
+    /** Database role + Dominion right, or a 403 (fuel_guard.ts, plan §4). */
+    can: FuelCan;
+  },
 ) {
   async function allowRead(c: any): Promise<Response | null> {
-    const auth = await deps.requirePlatformAdmin(c);
-    if (auth instanceof Response) return auth;
-    return null;
+    const who = await deps.can(c, "fuel.view");
+    return who instanceof Response ? who : null;
   }
 
   registerTaxonomyRoutes(app, deps);
@@ -396,7 +404,8 @@ export function registerPlaceAdmin(
 
   app.post("/admin/register", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
+      const owner = await deps.can(c, "stations.edit");
+      if (owner instanceof Response) return owner;
       const body = await c.req.json();
       const saved = await savePlace(deps.admin(), owner.id, null, body);
       return c.json(saved);
@@ -408,7 +417,8 @@ export function registerPlaceAdmin(
 
   app.patch("/admin/register/:id", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
+      const owner = await deps.can(c, "stations.edit");
+      if (owner instanceof Response) return owner;
       const body = await c.req.json();
       const saved = await savePlace(deps.admin(), owner.id, c.req.param("id"), body);
       return c.json(saved);
@@ -420,21 +430,12 @@ export function registerPlaceAdmin(
 
   app.post("/admin/register/:id/verify", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
-      const sb = deps.admin();
-      const id = c.req.param("id");
-      const { data: row, error } = await places(sb).from("place").select("id,name,place_type,lat,lng,status,pin_state").eq("id", id).maybeSingle();
-      if (error) throw error;
-      if (!row) return c.json({ error: "Place not found" }, 404);
-      const missing = await missingChecklist(sb, row);
+      const owner = await deps.can(c, "stations.verify");
+      if (owner instanceof Response) return owner;
+      const body = await c.req.json().catch(() => ({}));
+      const reason = String((body as Record<string, unknown>).reason || "").trim() || "Verified";
+      const missing = await verifyPlace(deps.admin(), c.req.param("id"), owner.id, reason);
       if (missing.length) return c.json({ ok: false, missing }, 400);
-      await applyRegisterUpdate(sb, id, {
-        status: "verified",
-        verified_at: new Date().toISOString(),
-        verified_by: owner.id,
-      }, null, owner.id, "Verified");
-      const { error: publishError } = await places(sb).rpc("refresh_public_place", { p_place_id: id });
-      if (publishError) throw publishError;
       return c.json({ ok: true });
     } catch (err) {
       return httpError(c, err, "Could not verify");
@@ -443,7 +444,8 @@ export function registerPlaceAdmin(
 
   app.post("/admin/register/:id/merge", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
+      const owner = await deps.can(c, "stations.edit");
+      if (owner instanceof Response) return owner;
       const body = await c.req.json();
       const current = c.req.param("id");
       const keep = String(body.keep || current);
@@ -466,7 +468,8 @@ export function registerPlaceAdmin(
 
   app.post("/admin/register/bulk", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
+      const owner = await deps.can(c, "stations.edit");
+      if (owner instanceof Response) return owner;
       const body = await c.req.json();
       const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
       const action = String(body.action || "");
@@ -474,6 +477,7 @@ export function registerPlaceAdmin(
       const sb = deps.admin();
       if (!ids.length) return c.json({ error: "Choose at least one place" }, 400);
       if (!reason) return c.json({ error: "A reason is required" }, 400);
+      if (action === "verify" && !dominionCan(owner.role, "stations.verify")) return c.json({ error: "Your role can't do this." }, 403);
       if (action === "type" && body.placeType) {
         await assertBulkType(sb, ids, String(body.placeType));
         for (const id of ids) {
@@ -508,28 +512,23 @@ export function registerPlaceAdmin(
         }
       } else if (action === "duplicate_of") {
         if (!body.duplicateOf) return c.json({ error: "Choose the station to keep" }, 400);
+        // A duplicate is a merge: aliases, facilities, price reports and checks move to the kept station (Rule 5).
         for (const id of ids) {
           if (id === String(body.duplicateOf)) continue;
-          await applyRegisterUpdate(sb, id, { status: "duplicate", duplicate_of: String(body.duplicateOf) }, null, owner.id, reason);
-          await refreshPlace(sb, id);
+          const { error } = await places(sb).rpc("merge_place", { p_keep: String(body.duplicateOf), p_drop: id, p_reason: reason, p_actor: owner.id });
+          if (error) throw error;
         }
       } else if (action === "verify") {
         const blocked: string[] = [];
+        const why: Record<string, string[]> = {};
         for (const id of ids) {
-          const { data: row } = await places(sb).from("place").select("id,name,place_type,lat,lng,pin_state").eq("id", id).maybeSingle();
-          if (!row) continue;
-          const missing = await missingChecklist(sb, row);
-          if (missing.length) blocked.push(id);
-          else {
-            await applyRegisterUpdate(sb, id, {
-              status: "verified",
-              verified_at: new Date().toISOString(),
-              verified_by: owner.id,
-            }, null, owner.id, reason);
-            await refreshPlace(sb, id);
+          const missing = await verifyPlace(sb, id, owner.id, reason).catch((err) => [err instanceof Error ? err.message : "Could not verify"]);
+          if (missing.length) {
+            blocked.push(id);
+            why[id] = missing;
           }
         }
-        return c.json({ ok: true, blocked });
+        return c.json({ ok: true, blocked, why });
       } else {
         return c.json({ error: "That bulk action is not available" }, 400);
       }
@@ -541,7 +540,8 @@ export function registerPlaceAdmin(
 
   app.post("/admin/register/import", async (c) => {
     try {
-      const owner = await deps.requireOwner(c as unknown as Ctx);
+      const owner = await deps.can(c, "fuel.settings");
+      if (owner instanceof Response) return owner;
       const body = await c.req.json();
       const rows = Array.isArray(body.rows) ? body.rows as Array<Record<string, unknown>> : [];
       const dryRun = body.dry_run === true || body.dryRun === true;
@@ -573,7 +573,8 @@ export function registerPlaceAdmin(
 
   app.get("/admin/review", async (c) => {
     try {
-      await deps.requireOwner(c);
+      const who = await deps.can(c, "fuel.view");
+      if (who instanceof Response) return who;
       const chip = String(c.req.query("chip") || "");
       const sb = deps.admin();
       const items: Array<Record<string, unknown>> = [];
@@ -626,35 +627,40 @@ export function registerPlaceAdmin(
           items.push({ id: row.id, chip: "evidence", title: evidenceTitle(row.note), placeId: row.place_id, originApp: row.origin_app, accuracyM: row.accuracy_m, proposal: false, createdAt: row.created_at });
         }
       }
-      if (!chip || chip === "hand-review") {
-        const { data, error } = await sb.from("fleet_fuel_entries").select("id,organization_id,payload_json").not("payload_json->metadata->handReview->>reason", "is", null).order("updated_at", { ascending: false }).limit(100);
-        if (error) throw error;
-        for (const row of data || []) {
-          const payload = (row.payload_json || {}) as Record<string, unknown>;
-          const meta = (payload.metadata || {}) as Record<string, unknown>;
-          const review = (meta.handReview || {}) as { reason?: string };
-          if (!String(review.reason || "").trim()) continue;
-          const loc = (meta.locationMetadata || {}) as { lat?: number; lng?: number };
-          items.push({
-            id: row.id,
-            chip: "hand-review",
-            title: String(payload.vendor || payload.location || meta.stationName || "Fuel fill"),
-            placeId: String(payload.matchedStationId || meta.matchedStationId || ""),
-            organizationId: row.organization_id,
-            lat: loc.lat ?? null,
-            lng: loc.lng ?? null,
-            href: "/?page=fuel-stations&tab=resolution-queue",
-            external: true,
-            createdAt: payload.date || null,
-          });
-        }
-      }
+      // Fuel fills needing a hand check live in Station checks now; this list never carries a customer's fill (Rule 8).
+      if (customerKeys(items).length > 0) return c.json({ error: "Could not load review" }, 500);
       return c.json({ items });
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : "Could not load review" }, 400);
     }
   });
 
+}
+
+/**
+ * The one way a place becomes verified (Rule 4, finding 6). A gas station goes through
+ * places.verify_station (name, brand, pin inside Jamaica, pin checked, no duplicate nearby).
+ * Other places keep the register checklist. Returns what is missing; empty means verified.
+ */
+export async function verifyPlace(sb: SupabaseClient, id: string, actor: string | null, reason: string): Promise<string[]> {
+  const { data: row, error } = await places(sb).from("place").select("id,name,place_type,lat,lng,status,pin_state").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!row) {
+    const err = new Error("Place not found") as Error & { status: number };
+    err.status = 404;
+    throw err;
+  }
+  if (row.place_type === "gas_station") {
+    const { data, error: gateError } = await places(sb).rpc("verify_station", { p_place_id: id, p_actor: actor, p_reason: reason });
+    if (gateError) throw gateError;
+    const result = (data || {}) as { ok?: boolean; missing?: string[] };
+    return result.ok ? [] : (result.missing?.length ? result.missing : ["Could not verify"]);
+  }
+  const missing = await missingChecklist(sb, row);
+  if (missing.length) return missing;
+  await applyRegisterUpdate(sb, id, { status: "verified", verified_at: new Date().toISOString(), verified_by: actor }, null, actor, reason);
+  await refreshPlace(sb, id);
+  return [];
 }
 
 async function applyRegisterUpdate(
@@ -681,7 +687,14 @@ async function applyRegisterUpdate(
 async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string | null, body: Record<string, unknown>) {
   const reason = body.reason ? String(body.reason) : null;
   if (id && body.duplicateOf) {
-    await applyRegisterUpdate(sb, id, { status: "duplicate", duplicate_of: String(body.duplicateOf) }, null, ownerId, reason);
+    // A duplicate is a merge (Rule 5): everything moves to the kept place.
+    if (String(body.duplicateOf) === id) {
+      const err = new Error("Choose a different place to keep") as Error & { status: number };
+      err.status = 400;
+      throw err;
+    }
+    const { error } = await places(sb).rpc("merge_place", { p_keep: String(body.duplicateOf), p_drop: id, p_reason: reason || "Duplicate", p_actor: ownerId });
+    if (error) throw error;
     return { id, ok: true };
   }
   if (id) {
@@ -697,20 +710,28 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
       }
     }
     const patch = placePatchFromBody(body);
+    // Choosing "Verified" runs the one verify gate after the other changes are saved; it never sets it directly.
+    const wantsVerify = patch.status === "verified";
+    if (wantsVerify) delete patch.status;
+    if (patch.verified_at) delete patch.verified_at;
+    if (patch.status === "duplicate" || patch.duplicate_of) {
+      const err = new Error("Use Merge for a duplicate: it moves prices and checks to the kept place.") as Error & { status: number };
+      err.status = 400;
+      throw err;
+    }
     const facilities = Array.isArray(body.facilities) ? body.facilities : null;
     const addAlias = body.addAlias && typeof body.addAlias === "object" ? body.addAlias as Record<string, unknown> : null;
     const removeAlias = body.removeAliasId ? String(body.removeAliasId) : null;
-    if (!Object.keys(patch).length && facilities == null && !addAlias && !removeAlias) {
+    const verifyAsked = body.verify === true || wantsVerify;
+    const nothingElse = !Object.keys(patch).length && facilities == null && !addAlias && !removeAlias;
+    if (nothingElse && !verifyAsked) {
       throw new Error("Nothing to change");
     }
-    await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
-    if (body.verify === true) {
-      const { data: current } = await places(sb).from("place").select("id,name,place_type,lat,lng,pin_state").eq("id", id).single();
-      const missing = await missingChecklist(sb, current || {});
+    const onlyVerify = nothingElse && verifyAsked;
+    if (!onlyVerify) await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
+    if (verifyAsked) {
+      const missing = await verifyPlace(sb, id, ownerId, reason || "Verified");
       if (missing.length) return { id, ok: false, missing };
-      await applyRegisterUpdate(sb, id, { status: "verified", verified_at: new Date().toISOString() }, null, ownerId, reason || "verified");
-      const { error: publishError } = await places(sb).rpc("refresh_public_place", { p_place_id: id });
-      if (publishError) throw publishError;
     }
     return { id, ok: true };
   }
@@ -747,11 +768,8 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     await applyRegisterUpdate(sb, placeId, {}, body.facilities, ownerId, reason || "created");
   }
   if (body.verify === true) {
-    const { data: current } = await db.from("place").select("id,name,place_type,lat,lng,pin_state").eq("id", placeId).single();
-    const missing = await missingChecklist(sb, current || {});
+    const missing = await verifyPlace(sb, placeId, ownerId, reason || "Verified");
     if (missing.length) return { id: placeId, ok: false, missing };
-    await applyRegisterUpdate(sb, placeId, { status: "verified", verified_at: new Date().toISOString() }, null, ownerId, reason || "verified");
-    await db.rpc("refresh_public_place", { p_place_id: placeId });
   }
   return { id: placeId, ok: true };
 }
