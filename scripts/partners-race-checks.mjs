@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+/**
+ * Roam Plug Partners: two people acting at the same moment, on the LOCAL test copy only.
+ *   node scripts/partners-race-checks.mjs --slot=c     (the slot this worktree holds; needs its fake stores)
+ * Each side runs in its own database connection and holds its locks for a moment, so they really overlap.
+ * Adds a few "Race" parts to the fake store; testcopy:reset clears them.
+ */
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DB_CONTAINER, SLOT, localSql } from './lib/testcopyLocal.mjs';
+import { guardSlot } from './lib/testcopySlots.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+guardSlot(SLOT, root, `run checks on slot ${SLOT.label}`);
+
+const user = (n) => `a7e50001-0000-4000-8000-0000000000${n}`;
+const [OWNER, MANAGER, STAFF] = [user(21), user(22), user(23)];
+const ROAM = user('05');
+const BIZ = '9a27e000-0000-4000-8000-000000000001';
+const SHOP1 = '9a27e000-0000-4000-8000-000000000011';
+const SHOP2 = '9a27e000-0000-4000-8000-000000000012';
+const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
+const key = () => q(randomUUID());
+
+/** Run one call in its own connection, holding its locks for 0.4 s. Resolves to { ok, out }. */
+function together(...calls) {
+  return Promise.all(calls.map((sql) => new Promise((done) => {
+    const p = spawn('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-At']);
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (out += d));
+    p.on('close', (code) => done({ ok: code === 0, out: out.trim() }));
+    p.stdin.end(`begin; set local role service_role; ${sql}; select pg_sleep(0.4); commit;`);
+  })));
+}
+const newItem = (shop, count, extra = {}) => JSON.parse(localSql(
+  `select partners.create_item(${q(OWNER)}, ${q(BIZ)}, ${q(shop)}, ${q(JSON.stringify({ name: 'Race part', price: 100, ...extra }))}, ${count}, ${key()})`)).itemId;
+const onHand = (item) => Number(localSql(`select on_hand from partners.stock_item where id = ${q(item)}`));
+const sell = (lines, k = key()) =>
+  `select partners.record_sale(${q(STAFF)}, ${q(BIZ)}, ${q(SHOP1)}, ${q(JSON.stringify(lines.map(([itemId, qty]) => ({ itemId, qty }))))}, null, ${k})`;
+
+let failed = 0;
+function check(name, ok, detail = '') {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `\n      ${detail}`}`);
+}
+const oks = (rs) => rs.filter((r) => r.ok).length;
+const clean = (rs) => rs.every((r) => !/deadlock|duplicate key|could not serialize/i.test(r.out));
+const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
+
+{
+  const a = newItem(SHOP1, 1);
+  const rs = await together(...Array.from({ length: 6 }, () => sell([[a, 1]])));
+  check('6 people sell the last one: exactly 1 sale', oks(rs) === 1 && onHand(a) === 0 && clean(rs) && rs.filter((r) => /Only 0 in stock/.test(r.out)).length === 5, show(rs));
+}
+{
+  const [a, b] = [newItem(SHOP1, 10), newItem(SHOP1, 10)];
+  const rs = await together(...Array.from({ length: 8 }, (_, i) => sell(i % 2 ? [[a, 1], [b, 1]] : [[b, 1], [a, 1]])));
+  check('8 sales of the same two parts in opposite order: all go through', oks(rs) === 8 && onHand(a) === 2 && onHand(b) === 2, show(rs));
+}
+{
+  const a = newItem(SHOP1, 10);
+  const k = key();
+  const rs = await together(sell([[a, 1]], k), sell([[a, 1]], k), sell([[a, 1]], k));
+  const ids = new Set(rs.map((r) => (r.out.match(/"saleId": "([^"]+)"/) || [])[1]));
+  check('one tap sent 3 times at once: one sale, same answer', oks(rs) === 3 && ids.size === 1 && onHand(a) === 9, show(rs));
+}
+{
+  const a = newItem(SHOP1, 5);
+  localSql(sell([[a, 2]]));
+  const move = localSql(`select id from partners.stock_move where stock_item_id = ${q(a)} and kind = 'sold'`);
+  const undo = () => `select partners.undo_move(${q(MANAGER)}, ${q(BIZ)}, ${q(move)}, 'x', ${key()})`;
+  const back = `select partners.record_move(${q(STAFF)}, ${q(BIZ)}, ${q(a)}, 'returned', 2, ${key()}, p_reason => 'Not needed', p_returns_move => ${q(move)})`;
+  const rs = await together(undo(), undo(), back);
+  check('two undos and a return of the same sale: only one counts', oks(rs) === 1 && onHand(a) === 5 && clean(rs), `${onHand(a)} ${show(rs)}`);
+}
+{
+  const a = newItem(SHOP1, 5, { sku: `R-${randomUUID().slice(0, 8)}` });
+  const b = JSON.parse(localSql(`select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(a)}, ${q(SHOP2)}, 2, ${key()})`)).to.itemId;
+  const go = (from, to) => `select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(from)}, ${q(to)}, 1, ${key()})`;
+  const rs = await together(go(a, SHOP2), go(b, SHOP1), go(a, SHOP2), go(b, SHOP1));
+  check('transfers both ways at once: all go through', oks(rs) === 4 && onHand(a) + onHand(b) === 5, show(rs));
+}
+{
+  const sku = `R-${randomUUID().slice(0, 8)}`;
+  const add = () => `select partners.create_item(${q(OWNER)}, ${q(BIZ)}, ${q(SHOP1)}, ${q(JSON.stringify({ name: 'Race part', sku }))}, 1, ${key()})`;
+  const rs = await together(add(), add());
+  check('the same SKU added twice at once: one item, a clear answer', oks(rs) === 1 && rs.some((r) => /Already in your stock/.test(r.out)), show(rs));
+}
+{
+  const a = newItem(SHOP1, 50);
+  const sku = localSql(`select sku from partners.stock_item where id = ${q(a)}`);
+  const batch = localSql(`insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by)
+    values (${q(BIZ)}, ${q(SHOP1)}, 'race.csv', ${q(randomUUID())}, 'checked', ${q(OWNER)}) returning id`);
+  localSql(`insert into partners.upload_row (batch_id, row_no, raw, data) values (${q(batch)}, 1, '{}', ${q(JSON.stringify({ name: 'Race part', sku, count: 20 }))})`);
+  const load = () => `select partners.load_upload(${q(MANAGER)}, ${q(BIZ)}, ${q(batch)}, ${key()})`;
+  const rs = await together(load(), load(), sell([[a, 1]]), sell([[a, 1]]));
+  check('a stock list loads while sales happen: loaded once, no sale lost', oks(rs) === 3 && clean(rs) && onHand(a) >= 18 && onHand(a) <= 20, `${onHand(a)} ${show(rs)}`);
+}
+{
+  localSql(`update partners.member set role = 'owner' where business_id = ${q(BIZ)} and user_id = ${q(MANAGER)}`);
+  const member = (u) => localSql(`select id from partners.member where business_id = ${q(BIZ)} and user_id = ${q(u)}`);
+  const [mOwner, mManager] = [member(OWNER), member(MANAGER)];
+  const drop = (by, m) => `select partners.change_role(${q(by)}, ${q(BIZ)}, ${q(m)}, 'staff', ${key()})`;
+  const rs = await together(drop(OWNER, mManager), drop(MANAGER, mOwner));
+  const owners = Number(localSql(`select count(*) from partners.member where business_id = ${q(BIZ)} and role = 'owner' and status = 'active'`));
+  check('two owners demote each other at once: one owner is left', oks(rs) === 1 && owners === 1 && clean(rs), show(rs));
+  localSql(`update partners.member set role = 'owner' where business_id = ${q(BIZ)} and user_id = ${q(OWNER)};
+    update partners.member set role = 'manager' where business_id = ${q(BIZ)} and user_id = ${q(MANAGER)}`);
+}
+{
+  const a = newItem(SHOP1, 5);
+  const rs = await together(sell([[a, 1]]), `select partners.admin_set_status(${q(ROAM)}, ${q(BIZ)}, 'suspend', 'Race', ${key()})`);
+  const late = await together(sell([[a, 1]]));
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(BIZ)}`);
+  check('suspended during a sale: no error mix-up, and nothing sells after', clean(rs) && !late[0].ok && /suspended/.test(late[0].out), show([...rs, ...late]));
+}
+{
+  // One invite link opened twice at once by the same new person.
+  const hash = randomUUID();
+  const who = localSql(`insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at) values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'race-${hash}@local.test', now()) returning id`);
+  localSql(`select partners.send_invite(${q(OWNER)}, ${q(BIZ)}, 'race-${hash}@local.test', 'staff', ${q(hash)}, ${key()})`);
+  const accept = () => `select partners.accept_invite(${q(who)}, ${q(hash)}, ${key()})`;
+  const rs = await together(accept(), accept(), accept());
+  const n = Number(localSql(`select count(*) from partners.member where business_id = ${q(BIZ)} and user_id = ${q(who)}`));
+  check('one invite accepted 3 times at once: one membership', oks(rs) === 1 && n === 1 && clean(rs), show(rs));
+}
+check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
+console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
+process.exit(failed ? 1 : 0);

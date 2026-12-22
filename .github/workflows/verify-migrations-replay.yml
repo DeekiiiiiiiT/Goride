@@ -87,7 +87,8 @@ jobs:
           db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
           test -n "$db_container"
           for f in supabase/seed.sql e2e/fixtures/mm_p01_http_seed.sql e2e/fixtures/mm_f01_http_seed.sql \
-                   supabase/seeds/testcopy_driver_plug.sql supabase/seeds/testcopy_fleet_company.sql; do
+                   supabase/seeds/testcopy_driver_plug.sql supabase/seeds/testcopy_fleet_company.sql \
+                   supabase/seeds/testcopy_parts.sql supabase/seeds/testcopy_partners.sql; do
             echo "Loading ${f}"
             docker cp "$f" "$db_container":/tmp/seed.sql
             docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql

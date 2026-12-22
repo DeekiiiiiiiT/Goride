@@ -1,0 +1,727 @@
+# Roam Plug Partners — Auto Parts: plan
+
+## Where we stopped
+
+- **START HERE (22 Dec 2026): slices 1 (Data), 2 (Server) and 3 (Screens) are built, reviewed and checked on test copy slot C. The owner tried the app on 22 Dec and is happy with it. Next: Google sign-in and a real invite email (§14 step 4), then the go-live steps.** Nothing is live or committed. What was built is in §14; the calls as built are in §9.
+- **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. Nothing is committed: all work sits uncommitted in this worktree (plan, review, prompts, app pack Look line, theme tokens). The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+
+- **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
+  - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
+  - **8 added to P1** (§3).
+  - Two new screens, D13 and D14. Both, and the new Sell list, are built from parts already drawn (§15.3): no new drawings needed.
+- **22 Dec 2026, Rev 2:**
+  - DSH second opinion ([plug-partners-auto-parts-review.md](plug-partners-auto-parts-review.md)): 26 findings. Claude re-checked the key ones on live data and in code.
+  - 23 were taken as written, 3 were taken in part. They're listed at the end of §11.
+  - Nothing is built.
+- **Rev 1 (22 Dec):** first plan.
+- Worktree `C:/Roam/goride-plug-partners-plan`.
+- Size: **Full** (a new app with sign-in, permissions and business data).
+- **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
+- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 50 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 51 screens (phone adds the More menu and a Suspend sheet).
+- **Next:**
+  1. A real invite email and Google sign-in get checked before go-live (§14 step 4).
+- Read this section first after any break. Never work from a chat summary.
+
+---
+
+## 1. Goal
+
+**A parts store owner puts their whole stock into Roam and keeps the counts right with one tap per sale or delivery.**
+
+- **Who it's for:** owners and counter staff of auto parts stores in Jamaica, plus Roam staff who check the stores and see all stock in one place.
+- **What it removes:** stores keep stock in their heads, on paper or in old stock lists, so nobody (the store, Roam, or later the customer) knows what is on the shelf.
+- **How we know it worked:**
+  - A test store loads 500 items from its stock list in under 10 minutes.
+  - Selling one item found by search takes 3 taps from Home.
+  - Roam Plug Admin answers "who has front brake pads for a Toyota Roomy?" in one search.
+
+**The big picture** (from the ecosystem diagram): Roam Plug Partners is **one app with one login per business**. Each business turns on the sections it needs. This plan builds the shared partner base plus **Auto Parts**. The other sections (**Mechanics, Facilities, Online motor vehicle services**) are shown as **Coming soon**.
+
+**Not touched by this plan:** Roam Plug, Roam Fleet, Driver, and Dominion's screens. Connecting stock to Roam Plug (customers see and buy) is the **next** plan.
+
+## 2. Today
+
+- **No partner app exists.** Nothing in `apps/` serves businesses that sell to Roam users.
+- **What we reuse (checked live, read-only, 22 Dec):**
+
+| What | Where | Used for |
+|---|---|---|
+| **The parts catalogue.** A part is a `part_master` row (174 rows: **49 confirmed**, 125 pending), with name, manufacturer, factory part number (`oem_part_number`, `oem_part_number_norm`) and `catalog_decision`. Parts that swap for each other share a `part_interchange_group` (172 groups). Extra factory numbers are in `part_oe_reference`. | `public.part_master`, `public.part_interchange_group`, `public.part_oe_reference` | A store item links to **one exact `part_master` row**. Its name, brand and number come from that row. |
+| **Which cars a part fits.** Fitment covers **63 car versions** out of 3,180. | `public.part_listing` (+ `part_listing_exclusion`), read through `public.parts_for_vehicle(p_catalog_id, p_component_id, p_vehicle_year)` (latest: `20261106121400_parts_for_vehicle_audit_gaps.sql`) | "Fits these cars" and "Pick a car → part". The older `interchange_fitment_rule` table is not used. |
+| Car list (make → model → year → version) | `public.vehicle_catalog` | The car picker, limited to versions that have listed parts |
+| Places on the Plug map: 218 places, 230 attached facilities; a `parts_store` place type exists | `places.place`, `places.place_facility`, `places.place_type` | **Next plan.** Each store location becomes a `parts_store` place. This plan only saves the pin. |
+| One sign-in for all Roam apps | Supabase auth, `packages/auth-client` | Partner accounts |
+| Roam staff roles: `platform_owner`, `superadmin`, `platform_support`, `platform_analyst` | `packages/auth-client/src/dominionPermissions.ts`, `productAdminRoles.ts` | Who opens Roam Plug Admin |
+| Staff second sign-in step (MFA) | `apps/admin/src/components/auth/StaffMfaStep.tsx`, used by `AdminPortal.tsx` (holds until `aal2`) | The same step guards Roam Plug Admin |
+| Plug's own sign-in module (PKCE, email + password, Google, Apple behind a switch) | `apps/plug/src/authClient.ts`, `signInOrder.ts` | The pattern for the Partners app's sign-in |
+| Account deletion | `platform.account_deletion_check`, `platform.delete_own_account` (`20261215112915_delete_own_account.sql`) | Extended to know about partner memberships |
+| Direct email sender (Resend / SMTP) | `supabase/functions/delivery/admin/merchantAdminShared.ts` → `sendNotificationEmail` | Mirrored into the `partners` function for invite emails |
+| Plug's sign-in lesson | Memory: Plug Rev 26 | Access comes from a **membership row**, never from a user role. Accounts that already use other Roam apps got locked out by a role check. |
+| File storage | Cloudflare R2 | Item photos (P1) |
+
+- **Not reused, on purpose:** Fleet inventory (`fleet.*` kit and stock tables) is a fleet's own car kit, with Fleet's company rules and FIFO costs. Store stock for sale is a different job with different owners.
+- **Ideas borrowed (no code), from the 22 Dec repo review:**
+  - From InvenTree: every change is a recorded move; stock per location; low-stock levels; barcodes; where a part sits; cost price; faulty stock kept out of the count for sale.
+  - From AutoTraQ: part condition (new / used / rebuilt); genuine or aftermarket; cost price.
+  - From Odoo's shop counter: several parts in one sale.
+  - Not wanted: assembly tools, courier links, restaurant features, staff asking permission to take parts, sign-in by barcode.
+
+## 3. Scope
+
+**Core loop:** the store adds an item (linked to a catalogue part when one exists) → receives stock → sells over the counter → the count is always right → Roam staff can see it.
+
+| | What |
+|---|---|
+| **P0 (this build)** | Account and sign-up. Business, locations and staff, including owner hand-over. Sections page: Auto Parts on, the other 3 Coming soon. Stock items, linked to confirmed catalogue parts where possible. Receive, sell, customer return, transfer between locations, correct and undo, all as recorded moves. **Several parts in one sale. Shelf spot, genuine or aftermarket, and cost price (owners and managers only) on each item. Faulty returns kept apart from stock for sale.** Low and out-of-stock filters. Spreadsheet upload. Barcode lookup by typing or a USB scanner. Roam Plug Admin with the MFA step: approve, suspend and reopen businesses, search stock across all stores, link unlinked items, action log. Every loading, empty, error, offline, pending, suspended and closed state. Desktop and phone layouts. |
+| **P1 (after P0 works end to end)** | Phone-camera barcode scan and printable labels. Item photos. Moves export (CSV). Bulk price change (phone Select mode). Low-stock push or email. Offline queue for sales. "Ask Roam to add this part" sent to Dominion's part-request queue, without the store's name. Data cleanup 12 months after a business closes. Android store build. **Added in Rev 3:** (1) sales and profit reports, best sellers, parts that aren't selling; (2) full shelf count, part by part; (3) "Time to reorder" list; (4) supplier list, and who each part came from; (5) hold a part for a customer; (6) printed or WhatsApp receipt; (7) "This one fits too" swaps, only after each fitment group is checked (sharing a group doesn't prove two parts can replace each other); (8) download the full stock list. |
+| **Later (own plans)** | Roam Plug shows "in stock near you" and customers buy (orders, payments, commission, payouts). Roam Fleet buys from stores. Mechanics. Facilities. Online motor vehicle services. **Catalogue growth** in Dominion (today 63 car versions and 49 confirmed parts). Links to stores' own till systems. If stores ask: supplier orders, quotes, customer credit, discounts, warranty and serial numbers, selling by the litre or pair. |
+
+**Out of scope (this build will not):**
+- Take money. There are no payments, Roam commission or payouts. A store's counter sale is the store's own money and never Roam income.
+- Show anything to customers.
+- Change Roam Plug, Roam Fleet, Driver, or Dominion's screens or catalogue data.
+- Purchase orders to suppliers, supplier lists (P1), profit reports (P1; this build only saves the cost), accounting, or stock "in transit".
+
+## 4. Users and permissions
+
+**Who:**
+- **Partner owner:** a business can have several owners.
+- **Partner manager.**
+- **Partner staff:** counter.
+- **Roam staff** (`platform_owner`, `superadmin`, `platform_support`): full Roam Plug Admin.
+- **Roam analyst** (`platform_analyst`): Roam Plug Admin, read-only.
+- **Signed out:** anyone else.
+
+**How access works:**
+- A person belongs to a business through a **membership** row, never a user role.
+- One account can be in several businesses and can also use other Roam apps.
+- Every Roam Plug Admin screen and call requires the **second sign-in step** (`aal2`). Without it, the server answers 403 "MFA required".
+
+**Access matrix** (enforced in the server function; the tables have no direct access at all):
+
+| Action | Signed out | Other business | Staff | Manager | Owner | Roam staff | Roam analyst |
+|---|---|---|---|---|---|---|---|
+| See own stock and moves | no | no | yes | yes | yes | yes, **without partner names or emails** | same as Roam staff |
+| Sell, receive, customer return | no | no | yes | yes | yes | no | no |
+| Transfer between locations | no | no | no | yes | yes | no | no |
+| Add or edit item, price, low-stock level; archive | no | no | no | yes | yes | no | no |
+| Correct a count; undo a move or a sale; sort out faulty parts | no | no | no | yes | yes | no | no |
+| See or enter a cost price | no | no | no | yes | yes | no | no |
+| Spreadsheet upload | no | no | no | yes | yes | no | no |
+| Locations: add, edit, close | no | no | no | no | yes | no | no |
+| Staff: invite, change role (incl. make owner), remove | no | no | no | no | yes | no | no |
+| Business details; close the business | no | no | no | no | yes | no | no |
+| Approve, suspend, reopen a business | no | no | no | no | no | yes | no |
+| Link an item to a catalogue part | no | no | no | yes | yes | yes | no |
+| Stock search across all stores; action log | no | no | no | no | no | yes | yes |
+
+- Every refusal is checked on the server. A hidden button alone is not enough.
+- **Cost price is private to the business's owners and managers.** For staff and for Roam, the server leaves it out of every answer. The screen doesn't just hide it.
+- **Another business's ids return 404**, so nobody learns the record exists.
+
+## 5. Rules
+
+1. **Counts only change through moves.**
+   - The kinds of move are: received, sold, returned (by a customer), transfer out / transfer in, correction, faulty out, faulty fixed, and undo.
+   - A move is never edited or deleted.
+   - A mistake is fixed with an **undo**: a new move that reverses the old one and points at it, with a reason.
+   - A move can be undone once.
+   - **An undo can't be undone.** Record the right move instead.
+   - **A transfer is undone as a pair** (both sides together). So is a "faulty fixed" move.
+   - **A sold line with a return against it can't be undone** until that return is undone. Otherwise the part would be put back twice.
+2. **No negative stock.** A sale, transfer or undo that would take a count below 0 is refused with: "Only 2 in stock. Record the delivery first, or correct the count."
+3. **Correct count:**
+   - It asks for the real count on the shelf plus a reason (Counted the shelf / Damaged / Lost / Other + note).
+   - The sheet sends the count it showed. If the stock changed meanwhile (for example a sale), nothing is saved and the person sees "Stock changed. It's now 4. Check the shelf again."
+   - Otherwise one correction move records the difference.
+4. **Transfer:**
+   - Pick the item, the shop it leaves, the shop it goes to, and the quantity.
+   - One action writes a paired transfer-out and transfer-in, linked together.
+   - If the receiving shop has no matching item (same catalogue part or SKU, and same condition), the item is created there with the same details, price, cost and type.
+5. **Price:**
+   - The selling price is in J$ (two decimals, shown as J$4,500).
+   - A sale saves the price it was sold at. Its default is the item's price, and staff can change it for that sale.
+   - A customer return uses the price of the sale it came from, or the item's price.
+   - Returns against one sold line can't add up to more than was sold on it: "Only 2 were sold. 1 is already returned."
+   - Changing an item's price never changes past moves.
+6. **Linking to the catalogue:**
+   - An item links to one exact **confirmed** catalogue part (`part_master`, `catalog_decision = 'confirmed'`), or to none ("Not linked to cars yet").
+   - Name, brand and part number are filled in from the part and can be edited.
+   - "Fits these cars" is read live through `parts_for_vehicle`.
+   - The car picker lists only car versions with listed parts. Others show "No parts listed for this car yet. Search by name or number."
+   - If a part is removed from the catalogue or stops being confirmed, the item stays and becomes unlinked. Store stock is never deleted or changed by catalogue work.
+7. **Nothing is added twice.**
+   - Within one location, the store's SKU is unique, and so is a barcode. Adding a duplicate opens the existing item.
+   - Every create, send and state-changing action carries a request key, so a retry returns the first result (§9).
+8. **Low stock:** each item can have a low-stock level. "Low" means 0 < count ≤ level. "Out" means count = 0.
+9. **Business status:**
+   - **Waiting for check** (after sign-up): the whole app works. A banner says "Roam is checking your business."
+   - **Approved:** works normally.
+   - **Suspended:** read-only, with a banner showing Roam's reason. The server refuses writes (423). **Except:** owners can still remove people, change roles and revoke or resend invites, so a bad account can be cut off.
+   - **Closed** (by an owner, after typing the name): partner members can't open it. Roam staff can still view it, and can reopen it with a reason. Data is kept (P1 adds cleanup after 12 months).
+10. **Sections:** Auto Parts is on for every new business. Mechanics, Facilities and Online motor vehicle services show as **Coming soon** and can't be turned on.
+11. **Staff:**
+    - An invite is an email link that works for 7 days.
+    - It can only be accepted by a signed-in account whose **verified** email matches the invite email (ignoring capitals).
+    - Owners can make another active member an owner.
+    - Every business keeps at least one owner. The last owner can't be removed, demoted, or delete their account.
+    - Removing a person ends their access on their next action.
+12. **Upload:**
+    - The same file loaded twice **at the same location** adds nothing the second time. Another location is a new upload.
+    - Rows with errors are skipped and listed; good rows still load.
+    - Loading is one database transaction: all good rows or nothing.
+13. **Time:** all dates are shown in America/Jamaica time, like "Sat 19 Dec 2026, 3:40 pm". "This week" means Mon 00:00 – Sun 23:59.
+14. **One sale, many parts:**
+    - A sale has 1 to 50 parts, all from one shop. Adding a part already in the list raises its quantity.
+    - All or nothing: if one part is short, nothing is sold, and each short part says "Only 2 in stock".
+    - The total is the sum of quantity × price, worked out from the sold moves and never stored.
+    - A manager can undo one part of a sale or the whole sale. Undoing the whole sale skips parts already undone, and is refused while any part has a return against it.
+15. **Cost price** (optional, J$, what the store paid for one):
+    - Each item keeps its latest cost. Owners and managers set it on the item, in the upload, or when receiving. A new cost replaces the old one; it isn't averaged.
+    - Every move saves the item's cost at that moment. A customer return uses the cost saved on its sale. No cost → left empty, never 0.
+    - Changing the cost never changes past moves.
+    - Staff can still receive stock; they just don't see the cost box.
+16. **Faulty parts:**
+    - Each item has two counts: **for sale** and **faulty**. Only "for sale" can be sold or transferred, and only it counts for Low, Out and Find stock.
+    - A customer return asks "Can it be sold again?" Yes → for sale. No → faulty. The reason "Faulty" starts on No.
+    - A manager sorts out faulty parts: **Sent back to supplier**, **Thrown away** (both take them out), or **Fixed, sell it again** (moves them to "for sale").
+    - Faulty can't go below 0 either.
+17. **Shelf spot and type:**
+    - Shelf spot is optional free text, up to 40 letters ("Aisle 3, Bin 12"). A transfer never copies it, because the other shop has its own shelves.
+    - Type is Genuine, Aftermarket, or not set. The app never guesses it.
+18. **Words:** plain words, no codes on screen except the store's own SKU and part numbers. Money is always **J$**.
+
+## 6. Screens
+
+**Devices:** desktop 1440 and phone 390, each with its own layout. Tablets use the desktop layout. On phone the app uses phone parts:
+- bottom bar: Home, Stock, Sell, Moves, More;
+- one main button, with the rest behind ⋯;
+- search plus a filter sheet;
+- cards instead of tables;
+- bottom sheets for actions;
+- full-screen form steps with a sticky bottom button.
+
+**Shared states** (one set for the whole app, drawn once per device):
+- S1 Loading;
+- S2 Empty;
+- S3 Couldn't load (Try again);
+- S4 No match (Clear search);
+- S5 Offline ("You're offline. Sales and changes need a connection." All save buttons off.);
+- S6 No access ("This page is for owners" / "Roam staff only");
+- banners: B1 Waiting for check; B2 Suspended (Roam's reason); B3 Closed ("This business is closed").
+
+### A. Account
+
+| # | Screen | Every field, button and state |
+|---|---|---|
+| A1 | **Sign in** | The device's own option first: Google on Android/Windows, Apple on iPhone (behind its switch), both on Mac. The others sit under "More ways to sign in" (the owner's Plug rule; this includes the "This email signs in with Google" hint, kept on purpose to avoid duplicate accounts). Email + password. **One failure message: "Email or password is wrong."** "Forgot password" opens A3. "Create an account" opens A2. |
+| A2 | **Create account** | Name, email, password (rules shown), Create. Or Google / Apple. Then B1, or A4 when they came from an invite link. |
+| A3 | **Reset password** | Email → always "If that email has an account, we sent a link." The link opens a new-password page → signed in. |
+| A4 | **Accept invite** (from the email link) | "<Business> invited <email> as Staff". **Accept** works only when the signed-in account's verified email matches; otherwise "Sign in as <email> to accept", with **Sign in as that email**. Decline → back to where they were. Expired or used invite → "Ask the owner for a new invite". |
+| A5 | **My account** (More) | Name (edit), email, sign-in method, **Sign out**, **Delete my account** (confirm). Refused while the person is the last owner of a business: "Make someone else owner first, or close the business". |
+| A6 | **Businesses** sheet (top of More; always available) | The person's businesses with role and status. Tap switches; the current one is ticked. **Add a business** opens B1. |
+
+### B. Join (first sign-up or "Add a business"), full-screen steps with a sticky button; the draft is kept until Finish
+
+| # | Screen | Every field and button |
+|---|---|---|
+| B1 | **Your business** | Business name, phone, email (prefilled), parish (list). Next. |
+| B2 | **Your shop** (first location) | Location name (prefilled "Main shop"), address, parish, phone, opening hours (Mon–Sun, open/closed/times; "Same every weekday" switch), map pin ("Use my location" or drag the pin). Back, Next. |
+| B3 | **Your sections** | **Auto parts** card (on). Mechanics, Facilities, Online motor vehicle services: **Coming soon** cards, nothing to tick. Back, **Finish**. |
+| B4 | **You're in** | "Roam is checking your business. You can set up your stock now." **Load a stock list**, **Add your first item**. Then Home with banner B1. |
+
+### C. Home (Auto Parts)
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| C1 | **Home** | Location picker (when 2+ locations). 4 tiles that open Stock with that filter: Items, Low stock, Out of stock, Not linked to cars. Search box (name, part number, SKU or barcode; a USB scanner types into it): **each result has a Sell button** (opens D6 with that item, qty 1); tapping the row opens D2; an exact barcode/SKU match opens D2 straight away. Quick actions: **Sell** (main), **Receive**, **Add item**, ⋯ → Return, Transfer, Upload. "Recent moves" (last 10; tap → item). Empty: S2 "No stock yet" with Upload / Add item. |
+
+### D. Stock
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| D1 | **Stock list** | Search; filters (sheet on phone): Low, Out, Not linked, Faulty, Condition, Genuine / Aftermarket, Location, Archived; sort (Name, Count, Recently changed). Desktop table: name, part number, condition, shelf spot, count, price, fits (car count). Phone cards show the shelf spot under the name. Phone cards. Row tap → D2. **Add item**. States S1–S5. |
+| D2 | **Item** | Name, brand, part number, SKU, barcode, condition, genuine or aftermarket, price J$, cost J$ (manager+), count for sale (big), **shelf spot** (next to the count), low-stock level, location. When any are faulty: "2 faulty" + **Sort out** (manager+, opens D13). **Fits these cars** (grouped make → model → years) or "Not linked to cars yet" + **Link to a part** (manager+). **Moves** for this item (newest first, paged). Buttons: **Sell** (main), **Receive**, ⋯ → Return, Transfer (manager+), Correct count (manager+), Edit (manager+), Archive / Restore (manager+). |
+| D3 | **Add / edit item**: step 1 **Which part is it?** | Search confirmed catalogue parts by name or part number, or **Pick a car** (make → model → year → version; only versions with listed parts) → part area → part. Results show plain name, maker, part number. **Not in the list** → continue unlinked. Edit mode can change or remove the link. |
+| D4 | Step 2 **Details** | Name, brand, part number (prefilled from the part, editable), condition (New / Used / Rebuilt), price J$, genuine or aftermarket (two chips, neither picked at first), cost J$ (optional, (i): "Only owners and managers see this"), shelf spot (optional), SKU (blank → made for you), barcode (type or USB scanner), low-stock level. Duplicate SKU or barcode → "Already in your stock" + **Open it**. |
+| D5 | Step 3 **How many do you have?** (add only) | Count now (0 allowed) → saved as the first "received" move. **Save** → D2. |
+| D6 | **Sell** sheet | A list of parts. Each line: name, shelf spot, quantity (stepper, starts at 1), price each (prefilled), line total, Remove. **Add another part** (search or scan; when opened from the Sell button it starts on the search). Sale total, note (optional). **Record sale** → one part: "Sold 2 · 5 left"; more: "Sold 3 parts · J$14,500". A short part shows "Only 2 in stock" on its own line and nothing is sold (rule 14). Closing keeps the list; **Clear list** empties it. |
+| D7 | **Receive** sheet | Item search (from Home), quantity, cost each (manager+, prefilled with the latest cost), note (supplier / invoice). Shows the shelf spot, so staff know where it goes. **Record delivery**. |
+| D8 | **Correct count** sheet (manager+) | Current count shown, real count, reason (list + note). **Save count**. Stock changed meanwhile → the rule 3 message with the new count; nothing saved. |
+| D9 | **Undo this move** confirm (manager+, from a move row ⋯) | Shows the move (a transfer shows both sides); reason required; **Undo move** (red outline). Not offered on undo rows; an undone move shows "Undone on …" with no button. |
+| D10 | **Archive item** confirm | "It leaves your stock list. History is kept." Refused while anything is left, for sale or faulty: "Sell, correct or move the stock first." Restore from the Archived filter. |
+| D11 | **Customer return** sheet | Item, quantity, the sale it came from (optional list of this item's recent sales; sets the price), reason (Wrong part / Not needed / Faulty / Other), **Can it be sold again?** (Yes / No; Faulty starts on No). **Record return** → "Back in stock · 5 for sale" or "Kept apart as faulty". |
+| D12 | **Transfer** sheet (manager+, needs 2+ locations) | Item, from shop (current), to shop, quantity (max = count). **Move stock** → "Moved 3 to Spanish Town". |
+| D13 | **Sort out faulty parts** sheet (manager+) | "2 faulty", quantity (max = faulty count), what happened (Sent back to supplier / Thrown away / Fixed, sell it again), note (optional). **Save**. |
+| D14 | **Sale** sheet (from a sold row in Moves or on an item) | When, who, shop, note, each part with quantity, price and line total, sale total. Parts undone or returned say so. **Undo sale** (manager+, red outline, asks for a reason); not offered when rule 14 refuses it, with the reason shown. |
+
+### E. Moves
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| E1 | **Moves** | All moves for the business. Filters: kind, date range (default this week), person, location, item search. Row: when, item, kind, ±qty, price (sales and returns), who, location (transfers show from → to). A sold row that belongs to a bigger sale says "1 of 3 parts". Tapping a sold row opens D14. ⋯ → **See sale** (sold rows), Undo (manager+, rule 1; one part only). Load more. |
+
+### F. Upload (manager+)
+
+The file is read **on the device**. Only its rows go to the server, in pages of 500 (§9).
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| F1 | **Load a stock list** | Location; **Download our template** (CSV: name, brand, part number, condition, price, count, SKU, barcode, low-stock level, shelf spot, genuine or aftermarket, cost); choose file (CSV or Excel, at most 5,000 rows). (i) tip: "Check that Excel didn't change numbers into dates." |
+| F2 | **Match your columns** | Each of our fields → a dropdown of the file's columns, guessed from the header name. Name and count are required. An empty cell never wipes what the item already has. The draft is kept. Back, Next. |
+| F3 | **Check before loading** | Progress while rows are sent and checked ("Checking 2,000 of 4,800"). Then counts: new items, updates to existing items (same SKU or barcode), rows with problems (row number + reason, e.g. "Price isn't a number", "Looks like a date"), items matched to confirmed catalogue parts by maker + part number (untick any). Back, **Load N items**. |
+| F4 | **Done** | "Loaded 480 items. 20 rows skipped." **Download skipped rows**; **Go to stock**. Failure → "Nothing was loaded. Try again." with **Try again**. |
+| F5 | **Past uploads** | When, location, file name, who, loaded/skipped. The same file at the same location → "You already loaded this file here on Sat 19 Dec". |
+
+### G. Business (More menu)
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| G1 | **Business** (owners edit; others view) | Name, phone, email, parish, status badge (Waiting for check / Approved / Suspended with reason). **Save**. ⋯ → **Close business** (type the name to confirm). |
+| G2 | **Locations** | Name, parish, item count. **Add location** (owner). Tap → G3. |
+| G3 | **Location** form | Same fields as B2. Save. ⋯ → Close location (refused while any stock, for sale or faulty, is left). |
+| G4 | **Staff** | Name, email, role, status (Invited / Active). **Invite** (owner). Row ⋯ → Change role, Remove, Resend / Revoke invite. |
+| G5 | **Invite** sheet | Email, role (Manager / Staff, (i) explains each). **Send invite**. |
+| G6 | **Change role / Remove** sheet | Owner / Manager / Staff. Choosing **Owner** asks "Make <name> an owner? They can do everything you can." Remove (confirm). The last owner is protected (rule 11). |
+| G7 | **Sections** | Auto Parts: On. Mechanics / Facilities / Online motor vehicle services: **Coming soon** cards. |
+
+### H. Roam Plug Admin (Roam staff and analysts, route `/admin`, desktop-first with phone layouts)
+
+| # | Screen | Content and buttons |
+|---|---|---|
+| H0 | **Second sign-in step** | The existing `StaffMfaStep` (set up or enter the code). Shown until the session is `aal2`. |
+| H1 | **Businesses** | Tabs: Waiting for check, Approved, Suspended, Closed (with counts). Search by name or parish. Row: name, parish, locations, items, signed-up date. → H2. |
+| H2 | **Business** | Details, locations (with map pin), staff count (no names), sections, stock summary (items, low, out, not linked). Buttons (Roam staff only): **Approve** (Waiting), **Suspend** (reason required, shown to the business), **Reopen** (Suspended or Closed, reason required), **View stock** (H3 filtered). Every action goes into H5. |
+| H3 | **Find stock** (all stores) | Search by part name or number, or pick a car (make → model → year → version) to see the parts that fit and who stocks them. Rows: part, genuine or aftermarket, store, location, parish, count for sale, price, last changed. Filters: parish, condition, genuine / aftermarket, in stock only. No partner staff names, no cost prices. |
+| H4 | **Not linked to cars** | Unlinked items across stores (store, name, brand, part number). **Link to a part** (Roam staff): pick one exact confirmed catalogue part → preview the matching items **in that one business** (same maker + part number) with ticks → **Link N items**. Each link is logged separately. |
+| H5 | **Action log** | Who (Roam staff), what (approve, suspend, reopen, link), which business or item, when, reason. Filter by person and date. |
+
+**Count:** 44 screens (A6, B4, C1, D14, E1, F5, G7, H6) + 9 shared states and banners = **53 per device**. The drawings cover the first 51; D13 and D14 are built from drawn parts (§15.3).
+
+## 7. State (what the screens keep)
+
+- **One query cache**, keyed by business, location, item, filters and page.
+- **After every write**, the server answers with the new count. The app then refreshes: Home summary, stock list, that item, moves, upload lists, and (for Roam staff) H1–H4.
+- **Switching business, signing out, or losing membership** (a 403 "no longer a member") clears the whole cache and any drafts for that business.
+- **Drafts kept on the device, per person,** until success or Cancel:
+  - Join (B1–B3);
+  - add item (D3–D5);
+  - column matching (F2);
+  - the Sell list (D6), one per shop, so changing shop never mixes parts.
+- **Each form makes its request key when it opens** and reuses it on every retry until it succeeds.
+- **Offline:** lists already loaded stay visible; nothing is queued (P1).
+
+## 8. Data
+
+New schema **`partners`**. All reads and writes go through the `partners` server function. The schema is on the API's list, like `places`, because that is how server functions reach the database here (finding 17). `anon` and `authenticated` have no access to the schema, its tables or its functions.
+- Money is `numeric(12,2)` in J$. Times are `timestamptz`.
+- Every table has `created_at`, `updated_at` (kept by a trigger) and `created_by`.
+
+```mermaid
+erDiagram
+  business ||--o{ member : has
+  business ||--o{ business_section : has
+  business ||--o{ location : has
+  business ||--o{ invite : sends
+  location ||--o{ stock_item : holds
+  stock_item ||--o{ stock_move : changes
+  location ||--o{ sale : makes
+  sale ||--|{ stock_move : "sold lines"
+  stock_item }o--o| part_master : "linked to (confirmed part)"
+  location ||--o{ upload_batch : loads
+  upload_batch ||--o{ upload_row : has
+```
+
+| Table | Columns (key ones) | Rules in the database |
+|---|---|---|
+| `business` | id, name, phone, email, parish, status (`waiting`/`approved`/`suspended`/`closed`), status_reason, approved_at/by, closed_at/by | status CHECK; status_reason NOT NULL when suspended; closed_at NOT NULL when closed |
+| `business_section` | business_id, section (`auto_parts`/`mechanics`/`facilities`/`online_services`), on | PK (business_id, section); the server refuses turning on anything but auto_parts |
+| `member` | id, business_id, user_id, role (`owner`/`manager`/`staff`), status (`active`/`removed`), removed_at | UNIQUE (business_id, user_id); a trigger refuses removing or demoting the last active owner |
+| `invite` | id, business_id, email, email_norm, role (`manager`/`staff`), token_hash, expires_at (7 days), accepted_at, accepted_by, revoked_at | one open invite per (business, email_norm) |
+| `location` | id, business_id, name, address, parish, phone, hours jsonb, lat, lng, status (`open`/`closed`), **place_id text null → places.place** (filled by the next plan) | lat/lng inside Jamaica CHECK; closing refused while any stock, for sale or faulty, is left |
+| `stock_item` | id, business_id, location_id, **part_master_id null → public.part_master ON DELETE SET NULL**, name, brand, part_number, part_number_norm, condition (`new`/`used`/`rebuilt`), part_type null (`genuine`/`aftermarket`), price_jmd, cost_jmd null, shelf_spot null, sku, barcode, low_stock_at, **on_hand** (for sale), **faulty_on_hand** (default 0), archived_at | UNIQUE (location_id, sku); UNIQUE (location_id, barcode) where barcode not null; on_hand ≥ 0; faulty_on_hand ≥ 0; price ≥ 0; cost ≥ 0 or null; shelf_spot at most 40 letters; business matches the location's |
+| `sale` | id, business_id, location_id, note, created_by, created_at | append-only; no total column (worked out from its moves); business matches the location's |
+| `stock_move` | id, business_id, location_id, stock_item_id, kind (`received`/`sold`/`returned`/`transfer_out`/`transfer_in`/`correction`/`faulty_out`/`faulty_fixed`/`undo`), **bucket** (`for_sale`/`faulty`, default `for_sale`), qty_change ≠ 0, unit_price_jmd, unit_cost_jmd null, reason, note, **sale_id**, pair_id, returns_move_id, undoes_move_id, upload_batch_id, created_by, created_at | append-only (a trigger refuses UPDATE/DELETE); sold → qty < 0, price NOT NULL, bucket `for_sale` and sale_id NOT NULL; sale_id only on sold rows, UNIQUE (sale_id, stock_item_id); faulty_out → bucket `faulty`, qty < 0; undo → undoes_move_id NOT NULL, **the target is not an undo** (trigger), UNIQUE (undoes_move_id); transfer and faulty_fixed rows come in pairs with one pair_id |
+| `upload_batch` | id, business_id, location_id, file_name, file_fingerprint, status (`receiving`/`checked`/`loaded`/`failed`), rows_total, rows_loaded, rows_skipped, created_by | **UNIQUE (location_id, file_fingerprint) where status = 'loaded'** |
+| `upload_row` | batch_id, row_no, raw jsonb, result (`new`/`updated`/`skipped`), problem, part_master_id, stock_item_id | PK (batch_id, row_no) |
+| `request_log` | scope (`user:<id>` / `business:<id>` / `staff:<id>`), request_key, action, result jsonb, created_at | PK (scope, request_key); kept 7 days |
+| `rate_count` | key, window_start, count | the shared limiter's counters (§9) |
+| `admin_action` | id, actor_id, action, business_id, stock_item_id, part_master_id, reason, created_at | append-only |
+
+**One fact, one place:** `stock_item.on_hand` and `faulty_on_hand` are kept copies for fast lists. The **moves win** (summed by bucket).
+- They change only inside `partners.record_move()` / `record_sale()` / `sort_faulty()` / `undo_move()` / `undo_sale()` / `transfer()` / `load_upload()`, in the same transaction as the move.
+- `partners.check_on_hand()` compares both with the sum of the moves, per business. It runs as a test, and as a nightly job in the next plan.
+
+**Database functions** (called only by the server function):
+- `record_move(item, kind, qty, price, reason, bucket, cost?, returns_move?, expected_on_hand?)` (received, returned, correction):
+  - locks the item row;
+  - applies rules 2 and 3 (expected count must match for corrections);
+  - refuses returns above what was sold (rule 5);
+  - inserts the move with the cost (rule 15) and updates the right count.
+- `record_sale(location, lines[], note)`: one transaction. Locks the items in id order, so two sales can't block each other; checks every line; then writes the sale and one sold move per line, or nothing. A refusal lists every short line.
+- `sort_faulty(item, qty, outcome, note)`: one `faulty_out` move, or a `faulty_fixed` pair (faulty down, for sale up).
+- `undo_sale(sale, reason)`: undoes every line not yet undone, in one transaction (rule 14).
+- `transfer(item, to_location, qty)`: one transaction, a paired move, creates the target item if needed (rule 4).
+- `undo_move(move, reason)`: refuses undo targets and already-undone moves, and sold lines with a live return; reverses a pair together, in the same bucket.
+- `load_upload(batch)`: one transaction over all accepted rows. 5,000 rows is well inside a single database call.
+- `stock_summary(business, location)`: the Home tiles.
+- `find_stock(query | car, filters, after, limit)`: H3, filtered and paged in the database.
+
+**Indexes:**
+- stock_item (business_id, location_id, archived_at), (part_master_id), (part_number_norm), (barcode);
+- stock_move (business_id, created_at desc), (stock_item_id, created_at desc), (pair_id), (sale_id), (returns_move_id);
+- sale (business_id, created_at desc);
+- member (user_id);
+- invite (email_norm).
+
+**Account deletion:** extend `platform.account_deletion_check` to block while the person is the last active owner of any business. Extend `platform.delete_own_account` to:
+- end the person's memberships and revoke their invites;
+- blank their name and email where partner rows copy them;
+- keep moves and admin actions (their `created_by` is then a deleted account's id);
+- never delete a business or its moves.
+
+**Test copy:** extend the seed with:
+- 2 fake stores. One is approved, with 2 locations and about 40 items (some with a shelf spot, a cost and a type; one with 2 faulty; one sale of 3 parts), some linked to the confirmed fake Roomy parts in `testcopy_parts.sql`. The other is waiting.
+- Logins `testpartner-owner`, `testpartner-manager`, `testpartner-staff`, `testpartner-other` (owner of the second store).
+- Roam staff use `testdominion-owner` (with its test MFA). An analyst login is added: `testdominion-analyst`.
+
+## 9. Server
+
+One new edge function: **`partners`**.
+- On every call it works out the caller from their token, then their membership and role. It never trusts a business id alone.
+- `/admin/*` calls also require `aal2` and a Roam role. Analysts may only call GETs.
+- Input is checked strictly; unknown fields are refused.
+- Errors use one shape, `{ code, message, fieldErrors? }`, with status 400, 401, 403, 404, 409, 422, 423 (business suspended or closed) or 429 (with `Retry-After`).
+- **Cost price is added to an answer only for an active owner or manager of that business.** It's never written to `request_log`, so a repeated request can't leak it.
+- Lists are paged with a cursor (default 50, max 100).
+- **Every create, send and state-changing call needs a `request_key`.** A repeat with the same key returns the first answer (`request_log`).
+
+**As built (slice 2). Where this differs from the table below, this list wins:**
+- Everything about one business is under `/partners/b/:business/…`. Locations are called `shops` and members `people`.
+- The request key is the `Idempotency-Key` header. Three calls don't need one, because sending them again changes nothing more: a page of upload rows, checking an upload, and looking at an invite.
+- `POST invites/look` was added: the invite page shows the business and the email before sign-in. The invite link is `https://partners.roamplug.app/invite#<token>` (`PARTNERS_APP_URL` changes the start of it).
+- Uploads: `POST uploads` → `POST uploads/:id/rows` → `POST uploads/:id/check` → `GET uploads/:id` (preview, by result) → `POST uploads/:id/load`, with the row numbers whose suggested part was unticked. If a file repeats a part, the first row is used and the others are skipped with a reason, with or without SKUs.
+- `GET home` gives the tiles. `GET stock/:id/fits` gives the cars separately, so the item page opens at once. It checks 80 cars at most and says when there are more. The stock list shows linked or not linked, not a car count.
+- While suspended, removing people, changing roles, and resending or cancelling invites work. **New** invites are refused.
+- A removed person gets 403 "You no longer have access to this business." Someone who was never in it gets 404.
+- A closed business with no owner left can't be reopened (409).
+- When the sign-in service doesn't answer, the server says 503 "Try again", not "signed out".
+- An invite whose email didn't go out is still saved, and the answer says `emailSent: false`: the Staff screen must show "Not sent" and Resend.
+- The server has no direct write access to any table: every change goes through a database function that checks who is asking.
+
+| Call | Who | Does | Main errors |
+|---|---|---|---|
+| `GET me` | signed in | memberships, roles, business statuses, Roam role, MFA level | 401 |
+| `POST join` | signed in | business + owner membership + first location + sections in one transaction | 422, 429 |
+| `POST invites` / `POST invites/:id/resend` / `DELETE invites/:id` | owner | send / resend / revoke (also allowed while suspended) | 409, 429 |
+| `POST invites/accept` | signed in | token valid + verified email matches → membership | 403 wrong email, 409 used/expired |
+| `PATCH members/:id` / `DELETE members/:id` | owner | change role (incl. owner), remove (also allowed while suspended) | 409 last owner |
+| `GET/POST/PATCH locations` | read: member; write: owner | | 409 stock > 0 on close |
+| `PATCH business` / `POST business/close` | owner | | 423 |
+| `GET stock` / `GET stock/:id` | member | item with fits (via `parts_for_vehicle` data) and a moves page | 404 |
+| `POST stock` / `PATCH stock/:id` / `POST stock/:id/archive` / `restore` | manager+ | | 409 duplicate SKU/barcode (returns the existing id) |
+| `POST sales` (1–50 lines) | staff+ | `record_sale` | 409 with every short line; 422; 423 |
+| `GET sales/:id` / `POST sales/:id/undo` | read: member; undo: manager+ | the sale and its lines / `undo_sale` | 404; 409 already undone / has a return; 423 |
+| `POST moves` (receive, return, correct) | staff+ (correct: manager+; a cost from staff is refused, 403) | `record_move` | 409 below zero / stock changed / more than was sold; 423 |
+| `POST stock/:id/faulty` | manager+ | `sort_faulty` | 409 more than the faulty count; 423 |
+| `POST transfers` | manager+ | `transfer` | 409 below zero; 423 |
+| `POST moves/:id/undo` | manager+ | `undo_move` | 409 already undone / is an undo |
+| `GET moves` | member | filters + cursor | |
+| `GET catalogue/search`, `GET catalogue/cars…` | member | confirmed parts only; cars with listed parts only | |
+| `POST uploads` → `POST uploads/:id/rows` (pages of 500) → `GET uploads/:id/preview` → `POST uploads/:id/load` / `GET uploads` | manager+ | rows checked per page; load = `load_upload` | 409 same file here; 413 over 5,000 rows |
+| `GET admin/businesses`, `GET admin/businesses/:id`, `GET admin/stock`, `GET admin/unlinked`, `GET admin/log` | Roam staff + analyst, aal2 | no partner names or emails in any answer | 403 MFA required / not staff |
+| `POST admin/businesses/:id/approve|suspend|reopen`, `POST admin/link` (one part, chosen items in one business) | Roam staff, aal2 | each writes `admin_action` | 403 |
+
+**Limits** (one shared limiter, stored counts, 429 + `Retry-After`):
+
+| What | Limit |
+|---|---|
+| Joins | 3 an hour per account |
+| Invites | 10 an hour and 30 a day per business |
+| Upload starts | 10 an hour and 30 a day per person |
+| Other writes | 120 a minute per person |
+| Cross-store searches (H3) | 60 a minute per staff member |
+| Invite emails | 500 a day across the app |
+
+**Email:** invites are sent directly by the `partners` function through a mirrored copy of the existing Resend/SMTP sender (`sendNotificationEmail`). The link carries the invite token; only its hash is stored. Supabase's own invite email is not used.
+
+## 10. Edge cases
+
+- **Two staff sell the last item at once:** the row lock lets one through; the other gets 409 "Only 0 in stock".
+- **A manager's Correct count sheet is open while a sale happens:** 409 "Stock changed. It's now 4."
+- **One part in a 3-part sale runs out while the list is open:** nothing is sold; that line shows "Only 0 in stock". Remove it and record the rest.
+- **A part in a kept Sell list is archived or its price changes:** an archived part is marked "No longer in stock list" and must be removed. The price typed or shown in the list stays, and a new price is noted beside it.
+- **A sale is undone after one of its parts came back:** refused, "Undo the return first."
+- **A faulty return is undone after the part was sent back:** refused, because faulty would go below 0.
+- **A manager becomes staff while signed in:** the next answer has no cost prices, and the app clears its saved copy.
+- **Double tap or a retry after a timeout,** on any create or move: the same request key returns the first answer.
+- **The same stock list loaded twice at one location:** "Already loaded here on …". At another location it loads normally.
+- **An edited stock list loaded again:** rows update items by SKU or barcode. Count changes go through correction moves with the reason "Spreadsheet upload".
+- **Dates where part numbers should be** (e.g. "1-Mar"): the row is flagged "Looks like a date" and skipped.
+- **Upload interrupted partway through sending rows:** the batch stays `receiving`. Starting again with the same file reuses it; nothing is loaded until **Load**.
+- **Invite forwarded to someone else:** they can't accept; "Sign in as <email> to accept".
+- **Person removed while signed in:** their next call returns 403; the app clears that business and says "You no longer have access to <business>".
+- **Business suspended mid-shift:** the next write returns 423, the banner appears, and the app is read-only (owners can still manage people).
+- **Last owner tries to delete their account:** refused (A5).
+- **Catalogue part removed, or no longer confirmed:** the item becomes unlinked and shows in H4.
+- **Another business's item id in the address bar:** 404.
+- **Roam staff session without the second step:** every admin call returns 403 "MFA required".
+- **Large stores (10,000+ items):** paged lists; search runs in the database.
+
+## 11. Done tests
+
+Run on the test copy with the test logins. Never on live data.
+
+1. A new person signs up (B1–B4) and lands on Home with the "Roam is checking" banner. The business, owner membership, location and Auto Parts section exist. Done again with an account that already has other Roam roles.
+2. Mechanics, Facilities and Online services show "Coming soon" on B3 and G7, and the server refuses to turn them on.
+3. The owner adds an item through Pick a car (Roomy → front brake pads → one exact confirmed part) with count 4. The item shows that part's maker and number and "Fits" the Roomy versions, and one "received +4" move exists.
+4. A pending (not confirmed) catalogue part can't be found in D3. An item saved through "Not in the list" shows "Not linked to cars yet" and appears in H4.
+5. Staff type a part name in Home search and tap **Sell** on the result, then **Record sale**: one sale of 1 is recorded in 3 taps, and the count goes 4 → 3 with the price saved.
+6. Selling 4 when 3 are left is refused with "Only 3 in stock", and nothing changes.
+7. The same sale sent twice with one request key makes one move.
+8. With the Correct count sheet showing 3, another session sells 1. Saving 3 is refused with "Stock changed. It's now 2", and nothing changes.
+9. The manager corrects the count to 5 with a reason, and one correction move of the difference exists.
+10. The manager undoes the correction. Undoing it again is refused. Undoing the undo row is refused (no button, and the server says 409).
+11. A customer return of 1 against the earlier sale adds 1 at the sale's price.
+12. A transfer of 2 to the second shop writes a linked pair: the first shop goes down 2, the second goes up 2 (the item is created there if missing). Undoing it reverses both. A transfer above the count is refused.
+13. Staff can't see Correct, Transfer, Edit, Archive, Upload, Staff or Locations, and the server refuses each one (403).
+14. Typing a barcode or SKU into Home search (as a USB scanner does) opens that item.
+15. A 500-row upload with 20 bad rows loads 480 items, lists the 20 with reasons, and offers the skipped-rows download.
+16. Loading the same file again at the same location adds nothing and says when. Loading it at the second location works.
+17. Re-uploading with changed counts updates items by SKU through correction moves.
+18. A 5,000-row file sends, checks and loads without a timeout.
+19. Low and Out filters and the Home tiles match the items' counts and levels.
+20. The owner invites a manager. The link works once for the invited email; a different signed-in email can't accept; an expired or used link shows the right message.
+21. The owner makes the manager an owner. The first owner can then leave. The last owner can't be removed, demoted, or delete their account.
+22. A removed person's next action shows "You no longer have access", and their cached data is gone.
+23. While suspended, every stock, item, location, upload and business write returns 423, but the owner can still remove a person and revoke an invite.
+24. `testpartner-other` can't read or change the first store's items, moves, staff or uploads by any call or id (404).
+25. A non-Roam account opening `/admin` gets S6, and every admin call returns 403. A Roam staff session without the second step gets H0, and the calls return 403 "MFA required".
+26. The analyst can open H1–H5, but approve, suspend, reopen and link all return 403.
+27. Roam staff approve the waiting store. The banner disappears for the store, and H5 shows the action.
+28. Roam staff suspend with a reason (the store sees it) and reopen. A closed business can be viewed in H2 and reopened with a reason.
+29. Find stock (H3) for Roomy front brake pads lists both stores' matching items with counts and prices. No partner staff name or email appears in any admin answer.
+30. H4: linking one exact part to the previewed items in one business links only the ticked items, each logged separately.
+31. Setting a catalogue part to pending, or deleting it, in the test copy leaves the store item in place, unlinked.
+32. `check_on_hand()` reports 0 differences after tests 3–18.
+33. Updating or deleting any `stock_move` row directly in SQL is refused.
+34. Deleting a non-owner partner account ends their membership and keeps their past moves. The business and its moves remain.
+35. Rate limits: the 11th invite in an hour and the 4th join in an hour return 429 with `Retry-After`.
+36. Sign-in: wrong password and unknown email show the same message. Password reset gives the same answer for any email.
+37. Every screen passes the look check at phone 393×852, tablet 820×1180 and desktop 1440×900: 48px touch targets on phone, no side-scroll, no link-looking buttons, every amount in J$.
+38. Offline: S5 shows, save buttons are off, and lists already loaded stay.
+39. Coming back: sign out, reopen, already signed in, Join closed halfway (reopens with fields kept), column matching closed halfway (kept), and switching business clears the old business's data.
+40. A sale of 3 different parts records one sale with 3 sold moves. The three counts drop, and D14 shows the right total.
+41. In a 3-part sale where one part is short, nothing is sold, and only that line says "Only N in stock".
+42. Two people selling the same two parts in opposite order at the same moment both get an answer, with no lock error and no count below 0.
+43. The manager undoes one part of a 3-part sale, then the whole sale: the other two go back and the first isn't added twice.
+44. A sold line with a return can't be undone until the return is undone. Returning more than was sold is refused.
+45. A return marked "can't be sold again" raises Faulty, not the count for sale. It can't be sold or transferred, and Find stock doesn't count it.
+46. The manager sorts out faulty parts all three ways: sent back and thrown away lower Faulty; fixed moves one to the count for sale. Staff are refused (403).
+47. Cost price: the manager sees and edits it. No answer to staff, Roam staff or the analyst contains it, including a repeated request key (checked in the raw server answers).
+48. A sale saves the cost of that moment. Changing the item's cost later leaves that sale's cost as it was. An item with no cost saves an empty cost, not 0.
+49. Shelf spot shows in the stock list, item page, Sell and Receive. A transfer to a shop without the item creates it with an empty shelf spot.
+50. Genuine and Aftermarket filters work in Stock and Find stock; an item with neither shows no label.
+51. An upload with shelf spot, type and cost saves them. Loading again with those cells empty keeps the old values.
+52. A Sell list with 2 parts survives closing the sheet and reopening the app. Changing shop shows that shop's own list.
+53. `check_on_hand()` reports 0 differences for both counts after tests 40–51.
+
+## 12. Findings
+
+Each finding has one fix.
+
+1. **A new app needs addresses, sign-in links and test-copy slots.** Fix:
+   - Folder `apps/partners`, served at `partners.roamplug.app`.
+   - Test-copy ports 5184 / 5194 / 5204 for slots a / b / c, added to the testcopy scripts.
+   - Its origins appended to `auth.additional_redirect_urls` and `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md` (append only, per CLAUDE.md).
+2. **New edge function folders are not deployed automatically** (fixed list in `.github/workflows/deploy-supabase-edge.yml`). Fix: add `partners` to the list in the same change that creates it.
+3. **Plug's role-based gate locked out existing Roam accounts** (Plug Rev 26). Fix: access comes only from `partners.member`. Done test 1 runs with an account that has other roles.
+4. **The catalogue is small: 63 car versions with parts, 49 confirmed parts** (DSH R-02, checked live). Most store items will start unlinked. Fix:
+   - Unlinked items are normal (rule 6).
+   - The upload suggests links by maker + part number.
+   - Roam staff link from H4.
+   - Stores never see wording about Roam's database coverage.
+   - Catalogue growth is its own Dominion plan.
+5. **Rev 1 linked items to the interchange group, which is not a part** (DSH R-01, checked live: groups have no maker or number; 3 groups hold several parts; Toyota and Daihatsu both use 04465-B1190). Fix: link to `part_master` with ON DELETE SET NULL, confirmed parts only.
+6. **CLAUDE.md and the app pack list only 4 focus apps, and say real data lives only in Fleet, Driver and Dominion.** Fix: when `apps/partners` is created, add it to the focus-apps table in CLAUDE.md and the app pack, and add Partners to "Real data lives in".
+7. **The Dominion parts revamp job** (`goride-dominion-parts-revamp`) is changing the catalogue screens. Fix: this plan only reads `part_master`, `part_listing` and `parts_for_vehicle`. Before the data layer, re-read their latest migrations on main.
+8. **`partners.roamplug.app` needs its DNS and Vercel project** before going live. Fix: create them in Phase 10 with the release steps; until then previews run on the agreed local port.
+9. **Roam staff would see every store without the second sign-in step** (DSH R-07, checked: Dominion holds until `aal2`). Fix: H0 + `aal2` on every admin call.
+10. **Account deletion can't see partner tables** (DSH R-09, checked: no partner references in `20261215112915_delete_own_account.sql`). Fix: §8 "Account deletion".
+11. **Supabase's own invite email can't carry our 7-day invite token** (DSH R-10). Fix: mirror `sendNotificationEmail` into `partners` (§9 Email).
+12. **Live email-confirmation and captcha settings are not visible from the repo** (`config.toml` is the local copy: `enable_confirmations = false`). Fix: invite acceptance checks a verified email itself (rule 11), so it doesn't depend on that setting. Check the live Auth settings read-only in Phase 10.
+13. **One 5 MB Excel parse plus a 5,000-row load would not fit an edge request's 2-second CPU budget** (DSH R-13). Fix: the file is read on the device; rows go to the server in pages of 500; the load is one database function (§8). This replaces DSH's background-worker fix: it's simpler and avoids a job runner.
+
+14. **Rev 2 put faulty returns back into stock for sale** (found in the Rev 3 feature check). Fix: rule 16, two counts per item.
+15. **Rev 2 let a returned sale also be undone, which would add the part twice, and had no limit on returns** (Rev 3). Fix: rules 1 and 5.
+16. **Cost can't be filled in for past sales** (Rev 3). Fix: save it on every move from day one, even though profit reports come in P1.
+17. **Server functions here reach the database only through its API, which can't see a schema that isn't on its list** (found building slice 1). Fix: the first migration adds `partners` to the list on the database's `authenticator` role (that list, not `supabase/config.toml`, is the one in force, on live too). Only the server can use it. No manual step at go-live.
+18. **A stock list with no SKUs, edited and loaded again, would have added every part twice** (slice 1). Fix: with no SKU or barcode, a row matches an item with the same part number (or name, when neither has a number), brand and condition.
+19. **A 5,000-row load took over 7 seconds on a connection used earlier for a small store** (slice 1). Fix: the load always uses the indexes. It now takes about 2 seconds.
+20. **Slice 2 code review, 8 findings, all fixed:** repeated parts without SKUs loading twice; codes such as DECAL-100 taken for dates; a long profile name used as a message in invite emails; reopening a business with no owner; Dominion's full delete stopping half way; Find stock listing fits not checked yet; one long cell blocking a whole file; a sign-in outage shown as signed out.
+
+**DSH review, Rev 2 decisions:**
+- **Taken as written:** R-01–R-12 (High), R-14–R-17, R-19–R-23, R-25, R-26.
+- **Taken in part:**
+  - **R-13:** device-side parsing instead of a worker (finding 13).
+  - **R-18:** one failure message and the same reset answer are taken, but the device-first order and the "signs in with Google" hint stay. That is the owner's Plug decision, made to avoid duplicate accounts.
+  - **R-24:** `closed_at` and `closed_by` are added now; the 12-month cleanup moves to P1, because no business will be closed for months.
+
+## 13. Redundancy pass
+
+**Removed, merged and why:**
+
+| Item | What happened | Why |
+|---|---|---|
+| A separate admin app | merged into the Partners app as `/admin` | one app to build; same sign-in and data |
+| Dominion screens for store stock | not built | Dominion is master data only |
+| Fleet inventory tables | not reused | different owner and rules |
+| "We also do this" ticks for the other sections (Rev 1) | removed | nothing uses them yet; the Mechanics and Facilities plans will ask |
+| Cross-store "link all with this part number" (Rev 1) | replaced by a one-business preview | part numbers repeat across makers |
+| Group-level catalogue link (Rev 1) | replaced by an exact part link | the group is not a part |
+| Camera scanning, labels, purchase orders, supplier lists | moved to P1 or out of scope | the core loop works without them; a USB scanner works today |
+
+**Improved (Rev 3):**
+- One sale for several parts.
+- Faulty parts can't be sold by mistake.
+- Shelf spot, type and cost on every item.
+
+**Improved (Rev 2):**
+- Transfers and customer returns added to P0.
+- Stale-count protection on corrections.
+- Retry safety on every write.
+- Owner hand-over.
+- "Add a business" entry point.
+- 3-tap sale from Home search.
+
+## 14. Build order (Phase 7, after the design is approved)
+
+Each layer is finished and checked before the next.
+
+1. **Data: DONE 22 Dec 2026** (test copy only, nothing live, not committed).
+   - Migrations: `20261222150508_partners_tables.sql`, `20261222150509_partners_stock_functions.sql`, `20261222150511_partners_account_deletion.sql`.
+   - Fake stores: `supabase/seeds/testcopy_partners.sql`. Logins added to `scripts/lib/testcopyLocal.mjs`.
+   - Checks: `supabase/tests/partners_checks.sql` (13 groups, also in the Parts SQL checks on GitHub) and `scripts/partners-race-checks.mjs --slot=c` (10 checks with people acting at the same moment).
+   - Every stock change checks the person, the business status and the request key inside the database function. Refusals carry the HTTP status (SQLSTATE `PT409` and so on) and `{ code }`.
+   - Left for slice 2, because they belong to its calls: the database functions for Join, invites, people, shops, business details, editing an item and Roam's actions; and the "last owner" wording in `_shared/accountDeletion.ts` and `packages/ui/src/delete-account.tsx` (the database already refuses).
+2. **Server: DONE 22 Dec 2026** (test copy only, nothing live, not committed).
+   - Database functions: `20261222155044_partners_server_functions.sql`. Server: `supabase/functions/partners/` (`app.ts` calls, `input.ts` input rules, `stockList.ts` row cleaning, `email.ts` invite email).
+   - Account deletion says "Make someone else an owner first, or close the business" in Fleet, Driver and Plug. Dominion's full delete stops before removing anything when the person is a store's only owner.
+   - Checks: `partners.test.ts` (Deno, in CI) and `scripts/partners-api-checks.mjs --slot=c` (every call for real: roles, two businesses, analyst, limits, repeats, cost never leaked), plus slice 1's checks.
+   - Not checked: a real invite email (the test copy has no mail settings) and the "can't delete" wording on a screen. Both belong to slice 4.
+   - Go-live: the deploy list already has `partners`; the 4 migrations must be on live first. The live mail settings are the ones Rush uses.
+3. **Screens: DONE 22 Dec 2026** (test copy only, nothing live, not committed). App: `apps/partners`, port 5204 on slot C.
+   - Checks: `pnpm check:partners` (`e2e/partners-*.spec.ts`, 43 scenarios). Desktop 43 of 43 and tablet 43 of 43 pass. Phone 42 of 42 pass; the last one is about the admin top search, which phones don't have.
+   - Every save carries a fingerprint of what was asked. A repeat with something else in it is refused (`request_changed`), never answered as if it was done.
+   - A new shop has no pin until someone puts one down; Next and Save ask for it.
+   - Counter staff can open Shops to look at the address and hours. They can't change anything there, and the server refuses it too.
+   - Not checked: Google sign-in and a real email link (invite, reset).
+   - What it covers:
+   - app shell and sign-in;
+   - Join;
+   - Home and Stock;
+   - Sell (with its list and D14), Receive, Return, Transfer, Correct, Undo and Sort out faulty;
+   - Upload;
+   - Business, Locations and Staff;
+   - Admin with H0;
+   - all states.
+4. **Tests:** the scenarios above are written with the screens. Left: a real invite email, Google sign-in. The owner's own try-out: done 22 Dec, happy with it.
+
+## 15. Build checklist
+
+Filled 22 Dec 2026 from the exports. Every drawing was read (words) and looked at (picture).
+
+**Exports used (outside the repo, don't move them):**
+- Phone: `C:/Users/deeki/Downloads/stitch_roam_plug_auto_parts/stitch_roam_plug_auto_parts` (Stitch project 11502744826090261108, account livewareint)
+- Desktop: `C:/Users/deeki/Downloads/stitch_roam_auto_parts_vault/stitch_roam_auto_parts_vault` (Stitch project 9179282005204682940, account deeki)
+
+**Count:** phone 51 of 51. Desktop **50 of 50** (Screen 35, "Join, step 2: Your shop", was drawn last, on 22 Dec 2026). Its white boxes are a Stitch slip: the app keeps dark ones. Its top row (logo, steps, close) is used on all three Join steps.
+
+### 15.1 Fixes that apply to every screen
+
+Each drawing sets the layout; these win over what it shows.
+
+| # | Slip in the drawings | Fix in code |
+|---|---|---|
+| X1 | The desktop frame changes from screen to screen: logo tile (bolt, "RP", robot arm, cube, hub), top-bar order, "Auto Parts" chip, "⌘K" | One frame, copied from web Home / Stock list: bolt tile, business chip, shop chip, wide search, avatar |
+| X2 | Stitch moved the colours (canvas `#0c1322`, danger pink `#ffb4ab`, "in stock" in cyan) | Use the theme tokens: canvas `#050b1a`, danger as in the theme, in stock = green |
+| X3 | Dimmed pages behind dialogs hold invented facts ("$1,850 JMD", "$18.50", bays, aisles, "Print label", "Ocho Rios Depot") | The real page sits behind every dialog |
+| X4 | Text that looks like a link: Forgot password, Create an account, I have an account, Back to sign in, More ways to sign in, Change (admin Find stock), Businesses (admin back) | Secondary buttons with a border |
+| X5 | Invented wording under titles ("operational vaults", "bay telemetry", "technician dispatch") | Drop. Titles only |
+| X6 | Buttons and ⋯ too small in places (desktop Moves ⋯ is almost invisible) | 48 px on phone, 44 px elsewhere |
+| X7 | Brake icon is a disc with "!", the wiper is a cloud, a car or a broom | One icon map per part type, used everywhere |
+| X8 | Step bars drawn five different ways, some with the number twice ("1 1 File") | One step bar per device: phone = "Match your columns", desktop = "Check before loading", number once |
+| X9 | Some phone screens drawn as a floating card, or in a serif font (Empty, Suspend) | Full-width pages in the theme fonts |
+| X10 | Drawn in dark only | Light mode comes from the theme tokens, same parts |
+
+### 15.2 One row per drawing
+
+Status for every row: **To build**. "OK" means keep it as drawn, with 15.1 applied. Code files are filled in when `apps/partners` is created.
+
+| Page | Phone drawing | Desktop drawing | Drop / change | Add |
+|---|---|---|---|---|
+| C1 Home | home | home_half_way_tree_shop | Phone: the wide Sell bar sits behind the round Sell button and does the same thing; keep only the round one, with the cart icon | "Needs restocking" is desktop only; on phone the Low and Out rings cover it. Sell button on each search result |
+| D1 Stock | stock | stock_list_half_way_tree_shop | OK | Price on phone cards; phone filter sheet; shelf spot; Faulty and Genuine / Aftermarket filters |
+| D2 Item | item_front_brake_pads_toyota | item_front_brake_pads_toyota_half_way_tree_shop | "both" → the two date ranges | Unlinked state with Link to a part; ⋯ menu; shelf spot, type, cost (manager+), "2 faulty" + Sort out |
+| D6 Sell | sell_sheet | sell_dialog_front_brake_pads_toyota | Phone fields are white with unreadable text → dark fields | Item search when opened from the Sell button; "Only N in stock" error; the drawn part becomes one line in a list, with Add another part and a sale total |
+| D7 Receive | receive_sheet | receive_dialog_spark_plug_ngk | OK | Part search before one is chosen; cost each (manager+); shelf spot |
+| D11 Return | customer_return_sheet | customer_return_dialog_headlight_bulb_h4_philips | OK | "Can it be sold again?" Yes / No |
+| D12 Transfer | transfer_sheet | transfer_dialog_front_brake_pads_toyota | OK | |
+| D8 Correct | correct_count_sheet | correct_count_dialog_engine_oil_5w_30_castrol | Amber notice only when the stock changed | |
+| D9 Undo | undo_a_move_sheet | undo_a_move_dialog_front_brake_pads_toyota | OK | |
+| D10 Archive | archive_item_sheet | archive_item_dialog_wiper_blade_16_in_bosch | OK | |
+| D3 Search | add_item_which_part_is_it_search | add_item_step_1_which_part_is_it_search | OK | "fits N car versions" on every phone result |
+| D3 Pick a car | add_item_which_part_is_it_pick_a_car | add_item_step_1_pick_a_car | Phone: a tick on every part → only on the chosen one; car name is cut off → wrap | Make → model → year → version pickers |
+| D4 Details | add_item_details | add_item_step_2_details | Phone fields white and unreadable → dark; title "Add item", not "Add inventory" | Duplicate notice with Open it; type chips, cost, shelf spot |
+| D5 How many | add_item_how_many_do_you_have | add_item_step_3_how_many_do_you_have | "Add inventory" → "Add item" | Back on phone |
+| E1 Moves | moves | moves_half_way_tree_shop | Return = cyan, correction = grey (the theme's move colours) | ⋯ on phone cards; person and shop in the phone filter sheet; "1 of 3 parts" and See sale |
+| F1 Load | load_a_stock_list | load_a_stock_list_half_way_tree_shop | The Excel tip shows twice → keep the (i) only; invented shops in the list | |
+| F2 Columns | match_your_columns | match_your_columns_half_way_tree_shop | OK | |
+| F3 Check | check_before_loading | check_before_loading_half_way_tree_shop | OK | Untick a match; progress while checking; Back on phone |
+| F4 Done | upload_done | upload_done_half_way_tree_shop | "Import Complete" chip, "Mapped", "Validated" | Failure state with Try again |
+| F5 Past uploads | past_uploads | past_uploads_half_way_tree_shop | File names look like links → plain text; the repeat notice belongs on F1, only after picking a repeated file | |
+| G1 Business | business | business_half_way_tree_auto_supplies | OK | **Desktop: a "Shops" button.** The left rail has no way to reach Shops |
+| G2 Shops | shops | shops_half_way_tree_auto_supplies | OK | Desktop: back to Business |
+| G3 Shop form | shop_form | spanish_town_shop_half_way_tree_auto_supplies | Coordinates on the map; seven day rows while "Same every weekday" is on → Mon–Fri, Sat, Sun | Open/closed switches on phone |
+| G4 Staff | staff | staff_half_way_tree_auto_supplies | "Pending invitation" (said twice) | |
+| G5 Invite | invite_sheet | invite_dialog_half_way_tree_auto_supplies | OK | (i) on phone |
+| G6 Change role | change_role_sheet | change_role_dialog_andre_campbell | Wrong facts: "billing", "assigned shops", managers managing staff → use §4; owner notice only when Owner is picked | |
+| G7 Sections | sections | sections_half_way_tree_auto_supplies | "Vault sealed", "Module locked", "Vault" chip; Open vault → "Open stock" | |
+| A1 Sign in | sign_in | sign_in_roam_plug_partners | **"Sign in with Store PIN" and "SSO" don't exist**; error goes above Sign in | Apple, by device rule |
+| A2 Create account | create_account | create_account_roam_plug_partners | OK | |
+| A3 Reset | reset_password | reset_password_roam_plug_partners | Explaining sentence on phone | New-password page: password field and rule ticks from A2 |
+| A4 Accept invite | accept_invite | accept_invite_roam_plug_partners | Show one card, not both: right account or wrong account | Expired / used state |
+| A5 My account | my_account | my_account_roam_plug_partners | Last-owner notice only when it applies | Save for the name; name editable on phone |
+| A6 Businesses | businesses_sheet | businesses_switcher_roam_plug_partners | OK | |
+| B1 Your business | join_your_business | join_step_1_your_business_roam_plug_partners | "Step 1 of 3" repeats the step bar; two arrows on phone Parish | |
+| B2 Your shop | join_your_shop | screen 4de89a17… (not in the export folder) | Map picture → the real map | Open/closed switches |
+| B3 Your sections | join_your_sections | join_step_3_your_sections_roam_plug_partners | Invented lines under each section (they also contradict G7) | |
+| B4 You're in | you_re_in | join_done_you_re_in_roam_plug_partners | Lines under the two cards on phone | |
+| H0 Second step | admin_second_sign_in_step | roam_plug_admin_second_sign_in_step | "Holo Parts Vault" is the theme's name, not the app's | First-time set-up, from `StaffMfaStep` |
+| H1 Businesses | admin_businesses | admin_businesses_roam_plug_partners | OK | |
+| H2 Business | admin_business | admin_business_mobay_spares_centre | "ID #RP-8421", "Live sync"; map picture → the real map | Reopen with a reason (same parts as Suspend) |
+| H2 Suspend | admin_suspend_sheet | (panel inside admin_business_mobay_spares_centre) | **Owner's name and staff details behind the sheet: Roam staff never see them (§4)**; danger colour | |
+| H3 Find stock | admin_find_stock | admin_find_stock_roam_plug_partners | Stray signal icon on the rail | Last changed on phone cards; genuine / aftermarket label and filter |
+| H4 Not linked | admin_not_linked_to_cars | admin_not_linked_to_cars_roam_plug_partners | Part names cut off on phone → wrap; stray icon on the rail | Part search before the preview |
+| H5 Action log | admin_action_log | admin_action_log_roam_plug_partners | "Live" dot | |
+| S1 Loading | loading | loading_half_way_tree_shop | Desktop shows four rings that Stock doesn't have; phone Sell loses its round button | |
+| S2 Empty | empty | empty_half_way_tree_shop | OK | |
+| S3 Couldn't load | couldn_t_load | couldn_t_load_half_way_tree_shop | OK | |
+| S4 No match | no_match | no_match_half_way_tree_shop | Filters differ from Stock → use Stock's own | |
+| S5 Offline | offline | offline_half_way_tree_shop | "Sold today 41" / "Moves today 41" → Not linked 41; invented moves, bays, alerts | The real Home, dimmed buttons, "Last updated" time |
+| S6 No access + banners | no_access_and_status_banners | no_access_half_way_tree_shop + status_banners_half_way_tree_shop | One banner at a time; invented percentages | |
+| More (phone only) | more | none needed | OK | |
+
+### 15.3 Not drawn, built from drawn parts
+
+- Phone filter sheets (Stock, Moves): the drawn bottom sheet plus the drawn chips.
+- ⋯ menus: a small card with the More page's icon rows.
+- Remove person, Close business, Close shop, Delete account, Revoke invite: the Archive / Undo dialogs.
+- Edit item: the Details step, opened on its own.
+- Add shop: the Shop form, empty.
+- D13 Sort out faulty parts: the Correct count sheet.
+- D14 Sale: the Transfer sheet's frame with the Sell list's lines, read-only.
+
+### 15.4 Still open before Gate 5
+
+- Web Screen 35 must be drawn. It holds up only that one screen: slice 1 (Data) and slice 2 (Server) don't need it.

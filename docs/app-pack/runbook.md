@@ -23,11 +23,11 @@ The exact commands and places for this repository. The factory playbook says **w
 ## Test copy (Phase 8)
 - **Three slots, one per session.** Each slot is a full, separate test copy (own Docker containers, database and fake data):
 
-  | Slot | Supabase project | API / db | Dominion | Fleet | Driver | Plug | Logins file |
-  |---|---|---|---|---|---|---|---|
-  | a | `Goride` | 54321 / 54322 | 5180 | 5181 | 5182 | 5183 | `logins.json` |
-  | b | `Goride_b` | 54421 / 54422 | 5190 | 5191 | 5192 | 5193 | `logins-b.json` |
-  | c | `Goride_c` | 54521 / 54522 | 5200 | 5201 | 5202 | 5203 | `logins-c.json` |
+  | Slot | Supabase project | API / db | Dominion | Fleet | Driver | Plug | Partners | Logins file |
+  |---|---|---|---|---|---|---|---|---|
+  | a | `Goride` | 54321 / 54322 | 5180 | 5181 | 5182 | 5183 | 5184 | `logins.json` |
+  | b | `Goride_b` | 54421 / 54422 | 5190 | 5191 | 5192 | 5193 | 5194 | `logins-b.json` |
+  | c | `Goride_c` | 54521 / 54522 | 5200 | 5201 | 5202 | 5203 | 5204 | `logins-c.json` |
 
   About 4 GB of memory per running slot; stop a slot when its job is done (its data is kept).
 - **See who has what:** `pnpm testcopy:slots` (free or held, by which worktree and branch, running or stopped, links).

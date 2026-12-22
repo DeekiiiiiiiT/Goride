@@ -43,6 +43,13 @@ export const APPS = [
     paths: ["apps/plug/"],
   },
   {
+    // Deploys from Vercel's Git link (apps/partners/vercel.json), like Roam Plug.
+    label: "roam-plug-partners",
+    secret: "VERCEL_DEPLOY_HOOK_PLUG_PARTNERS",
+    appDir: "apps/partners",
+    paths: ["apps/partners/"],
+  },
+  {
     label: "roam-enterprise",
     paused: true,
     secret: "VERCEL_DEPLOY_HOOK_ENTERPRISE",

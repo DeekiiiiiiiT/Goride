@@ -4,9 +4,9 @@ import { join } from "node:path";
 /**
  * Which local test-copy slot the Playwright checks run against: TESTCOPY_SLOT=a|b|c (default a).
  * Same numbers as scripts/lib/testcopySlots.mjs (keep the two in step):
- *   a  apps 5180-5183, Supabase 54321, database container supabase_db_Goride,   logins.json
- *   b  apps 5190-5193, Supabase 54421, database container supabase_db_Goride_b, logins-b.json
- *   c  apps 5200-5203, Supabase 54521, database container supabase_db_Goride_c, logins-c.json
+ *   a  apps 5180-5184, Supabase 54321, database container supabase_db_Goride,   logins.json
+ *   b  apps 5190-5194, Supabase 54421, database container supabase_db_Goride_b, logins-b.json
+ *   c  apps 5200-5204, Supabase 54521, database container supabase_db_Goride_c, logins-c.json
  *
  *   $env:TESTCOPY_SLOT = "b"; pnpm check:fleet-settings
  */
@@ -30,11 +30,12 @@ export const TESTCOPY_PORTS = {
   fleet: appBase + 1,
   driver: appBase + 2,
   plug: appBase + 3,
+  partners: appBase + 4,
   api: 54321 + n * 100,
 } as const;
 
 /** App link on this slot; host defaults to 127.0.0.1 (some checks use localhost). */
-export function testcopyUrl(app: "dominion" | "fleet" | "driver" | "plug" | "api", host = "127.0.0.1"): string {
+export function testcopyUrl(app: "dominion" | "fleet" | "driver" | "plug" | "partners" | "api", host = "127.0.0.1"): string {
   return `http://${host}:${TESTCOPY_PORTS[app]}`;
 }
 

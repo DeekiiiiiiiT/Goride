@@ -1,0 +1,85 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { useActions } from '../lib/actions';
+import { usePhone } from '../lib/device';
+import { count, day, time } from '../lib/format';
+import { pages, useHome, useMoves, useStock } from '../lib/queries';
+import { useBusiness } from '../lib/session';
+import { Page } from '../shell/frame';
+import { Badge, Button, Icon, PartTile, Ring, type RingColour } from '../ui/kit';
+import { Menu } from '../ui/overlay';
+import { StockBadge, StockSearch } from '../ui/search';
+import { LoadFailed, Loading, StateCard } from '../ui/states';
+import { Timeline } from '../ui/moves';
+
+export function Home() {
+  const { business, shop, isManager, canSave, openShops } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions();
+  const totals = useHome(shop?.id ?? null); const feed = useMoves({ shop: shop?.id, limit: 10 });
+  const t = totals.data; const moves = pages(feed.data, (p) => p.moves).slice(0, phone ? 6 : 8);
+  const more = <Menu items={[
+    { label: 'Customer return', icon: 'undo', disabled: !canSave, onPick: () => open({ do: 'return' }) },
+    isManager && openShops.length > 1 && { label: 'Move to another shop', icon: 'swap_horiz', disabled: !canSave, onPick: () => open({ do: 'transfer' }) },
+    isManager && { label: 'Load a stock list', icon: 'upload', disabled: !canSave, onPick: () => nav('/uploads/new') },
+  ]} />;
+  const title = shop?.name ?? business.name;
+  if (!shop) return <Page title={title}><StateCard icon="storefront" title="No open shop"><Button look="primary" onClick={() => nav('/shops')}>Go to Shops</Button></StateCard></Page>;
+  if (totals.isError && !t) return <Page title={title}><LoadFailed what="your stock" error={totals.error} retry={() => void totals.refetch()} /></Page>;
+  if (!t) return <Page title={title} hideTitle={phone}><Loading rings rows={4} /></Page>;
+  if (t.items === 0) return (
+    <Page title={title} hideTitle={phone}>
+      <StateCard icon="inventory_2" title="No stock yet" text={isManager ? 'Add your parts one by one or load a stock list.' : 'An owner or manager can add parts.'}>
+        {isManager ? <><Button look="primary" icon="upload_file" disabled={!canSave} onClick={() => nav('/uploads/new')}>Load a stock list</Button><Button icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button></> : null}
+      </StateCard>
+    </Page>
+  );
+  const gauge = (label: string, value: number, colour: RingColour, share: number, to: string) => (
+    <Link to={to} className="card flex min-h-[120px] flex-col items-center justify-center gap-2.5 p-4 text-center hover:border-primary md:gap-3 md:p-6"><Ring value={value} colour={colour} share={share} size={phone ? 68 : 76} /><span className="text-[13px] text-muted">{label}</span></Link>
+  );
+  return (
+    <Page title={title} hideTitle={phone} note={phone ? null : day(new Date())}>
+      {phone ? <StockSearch /> : null}
+      <section aria-label="Stock at a glance" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        {gauge('Items', t.items, 'ok', (t.items - t.out) / t.items, '/stock')}{gauge('Low stock', t.low, 'low', t.low / t.items, '/stock?show=low')}
+        {gauge('Out of stock', t.out, 'out', t.out / t.items, '/stock?show=out')}{gauge('Not linked to cars', t.notLinked, 'link', t.notLinked / t.items, '/stock?show=notLinked')}
+      </section>
+      {totals.dataUpdatedAt && !navigator.onLine ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
+      {t.faulty > 0 ? <Link to="/stock?show=faulty" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="error" className="text-danger" /><span className="flex-1 text-[14px]">Faulty parts to sort out</span><Badge look="out">{count(t.faulty)}</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
+      {phone
+        ? <section aria-label="Actions" className="flex items-start justify-around py-1 text-[12px] text-muted">
+            <button type="button" disabled={!canSave} onClick={() => open({ do: 'receive' })} className="flex min-w-16 flex-col items-center gap-1.5 disabled:opacity-45"><span className="grid h-12 w-12 place-items-center rounded-full border border-control bg-raised text-primary"><Icon name="move_to_inbox" size={22} /></span>Receive</button>
+            {isManager ? <button type="button" disabled={!canSave} onClick={() => nav('/stock/new')} className="flex min-w-16 flex-col items-center gap-1.5 disabled:opacity-45"><span className="grid h-12 w-12 place-items-center rounded-full border border-control bg-raised text-primary"><Icon name="add" size={22} /></span>Add item</button> : null}
+            <span className="flex min-w-16 flex-col items-center gap-1.5">{more}<span aria-hidden="true">More</span></span>
+          </section>
+        : <section aria-label="Actions" className="flex flex-wrap items-center gap-3">
+            <Button look="primary" icon="shopping_cart" disabled={!canSave} onClick={() => open({ do: 'sell' })}>Sell</Button><Button icon="move_to_inbox" disabled={!canSave} onClick={() => open({ do: 'receive' })}>Receive</Button>
+            {isManager ? <Button icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button> : null}{more}
+          </section>}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {phone ? null : <Restock shopId={shop.id} none={t.low + t.out === 0} />}
+        <section className="card flex flex-col gap-3 p-4 md:p-6 lg:col-span-5">
+          <h2>Live feed</h2>
+          {feed.isError && !moves.length ? <LoadFailed what="the feed" error={feed.error} retry={() => void feed.refetch()} /> : feed.isPending ? <Loading rows={3} /> : moves.length ? <Timeline moves={moves} withItem /> : <p className="py-4 text-[14px] text-muted">No moves yet</p>}
+          <Button className="w-full md:w-fit" onClick={() => nav('/moves')}>All moves</Button>
+        </section>
+      </div>
+    </Page>
+  );
+}
+function Restock({ shopId, none }: { shopId: string; none: boolean }) {
+  const { open } = useActions(); const { canSave } = useBusiness(); const nav = useNavigate();
+  const out = useStock({ shop: shopId, out: true, limit: 6 }, !none); const low = useStock({ shop: shopId, low: true, limit: 6 }, !none);
+  const items = [...pages(out.data, (p) => p.items).slice(0, 3), ...pages(low.data, (p) => p.items).slice(0, 4)];
+  return (
+    <section className="card flex flex-col gap-3 p-6 lg:col-span-7">
+      <h2>Needs restocking</h2>
+      {none ? <p className="py-4 text-[14px] text-muted">Nothing is low</p> : out.isPending || low.isPending ? <Loading rows={3} /> : (
+        <ul>{items.map((i) => (
+          <li key={i.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+            <Link to={`/stock/${i.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
+            <StockBadge item={i} /><span className="num w-8 text-right font-bold">{count(i.onHand)}</span>
+            <Button className="!px-4" disabled={!canSave} aria-label={`Receive ${i.name}`} onClick={() => open({ do: 'receive', item: i.id })}>Receive</Button>
+          </li>))}</ul>
+      )}
+      {none ? null : <Button className="w-fit" onClick={() => nav('/stock?sort=count')}>See all</Button>}
+    </section>
+  );
+}

@@ -1,0 +1,68 @@
+import { createClient } from '@supabase/supabase-js';
+import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
+
+const LINK_KEY = 'partners-auth-link';
+const RECOVERY_KEY = 'partners-set-password';
+const NEXT_KEY = 'partners-next';
+
+const timedFetch: typeof fetch = (url, options) => {
+  const stop = new AbortController();
+  const id = setTimeout(() => stop.abort(), 15000);
+  return fetch(url, { ...options, signal: stop.signal }).finally(() => clearTimeout(id));
+};
+
+const STORAGE_KEY = `sb-${projectId || 'local'}-auth-partners`;
+/** Partners' own sign-in client: its own storage key, so it never mixes with another Roam app. */
+export const supabase = createClient(supabaseUrl, publicAnonKey, {
+  auth: { storageKey: STORAGE_KEY, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' },
+  global: { fetch: timedFetch },
+});
+
+/** Signing out without a connection: the library keeps the session then, this device must not. */
+export const forgetSession = () => { for (const k of Object.keys(localStorage)) if (k.startsWith(STORAGE_KEY)) localStorage.removeItem(k); };
+
+export const redirectTo = () => `${window.location.origin}/`;
+
+export const wantsNewPassword = () => sessionStorage.getItem(RECOVERY_KEY) === '1';
+export const clearNewPassword = () => sessionStorage.removeItem(RECOVERY_KEY);
+
+/** Where to go after signing in (an invite, or the page that asked). Kept on the device: an email link opens a new tab. */
+export function rememberNext(path: string) { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, at: Date.now() })); }
+export function takeNext(): string | null {
+  const raw = localStorage.getItem(NEXT_KEY);
+  localStorage.removeItem(NEXT_KEY);
+  try {
+    const { path, at } = JSON.parse(raw ?? '') as { path: string; at: number };
+    return /^\/(?!\/)/.test(path) && Date.now() - at < 60 * 60 * 1000 ? path : null;
+  } catch { return null; }
+}
+
+/** Swap a `?code=` return (Google, Apple, email link) for a session before the app draws. */
+export async function settleAuth(): Promise<void> {
+  try {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    if (url.searchParams.has('error') || url.searchParams.has('error_code')) {
+      sessionStorage.setItem(LINK_KEY, url.searchParams.get('error_code') === 'otp_expired' ? 'expired' : 'stopped');
+      window.history.replaceState({}, '', '/');
+    }
+    if (!code) { await supabase.auth.getSession(); return; }
+    url.searchParams.delete('code');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    let recovery = false;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recovery = true; });
+    try {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) sessionStorage.setItem(LINK_KEY, 'browser');
+      else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+    } finally { subscription.unsubscribe(); }
+  } catch { /* A bad return link must not stop the app from opening. */ }
+}
+
+export function takeLinkError(): string | null {
+  const v = sessionStorage.getItem(LINK_KEY);
+  sessionStorage.removeItem(LINK_KEY);
+  if (v === 'expired') return 'That link has expired. Ask for a new one.';
+  if (v === 'browser') return 'That link opened in a different browser. Sign in here, or ask for a new link.';
+  return v ? 'That sign-in stopped. Try again.' : null;
+}
