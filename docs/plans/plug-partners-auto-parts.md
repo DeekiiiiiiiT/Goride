@@ -4,8 +4,9 @@
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
-- **P1 slices 2–11: planned, not built.** §16 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 54 of 54 drawn, desktop 51 of 51 (the last four are slice 1's, ids in §16.3; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 2, Sales report and downloads: full spec and 4 drawings in §16.6, not built.**
+- **P1 slices 3–11: planned, not built.** §16 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 56 of 56 drawn, desktop 53 of 53 (slice 1's four are in §16.3, slice 2's four in §16.6; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -17,10 +18,10 @@
 - **Rev 1 (22 Dec):** first plan.
 - Size: **Full** (a new app with sign-in, permissions and business data).
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
-- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 51 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 54 screens (phone adds the More menu and a Suspend sheet).
+- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 53 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 56 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
-  2. Write slice 2's full spec in §16.
+  2. Build slice 2, Sales report and downloads (§16.6).
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -779,7 +780,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 **Drawings for the whole round: 40** (22 phone, 18 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
 
 **Facts each later slice must keep:**
-- **2:** a sold part with no saved cost is never counted as free: the report says "Cost missing on 6 parts" and leaves them out of profit. Undone sales count as nothing. Returns lower sales and profit. Staff never see cost or profit. The stock download uses the upload's column names, so it can be loaded again, and Cost is only in an owner's or manager's file. Text starting with `=`, `+`, `-` or `@` is made safe for Excel.
+- **2:** a sold part with no saved cost is never counted as free: the report says "Cost missing on 6 parts" and leaves them out of profit. Undone sales count as nothing. Returns lower sales and profit. Staff never see cost or profit. The stock download uses the upload's column names, so it can be loaded again. Only owners and managers can download. Text starting with `=`, `+`, `-` or `@` is made safe for Excel. Full spec: §16.6.
 - **3:** the daily email job must be added to `scripts/lib/testcopyJobs.mjs`, so the test copy never calls live.
 - **6:** a customer's name and phone are private. They are removed after the hold ends.
 - **8:** an offline sale that no longer fits the stock is never dropped and never makes a count go below 0. It waits under "needs attention".
@@ -1023,3 +1024,173 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - No file under `supabase/` changed.
 - **Code review:** 5 problems found and fixed: a part counted twice after a failed search, a dead Back step after turning the phone, GS1 labels read with brackets, 8-digit UPC-E codes never matching, and Scan again going straight back to No match. After Scan again, the code that did not match counts again only once it has been out of view for 2 seconds.
 - **Not run yet:** a real phone camera on real boxes, a real print, and WhatsApp itself opening (done tests 9 and 10).
+
+### 16.6 Slice 2: Sales report and downloads (spec, 22 Dec 2026, not built)
+
+**Goal:** the owner sees what the shop sold, what it made, and what is sitting on the shelf.
+
+**How we know it worked:**
+- The owner answers "how much did we make this month?" in 2 taps from Home.
+- A downloaded stock file loads back in with no changes and no problems.
+
+**In this slice:** a Sales page, a Not selling page, and downloads of stock and moves.
+
+**Not in this slice:** sales by person, sales by payment type (never recorded), GCT, rent, wages and other bills, changing the cost on a past sale, a PDF, scheduled reports by email, and graphs of single parts.
+
+**Who can use it:** owners and managers, also while the business is suspended. Staff never see the pages, the menu rows or the downloads, and the server refuses them.
+
+#### Rules
+
+- **P1-9. Sales** = price × quantity of parts sold, less parts returned. A sale counts on the day it was made. A return counts on the day the part came back, so it can lower a later week.
+- **P1-10. Undone counts as nothing,** on the day of the original move. This covers undone sales, undone single parts and undone returns.
+- **P1-11. Profit on parts** = sales less what those parts cost, using the cost saved with each sale. A return takes back the same price and cost as its sale. The (i) says: "Sales less what the parts cost you. Rent, wages, faulty and lost stock aren't taken off."
+- **P1-12. A missing cost is never 0.** Those parts are in Sales but left out of Profit, and the page says "Cost missing on 6 parts". If every part lacks a cost, Profit is "—". A cost saved as 0 is a real 0.
+- **P1-13. Compared with before.** This week and This month compare with the same days of the week or month before. Last month compares with the whole month before it. Today compares with yesterday. Other dates compare with the same number of days just before. Nothing is shown when the earlier sales were 0 or less.
+- **P1-14. Days are Jamaica days.** Weeks start on Monday, as on Moves.
+- **P1-15. Not selling** = in stock now, was already in stock when the period began, and nothing sold since (undone sales don't count). So a part that just came back in is not listed. Biggest cost on the shelf first, parts with no cost last.
+- **P1-16. The server adds up.** The screen never sums rows.
+- **P1-17. Downloads are Excel files.** Every text cell is saved as text. That keeps the 0 at the start of a barcode, and a name starting with `=`, `+`, `-` or `@` is never run as a formula.
+
+#### Data and server
+
+One new migration: three functions, no new table and no change to any existing one. All three are read-only, start with `partners.read_role`, refuse staff with 403 "Only owners and managers can do this.", and can be run only by the server role, like the rest of `partners`.
+
+| Call | Takes | Gives back |
+|---|---|---|
+| `GET /b/:business/reports/sales` → `partners.sales_report` | `from`, `to` (required, 366 days at most), `beforeFrom`, `beforeTo` (both or neither), `shop` | `totals` and `before`: `{ sales, profit (null if no costs), parts, saleCount, returnedParts, returnedMoney, noCostParts, noCostMoney }`; `bars`: `[{ from, to, sales }]`; `bestByMoney` and `bestByCount`: 10 each, `{ itemId, name, brand, shopId, parts, sales, profit, archived }`; `noCostItems`: first 20, `{ itemId, name }` |
+| `GET /b/:business/reports/not-selling` → `partners.not_selling` | `days` (30, 60 or 90), `shop`, `afterKey`, `afterId`, `limit` (100 at most) | `items`: `{ itemId, name, brand, shopId, onHand, tiedUp (null if no cost), lastSoldAt }`, `next`; `totals`: `{ items, tiedUp, noCostItems }` |
+| `GET /b/:business/download` → `partners.download_rows` | `what` (stock or moves), `shop`, the Moves filters, `after`, `upTo`, `limit` (1,000 at most) | `rows`, `next`, `upTo` |
+
+- **Bars:** one a day up to 31 days, one a week up to 92 days, then one a month. Days with no sales are sent as 0.
+- **Totals:** parts sold is after returns. A sale with every part undone isn't counted in `saleCount`.
+- **Money** is added up in the database as exact decimals, 2 places.
+- **Speed:** every read starts from the business and its dates (`stock_move_business_idx`). "Was it undone" uses the unique index on `undoes_move_id`. Checked with 50,000 moves on the test copy: each answer in under 1 second.
+- **Limit:** 60 report and download calls a minute per person, then 429 "You're going very fast. Wait a minute."
+- **Downloads** come 1,000 rows at a time. `upTo` is fixed by the first call, so moves made meanwhile don't shift the pages. Moves stop at 50,000 rows: "Too many moves for one file. Pick fewer dates."
+- **Errors:** 401, 403, 404, 423 (closed) and 429 as in §9; 422 for wrong dates.
+
+**State:** the dates and shop sit in the page address, so Back and reload keep them. Keys are `['b', business, 'report', …]`, so every save refreshes them as it does everything else. Nothing is kept on the device. Downloads are never cached.
+
+#### Screens
+
+**R1. Sales (new)**
+
+| | Layout |
+|---|---|
+| **Way in** | Phone: **Sales** is the first row in More. Tablet and desktop: **Sales** on the left rail, under Moves. |
+| **Phone** | Title in the top bar. Dates chip, and a shop chip with 2 or more shops. Four figures in a 2 × 2 grid: Sales, Profit on parts, Parts sold, Sales made. Bars. Best sellers. Then a **Not selling** row. |
+| **Tablet, desktop** | The same chips; four figures in a row; bars across the page; under them Best sellers (wide) and a Not selling card with its first 4 parts. |
+
+- **Dates:** Today, This week, This month (the one it opens on), Last month, Last 30 days, Pick dates.
+- **Bars:** tapping one shows its date and amount. A day with more returned than sold has no bar, and its amount shows with a minus. Each bar's date and amount can be read by a screen reader.
+- **Best sellers:** switch **By money** or **By count**. A row opens the part. An archived part opens too. Same part in two shops: two rows, each with its shop.
+- **Cost missing:** an amber row under the figures, "Cost missing on 6 parts", opens a sheet with those parts. Each opens Edit item. The sheet says "Costs you add count from the next sale."
+
+**R2. Not selling (new)**
+
+Chips **30 days**, **60 days** (chosen), **90 days**, and the shop chip. At the top "5 parts · J$125,400 on the shelf". Rows: icon, name, brand, count, cost on the shelf, "Last sold 12 Aug 2026" or "Never sold". A row opens the part. **Load more** after 50.
+
+**Downloads (changed screens):** Stock and Moves gain ⋯ in the top bar with **Download**. Stock saves the shop on screen; Moves saves what the filters show.
+
+| File | Columns |
+|---|---|
+| `stock-half-way-tree-shop-2026-12-22.xlsx` | The upload's 12 columns with the same names and words. Archived parts are left out. |
+| `moves-2026-12-01-to-2026-12-22.xlsx` | Date, Time, Move, Part, Part number, SKU, Quantity, Price each, Total, Cost each, Shop, To or from shop, Person, Reason, Note, Undone |
+
+While it runs: "Getting your file… 3,000 of 12,400" with **Cancel**. Leaving the page also stops it.
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Loading | S1. After changing dates the old figures stay, dimmed |
+| Couldn't load | S3 with **Try again** |
+| Offline | The last figures seen in this visit with the offline banner; otherwise S5. Downloads are off |
+| Nothing sold | "No sales in these dates" with **See last 30 days** |
+| Only returns | Sales below 0 with a minus sign, never red text alone |
+| Nothing to list in R2 | "Everything has sold in the last 60 days" |
+| No stock at all | R2: "No parts in stock" |
+| Download stopped half way | "We couldn't finish your file." with **Try again**. No half file is ever saved |
+| Nothing to download | "Nothing to download" |
+| Role lowered to staff while open | S6, as for Uploads |
+
+#### Edge cases
+
+- **An undo made today of a sale from last month** changes last month's figures. That is right: the sale never happened.
+- **A return with no sale picked** uses the price typed and the part's cost at that time.
+- **A closed shop** stays in the shop list and in All shops.
+- **A part moved between shops** isn't a sale. In each shop the period-start rule looks at that shop's own count.
+- **A part renamed since** shows today's name.
+- **Sale at 11:59 pm** Jamaica time counts on that day, whatever the device's clock says.
+- **Custom dates backwards or over 366 days:** the sheet says so before asking the server.
+- **A sale recorded while the page is open:** the figures refresh, as other pages do.
+- **Loading the stock file back:** count, price and codes stay as they were, including barcodes starting with 0.
+
+#### Scenario list
+
+**P** phone 393×852, **T** tablet 820×1180, **D** desktop 1440×900. **A** = server check.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Open Sales from More or the rail; This month is chosen | P T D |
+| 2 | Each date choice shows the right days and the right comparison | P D A |
+| 3 | Pick dates: right, backwards, over 366 days, one day | P D A |
+| 4 | The worked example in done test 1 | D A |
+| 5 | A return in a later week lowers that week, not the sale's week | A |
+| 6 | Undone sale, undone part, undone return | A |
+| 7 | Some costs missing; all missing; a cost of 0 | P D A |
+| 8 | Cost missing sheet → Edit item → Back returns to the report | P D |
+| 9 | Comparison hidden when the earlier sales were 0 | P A |
+| 10 | Bars by day, week and month; days without sales; a day below 0 | P D A |
+| 11 | Best sellers by money and by count; ties; archived part; same part in two shops | P D A |
+| 12 | One shop: no shop chip. Two shops: each, and all | P D A |
+| 13 | A closed shop's sales still count | A |
+| 14 | Sales just before and after midnight, Jamaica time | A |
+| 15 | No sales yet; no sales in the dates; only returns | P D |
+| 16 | Not selling: 30, 60, 90; never sold; last sold date | P D A |
+| 17 | Not selling leaves out: out of stock, archived, just came back in, sold in the period | A |
+| 18 | Not selling keeps a part whose only sale was undone | A |
+| 19 | Not selling: more than 50 parts, Load more, no part twice | P A |
+| 20 | Staff: no row, no rail button, typed address shows No access, server says 403 | P D A |
+| 21 | Another business's id, and a removed person → refused | A |
+| 22 | Suspended: report and downloads work. Closed: refused | P A |
+| 23 | Download stock, load it back: nothing changes, no problem rows | D |
+| 24 | Stock file: 0 in front of a barcode, names starting with = + - @, commas, quotes, new lines | D |
+| 25 | Download moves with filters; file matches the screen | P D |
+| 26 | Moves made during a download don't repeat or drop a row | A |
+| 27 | Over 50,000 moves → message | A |
+| 28 | Cancel, leave the page, or lose the connection half way → no file | P |
+| 29 | Loading, couldn't load, offline, Try again | P D |
+| 30 | Back, reload and a shared address keep dates and shop | P D |
+| 31 | Switch business, sign out and in: no figures from before | P |
+| 32 | A sale or undo refreshes the open report | D |
+| 33 | 61st call in a minute → 429 message | A |
+| 34 | 50,000 moves: each answer under 1 second | A |
+| 35 | Look check, dark and light, long names and amounts in the millions | P T D |
+
+#### Done tests
+
+1. Monday: 2 × J$4,500 (cost J$3,000 each) and 1 × J$1,250.50 with no cost, in one sale. Tuesday: 1 of the first comes back. The week says Sales **J$5,750.50**, Profit on parts **J$1,500**, Parts sold **2**, Sales made **1**, "Cost missing on 1 part". Monday's bar is J$10,250.50 and Tuesday's is −J$4,500.
+2. Scenarios 1–35 pass in `pnpm check:partners` (new `e2e/partners-sales.spec.ts`) and `pnpm check:partners:api`.
+3. All earlier partners checks still pass.
+4. The migration replays from empty on the test copy.
+5. Figures on the page equal the same dates added up by hand from a downloaded moves file.
+
+#### New drawings for slice 2
+
+| Prompt | Screen | Shows |
+|---|---|---|
+| Phone 55 | R1 Sales | This month, four figures, bars, best sellers |
+| Phone 56 | R2 Not selling | 60 days, 5 parts |
+| Desktop 52 | R1 Sales | The same, with the Not selling card |
+| Desktop 53 | R2 Not selling | The same list as a table |
+
+Built from drawn parts, no drawing needed: the dates menu and Pick dates (Moves), the shop chip, the Cost missing sheet, ⋯ Download and its progress message.
+
+All four drawn on 22 Dec 2026 and compared with the prompts. Phone project 11502744826090261108: 55 `664ddf689d2e405e87e60a46acf78f68`, 56 `7ab9f82bbff14a6d8bf0e2c01c473652`. Desktop project 9179282005204682940: 52 `e342996cf6dc498894f42487b1f63ca0`, 53 `cd45fe2948aa46f3b400f0c8d031bcf9`.
+
+Slips to fix in code (15.1 also applies):
+- Both phone pages have a back arrow, so they have no bottom bar, like the app's other inner pages. Phone 56 also lights up Stock by mistake.
+- Rises are green and falls are amber, each with ▲ or ▼, on every size. Desktop 52 draws them in cyan.
+- Desktop: part name on one line and brand under it, as on Stock. Desktop 52 puts them on one line.
+- The Not selling rows on Desktop 52 get their part icons.

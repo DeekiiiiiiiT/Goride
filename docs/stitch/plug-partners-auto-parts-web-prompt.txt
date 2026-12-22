@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 51 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 53 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -494,12 +494,43 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
 - Dialog footer, buttons right-aligned: secondary "WhatsApp" with a send icon, primary "Print" with a printer icon.
 
 
+SCREEN 52 — Sales
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has one more button, "Sales" with a bar chart icon, between Moves and Uploads, and it is selected. Tall enough to show everything, no inner scrolling.
+- Page title "Sales". On the same row, right-aligned, two chips: "This month · 1 – 22 Dec ▾" with a calendar icon (selected, cyan outline) and "All shops ▾" with a pin icon.
+- A row of four smoked glass figure cards, each with an outline icon, a soft label, a big Space Grotesk number and a small line under it:
+  - The main card with a cyan glow: "Sales" "J$486,500", green "▲ 12% on 1 – 22 Nov".
+  - "Profit on parts" with a small (i): "J$172,300", green "▲ 9%".
+  - "Parts sold" "143", soft "3 returned".
+  - "Sales made" "96", green "▲ 6%".
+- A slim amber-bordered row button under the cards: warning icon, "Cost missing on 6 parts", chevron.
+- Full-width card "Each day": 22 rounded cyan #22d3ee bars of different heights, gaps on Sundays, one bar brighter with a small raised label above it "Sat 19 Dec · J$41,200". Under the bars the dates "1 Dec", "8 Dec", "15 Dec", "22 Dec". No grid lines, no left scale.
+- Two columns below. Left (wide), card "Best sellers" with a two-part switch "By money" (selected) and "By count" on the right. Columns: Part, Sold, Sales, Profit. Rows with part icon tiles and a thin cyan line under each as long as its share:
+  - brake disc · Front brake pads / Toyota · 22 · J$99,000 · J$33,000
+  - car battery · Car battery 55B24L / Yuasa · 5 · J$92,500 · J$24,500
+  - oil can · Engine oil 5W-30, 4 L / Castrol · 12 · J$82,800 · J$26,400
+  - lightning bolt · Spark plug / NGK · 64 · J$60,800 · J$25,600
+  - light bulb · Headlight bulb H4 / Philips · 20 · J$24,000 · "—"
+- Right, card "Not selling" with an hourglass icon and soft "5 parts · J$125,400 on the shelf". Four rows: "Shock absorber" "KYB · last sold 9 Sep" "J$38,400"; "Timing belt kit" "Gates · never sold" "J$32,800"; "Alternator" "Denso · last sold 12 Aug" "J$29,000"; "Radiator" "Koyo · last sold 3 Jul" "J$18,900". A secondary "See all" at the bottom.
+
+
+SCREEN 53 — Not selling
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with the "Sales" bar chart button on the left rail between Moves and Uploads, selected. Tall enough to show everything, no inner scrolling.
+- A secondary "Sales" button with a back arrow, then the page title "Not selling". On the title row, right-aligned, chips: "30 days", "60 days" (selected, cyan outline), "90 days", "All shops ▾" with a pin icon.
+- A slim smoked glass card with an amber hourglass icon: big "J$125,400" and soft "on the shelf · 5 parts".
+- Table with columns: Part, Shop, In stock, Last sold, Cost on the shelf. Rows with part icon tiles, name bold, brand soft under it, a chevron last:
+  - cube · Shock absorber / KYB · Half Way Tree · 6 · 9 Sep 2026 · J$38,400
+  - loop · Timing belt kit / Gates · Spanish Town · 4 · amber chip "Never sold" · J$32,800
+  - cube · Alternator / Denso · Half Way Tree · 2 · 12 Aug 2026 · J$29,000
+  - cube · Radiator / Koyo · Half Way Tree · 1 · 3 Jul 2026 · J$18,900
+  - brake disc · Front brake pads / NiBK · Half Way Tree · 3 · 1 Oct 2026 · J$6,300
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3).
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 
@@ -512,4 +543,4 @@ Page-specific state words:
 
 Data each screen reads: see plan §9 call table. Home tiles = stock_summary; Find stock = find_stock (paged).
 
-Drop on sight in the drawings: any notification bell, charts of sales money, supplier lists, purchase orders, customer names, photos of parts or people, a "Mechanics" page with content.
+Drop on sight in the drawings: any notification bell, charts of sales money (except on R1 Sales), supplier lists, purchase orders, customer names, photos of parts or people, a "Mechanics" page with content.

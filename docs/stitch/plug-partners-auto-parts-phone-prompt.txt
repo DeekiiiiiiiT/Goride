@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 54 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 56 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -509,12 +509,43 @@ Same Roam Plug Partners phone colours and style as the earlier screens in this p
 - Sticky sheet footer with two buttons side by side: secondary "Print" with a printer icon, primary "WhatsApp" with a send icon.
 
 
+SCREEN 55 — Sales
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project, More selected in the bottom bar; top bar with a back arrow and the title "Sales". Tall enough to show everything, no inner scrolling.
+- Two chips: "This month · 1 – 22 Dec ▾" with a calendar icon (selected, cyan outline) and "All shops ▾" with a pin icon.
+- A 2 × 2 grid of smoked glass figure cards, each with a small outline icon, a soft label, a big Space Grotesk number and a small line under it:
+  - The main card with a cyan glow: "Sales" "J$486,500", green "▲ 12% on 1 – 22 Nov".
+  - "Profit on parts" with a small (i): "J$172,300", green "▲ 9%".
+  - "Parts sold" "143", soft "3 returned".
+  - "Sales made" "96", green "▲ 6%".
+- A slim amber-bordered row button: warning icon, "Cost missing on 6 parts", chevron.
+- Card "Each day": 22 thin rounded cyan #22d3ee bars of different heights, gaps on Sundays, one bar brighter with a small raised label above it "Sat 19 Dec · J$41,200". Under the bars only "1 Dec" on the left and "22 Dec" on the right. No grid lines, no left scale.
+- Card "Best sellers" with a two-part switch "By money" (selected) and "By count". Five rows: part icon tile, name bold, soft line, and the amount on the right with a thin cyan line under the row as long as its share:
+  - brake disc · "Front brake pads" "Toyota · 22 sold" "J$99,000"
+  - car battery · "Car battery 55B24L" "Yuasa · 5 sold" "J$92,500"
+  - oil can · "Engine oil 5W-30, 4 L" "Castrol · 12 sold" "J$82,800"
+  - lightning bolt · "Spark plug" "NGK · 64 sold" "J$60,800"
+  - light bulb · "Headlight bulb H4" "Philips · 20 sold" "J$24,000"
+- A row button card: hourglass icon tile, "Not selling", soft "5 parts · J$125,400 on the shelf", chevron.
+
+
+SCREEN 56 — Not selling
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and the title "Not selling". Tall enough to show everything, no inner scrolling.
+- Chips in one row: "30 days", "60 days" (selected, cyan outline), "90 days", "All shops ▾".
+- A smoked glass card with an amber hourglass icon: big "J$125,400" with soft "on the shelf · 5 parts".
+- Part cards (icon tile, name bold, soft line, small soft line, on the right the amount bold with the count soft under it):
+  - cube · "Shock absorber" "KYB · Half Way Tree" "Last sold 9 Sep 2026" · "J$38,400" "6 in stock"
+  - loop · "Timing belt kit" "Gates · Spanish Town" "Never sold" · "J$32,800" "4 in stock"
+  - cube · "Alternator" "Denso · Half Way Tree" "Last sold 12 Aug 2026" · "J$29,000" "2 in stock"
+  - cube · "Radiator" "Koyo · Half Way Tree" "Last sold 3 Jul 2026" · "J$18,900" "1 in stock"
+  - brake disc · "Front brake pads" "NiBK · Half Way Tree" "Last sold 1 Oct 2026" · "J$6,300" "3 in stock"
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 
