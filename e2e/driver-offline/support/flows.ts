@@ -30,6 +30,9 @@ export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: bool
     await photoButton.first().click();
     await page.waitForTimeout(800);
   }
+  // The driver taps the grade; nothing ever asks which station it was.
+  await expect(button(page, 'Pick the fuel grade')).toBeDisabled();
+  await page.getByRole('radio', { name: '87', exact: true }).click();
   const save = button(page, /^Save/);
   if (opts.saveTwice) {
     await save.dblclick();
@@ -37,6 +40,7 @@ export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: bool
     await save.click();
   }
   await expect(page.getByText('Saved on this phone').first()).toBeVisible();
+  await expect(page.getByText('Where did you fuel?')).toHaveCount(0);
 }
 
 /**

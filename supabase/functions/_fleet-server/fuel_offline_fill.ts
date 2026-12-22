@@ -303,6 +303,8 @@ export function withFixAgeFromCapture(tx: Rec): Rec {
   const m = meta(tx);
   const loc = m.locationMetadata && typeof m.locationMetadata === "object" ? (m.locationMetadata as Rec) : null;
   if (!loc) return tx;
+  // Newer apps measure it against the photo itself and send the proof; capturedAt is only when the screen opened.
+  if (loc.evidence) return tx;
   const fixMs = Date.parse(str(loc.fixAt) || str(loc.timestamp));
   const capMs = Date.parse(str(m.capturedAt));
   if (!Number.isFinite(fixMs) || !Number.isFinite(capMs)) return tx;

@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { needsStationCheck, releasedFill, runStationCheckRelease, type ReleaseDeps, type ReleaseRow } from "./station_check_release.ts";
+import { needsStationCheck, releasedFill, runStationCheckRelease, stationOnArrival, type ReleaseDeps, type ReleaseRow } from "./station_check_release.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -115,4 +115,26 @@ Deno.test("backfill picks waiting fuel fills with no verified station and no Roa
   assertEquals(needsStationCheck({ category: "Fuel", status: "Pending", metadata: { stationCheckId: "c" } }), false);
   assertEquals(needsStationCheck({ category: "Fuel", status: "Approved", metadata: {} }), false);
   assertEquals(needsStationCheck({ category: "Toll", status: "Pending", metadata: {} }), false);
+});
+
+Deno.test("a fill read on the phone: verified links, a hold waits for Roam, a lookup failure still saves", async () => {
+  const tx: Rec = { id: "tx-9", status: "Pending", category: "Fuel", metadata: { captureId: "cap", locationMetadata: { lat: 18, lng: -77 } } };
+  const now = "2026-12-22T10:00:00.000Z";
+  const seen: Rec[] = [];
+  const hold = (t: Rec) => (seen.push(t), Promise.resolve({ stationGateHold: true, stationCheckId: "c9" }));
+  const at = { lat: 18, lng: -77, accuracyM: 8 };
+
+  const ok = await stationOnArrival(tx, "org-a", now, {
+    decide: () => Promise.resolve({ kind: "verified", station: { id: "buds", name: "Buds", address: null, status: "verified", organizationId: null }, method: "gps_geofence" }),
+    hold,
+  });
+  assertEquals([ok.wait, ok.tx.matchedStationId, (ok.tx.metadata as Rec).locationStatus], [false, "buds", "verified"]);
+
+  const held = await stationOnArrival(tx, "org-a", now, { decide: () => Promise.resolve({ kind: "hold", why: "gps_unclear", placeId: null, ...at, gpsDoubt: "apart" }), hold });
+  assertEquals([held.wait, (held.tx.metadata as Rec).stationCheckId, held.tx.matchedStationId], [true, "c9", undefined]);
+  assertEquals(seen[0].organizationId, "org-a");
+
+  const down = await stationOnArrival(tx, "org-a", now, { decide: () => Promise.reject(new Error("down")), hold });
+  assertEquals([down.wait, (down.tx.metadata as Rec).stationGateHold], [true, undefined]);
+  assertEquals((tx.metadata as Rec).stationGateHold, undefined);
 });

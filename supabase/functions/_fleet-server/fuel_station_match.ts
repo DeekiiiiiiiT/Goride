@@ -7,6 +7,7 @@ import { listStationRecords } from "./fleet_table_read_thru.ts";
 import { getServiceClient } from "./service_client.ts";
 import * as fuelLogic from "./fuel_logic.ts";
 import { auditLogic } from "./audit_logic.ts";
+import { gpsDoubt } from "../../../packages/fuel-core/src/fillGps.ts";
 import {
   calculateDistance,
   findMatchingStationSmart,
@@ -384,6 +385,43 @@ export async function applyStationMatch(
       gpsAccuracyM,
     );
     const candidates = smartResult.nearMissCandidates || [];
+
+    // A location that can't be trusted verifies nothing and teaches nothing: at most a provisional
+    // link, until the gas card statement names the station.
+    const doubt = gpsDoubt(entry.metadata?.locationMetadata || entry.locationMetadata);
+    if (doubt) {
+      const hit = smartResult.station as any;
+      const likely = hit && hit.status !== "learnt" && (smartResult.confidence === "high" || smartResult.confidence === "medium")
+        ? hit
+        : null;
+      if (likely) {
+        entry.matchedStationId = likely.id;
+        entry.vendor = likely.name;
+        entry.location = likely.name;
+        entry.stationAddress = likely.address || entry.stationAddress || "";
+      } else {
+        entry.auditStatus = "Review Required";
+      }
+      entry.metadata = {
+        ...entry.metadata,
+        gpsDoubt: doubt,
+        locationStatus: likely ? "provisional" : "review_required",
+        verificationMethod: likely ? "near_miss_provisional" : "gps_doubt",
+        ...(likely ? { matchedStationId: likely.id } : {}),
+        matchDistance: Number.isFinite(smartResult.distance) ? smartResult.distance : undefined,
+        matchConfidence: likely ? "provisional" : "review",
+        nearMissCandidates: candidates,
+        stationResolution: buildStationResolution({
+          state: likely ? "provisional" : "unresolved",
+          reason: "LOW_ACCURACY",
+          stationId: likely?.id ?? null,
+          candidates,
+          entry,
+          decidedBy: "gps",
+        }),
+      };
+      return { outcome: likely ? "provisional" : "review_required", stations: verifiedStationsForMatch };
+    }
 
     if (smartResult.station && (smartResult.confidence === "high" || smartResult.confidence === "medium")) {
       const matchedStation = smartResult.station as any;

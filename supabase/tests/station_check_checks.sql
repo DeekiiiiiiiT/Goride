@@ -51,6 +51,19 @@ BEGIN
     RAISE EXCEPTION 'a second fill at the pending station opened a second check';
   END IF;
 
+  -- 3a. A location Roam can't trust gets its own check: it joins none, and no fill joins it.
+  DECLARE u1 uuid; u2 uuid; u3 uuid;
+  BEGIN
+    u1 := places.open_or_join_station_check('fleet_fill', 'sc-u1', 'org-a', 17.9452, -77.0714, 8, null, 'gps_unclear', null, false, 'apart');
+    IF u1 = c1 THEN RAISE EXCEPTION 'a doubtful fill joined another fill''s check'; END IF;
+    u2 := places.open_or_join_station_check('fleet_fill', 'sc-u2', 'org-a', 17.9452, -77.0714, 8, null, 'gps_unclear', null, false, 'single');
+    IF u2 = u1 THEN RAISE EXCEPTION 'two doubtful fills shared a check'; END IF;
+    u3 := places.open_or_join_station_check('fleet_fill', 'sc-u3', 'org-a', 17.9452, -77.0714, 8, null, 'outside_fence');
+    IF u3 <> c1 THEN RAISE EXCEPTION 'a good fill did not join the good check'; END IF;
+    IF (SELECT gps_doubt FROM places.station_check WHERE id = u1) <> 'apart' THEN RAISE EXCEPTION 'the reason was not kept'; END IF;
+    PERFORM places.withdraw_station_check_item('fleet_fill', x) FROM unnest(array['sc-u1','sc-u2','sc-u3']) x;
+  END;
+
   -- 3b. Grouping distance: 149 m joins, 150 m and 151 m open new checks (plan test 34). 1 deg lat ~ 110.6 km here.
   DECLARE g0 uuid; g1 uuid; g2 uuid; g3 uuid; d149 double precision; d150 double precision; d151 double precision;
   BEGIN
@@ -211,7 +224,7 @@ BEGIN
     RAISE EXCEPTION 'a station check table is readable by app users';
   END IF;
   IF has_function_privilege('authenticated', 'places.resolve_station_check(uuid,text,text,text,text,jsonb)', 'execute')
-     OR has_function_privilege('anon', 'places.open_or_join_station_check(text,text,text,double precision,double precision,numeric,text,text,text,boolean)', 'execute')
+     OR has_function_privilege('anon', 'places.open_or_join_station_check(text,text,text,double precision,double precision,numeric,text,text,text,boolean,text)', 'execute')
      OR has_function_privilege('authenticated', 'places.verify_station(text,text,text)', 'execute')
      OR has_function_privilege('authenticated', 'places.station_check_list(text,text,int,int)', 'execute')
      OR has_function_privilege('authenticated', 'places.station_check_release_retry()', 'execute') THEN

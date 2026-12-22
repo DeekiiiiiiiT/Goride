@@ -47,6 +47,12 @@ export async function resetStationChecks(): Promise<void> {
   sql(`
     delete from places.station_check c
       where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.ref_id like 'tc-fuel-held-%');
+    -- Driver app suites leave fuel fills waiting: their checks go, and the fills are closed so the count stays exact.
+    delete from places.station_check c
+      where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.source = 'fleet_fill' and i.ref_id not like 'tc-%');
+    update fleet.transactions set status = 'Rejected', payload_json = payload_json || '{"status":"Rejected"}'::jsonb
+      where status = 'Pending' and category in ('Fuel', 'Fuel Reimbursement') and id not like 'tc-%'
+        and payload_json->'metadata' ? 'captureId';
     -- Other suites (Prices) leave price reports waiting on a station: their checks, and any empty check, go too.
     delete from places.station_check c
       where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.source = 'price_report');

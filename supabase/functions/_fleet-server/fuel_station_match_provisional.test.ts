@@ -148,3 +148,18 @@ Deno.test("O2: claim differs from GPS provisional → review_required", async ()
   assertEquals(entry.metadata.stationResolution?.gpsStationId, fesco.id);
   assertEquals(entry.metadata.stationResolution?.claimStationId, farStation.id);
 });
+
+Deno.test("a gas card fill whose location can't be trusted: provisional inside a fence, nothing learnt outside", async () => {
+  const entry = (lat: number): Record<string, any> => {
+    const spot = { lat, lng: -76.8375625, accuracy: 8, fixAt: "a", photoAt: "", readings: 1, agree: 1 };
+    return { id: `doubt-${lat}`, metadata: { locationMetadata: { ...spot, evidence: { v: 1, wanted: "odometer", odometer: spot } } } };
+  };
+  const { deps, store } = memoryDeps([fesco]);
+  const near = entry(18.0103125);
+  assertEquals((await applyStationMatch(near, { deferSignature: true, deps })).outcome, "provisional");
+  assertEquals([near.matchedStationId, near.metadata.locationStatus, near.metadata.gpsDoubt], [fesco.id, "provisional", "single"]);
+  const far = entry(18.2);
+  assertEquals((await applyStationMatch(far, { deferSignature: true, deps })).outcome, "review_required");
+  assertEquals(far.metadata.locationStatus, "review_required");
+  assertEquals([...store.keys()].filter((k) => k.startsWith("learnt_location:")).length, 0);
+});

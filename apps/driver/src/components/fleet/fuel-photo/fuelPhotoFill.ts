@@ -5,10 +5,20 @@
  * (the only path to the server, online or not). Numbers are optional: the server reads the
  * photos (S5/S6). Pure — no storage, no network.
  */
+import { gpsDoubt, type FillPhoto, type GpsEvidence, type PhotoSpot } from '@roam/fuel-core/fillGps';
 import type { OfflineAction } from '../../../types/offline';
 
 export type FuelPhotoPayment = 'rideshare_cash' | 'gas_card' | 'gas_card_and_cash';
 export type FuelPhotoStep = 'odometer' | 'pay' | 'pump' | 'gascard';
+
+/** What went in the tank. The driver taps it; the values are the ones the price rules read. */
+export type FuelGrade = 'Gasoline_87' | 'Gasoline_90' | 'Diesel' | 'ULSD';
+export const FUEL_GRADES: Array<{ id: FuelGrade; label: string }> = [
+  { id: 'Gasoline_87', label: '87' },
+  { id: 'Gasoline_90', label: '90' },
+  { id: 'Diesel', label: 'Diesel' },
+  { id: 'ULSD', label: 'ULSD' },
+];
 
 export interface FuelPhotoLocation {
   lat: number;
@@ -18,6 +28,8 @@ export interface FuelPhotoLocation {
   fixAt: string;
   ageS?: number;
   mock?: boolean;
+  speed?: number;
+  evidence?: GpsEvidence;
 }
 
 export interface FuelPhotoDraft {
@@ -34,53 +46,46 @@ export interface FuelPhotoDraft {
   total?: number;
   liters?: number;
   totalSource?: 'photo' | 'typed';
+  grade?: FuelGrade;
+  /** First reading after the screen opened: only used when no photo has one of its own. */
   location?: FuelPhotoLocation;
+  /** Where the phone was at each photo (new drafts). */
+  spots?: Partial<Record<FillPhoto, PhotoSpot>>;
   /** Why there is no location (shown to Fleet, never blocks). */
   locationMissingReason?: string;
-  /** The station the driver tapped in "Where did you fuel?", or the one GPS was inside. */
-  stationClaim?: { stationId: string | null; stationName?: string; fromGps?: boolean };
   /** Gas Card + Cash: id of the card half, made once so re-sends reuse it. */
   splitCardEntryId?: string;
   savedAt: number;
 }
 
-export interface StationOption {
+export type FuelStation = {
   id: string;
   name: string;
-  distanceM: number;
-}
+  status?: string;
+  location?: { lat?: number; lng?: number; radius?: number };
+  geofenceRadius?: number;
+};
 
 /**
- * Screen 12: after Save, ask "Where did you fuel?" only when the phone has a GPS fix and it is
- * not inside a station. Inside a station = that station, no question. No fix = no question.
- * Returns the nearest verified stations within 5 km (up to 3).
+ * The verified station the fill was inside, for the office to see. Found by GPS alone: the driver is
+ * never asked where they fuelled, and a doubtful location names no station (Roam checks it instead).
  */
-export function stationQuestion(
+export function stationInside(
   location: FuelPhotoLocation | undefined,
-  stations: Array<{ id: string; name: string; status?: string; location?: { lat?: number; lng?: number; radius?: number }; geofenceRadius?: number }>,
+  stations: FuelStation[],
   distance: (aLat: number, aLng: number, bLat: number, bLng: number) => number,
-): { inside: StationOption | null; options: StationOption[] } {
-  if (!location) return { inside: null, options: [] };
-  const all: StationOption[] = [];
-  let inside: StationOption | null = null;
+): { id: string; name: string } | null {
+  if (!location || gpsDoubt(location)) return null;
+  let best: { id: string; name: string; d: number } | null = null;
   for (const s of stations) {
     if (s.status && s.status !== 'verified') continue;
     const lat = Number(s.location?.lat);
     const lng = Number(s.location?.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    const d = Math.round(distance(location.lat, location.lng, lat, lng));
-    const radius = Number(s.geofenceRadius ?? s.location?.radius) || 75;
-    const opt = { id: s.id, name: s.name, distanceM: d };
-    if (d <= radius && (!inside || d < inside.distanceM)) inside = opt;
-    if (d <= 5000) all.push(opt);
+    const d = distance(location.lat, location.lng, lat, lng);
+    if (d <= (Number(s.geofenceRadius ?? s.location?.radius) || 75) && (!best || d < best.d)) best = { id: s.id, name: s.name, d };
   }
-  if (inside) return { inside, options: [] };
-  return { inside: null, options: all.sort((a, b) => a.distanceM - b.distanceM).slice(0, 3) };
-}
-
-/** "0.1 km away". */
-export function distanceLabel(m: number): string {
-  return `${(m / 1000).toFixed(1)} km away`;
+  return best ? { id: best.id, name: best.name } : null;
 }
 
 /** Status chip on a fill in the fuel list (Stitch screen 8). */
@@ -113,6 +118,7 @@ export function newFuelPhotoDraft(captureId: string, nowMs: number): FuelPhotoDr
     step: 'odometer',
     hasOdometerPhoto: false,
     hasPumpPhoto: false,
+    spots: {},
     savedAt: nowMs,
   };
 }
@@ -143,11 +149,12 @@ export function photoNumbersOnly(d: FuelPhotoDraft): FuelPhotoDraft {
 /**
  * "Save": Cash and Gas Card + Cash need the pump photo; Gas Card needs nothing more. The numbers
  * never block Save (driver offline P0.5): what the phone couldn't read, the server reads from the
- * photo — for Gas Card + Cash the two halves are made only once it has.
+ * photo — for Gas Card + Cash the two halves are made only once it has. The fuel grade is one tap,
+ * and always needed.
  */
 export function canSave(draft: FuelPhotoDraft): boolean {
   const d = photoNumbersOnly(draft);
-  if (!d.hasOdometerPhoto || !d.payment) return false;
+  if (!d.hasOdometerPhoto || !d.payment || !d.grade) return false;
   if (d.payment === 'rideshare_cash' || d.payment === 'gas_card_and_cash') return d.hasPumpPhoto;
   return d.payment === 'gas_card';
 }
@@ -185,13 +192,35 @@ function shortDay(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** The fill's GPS, with its age measured against the photo (S7 does the same on the server). */
-function locationFor(d: FuelPhotoDraft): FuelPhotoLocation | undefined {
-  if (!d.location) return undefined;
-  const fix = Date.parse(d.location.fixAt);
-  const cap = Date.parse(d.capturedAt);
-  const ageS = Number.isFinite(fix) && Number.isFinite(cap) ? Math.max(0, Math.round((cap - fix) / 1000)) : d.location.ageS;
-  return { ...d.location, ageS };
+/**
+ * The fill's location: where the phone was at the pump photo (the odometer photo for a Gas Card
+ * fill, which has no pump photo), with the proof for each photo so Roam can judge it.
+ */
+export function fillLocation(d: FuelPhotoDraft): FuelPhotoLocation | undefined {
+  // A draft started on an older app version has one location and no spots: sent as it was.
+  if (!d.spots) {
+    if (!d.location) return undefined;
+    const ageMs = Date.parse(d.capturedAt) - Date.parse(d.location.fixAt);
+    return { ...d.location, ageS: Number.isFinite(ageMs) ? Math.max(0, Math.round(ageMs / 1000)) : d.location.ageS };
+  }
+  const wanted: FillPhoto = d.payment === 'gas_card' ? 'odometer' : 'pump';
+  const { odometer } = d.spots;
+  // A pump photo left over from another way of paying is not proof for a Gas Card fill.
+  const pump = wanted === 'pump' ? d.spots.pump : undefined;
+  const evidence: GpsEvidence = { v: 1, wanted, ...(odometer ? { odometer } : {}), ...(pump ? { pump } : {}) };
+  const spot = evidence[wanted] ?? odometer;
+  if (!spot) return d.location ? { ...d.location, evidence } : undefined;
+  return {
+    lat: spot.lat,
+    lng: spot.lng,
+    accuracy: spot.accuracy,
+    timestamp: spot.fixAt,
+    fixAt: spot.fixAt,
+    ageS: Math.round(Math.abs(Date.parse(spot.photoAt) - Date.parse(spot.fixAt)) / 1000),
+    ...(spot.mock ? { mock: true } : {}),
+    ...(spot.speed != null ? { speed: spot.speed } : {}),
+    evidence,
+  };
 }
 
 type NewAction = Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>;
@@ -200,28 +229,29 @@ type NewAction = Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>;
  * FO-05: Save → one waiting-list item. The item owns the draft's photos (they are deleted from the
  * phone only after the server confirms the item arrived).
  */
-export function buildFuelPhotoQueueAction(draft: FuelPhotoDraft, ctx: FuelPhotoContext): NewAction {
+export function buildFuelPhotoQueueAction(
+  draft: FuelPhotoDraft,
+  ctx: FuelPhotoContext,
+  station?: { id: string; name: string } | null,
+): NewAction {
   const d = photoNumbersOnly(draft);
   const date = ymd(d.capturedAt);
   const time = hms(d.capturedAt);
   const odometer = positive(d.odometerKm);
   const odometerMethod = odometer == null ? undefined : d.odometerSource === 'photo' ? 'ai_verified' : 'manual_override';
+  const location = fillLocation(d);
   const common = {
     captureId: d.captureId,
     capturedAt: d.capturedAt,
     photoFirst: true,
     odometerMethod,
-    locationMetadata: locationFor(d),
-    locationMissingReason: d.location ? undefined : d.locationMissingReason,
-    ...(d.stationClaim
+    locationMetadata: location,
+    locationMissingReason: location ? undefined : d.locationMissingReason,
+    ...(d.grade ? { fuelType: d.grade, fuelGradeFrom: 'driver' } : {}),
+    ...(station
       ? {
-          driverClaim: {
-            stationId: d.stationClaim.stationId,
-            stationName: d.stationClaim.stationName,
-            leftStation: !d.stationClaim.fromGps,
-            minutesAgo: 0,
-          },
-          ...(d.stationClaim.fromGps && d.stationClaim.stationName ? { nearbyStationChip: d.stationClaim.stationName } : {}),
+          driverClaim: { stationId: station.id, stationName: station.name, leftStation: false, minutesAgo: 0 },
+          nearbyStationChip: station.name,
         }
       : {}),
   };
@@ -275,6 +305,7 @@ export function buildFuelPhotoQueueAction(draft: FuelPhotoDraft, ctx: FuelPhotoC
           liters: 0,
           odometer,
           type: 'Manual_Entry',
+          ...(d.grade ? { fuelType: d.grade } : {}),
           entryMode: 'Anchor',
           paymentSource: 'Gas_Card',
           entrySource: 'driver-portal',
@@ -315,6 +346,7 @@ export function buildFuelPhotoQueueAction(draft: FuelPhotoDraft, ctx: FuelPhotoC
           liters: positive(d.liters) ?? 0,
           odometer,
           type: 'Manual_Entry',
+          ...(d.grade ? { fuelType: d.grade } : {}),
           entryMode: 'Anchor',
           paymentSource: 'Gas_Card',
           entrySource: 'driver-portal',

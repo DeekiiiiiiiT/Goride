@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, Copy, Crosshair, ExternalLink, Info, MapPin, MapPinOff, MoreHorizontal, Plus, PersonStanding, Search, ShieldCheck, Target, X, XCircle } from "lucide-react";
+import { encodePlusCode } from "@roam/platform-ops-ui";
+import { PinMap } from "../station-database/FixRunner";
+import { insideJamaica, spotFromPlusCode } from "../station-database/plusCodeSpot";
+import { nearbyStations } from "../station-database/stationRegisterApi";
 import { CheckMap } from "./CheckMap";
 import {
   fetchStationCheck,
@@ -10,7 +14,7 @@ import {
   type ResolveResult,
   type StationCheckDetail,
 } from "./stationChecksApi";
-import { WHY_LABEL, checkTitle, distanceLabel, jamaicaDateTime, mapLinks, waitingLabel } from "./stationChecksFormat";
+import { DOUBT_LINE, WHY_LABEL, checkTitle, distanceLabel, jamaicaDateTime, mapLinks, waitingLabel } from "./stationChecksFormat";
 
 type ActionKind = ResolveAction["kind"];
 
@@ -130,6 +134,13 @@ export function CheckSheet({
                 </div>
               </div>
 
+              {d.check.gpsDoubt ? (
+                <p className="fd-note" data-tone="warning">
+                  <AlertTriangle size={18} className="shrink-0" aria-hidden />
+                  <span>{DOUBT_LINE[d.check.gpsDoubt]} The real station may be somewhere else. Use the pump photo.</span>
+                </p>
+              ) : null}
+
               {d.check.lat == null && !d.place ? null : (
                 <div className="fd-card p-2">
                   <CheckMap lat={d.check.lat ?? d.place?.lat ?? null} lng={d.check.lng ?? d.place?.lng ?? null} spreadM={d.check.spreadM} nearby={d.nearby} selectedId={nearest?.id ?? null} />
@@ -155,7 +166,7 @@ export function CheckSheet({
                   Nearby stations <span className="fd-muted font-normal">(within 1 km)</span>
                 </h3>
                 {d.nearby.length === 0 ? (
-                  <p className="text-sm fd-muted">{hasSpot ? "None. If there is a station here, add it." : "No GPS spot on these fills. Use It's this station and find it by name."}</p>
+                  <p className="text-sm fd-muted">{hasSpot ? "None. If there is a station here, add it." : "No GPS spot on these fills. Use the pump photo: find the station by name, or add it."}</p>
                 ) : (
                   <ul className="divide-y" style={{ borderColor: "var(--fd-border)" }} aria-label="Nearby stations">
                     {d.nearby.map((s) => (
@@ -230,8 +241,6 @@ export function CheckSheet({
                 type="button"
                 className="fd-btn fd-btn-secondary"
                 onClick={() => setAction("add")}
-                disabled={!hasSpot}
-                title={hasSpot ? undefined : "No GPS spot on these fills. Add the station in Stations, then link it here."}
               >
                 <Plus size={18} /> Add a new station here
               </button>
@@ -251,7 +260,6 @@ export function CheckSheet({
       {more && d ? (
         <MoreSheet
           pending={Boolean(pending)}
-          canAdd={hasSpot}
           onPick={(k) => {
             setMore(false);
             setAction(k);
@@ -328,7 +336,7 @@ function SheetSkeleton() {
   );
 }
 
-function MoreSheet({ pending, canAdd, onPick, onClose }: { pending: boolean; canAdd: boolean; onPick: (k: ActionKind) => void; onClose: () => void }) {
+function MoreSheet({ pending, onPick, onClose }: { pending: boolean; onPick: (k: ActionKind) => void; onClose: () => void }) {
   return (
     <>
       <div className="fd-overlay" style={{ zIndex: 202 }} onClick={onClose} aria-hidden />
@@ -340,7 +348,7 @@ function MoreSheet({ pending, canAdd, onPick, onClose }: { pending: boolean; can
               It's another station
             </button>
           ) : null}
-          <button type="button" className="fd-btn fd-btn-secondary w-full" onClick={() => onPick("add")} disabled={!canAdd}>
+          <button type="button" className="fd-btn fd-btn-secondary w-full" onClick={() => onPick("add")}>
             <Plus size={18} /> Add a new station here
           </button>
           <button type="button" className="fd-btn fd-btn-danger w-full" onClick={() => onPick("not-a-station")}>
@@ -375,7 +383,7 @@ function ActionSheet({
   const [placeId, setPlaceId] = useState(defaultPlaceId);
   // The picked search result stays on the list when the search words change, so what is saved is always on screen.
   const [pinned, setPinned] = useState<Choice | null>(null);
-  const [addAlias, setAddAlias] = useState(true);
+  const [addAlias, setAddAlias] = useState(!detail.check.gpsDoubt);
   const [widenFence, setWidenFence] = useState(false);
   const [movePin, setMovePin] = useState(false);
   const [name, setName] = useState("");
@@ -413,11 +421,25 @@ function ActionSheet({
   const widenTo = picked?.distanceM != null ? Math.min(2000, Math.max(picked.fenceM ?? 150, Math.ceil(picked.distanceM) + 10)) : null;
   const missingItems = detail.verifyMissing ?? [];
   const verifyBlocked = kind === "verify" && missingItems.length > 0;
+  // Add: the pin starts on the fill's spot and can be moved; what is near it follows the pin.
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const spot = pin ?? (hasSpot ? { lat: Number(detail.check.lat), lng: Number(detail.check.lng) } : null);
+  const spotOk = spot != null && insideJamaica(spot.lat, spot.lng);
+  const nearPin = useQuery({
+    queryKey: ["station-checks", "near-pin", pin?.lat, pin?.lng],
+    queryFn: () => nearbyStations(pin!.lat, pin!.lng),
+    enabled: kind === "add" && pin != null,
+    staleTime: 60_000,
+  });
+  const near = pin
+    ? (nearPin.data?.duplicates ?? []).map((n) => ({ name: n.name ?? n.id, distanceM: Math.round(n.distance_m ?? 0) }))
+    : detail.nearby;
+  const nearKnown = !pin || nearPin.isSuccess;
   const missing =
-    !reason.trim() ? "Say why." : kind === "link" && !placeId ? "Pick a station." : kind === "add" && !name.trim() ? "Name the station." : kind === "add" && !brandId ? "Pick a brand." : null;
+    !reason.trim() ? "Say why." : kind === "link" && !placeId ? "Pick a station." : kind === "add" && !name.trim() ? "Name the station." : kind === "add" && !brandId ? "Pick a brand." : kind === "add" && !spot ? "Put the pin on the station." : kind === "add" && !spotOk ? "Put the pin inside Jamaica." : null;
   const waiting = waitingLabel(detail.waiting.fills, detail.waiting.reports, detail.waiting.pins);
-  const close50 = detail.nearby.filter((s) => s.distanceM <= 50);
-  const within150 = detail.nearby.filter((s) => s.distanceM <= 150);
+  const close50 = near.filter((s) => s.distanceM <= 50);
+  const within150 = near.filter((s) => s.distanceM <= 150);
   const place = detailPlace(detail) ?? (hasSpot ? `${detail.check.lat?.toFixed(4)}, ${detail.check.lng?.toFixed(4)}` : "");
 
   const save = useMutation({
@@ -429,7 +451,7 @@ function ActionSheet({
         kind === "link"
           ? { kind, placeId, addAlias, widenFence, movePin, reason: r }
           : kind === "add"
-            ? { kind, name: name.trim(), brandId, reason: r }
+            ? { kind, name: name.trim(), brandId, ...(pin ?? {}), reason: r }
             : { kind, reason: r };
       return resolveStationCheck(detail.check.id, a);
     },
@@ -553,7 +575,7 @@ function ActionSheet({
                   This station isn't verified yet. It will be verified in the same step, so it needs a name, brand and checked pin.
                 </p>
               ) : null}
-              {hasSpot ? (
+              {hasSpot && !detail.check.gpsDoubt ? (
                 <fieldset className="space-y-2">
                   <legend className="fd-label mb-2">Also</legend>
                   <Toggle checked={addAlias} onChange={setAddAlias} icon={<Crosshair size={16} />} label="Add this spot as a GPS alias" hint="Next fills here match by themselves" />
@@ -617,27 +639,22 @@ function ActionSheet({
               <Steps labels={["Where", "What", "Check"]} at={addStep || (name.trim() && brandId ? 3 : 2)} pills />
               {show(1) ? (
                 <>
-                  {addStep === 1 ? (
-                    <div className="fd-card p-2">
-                      <CheckMap lat={detail.check.lat} lng={detail.check.lng} spreadM={detail.check.spreadM} nearby={detail.nearby} />
-                    </div>
-                  ) : null}
-                  <div className="fd-card p-3 flex items-center gap-3">
-                    <span className="fd-loc-thumb" aria-hidden>
-                      <MapPin size={20} />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-xs fd-muted">Selected location: the fill spot</span>
-                      <span className="block font-semibold truncate">{place}</span>
-                    </span>
-                  </div>
+                  <PinPicker spot={spot} moved={pin != null} hasFillSpot={hasSpot} onMove={setPin} />
                   {within150.length ? (
                     <p className="fd-note" data-tone="warning">
-                      <AlertTriangle size={18} className="shrink-0" aria-hidden /> {within150.length === 1 ? "1 station" : `${within150.length} stations`} within 150 m: {within150.map((s) => s.name).join(", ")}. Check it isn't one of these.
+                      <AlertTriangle size={18} className="shrink-0" aria-hidden /> {within150.length === 1 ? "1 station" : `${within150.length} stations`} {pin ? "near the pin" : "within 150 m"}: {within150.map((s) => s.name).join(", ")}. Check it isn't one of these.
+                    </p>
+                  ) : !spot ? null : !spotOk ? (
+                    <p className="fd-note" data-tone="warning">
+                      <AlertTriangle size={18} className="shrink-0" aria-hidden /> The pin is outside Jamaica. Move it to the station.
+                    </p>
+                  ) : !nearKnown ? (
+                    <p className="fd-note" data-tone="info">
+                      <Info size={18} className="shrink-0" aria-hidden /> {nearPin.isError ? "Couldn't look for stations near the pin. It is checked again when you save." : "Looking for stations near the pin…"}
                     </p>
                   ) : (
                     <p className="fd-note" data-tone="success">
-                      <Check size={18} className="shrink-0" aria-hidden /> No station within 150 m
+                      <Check size={18} className="shrink-0" aria-hidden /> {pin ? "No station near the pin" : "No station within 150 m"}
                     </p>
                   )}
                 </>
@@ -667,9 +684,9 @@ function ActionSheet({
                   <ul className="grid gap-2 md:grid-cols-2 text-sm">
                     <Ready ok={Boolean(name.trim())} label="Name" />
                     <Ready ok={Boolean(brandId)} label="Brand" />
-                    <Ready ok={hasSpot} label="Pin inside Jamaica" />
-                    <Ready ok={hasSpot} label="Pin checked: the fill spot" />
-                    <Ready ok={close50.length === 0} label={close50.length ? `Duplicate? ${close50[0].name} is ${distanceLabel(close50[0].distanceM)} away` : "No duplicate nearby"} />
+                    <Ready ok={spotOk} label="Pin inside Jamaica" />
+                    <Ready ok={spot != null} label={pin ? "Pin checked: moved by you" : "Pin checked: the fill spot"} />
+                    <Ready ok={nearKnown && spot != null && close50.length === 0} label={close50.length ? `Duplicate? ${close50[0].name} is ${distanceLabel(close50[0].distanceM)} away` : "No duplicate nearby"} />
                   </ul>
                 </div>
               ) : null}
@@ -718,7 +735,7 @@ function ActionSheet({
             <button
               type="button"
               className="fd-btn fd-btn-primary fd-btn-wide"
-              disabled={addStep === 2 && (!name.trim() || !brandId)}
+              disabled={(addStep === 1 && !spotOk) || (addStep === 2 && (!name.trim() || !brandId))}
               onClick={() => setStep(step + 1)}
             >
               Next <ArrowRight size={18} />
@@ -741,6 +758,71 @@ function ActionSheet({
         </footer>
       </form>
     </>
+  );
+}
+
+const OLD_HARBOUR = { lat: 17.94, lng: -77.11 };
+
+/** Where the new station goes: drag the pin or paste its plus code from Google Maps. */
+function PinPicker({ spot, moved, hasFillSpot, onMove }: { spot: { lat: number; lng: number } | null; moved: boolean; hasFillSpot: boolean; onMove: (p: { lat: number; lng: number } | null) => void }) {
+  const at = spot ?? OLD_HARBOUR;
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [finding, setFinding] = useState(false);
+  const apply = async () => {
+    if (!code.trim() || finding) return;
+    setError("");
+    setFinding(true);
+    try {
+      onMove(await spotFromPlusCode(code, at));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFinding(false);
+    }
+  };
+  return (
+    <div className="fd-card p-3 space-y-3">
+      <PinMap lat={at.lat} lng={at.lng} fence={60} movable onMove={(lat, lng) => onMove({ lat, lng })} hint="Drag the pin to the pumps" />
+      <label className="block fd-label">
+        Plus code
+        <span className="mt-1 flex gap-2">
+          <input
+            className="flex-1 min-w-0"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              void apply();
+            }}
+            placeholder="WWWG+CQF, Old Harbour"
+          />
+          <button type="button" className="fd-btn fd-btn-secondary" onClick={() => void apply()} disabled={finding || !code.trim()}>
+            Move pin
+          </button>
+        </span>
+      </label>
+      {error ? (
+        <p className="text-sm font-semibold" role="alert" style={{ color: "var(--fd-danger)" }}>
+          {error}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-3">
+        <span className="fd-loc-thumb" aria-hidden>
+          <MapPin size={20} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-xs fd-muted">{!spot ? "No location yet" : moved ? "Selected location: your pin" : "Selected location: the fill spot"}</span>
+          <span className="block font-semibold truncate">{spot ? encodePlusCode(spot.lat, spot.lng, 11) : "Move the pin or paste a plus code"}</span>
+        </span>
+        {moved && hasFillSpot ? (
+          <button type="button" className="fd-btn fd-btn-ghost" onClick={() => onMove(null)}>
+            Reset
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

@@ -5,7 +5,9 @@
  * Odometer photo → How did you pay? → Pump or receipt photo → Save.
  * - Each photo is stored on the phone the moment it is taken (FO-01); a screen kill loses nothing.
  * - Photos come from the camera already shrunk (FO-02); previews are file links, not text copies.
- * - Location starts when the flow opens and never blocks (FO-03).
+ * - Location is read again and again while the flow is open and never blocks (FO-03); each photo keeps
+ *   the best reading from its own moment. The driver is never asked which station it was.
+ * - The fuel grade is one tap before Save.
  * - Readings run in the background with a time limit (FO-04). Drivers never type numbers
  *   (owner, 12 Dec 2026): what the phone reads is shown; the server reads the rest.
  * - Save puts the fill on the waiting list, the one path to the server (FO-05).
@@ -23,22 +25,19 @@ import {
   Fuel,
   Gauge,
   History,
-  MapPin,
   RefreshCw,
-  Search,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { CockpitSheet } from '../../cockpit/CockpitSheet';
 import { InfoTip } from '../../cockpit/InfoTip';
 import { CancelButton, StepHeader, VehicleChip } from '../expenses/ExpenseStepParts';
 import { Chip } from '../expenses/ExpenseListParts';
 import { withTimeout } from '@roam/fuel-core/phoneOutbox';
+import { PHOTO_WINDOW_MS, pickSpot, type FillPhoto, type GpsReading } from '@roam/fuel-core/fillGps';
 import { api } from '../../../services/api';
 import { fuelService } from '../../../services/fuelService';
 import { useOffline } from '../../providers/OfflineProvider';
 import { captureNativePhoto, consumeRestoredPhoto } from '../../../utils/nativePhotoCapture';
-import { readDriverGeolocationFix } from '../../../utils/nativeLocationAccess';
 import { resolveVehicleIdForDriver } from '../../../utils/resolveDriverVehicleId';
 import { findActiveFuelCardForSession } from '../../../utils/fuelCardMatch';
 import { collectDriverAliasIds, resolveCanonicalDriverIdentity } from '@roam/types/driverIdentity';
@@ -48,10 +47,11 @@ import {
   canSave,
   newFuelPhotoDraft,
   pricePerLitre,
-  stationQuestion,
-  distanceLabel,
-  type StationOption,
+  fillLocation,
+  stationInside,
+  FUEL_GRADES,
   type FuelPhotoDraft,
+  type FuelStation,
   type FuelPhotoPayment,
 } from './fuelPhotoFill';
 import {
@@ -65,16 +65,16 @@ import {
 } from './fuelPhotoDraftStore';
 import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
 import { reportFuelStep } from './fuelPhotoReport';
+import { listenForReadings } from './fuelGpsListener';
 import { calculateDistance } from '../../../utils/geoUtils';
-import type { FuelProximityStation } from '../../../utils/fuelProximity';
-import { offlineStorage } from '../../../services/offlineStorage';
 import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 
 const PHOTO_MAX_SIZE = 1600;
 const READ_LIMIT_MS = 15_000;
 // Pump photos take the server 10–17 s to read (odometer 2–4 s); 15 s cut good reads off (Sentry ROAM-DRIVER-6).
 const PUMP_READ_LIMIT_MS = 30_000;
-const GPS_LIMIT_MS = 20_000;
+/** With no new photo for this long the location is switched off (battery); the next photo starts it. */
+const GPS_IDLE_MS = 10 * 60_000;
 const CARD_LIMIT_MS = 10_000;
 
 interface Props {
@@ -88,8 +88,8 @@ interface Props {
    * since sign-in). The choice is shown as "Needs signal to check split payment".
    */
   splitKnown?: boolean;
-  /** Verified stations (loaded when logging opens), for "Where did you fuel?". */
-  stations?: FuelProximityStation[];
+  /** Verified stations (loaded when logging opens): names the station for the office when GPS is inside one. */
+  stations?: FuelStation[];
   onDone: () => void;
   onCancel: () => void;
   /** Back arrow on step 1 (and on "Finish your fill"): leaves; the draft stays on the phone. */
@@ -146,6 +146,11 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const [savedLastOdometer, setSavedLastOdometer] = useState<number | undefined>(undefined);
   /** Bumped when a new fill starts in place of a resumed one, so its location is taken again. */
   const [gpsRun, setGpsRun] = useState(0);
+  const [gpsOn, setGpsOn] = useState(true);
+  const gpsStopRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const readingsRef = useRef<GpsReading[]>([]);
+  /** When each photo's camera opened and came back, for photos taken since the screen opened. */
+  const photoTimesRef = useRef<Partial<Record<FillPhoto, { opened: number; taken: number }>>>({});
   const lastOdometer = lastOdometerProp ?? savedLastOdometer;
 
   const [odoPhoto, setOdoPhoto] = useState<Blob | null>(null);
@@ -165,40 +170,6 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const [saving, setSaving] = useState(false);
   /** Two quick taps on Save make one item (the state update is not there yet on the second). */
   const savingRef = useRef(false);
-  /** Screen 12 — asked once after Save; the fill is already on the waiting list. */
-  const [stationAsk, setStationAsk] = useState<{ itemId: string; options: StationOption[] } | null>(null);
-  const [stationPick, setStationPick] = useState<string | null>(null);
-  /** Done, Skip and closing the sheet all finish the ask: only the first one counts. */
-  const stationDoneRef = useRef(false);
-  const finishOnce = async (choice: StationOption | 'elsewhere' | null) => {
-    if (stationDoneRef.current) return;
-    stationDoneRef.current = true;
-    await finishStationAsk(choice);
-  };
-
-  /** Put the tapped station on the waiting fill (if it hasn't left yet), then send. */
-  const finishStationAsk = async (choice: StationOption | 'elsewhere' | null) => {
-    if (stationAsk && choice) {
-      try {
-        const item = (await offlineStorage.getQueue()).find((q) => q.id === stationAsk.itemId);
-        if (item) {
-          const claim = choice === 'elsewhere'
-            ? { stationId: null, leftStation: true, minutesAgo: 0 }
-            : { stationId: choice.id, stationName: choice.name, leftStation: true, minutesAgo: 0 };
-          const payload: any = { ...(item.payload as object) };
-          if (payload.transaction) payload.transaction = { ...payload.transaction, metadata: { ...(payload.transaction.metadata || {}), driverClaim: claim } };
-          if (payload.fuelEntry) payload.fuelEntry = { ...payload.fuelEntry, metadata: { ...(payload.fuelEntry.metadata || {}), driverClaim: claim } };
-          await offlineStorage.updateAction(item.id, { payload } as never);
-        }
-      } catch {
-        /* the fill is saved; the station answer is optional */
-      }
-    }
-    setStationAsk(null);
-    void processQueue(false);
-    onDone();
-  };
-
   /** Set once the fill is saved or cancelled: nothing may write its draft back after that. */
   const closedRef = useRef(false);
 
@@ -263,47 +234,68 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     if (!loaded) return;
     void consumeRestoredPhoto('fuel').then((file) => {
       if (!file) return;
-      const d = draftRef.current;
-      void attachPhoto(d.hasOdometerPhoto ? 'pump' : 'odometer', file);
+      const kind = draftRef.current.hasOdometerPhoto ? 'pump' : 'odometer';
+      const now = Date.now();
+      void attachPhoto(kind, file, { opened: now, taken: now });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
-  // FO-03: location starts once the saved draft is read, has a limit, never blocks. A fill that
-  // already has its captured point keeps it (never a newer point, plan J1 step 9).
+  /** Stop reading the location after `ms`. The next photo starts it again. */
+  const stopGpsIn = (ms: number) => {
+    clearTimeout(gpsStopRef.current);
+    gpsStopRef.current = setTimeout(() => setGpsOn(false), ms);
+  };
+  useEffect(() => () => clearTimeout(gpsStopRef.current), []);
+
+  /** Work out where the phone was at a photo, from the readings so far, and keep it on the draft. */
+  const placePhoto = (kind: FillPhoto) => {
+    const t = photoTimesRef.current[kind];
+    if (!t || closedRef.current) return;
+    const spot = pickSpot(readingsRef.current, t.opened, t.taken);
+    setDraft((prev) => {
+      if (closedRef.current || JSON.stringify(prev.spots?.[kind]) === JSON.stringify(spot)) return prev;
+      return saveFuelPhotoDraft({ ...prev, spots: { ...prev.spots, [kind]: spot } });
+    });
+  };
+
+  // FO-03: the location is read once the saved draft is loaded, never blocks a step and never asks
+  // the driver anything. Readings close to a photo place that photo (packages/fuel-core/fillGps).
   useEffect(() => {
-    if (!loaded || draftRef.current.location) return;
-    let live = true;
-    withTimeout(readDriverGeolocationFix(), GPS_LIMIT_MS, 'Location')
-      .then((fix) => {
-        if (!live || draftRef.current.location) return;
-        if (fix.lat != null && fix.lng != null) {
-          const fixAt = new Date(fix.timestamp ?? Date.now()).toISOString();
+    if (!loaded || !gpsOn) return;
+    let reported = false;
+    stopGpsIn(GPS_IDLE_MS);
+    return listenForReadings(
+      (r) => {
+        if (closedRef.current) return;
+        readingsRef.current = [...readingsRef.current.slice(-199), r];
+        if (!draftRef.current.location) {
           update({
             location: {
-              lat: fix.lat,
-              lng: fix.lng,
-              accuracy: fix.accuracy ?? 0,
-              timestamp: fixAt,
-              fixAt,
-              ...(fix.mock !== undefined ? { mock: fix.mock } : {}),
+              lat: r.lat,
+              lng: r.lng,
+              accuracy: r.accuracy,
+              timestamp: r.fixAt,
+              fixAt: r.fixAt,
+              ...(r.mock !== undefined ? { mock: r.mock } : {}),
             },
             locationMissingReason: undefined,
           });
-        } else {
-          update({ locationMissingReason: fix.error || 'No location' });
         }
-      })
-      .catch((e) => {
-        if (!live || draftRef.current.location) return;
-        update({ locationMissingReason: 'Location took too long' });
-        reportFuelStep('gps', e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      live = false;
-    };
+        for (const kind of ['odometer', 'pump'] as const) {
+          const t = photoTimesRef.current[kind];
+          if (t && r.atMs <= t.taken + PHOTO_WINDOW_MS) placePhoto(kind);
+        }
+      },
+      (why, ended) => {
+        if (ended) setGpsOn(false);
+        if (!closedRef.current && !draftRef.current.location) update({ locationMissingReason: why });
+        if (!reported) reportFuelStep('gps', why);
+        reported = true;
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, gpsRun]);
+  }, [loaded, gpsRun, gpsOn]);
 
   // FO-12: know the Gas Card when we can, never wait for it.
   useEffect(() => {
@@ -335,7 +327,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   }, [isOnline]);
 
   /** Store the photo first, then try a quick background reading. */
-  const attachPhoto = async (kind: 'odometer' | 'pump', file: Blob) => {
+  const attachPhoto = async (kind: FillPhoto, file: Blob, times: { opened: number; taken: number }) => {
     const d = draftRef.current;
     try {
       await putDraftPhoto(d.captureId, kind, file);
@@ -348,6 +340,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       toast.error("Couldn't keep that photo. Take it again.");
       return;
     }
+    photoTimesRef.current = { ...photoTimesRef.current, [kind]: times };
+    placePhoto(kind);
+    // The pump photo is the last one: a few more readings, then stop. The odometer photo has the pump photo to come.
+    stopGpsIn(kind === 'pump' ? PHOTO_WINDOW_MS + 1_000 : GPS_IDLE_MS);
     if (kind === 'odometer') {
       setOdoPhoto(file);
       update({ hasOdometerPhoto: true });
@@ -410,6 +406,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const photoSeqRef = useRef(0);
   const takePhoto = async (kind: 'odometer' | 'pump') => {
     const seq = ++photoSeqRef.current;
+    const opened = Date.now();
+    setGpsOn(true);
+    stopGpsIn(GPS_IDLE_MS);
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onBack = () => {
@@ -426,7 +425,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     try {
       const file = await captureNativePhoto('fuel', { maxSize: PHOTO_MAX_SIZE });
       settled = true;
-      if (file && seq === photoSeqRef.current) await attachPhoto(kind, file);
+      if (file && seq === photoSeqRef.current) await attachPhoto(kind, file, { opened, taken: Date.now() });
     } finally {
       settled = true;
       clearTimeout(timer);
@@ -449,6 +448,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     draftRef.current = kept;
     setDraft(kept);
     setResumable(null);
+    readingsRef.current = [];
+    photoTimesRef.current = {};
+    setGpsOn(true);
     setGpsRun((n) => n + 1);
     setOdoPhoto(null);
     setPumpPhoto(null);
@@ -466,6 +468,8 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
 
   const goNextFromPay = () => {
     if (!draft.payment) return;
+    // A Gas Card fill has no more photos.
+    if (draft.payment === 'gas_card') stopGpsIn(PHOTO_WINDOW_MS + 1_000);
     update({ step: draft.payment === 'gas_card' ? 'gascard' : 'pump' });
   };
 
@@ -483,32 +487,24 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         email: user?.email,
       });
       const vehicleId = resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId || undefined;
-      // Screen 12: inside a station = that station; outside with stations nearby = ask once, after Save.
-      const question = stationQuestion(draft.location, stations || [], calculateDistance);
-      const finalDraft: FuelPhotoDraft = question.inside
-        ? { ...draft, stationClaim: { stationId: question.inside.id, stationName: question.inside.name, fromGps: true } }
-        : draft;
-      const action = buildFuelPhotoQueueAction(finalDraft, {
+      const station = stationInside(fillLocation(draft), stations || [], calculateDistance);
+      const action = buildFuelPhotoQueueAction(draft, {
         driverId: driverId || user?.id || '',
         driverName,
         vehicleId,
         vehiclePlate: driverRecord?.assignedVehiclePlate || vehicleId,
         cardId: draft.payment === 'gas_card' ? cardId : undefined,
-      });
+      }, station);
       // P0.5: the item id is the capture id (the key the server sees, so a re-send is booked once),
       // and the draft goes in the same phone-store step: an app kill leaves the item or the draft.
       const capturedMs = Date.parse(draft.capturedAt);
       closedRef.current = true;
-      const created = await addToQueue(action, {
+      await addToQueue(action, {
         id: draft.captureId,
         capturedAt: Number.isFinite(capturedMs) ? capturedMs : undefined,
         releaseDraft: { ...FUEL_DRAFT_REF },
       });
       toast.success('Saved on this phone');
-      if (question.options.length) {
-        setStationAsk({ itemId: created.id, options: question.options });
-        return;
-      }
       void processQueue(false);
       onDone();
     } catch (e) {
@@ -613,6 +609,38 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         Retake
       </button>
     </div>
+  );
+
+  /** One tap: what went in the tank. */
+  const gradePicker = (
+    <div className="mt-4">
+      <p id="fuel-grade-label" className="mb-2 px-1 text-[14px] ck-muted">
+        Fuel grade
+      </p>
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby="fuel-grade-label">
+        {FUEL_GRADES.map((g) => {
+          const on = draft.grade === g.id;
+          return (
+            <button
+              key={g.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => update({ grade: g.id })}
+              className={`ck-glass flex min-h-14 min-w-0 items-center justify-center px-1 text-[17px] font-semibold ck-text ${on ? '!border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'hover:bg-[var(--ck-raised)]'}`}
+            >
+              {g.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const saveButton = primary(
+    saving ? 'Saving…' : draft.grade ? 'Save fill' : 'Pick the fuel grade',
+    () => void save(),
+    canSave(draft) && !saving,
   );
 
   const stepNumber = (step: FuelPhotoDraft['step']) => (step === 'odometer' ? 1 : step === 'pay' ? 2 : 3);
@@ -811,9 +839,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
               ))}
             </div>
           </div>
+          {gradePicker}
           {buttons(
             <React.Fragment key="c">{secondary('Change how I paid', () => update({ step: 'pay' }))}</React.Fragment>,
-            <React.Fragment key="s">{primary(saving ? 'Saving…' : 'Save fill', () => void save(), canSave(draft) && !saving)}</React.Fragment>,
+            <React.Fragment key="s">{saveButton}</React.Fragment>,
             <React.Fragment key="x">{cancelButton}</React.Fragment>,
           )}
         </div>
@@ -847,6 +876,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
             </div>
           ))}
         </div>
+        {draft.hasPumpPhoto ? gradePicker : null}
         {isSplit ? <div className="mt-3">{readRow('Cash part', '', 'From statement')}</div> : null}
         {price ? (
           <p className="ck-num mt-3 inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--ck-raised-border)] px-3.5 text-[14px] ck-muted">
@@ -861,7 +891,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         {buttons(
           <React.Fragment key="c">{secondary('Change how I paid', () => update({ step: 'pay' }))}</React.Fragment>,
           draft.hasPumpPhoto ? (
-            <React.Fragment key="s">{primary(saving ? 'Saving…' : 'Save fill', () => void save(), canSave(draft) && !saving)}</React.Fragment>
+            <React.Fragment key="s">{saveButton}</React.Fragment>
           ) : (
             <React.Fragment key="t">
               {primary(
@@ -879,72 +909,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     );
   })();
 
-  // Where did you fuel? — asked once after Save (the fill is already on the phone); optional.
-  const picked = stationAsk ? stationAsk.options.find((o) => o.id === stationPick) || null : null;
-  const stationRow = (on: boolean) =>
-    `flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
-      on ? 'border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'border-[var(--ck-raised-border)] bg-[var(--ck-raised)]'
-    }`;
-  const stationSheet = (
-    <CockpitSheet
-      open={!!stationAsk}
-      onOpenChange={(open) => {
-        if (!open) void finishOnce(null);
-      }}
-      title="Where did you fuel?"
-      footer={
-        <>
-          <button type="button" onClick={() => void finishOnce(null)} className="ck-btn ck-btn-secondary w-full">
-            Skip
-          </button>
-          <button
-            type="button"
-            disabled={!stationPick}
-            onClick={() => void finishOnce(stationPick === 'elsewhere' ? 'elsewhere' : picked)}
-            className="ck-btn ck-btn-primary w-full"
-          >
-            Done
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-3 pt-1" role="radiogroup" aria-label="Where did you fuel?">
-        {(stationAsk?.options || []).map((o) => {
-          const on = stationPick === o.id;
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => setStationPick(o.id)} className={stationRow(on)}>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] ck-accent">
-                <MapPin className="h-5 w-5" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold ck-text">{o.name}</span>
-                {distanceLabel(o.distanceM) ? <span className="block text-[13px] ck-accent">{distanceLabel(o.distanceM)}</span> : null}
-              </span>
-              {on ? <CheckCircle2 className="h-6 w-6 shrink-0 ck-accent" aria-hidden /> : null}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={stationPick === 'elsewhere'}
-          onClick={() => setStationPick('elsewhere')}
-          className={stationRow(stationPick === 'elsewhere')}
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] ck-muted">
-            <Search className="h-5 w-5" aria-hidden />
-          </span>
-          <span className="flex-1 text-[16px] font-semibold ck-text">Somewhere else</span>
-          {stationPick === 'elsewhere' ? <CheckCircle2 className="h-6 w-6 shrink-0 ck-accent" aria-hidden /> : null}
-        </button>
-      </div>
-    </CockpitSheet>
-  );
-
   return (
     <div className="w-full min-w-0 pb-8">
       {screen}
-      {stationSheet}
     </div>
   );
 }
