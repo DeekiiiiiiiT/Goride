@@ -2,7 +2,8 @@
 // Look: the owner's Stitch "Add station (one ticket)" (desktop screen 14) and "Add station: step 1–3" (phone screens 15–17).
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Fuel, MapPin, X } from "lucide-react";
-import { decodePlusCode, encodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode, stationFuelService } from "@roam/platform-ops-ui";
+import { encodePlusCode, stationFuelService } from "@roam/platform-ops-ui";
+import { insideJamaica, spotFromPlusCode } from "./plusCodeSpot";
 import { createStation, nearbyStations, patchStation } from "./stationRegisterApi";
 import { PinMap } from "./FixRunner";
 import "./dataFixes.css";
@@ -10,7 +11,6 @@ import "./dataFixes.css";
 type Near = { id: string; name?: string; distance_m?: number };
 
 const KINGSTON = { lat: 18.0122, lng: -76.7973 };
-const insideJamaica = (lat: number, lng: number) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1;
 const short = (n: number) => n.toFixed(4);
 
 function Steps({ at }: { at: number }) {
@@ -112,28 +112,13 @@ export function AddStation({
   };
 
   const applyCode = async () => {
-    const typed = code.trim();
-    const m = typed.match(/^([^\s,]+)[\s,]*(.*)$/);
-    const part = (m?.[1] || "").toUpperCase();
-    const town = (m?.[2] || "").trim();
-    if (!isValidPlusCode(part)) {
-      setLookupError("That isn't a plus code. Example: 7794WR3W+X66 or VQ85+WMP, Hayes");
-      return;
-    }
     setLookupError("");
     setFinding(true);
     try {
-      let full = part;
-      if (!isFullPlusCode(part)) {
-        let ref = spot;
-        if (town) ref = await stationFuelService.geocodeAddress(`${town}, Jamaica`).catch(() => spot);
-        full = recoverShortCode(part, ref.lat, ref.lng) || "";
-      }
-      const p = full ? decodePlusCode(full) : null;
-      if (!p) throw new Error();
+      const p = await spotFromPlusCode(code, spot);
       moveTo(p.lat, p.lng);
-    } catch {
-      setLookupError("Couldn't read that plus code. Try the full code, like 7794WR3W+X66.");
+    } catch (e) {
+      setLookupError((e as Error).message);
     } finally {
       setFinding(false);
     }

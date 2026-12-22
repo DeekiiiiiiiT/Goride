@@ -343,3 +343,64 @@ test("21. Coming back: Back from Stations returns to Fuel home; Fuel tabs move b
   await page.goBack();
   await expect(page).toHaveURL(/page=fuel-home/);
 });
+
+/** Fake fills at a TC S3 station whose good readings sit together, away from its pin. */
+function fillsAt(id: string, metresNorth: number, days = 4) {
+  sql(`
+    delete from fleet.fuel_entries where id like 'tc-pin-%';
+    update places.place set pin_state = 'unchecked' where id = '${id}';
+    insert into fleet.fuel_entries (id, legacy_kv_id, organization_id, date, payload_json)
+    select 'tc-pin-' || n, 'fuel_entry:tc-pin-' || n, 'tc-pin-org', current_date - n,
+      jsonb_build_object('id', 'tc-pin-' || n, 'date', (current_date - n)::text, 'matchedStationId', p.id, 'metadata', jsonb_build_object(
+        'locationMetadata', jsonb_build_object('lat', p.lat + (${metresNorth} + n) / 111195.0, 'lng', p.lng, 'accuracy', 8)))
+    from places.place p, generate_series(1, ${days}) n where p.id = '${id}';
+    -- One bad reading and one placed by a person: neither may pull the pin.
+    insert into fleet.fuel_entries (id, legacy_kv_id, organization_id, date, payload_json)
+    select 'tc-pin-x' || n, 'fuel_entry:tc-pin-x' || n, 'tc-pin-org', current_date - 9,
+      jsonb_build_object('id', 'tc-pin-x' || n, 'matchedStationId', p.id, 'metadata', jsonb_build_object(
+        'locationMetadata', jsonb_build_object('lat', p.lat - 0.0025, 'lng', p.lng, 'accuracy', case when n = 1 then 90 else 5 end))
+        || case when n = 2 then '{"stationCheck":{"resolution":"linked"}}'::jsonb else '{}'::jsonb end)
+    from places.place p, generate_series(1, 2) n where p.id = '${id}';
+  `);
+}
+
+test("25. Pins to check: the spot the fills agree on is offered first and saved in one tap", async ({ page }) => {
+  fillsAt("tc-s3-keep", 40);
+  try {
+    const before = Number(sql("select lat from places.place where id='tc-s3-keep'"));
+    await openStations(page, "&tab=fixes&queue=pins");
+    await page.getByRole("button", { name: /^Start fixing$/ }).click();
+    for (let i = 0; i < 20; i++) {
+      await expect(page.getByRole("group", { name: "Pin assessment" })).toBeVisible();
+      if (await page.getByRole("heading", { name: "TC S3 Rubis Half Way Tree" }).isVisible()) break;
+      await page.getByRole("button", { name: "Skip" }).click();
+    }
+    await expect(page.getByText(/4 fills agree on a spot 4\d m from the pin/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use fills' spot" })).toHaveAttribute("aria-pressed", "true");
+    await noSideScroll(page);
+    await noCustomerData(page);
+    // Choosing "Pin is right" asks for a reason again; going back to the fills' spot does not.
+    await page.getByRole("button", { name: "Pin is right" }).click();
+    await expect(page.getByRole("button", { name: /Save and next/ })).toBeDisabled();
+    await page.getByRole("button", { name: "Use fills' spot" }).click();
+    await page.getByRole("button", { name: /Save and next/ }).click();
+    await expect.poll(() => sql("select pin_state from places.place where id='tc-s3-keep'")).toBe("confirmed");
+    const moved = (Number(sql("select lat from places.place where id='tc-s3-keep'")) - before) * 111195;
+    expect(moved).toBeGreaterThan(40);
+    expect(moved).toBeLessThan(46);
+  } finally {
+    sql("delete from fleet.fuel_entries where id like 'tc-pin-%'");
+  }
+});
+
+test("26. Pins to check: fills on only two days suggest nothing", async ({ page }) => {
+  fillsAt("tc-s3-keep", 40, 2);
+  try {
+    expect(sql("select count(*) from public.fleet_station_pin_suggestions() where station_id='tc-s3-keep'")).toBe("0");
+    await openStations(page, "&tab=fixes&queue=pins");
+    await page.getByRole("button", { name: /^Start fixing$/ }).click();
+    await expect(page.getByRole("group", { name: "Pin assessment" })).toBeVisible();
+  } finally {
+    sql("delete from fleet.fuel_entries where id like 'tc-pin-%'");
+  }
+});

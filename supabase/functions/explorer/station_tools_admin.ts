@@ -49,7 +49,11 @@ export type FixRow = {
   candidate?: { id: string; name: string; address: string | null; distance_m: number | null; status: string; fill_count: number } | null;
   suggested_name?: string;
   map_parish?: string | null;
+  /** Where this station's good fills say the pumps are (pins queue). */
+  suggest?: PinSuggestion | null;
 };
+
+export type PinSuggestion = { lat: number; lng: number; fills: number; days: number; spread_m: number; move_m: number | null };
 
 const SMALL = new Set(["and", "of", "the", "at", "de"]);
 const COMPANY = /\b(ltd|limited|t\/a|srl|co\.?|company|inc|petroleum|service station|gas station|ss)\b/gi;
@@ -75,8 +79,9 @@ export function suggestedName(row: { name: string; brand_name: string | null; ad
   return name || row.name;
 }
 
-/** Pins to check: verified stations first, then the busiest, then by name. */
+/** Pins to check: ones the fills have answered first, then verified stations, then the busiest, then by name. */
 export function pinsOrder(a: FixRow, b: FixRow): number {
+  if (Boolean(a.suggest) !== Boolean(b.suggest)) return a.suggest ? -1 : 1;
   const va = a.status === "verified" ? 0 : 1;
   const vb = b.status === "verified" ? 0 : 1;
   if (va !== vb) return va - vb;
@@ -100,6 +105,20 @@ async function fillSummary(sb: Sb): Promise<Map<string, { fill_count: number; la
   if (error) throw error;
   for (const r of (data || []) as Array<{ station_id?: string; fill_count?: number; last_fill_at?: string | null }>) {
     if (r.station_id) out.set(r.station_id, { fill_count: Number(r.fill_count || 0), last_fill_at: r.last_fill_at || null });
+  }
+  return out;
+}
+
+/** Suggested pins by station. A failure costs the suggestions, never the queue. */
+async function pinSuggestions(sb: Sb): Promise<Map<string, PinSuggestion>> {
+  const out = new Map<string, PinSuggestion>();
+  const { data, error } = await sb.rpc("fleet_station_pin_suggestions");
+  if (error) {
+    console.error("[data-fixes] pin suggestions:", error.message);
+    return out;
+  }
+  for (const r of (data || []) as Array<Omit<PinSuggestion, "move_m"> & { station_id: string }>) {
+    out.set(r.station_id, { lat: Number(r.lat), lng: Number(r.lng), fills: Number(r.fills), days: Number(r.days), spread_m: Number(r.spread_m), move_m: null });
   }
   return out;
 }
@@ -130,7 +149,11 @@ export async function fixesQueue(sb: Sb, queue: Queue, page: number) {
     const { possible_duplicate_ids: _dups, ...rest } = r;
     return { ...(rest as unknown as FixRow), lat: null, lng: null, fill_count: f?.fill_count ?? 0, last_fill_at: f?.last_fill_at ?? null };
   });
-  if (queue === "pins") rows.sort(pinsOrder);
+  if (queue === "pins") {
+    const suggested = await pinSuggestions(sb);
+    for (const r of rows) r.suggest = suggested.get(r.id) ?? null;
+    rows.sort(pinsOrder);
+  }
 
   const total = rows.length;
   const p = Math.max(1, page || 1);
@@ -155,6 +178,7 @@ export async function fixesQueue(sb: Sb, queue: Queue, page: number) {
       options.sort((a, b) => (a.distance_m ?? 1e12) - (b.distance_m ?? 1e12));
       r.candidate = options[0] ?? null;
     }
+    if (r.suggest) r.suggest.move_m = distanceM(r, r.suggest);
     if (queue === "names") r.suggested_name = suggestedName(r);
     if (queue === "parish") r.map_parish = r.parish_name;
   }

@@ -9,7 +9,7 @@ import { getOfflineOwner } from './offlineOwner';
 
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** A verified station, trimmed to what "Where did you fuel?" needs. */
+/** A verified station, trimmed to what naming the station a fill was inside needs. */
 export interface SavedStation {
   id: string;
   name: string;

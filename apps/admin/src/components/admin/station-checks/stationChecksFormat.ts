@@ -1,4 +1,4 @@
-import type { CheckWhy } from "./stationChecksApi";
+import type { CheckWhy, GpsDoubt } from "./stationChecksApi";
 
 export const WHY_LABEL: Record<CheckWhy, string> = {
   pending_station: "At a pending station",
@@ -6,6 +6,16 @@ export const WHY_LABEL: Record<CheckWhy, string> = {
   no_station: "No station near",
   gps_unclear: "GPS unclear",
   plug_pin: "Plug user pin",
+};
+
+/** Why Roam doesn't trust where the phone said it was. */
+export const DOUBT_LINE: Record<GpsDoubt, string> = {
+  mock: "The phone sent a fake location.",
+  no_reading: "The phone had no location when the pump photo was taken.",
+  moving: "The phone was moving when the photo was taken.",
+  apart: "The odometer and pump photos were taken in different places.",
+  weak: "The phone's location was only a rough guess.",
+  single: "The phone got only one location reading.",
 };
 
 export const WHY_ORDER: CheckWhy[] = ["pending_station", "outside_fence", "no_station", "gps_unclear", "plug_pin"];

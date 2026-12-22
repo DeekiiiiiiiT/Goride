@@ -155,7 +155,7 @@ async function expenseTotals(page: Page): Promise<string[]> {
 /** The rows under a chosen Fuel / Tolls box, as text. */
 async function expenseRows(page: Page, which: 'Fuel' | 'Tolls'): Promise<string> {
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: which, exact: true }).click();
-  const done = page.getByText(/No fuel this week|No tolls this week|\$\d+\.\d\d/).last();
+  const done = page.getByText(/No fuel this week|No tolls this week|\$[\d,]+\.\d\d/).last();
   await expect(done).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Loading (fuel|toll) logs/)).toHaveCount(0);
   const body = await page.locator('main').innerText().catch(async () => page.locator('body').innerText());

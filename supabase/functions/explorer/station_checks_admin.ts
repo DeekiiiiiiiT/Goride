@@ -67,6 +67,14 @@ async function body(c: Ctx): Promise<Rec> {
   return b && typeof b === "object" ? (b as Rec) : {};
 }
 
+/** The pin staff moved before adding a station; null = the fill's own spot. */
+export function pinOf(b: Rec): { lat: number; lng: number } | null | "bad" {
+  if (b.lat == null && b.lng == null) return null;
+  const { lat, lng } = b;
+  if (typeof lat !== "number" || typeof lng !== "number") return "bad";
+  return lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1 ? { lat, lng } : "bad";
+}
+
 const reasonOf = (b: Rec) => (typeof b.reason === "string" ? b.reason.trim() : "");
 
 export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
@@ -131,7 +139,7 @@ export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
     const sb = deps.admin().schema("places");
     const { data: check, error } = await sb
       .from("station_check")
-      .select("id, why, place_id, lat, lng, spread_m, accuracy_m, first_seen, last_seen, status, resolution, resolved_place_id, resolved_at, reason")
+      .select("id, why, place_id, lat, lng, spread_m, accuracy_m, first_seen, last_seen, status, resolution, resolved_place_id, resolved_at, reason, gps_doubt")
       .eq("id", id)
       .maybeSingle();
     if (error) return c.json({ error: "Couldn't load this station check" }, 500);
@@ -203,6 +211,7 @@ export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
         lng: check.lng,
         spreadM: check.spread_m,
         accuracyM: check.accuracy_m,
+        gpsDoubt: check.gps_doubt ?? null,
         firstSeen: check.first_seen,
         lastSeen: check.last_seen,
         status: check.status,
@@ -271,7 +280,9 @@ export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
     if (!name) return "Name the station.";
     const brandId = typeof b.brandId === "string" && UUID.test(b.brandId) ? b.brandId : null;
     if (!brandId) return "Pick a brand.";
-    return { placeId: null, options: { name: name.slice(0, 120), brand_id: brandId } };
+    const spot = pinOf(b);
+    if (spot === "bad") return "Put the pin inside Jamaica.";
+    return { placeId: null, options: { name: name.slice(0, 120), brand_id: brandId, ...(spot ?? {}) } };
   });
   act("not-a-station", "not_a_station", () => ({ placeId: null, options: {} }));
 }

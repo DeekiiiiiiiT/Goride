@@ -26,6 +26,7 @@ export type FixRow = {
   candidate?: FixCandidate | null;
   suggested_name?: string | null;
   map_parish?: string | null;
+  suggest?: { lat: number; lng: number; fills: number; days: number; spread_m: number; move_m: number | null } | null;
 };
 
 export type FixCounts = Record<FixQueue, number>;

@@ -48,6 +48,8 @@ export type DriverGeolocationFix = {
   error: string | null;
   /** Android mock-location flag when the platform exposes it. */
   mock?: boolean;
+  /** Metres a second, when the phone knows it. */
+  speed?: number | null;
 };
 
 /** Geolocation options — local type avoids DOM PositionOptions lib gaps in tsc. */
@@ -105,6 +107,7 @@ async function readNativeFix(
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy ?? null,
+    speed: pos.coords.speed ?? null,
     timestamp: fixTimestampMs((pos as { timestamp?: number }).timestamp),
     error: null,
     ...(mock !== undefined ? { mock } : {}),
@@ -119,6 +122,7 @@ function readBrowserFix(opts: FuelGeoOptions): Promise<DriverGeolocationFix> {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           accuracy: position.coords.accuracy,
+          speed: position.coords.speed,
           timestamp: fixTimestampMs(position.timestamp),
           error: null,
         }),
