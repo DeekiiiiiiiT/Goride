@@ -214,3 +214,25 @@ test("13. A photo that can't load says so, and Try again brings it back", async 
   await d.getByRole("button", { name: "View full size" }).first().click();
   await expect(page.getByRole("dialog", { name: "Odometer photo" })).toBeVisible();
 });
+
+test("14. After Roam says it's not a station: the screen says so and the company can approve", async ({ page }) => {
+  sql(`select places.resolve_station_check('${checkIdFor("tc-fuel-held-3")}', 'not_a_station', null, 'Empty road', null, null)`);
+  await runJob("station-check-release");
+  withOdometer("tc-fuel-held-3");
+  await openQueue(page);
+  const d = await openDetails(page, "Devon Williams");
+  await expect(d.getByText("Roam found no station here")).toBeVisible();
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(200);
+  await expect.poll(() => fill("tc-fuel-held-3").status).toBe("Approved");
+});
+
+test("15. A loose GPS match on a driver's fill is not trusted: outside the fence goes to Roam", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1", { matchedStationId: "tc-station-buds", locationStatus: "verified", verificationMethod: "gps_smart_matching" });
+  withOdometer("tc-fuel-held-1");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(409);
+  expect(fill("tc-fuel-held-1").status).toBe("Pending");
+});

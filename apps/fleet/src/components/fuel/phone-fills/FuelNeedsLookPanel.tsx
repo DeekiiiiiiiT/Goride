@@ -13,6 +13,7 @@ import type { FinancialTransaction } from '../../../types/data';
 import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
 import { PriceWarning, WhyWaiting } from './FillNumbersCheck';
+import { noStationWords } from '../fuelReviewPhoneStation';
 
 type Meta = Record<string, unknown>;
 type ApproveFn = (id: string) => Promise<void> | void;
@@ -485,7 +486,7 @@ function FillCard({
                       </div>
                     ) : null}
                     <span className="text-[12px] font-semibold text-[#47464c] dark:text-zinc-400">
-                      {stationName ? (noLocation ? 'No location from the phone' : 'From location') : 'Roam will check it'}
+                      {stationName ? (noLocation ? 'No location from the phone' : 'From location') : noStationWords(t)}
                     </span>
                   </div>
                   <div className={box}>

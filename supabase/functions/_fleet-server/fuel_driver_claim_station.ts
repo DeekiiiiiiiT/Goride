@@ -235,15 +235,15 @@ export function isCompanyEnteredFill(tx: Record<string, unknown>): boolean {
 
 /**
  * Which station an Approve may use besides the driver's claim. Roam decides the station of a
- * driver's fill, never the company, so a station sent with the Approve is ignored there: only a
- * verified link already on the fill counts. A fill the company typed in keeps the station it was
- * typed with. undefined = let Roam decide (claim, GPS fence, or a Station check).
+ * driver's fill, never the company, so a station sent with the Approve is ignored there, and so is
+ * a link already on the fill (it can come from a form pick or a loose 600 m GPS match). A fill the
+ * company typed in keeps the station it was typed with. undefined = let Roam decide
+ * (decideFillStation: Roam's own answer, the driver's claim, the GPS fence, or a Station check).
  */
 export function stationForApproval(tx: Record<string, unknown>, sentStationId: unknown): string | undefined {
+  if (!isCompanyEnteredFill(tx)) return undefined;
   const m = asRecord(tx.metadata) ?? {};
-  const onFill = text(m.matchedStationId) || text(tx.matchedStationId);
-  if (isCompanyEnteredFill(tx)) return text(sentStationId) || onFill || undefined;
-  return text(m.locationStatus) === "verified" && onFill ? onFill : undefined;
+  return text(sentStationId) || text(m.matchedStationId) || text(tx.matchedStationId) || undefined;
 }
 
 /**

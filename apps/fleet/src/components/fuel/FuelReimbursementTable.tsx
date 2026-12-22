@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { driverNoteOf, isDriverPhoneFill, phoneStationOf } from './fuelReviewPhoneStation';
+import { driverNoteOf, isDriverPhoneFill, noStationWords, phoneStationOf } from './fuelReviewPhoneStation';
 import { FixNumbersForm, PriceWarning, WhyWaiting } from './phone-fills/FillNumbersCheck';
 import { 
     Table, 
@@ -905,7 +905,7 @@ export function FuelReimbursementTable({
                                                     <span className={rowValue}>
                                                         {held && coords
                                                             ? String(m.stationLocation || m.locationAddress || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`)
-                                                            : knownStation || (pending ? 'Roam will check it' : '—')}
+                                                            : knownStation || (pending ? noStationWords(tx) : '—')}
                                                     </span>
                                                 </div>
                                             </div>

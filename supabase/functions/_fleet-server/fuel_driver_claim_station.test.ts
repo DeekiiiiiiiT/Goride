@@ -279,11 +279,11 @@ Deno.test("a driver's fill re-labelled Manual is still the driver's", () => {
   assertEquals(stationForApproval(phoneFill({ metadata: { source: "Manual" } }), OTHER_STATION_ID), undefined);
 });
 
-Deno.test("a driver's fill already linked to a verified station keeps that one, not the pick", () => {
-  const tx = phoneFill({ metadata: { locationStatus: "verified", matchedStationId: STATION_ID } });
-  assertEquals(stationForApproval(tx, OTHER_STATION_ID), STATION_ID);
-  const unverified = phoneFill({ metadata: { locationStatus: "unknown", matchedStationId: STATION_ID } });
-  assertEquals(stationForApproval(unverified, OTHER_STATION_ID), undefined);
+Deno.test("a link already on a driver's fill is not trusted: Roam works the station out again", () => {
+  for (const verificationMethod of ["manual_station_picker", "gps_smart_matching"]) {
+    const tx = phoneFill({ metadata: { locationStatus: "verified", matchedStationId: STATION_ID, verificationMethod } });
+    assertEquals(stationForApproval(tx, OTHER_STATION_ID), undefined);
+  }
 });
 
 Deno.test("a fill the company typed in keeps its own station", () => {
