@@ -73,16 +73,6 @@ export async function openOrJoinStationCheck(a: OpenCheckArgs): Promise<string> 
   return String(data);
 }
 
-/** The company rejected its own held fill: take it out of its check. Never throws. */
-export async function withdrawFillFromStationCheck(txId: string, reason: string): Promise<void> {
-  const { error } = await places().rpc("withdraw_station_check_item", {
-    p_source: "fleet_fill",
-    p_ref_id: txId,
-    p_reason: reason ? `Rejected by the company: ${reason}`.slice(0, 300) : null,
-  });
-  if (error) console.warn(`[station-check] withdraw ${txId}: ${error.message}`);
-}
-
 const getStation = async (id: string) => (await kv.get(`station:${id}`)) as Rec | null;
 
 /** The one station decision every fuel path uses (auto-approve, Fleet approve, backfill). */

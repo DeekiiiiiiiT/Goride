@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { api } from '../../../services/api';
+import { isRoamCheckingStation } from '@roam/fuel-core';
 import { ExpenseApprovals } from '../../finance/ExpenseApprovals';
 import type { FinancialTransaction } from '../../../types/data';
 import type { BusinessFinancePeriod } from '../types';
@@ -36,7 +37,8 @@ export function WorkbenchApprovals({
           : Array.isArray((res as any)?.transactions)
             ? (res as any).transactions
             : [];
-      return list;
+      // Fuel fills whose station Roam is checking wait in the Review Queue; nobody decides them here.
+      return list.filter((t) => !(t.status === 'Pending' && isRoamCheckingStation(t)));
     },
     staleTime: 30_000,
   });

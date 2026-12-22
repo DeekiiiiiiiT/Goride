@@ -158,6 +158,7 @@ export {
 export {
   metaFlagOn,
   isStationGateHeld,
+  isRoamCheckingStation,
   isLedgerFuelExpenseRow,
   isFuelCategory,
   isFuelReimbursement,

@@ -8,7 +8,7 @@
  */
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { isLogReviewEligible, isStationGateHeld } from '@roam/fuel-core';
+import { isLogReviewEligible, isRoamCheckingStation, isStationGateHeld } from '@roam/fuel-core';
 import type { FinancialTransaction } from '../../../types/data';
 import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
@@ -166,6 +166,7 @@ function FillCard({
   const odoNeeded = waitingSplit ? !odo : isOdometerCheckFill(t) || !odo;
   // Station checks (Dominion Fuel S1): while Roam checks the station there is no Approve; numbers can still be saved.
   const held = isStationGateHeld(t);
+  const roamChecking = isRoamCheckingStation(t);
   const canApprove = !held && (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
   const startEditing = () => {
     setTotal(amount ? String(amount) : '');
@@ -517,7 +518,7 @@ function FillCard({
 
         {/* Bottom bar */}
         <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#e6eeff] bg-[#eff4ff] p-4 sm:flex-row sm:items-center sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/60">
-          {rejecting ? (
+          {rejecting && !roamChecking ? (
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
               <label className="flex-1 text-[13px] font-medium text-[#0d1c2e] dark:text-zinc-100">
                 Why reject this fill? The driver sees this.
@@ -550,13 +551,13 @@ function FillCard({
             </div>
           ) : (
             <>
-              <button
+              {roamChecking ? <span /> : <button
                 type="button"
                 onClick={() => setRejecting(true)}
                 className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6]"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span> Reject
-              </button>
+              </button>}
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
                 {waitingSplit ? (
                   <button

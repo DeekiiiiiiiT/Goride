@@ -32,6 +32,7 @@ import {
     isPendingTabRow,
     isStationHeldQueueRow,
     isStationGateHeld,
+    isRoamCheckingStation,
     isUnresolvedSplitVariance,
     isAwaitingCashTx,
     isStaleAwaitingCash,
@@ -240,8 +241,8 @@ export function FuelReimbursementTable({
 
     const confirmAction = () => {
         if (!selectedTx || !action) return;
-        // Held for a Roam station check: Reject is still the company's call; Approve waits for Roam.
-        if (action === 'approve' && isStationGateHeld(selectedTx)) return;
+        // Roam answers its station check first; then the company approves or rejects.
+        if (isRoamCheckingStation(selectedTx) || (action === 'approve' && isStationGateHeld(selectedTx))) return;
         if (action === 'approve') {
             // Car / driver lines are applied by the server itself; send only what it can't know.
             let serviceLine: ClaimServiceLine | undefined;
@@ -390,8 +391,8 @@ export function FuelReimbursementTable({
                     const m = (tx.metadata || {}) as Record<string, unknown>;
                     const held = isStationGateHeld(tx);
                     const rowActions = !held;
-                    // Station checks (S1): Roam checks the station; the company may still reject the fill.
-                    const canRejectRow = tx.status === 'Pending' && can('fuel.reject');
+                    // Rejecting would end Roam's station check, so Reject comes back with Approve once Roam has answered.
+                    const canRejectRow = tx.status === 'Pending' && !isRoamCheckingStation(tx) && can('fuel.reject');
                     const amount = Math.abs(Number(tx.amount) || Number(m.totalCost) || 0);
                     const vol = computeResolvedFuelLiters(tx);
                     const ppl = Number(m.pricePerLiter) || (vol && amount ? amount / vol : 0);
@@ -831,7 +832,7 @@ export function FuelReimbursementTable({
                                     {held ? (
                                         <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
-                                            Roam is reviewing the station for this fill. It comes back here to approve when that's done. You can still reject it.
+                                            Roam is reviewing the station for this fill. You can approve or reject it when that's done.
                                         </div>
                                     ) : null}
 
@@ -985,10 +986,10 @@ export function FuelReimbursementTable({
                                         <>
                                             <span className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                                 <span className="material-symbols-outlined text-[18px]">lock</span>
-                                                Approve comes back when Roam has checked the station.
+                                                Approve and Reject come back when Roam has checked the station.
                                             </span>
                                             <div className="flex gap-3">
-                                                {pending && can('fuel.reject') ? (
+                                                {pending && !isRoamCheckingStation(tx) && can('fuel.reject') ? (
                                                     <button
                                                         type="button"
                                                         className="min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#ba1a1a] shadow-sm ring-1 ring-[#ffdad6] hover:bg-[#ffdad6]"

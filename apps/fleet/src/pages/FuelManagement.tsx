@@ -968,7 +968,7 @@ function FuelManagementInner({
     if ((e as { code?: string } | null)?.code !== 'STATION_CHECK') return false;
     setTransactions((prev) =>
       prev.map((t) =>
-        t.id === id ? { ...t, metadata: { ...(t.metadata || {}), stationGateHold: true, gateReason: 'Roam is checking this station' } } : t,
+        t.id === id ? { ...t, metadata: { ...(t.metadata || {}), stationGateHold: true, stationCheckId: t.metadata?.stationCheckId || 'opening', gateReason: 'Roam is checking this station' } } : t,
       ),
     );
     invalidateReviewQueueCounts();

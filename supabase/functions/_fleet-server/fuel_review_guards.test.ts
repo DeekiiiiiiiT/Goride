@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { approveRefusal, rejectRefusal } from "./fuel_review_guards.ts";
+import { approveRefusal, heldStatusChangeRefusal, rejectRefusal } from "./fuel_review_guards.ts";
 
 const fill = (over: Record<string, unknown> = {}, meta: Record<string, unknown> = {}) => ({
   status: "Pending",
@@ -81,4 +81,23 @@ Deno.test("odometer out of line: refused until a reading is typed (10 Dec, 5179K
   const f = fill({ odometer: 20252 }, { captureId: "c1", odometerOutOfLine: true });
   assertEquals(approveRefusal(f)?.code, "ODOMETER_OUT_OF_LINE");
   assertEquals(approveRefusal(f, 202521), null);
+});
+
+Deno.test("reject: refused while Roam checks the station, allowed again after", () => {
+  assertEquals(rejectRefusal(fill({}, { stationGateHold: true, stationCheckId: "c1" }), "Duplicate")?.code, "STATION_CHECK");
+  assertEquals(rejectRefusal(fill({}, { stationGateHold: "true", stationCheckId: "c1" }), "Duplicate")?.status, 409);
+  assertEquals(rejectRefusal(fill({}, { stationGateHold: false, stationCheckId: "c1" }), "Duplicate"), null);
+  // An older hold with no check behind it: Reject is the only way to clear it.
+  assertEquals(rejectRefusal(fill({}, { stationGateHold: true }), "Duplicate"), null);
+});
+
+Deno.test("saving a held fill can't approve or reject it; other saves go ahead", () => {
+  const held = fill({}, { stationGateHold: true, stationCheckId: "c1" });
+  for (const status of ["Approved", "Failed", "Rejected"]) {
+    assertEquals(heldStatusChangeRefusal(held, { ...held, status })?.code, "STATION_CHECK");
+  }
+  assertEquals(heldStatusChangeRefusal(held, held), null);
+  assertEquals(heldStatusChangeRefusal(held, { metadata: {} }), null);
+  assertEquals(heldStatusChangeRefusal(null, fill({ status: "Approved" })), null);
+  assertEquals(heldStatusChangeRefusal(fill(), fill({ status: "Approved" })), null);
 });

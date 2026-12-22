@@ -18,40 +18,61 @@ async function openQueue(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
 }
 
+/** Take the hold off a fill but leave Roam's check open (what a screen opened earlier still shows). */
+function makeUnheldOnly(id: string) {
+  sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata}', (payload_json->'metadata') - 'stationGateHold'::text - 'stationCheckId'::text) where id = '${id}'`);
+}
+
 /** The card of one fake driver's fill. */
 function card(page: Page, driver: string) {
   return page.locator("div.flex.flex-col.gap-4 > div").filter({ hasText: driver }).filter({ visible: true }).first();
 }
 
-test("1. A held fill says Roam is reviewing, offers Reject, never Approve", async ({ page }) => {
+test("1. A held fill says Roam is reviewing, offers neither Reject nor Approve", async ({ page }) => {
   await openQueue(page);
   const c = card(page, "Andre Campbell");
   await expect(c.getByText(/Roam is reviewing this station/)).toBeVisible();
   await expect(c.getByRole("button", { name: /^Approve$/ })).toHaveCount(0);
   await expect(c.getByText("Not at a verified station")).toHaveCount(0);
-  if (!isPhone(page)) await expect(c.getByRole("button", { name: "Reject" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "Reject" })).toHaveCount(0);
+  if (isPhone(page)) {
+    const more = c.getByRole("button", { name: /^More/ });
+    if (await more.count()) {
+      await more.first().click();
+      await expect(page.getByRole("button", { name: "Reject" }).or(page.getByRole("menuitem", { name: "Reject" }))).toHaveCount(0);
+    }
+  }
 });
 
-test("2. Details of a held fill: plain words only, Reject but no Approve", async ({ page }) => {
+test("2. Details of a held fill: plain words only, no Reject and no Approve", async ({ page }) => {
   await openQueue(page);
   await card(page, "Andre Campbell").getByRole("button", { name: "View" }).click();
   const d = page.getByRole("dialog").last();
   await expect(d.getByText(/Roam is reviewing the station for this fill/)).toBeVisible();
   await expect(d.getByText(/Station link state|What.s missing|learnt/i)).toHaveCount(0);
   await expect(d.getByRole("button", { name: /^Approve/ })).toHaveCount(0);
-  await expect(d.getByRole("button", { name: "Reject" })).toBeVisible();
+  await expect(d.getByText("Approve and Reject come back when Roam has checked the station.")).toBeVisible();
+  await expect(d.getByRole("button", { name: "Reject" })).toHaveCount(0);
 });
 
-test("3. Rejecting a held fill withdraws it from Roam's check", async ({ page }) => {
+test("3. A Reject from an old open screen is refused: the fill and Roam's check stay as they were", async ({ page }) => {
   const id = checkIdFor("tc-fuel-held-3");
+  // The screen was opened before the hold, so it still shows Reject.
+  const stale = fill("tc-fuel-held-3").metadata as Record<string, unknown>;
+  makeUnheldOnly("tc-fuel-held-3");
+  withOdometer("tc-fuel-held-3");
   await openQueue(page);
-  await card(page, "Devon Williams").getByRole("button", { name: "View" }).click();
-  const d = page.getByRole("dialog").last();
+  const d = await openDetails(page, "Devon Williams");
   await d.getByRole("button", { name: "Reject" }).click();
+  sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata}', '${JSON.stringify(stale).replace(/'/g, "''")}'::jsonb) where id = 'tc-fuel-held-3'`);
+  const answered = page.waitForResponse((r) => r.url().includes("/expenses/reject") && r.request().method() === "POST");
   await d.getByRole("textbox").last().fill("Duplicate of another fill");
   await d.getByRole("button", { name: "Reject fill" }).click();
-  await expect.poll(() => sql(`select status || '/' || coalesce(resolution, '') from places.station_check where id = '${id}'`)).toBe("closed/withdrawn");
-  expect(String(fill("tc-fuel-held-3").status)).toBe("Rejected");
+  const res = await answered;
+  expect(res.status(), await res.text()).toBe(409);
+  await expect(page.getByText(/Roam is checking this station/).first()).toBeVisible();
+  expect(String(fill("tc-fuel-held-3").status)).toBe("Pending");
+  expect(sql(`select status from places.station_check where id = '${id}'`)).toBe("open");
 });
 
 test("4. After Roam links the station, the fill comes back with Approve and no station line", async ({ page }) => {
@@ -235,4 +256,41 @@ test("15. A loose GPS match on a driver's fill is not trusted: outside the fence
   const sent = await approve(page, d);
   expect(sent.status, sent.body).toBe(409);
   expect(fill("tc-fuel-held-1").status).toBe("Pending");
+});
+
+test("16. After Roam answers, Reject is back and Roam keeps the station it learned", async ({ page }) => {
+  const id = checkIdFor("tc-fuel-held-1");
+  sql(`select places.resolve_station_check('${id}', 'linked', 'tc-station-buds', 'Canopy matches', null, '{"add_alias": true}')`);
+  await runJob("station-check-release");
+  withOdometer("tc-fuel-held-1");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  await d.getByRole("button", { name: "Reject" }).click();
+  await d.getByRole("textbox").last().fill("Duplicate of another fill");
+  await d.getByRole("button", { name: "Reject fill" }).click();
+  await expect.poll(() => String(fill("tc-fuel-held-1").status)).toBe("Rejected");
+  expect(sql(`select status || '/' || resolution || '/' || resolved_place_id from places.station_check where id = '${id}'`)).toBe("closed/linked/tc-station-buds");
+});
+
+test("17. Saving a held fill as approved or failed another way is refused", async ({ page }) => {
+  // The signed-in owner's own request (some early ones carry only the public key).
+  const signedIn = (h?: string) => {
+    try {
+      return JSON.parse(Buffer.from((h || "").split(".")[1] || "", "base64").toString()).role === "authenticated";
+    } catch {
+      return false;
+    }
+  };
+  const sent = page.waitForRequest((r) => /\/functions\/v1\//.test(r.url()) && signedIn(r.headers()["authorization"]));
+  await openQueue(page);
+  const req = await sent;
+  const base = req.url().replace(/(\/functions\/v1\/).*/, "$1");
+  for (const status of ["Approved", "Failed"]) {
+    const r = await page.request.post(`${base}fleet-core/make-server-37f42386/transactions`, {
+      headers: { authorization: req.headers()["authorization"], apikey: req.headers()["apikey"] || "", "content-type": "application/json" },
+      data: { ...fill("tc-fuel-held-1"), status },
+    });
+    expect(r.status(), await r.text()).toBe(409);
+  }
+  expect(String(fill("tc-fuel-held-1").status)).toBe("Pending");
 });

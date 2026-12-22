@@ -58,11 +58,31 @@ export function approveRefusal(tx: TxLike, odometerReading?: unknown): ReviewRef
   return null;
 }
 
+const STATION_CHECK_FIRST: ReviewRefusal = {
+  status: 409,
+  code: "STATION_CHECK",
+  error: "Roam is checking this station. You can approve or reject the fill when that's done.",
+};
+
+/** Held with an open Station check. A hold with no check behind it can still be rejected. */
+function isRoamCheckingStation(tx: TxLike): boolean {
+  const m = tx.metadata || {};
+  return isFuel(tx) && on(m.stationGateHold) && Boolean(m.stationCheckId);
+}
+
+/** Saving a fill (POST /transactions) must not decide it while Roam checks its station. */
+export function heldStatusChangeRefusal(stored: TxLike | null | undefined, next: TxLike): ReviewRefusal | null {
+  if (!stored || !isStillPending(stored) || !isRoamCheckingStation(stored)) return null;
+  return next.status === undefined || isStillPending(next) ? null : STATION_CHECK_FIRST;
+}
+
 /** RQ-03 + RQ-11: null when reject may go ahead. */
 export function rejectRefusal(tx: TxLike, reason: unknown): ReviewRefusal | null {
   if (!isStillPending(tx)) {
     return { status: 409, code: "NOT_PENDING", error: "This fill was already approved or rejected. Refresh the Review Queue." };
   }
+  // Rejecting would close the Station check before Roam learns the station.
+  if (isRoamCheckingStation(tx)) return STATION_CHECK_FIRST;
   if (typeof reason !== "string" || !reason.trim()) {
     return { status: 400, code: "REASON_REQUIRED", error: "Say why the fill is rejected. The driver sees this." };
   }

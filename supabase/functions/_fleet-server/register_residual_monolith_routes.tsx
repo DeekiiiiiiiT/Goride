@@ -126,7 +126,7 @@ import {
   isStrictOrgIsolationEnabled,
   isUnclaimedCompanyValue,
 } from "./org_scope_policy.ts";
-import { approveRefusal, rejectRefusal } from "./fuel_review_guards.ts";
+import { approveRefusal, heldStatusChangeRefusal, rejectRefusal } from "./fuel_review_guards.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { loadTollPlazaStats, attachPlazaStats } from "./toll_plaza_stats.ts";
 import { isTollCategory } from "./toll_category_flags.ts";
@@ -223,7 +223,7 @@ import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
 import { linkApprovedFillStation, stationForApproval, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
-import { decideStation, holdForStationCheck, withdrawFillFromStationCheck } from "./station_check_release.ts";
+import { decideStation, holdForStationCheck } from "./station_check_release.ts";
 import {
   buildFuelTxCascadePlan,
   collectRelatedTxIdsForEntry,
@@ -3088,6 +3088,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (otherTenantRecord(previousTransaction, getOrgId(c))) {
         return c.json({ error: "Transaction not found" }, 404);
       }
+      const heldRefusal = heldStatusChangeRefusal(previousTransaction as Record<string, unknown> | null, transaction);
+      if (heldRefusal) return c.json({ error: heldRefusal.error, code: heldRefusal.code }, heldRefusal.status);
       if (!transaction.timestamp) {
           transaction.timestamp = new Date().toISOString();
       }
@@ -4789,7 +4791,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const refusal = rejectRefusal(tx, reason);
       if (refusal) return c.json({ error: refusal.error, code: refusal.code }, refusal.status);
 
-      // Dominion Fuel revamp S1 (R2.9): Reject stays allowed while Roam checks the station.
+      // Only an older hold with no Station check gets this far (rejectRefusal); clear it with the reject.
       const stationGateHeldReject =
         tx.metadata?.stationGateHold === true || tx.metadata?.stationGateHold === "true";
 
@@ -4817,10 +4819,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Someone else decided this fill first. Refresh the Review Queue.", code: "NOT_PENDING" }, 409);
         }
         await kv.set(`transaction:${id}`, stampOrg(tx, c));
-        // R2.9: a rejected fill leaves its Station check; the last one out closes it as withdrawn.
-        if (stationGateHeldReject || tx.metadata?.stationCheckId) {
-          await withdrawFillFromStationCheck(String(id), String(reason).trim());
-        }
       } catch (e) {
         await releaseTransactionClaim(String(id), rejectToken);
         throw e;
