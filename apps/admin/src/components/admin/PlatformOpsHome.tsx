@@ -5,12 +5,12 @@ import { ArrowRight, Car, Fuel, Info, MapPin, Spline } from 'lucide-react';
 export function PlatformOpsHome({ onNavigate }: { onNavigate: (page: string) => void }) {
   const items = [
     {
-      id: 'fuel-stations',
-      label: 'Station resolution',
-      detail: 'Resolve unmatched fuel station locations, operator brands, and parish geocoding.',
+      id: 'fuel-station-checks',
+      label: 'Station checks',
+      detail: 'Fills that need a station: link, add or rule out the station.',
       queue: 'QUEUE 01',
       ref: 'REF: Q-STAT-KGN',
-      linkLabel: 'Station resolution queue',
+      linkLabel: 'Open Station checks',
       Icon: Fuel,
     },
     {

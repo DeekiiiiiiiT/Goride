@@ -47,6 +47,14 @@ export async function resetStationChecks(): Promise<void> {
   sql(`
     delete from places.station_check c
       where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.ref_id like 'tc-fuel-held-%');
+    -- Other suites (Prices) leave price reports waiting on a station: their checks, and any empty check, go too.
+    delete from places.station_check c
+      where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.source = 'price_report');
+    delete from places.station_check c
+      where not exists (select 1 from places.station_check_item i where i.check_id = c.id);
+    -- The Prices fake data adds two parish names with no map shape; with them the "Pin inside Jamaica"
+    -- rule thinks a parish map is loaded. Station checks run without a map (Jamaica's box).
+    delete from geo.boundaries where admin_level = 1 and current_version_id is null and pcode in ('JM14', 'JM12');
     delete from places.place_facility where place_id in (select id from places.place where name like 'TC Added %');
     delete from places.place where name like 'TC Added %';
     delete from places.place_alias where place_id = 'tc-station-buds';
