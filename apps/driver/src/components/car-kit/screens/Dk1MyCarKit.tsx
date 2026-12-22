@@ -1,54 +1,20 @@
 // Section 06 (Stitch P2 my_car_kit_glovebox_panel): My car kit in the Cockpit look.
-import { CircleCheck, CirclePlus, ClipboardCheck, ChevronRight } from 'lucide-react';
+import { ChevronRight, CirclePlus } from 'lucide-react';
 import type { DriverCarKitItem, DriverCarKitPayload } from '../../../services/driverInventoryApi';
 import { carKitItemCounts } from '../carKitDisplay';
 import { Dk1KitItemRows, KitRowStatus, kitItemIcon } from '../Dk1KitItemRows';
 import { InfoTip } from '../../cockpit/InfoTip';
 import { Chip } from '../../fleet/expenses/ExpenseListParts';
 
-const RING = 2 * Math.PI * 30;
-
-function KitRing({ present, total }: { present: number; total: number }) {
-  const share = total > 0 ? present / total : 0;
-  return (
-    <div className="relative h-24 w-24 shrink-0" role="img" aria-label={total > 0 ? `${present} of ${total} kit items in the car` : 'Kit not loaded'}>
-      <svg className="h-24 w-24 -rotate-90" viewBox="0 0 72 72" aria-hidden>
-        <circle cx="36" cy="36" r="30" fill="transparent" stroke="var(--ck-track)" strokeWidth="6" />
-        <circle
-          className="ck-arc-fill"
-          cx="36"
-          cy="36"
-          r="30"
-          fill="transparent"
-          stroke="var(--ck-mint)"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={RING}
-          strokeDashoffset={RING * (1 - share)}
-        />
-      </svg>
-      <span className="ck-num absolute inset-0 flex items-center justify-center text-[26px] font-semibold ck-text">
-        {present}/{total || '—'}
-      </span>
-    </div>
-  );
-}
-
 export function Dk1MyCarKit({
   kit,
   onReportItem,
   onUpdateStatus,
-  onOpenFixedReports,
-  onCheckKit,
 }: {
   kit?: DriverCarKitPayload | null;
   onReportItem?: (itemName: string | null) => void;
   onUpdateStatus?: (item: DriverCarKitItem) => void;
-  onOpenFixedReports?: () => void;
-  /** "Check my kit" (P1.2: saves on the phone). */
-  onCheckKit?: () => void;
 }) {
-  const fixedUnseen = kit?.fixedUnseenCount ?? 0;
   const { present, total, missing, reported } = carKitItemCounts(kit);
   const outItems = (kit?.items ?? []).filter((i) => i.status === 'missing' || i.status === 'reported');
   const out = missing + reported;
@@ -67,37 +33,29 @@ export function Dk1MyCarKit({
       : 'Not checked yet';
 
   return (
-    <div className="driver-car-kit-stitch space-y-4 px-4 pb-4 pt-3">
-      <section className="ck-glass flex items-center gap-4 rounded-3xl p-5" aria-label="Kit summary">
-        <KitRing present={present} total={total} />
-        <div className="min-w-0 space-y-2">
-          <h2 className="ck-head text-[22px] font-bold leading-tight ck-text">{title}</h2>
-          <div className="flex flex-wrap gap-2">
-            <Chip tone="neutral">{checkedLabel}</Chip>
+    <div className="driver-car-kit-stitch space-y-3">
+      <section className="ck-glass rounded-2xl px-4 py-3" aria-label="Kit summary">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="ck-head text-[18px] font-bold leading-tight ck-text">{title}</h2>
+            <p className="text-[13px] ck-muted">{checkedLabel}</p>
           </div>
+          <span
+            className="ck-num shrink-0 text-[26px] font-extrabold ck-text"
+            role="img"
+            aria-label={total > 0 ? `${present} of ${total} kit items in the car` : 'Kit not loaded'}
+          >
+            {present}/{total || '—'}
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
+          <span className="block h-full rounded-full bg-[var(--ck-mint)]" style={{ width: `${total > 0 ? (present / total) * 100 : 0}%` }} />
         </div>
       </section>
 
-      {fixedUnseen > 0 && onOpenFixedReports ? (
-        <button
-          type="button"
-          data-car-kit-self
-          onClick={onOpenFixedReports}
-          className="flex min-h-[56px] w-full items-center gap-3 rounded-3xl border border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] px-5 text-left ck-accent"
-        >
-          <CircleCheck className="h-5 w-5 shrink-0" aria-hidden />
-          <span className="flex-1 text-[15px] font-semibold">
-            {fixedUnseen} report{fixedUnseen === 1 ? '' : 's'} fixed by the fleet
-          </span>
-          <ChevronRight className="h-5 w-5" aria-hidden />
-        </button>
-      ) : null}
-
-      <section className="ck-glass rounded-3xl px-5 py-4" aria-label="Required kit">
-        <div className="mb-1 flex items-center gap-1">
-          <h2 className="text-[18px] font-semibold ck-text">
-            Required{total > 0 ? ` · ${present} of ${total}` : ''}
-          </h2>
+      <section className="ck-glass rounded-2xl px-4 py-2" aria-label="Required kit">
+        <div className="flex items-center gap-1">
+          <h2 className="text-[16px] font-semibold ck-text">Required</h2>
           <InfoTip label="About the required kit" text="What your fleet keeps in this car. Tap an item to report a problem with it." />
         </div>
         {kit?.items?.length ? (
@@ -107,10 +65,10 @@ export function Dk1MyCarKit({
         )}
       </section>
 
-      <section className="ck-glass rounded-3xl px-5 py-4" aria-label="Also in this car">
+      <section className="ck-glass rounded-2xl px-4 py-2" aria-label="Also in this car">
         {kit?.extras?.length ? (
           <>
-            <h2 className="mb-1 text-[18px] font-semibold ck-text">Also in this car</h2>
+            <h2 className="flex min-h-12 items-center text-[16px] font-semibold ck-text">Also in this car</h2>
             <ul className="divide-y divide-[var(--ck-raised-border)] border-b border-[var(--ck-raised-border)]">
               {kit.extras.map((extra) => {
                 const Icon = kitItemIcon(extra.name);
@@ -130,14 +88,9 @@ export function Dk1MyCarKit({
         ) : null}
         <button type="button" className="flex min-h-[52px] w-full items-center gap-3 text-left" onClick={() => onReportItem?.(null)} data-car-kit-self>
           <CirclePlus className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
-          <span className="text-[16px] ck-text">Report something else</span>
+          <span className="flex-1 text-[16px] ck-text">Report something else</span>
+          <ChevronRight className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
         </button>
-        {onCheckKit && kit?.state !== 'no_kit' ? (
-          <button type="button" className="ck-btn ck-btn-primary mt-3 w-full gap-2" onClick={onCheckKit} data-car-kit-self>
-            <ClipboardCheck className="h-5 w-5" aria-hidden />
-            Check my kit
-          </button>
-        ) : null}
       </section>
     </div>
   );

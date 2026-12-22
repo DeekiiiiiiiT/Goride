@@ -1,6 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Check } from 'lucide-react';
+import { HudPage } from './RideHud';
 
 /** Shared COCKPIT trip-complete frame (Stitch cash_trip_complete / trip_complete_card read-outs). */
 export function TripCompleteFrame({
@@ -15,17 +16,23 @@ export function TripCompleteFrame({
   onDone: () => void;
 }) {
   return (
-    <div className="ck-canvas flex h-full min-h-0 flex-col">
-      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col items-center gap-4 overflow-y-auto px-4 pb-3 pt-10">
+    <HudPage
+      title={title}
+      footer={
+        <button type="button" onClick={onDone} className="ck-btn ck-btn-primary w-full">
+          Continue
+        </button>
+      }
+    >
         <span
-          className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent shadow-[0_0_28px_rgba(133,248,196,0.3)]"
+          className="mx-auto mt-2 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent shadow-[0_0_28px_rgba(133,248,196,0.3)]"
           aria-hidden
         >
-          <Check className="h-8 w-8" strokeWidth={2.5} />
+          <Check className="h-7 w-7" strokeWidth={2.5} />
         </span>
         <div className="text-center" role="status">
-          <h1 className="ck-head text-[28px] font-extrabold leading-tight ck-text">{title}</h1>
-          <p className="mt-1 text-[14px] ck-muted">{format(when, "EEEE d MMMM yyyy '·' h:mm a")}</p>
+          <span className="sr-only">{title}</span>
+          <p className="text-[14px] ck-muted">{format(when, "EEEE d MMMM yyyy '·' h:mm a")}</p>
         </div>
         <div className="w-full space-y-3">{children}</div>
         <button
@@ -38,13 +45,7 @@ export function TripCompleteFrame({
         >
           View in Roam trip earnings
         </button>
-      </div>
-      <div className="mx-auto w-full max-w-lg shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
-        <button type="button" onClick={onDone} className="ck-btn ck-btn-primary w-full">
-          Continue
-        </button>
-      </div>
-    </div>
+    </HudPage>
   );
 }
 

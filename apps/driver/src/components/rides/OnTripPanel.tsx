@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Banknote, CheckCircle2, Map as MapIcon, MessageSquare, Route } from 'lucide-react';
+import { AlertTriangle, Banknote, CheckCircle2, Map as MapIcon, MessageSquare } from 'lucide-react';
 import { isCashRide } from '@roam/types/cashSettlementDisplay';
 import type { RideRequestRow } from '@roam/types/rides';
 import type { RoutePoint } from '../../types/tripSession';
@@ -13,7 +13,7 @@ import { shouldCollectCashAtDropoff } from '../../lib/cashSettlementUi';
 import { DriverRideChatWrap } from './DriverRideChatWrap';
 import type { DriverRideLocationLive } from '../../services/ridesDriverEdge';
 import { LiveTollBanner } from '@roam/toll-ui';
-import { HudButton, HudMap, HudNote, HudPage, HudTitle } from './RideHud';
+import { HudButton, HudMap, HudPage } from './RideHud';
 import { tripMoney } from '../cockpit/money';
 import { formatDistanceLabel } from '../trips/tripDetailsUtils';
 
@@ -96,6 +96,8 @@ export function OnTripPanel({ ride, onAdvance, trackingError, rideLocationLive }
     <DriverRideChatWrap ride={ride}>
       {(openChat, { unreadCount }) => (
         <HudPage
+          title="On the way to drop-off"
+          trackingError={trackingError}
           footer={
             <button
               type="button"
@@ -114,8 +116,6 @@ export function OnTripPanel({ ride, onAdvance, trackingError, rideLocationLive }
             </button>
           }
         >
-          <HudTitle title="On the way to drop-off" icon={Route} />
-          {trackingError ? <HudNote>{trackingError}</HudNote> : null}
           <HudMap label={`Route map: to ${dropoffAddress}`}>
             <LeafletMap
               height="100%"

@@ -6,6 +6,7 @@ import { offerSecondsRemaining } from './rideDispatchUtils';
 import { useDispatchConfig } from '@roam/hauler-dispatch';
 import { HaulageManifestCard } from './HaulageManifestCard';
 import { tripMoney } from '../cockpit/money';
+import { Screen } from '../frame/Screen';
 import { CockpitEmpty } from '../cockpit/CockpitState';
 import { formatDistanceLabel } from '../trips/tripDetailsUtils';
 
@@ -76,27 +77,31 @@ export function TripRequestOverlay({ offer, queueHint, onAccept, onDecline, onDi
       role="dialog"
       aria-modal="true"
       aria-labelledby="trip-request-title"
-      className="ck-canvas fixed inset-0 z-[210] flex flex-col overflow-y-auto"
-      style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
+      className="ck-canvas fixed inset-0 z-[210] flex flex-col"
     >
-      <header className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-[var(--ck-glass-border)] px-4">
-        <span className="ck-head text-xl font-bold ck-text">Roam Driver</span>
-        <span
-          className="inline-flex h-7 items-center rounded-full border bg-[var(--ck-chip-active-bg)] px-3 text-xs font-semibold ck-accent"
-          style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 45%, transparent)' }}
-        >
-          {serviceLabel}
-        </span>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 px-4 pt-5">
+      <Screen
+        standalone
+        layer={220}
+        title={expired ? 'No ride request now' : 'New ride request'}
+        titleId="trip-request-title"
+        step={serviceLabel}
+        onBack={null}
+        bodyClassName="gap-3"
+        footer={
+          expired ? null : (
+            <div className="grid grid-cols-[1fr_2fr] gap-3">
+              <button type="button" disabled={busy != null} onClick={() => void run('decline')} className="ck-btn ck-btn-secondary w-full">
+                {busy === 'decline' ? 'Declining…' : 'Decline'}
+              </button>
+              <button type="button" disabled={busy != null} onClick={() => void run('accept')} className="ck-btn ck-btn-primary w-full">
+                {busy === 'accept' ? 'Accepting…' : 'Accept ride'}
+              </button>
+            </div>
+          )
+        }
+      >
         {expired ? (
-          <>
-            <h1 id="trip-request-title" className="sr-only">
-              No ride request now
-            </h1>
-            <CockpitEmpty title="No ride request now" icon={BellOff} action={onDismiss ? { label: 'Go to Home', onClick: onDismiss } : undefined} />
-          </>
+          <CockpitEmpty title="No ride request now" icon={BellOff} action={onDismiss ? { label: 'Go to Home', onClick: onDismiss } : undefined} />
         ) : (
           <>
             <div className="flex flex-col items-center">
@@ -120,9 +125,6 @@ export function TripRequestOverlay({ offer, queueHint, onAccept, onDecline, onDi
                   {clock(secondsLeft)}
                 </span>
               </div>
-              <h1 id="trip-request-title" className="mt-1 text-[15px] ck-muted">
-                New ride request
-              </h1>
               <span className="sr-only" aria-live="polite">
                 {secondsLeft <= 10 ? `${Math.ceil(secondsLeft)} seconds left` : ''}
               </span>
@@ -165,17 +167,9 @@ export function TripRequestOverlay({ offer, queueHint, onAccept, onDecline, onDi
               </div>
             </div>
 
-            <div className="mt-auto flex flex-col gap-3 pb-2 pt-2">
-              <button type="button" disabled={busy != null} onClick={() => void run('decline')} className="ck-btn ck-btn-secondary w-full">
-                {busy === 'decline' ? 'Declining…' : 'Decline'}
-              </button>
-              <button type="button" disabled={busy != null} onClick={() => void run('accept')} className="ck-btn ck-btn-primary w-full">
-                {busy === 'accept' ? 'Accepting…' : 'Accept ride'}
-              </button>
-            </div>
           </>
         )}
-      </div>
+      </Screen>
     </section>
   );
 }

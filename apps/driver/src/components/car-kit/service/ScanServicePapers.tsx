@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Camera, Check, ChevronRight, CircleAlert, CircleCheck, Clock, Gauge, LoaderCircle, Plus, Smartphone, Trash2, TriangleAlert } from 'lucide-react';
 import { Chip } from '../../fleet/expenses/ExpenseListParts';
-import { CancelButton, StepHeader, VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { Screen } from '../../frame/Screen';
 import { InfoTip } from '../../cockpit/InfoTip';
 import { ChoiceRows, KIT_TEXTAREA } from '../KitSheetParts';
 import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
@@ -254,7 +255,23 @@ export function ScanServicePapers({
   // ------------------------------------------------------------------ D4 Sent to the fleet
   if (view === 'sent') {
     return (
-      <div className="flex min-h-[70vh] w-full flex-col px-4 pb-6 pt-10 ck-text" data-testid="paper-sent">
+      <Screen
+        title={sentOffline ? 'Saved on this phone' : 'Sent to the fleet'}
+        nav={false}
+        onBack={onBack}
+        testId="paper-sent"
+        bodyClassName="justify-center ck-text"
+        footer={
+          <>
+            <button type="button" onClick={onSeePapers} className="ck-btn ck-btn-secondary w-full">
+              See my papers
+            </button>
+            <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
+              {workOrder ? 'Back to the work order' : 'Back to My car kit'}
+            </button>
+          </>
+        }
+      >
         <div className="flex flex-col items-center text-center">
           <span
             className={`flex h-24 w-24 items-center justify-center rounded-full border-2 ${
@@ -263,8 +280,7 @@ export function ScanServicePapers({
           >
             {sentOffline ? <Smartphone className="h-11 w-11" aria-hidden /> : <CircleCheck className="h-12 w-12" aria-hidden />}
           </span>
-          <h1 className="ck-head mt-5 text-[28px] font-bold">{sentOffline ? 'Saved on this phone' : 'Sent to the fleet'}</h1>
-          <p className="mt-1 text-[17px] ck-muted">
+          <p className="mt-5 text-[17px] ck-text" role="status">
             {workOrder
               ? `${readyPages.length === 1 ? '1 page' : `${readyPages.length} pages`}${workOrder.role === 'quote' ? " · the shop's prices" : ' · the final bill'}`
               : sentSummary(readyPages.length, answer)}
@@ -277,15 +293,7 @@ export function ScanServicePapers({
             )}
           </div>
         </div>
-        <div className="mt-auto flex flex-col gap-3 pt-10">
-          <button type="button" onClick={onSeePapers} className="ck-btn ck-btn-secondary w-full">
-            See my papers
-          </button>
-          <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
-            {workOrder ? 'Back to the work order' : 'Back to My car kit'}
-          </button>
-        </div>
-      </div>
+      </Screen>
     );
   }
 
@@ -349,14 +357,37 @@ export function ScanServicePapers({
   );
 
   if (restoring) {
-    return <div className="h-[60vh] w-full" aria-busy="true" data-testid="scan-service-papers" />;
+    return <Screen title={pageTitle} nav={false} onBack={onBack} testId="scan-service-papers" />;
   }
 
   return (
-    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="scan-service-papers">
-      <StepHeader title={pageTitle} onBack={onBack}>
-        {plate ? <VehicleChip plate={plate} /> : null}
-      </StepHeader>
+    <Screen
+      title={pageTitle}
+      nav={false}
+      onBack={onBack}
+      testId="scan-service-papers"
+      bodyClassName="ck-text"
+      more={[{ label: 'Cancel scan', onClick: () => void cancel(), danger: true, disabled: sending }]}
+      footer={
+        <>
+          {sendError ? (
+            <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+              {sendError}
+            </p>
+          ) : null}
+          {woMissing && readyPages.length ? <p className="text-center text-[14px] ck-muted">Answer how you paid the shop, then send.</p> : null}
+          <button type="button" disabled={!canSend} onClick={() => void send()} className="ck-btn ck-btn-primary w-full gap-2" data-testid="paper-send">
+            {sending ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : null}
+            Send to fleet
+          </button>
+        </>
+      }
+    >
+      {plate ? (
+        <div className="mb-3">
+          <VehicleChip plate={plate} />
+        </div>
+      ) : null}
       {restored ? (
         <p role="status" className="mb-4 rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-4 py-3 text-[15px]" data-testid="paper-restored">
           We kept the pages you took before. Carry on, or cancel to start again.
@@ -457,21 +488,10 @@ export function ScanServicePapers({
           </button>
         ) : null}
 
-        {sendError ? (
-          <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
-            {sendError}
-          </p>
-        ) : null}
-        {woMissing && readyPages.length ? <p className="text-center text-[14px] ck-muted">Answer how you paid the shop, then send.</p> : null}
-        <button type="button" disabled={!canSend} onClick={() => void send()} className="ck-btn ck-btn-primary w-full gap-2" data-testid="paper-send">
-          {sending ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : null}
-          Send to fleet
-        </button>
-        <CancelButton label="Cancel scan" onClick={() => void cancel()} />
       </div>
       <input ref={pageInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onPagePicked(e.target.files?.[0])} />
       <input ref={mileageInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onMileagePicked(e.target.files?.[0])} />
-    </div>
+    </Screen>
   );
 }
 
@@ -593,9 +613,26 @@ export function WhoPaidScreen({
   };
   const options = (Object.keys(ANSWER_WORDS) as PaidAnswer[]).map((a) => ({ value: a, label: ANSWER_WORDS[a] }));
   return (
-    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="paper-who-paid">
-      <StepHeader title="Who paid the shop?" onBack={onBack} />
-      <div className="mb-3 flex items-center gap-1">
+    <Screen
+      title="Who paid the shop?"
+      nav={false}
+      onBack={onBack}
+      testId="paper-who-paid"
+      bodyClassName="ck-text"
+      footer={
+        <>
+          {error ? (
+            <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="button" disabled={busy} onClick={done} className="ck-btn ck-btn-primary w-full">
+            Done
+          </button>
+        </>
+      }
+    >
+      <div className="mb-1 flex items-center gap-1">
         <p className="text-[16px] ck-muted">Pick one</p>
         <InfoTip label="About who paid" text="The fleet pays for repairs. If you paid any of it yourself, they pay you back." />
       </div>
@@ -632,19 +669,6 @@ export function WhoPaidScreen({
           </div>
         </div>
       ) : null}
-      <div className="mt-8 flex flex-col gap-3">
-        {error ? (
-          <p className="rounded-2xl border border-[var(--ck-danger-border)] px-4 py-3 text-[15px] text-[var(--ck-danger)]" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button type="button" onClick={() => onBack()} className="ck-btn ck-btn-secondary w-full">
-          Back
-        </button>
-        <button type="button" disabled={busy} onClick={done} className="ck-btn ck-btn-primary w-full">
-          Done
-        </button>
-      </div>
-    </div>
+    </Screen>
   );
 }

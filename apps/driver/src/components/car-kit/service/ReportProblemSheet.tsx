@@ -111,9 +111,6 @@ export function ReportProblemSheet({
                 {error}
               </p>
             ) : null}
-            <button type="button" onClick={onClose} disabled={sending} className="ck-btn ck-btn-secondary w-full">
-              Close
-            </button>
             <button
               type="button"
               disabled={!!problem || sending || uploading}

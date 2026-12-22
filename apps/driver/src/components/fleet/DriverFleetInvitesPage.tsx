@@ -6,7 +6,8 @@ import { CockpitEmpty, CockpitLoadingRows } from '../cockpit/CockpitState';
 import { InfoTip } from '../cockpit/InfoTip';
 import { jmd } from '../cockpit/money';
 import { Chip } from './expenses/ExpenseListParts';
-import { CK_INPUT, StepHeader } from './expenses/ExpenseStepParts';
+import { CK_INPUT } from './expenses/ExpenseStepParts';
+import { Screen, ScreenTabs, TabPanel } from '../frame/Screen';
 import type { WorkforceInviteMineDto } from '@roam/types';
 import {
   acceptFleetInviteById,
@@ -14,7 +15,7 @@ import {
   leaveDriverFleet,
   previewLeaveFleet,
 } from '../../lib/driverRoamTagService';
-import { useSavedInvites } from '../../hooks/useSavedProfileBits';
+import { DRIVER_INVITES_REFRESH, useSavedInvites } from '../../hooks/useSavedProfileBits';
 import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
@@ -27,6 +28,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
   const { refreshProfile, isFleetDriver, fleet, profile } = useDriver();
   const fleetName = fleet?.name || profile?.fleetName || null;
   const [leaving, setLeaving] = useState(false);
+  const [chosenTab, setTab] = useState<'fleet' | 'invites' | null>(null);
   // G3-04: accept / decline / leave need signal. null = the list couldn't be loaded (never a fake empty list).
   const needsSignal = useNeedsSignal();
   // Driver offline L5 (G2-17): the list is a saved copy (14 days, max 20); actions stay greyed offline.
@@ -42,7 +44,11 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     | null
   >(null);
 
-  const refresh = block.refresh;
+  // Every open copy of the list reads again, the bell's too.
+  const readAgain = () => window.dispatchEvent(new Event(DRIVER_INVITES_REFRESH));
+  const waiting = invites?.length ?? 0;
+  // In a fleet with nothing waiting it opens on the fleet; otherwise on the invites.
+  const tab = !isFleetDriver ? 'invites' : chosenTab ?? (waiting > 0 ? 'invites' : 'fleet');
 
   const startLeave = async () => {
     setLeaveOpen(true);
@@ -74,7 +80,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     if (result.ok) {
       toast.success('Joined fleet');
       await refreshProfile();
-      await refresh();
+      readAgain();
     } else {
       toast.error(result.error);
     }
@@ -86,7 +92,7 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
     setActingId(null);
     if (result.ok) {
       toast.success('Invite declined');
-      void refresh();
+      readAgain();
     } else {
       toast.error(result.error);
     }
@@ -100,11 +106,28 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
   const leaveTitle = fleetName ? `Leave ${fleetName}?` : 'Leave this fleet?';
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
-      <StepHeader title="Fleet invites" onBack={onBack} />
-
-      {isFleetDriver ? (
-        <section className="ck-glass -mt-2 rounded-3xl p-5" aria-label="Your fleet">
+    <Screen
+      title="Fleet invites"
+      onBack={onBack}
+      scrollKey={tab}
+      fixed={
+        isFleetDriver ? (
+          <ScreenTabs
+            label="Fleet invites"
+            idBase="invites"
+            tabs={[
+              { id: 'fleet', label: 'My fleet' },
+              { id: 'invites', label: 'Invites', count: waiting },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        ) : null
+      }
+    >
+      <TabPanel idBase="invites" tab={tab} className="gap-3">
+      {tab === 'fleet' ? (
+        <section className="ck-glass rounded-3xl p-5" aria-label="Your fleet">
           <div className="flex items-center justify-between gap-3">
             <Chip tone="mint" icon={Building2}>You're in a fleet</Chip>
             <InfoTip
@@ -118,18 +141,15 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
           </button>
           {needsSignal ? <NeedsSignalNote className="mt-2 flex justify-center" /> : null}
         </section>
-      ) : null}
-
-      {invites !== null ? <SavedCopyNote blocks={[block]} /> : null}
-
-      <section aria-label="Invites for you" className="space-y-3">
-        <h2 className="text-[20px] font-semibold ck-text">Invites for you</h2>
+      ) : (
+      <section aria-label="Invites for you" className="flex flex-1 flex-col gap-3">
+        {invites !== null ? <SavedCopyNote blocks={[block]} /> : null}
         {loading ? (
           <div role="status" aria-label="Loading">
             <CockpitLoadingRows rows={2} />
           </div>
         ) : invites === null ? (
-          <div className="py-10" data-testid="invites-not-loaded">
+          <div className="flex flex-1 flex-col" data-testid="invites-not-loaded">
             <SavedCopyNote blocks={[block]} />
           </div>
         ) : invites.length === 0 ? (
@@ -164,6 +184,8 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
           ))
         )}
       </section>
+      )}
+      </TabPanel>
 
       <CockpitSheet
         open={leaveOpen}
@@ -252,6 +274,6 @@ export function DriverFleetInvitesPage({ onBack }: Props) {
           )}
         </div>
       </CockpitSheet>
-    </div>
+    </Screen>
   );
 }

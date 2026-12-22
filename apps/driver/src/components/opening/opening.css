@@ -125,7 +125,7 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 48px;
-  padding: max(12px, env(safe-area-inset-top, 0px)) 24px 0;
+  padding: max(12px, var(--safe-t)) 24px 0;
 }
 
 .ro-topbar__left {
@@ -151,7 +151,7 @@
   flex-direction: column;
   gap: 12px;
   margin-top: auto;
-  padding: 24px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 24px calc(16px + var(--safe-b));
   background: linear-gradient(to bottom, transparent, var(--ro-page) 28%);
 }
 
@@ -194,7 +194,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: max(24px, env(safe-area-inset-top, 0px)) 24px 8px;
+  padding: max(24px, var(--safe-t)) 24px 8px;
   text-align: center;
 }
 
@@ -280,14 +280,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: max(16px, env(safe-area-inset-top, 0px)) 24px 0;
+  padding: max(16px, var(--safe-t)) 24px 0;
 }
 
 .ro-welcome__card {
   position: relative;
   z-index: 2;
   margin-top: -28px;
-  padding: 32px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 32px 24px calc(16px + var(--safe-b));
   border-radius: 28px 28px 0 0;
   background: var(--ro-surface);
 }
@@ -1017,7 +1017,7 @@
   display: flex;
   max-height: 92dvh;
   flex-direction: column;
-  padding: 10px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 24px calc(16px + var(--safe-b));
   border-radius: 24px 24px 0 0;
   background: var(--ro-surface);
   color: var(--ro-text);

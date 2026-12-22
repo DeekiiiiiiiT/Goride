@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { CarServiceSection } from './service/CarServiceSection';
+import { CircleCheck, ClipboardCheck, ClipboardList, TriangleAlert } from 'lucide-react';
+import { BarIcon, Screen, ScreenTabs, TabPanel } from '../frame/Screen';
+import { useAlert } from '../frame/alertsStore';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
+import { CarServiceSection, DontDriveNotice } from './service/CarServiceSection';
 import { ReportProblemSheet } from './service/ReportProblemSheet';
 import { ScanServicePapers } from './service/ScanServicePapers';
 import { MyServicePapers } from './service/MyServicePapers';
@@ -24,6 +27,9 @@ import { Dk4MyReports } from './screens/Dk4MyReports';
 import { Dk6States } from './screens/Dk6States';
 import { DkUpdateReportedItemSheet } from './screens/DkUpdateReportedItemSheet';
 import type { DriverCarKitItem, DriverReportRow } from '../../services/driverInventoryApi';
+
+/** Stopped cars already announced since the app was opened (car + when): the pop-up shows once. */
+const announcedStops = new Set<string>();
 
 /** Driver car kit — DK1–DK6 navigation (R5-08). */
 export function CarKitPage({
@@ -130,13 +136,43 @@ export function CarKitPage({
     [flow, onBack],
   );
 
+  const [chosenTab, setTab] = useState<'kit' | 'service' | null>(null);
+  const stopped = service?.doNotDrive === true;
+  // A stopped car opens on Service, where the reason stays.
+  const tab = chosenTab ?? (stopped ? 'service' : 'kit');
+  const stopKey = stopped ? `${serviceVehicleId}:${service?.doNotDriveSetAt ?? ''}` : null;
+  const [stopOpen, setStopOpen] = useState(false);
+  useEffect(() => {
+    if (!stopKey || announcedStops.has(stopKey)) return;
+    announcedStops.add(stopKey);
+    setStopOpen(true);
+  }, [stopKey]);
+
+  const fixedUnseen = flow.kit?.fixedUnseenCount ?? 0;
+  useAlert(
+    'kit-fixed',
+    fixedUnseen > 0
+      ? {
+          icon: CircleCheck,
+          title: `${fixedUnseen} report${fixedUnseen === 1 ? '' : 's'} fixed by the fleet`,
+          order: 60,
+          opensPage: true,
+          action: {
+            label: 'See my reports',
+            onClick: () => {
+              setPapersView(null);
+              setCheckingKit(false);
+              flow.setScreen('dk4');
+            },
+          },
+        }
+      : null,
+  );
+
   const mainScreen = (() => {
     // Driver offline L4: no kit on this phone (or too old) and no answer → the shared saved-copy words.
     if (flow.screen === 'dk1' && !flow.sendErrorRef && (flow.kitBlock.state === 'none' || flow.kitBlock.state === 'too_old')) {
-      return <SavedCopyNote blocks={[flow.kitBlock]} className="px-4 py-8" />;
-    }
-    if (flow.screen === 'dk4' && !hasFigures(flow.reportsBlock) && flow.reportsBlock.state !== 'loading' && flow.reports.length === 0) {
-      return <SavedCopyNote blocks={[flow.reportsBlock]} className="px-4 py-8" />;
+      return <SavedCopyNote blocks={[flow.kitBlock]} />;
     }
     if (flow.showDk6 && flow.dk6View) {
       return (
@@ -151,33 +187,12 @@ export function CarKitPage({
       );
     }
     switch (flow.screen) {
-      case 'dk4':
-        return (
-          <Dk4MyReports
-            reports={flow.reports}
-            reportsLoading={flow.reportsLoading}
-            onOpenReport={(report) => setActiveReport(report)}
-          />
-        );
-      case 'dk3':
-        return (
-          <Dk3ReportSent
-            report={flow.lastReport}
-            savedOnPhone={flow.savedOnPhone}
-            photoUrl={flow.lastPhotoUrl}
-            onBack={() => flow.setScreen('dk1')}
-            onRetry={() => void flow.submitReport()}
-            onDismiss={flow.dismissOfflineNotice}
-          />
-        );
       case 'dk1':
       default:
         return (
-          <>
           <Dk1MyCarKit
             kit={flow.kit}
             onReportItem={(name) => flow.openReportSheet(name ?? undefined)}
-            onOpenFixedReports={() => flow.setScreen('dk4')}
             onUpdateStatus={(item: DriverCarKitItem) => {
               if (item.reportId) {
                 setActiveReport({
@@ -194,9 +209,7 @@ export function CarKitPage({
               if (match) setActiveReport(match);
               else flow.openReportSheet(item.name);
             }}
-            onCheckKit={flow.kit?.state !== 'no_kit' ? () => setCheckingKit(true) : undefined}
           />
-          </>
         );
     }
   })();
@@ -239,83 +252,125 @@ export function CarKitPage({
       <MyServicePapers onBack={() => setPapersView(null)} onGoToKit={() => setPapersView(null)} />
     ) : null;
 
-  return (
-    <div className="relative w-full min-w-0 pb-8">
-      {papersScreen || checkingKit ? null : (
-        <header className="flex min-h-12 items-center gap-3 px-4 pt-2">
-          <button
-            type="button"
-            aria-label={flow.screen === 'dk4' ? 'Back to My car kit' : 'Back to My Vehicle'}
-            data-car-kit-action="back-vehicle"
-            onClick={() => (flow.screen === 'dk4' ? flow.setScreen('dk1') : onBack?.())}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden />
-          </button>
-          <h1 className="ck-head min-w-0 flex-1 truncate text-[26px] font-bold ck-text">{flow.screen === 'dk4' ? 'My reports' : 'My car kit'}</h1>
-          {flow.screen === 'dk4' ? null : (
-            <button
-              type="button"
-              data-car-kit-action="open-reports"
-              className="inline-flex min-h-12 shrink-0 items-center rounded-full border border-[var(--ck-raised-border)] px-4 text-[14px] font-medium ck-accent"
-              onClick={() => {
-                setPapersView(null);
-                flow.setScreen('dk4');
-              }}
-            >
-              My reports
-            </button>
-          )}
-        </header>
-      )}
+  const noReports =
+    !hasFigures(flow.reportsBlock) && flow.reportsBlock.state !== 'loading' && flow.reports.length === 0;
+  const kitUnknown = flow.kitBlock.state === 'none' || flow.kitBlock.state === 'too_old';
+  const canCheckKit =
+    flow.kit?.state !== 'no_kit' && flow.dk6View !== 'nocar' && flow.dk6View !== 'nokit' && (!kitUnknown || flow.showDk6);
 
-      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.screen === 'dk4') && hasFigures(flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock) ? (
-        <SavedCopyNote blocks={[flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock]} className="px-4 pt-3" />
-      ) : null}
-
-      {papersScreen}
-
-      {checkingKit && !papersScreen ? (
-        <CheckMyKit
-          kit={flow.kit}
-          vehicleId={flow.kit?.vehicleId ?? vehicleId ?? null}
-          onBack={() => setCheckingKit(false)}
-          onRetryLoad={flow.reload}
+  const page = papersScreen ? (
+    papersScreen
+  ) : checkingKit ? (
+    <CheckMyKit
+      kit={flow.kit}
+      vehicleId={flow.kit?.vehicleId ?? vehicleId ?? null}
+      onBack={() => setCheckingKit(false)}
+      onRetryLoad={flow.reload}
+    />
+  ) : flow.screen === 'dk4' ? (
+    <Dk4MyReports
+      reports={flow.reports}
+      reportsLoading={flow.reportsLoading}
+      onOpenReport={(report) => setActiveReport(report)}
+      onBack={() => flow.setScreen('dk1')}
+      note={noReports ? <SavedCopyNote blocks={[flow.reportsBlock]} /> : undefined}
+    />
+  ) : flow.screen === 'dk3' && !flow.showDk6 ? (
+    <Dk3ReportSent
+      report={flow.lastReport}
+      savedOnPhone={flow.savedOnPhone}
+      photoUrl={flow.lastPhotoUrl}
+      onBack={() => flow.setScreen('dk1')}
+    />
+  ) : (
+    <Screen
+      title="My car kit"
+      onBack={onBack}
+      actions={
+        <BarIcon
+          label="My reports"
+          icon={ClipboardList}
+          onClick={() => {
+            setPapersView(null);
+            flow.setScreen('dk4');
+          }}
         />
-      ) : null}
-
-      {!papersScreen && !checkingKit && flow.showDk6 && flow.kit?.state !== 'no_kit' ? (
-        <div className="px-4 pt-3">
+      }
+      scrollKey={tab}
+      fixed={
+        <ScreenTabs
+          label="My car kit"
+          idBase="car-kit"
+          tabs={[
+            { id: 'kit', label: 'Kit' },
+            { id: 'service', label: 'Service' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      }
+      footer={
+        tab === 'service' ? (
+          <button type="button" onClick={() => setReportOpen(true)} className="ck-btn ck-btn-primary w-full gap-2" data-testid="report-problem">
+            <TriangleAlert className="h-5 w-5" aria-hidden />
+            Report a car problem
+          </button>
+        ) : canCheckKit ? (
           <button
             type="button"
             onClick={() => setCheckingKit(true)}
-            className="ck-btn ck-btn-primary w-full"
+            disabled={flow.dk6View === 'loading' && flow.showDk6}
+            className="ck-btn ck-btn-primary w-full gap-2"
           >
+            <ClipboardCheck className="h-5 w-5" aria-hidden />
             Check my kit
           </button>
-        </div>
-      ) : null}
+        ) : null
+      }
+    >
+      <TabPanel idBase="car-kit" tab={tab}>
+        {tab === 'kit' ? (
+          <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>
+        ) : (
+          <CarServiceSection
+            service={service}
+            loading={serviceLoading}
+            unknown={!hasFigures(serviceBlock)}
+            fleetSupportPhone={flow.kit?.fleetSupportPhone}
+            onScanPapers={() => setPapersView('scan')}
+            onOpenPapers={() => setPapersView('mine')}
+            latestPaper={newestPaper}
+            workOrder={workOrder}
+            onOpenWorkOrder={() => {
+              setPapersView('wo');
+              void loadWorkOrder();
+            }}
+          />
+        )}
+      </TabPanel>
+    </Screen>
+  );
 
-      {papersScreen || checkingKit ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
-
-      {/* Maintenance step 13: shown on My car kit whatever state the kit is in (also "Kit not configured"). */}
-      {!papersScreen && !checkingKit && (flow.screen === 'dk1' || flow.showDk6) ? (
-        <CarServiceSection
-          service={service}
-          loading={serviceLoading}
-          unknown={!hasFigures(serviceBlock)}
-          fleetSupportPhone={flow.kit?.fleetSupportPhone}
-          onReport={() => setReportOpen(true)}
-          onScanPapers={() => setPapersView('scan')}
-          onOpenPapers={() => setPapersView('mine')}
-          latestPaper={newestPaper}
-          workOrder={workOrder}
-          onOpenWorkOrder={() => {
-            setPapersView('wo');
-            void loadWorkOrder();
-          }}
-        />
+  return (
+    <>
+      {/* "Last updated" goes to the bell; with nothing to show, the words are on the page. */}
+      {hasFigures(flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock) ? (
+        <SavedCopyNote blocks={[flow.screen === 'dk4' ? flow.reportsBlock : flow.kitBlock]} bellOnly />
       ) : null}
+      {page}
+
+      <CockpitSheet
+        open={stopOpen && stopped}
+        onOpenChange={setStopOpen}
+        title="Stop"
+        footer={
+          <button type="button" onClick={() => setStopOpen(false)} className="ck-btn ck-btn-secondary w-full">
+            OK
+          </button>
+        }
+      >
+        {service ? <DontDriveNotice service={service} fleetSupportPhone={flow.kit?.fleetSupportPhone} /> : null}
+      </CockpitSheet>
 
       {flow.screen === 'dk2' && !flow.showDk6 ? (
           <Dk2ReportSheet
@@ -351,6 +406,6 @@ export function CarKitPage({
           onSent={() => void loadService()}
         />
       ) : null}
-    </div>
+    </>
   );
 }

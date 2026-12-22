@@ -4,7 +4,7 @@ import { AlertCircle, FolderOpen, Search, type LucideIcon } from 'lucide-react';
 /**
  * Shared COCKPIT page states (Stitch section 01 screens 5–8), drawn once and used by every page.
  * Words per page live in docs/stitch/driver-redesign-01-home-phone-prompt.txt (SHARED STATE WORDS).
- * Offline / saved-copy wording stays in components/offline (SavedCopyNote, SignalChip): not here.
+ * Offline / saved-copy wording stays in components/offline (SavedCopyNote): not here.
  */
 
 function Ring({ icon: Icon, tone = 'mint' }: { icon: LucideIcon; tone?: 'mint' | 'error' }) {

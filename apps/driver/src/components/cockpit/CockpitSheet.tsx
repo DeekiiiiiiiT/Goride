@@ -39,7 +39,7 @@ export function CockpitSheet({
           className={`ck-canvas fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-lg flex-col rounded-t-3xl border-t border-[var(--ck-glass-border)] outline-none ${
             tall ? 'max-h-[92dvh]' : 'max-h-[88dvh]'
           }`}
-          style={{ zIndex: layer, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+          style={{ zIndex: layer, paddingBottom: 'var(--safe-b)' }}
         >
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--ck-raised-border)]" aria-hidden />
           <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-3">

@@ -17,6 +17,7 @@ import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { InfoTip } from '../cockpit/InfoTip';
 import { Skeleton } from '../cockpit/CockpitState';
 import { CockpitSheet } from '../cockpit/CockpitSheet';
+import { Screen, ScreenTabs, TabPanel } from '../frame/Screen';
 import { Chip } from '../fleet/expenses/ExpenseListParts';
 import { CK_INPUT } from '../fleet/expenses/ExpenseStepParts';
 
@@ -41,6 +42,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   const { driverRecord, loading: driverLoading } = useCurrentDriver();
   const { vehicle, metrics, loading: extrasLoading, known: vehicleKnown, block: extrasBlock } = useDriverProfileExtras(driverRecord, user);
   const [personalOpen, setPersonalOpen] = useState(false);
+  const [tagOpen, setTagOpen] = useState(false);
   const [roamTagDraft, setRoamTagDraft] = useState('');
   const [roamTagLocked, setRoamTagLocked] = useState(false);
   const [roamTagSaving, setRoamTagSaving] = useState(false);
@@ -138,11 +140,10 @@ export function IndependentProfilePage({ onNavigate }: Props) {
   const tagText = roamTagDraft.replace(/^@+/, '');
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
-      <h1 className="ck-head min-h-12 text-[34px] font-bold leading-tight ck-text">Profile</h1>
-      <SavedCopyNote blocks={[extrasBlock, tagBlock]} />
+    <Screen title="Profile" bodyClassName="gap-3">
+      <SavedCopyNote blocks={[extrasBlock, tagBlock]} bellOnly />
 
-      <section className="ck-glass rounded-3xl p-5" aria-label="Driver">
+      <section className="ck-glass rounded-3xl p-4" aria-label="Driver">
         {loading ? (
           <div className="flex items-center gap-4" role="status" aria-label="Loading">
             <Skeleton className="h-16 w-16 !rounded-full" />
@@ -169,7 +170,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
                 )}
               </div>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Chip tone="neutral" icon={Star}>{rating} rating</Chip>
               <Chip tone={isActive ? 'mint' : 'gold'} icon={isActive ? CircleCheck : Clock}>
                 {statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}
@@ -179,99 +180,95 @@ export function IndependentProfilePage({ onNavigate }: Props) {
         )}
       </section>
 
-      <section className="ck-glass rounded-3xl p-5" aria-label="Roam Tag">
-        {roamTagLoading ? (
-          <div role="status" aria-label="Loading your Roam Tag" className="space-y-2">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-7 w-48" />
-          </div>
-        ) : roamTagLocked ? (
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <h2 className="text-[15px] ck-muted">Roam Tag</h2>
-                <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. It can't be changed." />
+      <section aria-label="Your details" className="ck-glass divide-y divide-[var(--ck-raised-border)] overflow-hidden rounded-3xl">
+        <Row label="Roam Tag" onClick={() => setTagOpen(true)}>
+          {roamTagLoading ? '' : roamTagLocked ? <span className="font-semibold ck-accent">@{tagText}</span> : tagUnknown ? 'Needs signal' : 'Choose yours'}
+        </Row>
+        <Row label="Fleet invites" onClick={() => onNavigate('fleet-invites')}>
+          {pendingInviteCount > 0 ? (
+            <Chip tone="gold" icon={Clock}>{pendingInviteCount} waiting</Chip>
+          ) : (
+            'No requests waiting'
+          )}
+        </Row>
+        <Row label="Documents" value={loading ? '' : docSummary} onClick={() => onNavigate('documents')} />
+        <Row label="My Vehicle" value={loading ? '' : vehicleLine} onClick={() => onNavigate('vehicle')} />
+        <Row label="Personal information" onClick={() => setPersonalOpen(true)} />
+      </section>
+
+      <CockpitSheet open={tagOpen} onOpenChange={setTagOpen} title={roamTagLocked || roamTagLoading ? 'Roam Tag' : 'Choose your Roam Tag'} dismissible={!roamTagSaving}>
+        <section className="pb-2" aria-label="Roam Tag">
+          {roamTagLoading ? (
+            <div role="status" aria-label="Loading your Roam Tag" className="space-y-2">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-7 w-48" />
+            </div>
+          ) : roamTagLocked ? (
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1">
+                  <p className="text-[15px] ck-muted">Your tag</p>
+                  <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. It can't be changed." />
+                </div>
+                <p className="truncate text-[24px] font-bold ck-accent">@{tagText}</p>
               </div>
-              <p className="truncate text-[24px] font-bold ck-accent">@{tagText}</p>
+              <button
+                type="button"
+                aria-label="Copy Roam Tag"
+                onClick={() => void copyRoamTag()}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
+              >
+                <Copy className="h-5 w-5" aria-hidden />
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label="Copy Roam Tag"
-              onClick={() => void copyRoamTag()}
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
-            >
-              <Copy className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex items-center gap-1">
-              <h2 className="text-[20px] font-semibold ck-text">Choose your Roam Tag</h2>
-              <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. 3–24 letters, numbers or _. You can't change it later." />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-1">
+                <p className="text-[15px] ck-muted">Fleets find you by this tag</p>
+                <InfoTip label="About your Roam Tag" text="Fleets invite you by this tag. 3–24 letters, numbers or _. You can't change it later." />
+              </div>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[16px] ck-muted">@</span>
+                <input
+                  value={tagText}
+                  readOnly={tagUnknown}
+                  aria-label="Roam Tag"
+                  onChange={(e) =>
+                    setRoamTagDraft(
+                      e.target.value
+                        .replace(/^@+/, '')
+                        .toLowerCase()
+                        .replace(/[^a-z0-9_]/g, ''),
+                    )
+                  }
+                  placeholder="your_tag"
+                  className={`${CK_INPUT} pl-9`}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+              </div>
+              {tagUnknown ? (
+                <p className="text-[14px] ck-muted" data-testid="roam-tag-unknown">
+                  Connect to see your Roam Tag.
+                </p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ck-btn ck-btn-primary w-full"
+                    disabled={roamTagSaving || needsSignal || !normalizeDriverRoamTagName(roamTagDraft)}
+                    onClick={() => void saveRoamTag()}
+                  >
+                    {roamTagSaving ? 'Saving…' : 'Save Roam Tag'}
+                  </button>
+                  {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
+                </>
+              )}
             </div>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[16px] ck-muted">@</span>
-              <input
-                value={tagText}
-                readOnly={tagUnknown}
-                aria-label="Roam Tag"
-                onChange={(e) =>
-                  setRoamTagDraft(
-                    e.target.value
-                      .replace(/^@+/, '')
-                      .toLowerCase()
-                      .replace(/[^a-z0-9_]/g, ''),
-                  )
-                }
-                placeholder="your_tag"
-                className={`${CK_INPUT} pl-9`}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-            </div>
-            {tagUnknown ? (
-              <p className="text-[14px] ck-muted" data-testid="roam-tag-unknown">
-                Connect to see your Roam Tag.
-              </p>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="ck-btn ck-btn-primary w-full"
-                  disabled={roamTagSaving || needsSignal || !normalizeDriverRoamTagName(roamTagDraft)}
-                  onClick={() => void saveRoamTag()}
-                >
-                  {roamTagSaving ? 'Saving…' : 'Save Roam Tag'}
-                </button>
-                {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
-              </>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section aria-label="Fleet">
-        <h2 className="mb-2 px-1 text-[16px] ck-muted">Fleet</h2>
-        <div className="ck-glass divide-y divide-[var(--ck-raised-border)] overflow-hidden rounded-3xl">
-          <Row label="Fleet invites" onClick={() => onNavigate('fleet-invites')}>
-            {pendingInviteCount > 0 ? (
-              <Chip tone="gold" icon={Clock}>{pendingInviteCount} waiting</Chip>
-            ) : (
-              'No requests waiting'
-            )}
-          </Row>
-          <Row label="Documents" value={loading ? '' : docSummary} onClick={() => onNavigate('documents')} />
-          <Row label="My Vehicle" value={loading ? '' : vehicleLine} onClick={() => onNavigate('vehicle')} />
-        </div>
-      </section>
-
-      <section aria-label="Account">
-        <h2 className="mb-2 px-1 text-[16px] ck-muted">Account</h2>
-        <div className="ck-glass overflow-hidden rounded-3xl">
-          <Row label="Personal information" icon={User} onClick={() => setPersonalOpen(true)} />
-        </div>
-      </section>
+          )}
+        </section>
+      </CockpitSheet>
 
       <PersonalInfoSheet
         open={personalOpen}
@@ -281,7 +278,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
         phone={(driverRecord?.phone as string) || '—'}
         driverId={idShort}
       />
-    </div>
+    </Screen>
   );
 }
 
@@ -309,6 +306,7 @@ function PersonalInfoSheet({
   });
   const [hasSavedBankInfo, setHasSavedBankInfo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [tab, setTab] = useState<'details' | 'bank'>('details');
   const { driverRecord } = useCurrentDriver();
   // G3-16: bank details are saved only with signal and never kept on the phone.
   const needsSignal = useNeedsSignal();
@@ -354,10 +352,12 @@ function PersonalInfoSheet({
       dismissible={!isSaving}
       footer={
         <>
-          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => onOpenChange(false)}>
-            Close
-          </button>
-          {needsSignal ? (
+          {tab === 'details' ? (
+            <>
+              {needsSignal ? <NeedsSignalNote className="flex justify-center" /> : null}
+              {requestChange}
+            </>
+          ) : needsSignal ? (
             <NeedsSignalNote className="flex justify-center" />
           ) : hasSavedBankInfo ? (
             <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => toast.message('Contact support to update bank details')}>
@@ -371,7 +371,20 @@ function PersonalInfoSheet({
         </>
       }
     >
-      <div className="space-y-6">
+      <div className="mb-4">
+        <ScreenTabs
+          label="Personal information"
+          idBase="personal"
+          tabs={[
+            { id: 'details', label: 'Details' },
+            { id: 'bank', label: 'Bank' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </div>
+      <TabPanel idBase="personal" tab={tab}>
+        {tab === 'details' ? (
         <div>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-[15px] ck-muted">Your details</p>
@@ -390,11 +403,9 @@ function PersonalInfoSheet({
               </div>
             ))}
           </dl>
-          <div className="mt-3">{requestChange}</div>
         </div>
-
+        ) : (
         <div className="space-y-4">
-          <h3 className="text-[20px] font-semibold ck-text">Bank account</h3>
           {needsSignal ? (
             <p className="text-[15px] ck-muted" data-testid="bank-not-saved">
               Bank details are not saved on this phone. Connect to see or change them.
@@ -420,7 +431,8 @@ function PersonalInfoSheet({
             </>
           )}
         </div>
-      </div>
+        )}
+      </TabPanel>
     </CockpitSheet>
   );
 }

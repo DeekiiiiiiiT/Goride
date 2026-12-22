@@ -1,7 +1,6 @@
 // Section 06 (Stitch P2 my_reports_service_light_log): My reports in the Cockpit look.
-// The title and Back sit in the car kit's top bar.
-import { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Screen, ScreenTabs, TabPanel } from '../../frame/Screen';
 import type { DriverReportRow } from '../../../services/driverInventoryApi';
 import { Dk4ReportsList } from '../Dk4ReportsList';
 
@@ -11,7 +10,12 @@ export function Dk4MyReports({
   reports = [],
   reportsLoading,
   onOpenReport,
+  onBack,
+  note,
 }: {
+  onBack: () => void;
+  /** The saved-copy note; replaces the list when there is nothing on this phone. */
+  note?: ReactNode;
   reports?: DriverReportRow[];
   reportsLoading?: boolean;
   onOpenReport?: (report: DriverReportRow) => void;
@@ -27,33 +31,28 @@ export function Dk4MyReports({
     return reports;
   }, [reports, reportFilter]);
 
-  const tabs: [ReportFilter, string, number][] = [
-    ['all', 'All', total],
-    ['open', 'Open', open],
-    ['resolved', 'Resolved', resolved],
-  ];
-
   return (
-    <div className="driver-car-kit-stitch space-y-4 px-4 pb-4 pt-3">
-      <div className="ck-segment" role="tablist" aria-label="Filter reports">
-        {tabs.map(([key, label, count]) => {
-          const active = reportFilter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setReportFilter(key)}
-              className={`!min-h-12 !text-[15px] ${active ? '!border-[var(--ck-mint)] !bg-[var(--ck-chip-active-bg)] ck-accent' : ''}`}
-            >
-              {active ? <Check className="h-4 w-4" aria-hidden /> : null}
-              {label} {count}
-            </button>
-          );
-        })}
-      </div>
-      <Dk4ReportsList reports={visibleReports} loading={reportsLoading} hideSummary onOpenReport={onOpenReport} />
-    </div>
+    <Screen
+      title="My reports"
+      onBack={onBack}
+      scrollKey={reportFilter}
+      fixed={
+        <ScreenTabs<ReportFilter>
+          label="Filter reports"
+          idBase="reports"
+          tabs={[
+            { id: 'all', label: 'All', count: total },
+            { id: 'open', label: 'Open', count: open },
+            { id: 'resolved', label: 'Resolved', count: resolved },
+          ]}
+          value={reportFilter}
+          onChange={setReportFilter}
+        />
+      }
+    >
+      <TabPanel idBase="reports" tab={reportFilter} className="driver-car-kit-stitch">
+        {note ?? <Dk4ReportsList reports={visibleReports} loading={reportsLoading} hideSummary onOpenReport={onOpenReport} />}
+      </TabPanel>
+    </Screen>
   );
 }

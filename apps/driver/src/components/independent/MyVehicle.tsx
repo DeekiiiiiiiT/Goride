@@ -1,6 +1,6 @@
 // Section 05 (Stitch P2 my_vehicle_vehicle_status_panel): My Vehicle in the Cockpit look.
 import React, { useState } from 'react';
-import { AlertTriangle, Car, Check, ChevronRight, ClipboardCheck, Clock, Smartphone, Wrench } from 'lucide-react';
+import { AlertTriangle, Car, Check, ChevronRight, Wrench } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
@@ -10,42 +10,11 @@ import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { useDriverInventoryPhase3Enabled } from '../../hooks/useDriverInventoryPhase3';
 import { CockpitEmpty, Skeleton } from '../cockpit/CockpitState';
 import { Chip } from '../fleet/expenses/ExpenseListParts';
+import { Screen } from '../frame/Screen';
 import { ReportProblemSheet } from '../car-kit/service/ReportProblemSheet';
 
-/** P1.2: where the hand-over stands on this phone. */
+/** P1.2: where the hand-over stands on this phone (shown in the bell). */
 export type HandoverRowState = 'due' | 'draft' | 'waiting' | 'review' | null;
-
-function HandoverRow({ state, onOpen }: { state: HandoverRowState; onOpen?: () => void }) {
-  if (!state) return null;
-  const chip =
-    state === 'review' ? (
-      <Chip tone="mint" icon={Check}>Sent — your fleet will check it</Chip>
-    ) : state === 'waiting' ? (
-      <Chip tone="gold" icon={Clock}>Waiting to send</Chip>
-    ) : state === 'draft' ? (
-      <Chip tone="mint" icon={Smartphone}>Saved on this phone</Chip>
-    ) : (
-      <Chip tone="danger">Due now</Chip>
-    );
-  return (
-    <section className="ck-glass rounded-3xl p-5" aria-label="Vehicle hand-over">
-      <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)]">
-          <ClipboardCheck className="h-6 w-6 ck-accent" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-semibold ck-text">Vehicle hand-over</p>
-          <div className="mt-1.5">{chip}</div>
-        </div>
-      </div>
-      {state !== 'waiting' && state !== 'review' && onOpen ? (
-        <button type="button" onClick={onOpen} className="ck-btn ck-btn-primary mt-4 w-full">
-          {state === 'draft' ? 'Continue hand-over' : 'Start hand-over'}
-        </button>
-      ) : null}
-    </section>
-  );
-}
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
@@ -56,15 +25,7 @@ function Tile({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function MyVehicle({
-  onOpenCarKit,
-  handoverState = null,
-  onOpenHandover,
-}: {
-  onOpenCarKit?: () => void;
-  handoverState?: HandoverRowState;
-  onOpenHandover?: () => void;
-}) {
+export function MyVehicle({ onOpenCarKit }: { onOpenCarKit?: () => void }) {
   const carKitEnabled = useDriverInventoryPhase3Enabled();
   const { user } = useAuth();
   const { driverRecord } = useCurrentDriver();
@@ -124,22 +85,15 @@ export function MyVehicle({
     ) : null;
 
   return (
-    <div className="w-full min-w-0 space-y-5 pb-8">
-      <div className="flex min-h-12 items-center justify-between gap-3">
-        <h1 className="ck-head text-[30px] font-bold leading-tight ck-text">My Vehicle</h1>
-        {vehicle ? (
-          <Chip tone="mint" icon={Check}>
-            Assigned
-          </Chip>
-        ) : null}
-      </div>
-      <HandoverRow state={handoverState} onOpen={onOpenHandover} />
-
-      <SavedCopyNote blocks={[block]} />
+    <Screen title="My Vehicle" bodyClassName="gap-3">
+      {/* With no car on this phone the page still has the car kit row: the words go to the bell. */}
+      <SavedCopyNote blocks={[block]} bellOnly={Boolean(carKitRow)} />
       {loading ? (
         <div className="ck-glass space-y-4 rounded-3xl p-5" role="status" aria-label="Loading">
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-7 w-2/3" />
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-20 w-24 rounded-2xl" />
+            <Skeleton className="h-7 w-40" />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
@@ -154,31 +108,31 @@ export function MyVehicle({
         </>
       ) : (
         <>
-          <section className="ck-glass rounded-3xl p-5" aria-label="Assigned vehicle">
-            <div className="flex h-40 items-center justify-center overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
-              {vehicle.image ? (
-                <img src={String(vehicle.image)} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <Car className="h-14 w-14 ck-accent" strokeWidth={1.75} aria-hidden />
-              )}
-            </div>
-            <div className="mt-4 flex items-start justify-between gap-3">
-              <p className="ck-head min-w-0 text-[24px] font-bold leading-tight ck-text">{title}</p>
-              {plate ? (
-                <span className="shrink-0 rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-3 py-1.5 text-[15px] font-medium ck-text">
-                  {plate}
-                </span>
-              ) : null}
+          <section className="ck-glass rounded-3xl p-4" aria-label="Assigned vehicle">
+            <div className="flex items-center gap-4">
+              <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
+                {vehicle.image ? (
+                  <img src={String(vehicle.image)} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Car className="h-10 w-10 ck-accent" strokeWidth={1.75} aria-hidden />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="ck-head text-[20px] font-bold leading-tight ck-text">{title}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {plate ? (
+                    <span className="rounded-lg border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] px-2.5 py-1 text-[14px] font-medium ck-text">{plate}</span>
+                  ) : null}
+                  <Chip tone="mint" icon={Check}>
+                    Assigned
+                  </Chip>
+                </div>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Tile label="Colour" value={color} />
               <Tile label="Odometer" value={odometer} />
             </div>
-            <div
-              className="mt-5 h-px w-full"
-              style={{ background: 'linear-gradient(90deg, transparent, var(--ck-mint), transparent)' }}
-              aria-hidden
-            />
           </section>
           {carKitRow}
           {reportButton}
@@ -192,6 +146,6 @@ export function MyVehicle({
           onClose={() => setReportOpen(false)}
         />
       ) : null}
-    </div>
+    </Screen>
   );
 }

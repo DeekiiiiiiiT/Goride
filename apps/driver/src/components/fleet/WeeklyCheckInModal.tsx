@@ -1,11 +1,12 @@
 // Driver offline P1.2: the Vehicle Handover saves on the phone (photo + kit) and sends later.
 // Section 05 (Stitch P2 vehicle_handover_*): full-screen Cockpit steps.
+import { Screen } from '../frame/Screen';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, CheckCircle, AlertTriangle, Gauge, Info, Smartphone, Clock } from 'lucide-react';
 import { InfoTip } from '../cockpit/InfoTip';
 import { Chip } from './expenses/ExpenseListParts';
-import { CancelButton, CK_INPUT, Field, StepHeader, VehicleChip } from './expenses/ExpenseStepParts';
+import { CK_INPUT, Field, VehicleChip } from './expenses/ExpenseStepParts';
 import { api } from '../../services/api';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -435,7 +436,7 @@ export function WeeklyCheckInModal({
               type="button"
               onClick={() => void openCheckInCamera()}
               aria-label="Take odometer photo"
-              className="ck-glass flex min-h-[240px] w-full flex-col items-center justify-center gap-4 rounded-3xl border-dashed"
+              className="ck-glass flex min-h-[200px] w-full flex-col items-center justify-center gap-4 rounded-3xl border-dashed"
             >
               <span className="flex h-20 w-20 items-center justify-center rounded-full border border-[var(--ck-raised-border)] bg-[var(--ck-raised)]">
                 <Gauge className="h-9 w-9 ck-accent" aria-hidden />
@@ -608,11 +609,6 @@ export function WeeklyCheckInModal({
           <button type="button" className="ck-btn ck-btn-primary w-full gap-2" onClick={() => void openCheckInCamera()}>
             <Camera className="h-5 w-5" aria-hidden /> Take odometer photo
           </button>
-          {canDismiss && (
-            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={onClose}>
-              Not now
-            </button>
-          )}
         </>
       )}
 
@@ -627,20 +623,21 @@ export function WeeklyCheckInModal({
           <button type="button" className="ck-btn ck-btn-primary w-full" onClick={() => void goToKit({})}>
             Next
           </button>
-          <CancelButton label="Cancel this hand-over" onClick={() => void cancelHandover()} />
         </>
       )}
 
       {step === 'CONFIRM_AI' && (
         <>
-          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => setStep('MANUAL_ENTRY')}>
-            No, it’s wrong
-          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => void openCheckInCamera()}>
+              Retake photo
+            </button>
+            <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => setStep('MANUAL_ENTRY')}>
+              No, it’s wrong
+            </button>
+          </div>
           <button type="button" className="ck-btn ck-btn-primary w-full" onClick={handleConfirmAI}>
             Yes, that’s right
-          </button>
-          <button type="button" className="ck-btn ck-btn-secondary w-full" onClick={() => void openCheckInCamera()}>
-            Retake photo
           </button>
         </>
       )}
@@ -685,17 +682,18 @@ export function WeeklyCheckInModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6">
-        <div className="mx-auto w-full max-w-md">
-          <StepHeader title={header.title} step={header.step} onBack={header.onBack}>
-            {step !== 'SUBMITTING' && step !== 'SAVED' ? vehicleChip : null}
-          </StepHeader>
-          {body}
-        </div>
-      </div>
-      <div className="border-t border-[var(--ck-glass-border)] px-5 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-3">{footer}</div>
-      </div>
+      <Screen
+        standalone
+        layer={110}
+        title={header.title}
+        step={header.step}
+        onBack={header.onBack ?? null}
+        more={step === 'PHOTO_SAVED' ? [{ label: 'Cancel this hand-over', onClick: () => void cancelHandover(), danger: true }] : undefined}
+        footer={footer}
+      >
+        {step !== 'SUBMITTING' && step !== 'SAVED' && vehicleLabel ? <div className="mb-3">{vehicleChip}</div> : null}
+        {body}
+      </Screen>
     </motion.div>,
     document.body,
   );

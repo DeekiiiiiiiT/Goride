@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Car, Flag, MapPin, Play, Plus, Timer, X, XCircle } from 'lucide-react';
 import { InfoTip } from '../cockpit/InfoTip';
+import { Screen } from '../frame/Screen';
 import { TripSession, RoutePoint, TripStatus, TripStop } from '../../types/tripSession';
 import { getCurrentPosition, reverseGeocode, createStop, calculatePathDistance } from '../../utils/locationService';
 import { useTripTracker } from '../../hooks/useTripTracker';
@@ -531,7 +532,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
           role="dialog"
           aria-modal="true"
           aria-labelledby="start-trip-title"
-          className="ck-canvas mx-auto w-full max-w-lg rounded-t-3xl outline-none border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-3"
+          className="ck-canvas mx-auto w-full max-w-lg rounded-t-3xl outline-none border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,var(--safe-b))] pt-3"
         >
           <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--ck-raised-border)]" aria-hidden />
           <div className="mt-2 flex justify-end">
@@ -599,21 +600,56 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
 
   return (
     <div className="ck-canvas flex h-full min-h-0 flex-col">
-      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top,0px))]">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--ck-glass-border)] px-4 text-[14px] ck-text">
-            <Flag className="h-4 w-4 ck-accent" aria-hidden />
-            Manual trip
-          </span>
-          {startTime ? (
-            <span className="text-[13px] ck-muted">
-              Started {new Date(startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-            </span>
-          ) : null}
-        </div>
-
+      <Screen
+        standalone
+        layer={120}
+        title="Manual trip"
+        step={startTime ? `Started ${new Date(startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : undefined}
+        onBack={null}
+        bodyClassName="gap-3"
+        footer={
+            <div
+              className="space-y-3"
+              role="toolbar"
+              aria-label="Trip controls"
+              aria-hidden={cancelDialogOpen}
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={cancelTrip}
+                  disabled={cancelDialogOpen}
+                  className="ck-btn gap-2 border bg-transparent font-semibold text-[var(--ck-danger)]"
+                  style={{ borderColor: 'color-mix(in srgb, var(--ck-danger) 45%, transparent)' }}
+                >
+                  <XCircle className="h-5 w-5" aria-hidden />
+                  Cancel trip
+                </button>
+                {waiting ? (
+                  <button type="button" onClick={() => void handleResumeTrip()} className="ck-btn ck-btn-secondary gap-2">
+                    <Play className="h-5 w-5 ck-accent" aria-hidden />
+                    Resume trip
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => void handleArriveAtStop()} disabled={isArriving} className="ck-btn ck-btn-secondary gap-2">
+                    <Plus className="h-5 w-5 ck-accent" aria-hidden />
+                    {isArriving ? 'Finding you…' : 'Add stop'}
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void stopTrip()}
+                disabled={isStopping || cancelDialogOpen}
+                className="ck-btn ck-btn-primary w-full"
+              >
+                {isStopping ? 'Finishing…' : 'Complete trip'}
+              </button>
+            </div>
+        }
+      >
         <div className="flex flex-col items-center py-2">
-          <div className="relative h-56 w-56">
+          <div className="relative h-52 w-52">
             <svg viewBox="0 0 200 200" className="h-full w-full -rotate-[225deg]" aria-hidden>
               <circle cx="100" cy="100" r={R} fill="none" stroke="var(--ck-track)" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${C * 0.75} ${C}`} />
               <circle
@@ -657,46 +693,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
             {lastStop.isOverThreshold ? <span className="shrink-0 text-xs font-semibold text-[var(--ck-danger)]">Long stop</span> : null}
           </div>
         ) : null}
-      </div>
-
-      <div
-        className="mx-auto w-full max-w-lg shrink-0 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-2"
-        role="toolbar"
-        aria-label="Trip controls"
-        aria-hidden={cancelDialogOpen}
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={cancelTrip}
-            disabled={cancelDialogOpen}
-            className="ck-btn gap-2 border bg-transparent font-semibold text-[var(--ck-danger)]"
-            style={{ borderColor: 'color-mix(in srgb, var(--ck-danger) 45%, transparent)' }}
-          >
-            <XCircle className="h-5 w-5" aria-hidden />
-            Cancel trip
-          </button>
-          {waiting ? (
-            <button type="button" onClick={() => void handleResumeTrip()} className="ck-btn ck-btn-secondary gap-2">
-              <Play className="h-5 w-5 ck-accent" aria-hidden />
-              Resume trip
-            </button>
-          ) : (
-            <button type="button" onClick={() => void handleArriveAtStop()} disabled={isArriving} className="ck-btn ck-btn-secondary gap-2">
-              <Plus className="h-5 w-5 ck-accent" aria-hidden />
-              {isArriving ? 'Finding you…' : 'Add stop'}
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => void stopTrip()}
-          disabled={isStopping || cancelDialogOpen}
-          className="ck-btn ck-btn-primary w-full"
-        >
-          {isStopping ? 'Finishing…' : 'Complete trip'}
-        </button>
-      </div>
+      </Screen>
 
       <CancelTripDialog open={cancelDialogOpen} onGoBack={dismissCancelDialog} onConfirm={confirmCancelTrip} />
     </div>

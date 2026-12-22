@@ -6,7 +6,6 @@ import {
   Fuel,
   Wrench,
   CheckCircle2,
-  Check,
   Ticket,
   Camera,
   Plus,
@@ -38,26 +37,24 @@ import { offlineBlobStore } from '../../services/offlineBlobStore';
 import { useFuelSplitPaymentEnabled } from '../../hooks/useFuelSplitPaymentEnabled';
 import { FuelPhotoFlow } from './fuel-photo/FuelPhotoFlow';
 import { FuelNeedsLookSheet, type NeedsLookFill } from './fuel-photo/FuelNeedsLookSheet';
-import { FuelFillChip, FuelPhoneHeldRows, FuelPhoneWaitingCard, fuelQueueCount } from './fuel-photo/FuelListBits';
+import { FuelFillChip, FuelPhoneHeldRows, FuelPhoneWaitingAlert, fuelQueueCount } from './fuel-photo/FuelListBits';
 import {
   Chip,
   CategoryTile,
-  EXPENSE_FILTERS,
   EXPENSE_KIND,
   ExpenseRow,
   ExpenseRowsLoading,
   ExpenseStatusChip,
-  filterLabel,
   logWord,
   type ExpenseFilter,
   type ExpenseKind,
 } from './expenses/ExpenseListParts';
-import { ArcGauge } from '../cockpit/ArcGauge';
+import { Screen, TotalCard } from '../frame/Screen';
 import { CockpitEmpty } from '../cockpit/CockpitState';
 import { jmd } from '../cockpit/money';
 import { weekRange } from '../cockpit/weekRange';
 import { InfoTip } from '../cockpit/InfoTip';
-import { AmountCard, CancelButton, CK_INPUT, DateField, Field, StepHeader, TimeField, VehicleChip } from './expenses/ExpenseStepParts';
+import { AmountCard, CancelButton, CK_INPUT, DateField, Field, TimeField, VehicleChip } from './expenses/ExpenseStepParts';
 import { fillChipForServerFill } from './fuel-photo/fuelPhotoFill';
 
 interface ExpenseLoggerProps {
@@ -1149,77 +1146,47 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
     const figuresLoading = loading && !listFetched;
     const gaugeTotal = listFilter === 'all' ? weekTotal : totals[listFilter];
     const gaugeLabel = listFilter === 'all' ? 'This week' : EXPENSE_KIND[listFilter].plural;
-    const gaugeValue = !listFetched ? null : listFilter === 'all' ? (weekTotal > 0 ? 1 : 0) : weekTotal > 0 ? gaugeTotal / weekTotal : 0;
     const chooseFilter = (f: ExpenseFilter) => {
       setListFilter(f);
       setShowAllRows(false);
     };
 
     return (
-      <div className="w-full min-w-0 max-w-full space-y-4 pb-8">
-        <header>
-          <h1 className="ck-head text-[32px] font-bold leading-tight ck-text">Expenses</h1>
-          <p className="mt-1 text-[15px] ck-muted">{weekRange(periodStart, periodEnd)}</p>
-        </header>
-
-        {pendingFuelOffline > 0 ? (
-          <FuelPhoneWaitingCard count={pendingFuelOffline} onSendNow={() => void processQueue(true)} />
-        ) : null}
-
+      <Screen
+        title="Expenses"
+        scrollKey={listFilter}
+        fixed={
+          <>
+            <TotalCard
+              label={`${gaugeLabel} · ${weekRange(periodStart, periodEnd)}`}
+              value={listFetched ? jmd(gaugeTotal) : '—'}
+              busy={figuresLoading}
+              right={listFetched ? <span className="text-[14px] ck-muted">{logWord(logCount)}</span> : null}
+            />
+            {/* The four tiles are the filters: tap one for only that kind, tap it again for all. */}
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Show">
+              {(['fuel', 'toll', 'maintenance', 'other'] as ExpenseKind[]).map((k) => (
+                <CategoryTile
+                  key={k}
+                  kind={k}
+                  amount={listFetched ? jmd(totals[k]) : '—'}
+                  selected={listFilter === k}
+                  loading={figuresLoading}
+                  onSelect={() => chooseFilter(listFilter === k ? 'all' : k)}
+                />
+              ))}
+            </div>
+          </>
+        }
+        footer={
+          <button type="button" onClick={() => setViewState('category_select')} className="ck-btn ck-btn-primary w-full">
+            <Plus className="h-5 w-5" aria-hidden />
+            Log expense
+          </button>
+        }
+      >
+        <FuelPhoneWaitingAlert count={pendingFuelOffline} onSendNow={() => void processQueue(true)} />
         <SavedCopyNote blocks={[expenseBlock]} />
-
-        <section className="ck-glass px-6 pb-4 pt-5">
-          <ArcGauge
-            value={gaugeValue}
-            label={gaugeLabel}
-            readout={listFetched ? jmd(gaugeTotal) : '—'}
-            sub={listFetched ? logWord(logCount) : undefined}
-            ariaLabel={
-              listFetched
-                ? `${gaugeLabel} ${jmd(gaugeTotal)}, ${logWord(logCount)}`
-                : `${gaugeLabel}: no figures yet`
-            }
-            className="mx-auto w-full max-w-[280px]"
-          />
-        </section>
-
-        {listFilter === 'all' ? (
-          <div className="grid grid-cols-2 gap-3">
-            {(['fuel', 'toll', 'maintenance', 'other'] as ExpenseKind[]).map((k) => (
-              <CategoryTile
-                key={k}
-                kind={k}
-                amount={listFetched ? jmd(totals[k]) : '—'}
-                share={listFetched && weekTotal > 0 ? totals[k] / weekTotal : null}
-                selected={false}
-                loading={figuresLoading}
-                onSelect={() => chooseFilter(k)}
-              />
-            ))}
-          </div>
-        ) : null}
-
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Show">
-          {EXPENSE_FILTERS.map((f) => {
-            const on = listFilter === f;
-            return (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={on}
-                onClick={() => chooseFilter(f)}
-                className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium ${
-                  on
-                    ? 'border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] ck-accent'
-                    : 'border-[var(--ck-raised-border)] ck-text hover:bg-[var(--ck-raised)]'
-                }`}
-              >
-                {on ? <Check className="h-4 w-4" aria-hidden /> : null}
-                {filterLabel(f)}
-              </button>
-            );
-          })}
-        </div>
 
         {figuresLoading ? (
           <section className="ck-glass overflow-hidden">
@@ -1293,15 +1260,10 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         ) : null}
 
         {listFetched && !showAllRows && rows.length > LIST_PREVIEW_ROWS ? (
-          <button type="button" onClick={() => setShowAllRows(true)} className="ck-btn ck-btn-secondary w-full">
+          <button type="button" onClick={() => setShowAllRows(true)} className="ck-btn ck-btn-secondary mt-3 w-full shrink-0">
             Show all {logWord(logCount)}
           </button>
         ) : null}
-
-        <button type="button" onClick={() => setViewState('category_select')} className="ck-btn ck-btn-primary w-full">
-          <Plus className="h-5 w-5" aria-hidden />
-          Log expense
-        </button>
 
         <FuelNeedsLookSheet
           fill={needsLookFill}
@@ -1312,14 +1274,13 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             void fetchTransactions();
           }}
         />
-      </div>
+      </Screen>
     );
   }
 
   // Fuel log, photos first: its own screens and header.
   if (viewState === 'photo_first') {
     return (
-      <div className="w-full min-w-0">
         <FuelPhotoFlow
           onBack={() => setViewState('category_select')}
           user={user ?? null}
@@ -1338,7 +1299,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             setViewState('category_select');
           }}
         />
-      </div>
     );
   }
 
@@ -1370,15 +1330,54 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           ? 'Step 1 of 2'
           : 'Step 2 of 2'
         : 'Step 2 of 2';
+  const reading = isScanning && !!receiptPreview;
+  const footer =
+    viewState === 'category_select' ? null : viewState === 'entry_details' ? (
+      <button
+        type="submit"
+        form="expense-form"
+        disabled={isSubmitting || (needsSignal && onlineOnlyCategory(category))}
+        className="ck-btn ck-btn-primary w-full"
+      >
+        {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+        {isSubmitting ? 'Saving…' : 'Save expense'}
+      </button>
+    ) : viewState === 'toll_scan' ? (
+      reading ? (
+        <CancelButton
+          label="Stop reading"
+          onClick={() => {
+            tollScanGenRef.current += 1;
+            setIsScanning(false);
+            setReceiptFile(null);
+            setReceiptPreview(null);
+            toast.info('Scan cancelled. Tap to try again.');
+          }}
+        />
+      ) : (
+        <button type="button" onClick={() => void openTollCamera()} className="ck-btn ck-btn-primary w-full">
+          <Camera className="h-5 w-5" aria-hidden />
+          Take photo
+        </button>
+      )
+    ) : (
+      <button type="button" disabled={isSubmitting || !receiptFile} onClick={() => doSubmit()} className="ck-btn ck-btn-primary w-full">
+        {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+        {isSubmitting ? 'Saving…' : receiptFile ? 'Accept and save' : 'Take a photo of the toll receipt first'}
+      </button>
+    );
   const CategoryIcon = category === 'Maintenance' ? Wrench : Receipt;
 
   return (
-    <div className="w-full min-w-0 max-w-full pb-8">
-      <StepHeader
-        title={stepTitle}
-        step={stepLabel}
-        onBack={goBack}
-      >
+    <Screen
+      title={stepTitle}
+      step={stepLabel}
+      nav={false}
+      onBack={goBack}
+      more={viewState === 'category_select' ? undefined : [{ label: 'Cancel', onClick: leaveLog, danger: true, disabled: isSubmitting }]}
+      footer={footer}
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2 empty:hidden">
         {viewState === 'entry_details' && category !== 'Fuel' ? (
           <Chip tone="mint" icon={CategoryIcon}>
             {category === 'Other Expenses' ? 'Other' : category}
@@ -1392,7 +1391,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             Location locked
           </Chip>
         ) : null}
-      </StepHeader>
+      </div>
 
       <div>
           {viewState === 'category_select' && (
@@ -1495,15 +1494,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   <NeedsSignalNote text="Needs signal — this expense can't be saved on the phone" />
                 </p>
               ) : null}
-              <button
-                type="submit"
-                disabled={isSubmitting || (needsSignal && onlineOnlyCategory(category))}
-                className="ck-btn ck-btn-primary w-full"
-              >
-                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-                {isSubmitting ? 'Saving…' : 'Save expense'}
-              </button>
-              <CancelButton onClick={leaveLog} disabled={isSubmitting} />
             </form>
           )}
 
@@ -1538,26 +1528,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   )}
                 </button>
               </div>
-              {isScanning && receiptPreview ? (
-                <CancelButton
-                  label="Stop reading"
-                  onClick={() => {
-                    tollScanGenRef.current += 1;
-                    setIsScanning(false);
-                    setReceiptFile(null);
-                    setReceiptPreview(null);
-                    toast.info('Scan cancelled. Tap to try again.');
-                  }}
-                />
-              ) : (
-                <>
-                  <button type="button" onClick={() => void openTollCamera()} className="ck-btn ck-btn-primary w-full">
-                    <Camera className="h-5 w-5" aria-hidden />
-                    Take photo
-                  </button>
-                  <CancelButton onClick={leaveLog} />
-                </>
-              )}
             </div>
           )}
 
@@ -1630,19 +1600,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   {submitError}
                 </p>
               ) : null}
-              <button
-                type="button"
-                disabled={isSubmitting || !receiptFile}
-                onClick={() => doSubmit()}
-                className="ck-btn ck-btn-primary w-full"
-              >
-                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-                {isSubmitting ? 'Saving…' : receiptFile ? 'Accept and save' : 'Take a photo of the toll receipt first'}
-              </button>
-              <CancelButton onClick={leaveLog} disabled={isSubmitting} />
             </div>
           )}
       </div>
-    </div>
+    </Screen>
   );
 }

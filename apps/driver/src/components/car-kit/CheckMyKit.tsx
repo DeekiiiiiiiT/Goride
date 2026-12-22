@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck, Clock, Smartphone } from 'lucide-react';
 import { Chip } from '../fleet/expenses/ExpenseListParts';
-import { StepHeader, VehicleChip } from '../fleet/expenses/ExpenseStepParts';
+import { Screen } from '../frame/Screen';
+import { VehicleChip } from '../fleet/expenses/ExpenseStepParts';
 import type { DriverCarKitPayload } from '../../services/driverInventoryApi';
 import { loadKitList, saveKitList, type SavedKitItem } from '../../services/offline/handoverSavedCopies';
 import { useOffline } from '../providers/OfflineProvider';
@@ -86,10 +87,32 @@ export function CheckMyKit({
   };
 
   return (
-    <div className="min-h-[60vh] px-4 pb-44 pt-4">
-      <StepHeader title="Check my kit" onBack={onBack}>
-        {label ? <VehicleChip plate={label} /> : null}
-      </StepHeader>
+    <Screen
+      title="Check my kit"
+      nav={false}
+      onBack={onBack}
+      footer={
+        saved ? (
+          <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
+            Done
+          </button>
+        ) : items !== null && kit?.state !== 'no_kit' ? (
+          <button
+            type="button"
+            disabled={!kitAnswerReady(answer) || saving}
+            onClick={() => void save()}
+            className="ck-btn ck-btn-primary w-full"
+          >
+            {saving ? 'Saving…' : 'Save kit check'}
+          </button>
+        ) : null
+      }
+    >
+      {label ? (
+        <div className="mb-3">
+          <VehicleChip plate={label} />
+        </div>
+      ) : null}
 
       {saved ? (
         <div className="ck-glass flex flex-col items-center rounded-3xl px-5 py-8 text-center" role="status" aria-live="polite">
@@ -117,23 +140,6 @@ export function CheckMyKit({
           )}
         </>
       )}
-
-      <div className="ck-canvas fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 border-t border-[var(--ck-glass-border)] px-4 py-3">
-        {saved ? (
-          <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
-            Done
-          </button>
-        ) : items !== null && kit?.state !== 'no_kit' ? (
-          <button
-            type="button"
-            disabled={!kitAnswerReady(answer) || saving}
-            onClick={() => void save()}
-            className="ck-btn ck-btn-primary w-full"
-          >
-            {saving ? 'Saving…' : 'Save kit check'}
-          </button>
-        ) : null}
-      </div>
-    </div>
+    </Screen>
   );
 }

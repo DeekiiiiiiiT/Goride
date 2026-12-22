@@ -107,6 +107,18 @@ function AppContent() {
   );
 }
 
+/** Toasts float just under the top bar, so Back, the menu and the bell stay in reach. */
+const TOAST_OFFSET = { top: 'calc(var(--safe-t) + 64px)' };
+
+/** Test copy only: the bar takes its room from --safe-t, so no screen is pushed down or covered. */
+function DriverTestCopyBar() {
+  return (
+    <div className="h-0" data-test-copy>
+      <TestCopyBar />
+    </div>
+  );
+}
+
 export default function App() {
   const isAdmin = window.location.pathname.startsWith('/admin');
 
@@ -114,7 +126,7 @@ export default function App() {
   if (!isAdmin && isPasswordRecoveryUrl()) {
     return (
       <>
-        <TestCopyBar />
+        <DriverTestCopyBar />
         <ThemeProvider>
           <DriverPasswordRecoveryPage />
         </ThemeProvider>
@@ -124,7 +136,7 @@ export default function App() {
 
   return (
     <>
-      <TestCopyBar />
+      {isAdmin ? <TestCopyBar /> : <DriverTestCopyBar />}
       <AuthRecoveryGate
       title="Reset password"
       subtitle={isAdmin ? 'Roam Driver Admin' : 'Roam Driver'}
@@ -142,7 +154,7 @@ export default function App() {
                 <OfflineProvider>
                   <AppErrorBoundary>
                     <AppContent />
-                    <Toaster position="top-center" className="ck-toaster" />
+                    <Toaster position="top-center" className="ck-toaster" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
                     <AccountDeletedNotice />
                   </AppErrorBoundary>
                 </OfflineProvider>

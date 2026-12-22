@@ -49,7 +49,7 @@ export function DriverBackgroundLocationDisclosure({ open, onAccept, onDecline }
       onClick={onDecline}
     >
       <div
-        className="ck-canvas w-full max-w-lg rounded-t-3xl border-t border-[var(--ck-glass-border)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pt-3 shadow-[inset_0_1px_0_var(--ck-glass-highlight)]"
+        className="ck-canvas w-full max-w-lg rounded-t-3xl border-t border-[var(--ck-glass-border)] px-6 pb-[max(1.5rem,var(--safe-b))] pt-3 shadow-[inset_0_1px_0_var(--ck-glass-highlight)]"
         role="dialog"
         aria-labelledby="driver-location-disclosure-title"
         aria-modal="true"

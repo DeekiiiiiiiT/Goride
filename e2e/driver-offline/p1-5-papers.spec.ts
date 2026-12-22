@@ -5,7 +5,7 @@ import { count, exec, one, q } from './support/db';
 import { expect, test } from './support/fixtures';
 import { openScanPapers, scanPaperPages } from './support/flows';
 import { patchOutboxPayload } from './support/outboxEdit';
-import { expectOffline, newest, openItemsOnThisPhone, outbox, shot, waitForState } from './support/phone';
+import { expectOffline, moreAction, newest, openItemsOnThisPhone, outbox, shot, waitForState } from './support/phone';
 
 const PAPER_SAVE = /fleet-ops\/service-papers$/;
 const PAGE_SAVE = /fleet-ops\/service-papers\/[^/]+\/pages$/;
@@ -69,7 +69,7 @@ test.describe('P1.5 service papers', () => {
     await expect(driver.getByTestId('paper-page-tile')).toHaveCount(2);
     await expect(driver.getByTestId('paper-page-tile').first().locator('img')).toBeVisible();
     await shot(driver, 'pages back after reload', info);
-    await driver.getByRole('button', { name: 'Cancel scan', exact: true }).click();
+    await moreAction(driver, 'Cancel scan');
     await openScanPapers(driver);
     await expect(driver.getByTestId('paper-restored')).toHaveCount(0);
     await expect(driver.getByTestId('paper-page-tile')).toHaveCount(0);

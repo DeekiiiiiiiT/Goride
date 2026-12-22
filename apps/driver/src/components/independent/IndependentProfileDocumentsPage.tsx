@@ -7,7 +7,7 @@ import { buildProfileDocuments } from './profileDocuments';
 import { DriverProfileDocumentsList } from './DriverProfileDocumentsList';
 import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { useNeedsSignal } from '../offline/NeedsSignal';
-import { ArrowLeft } from 'lucide-react';
+import { Screen } from '../frame/Screen';
 import { CockpitLoadingRows } from '../cockpit/CockpitState';
 import { InfoTip } from '../cockpit/InfoTip';
 
@@ -25,20 +25,11 @@ export function IndependentProfileDocumentsPage({ onBack }: Props) {
   const documents = buildProfileDocuments(driverRecord, vehicle, { vehicleKnown: known, offline });
 
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      <header className="flex min-h-12 items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
-        </button>
-        <h1 className="ck-head text-[28px] font-bold leading-tight ck-text">Documents</h1>
-        <InfoTip label="About documents" text="Your fleet keeps these up to date. You'll see a warning 30 days before one runs out." />
-      </header>
-
+    <Screen
+      title="Documents"
+      onBack={onBack}
+      actions={<InfoTip label="About documents" text="Your fleet keeps these up to date. You'll see a warning 30 days before one runs out." />}
+    >
       {loading ? (
         <div role="status" aria-label="Loading">
           <CockpitLoadingRows rows={5} />
@@ -49,6 +40,6 @@ export function IndependentProfileDocumentsPage({ onBack }: Props) {
           <DriverProfileDocumentsList documents={documents} />
         </>
       )}
-    </div>
+    </Screen>
   );
 }

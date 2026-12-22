@@ -10,6 +10,7 @@ import type { OfflineAction } from '../../../types/offline';
 import type { FuelFillChip as ChipKind } from './fuelPhotoFill';
 import { Chip } from '../expenses/ExpenseListParts';
 import { jmd } from '../../cockpit/money';
+import { useAlert } from '../../frame/alertsStore';
 
 export function FuelFillChip({ chip }: { chip: ChipKind }) {
   if (chip === 'on_phone') return <Chip tone="gold" icon={Smartphone}>On this phone</Chip>;
@@ -19,29 +20,23 @@ export function FuelFillChip({ chip }: { chip: ChipKind }) {
 }
 
 /** "1 fill on this phone · It sends by itself when you have signal · Send now". */
-export function FuelPhoneWaitingCard({ count, onSendNow }: { count: number; onSendNow: () => void }) {
+export function FuelPhoneWaitingAlert({ count, onSendNow }: { count: number; onSendNow: () => void }) {
   // P0.6: with the sending lock on (sign-in refused), nothing sends by itself until the driver signs in.
   const { sendLocked } = useAuth();
-  return (
-    <div className="ck-glass flex items-center gap-3 p-4" role="status">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-gold">
-        <Smartphone className="h-5 w-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[16px] font-semibold ck-text">
-          {count} fill{count === 1 ? '' : 's'} on this phone
-        </p>
-        <p className="text-[13px] ck-muted">
-          {sendLocked ? 'Sign in again to send it. It stays on this phone.' : 'It sends by itself when you have signal.'}
-        </p>
-      </div>
-      {sendLocked ? null : (
-        <button type="button" onClick={onSendNow} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
-          Send now
-        </button>
-      )}
-    </div>
+  useAlert(
+    'fuel-waiting',
+    count > 0
+      ? {
+          icon: Smartphone,
+          title: `${count} fill${count === 1 ? '' : 's'} on this phone`,
+          body: sendLocked ? 'Sign in again to send it. It stays on this phone.' : 'It sends by itself when you have signal.',
+          tone: 'gold',
+          order: 45,
+          action: sendLocked ? undefined : { label: 'Send now', onClick: onSendNow },
+        }
+      : null,
   );
+  return null;
 }
 
 function fuelQueueItems(queue: OfflineAction[]) {

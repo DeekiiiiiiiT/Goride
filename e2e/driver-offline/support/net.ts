@@ -116,7 +116,7 @@ export class Net {
     try {
       const res = await route.fetch();
       this.log.push({ at: Date.now(), method, path, status: res.status() });
-      return route.fulfill({ response: res });
+      return await route.fulfill({ response: res });
     } catch {
       return route.abort('failed').catch(() => undefined);
     }

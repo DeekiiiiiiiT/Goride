@@ -1,14 +1,11 @@
 import React from 'react';
 import { AlertCircle, CheckCircle, Shield } from 'lucide-react';
-import { cn } from '@roam/ui';
+import { Screen } from '../frame/Screen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { getDocStatus, useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { SavedCopyNote } from '../offline/SavedCopyNote';
-
-const cardClass =
-  'rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:border-slate-700 dark:bg-slate-900';
 
 export function InsuranceCenter() {
   const { user } = useAuth();
@@ -33,53 +30,39 @@ export function InsuranceCenter() {
   const status = getDocStatus(expiry);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold text-slate-900 dark:text-white">Insurance</h1>
-      <SavedCopyNote blocks={[block]} />
-
-      <div
-        className={cn(
-          cardClass,
-          'border-sky-200 bg-gradient-to-br from-sky-50 to-cyan-50 p-5 dark:from-sky-950/40 dark:to-cyan-950/30',
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-100 dark:bg-sky-950/60">
-            <Shield className="h-6 w-6 text-sky-600 dark:text-sky-400" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-slate-900 dark:text-white">Insurance Status</p>
-            {loading ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
-            ) : hasPolicy ? (
-              <>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {provider ? `${provider} · ` : ''}
-                  {status.text}
+    <Screen title="Insurance" bodyClassName="gap-3">
+      <SavedCopyNote blocks={[block]} bellOnly />
+      <section className="ck-glass flex items-center gap-4 rounded-3xl p-4" aria-label="Insurance status" aria-busy={loading}>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)] ck-accent">
+          <Shield className="h-6 w-6" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-semibold ck-text">Your policy</p>
+          {loading ? (
+            <p className="text-[15px] ck-muted">Loading…</p>
+          ) : hasPolicy ? (
+            <>
+              <p className="text-[15px] ck-muted">
+                {provider ? `${provider} · ` : ''}
+                {status.text}
+              </p>
+              {expiry ? (
+                <p className="text-[14px] ck-muted">
+                  Runs out {new Date(expiry).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </p>
-                {expiry && (
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Expiry on file: {new Date(expiry).toLocaleDateString()}
-                  </p>
-                )}
-              </>
-            ) : unknown ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">—</p>
-            ) : (
-              <p className="text-sm text-slate-500 dark:text-slate-400">No policy on file</p>
-            )}
-          </div>
-          {loading || unknown ? null : hasPolicy && status.status === 'valid' ? (
-            <CheckCircle className="h-6 w-6 shrink-0 text-emerald-500" />
+              ) : null}
+            </>
           ) : (
-            <AlertCircle className="h-6 w-6 shrink-0 text-amber-500" />
+            <p className="text-[15px] ck-muted">{unknown ? '—' : 'No policy on file'}</p>
           )}
         </div>
-      </div>
-
-      <p className="px-1 text-sm text-slate-600 dark:text-slate-400">
-        Contact support to update insurance on your account.
-      </p>
-    </div>
+        {loading || unknown ? null : hasPolicy && status.status === 'valid' ? (
+          <CheckCircle className="h-6 w-6 shrink-0 ck-accent" aria-hidden />
+        ) : (
+          <AlertCircle className="h-6 w-6 shrink-0 ck-gold" aria-hidden />
+        )}
+      </section>
+      <p className="px-1 text-[15px] ck-muted">Contact support to update your insurance.</p>
+    </Screen>
   );
 }

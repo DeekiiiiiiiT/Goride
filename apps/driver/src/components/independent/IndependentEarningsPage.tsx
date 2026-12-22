@@ -8,7 +8,7 @@ import { DAYS } from '../../hooks/useSavedBlock';
 import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { useDriver } from '../../contexts/DriverContext';
 import { CASH_SETTLEMENT_ENABLED } from '../../lib/cashSettlementFlags';
-import { ArcGauge } from '../cockpit/ArcGauge';
+import { BarIcon, Screen, ScreenTabs, TabPanel, TotalCard } from '../frame/Screen';
 import { InfoTip } from '../cockpit/InfoTip';
 import { Skeleton } from '../cockpit/CockpitState';
 import { tripMoney } from '../cockpit/money';
@@ -62,11 +62,11 @@ function FigureTile({
 }) {
   return (
     <div className="ck-glass min-w-0 p-4">
-      <div className="flex min-h-6 items-center justify-between">
-        <Icon className="h-6 w-6 ck-accent" aria-hidden />
+      <div className="flex min-h-6 items-center gap-2">
+        <Icon className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
+        <p className="flex-1 text-[13px] ck-muted">{label}</p>
         {tip ? <InfoTip label={`About ${label.toLowerCase()}`} text={tip} /> : null}
       </div>
-      <p className="mt-3 text-[13px] ck-muted">{label}</p>
       {loading ? (
         <Skeleton className="mt-2 h-6 w-28" />
       ) : (
@@ -96,6 +96,7 @@ export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
   const walletsLoading = walletsBlock.state === 'loading';
   const { trips, loading: tripsLoading, loadAll } = useIndependentTrips();
   const [reloading, setReloading] = useState(false);
+  const [tab, setTab] = useState<'summary' | 'activity'>('summary');
 
   useEffect(() => {
     void loadAll();
@@ -153,43 +154,35 @@ export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
   };
 
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Earnings</h1>
-        <button
-          type="button"
-          onClick={() => void reload()}
-          disabled={reloading}
-          className="ck-glass flex h-12 w-12 shrink-0 items-center justify-center ck-text disabled:opacity-60"
-          aria-label={reloading ? 'Refreshing' : 'Refresh'}
+    <Screen
+      title="Earnings"
+      scrollKey={tab}
+      actions={<BarIcon label={reloading ? 'Refreshing' : 'Refresh'} icon={RefreshCw} onClick={() => void reload()} disabled={reloading} spin={reloading} />}
+      fixed={
+        <ScreenTabs
+          label="Earnings"
+          idBase="earnings"
+          tabs={[
+            { id: 'summary', label: 'Summary' },
+            { id: 'activity', label: 'Activity' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      }
+    >
+      <SavedCopyNote blocks={[all, week, walletsBlock]} bellOnly />
+      <TabPanel idBase="earnings" tab={tab} className="gap-3">
+      {tab === 'summary' ? (
+        <>
+        <TotalCard
+          label={gaugeLabel}
+          value={allLoading ? '…' : totalLabel}
+          sub={allData ? tripWord(allTrips) : undefined}
+          busy={allLoading}
         >
-          <RefreshCw className={`h-5 w-5 ${reloading ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
-        </button>
-      </header>
-
-      {/* Plan 6.1: Offline / Last updated / no saved copy — never a raw server error. */}
-      <SavedCopyNote blocks={[all, week, walletsBlock]} align="start" />
-
-      <section className="ck-glass p-5" aria-label={gaugeLabel}>
-        {allLoading ? (
-          <div className="mx-auto flex w-full max-w-[260px] flex-col items-center gap-3 py-10" aria-hidden>
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-9 w-48" />
-            <Skeleton className="h-4 w-16" />
-          </div>
-        ) : (
-          <ArcGauge
-            className="mx-auto w-full max-w-[280px]"
-            value={allData ? (totalMinor > 0 ? 1 : 0) : null}
-            label={gaugeLabel}
-            readout={totalLabel}
-            sub={allData ? tripWord(allTrips) : undefined}
-            ariaLabel={`${gaugeLabel} ${totalLabel}${allData ? `, ${tripWord(allTrips)}` : ''}`}
-          />
-        )}
-
         {CASH_SETTLEMENT_ENABLED && (
-          <div className="mt-2">
+          <div className="mt-3">
             <div className="flex h-2 w-full gap-1 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
               {splitSum > 0
                 ? split
@@ -228,7 +221,7 @@ export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
             )}
           </div>
         )}
-      </section>
+        </TotalCard>
 
       <div className="grid grid-cols-2 gap-3">
         <FigureTile
@@ -246,10 +239,9 @@ export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
         />
       </div>
 
-      <section className="ck-glass px-5 py-4" aria-labelledby="earnings-activity">
-        <h2 id="earnings-activity" className="ck-head text-[20px] font-bold ck-text">
-          Activity
-        </h2>
+        </>
+      ) : (
+      <section className="ck-glass px-5 py-2" aria-label="Activity">
         <div className="flex min-h-[56px] items-center justify-between gap-3 py-2">
           <div className="min-w-0">
             <p className="font-semibold ck-text">This week</p>
@@ -276,6 +268,8 @@ export function IndependentEarningsPage({ onOpenFleetSettlement }: Props = {}) {
           </button>
         ) : null}
       </section>
-    </div>
+      )}
+      </TabPanel>
+    </Screen>
   );
 }

@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 
+import { syncNativeStatusBar } from '../capacitor-native';
+
 export type DriverTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'roam-driver-theme';
@@ -34,6 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    void syncNativeStatusBar().catch(() => undefined);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {

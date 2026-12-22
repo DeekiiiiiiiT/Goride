@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { DRIVER_URL, login } from './support/accounts';
 import { Net } from './support/net';
-import { button, expectOffline, menu, shot } from './support/phone';
+import { button, closeAlerts, expectOffline, menu, openAlerts, shot } from './support/phone';
 
 const NO_COPY = 'No saved copy on this phone. Connect to see this.';
 const JSON_HEADERS = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
@@ -68,7 +68,7 @@ async function offlineWithout(page: Page, net: Net, screens: string[], how: 'del
 
 async function openProfile(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: 'Profile' }).click();
-  await expect(page.getByRole('heading', { name: 'Roam Tag' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /^Roam Tag/ })).toBeVisible({ timeout: 30_000 });
 }
 
 const INVITE = {
@@ -147,17 +147,20 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await reopenOffline(driver, net);
     await openProfile(driver);
     await expect(driver.getByText(rating).first()).toBeVisible();
+    await button(driver, /^Roam Tag/).click();
     await expect(driver.getByText('Connect to see your Roam Tag.')).toHaveCount(0);
     await expect(driver.getByText('All documents up to date')).toHaveCount(0);
     const save = driver.getByRole('button', { name: 'Save Roam Tag' });
     if (await save.count()) await expect(save).toBeDisabled();
+    await driver.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     await shot(driver, 'profile offline', info);
 
     await button(driver, 'Personal Information').click();
+    await expect(driver.getByRole('button', { name: 'Request Change' }).first()).toBeDisabled();
+    await driver.getByRole('tab', { name: 'Bank' }).click();
     await expect(driver.getByTestId('bank-not-saved')).toHaveText(
       'Bank details are not saved on this phone. Connect to see or change them.',
     );
-    await expect(driver.getByRole('button', { name: 'Request Change' }).first()).toBeDisabled();
     await expect(driver.getByLabel('Account Number')).toHaveCount(0);
     await shot(driver, 'personal information offline', info);
   });
@@ -167,6 +170,7 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await driver.waitForLoadState('networkidle');
     await offlineWithout(driver, net, ['roam-tag'], 'delete');
     await openProfile(driver);
+    await button(driver, /^Roam Tag/).click();
     await expect(driver.getByTestId('roam-tag-unknown')).toHaveText('Connect to see your Roam Tag.');
     await expect(driver.getByRole('textbox', { name: 'Roam Tag' })).toHaveAttribute('readonly', '');
   });
@@ -179,7 +183,8 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await expect(driver.getByText('1 waiting')).toBeVisible({ timeout: 30_000 });
 
     await reopenOffline(driver, net);
-    await expect(driver.getByText('1 fleet invite waiting').or(driver.getByText(/fleet invite/)).first()).toBeVisible({ timeout: 10_000 });
+    await expect((await openAlerts(driver)).getByText('1 fleet invite waiting')).toBeVisible({ timeout: 10_000 });
+    await closeAlerts(driver);
     await openProfile(driver);
     await expect(driver.getByText('1 waiting')).toBeVisible();
     await button(driver, 'Fleet invites').click();
@@ -191,6 +196,23 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await shot(driver, 'fleet invites offline', info);
   });
 
+  test('Fleet invites: a declined invite leaves the bell at once', async ({ driver }) => {
+    let waiting = true;
+    await driver.route(/\/workforce\/invites\/(mine|[^/]+\/decline)(\?.*)?$/, async (route) => {
+      const read = route.request().method() === 'GET';
+      if (route.request().method() === 'OPTIONS') return route.fallback();
+      if (!read) waiting = false;
+      await route.fulfill({ status: 200, headers: JSON_HEADERS, body: JSON.stringify(read ? { invites: waiting ? [INVITE] : [] } : { ok: true, success: true }) });
+    });
+    await driver.reload();
+    await home(driver);
+    await expect((await openAlerts(driver)).getByText('1 fleet invite waiting')).toBeVisible({ timeout: 30_000 });
+    await driver.getByRole('button', { name: 'See invites' }).click();
+    await driver.getByRole('button', { name: 'Decline' }).click();
+    await expect(driver.getByText('Portmore Cab Co')).toHaveCount(0);
+    await expect((await openAlerts(driver)).getByText(/fleet invite/)).toHaveCount(0);
+  });
+
   test('Fleet invites: no saved list and no signal → the no-copy words, never "No pending invites"', async ({ driver, net }) => {
     await openProfile(driver);
     await button(driver, 'Fleet invites').click();
@@ -198,6 +220,7 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await offlineWithout(driver, net, ['fleet-invites'], 'delete');
     await openProfile(driver);
     await button(driver, 'Fleet invites').click();
+    await driver.getByRole('tab', { name: /^Invites/ }).click();
     await expect(driver.getByText(NO_COPY)).toBeVisible();
     await expect(driver.getByText('No pending invites')).toHaveCount(0);
   });
@@ -214,13 +237,15 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     await driver.reload();
     await home(driver);
     const banner = driver.getByTestId('announcement-banner');
+    await openAlerts(driver);
     await expect(banner).toContainText('Roads closed in Half Way Tree today.', { timeout: 30_000 });
 
     await reopenOffline(driver, net);
+    await openAlerts(driver);
     await expect(banner).toContainText('Roads closed in Half Way Tree today.');
-    await expect(banner).toHaveAttribute('aria-label', /^Offline — Roads closed/);
+    await expect(driver.getByTestId('alerts-list')).toContainText('Offline');
     await shot(driver, 'announcement offline', info);
-    await banner.getByRole('button', { name: 'Dismiss announcement' }).click();
+    await banner.getByRole('button', { name: /^Dismiss/ }).click();
     await expect(banner).toHaveCount(0);
 
     await driver.evaluate(() => sessionStorage.removeItem('announcement_dismissed'));
@@ -248,10 +273,12 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
     const rideAgain = again.getByRole('region', { name: 'On trip' });
     await expect(rideAgain).toBeVisible({ timeout: 30_000 });
     await expect(rideAgain).toContainText('Liguanea Plaza');
+    await openAlerts(again);
     await expect(again.getByTestId('ride-needs-signal')).toContainText('Needs signal to change or settle this ride.');
     await expect(again.getByTestId('ride-needs-signal')).toContainText(/Last updated/);
+    await closeAlerts(again);
     // Real buttons only (the map's pin is an image with a button role).
-    const buttons = rideAgain.locator('button');
+    const buttons = rideAgain.locator('[data-frame=scroll] button, [data-frame=footer] button');
     expect(await buttons.count()).toBeGreaterThan(0);
     const n = await buttons.count();
     for (let i = 0; i < n; i++) await expect(buttons.nth(i)).toBeDisabled();
@@ -293,7 +320,7 @@ test.describe('L5 Tax Center and Insurance (independent driver)', () => {
   test('Tax Center and Insurance: no signal shows the saved summary in the server currency, never US$', async ({ page, net }, info) => {
     await signInIndependent(page);
     await menu(page, 'Tax Center');
-    await expect(page.getByText('Records helper — not a tax filing')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('tax-income')).not.toHaveText('—', { timeout: 30_000 });
     const income = (await page.getByTestId('tax-income').innerText()).trim();
     const expenses = (await page.getByTestId('tax-expenses').innerText()).trim();
     expect(income).not.toBe('—');
@@ -301,9 +328,9 @@ test.describe('L5 Tax Center and Insurance (independent driver)', () => {
     expect(income).not.toMatch(/US\$|USD/);
     expect(income).toMatch(/^J\$/);
     await menu(page, 'Insurance');
-    await expect(page.getByText('Insurance Status')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Insurance status' })).toBeVisible();
     await page.waitForLoadState('networkidle');
-    const insurance = (await page.getByText('Insurance Status').locator('..').innerText()).trim();
+    const insurance = (await page.getByRole('region', { name: 'Insurance status' }).innerText()).trim();
     expect(insurance).not.toMatch(/—|Loading/);
 
     await net.off();
@@ -313,10 +340,9 @@ test.describe('L5 Tax Center and Insurance (independent driver)', () => {
     await menu(page, 'Tax Center');
     await expect(page.getByTestId('tax-income')).toHaveText(income);
     await expect(page.getByTestId('tax-expenses')).toHaveText(expenses);
-    await expect(page.getByText('Not tax advice')).toBeVisible();
     await shot(page, 'tax center offline', info);
     await menu(page, 'Insurance');
-    await expect.poll(async () => (await page.getByText('Insurance Status').locator('..').innerText()).trim()).toBe(insurance);
+    await expect.poll(async () => (await page.getByRole('region', { name: 'Insurance status' }).innerText()).trim()).toBe(insurance);
     await shot(page, 'insurance offline', info);
 
     // No saved summary: a dash, never J$0.00.

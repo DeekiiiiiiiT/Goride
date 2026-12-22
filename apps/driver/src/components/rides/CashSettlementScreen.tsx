@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Banknote, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
+import { HudPage } from './RideHud';
 import { toast } from 'sonner';
 import type { RideRequestRow } from '@roam/types/rides';
 import { resolveLockedFareMinor } from '@roam/types/cashSettlementDisplay';
@@ -67,19 +68,24 @@ export function CashSettlementScreen({ ride, submitting, onSubmit }: Props) {
   const prefix = !currency || currency === 'JMD' ? 'J$' : currency;
 
   return (
-    <div className="ck-canvas flex h-full min-h-0 flex-col">
-      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3 pt-5">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="ck-head text-[28px] font-extrabold leading-tight ck-text">Collect cash</h1>
-          <span
-            className="flex h-12 w-12 items-center justify-center rounded-xl border bg-[var(--ck-chip-active-bg)] ck-accent"
-            style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 45%, transparent)' }}
-            aria-hidden
-          >
-            <Banknote className="h-6 w-6" />
+    <HudPage
+      title="Collect cash"
+      footer={
+        <>
+          <span className="sr-only" aria-live="polite">
+            {submitting ? 'Confirming payment' : ''}
           </span>
-        </div>
-
+          <button
+            type="button"
+            disabled={submitting || parsedMinor == null}
+            onClick={() => void handleSubmit()}
+            className="ck-btn ck-btn-primary w-full"
+          >
+            {submitting ? 'Confirming payment…' : 'Confirm payment'}
+          </button>
+        </>
+      }
+    >
         <section className="ck-glass overflow-hidden p-5 text-center" aria-label="Fare due">
           <div className="relative mx-auto h-[92px] w-[240px]">
             <svg viewBox="0 0 240 92" className="absolute inset-0 h-full w-full" aria-hidden>
@@ -136,21 +142,6 @@ export function CashSettlementScreen({ ride, submitting, onSubmit }: Props) {
             No cash received
           </button>
         </div>
-      </div>
-
-      <div className="mx-auto w-full max-w-lg shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
-        <span className="sr-only" aria-live="polite">
-          {submitting ? 'Confirming payment' : ''}
-        </span>
-        <button
-          type="button"
-          disabled={submitting || parsedMinor == null}
-          onClick={() => void handleSubmit()}
-          className="ck-btn ck-btn-primary w-full"
-        >
-          {submitting ? 'Confirming payment…' : 'Confirm payment'}
-        </button>
-      </div>
-    </div>
+    </HudPage>
   );
 }

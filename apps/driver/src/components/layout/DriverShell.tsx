@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { syncCatalog } from '@roam/api-client';
 import { useDriver } from '../../contexts/DriverContext';
@@ -8,13 +8,13 @@ import { DispatchConfigProvider, RIDESHARE_DISPATCH_CONFIG } from '@roam/hauler-
 import { getBottomNavItems, getNavigationItems } from '../../config/navigation';
 import { TollDisputesPage } from '../tolls/TollDisputesPage';
 import { useDriverTollDisputes } from '../tolls/driverTollDisputes';
-import { Car, CheckCircle2, ChevronRight, LogOut, Menu, X } from 'lucide-react';
-import { ThemeToggleButton } from './ThemeToggleButton';
+import { CheckCircle2, ChevronRight, LogOut, X } from 'lucide-react';
+import { ThemeSwitchRow } from './ThemeSwitchRow';
 import { cn } from '@roam/ui';
-import { AnnouncementBanner } from './AnnouncementBanner';
-import { OfflineStatusIndicator } from '../offline/OfflineStatusIndicator';
-import { SignalChipRow } from '../offline/SignalChip';
-import { SignInAgainCard } from '../offline/SignInAgain';
+import { SignInAgainPopup } from '../offline/SignInAgain';
+import { ShellFrameContext, SystemButtonsSpace } from '../frame/Screen';
+import { ShellAlerts } from '../frame/ShellAlerts';
+import { DriverLoadingScreen } from '../opening/OpeningStatusScreens';
 
 import { DriverMintHome } from '../home/DriverMintHome';
 import { IndependentEarningsPage } from '../independent/IndependentEarningsPage';
@@ -32,7 +32,7 @@ import {
   type CaptureFlowId,
 } from '../../utils/nativePhotoCapture';
 
-import { MyVehicle } from '../independent/MyVehicle';
+import { MyVehicle, type HandoverRowState } from '../independent/MyVehicle';
 import { CarKitPage } from '../car-kit/CarKitPage';
 import { TaxCenter } from '../independent/TaxCenter';
 import { InsuranceCenter } from '../independent/InsuranceCenter';
@@ -172,7 +172,7 @@ export function DriverShell() {
   // An unfinished hand-over on this phone (shown on My Vehicle as "Continue hand-over").
   const [handoverDraftOpen, setHandoverDraftOpen] = useState(false);
   useEffect(() => {
-    if (currentPage !== 'vehicle' || checkInOpen) return;
+    if (checkInOpen) return;
     let cancelled = false;
     void loadHandoverDraft().then((d) => {
       if (!cancelled) setHandoverDraftOpen(Boolean(d));
@@ -182,28 +182,24 @@ export function DriverShell() {
     };
   }, [currentPage, checkInOpen]);
   const checkInModalOpen = checkInForced || checkInOpen;
-  // Shared mint chrome for fleet + independent (fleet extras stay outside page routing).
-  const mintHomeLayout = currentPage === 'dashboard';
-  const mintEarningsLayout = currentPage === 'earnings';
-  const mintTripsLayout = currentPage === 'trips';
-  const mintProfileLayout = currentPage === 'profile';
-  const mintUtilityLayout =
-    currentPage === 'vehicle' ||
-    currentPage === 'expenses' ||
-    currentPage === 'fleet-settlement' ||
-    currentPage === 'tax' ||
-    currentPage === 'insurance' ||
-    currentPage === 'settings' ||
-    currentPage === 'documents' ||
-    currentPage === 'fleet-invites' ||
-    currentPage === 'car-kit' ||
-    currentPage === 'toll-disputes';
-  const mintDriverLayout =
-    mintHomeLayout ||
-    mintEarningsLayout ||
-    mintTripsLayout ||
-    mintProfileLayout ||
-    mintUtilityLayout;
+  const handoverState: HandoverRowState = !isFleetDriver
+    ? null
+    : handoverWaiting
+      ? 'waiting'
+      : handoverOnPhone
+        ? 'review'
+        : handoverDraftOpen
+          ? 'draft'
+          : needsCheckIn
+            ? 'due'
+            : null;
+  // A step screen hides the bottom bar while it is open.
+  const [navHiddenBy, setNavHiddenBy] = useState(0);
+  const hideNav = useCallback(() => {
+    setNavHiddenBy((n) => n + 1);
+    return () => setNavHiddenBy((n) => n - 1);
+  }, []);
+  const frame = useMemo(() => ({ openMenu: () => setMenuOpen(true), menuButtonRef, hideNav }), [hideNav]);
   const profileFlowActive =
     currentPage === 'profile' || currentPage === 'documents' || currentPage === 'fleet-invites';
 
@@ -220,16 +216,7 @@ export function DriverShell() {
       .map((w) => w[0]?.toUpperCase())
       .join('') || user?.email?.[0]?.toUpperCase() || 'D';
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent dark:border-emerald-500 rounded-full animate-spin" />
-          <p className="text-slate-600 dark:text-slate-300 text-sm font-medium">Loading profile...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <DriverLoadingScreen />;
 
   const handleSignOut = async () => {
     // Close the menu so the "Sign out?" sheet sits over the page, as in Stitch.
@@ -294,11 +281,6 @@ export function DriverShell() {
       case 'dashboard':
         return (
           <DriverMintHome
-            onOpenFleetInvites={() => setCurrentPage('fleet-invites')}
-            onOpenTollDisputes={() => setCurrentPage('toll-disputes')}
-            custodyStatus={custodyStatus}
-            custodyKnown={custodyKnown}
-            assignedVehicleId={custodyVehicleId || assignedVehicleId}
             onOpenVehicle={() => setCurrentPage('vehicle')}
           />
         );
@@ -334,23 +316,7 @@ export function DriverShell() {
         );
       case 'vehicle':
         return (
-          <MyVehicle
-            onOpenCarKit={() => setCurrentPage('car-kit')}
-            handoverState={
-              !isFleetDriver
-                ? null
-                : handoverWaiting
-                  ? 'waiting'
-                  : handoverOnPhone
-                    ? 'review'
-                    : handoverDraftOpen
-                      ? 'draft'
-                      : needsCheckIn
-                        ? 'due'
-                        : null
-            }
-            onOpenHandover={() => setCheckInOpen(true)}
-          />
+          <MyVehicle onOpenCarKit={() => setCurrentPage('car-kit')} />
         );
       case 'toll-disputes':
         return <TollDisputesPage onBack={() => setCurrentPage('dashboard')} />;
@@ -371,94 +337,53 @@ export function DriverShell() {
         return <DriverFleetInvitesPage onBack={() => setCurrentPage('profile')} />;
 
       default:
-        return (
-          <div className="flex flex-col items-center justify-center h-64 text-center">
-            <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center mb-4">
-              <Car className="w-8 h-8 text-slate-500 dark:text-slate-400" />
-            </div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">Coming Soon</h2>
-            <p className="text-slate-600 dark:text-slate-300 text-sm max-w-xs">
-              This feature is under development and will be available soon.
-            </p>
-          </div>
-        );
+        return null;
     }
   };
 
   const shell = (
-    <div
-      className={cn(
-        // Viewport-locked shell: top chrome stays put; only <main> scrolls (app pattern).
-        // COCKPIT frame: one glass top rail + one floating glass bottom bar on every page.
-        'ck-canvas flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden',
-      )}
-    >
-      <div className="shrink-0">
-        <AnnouncementBanner />
-      </div>
+    <div className="ck-canvas flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden">
+      <ShellAlerts
+        page={currentPage}
+        tolls={tollDisputesQuery}
+        custodyStatus={custodyStatus}
+        custodyKnown={custodyKnown}
+        hasCar={Boolean(custodyVehicleId || assignedVehicleId)}
+        handoverState={handoverState}
+        onOpenHandover={() => setCheckInOpen(true)}
+        onOpenTolls={() => setCurrentPage('toll-disputes')}
+        onOpenInvites={() => setCurrentPage('fleet-invites')}
+      />
+      <ShellFrameContext.Provider value={frame}>
+        <main className="flex min-h-0 flex-1 flex-col">{renderPage()}</main>
+      </ShellFrameContext.Provider>
 
-      <header className="z-40 shrink-0 border-b border-[var(--ck-glass-border)] bg-[var(--ck-glass)] safe-t backdrop-blur-lg">
-        <div className="relative mx-auto flex h-16 max-w-lg items-center justify-between gap-2 px-2 sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
-          <button
-            type="button"
-            ref={menuButtonRef}
-            onClick={() => setMenuOpen(true)}
-            className="flex h-12 w-12 items-center justify-center rounded-full ck-text transition-colors hover:bg-[var(--ck-raised)] focus-visible:outline-2 focus-visible:outline-[var(--ck-mint)]"
-            aria-label="Open menu"
-          >
-            <Menu className="h-6 w-6" aria-hidden />
-          </button>
-          <span className="ck-head pointer-events-none absolute left-1/2 -translate-x-1/2 text-xl font-extrabold tracking-tight ck-text">
-            Roam Driver
-          </span>
-          <div className="flex shrink-0 items-center">
-            <ThemeToggleButton className="inline-flex h-12 w-12 items-center justify-center rounded-full ck-text transition-colors hover:bg-[var(--ck-raised)]" />
-            {isFleetDriver ? <OfflineStatusIndicator /> : null}
+      {navHiddenBy > 0 ? null : (
+        <nav aria-label="Main" className="ck-bar shrink-0 border-t border-[var(--ck-glass-border)]" data-frame="nav">
+          <div className="mx-auto flex h-16 max-w-lg items-center justify-between px-2 sm:max-w-2xl">
+            {bottomNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === 'profile' ? profileFlowActive : currentPage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentPage(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex h-14 flex-1 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ck-mint)]',
+                    isActive ? 'ck-accent' : 'ck-muted',
+                  )}
+                >
+                  <Icon className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden />
+                  <span className={cn('text-[12px]', isActive ? 'font-semibold' : 'font-medium')}>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-      </header>
-
-      <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[var(--driver-bottom-nav-total)]">
-        <SignInAgainCard />
-        <SignalChipRow />
-        <div
-          className={cn(
-            'mx-auto w-full min-w-0 max-w-lg sm:max-w-2xl md:max-w-3xl lg:max-w-4xl',
-            // Home draws its own 16px side margins; other pages keep the safe-area padding.
-            mintHomeLayout ? 'flex min-h-full flex-col py-0' : mintDriverLayout ? 'safe-x py-6' : 'safe-x py-4',
-          )}
-        >
-          {renderPage()}
-        </div>
-      </main>
-
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-4 z-40 mx-auto max-w-lg rounded-3xl border border-[var(--ck-glass-border)] bg-[var(--ck-glass)] shadow-[inset_0_1px_0_var(--ck-glass-highlight)] backdrop-blur-lg sm:max-w-2xl"
-        style={{ bottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="flex h-[72px] items-center justify-between px-2">
-          {bottomNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = item.id === 'profile' ? profileFlowActive : currentPage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setCurrentPage(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex h-14 flex-1 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ck-mint)]',
-                  isActive ? 'bg-[var(--ck-chip-active-bg)] ck-accent' : 'ck-muted',
-                )}
-              >
-                <Icon className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden />
-                <span className="text-[12px] font-medium tracking-wide">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+        </nav>
+      )}
+      <SystemButtonsSpace />
 
       {menuOpen && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
@@ -468,7 +393,7 @@ export function DriverShell() {
             aria-hidden
           />
           <div className="ck-canvas absolute bottom-0 left-0 top-0 flex w-[min(100vw-3rem,20rem)] flex-col rounded-r-3xl border-r border-[var(--ck-glass-border)] sm:w-80">
-            <div className="flex items-center justify-between px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top,0px))]">
+            <div className="flex items-center justify-between px-5 pb-2 pt-[max(1rem,var(--safe-t))]">
               <h2 className="ck-head text-[28px] font-extrabold ck-text">Menu</h2>
               <button
                 type="button"
@@ -527,6 +452,7 @@ export function DriverShell() {
                   </button>
                 );
               })}
+              <ThemeSwitchRow className="min-h-14 rounded-2xl px-3" />
             </nav>
 
             <div className="shrink-0 px-5 pt-3 safe-b-drawer">
@@ -564,6 +490,7 @@ export function DriverShell() {
       <RideDispatchProvider>
         {shell}
         {signOutSheet}
+        <SignInAgainPopup />
         <DriverTripRequestOverlay />
         <DriverEnRouteOverlay />
         <DriverOnTripOverlay />

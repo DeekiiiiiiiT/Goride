@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { Net } from './support/net';
-import { expectOffline, expectOnline, menu, shot } from './support/phone';
+import { bell, expectLastUpdatedOnce, expectNoSavedNote, expectOffline, expectOnline, expectSavedNote, menu, shot } from './support/phone';
 
 const NO_COPY = 'No saved copy on this phone. Connect to see this.';
 const TOO_OLD = 'This saved copy is too old. Connect to see the latest.';
@@ -112,14 +112,6 @@ async function reopenOffline(page: Page, net: Net) {
   await expectOffline(page);
 }
 
-/** "Last updated Today, …" is on screen, and the same line is never shown twice. */
-async function expectLastUpdatedOnce(page: Page) {
-  const lines = page.getByText(/^Last updated Today, \d{1,2}:\d{2}\s?[AP]M$/).filter({ visible: true });
-  await expect(lines.first()).toBeVisible({ timeout: 10_000 });
-  const texts = (await lines.allInnerTexts()).map((t) => t.trim());
-  expect(new Set(texts).size).toBe(texts.length);
-}
-
 /** Home's earnings gauge (Cockpit, section 01): its label, read-out and trip count are inside the gauge. */
 const homeTile = (page: Page) => page.getByRole('img', { name: /^(Today's earnings|Work week earnings)/ });
 /** Home's online-time gauge. */
@@ -184,9 +176,7 @@ test.describe('L1 saved copies', () => {
     await changeSnapshots(driver, ['home-earnings'], 'delete');
     await driver.reload();
     await expectOffline(driver);
-    const note = driver.getByTestId('saved-copy-note');
-    await expect(note).toContainText(NO_COPY, { timeout: 10_000 });
-    await expect(note.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expectSavedNote(driver, [NO_COPY, 'Try again']);
     await expect(homeTile(driver)).toContainText('—');
     await expect(homeTile(driver)).not.toContainText('0.00');
     await expect(homeLoading(driver)).toHaveCount(0);
@@ -206,7 +196,7 @@ test.describe('L1 saved copies', () => {
     await net.off(driver);
     await expectOffline(driver);
     await expect(homeLoading(driver)).toHaveCount(0, { timeout: 5_000 });
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY);
+    await expectSavedNote(driver, [NO_COPY]);
     await shot(driver, 'home hung read then offline', info);
   });
 
@@ -217,9 +207,7 @@ test.describe('L1 saved copies', () => {
     await changeSnapshots(driver, ['home-earnings'], 'age');
     await driver.reload();
     await expectOffline(driver);
-    const note = driver.getByTestId('saved-copy-note');
-    await expect(note).toContainText(TOO_OLD, { timeout: 10_000 });
-    await expect(note).toContainText('Last updated');
+    await expectSavedNote(driver, [TOO_OLD, 'Last updated']);
     await expect(homeTile(driver)).not.toContainText(money(TODAY.total));
     await shot(driver, 'home too old', info);
   });
@@ -231,8 +219,8 @@ test.describe('L1 saved copies', () => {
     net.failRequests('GET', /\/v1\/drivers\/me\/earnings/);
     await driver.reload();
     await expect(homeTile(driver)).toContainText(money(TODAY.total), { timeout: 30_000 });
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(COULD_NOT_UPDATE, { timeout: 15_000 });
-    await expect(driver.getByTestId('saved-copy-note')).toContainText('Last updated');
+    await expectSavedNote(driver, [COULD_NOT_UPDATE]);
+    await expectSavedNote(driver, ['Last updated']);
     await shot(driver, 'home refresh failed', info);
   });
 
@@ -244,7 +232,7 @@ test.describe('L1 saved copies', () => {
     fake.answering = true;
     await net.on(driver);
     await expectOnline(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toHaveCount(0, { timeout: 20_000 });
+    await expectNoSavedNote(driver);
     await expect(homeTile(driver)).toContainText(money(TODAY.total));
   });
 
@@ -252,18 +240,24 @@ test.describe('L1 saved copies', () => {
     await fakeEarnings(driver, net);
     await openEarnings(driver);
     await expect(driver.getByText(money(ALL.total)).first()).toBeVisible({ timeout: 30_000 });
+    // Earnings has two tabs: the totals, and this week under Activity.
+    const tab = (name: string) => driver.getByRole('tab', { name }).click();
+    await tab('Activity');
     await expect(driver.getByText(`+JMD ${money(WEEK.total)}`).or(driver.getByText(money(WEEK.total))).first()).toBeVisible();
 
     await reopenOffline(driver, net);
     await openEarnings(driver);
-    for (const v of [ALL.total, ALL.digital, WEEK.total]) {
+    for (const v of [ALL.total, ALL.digital]) {
       await expect(driver.getByText(money(v)).first()).toBeVisible({ timeout: 5_000 });
     }
-    await expect(driver.getByText('23 trips', { exact: true })).toBeVisible();
+    await expect(driver.getByText('140 trips', { exact: true })).toBeVisible();
     // The wallet split row (Digital) only shows when the VITE_CASH_SETTLEMENT switch is on.
     if (await driver.getByText('Digital', { exact: true }).count()) {
       await expect(driver.getByText(money(55500)).first()).toBeVisible();
     }
+    await tab('Activity');
+    await expect(driver.getByText(money(WEEK.total)).first()).toBeVisible();
+    await expect(driver.getByText('23 trips', { exact: true })).toBeVisible();
     await expectLastUpdatedOnce(driver);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await expect(driver.getByText(/Failed|error/i)).toHaveCount(0);
@@ -279,7 +273,7 @@ test.describe('L1 saved copies', () => {
     await driver.reload();
     await expectOffline(driver);
     await openEarnings(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
+    await expectSavedNote(driver, [NO_COPY]);
     await expect(driver.getByText(/0\.00/)).toHaveCount(0);
     await expect(driver.getByText('0 trips', { exact: true })).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
@@ -315,18 +309,24 @@ test.describe('L1 saved copies', () => {
     await driver.reload();
     await expectOffline(driver);
     await openSettlement(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
+    await expectSavedNote(driver, [NO_COPY]);
     await expect(driver.getByText('No cash settlement weeks yet')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'settlement offline no saved copy', info);
   });
 
-  test('Offline pill is warm amber, never red', async ({ driver, net }) => {
+  test('Offline icon is amber, never red', async ({ driver, net }) => {
     await net.off(driver);
     await expectOffline(driver);
-    const pill = driver.getByRole('status').filter({ hasText: /^Offline$/ }).first();
-    const bg = await pill.evaluate((el) => getComputedStyle(el).backgroundColor);
-    // Light #fff7ec or dark #2a1d0c — the warm amber pair, never a red.
-    expect(['rgb(255, 247, 236)', 'rgb(42, 29, 12)']).toContain(bg);
+    // The colour fades in, so read it until it settles.
+    const colours = () => bell(driver).evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.className = 'ck-gold';
+      el.appendChild(probe);
+      const out = [getComputedStyle(el).color, getComputedStyle(probe).color];
+      probe.remove();
+      return out[0] === out[1];
+    });
+    await expect.poll(colours).toBe(true);
   });
 });

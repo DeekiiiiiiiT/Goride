@@ -7,8 +7,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The orange "TEST COPY" bar (test copy only). */
+:root:has([data-test-copy] > *) {
+  --test-bar: 2rem;
+}
+
 /* Light theme (default — html without .dark) */
 :root {
+  /* Room for the phone's own bars. env() is 0 in older Android web views, so MainActivity also
+     sends the real sizes (--android-safe-*). */
+  --safe-t: calc(max(env(safe-area-inset-top, 0px), var(--android-safe-t, 0px)) + var(--test-bar, 0px));
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--android-safe-b, 0px));
   --font-size: 17px;
   --background: #f1f5f9;
   --foreground: #0f172a;
@@ -169,22 +178,22 @@ html.dark body {
 }
 
 .safe-t {
-  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-top: max(0.75rem, var(--safe-t));
 }
 
 .safe-b {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(1rem, var(--safe-b));
 }
 
 /* Drawer/sheet footers: extra clearance when system nav bar reports no inset (Android 3-button) */
 .safe-b-drawer {
-  padding-bottom: max(3rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
+  padding-bottom: max(3rem, calc(var(--safe-b) + 1rem));
 }
 
 /* Bottom nav (h-16) + .safe-b padding — keep fixed chrome aligned with DriverShell nav */
 :root {
   /* COCKPIT floating bar: 72px + 8px lift + safe area + 8px breathing room. */
-  --driver-bottom-nav-total: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  --driver-bottom-nav-total: calc(5.5rem + var(--safe-b));
   --driver-online-slider-height: 7.75rem;
   --driver-online-slider-gap: 0.375rem;
   --driver-online-slider-bottom: calc(

@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { Net } from './support/net';
-import { expectOffline, expectOnline, menu, shot } from './support/phone';
+import { expectLastUpdatedOnce, expectNoSavedNote, expectOffline, expectOnline, expectSavedNote, menu, shot } from './support/phone';
 
 const NO_COPY = 'No saved copy on this phone. Connect to see this.';
 const TOO_OLD = 'This saved copy is too old. Connect to see the latest.';
@@ -102,13 +102,6 @@ async function reopenOffline(page: Page, net: Net) {
   await expectOffline(page);
 }
 
-async function expectLastUpdatedOnce(page: Page) {
-  const lines = page.getByText(/^Last updated Today, \d{1,2}:\d{2}\s?[AP]M$/).filter({ visible: true });
-  await expect(lines.first()).toBeVisible({ timeout: 10_000 });
-  const texts = (await lines.allInnerTexts()).map((t) => t.trim());
-  expect(new Set(texts).size).toBe(texts.length);
-}
-
 async function openDisputes(page: Page) {
   await menu(page, 'Tolls to dispute');
   await expect(page.getByTestId('toll-disputes-page')).toBeVisible();
@@ -139,14 +132,16 @@ test.describe('L3 saved car, papers and tolls', () => {
   test('Toll disputes: no signal shows the saved list and one toll; the three actions need signal', async ({ driver, net }, info) => {
     await fakeDisputes(driver, net);
     await openDisputes(driver);
-    await expect(driver.getByText(/2 to send/)).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('tab', { name: /To send.*2/ })).toBeVisible({ timeout: 30_000 });
 
     await reopenOffline(driver, net);
     await openDisputes(driver);
     const page = driver.getByTestId('toll-disputes-page');
-    await expect(page.getByText(/2 to send/)).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('tab', { name: /To send.*2/ })).toBeVisible({ timeout: 5_000 });
     await expect(page).toContainText('J$770.00');
+    await page.getByRole('tab', { name: /^Sent/ }).click();
     await expect(page.getByTestId('toll-disputes-sent')).toContainText('Vineyards Plaza');
+    await page.getByRole('tab', { name: /To send/ }).click();
     await expectLastUpdatedOnce(driver);
     await shot(driver, 'toll disputes offline', info);
 
@@ -154,7 +149,7 @@ test.describe('L3 saved car, papers and tolls', () => {
     for (const id of ['toll-dispute-copy', 'toll-dispute-open-uber', 'toll-dispute-mark-sent']) {
       await expect(driver.getByTestId(id)).toBeDisabled();
     }
-    await expect(driver.getByText(/Needs signal — sending a dispute/)).toBeVisible();
+    await expect(driver.getByText('Needs signal to send a dispute')).toBeVisible();
     await expect(driver.getByTestId('toll-dispute-sheet')).toHaveCount(0);
     await shot(driver, 'one toll offline', info);
   });
@@ -162,7 +157,7 @@ test.describe('L3 saved car, papers and tolls', () => {
   test('Toll disputes: a saved deadline that has passed says "Window ended — connect to confirm", never "Time is up"', async ({ driver, net }, info) => {
     await fakeDisputes(driver, net);
     await openDisputes(driver);
-    await expect(driver.getByText(/2 to send/)).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('tab', { name: /To send.*2/ })).toBeVisible({ timeout: 30_000 });
     await net.off();
     // The phone's clock has moved past the first toll's deadline since it was saved.
     await idb(
@@ -177,14 +172,15 @@ test.describe('L3 saved car, papers and tolls', () => {
     const card = driver.getByTestId('toll-dispute-card-aaaaaaaa-0000-4000-8000-000000000001');
     await expect(card).toContainText('Window ended — connect to confirm', { timeout: 5_000 });
     await expect(driver.getByText('Time is up')).toHaveCount(0);
-    await expect(driver.getByText(/1 to send/)).toBeVisible();
+    // The ended one no longer counts in the money still to recover.
+    await expect(driver.getByTestId('toll-disputes-page')).not.toContainText('J$770.00');
     await shot(driver, 'toll window ended offline', info);
   });
 
   test('Toll disputes: no saved copy and no signal says so — not "No tolls to dispute"', async ({ driver, net }) => {
     await fakeDisputes(driver, net);
     await openDisputes(driver);
-    await expect(driver.getByText(/2 to send/)).toBeVisible({ timeout: 30_000 });
+    await expect(driver.getByRole('tab', { name: /To send.*2/ })).toBeVisible({ timeout: 30_000 });
     // Back to Home first: the menu entry needs the list, so open the page before the copy goes.
     await net.off();
     await changeSnapshots(driver, ['toll-disputes'], 'delete');
@@ -222,7 +218,7 @@ test.describe('L3 saved car, papers and tolls', () => {
     await driver.reload();
     await expectOffline(driver);
     await openVehicle(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
+    await expectSavedNote(driver, [NO_COPY]);
     await expect(driver.getByText('No vehicle on file')).toHaveCount(0);
     await expect(driver.getByText('Loading vehicle…')).toHaveCount(0);
     await shot(driver, 'my vehicle offline no copy', info);
@@ -236,7 +232,7 @@ test.describe('L3 saved car, papers and tolls', () => {
     await driver.reload();
     await expectOffline(driver);
     await openVehicle(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(TOO_OLD, { timeout: 10_000 });
+    await expectSavedNote(driver, [TOO_OLD]);
     await expect(driver.getByText('No vehicle on file')).toHaveCount(0);
   });
 
@@ -268,7 +264,7 @@ test.describe('L3 saved car, papers and tolls', () => {
     await driver.reload();
     await expectOffline(driver);
     await openDocuments(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
+    await expectSavedNote(driver, [NO_COPY]);
     for (const n of ['Vehicle Insurance', 'Vehicle Inspection (Fitness)', 'Vehicle Registration']) {
       const r = driver.getByText(n, { exact: true }).locator('xpath=../..');
       await expect(r).toContainText('Needs signal');
@@ -285,6 +281,6 @@ test.describe('L3 saved car, papers and tolls', () => {
     await expectLastUpdatedOnce(driver);
     await net.on(driver);
     await expectOnline(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toHaveCount(0, { timeout: 20_000 });
+    await expectNoSavedNote(driver);
   });
 });
