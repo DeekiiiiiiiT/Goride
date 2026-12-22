@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { runJob } from '../stationChecksTestcopy';
 import { one, q } from './support/db';
 import { expect, test } from './support/fixtures';
-import { logFuel, openLogExpenses } from './support/flows';
+import { choosePay, logFuel, openLogExpenses, type FuelPay } from './support/flows';
 import { button, newest, waitForState } from './support/phone';
 
 const SAVE = { latitude: 18.0179, longitude: -76.8099, accuracy: 8 };
@@ -18,15 +18,13 @@ function standAt(context: BrowserContext, spot: typeof SAVE): () => void {
 }
 const near = (lat: number, want: number) => expect(Math.abs(lat - want)).toBeLessThan(0.00003);
 
-async function toPump(page: Page, how = 'Cash') {
+async function toPump(page: Page, how: FuelPay = 'Cash') {
   await openLogExpenses(page);
   await page.getByText('Fuel', { exact: true }).click();
   await button(page, /Take odometer photo/).click();
-  await expect(page.getByText(/Retake/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How did you pay?' })).toBeVisible();
   await page.waitForTimeout(3_500);
-  await button(page, /^Next/).click();
-  await page.getByRole('radio', { name: how, exact: true }).click();
-  await button(page, /^Next/).click();
+  await choosePay(page, how);
 }
 const meta = (item: { item: { payload: unknown } }, key = 'transaction') => (item.item.payload as any)[key].metadata;
 const doubtOf = (id: string) => one(`select coalesce(c.gps_doubt, 'none') from places.station_check c join places.station_check_item i on i.check_id = c.id where i.ref_id = ${q(id)}`);
@@ -105,7 +103,11 @@ test('a fill the phone read in full is judged too: held with the reason, nothing
   leave = standAt(context, { ...SAVE, latitude: 18.0209 });
   await driver.waitForTimeout(16_000);
   await button(driver, /^Take photo$/).click();
+  // What was read shows on the pump screen: Back, then Next.
+  await expect(driver.getByRole('heading', { name: 'Fuel grade' })).toBeVisible();
+  await button(driver, 'Back').click();
   await expect(driver.getByText(/3,500/).first()).toBeVisible();
+  await button(driver, /^Next/).click();
   await driver.waitForTimeout(3_000);
   await driver.getByRole('radio', { name: '87', exact: true }).click();
   await button(driver, /^Save fill/).click();

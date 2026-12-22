@@ -24,6 +24,7 @@ import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { FinancialTransaction, TransactionCategory } from '../../types/data';
 import { StationProfile } from '../../types/station';
 import { isTollCategory } from '../../utils/tollCategoryHelper';
+import { parseSafeDate } from '../../utils/timeUtils';
 import { buildCashTollQueuePayload } from '../../utils/buildCashTollQueuePayload';
 import { resolveFuelEntryStationDisplay } from '../../utils/fuelStationDisplay';
 import { derivePricePerLiter } from './expenses/FuelCashInputs';
@@ -538,7 +539,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       myTx.forEach((t: FinancialTransaction) => {
         if (linkedFuelTransactionIds.has(String(t.id))) return;
 
-        const txDate = t.date ? new Date(t.date) : (t.createdAt ? new Date(t.createdAt) : null);
+        const txDate = t.date ? parseSafeDate(String(t.date)) : (t.createdAt ? new Date(t.createdAt) : null);
         if (!txDate) return;
 
         if (!isWithinInterval(txDate, { start: periodStart, end: periodEnd })) return;

@@ -8,6 +8,7 @@ import { format, parseISO, startOfWeek, endOfWeek, subWeeks } from 'date-fns';
 import type { FinancialTransaction } from '../types/data';
 import type { DriverFinancialPeriodClient } from '../types/driverPayoutPeriod';
 import { isTollCategory } from './tollCategoryHelper';
+import { parseSafeDate } from './timeUtils';
 
 export type FleetExpenseType = 'fuel' | 'toll' | 'maintenance' | 'misc';
 
@@ -100,7 +101,7 @@ function rollupMaintMisc(
   };
   for (const t of transactions) {
     if (!isMaintenanceOrMiscExpense(t)) continue;
-    const txDate = t.date ? new Date(t.date) : t.createdAt ? new Date(t.createdAt) : null;
+    const txDate = t.date ? parseSafeDate(String(t.date)) : t.createdAt ? new Date(t.createdAt) : null;
     if (!txDate || isNaN(txDate.getTime())) continue;
     if (weekKeyFor(txDate) !== weekKey) continue;
     const amt = Math.abs(Number(t.amount) || 0);
