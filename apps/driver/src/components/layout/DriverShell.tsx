@@ -368,6 +368,7 @@ export function DriverShell() {
                 <button
                   key={item.id}
                   type="button"
+                  data-home={item.id === 'dashboard' || undefined}
                   onClick={() => setCurrentPage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(

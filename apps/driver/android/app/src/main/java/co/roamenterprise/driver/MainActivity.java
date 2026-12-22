@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PhoneBarsPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() == null) {
             return;
@@ -70,6 +71,9 @@ public class MainActivity extends BridgeActivity {
     /**
      * The page is drawn behind the system bars (Android 15+), and older web views tell the page the
      * bars are 0 high. Send the real sizes so the app's top bar and bottom buttons keep clear of them.
+     * The keyboard covers the page too, so the page is made shorter to end at the keyboard's top edge:
+     * otherwise the phone pushes the whole page up and the top bar slides under the clock.
+     * On older phones the system does this itself and the keyboard is reported as 0 here.
      */
     private void watchSystemBars() {
         View content = findViewById(android.R.id.content);
@@ -81,10 +85,21 @@ public class MainActivity extends BridgeActivity {
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
             float density = getResources().getDisplayMetrics().density;
+            int keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             safeTop = bars.top / density;
-            safeBottom = bars.bottom / density;
+            // The keyboard sits over the phone's own buttons, so no room is needed for them then.
+            safeBottom = keyboard > 0 ? 0 : bars.bottom / density;
+            v.setPadding(0, 0, 0, keyboard);
             sendSystemBars();
-            return ViewCompat.onApplyWindowInsets(v, windowInsets);
+            if (keyboard == 0) {
+                return ViewCompat.onApplyWindowInsets(v, windowInsets);
+            }
+            // The room is already made: tell the page the keyboard and the bottom buttons are 0 high.
+            WindowInsetsCompat rest = new WindowInsetsCompat.Builder(windowInsets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.NONE)
+                .build();
+            return ViewCompat.onApplyWindowInsets(v, rest);
         });
         ViewCompat.requestApplyInsets(content);
     }

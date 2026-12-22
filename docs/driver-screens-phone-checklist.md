@@ -1,0 +1,33 @@
+# Roam Driver new screens: real phone checklist
+
+The browser checks already prove the screens at every size (745 of 755). This page is only what a real Android phone can prove. It uses **Roam Driver TEST** (fake data), which sits beside the real Roam Driver and never touches it. The no-signal checks have their own list: `driver-offline-phone-checklist.md`; only the changed ones are repeated here.
+
+## Before you start
+**You do:** plug the phone into the PC. Settings → About phone → tap "Build number" 7 times. Settings → Developer options → turn on **USB debugging** → tap **Allow**. Sign in once as `testfleet-driver` (password in `%USERPROFILE%\.roam-testcopy\logins.json`).
+
+**Claude does:** test copy (`pnpm testcopy --slot=a --built --only=fleet,driver`), relay (`node scripts/driver-phone-relay.mjs`), install (`node scripts/driver-phone-build.mjs --install`). With the cable in, Claude can also open screens and take pictures on the phone (`adb`), so rows marked **C** need nothing from you. Pictures stay out of the repo.
+
+## The checks
+| # | Who | Do this | It passes when |
+|---|---|---|---|
+| 1 | You | Open the app from its icon. | It opens on Home and doesn't crash. |
+| 2 | C | Home, light then dark. | The clock and battery sit above the top bar and can be read. No double gap. |
+| 3 | C | Home, Earnings, Trips, Profile, My car kit. | The bottom menu is solid. Nothing shows behind the phone's own buttons, and all of it can be tapped. |
+| 4 | C | Same, with the phone set to gestures, then to 3 buttons (put back after). | Same as 3 in both. |
+| 5 | You | Scroll Trips and Expenses with your thumb. | Only the list moves. It is smooth, and the top and bottom don't bounce. |
+| 6 | You | Tap the bell. Close it by swiping down, and again with the phone's Back. | It opens and closes both ways, and the page behind hasn't moved. |
+| 7 | C | Tap the first and last box on: Sign in, Trips search, Log expense (Other), Personal information. | The box and the main button both show above the keyboard. No blank band. No zoom. |
+| 8 | You | Log expense → Fuel → take the odometer photo with the real camera. Allow location if asked. | The photo shows, and you can go on. |
+| 9 | You | Finish that fill as Cash: pump photo, grade, Save. | It saves, and is never asked which station. |
+| 10 | C | Look at that fill in the test database. | One fill, with both photos and a place for each photo. |
+| 11 | You | Airplane mode on (Claude cuts the relay). Log a toll with a photo. Open the bell → Items on this phone. | It says "No signal — will try again. Safe to close the app." |
+| 12 | You | Airplane mode off. | The toll is sent once. |
+| 13 | You | Home → Start a manual trip. Swipe the app away. Open it again. Cancel the trip. | The trip is still there, and its buttons are clear of the phone's own. |
+| 14 | C | A pretend ride: on the way, arrived, on trip, cash. | The map shows, the button is clear of the phone's own, and lists opened from the bell come up on top. |
+| 15 | C | Phone text size at its largest (put back after). | Nothing important is cut off on Home, Fuel, Settlement and a ride. |
+| 16 | You | Use it for a minute, anywhere you like. | Nothing feels slow, stuck or odd. |
+
+**Result:** "N of 16 pass", plus what failed and what was done.
+
+## After
+Claude puts back every phone setting it changed, and removes the test app only when the owner says so.
