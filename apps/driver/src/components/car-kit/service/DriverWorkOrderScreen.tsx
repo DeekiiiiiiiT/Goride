@@ -11,7 +11,8 @@
  */
 import { useRef, useState } from 'react';
 import { Ban, Banknote, Camera, Check, CircleCheck, ClipboardCheck, Hourglass, Info, ReceiptText, Search, Store, Undo2, Wallet } from 'lucide-react';
-import { StepHeader, VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { Screen } from '../../frame/Screen';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
 import { useOffline } from '../../providers/OfflineProvider';
 import { queuePaperPage } from './queuePaperPage';
@@ -20,7 +21,7 @@ import { jmd, serviceWorkOrdersApi, shortDay, shortWhen, type DriverWorkOrder } 
 
 const GREEN_BTN = 'ck-btn ck-btn-primary w-full gap-2';
 const PLAIN_BTN = 'ck-btn ck-btn-secondary w-full gap-2';
-const CARD = 'ck-glass rounded-3xl p-5';
+const CARD = 'ck-glass rounded-3xl p-4';
 
 const STEPS = ['At the shop', 'Prices sent', 'Approved', 'Done'];
 
@@ -121,13 +122,51 @@ export function DriverWorkOrderScreen({
 
   const moneyWaiting = w.status === 'approved' && w.money && !w.money.receivedAt;
 
-  return (
-    <div className="w-full px-4 pb-8 pt-4 ck-text" data-testid="driver-work-order">
-      <StepHeader title={title} onBack={onBack}>
-        <VehicleChip name={w.shopName ?? undefined} plate={w.plate ?? undefined} />
-      </StepHeader>
+  // The one thing to do now is the fixed button; Back is in the top bar.
+  const mainAction =
+    w.status === 'sent' ? (
+      <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.atShop(w.id))} data-testid="wo-at-shop">
+        <Store className="h-5 w-5 shrink-0" aria-hidden />
+        I'm at the shop
+      </button>
+    ) : w.status === 'at_shop' ? (
+      <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('quote')} data-testid="wo-send-prices">
+        <Camera className="h-5 w-5 shrink-0" aria-hidden />
+        {w.newQuoteReason ? 'Send the new prices' : 'Send the prices'}
+      </button>
+    ) : moneyWaiting ? (
+      w.money?.sentAt ? (
+        <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.money(w.id, true))}>
+          Money received
+        </button>
+      ) : null
+    ) : w.status === 'approved' ? (
+      <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('final')} data-testid="wo-send-final">
+        <ReceiptText className="h-5 w-5 shrink-0" aria-hidden />
+        Send the final bill
+      </button>
+    ) : w.status === 'final_in' && w.finalSent?.needsPage ? (
+      <button type="button" className={GREEN_BTN} disabled={busy || !w.finalSent.captureId} onClick={() => input.current?.click()}>
+        <Camera className="h-5 w-5 shrink-0" aria-hidden />
+        Add a page
+      </button>
+    ) : null;
+  const actionNeedsSignal = needsSignal && (w.status === 'sent' || Boolean(moneyWaiting && w.money?.sentAt));
+  const footer =
+    mainAction || err ? (
+      <>
+        {err ? <p className="text-[14px] text-[var(--ck-danger)]" role="alert">{err}</p> : null}
+        {actionNeedsSignal ? <NeedsSignalNote className="justify-center" /> : null}
+        {mainAction}
+      </>
+    ) : null;
 
-      <div className="flex flex-col gap-4">
+  return (
+    <Screen title={title} onBack={onBack} nav={!mainAction} testId="driver-work-order" bodyClassName="gap-3 ck-text" footer={footer}>
+      <div className="flex">
+        <VehicleChip name={w.shopName ?? undefined} plate={w.plate ?? undefined} />
+      </div>
+      <>
         {w.step >= 0 ? <Steps step={w.step} /> : null}
 
         {/* ---------------- sent / at the shop */}
@@ -144,20 +183,6 @@ export function DriverWorkOrderScreen({
               <Info className="h-5 w-5 shrink-0" aria-hidden />
               Show this to the mechanic. Ask for the prices first — no work starts until the fleet says OK.
             </p>
-            {w.status === 'sent' ? (
-              <>
-              <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.atShop(w.id))} data-testid="wo-at-shop">
-                <Store className="h-5 w-5 shrink-0" aria-hidden />
-                I'm at the shop
-              </button>
-              {needsSignal ? <NeedsSignalNote className="justify-center" /> : null}
-              </>
-            ) : (
-              <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('quote')} data-testid="wo-send-prices">
-                <Camera className="h-5 w-5 shrink-0" aria-hidden />
-                {w.newQuoteReason ? 'Send the new prices' : 'Send the prices'}
-              </button>
-            )}
           </>
         ) : null}
 
@@ -242,11 +267,7 @@ export function DriverWorkOrderScreen({
                     {notYet || w.money.notReceivedAt ? (
                       <p className="mt-2 text-[14px]">The fleet knows it hasn't arrived yet.</p>
                     ) : null}
-                    <div className="mt-3 flex flex-col gap-2">
-                      <button type="button" className={GREEN_BTN} disabled={busy || needsSignal} onClick={() => void act(() => serviceWorkOrdersApi.money(w.id, true))}>
-                        Money received
-                      </button>
-                      {needsSignal ? <NeedsSignalNote className="justify-center" /> : null}
+                    <div className="mt-3 flex flex-col gap-2 empty:hidden">
                       {!(notYet || w.money.notReceivedAt) ? (
                         <button
                           type="button"
@@ -273,13 +294,7 @@ export function DriverWorkOrderScreen({
                 )}
               </section>
             ) : (
-              <>
-                <p className="text-center text-[15px] text-[var(--ck-muted)]">When the work is done, send the final bill.</p>
-                <button type="button" className={GREEN_BTN} onClick={() => onSendPaper('final')} data-testid="wo-send-final">
-                  <ReceiptText className="h-5 w-5 shrink-0" aria-hidden />
-                  Send the final bill
-                </button>
-              </>
+              <p className="text-center text-[15px] text-[var(--ck-muted)]">When the work is done, send the final bill.</p>
             )}
           </>
         ) : null}
@@ -291,10 +306,6 @@ export function DriverWorkOrderScreen({
               <section className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" role="alert">
                 <p className="text-[16px] font-semibold">The fleet needs another page</p>
                 <p className="mt-1 text-[15px]">{w.finalSent.needsPage}</p>
-                <button type="button" className={`${GREEN_BTN} mt-3`} disabled={busy || !w.finalSent.captureId} onClick={() => input.current?.click()}>
-                  <Camera className="h-5 w-5 shrink-0" aria-hidden />
-                  Add a page
-                </button>
               </section>
             ) : w.askingAbout.length ? (
               <section className="rounded-2xl border border-[var(--ck-gold)] bg-transparent p-4 text-[var(--ck-gold)]" role="alert">
@@ -381,12 +392,8 @@ export function DriverWorkOrderScreen({
           </div>
         ) : null}
 
-        {err ? <p className="text-[14px] text-[var(--ck-danger)]" role="alert">{err}</p> : null}
-        <button type="button" onClick={onBack} className={PLAIN_BTN}>
-          Back to My car kit
-        </button>
-      </div>
+      </>
       <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void addPage(e.target.files?.[0])} />
-    </div>
+    </Screen>
   );
 }

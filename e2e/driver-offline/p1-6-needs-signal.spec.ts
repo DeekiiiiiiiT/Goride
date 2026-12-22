@@ -44,8 +44,10 @@ test.describe('P1.6 Needs signal', () => {
     await expectOffline(driver);
     await openProfile(driver);
     await driver.getByText('Fleet invites').first().click();
+    await driver.getByRole('tab', { name: /^Invites/ }).click();
     await expect(driver.getByTestId('invites-not-loaded')).toContainText('No saved copy on this phone. Connect to see this.');
     await expect(driver.getByText('No pending invites')).toHaveCount(0);
+    await driver.getByRole('tab', { name: 'My fleet' }).click();
     const leave = driver.getByRole('button', { name: 'Leave fleet' });
     if (await leave.count()) {
       await expect(leave).toBeDisabled();
@@ -57,6 +59,7 @@ test.describe('P1.6 Needs signal', () => {
   test('bank details offline: not shown, not saved on the phone, and nothing is kept to send later', async ({ driver, net }, info) => {
     await openProfile(driver);
     await driver.getByText('Personal Information').first().click();
+    await driver.getByRole('tab', { name: 'Bank' }).click();
     const save = driver.getByRole('button', { name: 'Save bank details' });
     await expect(save).toBeVisible();
     const before = (await outbox(driver)).length;
@@ -72,6 +75,7 @@ test.describe('P1.6 Needs signal', () => {
   test('weak signal: a save that hangs stops at 8 s with "Needs signal — nothing was changed…", the button comes back', async ({ driver, net }, info) => {
     await openProfile(driver);
     await driver.getByText('Personal Information').first().click();
+    await driver.getByRole('tab', { name: 'Bank' }).click();
     const save = driver.getByRole('button', { name: /Save bank details|Saving/ });
     await expect(save).toBeVisible();
     await driver.getByLabel('Name on Account').fill('Test Driver');
@@ -123,10 +127,10 @@ test.describe('P1.6 Needs signal', () => {
     await expectOffline(driver);
     const html = driver.locator('html');
     const wasDark = ((await html.getAttribute('class')) ?? '').includes('dark');
-    await driver.getByRole('button', { name: /theme|dark|light/i }).first().click();
-    await expect.poll(async () => ((await html.getAttribute('class')) ?? '').includes('dark')).toBe(!wasDark);
-    await driver.getByRole('button', { name: /theme|dark|light/i }).first().click();
     await menu(driver, 'Settings');
+    await driver.getByRole('switch', { name: /dark/i }).click();
+    await expect.poll(async () => ((await html.getAttribute('class')) ?? '').includes('dark')).toBe(!wasDark);
+    await driver.getByRole('switch', { name: /dark/i }).click();
     await expect(driver.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await menu(driver, 'Expenses');
     await expect(driver.getByRole('button', { name: 'Log expense', exact: true })).toBeVisible();

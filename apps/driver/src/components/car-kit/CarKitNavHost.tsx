@@ -32,7 +32,7 @@ export function CarKitNavHost({
   }, [onAction]);
 
   return (
-    <div ref={rootRef} className="car-kit-nav-host">
+    <div ref={rootRef} className="car-kit-nav-host flex min-w-0 flex-1 flex-col">
       {children}
     </div>
   );

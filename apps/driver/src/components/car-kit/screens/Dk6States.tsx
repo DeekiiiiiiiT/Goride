@@ -30,7 +30,7 @@ export function Dk6States({
   const car = carName || (plate && plate !== '—') ? <VehicleChip name={carName} plate={plate && plate !== '—' ? plate : undefined} /> : null;
 
   return (
-    <div className="driver-car-kit-stitch space-y-4 px-4 pb-4 pt-3" data-testid={`car-kit-state-${state}`}>
+    <div className="driver-car-kit-stitch flex flex-1 flex-col gap-3" data-testid={`car-kit-state-${state}`}>
       {state === 'loading' ? (
         <div role="status" aria-label="Loading your kit">
           <CockpitLoadingRows rows={4} />

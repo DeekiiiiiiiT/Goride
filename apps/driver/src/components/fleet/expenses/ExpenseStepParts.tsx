@@ -4,48 +4,8 @@
  * Display only: every value and handler comes from the screen that uses them.
  */
 import React from 'react';
-import { ArrowLeft, CalendarDays, Car, ChevronDown, Clock } from 'lucide-react';
+import { CalendarDays, Car, ChevronDown, Clock } from 'lucide-react';
 import { format, isValid } from 'date-fns';
-
-/** Back (48px) on the left, "Step n of m" on the right, big title under them. */
-export function StepHeader({
-  title,
-  step,
-  onBack,
-  children,
-}: {
-  title: string;
-  step?: string;
-  onBack?: () => void;
-  /** Chips under the title (category, car). */
-  children?: React.ReactNode;
-}) {
-  return (
-    <header className="mb-5">
-      <div className="flex min-h-12 items-center justify-between gap-3">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-text"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden />
-          </button>
-        ) : (
-          <span />
-        )}
-        {step ? (
-          <span className="inline-flex min-h-9 items-center rounded-full border border-[var(--ck-raised-border)] px-4 text-[14px] ck-accent">
-            {step}
-          </span>
-        ) : null}
-      </div>
-      <h1 className="ck-head mt-4 text-[30px] font-bold leading-tight ck-text">{title}</h1>
-      {children ? <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div> : null}
-    </header>
-  );
-}
 
 /** "Toyota Roomy 2019 · 5179KZ" (only what we know; nothing when neither is known). */
 export function VehicleChip({ name, plate }: { name?: string; plate?: string }) {

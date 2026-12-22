@@ -1,13 +1,12 @@
 /**
  * Fleet Settlement → Cash Settlement tab.
  * Outstanding = Fleet call amount (after driver share) — same SSOT as roamfleet Cash Wallet.
- * Newest week = gauge card; other weeks = compact cards; Details = Settlement breakdown sheet (Cockpit).
+ * Newest week = the slim read-out card; other weeks = compact cards; Details = Settlement breakdown sheet (Cockpit).
  */
 
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { ArrowUp, Banknote, Check, ChevronRight, Scale, Wallet } from 'lucide-react';
-import { ArcGauge } from '../../cockpit/ArcGauge';
+import { ArrowUp, Banknote, Check, Scale, Wallet } from 'lucide-react';
 import { CockpitEmpty } from '../../cockpit/CockpitState';
 import { CockpitSheet } from '../../cockpit/CockpitSheet';
 import { InfoTip } from '../../cockpit/InfoTip';
@@ -136,7 +135,7 @@ function gaugeWord(week: WeekCardModel): string {
   return 'To hand back';
 }
 
-/** Newest week: the gauge read-out (Stitch: Fleet Settlement cash balance). */
+/** Newest week: the amount, how much is cleared, and where it came from. */
 function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (week: WeekCardModel) => void }) {
   const { passengerCash, cashReturned, settlementPaid } = week.call.breakdown;
   const pct = clearedPercent(week);
@@ -149,23 +148,25 @@ function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (we
     { icon: Wallet, label: 'Paid to you', value: settlementPaid, color: 'var(--ck-gold)' },
   ];
   return (
-    <section className="ck-glass p-5" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
+    <section className="ck-glass p-4" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
         <StatusChip status={week.statusLabel} />
       </div>
-      <ArcGauge
-        className="mx-auto mt-2 w-full max-w-[260px]"
-        value={pct / 100}
-        label={word}
-        readout={amount}
-        sub={week.statusLabel === 'Cleared' ? undefined : `${Math.round(pct)}% cleared`}
-        ariaLabel={`${word} ${amount}, ${Math.round(pct)}% cleared`}
-      />
-      {moved ? <p className="-mt-2 mb-2 text-center text-[13px] ck-muted">{moved}</p> : null}
-      <ul className="divide-y divide-[var(--ck-glass-border)] border-y border-[var(--ck-glass-border)]">
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] ck-muted">{word}</p>
+          <p className="ck-num truncate text-[28px] font-extrabold leading-tight ck-text">{amount}</p>
+        </div>
+        {week.statusLabel === 'Cleared' ? null : <p className="shrink-0 text-[14px] font-medium ck-accent">{Math.round(pct)}% cleared</p>}
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
+        <span className="block h-full rounded-full bg-[var(--ck-mint)]" style={{ width: `${pct}%` }} />
+      </div>
+      {moved ? <p className="mt-2 text-[13px] ck-muted">{moved}</p> : null}
+      <ul className="mt-3 divide-y divide-[var(--ck-glass-border)] border-y border-[var(--ck-glass-border)]">
         {rows.map(({ icon: Icon, label, value, color }) => (
-          <li key={label} className="flex min-h-12 items-center justify-between gap-3">
+          <li key={label} className="flex min-h-11 items-center justify-between gap-3">
             <span className="flex items-center gap-3 text-[15px] ck-muted">
               <Icon className="h-5 w-5 shrink-0" style={{ color }} aria-hidden />
               {label}
@@ -174,7 +175,7 @@ function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (we
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary mt-4 w-full">
+      <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary mt-3 w-full !min-h-12">
         Details
       </button>
     </section>
@@ -185,7 +186,7 @@ function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (we
 function CashWeekCard({ week, onDetails }: { week: WeekCardModel; onDetails: (week: WeekCardModel) => void }) {
   const moved = movedNote(week);
   return (
-    <section className="ck-glass p-5" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
+    <section className="ck-glass p-4" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
         <StatusChip status={week.statusLabel} />
@@ -301,52 +302,28 @@ function CashBreakdownSheet({ week, onClose }: { week: WeekCardModel | null; onC
 }
 
 export function FleetCashSettlementTab({ view }: FleetCashSettlementTabProps) {
-  const { recent, olderOpen } = view;
   const [selected, setSelected] = useState<WeekCardModel | null>(null);
-  const [showOlder, setShowOlder] = useState(false);
-  const [hero, ...rest] = recent;
-
-  if (recent.length === 0 && olderOpen.length === 0) {
-    return <CockpitEmpty title="No cash settlement weeks yet" icon={Scale} />;
-  }
-
+  const [hero, ...rest] = view.recent;
+  if (!hero) return <CockpitEmpty title="No cash settlement weeks yet" icon={Scale} />;
   return (
-    <div className="flex flex-col gap-4">
-      {hero ? <CashHeroCard week={hero} onDetails={setSelected} /> : null}
+    <div className="flex flex-col gap-3">
+      <CashHeroCard week={hero} onDetails={setSelected} />
       {rest.map((week) => (
         <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
       ))}
+      <CashBreakdownSheet week={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+}
 
-      {olderOpen.length > 0 && (
-        <>
-          <button
-            type="button"
-            aria-expanded={showOlder}
-            aria-controls="older-open-periods"
-            onClick={() => setShowOlder((v) => !v)}
-            className="ck-glass flex min-h-14 items-center justify-between gap-3 px-5 text-left font-semibold ck-text"
-          >
-            <span className="flex items-center gap-2">
-              Older open periods
-              <span className="ck-num rounded-full bg-[var(--ck-chip-active-bg)] px-2 py-0.5 text-[13px] ck-accent">
-                {olderOpen.length}
-              </span>
-            </span>
-            <ChevronRight
-              className={`h-5 w-5 ck-muted transition-transform ${showOlder ? 'rotate-90' : ''}`}
-              aria-hidden
-            />
-          </button>
-          {showOlder ? (
-            <div id="older-open-periods" className="flex flex-col gap-4">
-              {olderOpen.map((week) => (
-                <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
-              ))}
-            </div>
-          ) : null}
-        </>
-      )}
-
+/** Older weeks that are still open: their own tab, never a second list under the first. */
+export function FleetOlderWeeksTab({ view }: FleetCashSettlementTabProps) {
+  const [selected, setSelected] = useState<WeekCardModel | null>(null);
+  return (
+    <div className="flex flex-col gap-3">
+      {view.olderOpen.map((week) => (
+        <CashWeekCard key={week.call.weekKey} week={week} onDetails={setSelected} />
+      ))}
       <CashBreakdownSheet week={selected} onClose={() => setSelected(null)} />
     </div>
   );

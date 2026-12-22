@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { Net } from './support/net';
-import { button, expectOffline, expectOnline, openCarKit, shot } from './support/phone';
+import { button, expectLastUpdatedOnce, expectOffline, expectOnline, openCarKit, serviceTab, shot } from './support/phone';
 
 const NO_COPY = 'No saved copy on this phone. Connect to see this.';
 const TOO_OLD = 'This saved copy is too old. Connect to see the latest.';
@@ -152,13 +152,6 @@ async function offlineWithout(page: Page, net: Net, screens: string[], how: 'del
   await expectOffline(page);
 }
 
-async function expectLastUpdatedOnce(page: Page) {
-  const lines = page.getByText(/^Last updated Today, \d{1,2}:\d{2}\s?[AP]M$/).filter({ visible: true });
-  await expect(lines.first()).toBeVisible({ timeout: 10_000 });
-  const texts = (await lines.allInnerTexts()).map((t) => t.trim());
-  expect(new Set(texts).size).toBe(texts.length);
-}
-
 /** Visible text of the open screen, without saved-copy time lines and moving words. */
 async function screenText(page: Page): Promise<string> {
   const text = await page.locator('main').innerText().catch(async () => page.locator('body').innerText());
@@ -169,23 +162,32 @@ async function screenText(page: Page): Promise<string> {
     .trim();
 }
 
+/** Both tabs of My car kit, one after the other. */
+async function bothTabs(page: Page): Promise<string> {
+  await page.getByRole('tab', { name: /Kit/ }).filter({ visible: true }).last().click();
+  const kit = await screenText(page);
+  await serviceTab(page);
+  return `${kit} | ${await screenText(page)}`;
+}
+
 async function kitLoaded(page: Page) {
-  await expect(page.getByText(/Required ·|No kit list yet/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Required$|No kit list yet/).first()).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('L4 saved kit, reports and service', () => {
   test('My car kit: no signal shows the same kit and service card as last time', async ({ driver, net }, info) => {
     await openCarKit(driver);
     await kitLoaded(driver);
+    await serviceTab(driver);
     await expect(driver.getByTestId('service-card')).not.toContainText('Loading…', { timeout: 30_000 });
     // Every block (kit, service card, work order, latest paper) has answered before the screen is read.
     await driver.waitForLoadState('networkidle');
-    const online = await screenText(driver);
+    const online = await bothTabs(driver);
 
     await reopenOffline(driver, net);
     await openCarKit(driver);
     await kitLoaded(driver);
-    expect(await screenText(driver)).toBe(online);
+    expect(await bothTabs(driver)).toBe(online);
     await expectLastUpdatedOnce(driver);
     await expect(driver.getByText(/Couldn't load/)).toHaveCount(0);
     await shot(driver, 'car kit offline', info);
@@ -197,6 +199,7 @@ test.describe('L4 saved kit, reports and service', () => {
     await offlineWithout(driver, net, ['car-kit', 'car-service'], 'delete');
     await openCarKit(driver);
     await expect(driver.getByText(NO_COPY).first()).toBeVisible({ timeout: 10_000 });
+    await serviceTab(driver);
     await expect(driver.getByTestId('service-card')).toContainText(NO_COPY);
     await expect(driver.getByText('Nothing due right now')).toHaveCount(0);
     await expect(driver.getByText('Required Inventory')).toHaveCount(0);
@@ -242,6 +245,7 @@ test.describe('L4 saved kit, reports and service', () => {
   test('My service papers: no signal shows the saved list without page photos; Fix what I paid needs signal', async ({ driver, net }, info) => {
     await fakeService(driver, net);
     await openCarKit(driver);
+    await serviceTab(driver);
     await driver.getByTestId('paper-status-row').click();
     await expect(driver.getByTestId('my-service-papers')).toContainText('Kingston Brake Centre', { timeout: 30_000 });
     const [saved] = await snapshots(driver, 'service-papers');
@@ -249,7 +253,9 @@ test.describe('L4 saved kit, reports and service', () => {
 
     await reopenOffline(driver, net);
     await openCarKit(driver);
+    await serviceTab(driver);
     await expect(driver.getByTestId('paper-status-row')).toBeVisible({ timeout: 10_000 });
+    await serviceTab(driver);
     await driver.getByTestId('paper-status-row').click();
     const list = driver.getByTestId('my-service-papers');
     await expect(list).toContainText('Kingston Brake Centre', { timeout: 5_000 });
@@ -264,17 +270,25 @@ test.describe('L4 saved kit, reports and service', () => {
     await expect(driver.getByRole('button', { name: /Fix what I paid/ })).toBeDisabled();
     await expect(driver.getByText('Needs signal').first()).toBeVisible();
     await shot(driver, 'one paper offline', info);
+
+    // Closing the papers never takes the kit's own saved-copy line out of the bell.
+    await driver.getByRole('button', { name: 'Back', exact: true }).last().click();
+    await driver.getByRole('button', { name: 'Back', exact: true }).last().click();
+    await expect(driver.getByRole('tab', { name: /Service/ })).toBeVisible();
+    await expectLastUpdatedOnce(driver);
   });
 
   test('My service papers: no saved list and no signal → the no-copy words, never "Nothing sent yet"', async ({ driver, net }) => {
     await fakeService(driver, net);
     await openCarKit(driver);
+    await serviceTab(driver);
     await driver.getByTestId('paper-status-row').click();
     await expect(driver.getByTestId('my-service-papers')).toContainText('Kingston Brake Centre', { timeout: 30_000 });
     await offlineWithout(driver, net, ['service-papers'], 'delete');
     await openCarKit(driver);
     // No saved papers → no status row; open the list from Scan's "See my papers" is a Group-1 path, so
     // check the card simply doesn't claim anything.
+    await serviceTab(driver);
     await expect(driver.getByTestId('paper-status-row')).toHaveCount(0);
     await expect(driver.getByText('Nothing sent yet. Scan a bill from My car kit.')).toHaveCount(0);
   });
@@ -282,20 +296,23 @@ test.describe('L4 saved kit, reports and service', () => {
   test('Work order: no signal shows the saved status, jobs and money notice; money buttons need signal; no photos', async ({ driver, net }, info) => {
     await fakeService(driver, net);
     await openCarKit(driver);
+    await serviceTab(driver);
     await expect(driver.getByTestId('wo-card')).toContainText('Money on the way', { timeout: 30_000 });
     const [saved] = await snapshots(driver, 'work-order');
     expect(JSON.stringify(saved)).not.toContain('photos.invalid');
 
     await reopenOffline(driver, net);
     await openCarKit(driver);
+    await serviceTab(driver);
     await expect(driver.getByTestId('wo-card')).toContainText('Money on the way', { timeout: 5_000 });
+    await serviceTab(driver);
     await driver.getByTestId('wo-card').click();
     const wo = driver.getByTestId('driver-work-order');
     await expect(wo).toContainText('Oil change');
     await expect(wo.locator('img[src*="photos.invalid"]')).toHaveCount(0);
     const money = driver.getByTestId('wo-money');
     await expect(money.getByRole('button').first()).toBeDisabled();
-    await expect(money.getByTestId('needs-signal').first()).toBeVisible();
+    await expect(wo.getByTestId('needs-signal').first()).toBeVisible();
     await shot(driver, 'work order offline', info);
   });
 });

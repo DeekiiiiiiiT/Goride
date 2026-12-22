@@ -2,6 +2,7 @@
 import { CircleCheck, Smartphone } from 'lucide-react';
 import type { DriverReportRow } from '../../../services/driverInventoryApi';
 import { humanizeIssue } from '../carKitDisplay';
+import { Screen } from '../../frame/Screen';
 import { Chip } from '../../fleet/expenses/ExpenseListParts';
 
 export function Dk3ReportSent({
@@ -22,7 +23,17 @@ export function Dk3ReportSent({
   const itemTitle = report?.displayName ?? report?.itemLabel ?? report?.note ?? 'Kit item';
   const issue = report?.issue ? humanizeIssue(report.issue) : null;
   return (
-    <div className="driver-car-kit-stitch flex flex-col gap-6 px-4 pb-4 pt-8">
+    <Screen
+      title={savedOnPhone ? 'Report saved' : 'Report sent'}
+      nav={false}
+      onBack={onBack}
+      footer={
+        <button type="button" onClick={() => onBack?.()} className="ck-btn ck-btn-primary w-full">
+          Back to my kit
+        </button>
+      }
+      bodyClassName="driver-car-kit-stitch justify-center"
+    >
       <div className="flex flex-col items-center text-center">
         <span
           className={`flex h-24 w-24 items-center justify-center rounded-full border-2 ${
@@ -46,9 +57,6 @@ export function Dk3ReportSent({
           <img alt="Your photo" src={photoUrl} className="mt-5 h-24 w-24 rounded-2xl border border-[var(--ck-raised-border)] object-cover" />
         ) : null}
       </div>
-      <button type="button" data-car-kit-action="back-kit" onClick={() => onBack?.()} className="ck-btn ck-btn-primary w-full">
-        Back to my kit
-      </button>
-    </div>
+    </Screen>
   );
 }

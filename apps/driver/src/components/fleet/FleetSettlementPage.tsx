@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { Screen, ScreenTabs, TabPanel } from '../frame/Screen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { api } from '../../services/api';
@@ -9,6 +9,7 @@ import { periodsToPayoutPeriodRows } from '../../utils/periodsToPayoutPeriodRows
 import {
   buildCashSettlementView,
   FleetCashSettlementTab,
+  FleetOlderWeeksTab,
   type CashSettlementView,
 } from './settlement/FleetCashSettlementTab';
 import {
@@ -57,7 +58,7 @@ async function loadSettlement(periodIds: string[], txIds: string[]): Promise<Set
   };
 }
 
-type SettlementTab = 'cash' | 'earnings';
+type SettlementTab = 'cash' | 'earnings' | 'older';
 
 type FleetSettlementPageProps = {
   onBack?: () => void;
@@ -71,7 +72,7 @@ type FleetSettlementPageProps = {
 export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
   const { user } = useAuth();
   const { driverRecord } = useCurrentDriver();
-  const [tab, setTab] = useState<SettlementTab>('cash');
+  const [chosenTab, setTab] = useState<SettlementTab>('cash');
   const org = useSavedBlockOrg();
 
   const ids = useMemo(
@@ -94,66 +95,33 @@ export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
     fetcher: () => loadSettlement(ids.periods, ids.transactions),
   });
   const view = hasFigures(settlement) ? settlement.data : null;
+  // "Older" = older weeks that are still open; the tab is there only while there are some.
+  const older = view?.cash.olderOpen.length ?? 0;
+  const tab = chosenTab === 'older' && older === 0 ? 'cash' : chosenTab;
 
   return (
-    <div className="flex flex-col gap-4 pb-4" data-testid="fleet-settlement">
-      <header className="flex items-center gap-2">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="-ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full ck-text hover:bg-[var(--ck-raised)]"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-6 w-6" aria-hidden />
-          </button>
-        )}
-        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Fleet Settlement</h1>
-      </header>
+    <Screen
+      title="Fleet Settlement"
+      onBack={onBack}
+      testId="fleet-settlement"
+      scrollKey={tab}
+      fixed={
+        <ScreenTabs<SettlementTab>
+          label="Fleet Settlement"
+          idBase="settlement"
+          tabs={[
+            { id: 'cash', label: 'Cash settlement' },
+            { id: 'earnings', label: 'Weekly earnings' },
+            ...(older > 0 ? [{ id: 'older' as const, label: 'Older', count: older }] : []),
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      }
+    >
+      <SavedCopyNote blocks={[settlement]} />
 
-      <div role="tablist" aria-label="Fleet Settlement" className="ck-glass grid grid-cols-2 gap-1 p-1">
-        {(
-          [
-            { id: 'cash' as const, label: 'Cash settlement' },
-            { id: 'earnings' as const, label: 'Weekly earnings' },
-          ] as const
-        ).map(({ id, label }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`settlement-tab-${id}`}
-              aria-selected={active}
-              aria-controls="settlement-panel"
-              tabIndex={active ? 0 : -1}
-              onClick={() => setTab(id)}
-              onKeyDown={(e) => {
-                // Standard tabs: left/right arrow moves to the other tab.
-                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-                e.preventDefault();
-                const next = id === 'cash' ? 'earnings' : 'cash';
-                setTab(next);
-                document.getElementById(`settlement-tab-${next}`)?.focus();
-              }}
-              className={`relative flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold transition-colors ${
-                active ? 'bg-[var(--ck-chip-active-bg)] ck-accent' : 'ck-muted hover:text-[var(--ck-text)]'
-              }`}
-            >
-              {active ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
-              {label}
-              {active ? (
-                <span className="absolute bottom-1.5 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-[var(--ck-mint)]" aria-hidden />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      <SavedCopyNote blocks={[settlement]} align="start" className={view ? undefined : 'py-12'} />
-
-      <div role="tabpanel" id="settlement-panel" aria-labelledby={`settlement-tab-${tab}`}>
+      <TabPanel idBase="settlement" tab={tab}>
         {settlement.state === 'loading' ? (
           <div role="status" aria-label="Loading">
             <CockpitLoadingRows rows={3} />
@@ -161,10 +129,11 @@ export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
         ) : view ? (
           <>
             {tab === 'cash' && <FleetCashSettlementTab view={view.cash} />}
+            {tab === 'older' && <FleetOlderWeeksTab view={view.cash} />}
             {tab === 'earnings' && <FleetEarningsSettlementTab weeks={view.earnings} />}
           </>
         ) : null}
-      </div>
-    </div>
+      </TabPanel>
+    </Screen>
   );
 }

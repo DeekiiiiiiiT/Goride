@@ -135,7 +135,7 @@ export function TripFareDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trip-fare-title"
-        className="ck-canvas relative mx-auto w-full max-w-lg rounded-t-3xl border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+        className="ck-canvas relative mx-auto w-full max-w-lg rounded-t-3xl border-t border-[var(--ck-glass-border)] px-5 pb-[max(1rem,var(--safe-b))] pt-3"
       >
         <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--ck-raised-border)]" aria-hidden />
         <div className="mt-2 flex items-center justify-between gap-3">

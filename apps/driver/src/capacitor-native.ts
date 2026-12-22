@@ -38,12 +38,19 @@ export async function initCapacitorNative(): Promise<void> {
   const { initCameraRestoredResultListener } = await import('./utils/nativePhotoCapture');
   await initCameraRestoredResultListener();
 
-  const { StatusBar, Style } = await import('@capacitor/status-bar');
-  await StatusBar.setStyle({ style: Style.Light });
-  if (Capacitor.getPlatform() === 'android') {
-    await StatusBar.setBackgroundColor({ color: '#006d43' });
-  }
+  await syncNativeStatusBar();
 
   const { SplashScreen } = await import('@capacitor/splash-screen');
   await SplashScreen.hide();
+}
+
+/** The top bar now runs behind the phone's clock and battery: keep them readable in light and dark. */
+export async function syncNativeStatusBar(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const dark = document.documentElement.classList.contains('dark');
+  const { StatusBar, Style } = await import('@capacitor/status-bar');
+  await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
+  if (Capacitor.getPlatform() === 'android') {
+    await StatusBar.setBackgroundColor({ color: dark ? '#0b2019' : '#ffffff' });
+  }
 }

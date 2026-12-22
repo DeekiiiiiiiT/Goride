@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { Net } from './support/net';
-import { expectOffline, expectOnline, menu, shot } from './support/phone';
+import { expectLastUpdatedOnce, expectNoSavedNote, expectOffline, expectOnline, expectSavedNote, menu, shot } from './support/phone';
 
 const NO_COPY = 'No saved copy on this phone. Connect to see this.';
 const TOO_OLD = 'This saved copy is too old. Connect to see the latest.';
@@ -124,13 +124,6 @@ async function reopenOffline(page: Page, net: Net) {
   await expectOffline(page);
 }
 
-async function expectLastUpdatedOnce(page: Page) {
-  const lines = page.getByText(/^Last updated Today, \d{1,2}:\d{2}\s?[AP]M$/).filter({ visible: true });
-  await expect(lines.first()).toBeVisible({ timeout: 10_000 });
-  const texts = (await lines.allInnerTexts()).map((t) => t.trim());
-  expect(new Set(texts).size).toBe(texts.length);
-}
-
 async function openTrips(page: Page) {
   await page.getByRole('button', { name: 'Trips', exact: true }).last().click();
   await expect(page.getByRole('heading', { name: 'Trips', exact: true })).toBeVisible();
@@ -154,7 +147,7 @@ async function expenseTotals(page: Page): Promise<string[]> {
 
 /** The rows under a chosen Fuel / Tolls box, as text. */
 async function expenseRows(page: Page, which: 'Fuel' | 'Tolls'): Promise<string> {
-  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: which, exact: true }).click();
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: new RegExp(`^${which} `) }).click();
   const done = page.getByText(/No fuel this week|No tolls this week|\$[\d,]+\.\d\d/).last();
   await expect(done).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Loading (fuel|toll) logs/)).toHaveCount(0);
@@ -187,12 +180,13 @@ test.describe('L2 saved lists', () => {
     await expectLastUpdatedOnce(driver);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
 
-    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('devon');
+    await driver.getByRole('button', { name: 'Search trips' }).click();
+    await driver.getByRole('searchbox').fill('devon');
     await expect(driver.getByText('Liguanea Plaza')).toBeVisible();
     await expect(driver.getByText('Half Way Tree Square')).toHaveCount(0);
-    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('nowhere at all');
+    await driver.getByRole('searchbox').fill('nowhere at all');
     await expect(driver.getByText('No trips match your search')).toBeVisible();
-    await driver.getByRole('searchbox', { name: 'Search trips' }).fill('');
+    await driver.getByRole('searchbox').fill('');
     await expect(driver.getByText('Half Way Tree Square')).toBeVisible();
     await shot(driver, 'trips offline with saved copy', info);
   });
@@ -233,9 +227,7 @@ test.describe('L2 saved lists', () => {
     await driver.reload();
     await expectOffline(driver);
     await openTrips(driver);
-    const note = driver.getByTestId('saved-copy-note');
-    await expect(note).toContainText(NO_COPY, { timeout: 10_000 });
-    await expect(note.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expectSavedNote(driver, [NO_COPY, 'Try again']);
     await expect(driver.getByText('No trips match your search')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'trips offline no saved copy', info);
@@ -250,7 +242,7 @@ test.describe('L2 saved lists', () => {
     await driver.reload();
     await expectOffline(driver);
     await openTrips(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(TOO_OLD, { timeout: 10_000 });
+    await expectSavedNote(driver, [TOO_OLD]);
     await expect(driver.getByText('Half Way Tree Square')).toHaveCount(0);
   });
 
@@ -263,7 +255,7 @@ test.describe('L2 saved lists', () => {
     await driver.reload();
     await openTrips(driver);
     await expect(driver.getByText('Half Way Tree Square')).toBeVisible({ timeout: 30_000 });
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(COULD_NOT_UPDATE, { timeout: 15_000 });
+    await expectSavedNote(driver, [COULD_NOT_UPDATE]);
     await shot(driver, 'trips refresh failed', info);
 
     // Back to a working server: a fresh answer replaces the copy and the note goes away.
@@ -272,7 +264,7 @@ test.describe('L2 saved lists', () => {
     await openTrips(driver);
     await net.on(driver);
     await expectOnline(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toHaveCount(0, { timeout: 20_000 });
+    await expectNoSavedNote(driver);
   });
 
   test('Expense list: no signal shows the same totals and rows as last time, read-only', async ({ driver, net }, info) => {
@@ -301,9 +293,9 @@ test.describe('L2 saved lists', () => {
     await driver.reload();
     await expectOffline(driver);
     await openExpenseList(driver);
-    await expect(driver.getByTestId('saved-copy-note')).toContainText(NO_COPY, { timeout: 10_000 });
+    await expectSavedNote(driver, [NO_COPY]);
     await expect(driver.getByText('$0.00')).toHaveCount(0);
-    await driver.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Tolls', exact: true }).click();
+    await driver.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Tolls/ }).click();
     await expect(driver.getByText('No tolls this week')).toHaveCount(0);
     await expect(driver.locator('.animate-spin')).toHaveCount(0);
     await shot(driver, 'expenses offline no saved copy', info);

@@ -23,7 +23,7 @@ import {
   scanPaperPages,
   startTrip,
 } from './support/flows';
-import { button, expectOffline, newest, openCarKit, openItemsOnThisPhone, outbox, photo, shot, waitForState } from './support/phone';
+import { button, expectOffline, newest, openCarKit, openItemsOnThisPhone, outbox, photo, serviceTab, shot, waitForState } from './support/phone';
 
 const CASH_FUEL_SAVE = /fleet-core\/transactions$/;
 const TOLL_SAVE = /toll\/v2\/driver-cash$/;
@@ -203,6 +203,7 @@ test.describe('P1.7 a week of journeys', () => {
     await openCarKit(driver);
     await net.off(driver);
     await expectOffline(driver);
+    await serviceTab(driver);
     await button(driver, 'Report a car problem').click();
     const sheet = driver.getByTestId('report-sheet');
     await sheet.getByRole('button', { name: 'Brakes' }).click();

@@ -3,13 +3,14 @@ import { FLEET_URL, TC } from './support/accounts';
 import { count, exec, one, q, rows } from './support/db';
 import { expect, test } from './support/fixtures';
 import { patchOutboxPayload } from './support/outboxEdit';
-import { button, expectOffline, newest, openCarKit, openItemsOnThisPhone, photo, shot, waitForState } from './support/phone';
+import { button, expectOffline, newest, openCarKit, openItemsOnThisPhone, photo, serviceTab, shot, waitForState } from './support/phone';
 
 const REPORT_SAVE = /fleet-ops\/maintenance-requests$/;
 const KIT_REPORT_SAVE = /fleet-core\/inventory\/driver\/reports$/;
 const KIT_UPDATE_SAVE = /fleet-core\/inventory\/driver\/reports\/[^/]+\/updates$/;
 
 async function carProblem(driver: import('@playwright/test').Page, category: string, withPhoto = true) {
+  await serviceTab(driver);
   await button(driver, 'Report a car problem').click();
   const sheet = driver.getByTestId('report-sheet');
   await sheet.getByRole('button', { name: category }).click();
@@ -18,6 +19,7 @@ async function carProblem(driver: import('@playwright/test').Page, category: str
 }
 
 async function kitReport(driver: import('@playwright/test').Page, issue: 'Missing' | 'Damaged' | 'Not working', withPhoto = true) {
+  await driver.getByRole('tab', { name: /Kit/ }).filter({ visible: true }).last().click();
   await button(driver, /Report something else/).click();
   if (withPhoto) await driver.getByTestId('kit-report-photo').setInputFiles(await photo(driver, 'kit'));
   await driver.locator(`[data-option="${issue}"]`).click();

@@ -1,44 +1,47 @@
 import React from 'react';
-import { MessageSquare, Phone, XCircle, type LucideIcon } from 'lucide-react';
+import { MapPinOff, MessageSquare, Phone, XCircle, type LucideIcon } from 'lucide-react';
+import { Screen } from '../frame/Screen';
+import { useAlert } from '../frame/alertsStore';
+import { RideActionsLock } from './RideOfflineNote';
 import { RideChatUnreadDot } from '@roam/ride-chat';
 
 /**
- * Shared COCKPIT live-trip parts (Stitch section 02 screens 5–8): one page frame, a status chip,
+ * Shared COCKPIT live-trip parts (Stitch section 02 screens 5–8): one page frame,
  * the map box, round-cornered action buttons and the red-bordered Cancel ride button.
  */
 
-export function HudPage({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+/** Sheets opened from a ride screen sit above it (ride screens are z 150–155). */
+const RIDE_LAYER = 220;
+
+/** The ride page frame: name and the status icon in the top bar, the main button fixed at the bottom. */
+export function HudPage({
+  title,
+  children,
+  footer,
+  trackingError,
+}: {
+  title: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  /** GPS trouble: goes behind the status icon. */
+  trackingError?: string | null;
+}) {
+  useAlert('ride-gps', trackingError ? { icon: MapPinOff, title: 'Location', body: trackingError, tone: 'gold', order: 4 } : null);
   return (
-    <div className="ck-canvas flex h-full min-h-0 flex-col">
-      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-4">{children}</div>
-      {footer ? (
-        <div className="mx-auto w-full max-w-lg shrink-0 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">{footer}</div>
-      ) : null}
-    </div>
+    <Screen
+      standalone
+      layer={RIDE_LAYER}
+      title={title}
+      onBack={null}
+      bodyClassName="gap-3"
+      footer={footer ? <RideActionsLock>{footer}</RideActionsLock> : undefined}
+    >
+      <RideActionsLock marked>{children}</RideActionsLock>
+    </Screen>
   );
 }
 
-export function HudTitle({ title, chip, chipIcon: ChipIcon, icon: Icon }: { title: string; chip?: string; chipIcon?: LucideIcon; icon?: LucideIcon }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h1 className="ck-head flex min-w-0 items-center gap-2 text-[26px] font-extrabold leading-tight tracking-tight ck-text">
-        {Icon ? <Icon className="h-6 w-6 shrink-0 ck-accent" aria-hidden /> : null}
-        {title}
-      </h1>
-      {chip ? (
-        <span
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border bg-[var(--ck-chip-active-bg)] px-3.5 text-[13px] font-semibold ck-accent"
-          style={{ borderColor: 'color-mix(in srgb, var(--ck-mint) 45%, transparent)' }}
-        >
-          {ChipIcon ? <ChipIcon className="h-4 w-4" aria-hidden /> : null}
-          {chip}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-export function HudMap({ label, className = 'min-h-[180px] flex-1', children }: { label: string; className?: string; children: React.ReactNode }) {
+export function HudMap({ label, className = 'min-h-[150px] flex-1', children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div role="img" aria-label={label} className={`ck-glass relative overflow-hidden rounded-2xl ${className}`}>
       {children}
@@ -119,13 +122,5 @@ export function HudCancelButton({ onClick, disabled }: { onClick: () => void; di
       <XCircle className="h-5 w-5" aria-hidden />
       Cancel ride
     </button>
-  );
-}
-
-export function HudNote({ children }: { children: React.ReactNode }) {
-  return (
-    <p role="status" className="rounded-xl border px-3 py-2 text-[13px] ck-gold" style={{ borderColor: 'color-mix(in srgb, var(--ck-gold) 45%, transparent)' }}>
-      {children}
-    </p>
   );
 }

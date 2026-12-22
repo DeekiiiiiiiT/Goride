@@ -11,7 +11,7 @@ import { CHIP_LABEL, stoppedAtText, telHref } from "./carServiceModel";
 import { DOT_CLASS, statusRow, type MyPaper } from "./servicePapersModel";
 import { cardLine, type DriverWorkOrder } from "../../../services/serviceWorkOrdersApi";
 import { NO_SAVED_COPY } from "../../offline/SavedCopyNote";
-import { Ban, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Phone, ScanLine, TriangleAlert } from "lucide-react";
+import { Ban, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Phone, ScanLine } from "lucide-react";
 import { InfoTip } from "../../cockpit/InfoTip";
 import { Chip } from "../../fleet/expenses/ExpenseListParts";
 
@@ -24,11 +24,35 @@ const WO_TONE = {
 
 const CHIP_TONE = { overdue: "danger", soon: "gold", next_visit: "neutral" } as const;
 
+/** "Don't drive this car": pops up once, and stays at the top of the Service tab. */
+export function DontDriveNotice({ service, fleetSupportPhone }: { service: DriverCarService; fleetSupportPhone?: string | null }) {
+  const tel = telHref(fleetSupportPhone);
+  const stoppedAt = stoppedAtText(service.doNotDriveSetAt);
+  return (
+    <div className="rounded-2xl border border-[var(--ck-danger-border)] p-4" role="alert" data-testid="dnd-banner">
+      <div className="flex items-start gap-3">
+        <Ban className="h-7 w-7 shrink-0 text-[var(--ck-danger)]" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[18px] font-semibold text-[var(--ck-danger)]">Don't drive this car</p>
+          {service.doNotDriveReason ? <p className="mt-1 text-[15px] text-[var(--ck-danger)]">{service.doNotDriveReason}</p> : null}
+          {stoppedAt ? <p className="mt-1 text-[13px] ck-muted">Stopped at {stoppedAt}</p> : null}
+          <p className="mt-1 text-[13px] ck-muted">The fleet will tell you when the car is cleared.</p>
+        </div>
+      </div>
+      {tel ? (
+        <a href={tel} className="ck-btn ck-btn-danger mt-3 w-full gap-2">
+          <Phone className="h-5 w-5" aria-hidden />
+          Call the fleet
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 export function CarServiceSection({
   service,
   loading,
   fleetSupportPhone,
-  onReport,
   onScanPapers,
   onOpenPapers,
   latestPaper,
@@ -41,8 +65,7 @@ export function CarServiceSection({
   /** Driver offline L4: no server answer and no saved copy — never "Nothing due right now". */
   unknown?: boolean;
   fleetSupportPhone?: string | null;
-  onReport: () => void;
-  /** Scan service papers (D1): both added lines sit above "Report a car problem". */
+  /** Scan service papers (D1). */
   onScanPapers?: () => void;
   onOpenPapers?: () => void;
   /** The newest paper sent; nothing sent → no status row at all. */
@@ -52,35 +75,11 @@ export function CarServiceSection({
   onOpenWorkOrder?: () => void;
 }) {
   const wo = workOrder ? cardLine(workOrder) : null;
-  const stopped = service?.doNotDrive === true;
-  const tel = telHref(fleetSupportPhone);
-  const stoppedAt = stoppedAtText(service?.doNotDriveSetAt);
   const due = service?.due ?? [];
 
   return (
-    <div className="flex w-full flex-col gap-4 px-4 pt-1 text-[var(--ck-text)]" data-testid="car-service-section">
-      {stopped ? (
-        <div className="rounded-3xl border border-[var(--ck-danger-border)] p-5" role="alert" data-testid="dnd-banner">
-          <div className="flex items-start gap-3">
-            <Ban className="h-7 w-7 shrink-0 text-[var(--ck-danger)]" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-[18px] font-semibold text-[var(--ck-danger)]">Don't drive this car</p>
-              {service?.doNotDriveReason ? <p className="mt-1 text-[15px] text-[var(--ck-danger)]">{service.doNotDriveReason}</p> : null}
-              {stoppedAt ? <p className="mt-1 text-[13px] text-[var(--ck-danger)]/80">Stopped at {stoppedAt}</p> : null}
-              <p className="mt-1 text-[13px] text-[var(--ck-danger)]/80">The fleet will tell you when the car is cleared.</p>
-            </div>
-          </div>
-          {tel ? (
-            <a
-              href={tel}
-              className="ck-btn ck-btn-danger mt-3 w-full gap-2"
-            >
-              <Phone className="h-5 w-5" aria-hidden />
-              Call the fleet
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+    <div className="flex w-full flex-col gap-3 text-[var(--ck-text)]" data-testid="car-service-section">
+      {service?.doNotDrive === true ? <DontDriveNotice service={service} fleetSupportPhone={fleetSupportPhone} /> : null}
 
       {wo ? (
         <button
@@ -100,7 +99,7 @@ export function CarServiceSection({
         </button>
       ) : null}
 
-      <section className="ck-glass rounded-3xl px-5 py-4" data-testid="service-card">
+      <section className="ck-glass rounded-2xl px-4 py-3" data-testid="service-card">
         <div className="flex items-center gap-1">
           <h2 className="text-[18px] font-semibold ck-text">Service coming up</h2>
           {onScanPapers ? (
@@ -159,10 +158,6 @@ export function CarServiceSection({
             Scan service papers
           </button>
         ) : null}
-        <button type="button" onClick={onReport} className="ck-btn ck-btn-secondary mt-3 w-full gap-2" data-testid="report-problem">
-          <TriangleAlert className="h-5 w-5 ck-gold" aria-hidden />
-          Report a car problem
-        </button>
       </section>
     </div>
   );

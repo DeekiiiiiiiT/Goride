@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ArrowRight, Check, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { buildDelegatedRiderListItems, isOpenDelegatedBooking } from '@roam/types/delegatedRide';
 import type { RideRequestRow } from '@roam/types/rides';
 import type { RoutePoint } from '../../types/tripSession';
@@ -11,7 +11,7 @@ import { DriverRideChatWrap } from './DriverRideChatWrap';
 import { DelegatedRidersPanel } from './DelegatedRidersPanel';
 import { RideCancelSheet } from './RideCancelSheet';
 import { RIDE_CANCEL_REASONS } from './rideCancelReasons';
-import { HudCancelButton, HudContactRow, HudMap, HudNote, HudPage, HudTitle } from './RideHud';
+import { HudCancelButton, HudContactRow, HudMap, HudPage } from './RideHud';
 import { InfoTip } from '../cockpit/InfoTip';
 
 type WaitTimeInfo = {
@@ -105,6 +105,8 @@ export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInf
     <DriverRideChatWrap ride={ride}>
       {(openChat, { unreadCount }) => (
         <HudPage
+          title="You're at the pickup"
+          trackingError={trackingError}
           footer={
             pinRequired ? (
               <button
@@ -126,8 +128,6 @@ export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInf
             )
           }
         >
-          <HudTitle title="You're at the pickup" chip="Arrived" chipIcon={Check} />
-          {trackingError ? <HudNote>{trackingError}</HudNote> : null}
 
           {pinRequired ? null : (
             <HudMap label={`Pickup map: ${pickup}`}>
@@ -137,7 +137,7 @@ export function ArrivedPickupPanel({ ride, onAdvance, trackingError, waitTimeInf
 
           {delegated ? <DelegatedRidersPanel riders={riderItems} /> : null}
 
-          <div className="ck-glass flex items-center gap-4 p-4">
+          <div className="ck-glass flex items-center gap-4 p-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--ck-glass-border)] bg-[var(--ck-raised)] ck-accent" aria-hidden>
               <MapPin className="h-6 w-6" />
             </span>

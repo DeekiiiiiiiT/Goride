@@ -78,6 +78,14 @@ export const button = (page: Page, name: string | RegExp) => page.getByRole('but
 
 /** Open the side menu and pick an entry. */
 export async function menu(page: Page, entry: string) {
+  // A page opened from another page has Back where the main pages have the menu.
+  const open = page.getByRole('button', { name: /menu/i }).filter({ visible: true });
+  const back = page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true });
+  await expect(open.or(back).first()).toBeVisible({ timeout: 30_000 });
+  for (let i = 0; i < 4 && !(await open.count()); i++) {
+    await back.last().click();
+    await page.waitForTimeout(300);
+  }
   await page.getByRole('button', { name: /menu/i }).first().click();
   // Inside the open menu only: Home's car panel is also named "My Vehicle: …".
   const panel = page.getByRole('dialog', { name: 'Menu' });
@@ -90,26 +98,86 @@ export async function openCarKit(page: Page) {
   await expect(button(page, 'Check my kit')).toBeVisible();
 }
 
-/** "Items on this phone" opens from the header's waiting badge / Offline chip. */
+/** The bell (or Offline icon) in the top bar of the screen on top. */
+export const bell = (page: Page) => page.getByTestId('alerts-bell').filter({ visible: true }).last();
+
+/** Opens the bell's list: alerts, Offline / Last updated and "Items on this phone" live here. */
+export async function openAlerts(page: Page): Promise<Locator> {
+  const list = page.getByTestId('alerts-list');
+  if (!(await list.isVisible().catch(() => false))) await bell(page).click();
+  await expect(list).toBeVisible();
+  return list;
+}
+export async function closeAlerts(page: Page) {
+  const list = page.getByTestId('alerts-list');
+  if (await list.isVisible().catch(() => false)) await page.getByRole('dialog', { name: 'Alerts' }).getByRole('button', { name: 'Close' }).click();
+  await expect(list).toHaveCount(0);
+}
+
+/** The saved-copy words of the open screen: on the page when it has nothing else to show, else in the bell. */
+export async function expectSavedNote(page: Page, words: string[], timeout = 15_000) {
+  await expect(async () => {
+    const onPage = page.getByTestId('saved-copy-note').filter({ visible: true }).first();
+    const inBell = !(await onPage.isVisible().catch(() => false));
+    const where = inBell ? (await openAlerts(page)).getByTestId('saved-copy-note').first() : onPage;
+    try {
+      for (const w of words) await expect(where).toContainText(w, { timeout: 1_000 });
+    } finally {
+      if (inBell) await closeAlerts(page);
+    }
+  }).toPass({ timeout });
+}
+export async function expectNoSavedNote(page: Page, timeout = 20_000) {
+  await expect(async () => {
+    const list = await openAlerts(page);
+    try {
+      await expect(page.getByTestId('saved-copy-note')).toHaveCount(0, { timeout: 500 });
+      await expect(list.getByText(/Last updated/)).toHaveCount(0, { timeout: 500 });
+    } finally {
+      await closeAlerts(page);
+    }
+  }).toPass({ timeout });
+}
+/** "Last updated Today, …" is in the bell, never on the page, and the same line is never shown twice. */
+export async function expectLastUpdatedOnce(page: Page) {
+  const line = /^Last updated Today, \d{1,2}:\d{2}\s?[AP]M$/;
+  await expect(page.locator('main').getByText(line).filter({ visible: true })).toHaveCount(0);
+  const list = await openAlerts(page);
+  const lines = list.getByText(line);
+  await expect(lines.first()).toBeVisible({ timeout: 10_000 });
+  const texts = (await lines.allInnerTexts()).map((t) => t.trim());
+  expect(new Set(texts).size).toBe(texts.length);
+  await closeAlerts(page);
+}
+
+/** An action behind ⋯ in the top bar. */
+export async function moreAction(page: Page, name: string) {
+  await page.getByRole('button', { name: 'More', exact: true }).filter({ visible: true }).last().click();
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name }).click();
+}
+
+/** The Service tab of My car kit: what is due, Report a car problem, Scan service papers. */
+export async function serviceTab(page: Page) {
+  await page.getByRole('tab', { name: /Service/ }).filter({ visible: true }).last().click();
+}
+
+/** "Items on this phone" opens from the bell. */
 export async function openItemsOnThisPhone(page: Page): Promise<Locator> {
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Items on this phone' });
+  const dialog = page.getByRole('dialog', { name: 'Items on this phone' });
   if (await dialog.isVisible().catch(() => false)) return dialog;
-  // The waiting badge sits in the Home header.
-  await page.getByRole('button', { name: 'Home' }).last().click();
-  const chip = page.getByRole('button', { name: /Items on this phone/ }).filter({ visible: true }).first();
-  await chip.click();
+  await (await openAlerts(page)).getByRole('button', { name: /Items on this phone/ }).click();
   await expect(dialog).toBeVisible();
   return dialog;
 }
 
-/** The app says Offline (chip at the top). */
+/** The app says Offline (the icon at the top). */
 export async function expectOffline(page: Page) {
-  await expect(page.getByText('Offline', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(bell(page)).toHaveAttribute('aria-label', /Offline/, { timeout: 15_000 });
 }
 
 /** Back online needs two good pings ~5 s apart. */
 export async function expectOnline(page: Page) {
-  await expect(page.getByText('Offline', { exact: true }).filter({ visible: true })).toHaveCount(0, { timeout: 40_000 });
+  await expect(bell(page)).not.toHaveAttribute('aria-label', /Offline/, { timeout: 40_000 });
 }
 
 /** A labelled screenshot in the report (never saved into the repo). */

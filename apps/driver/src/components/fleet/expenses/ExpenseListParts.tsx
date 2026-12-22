@@ -16,12 +16,6 @@ export const EXPENSE_KIND: Record<ExpenseKind, { label: string; plural: string; 
   other: { label: 'Other', plural: 'Other', icon: Receipt },
 };
 
-export const EXPENSE_FILTERS: ExpenseFilter[] = ['all', 'fuel', 'toll', 'maintenance', 'other'];
-
-export function filterLabel(f: ExpenseFilter): string {
-  return f === 'all' ? 'All' : EXPENSE_KIND[f].plural;
-}
-
 export function logWord(n: number): string {
   return `${n} log${n === 1 ? '' : 's'}`;
 }
@@ -68,67 +62,40 @@ export function ExpenseStatusChip({ status }: { status: string }) {
   return <Chip tone="neutral">{s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Sent'}</Chip>;
 }
 
-/** Small arc ring for a category tile: share of the week's total. */
-function MiniRing({ share }: { share: number | null }) {
-  const r = 15;
-  const c = 2 * Math.PI * r;
-  const arc = c * (240 / 360);
-  const fill = share == null ? 0 : Math.min(1, Math.max(0, share));
-  return (
-    <svg viewBox="0 0 40 40" className="h-8 w-8 shrink-0" aria-hidden>
-      <circle cx="20" cy="20" r={r} fill="none" stroke="var(--ck-track)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${arc} ${c}`} transform="rotate(150 20 20)" />
-      {fill > 0 ? (
-        <circle
-          cx="20"
-          cy="20"
-          r={r}
-          fill="none"
-          stroke="var(--ck-mint)"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeDasharray={`${Math.max(0.5, arc * fill)} ${c}`}
-          transform="rotate(150 20 20)"
-        />
-      ) : null}
-    </svg>
-  );
-}
-
-/** Category tile under the big gauge. Tapping it filters the list to that category. */
+/** Category tile: its week total, and the filter for the list below. */
 export function CategoryTile({
   kind,
   amount,
-  share,
   selected,
   loading,
   onSelect,
 }: {
   kind: ExpenseKind;
   amount: string;
-  share: number | null;
   selected: boolean;
   loading: boolean;
   onSelect: () => void;
 }) {
   const k = EXPENSE_KIND[kind];
+  const Icon = selected ? Check : k.icon;
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={`${k.plural} ${amount}`}
-      className={`ck-glass flex min-h-[88px] min-w-0 flex-col justify-between gap-2 p-3.5 text-left transition-colors ${
-        selected ? '!border-[var(--ck-mint)]' : ''
+      className={`ck-glass flex min-h-[60px] min-w-0 flex-col justify-center gap-0.5 px-3 py-2 text-left transition-colors ${
+        selected ? '!border-[var(--ck-mint)] !bg-[var(--ck-chip-active-bg)]' : ''
       }`}
     >
       <span className="flex items-center gap-2">
-        <MiniRing share={share} />
-        <span className="text-[14px] ck-muted">{k.plural}</span>
+        <Icon className="h-4 w-4 shrink-0 ck-accent" aria-hidden />
+        <span className="text-[13px] ck-muted">{k.plural}</span>
       </span>
       {loading ? (
-        <Skeleton className="h-6 w-24" />
+        <Skeleton className="h-5 w-20" />
       ) : (
-        <span className="ck-num block whitespace-nowrap text-[18px] font-bold leading-6 ck-text">{amount}</span>
+        <span className="ck-num block whitespace-nowrap text-[16px] font-bold leading-5 ck-text">{amount}</span>
       )}
     </button>
   );

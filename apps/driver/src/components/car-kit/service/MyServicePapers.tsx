@@ -14,7 +14,8 @@ import { useNeedsSignal } from '../../offline/NeedsSignal';
 import { useSavedPapers } from './savedServiceCopies';
 import { hasFigures, SavedCopyNote } from '../../offline/SavedCopyNote';
 import { Chip } from '../../fleet/expenses/ExpenseListParts';
-import { StepHeader, VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { VehicleChip } from '../../fleet/expenses/ExpenseStepParts';
+import { Screen } from '../../frame/Screen';
 import { CockpitEmpty } from '../../cockpit/CockpitState';
 import {
   CHIP_WORDS,
@@ -70,6 +71,8 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
   const papers: MyPaper[] | null = block.data;
   const error = block.state === 'none' || block.state === 'too_old';
   const [openId, setOpenId] = useState<string | null>(null);
+  // Back from one paper returns to the same place in the list.
+  const place = useRef(0);
   const load = block.refresh;
 
   // Papers still on the phone, newest first, above the sent ones.
@@ -109,7 +112,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
   }, [papers, waiting]);
 
   const list = (rows: MyPaper[]) => (
-    <ul className="flex flex-col gap-4" aria-label="Service papers">
+    <ul className="flex flex-col gap-3" aria-label="Service papers">
       {rows.map((p) => (
         <li key={p.id}>
           <button
@@ -117,7 +120,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
             disabled={p.local}
             onClick={() => setOpenId(p.id)}
             aria-label={p.local ? undefined : `${p.shop ?? 'Service paper'}, ${longDay(p.serviceDate ?? p.sentAt)}. View paper`}
-            className="ck-glass block w-full rounded-3xl p-5 text-left disabled:cursor-default"
+            className="ck-glass block w-full rounded-3xl p-4 text-left disabled:cursor-default"
             data-testid="my-paper-row"
           >
             <span className="flex items-start gap-4">
@@ -140,7 +143,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
               </span>
             ) : null}
             {p.local ? null : (
-              <span className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-[16px] font-semibold ck-text">
+              <span className="mt-3 flex min-h-12 w-full items-center justify-center rounded-2xl border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] text-[16px] font-semibold ck-text">
                 View paper
               </span>
             )}
@@ -154,15 +157,14 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
   if (open) return <PaperOpen paper={open} onBack={() => setOpenId(null)} onChanged={load} onOpenSettlement={onOpenSettlement} />;
 
   return (
-    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="my-service-papers">
-      <StepHeader title="My service papers" onBack={onBack} />
-      {hasFigures(block) ? <SavedCopyNote blocks={[block]} align="start" className="-mt-2 mb-4" /> : null}
+    <Screen title="My service papers" onBack={onBack} testId="my-service-papers" place={place} bodyClassName="ck-text">
+      {hasFigures(block) ? <SavedCopyNote blocks={[block]} /> : null}
 
       {error && !papers ? (
         <>
           {/* Papers still on this phone show even when the list can't load (P1.5). */}
           {waiting.length ? list(waiting) : null}
-          <SavedCopyNote blocks={[block]} className="mt-10" />
+          <SavedCopyNote blocks={[block]} />
         </>
       ) : papers === null ? (
         <>
@@ -182,7 +184,7 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
       ) : (
         list(all)
       )}
-    </div>
+    </Screen>
   );
 }
 
@@ -258,10 +260,36 @@ function PaperOpen({
   const payback = paybackLine(paper);
   const logged = paper.chip === 'logged';
   return (
-    <div className="w-full px-4 pb-6 pt-4 ck-text" data-testid="my-paper-open">
-      <StepHeader title="Service paper" onBack={onBack}>
-        {paper.plate ? <VehicleChip plate={paper.plate} /> : null}
-      </StepHeader>
+    <Screen
+      title="Service paper"
+      onBack={onBack}
+      testId="my-paper-open"
+      bodyClassName="ck-text"
+      footer={
+        paper.canAddPage || paper.canFixPaid ? (
+          <>
+            {paper.canAddPage ? (
+              <button type="button" disabled={busy} onClick={() => input.current?.click()} className="ck-btn ck-btn-primary w-full gap-2">
+                {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
+                Add another page
+              </button>
+            ) : null}
+            {paper.canFixPaid ? (
+              // Changing who paid moves money between the driver and the fleet: only with signal.
+              <button type="button" disabled={busy || needsSignal} onClick={() => setFixing(true)} className="ck-btn ck-btn-secondary w-full flex-col">
+                Fix what I paid
+                {needsSignal ? <span className="text-[13px] font-normal ck-muted">Needs signal</span> : null}
+              </button>
+            ) : null}
+          </>
+        ) : null
+      }
+    >
+      {paper.plate ? (
+        <div className="mb-3">
+          <VehicleChip plate={paper.plate} />
+        </div>
+      ) : null}
 
       <div className="ck-glass rounded-3xl p-5">
         <div className="flex gap-4">
@@ -330,25 +358,7 @@ function PaperOpen({
           {err}
         </p>
       ) : null}
-      <div className="mt-5 flex flex-col gap-3">
-        {paper.canAddPage ? (
-          <button type="button" disabled={busy} onClick={() => input.current?.click()} className="ck-btn ck-btn-secondary w-full gap-2">
-            {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5 ck-accent" aria-hidden />}
-            Add another page
-          </button>
-        ) : null}
-        {paper.canFixPaid ? (
-          // Changing who paid moves money between the driver and the fleet: only with signal.
-          <button type="button" disabled={busy || needsSignal} onClick={() => setFixing(true)} className="ck-btn ck-btn-secondary w-full flex-col">
-            Fix what I paid
-            {needsSignal ? <span className="text-[13px] font-normal ck-muted">Needs signal</span> : null}
-          </button>
-        ) : null}
-        <button type="button" onClick={onBack} className="ck-btn ck-btn-primary w-full">
-          Back to my papers
-        </button>
-      </div>
       <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void addPage(e.target.files?.[0])} />
-    </div>
+    </Screen>
   );
 }

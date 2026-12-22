@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, Navigation } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { buildDelegatedRiderListItems, isOpenDelegatedBooking } from '@roam/types/delegatedRide';
 import type { RideRequestRow } from '@roam/types/rides';
 import type { RoutePoint } from '../../types/tripSession';
@@ -13,7 +13,7 @@ import { PickupArrivalCountdown } from './PickupArrivalCountdown';
 import { DelegatedRidersPanel } from './DelegatedRidersPanel';
 import { RideCancelSheet } from './RideCancelSheet';
 import { RIDE_CANCEL_REASONS } from './rideCancelReasons';
-import { HudCancelButton, HudContactRow, HudMap, HudNote, HudPage, HudTitle } from './RideHud';
+import { HudCancelButton, HudContactRow, HudMap, HudPage } from './RideHud';
 
 type WaitTimeInfo = {
   wait_time_charge_enabled?: boolean;
@@ -106,6 +106,8 @@ export function EnRoutePickupPanel({
     <DriverRideChatWrap ride={ride}>
       {(openChat, { unreadCount }) => (
         <HudPage
+          title="En route"
+          trackingError={trackingError}
           footer={
             <button
               type="button"
@@ -117,8 +119,6 @@ export function EnRoutePickupPanel({
             </button>
           }
         >
-          <HudTitle title="En route" chip="On the way" chipIcon={Navigation} />
-          {trackingError ? <HudNote>{trackingError}</HudNote> : null}
           <HudMap label={`Route map: to pickup at ${pickupAddress}`}>
             {pickupValid ? (
               <LeafletMap
@@ -142,9 +142,9 @@ export function EnRoutePickupPanel({
 
           {delegated ? <DelegatedRidersPanel riders={riderItems} /> : null}
 
-          <div className="ck-glass flex items-center gap-4 p-4">
+          <div className="ck-glass flex items-center gap-4 p-3">
             <span
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[3px] border-[var(--ck-mint)] ck-accent shadow-[0_0_14px_rgba(133,248,196,0.3)]"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-[var(--ck-mint)] ck-accent shadow-[0_0_14px_rgba(133,248,196,0.3)]"
               aria-hidden
             >
               <MapPin className="h-6 w-6" />

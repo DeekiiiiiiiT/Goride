@@ -3,7 +3,7 @@ import { count, q } from './support/db';
 import { expect, test } from './support/fixtures';
 import { logFuel } from './support/flows';
 import { dropBlob } from './support/outboxEdit';
-import { expectOffline, expectOnline, newest, openItemsOnThisPhone, outbox, shot, waitForState } from './support/phone';
+import { bell, closeAlerts, expectOffline, expectOnline, moreAction, newest, openAlerts, openItemsOnThisPhone, outbox, shot, waitForState } from './support/phone';
 
 const CASH_FUEL_SAVE = /fleet-core\/transactions$/;
 
@@ -15,7 +15,8 @@ test.describe('P0.3 opening', () => {
     await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 5_000 });
     const ms = Date.now() - t0;
     await expectOffline(driver);
-    await expect(driver.getByText(/Last updated/).first()).toBeVisible();
+    await expect((await openAlerts(driver)).getByText(/Last updated/).first()).toBeVisible();
+    await closeAlerts(driver);
     await expect(driver.getByText(/Set up your|Finish setting up|Loading your account/i)).toHaveCount(0);
     await shot(driver, 'opened with no signal', info);
     expect(ms, 'shell shows in under 3 s (includes page load)').toBeLessThan(3_000);
@@ -66,11 +67,11 @@ test.describe('P0.2 signal', () => {
   test('slow reads → "Slow signal"; quick reads end it; no signal → Offline; two good pings → back', async ({ driver, net }, info) => {
     net.setReadDelay(3_200);
     await driver.getByRole('button', { name: 'Earnings' }).first().click();
-    await expect(driver.getByText(/Slow signal/).first()).toBeVisible({ timeout: 30_000 });
+    await expect(bell(driver)).toHaveAttribute('aria-label', /Slow signal/, { timeout: 30_000 });
     await shot(driver, 'slow signal', info);
     net.setReadDelay(0);
     await driver.getByRole('button', { name: 'Home' }).last().click();
-    await expect(driver.getByText(/Slow signal/)).toHaveCount(0, { timeout: 40_000 });
+    await expect(bell(driver)).not.toHaveAttribute('aria-label', /Slow signal/, { timeout: 40_000 });
     await net.off(driver);
     await expectOffline(driver);
     await net.on(driver);
@@ -143,7 +144,7 @@ test.describe('P0.5 fuel on the phone', () => {
     await driver.getByRole('button', { name: /Take odometer photo/ }).click();
     await driver.getByRole('button', { name: /^Next/ }).click();
     await expect(driver.getByText('Needs signal to check split payment')).toBeVisible();
-    await driver.getByRole('button', { name: /Cancel this fill/ }).click();
+    await moreAction(driver, 'Cancel this fill');
   });
 
   test('Gas Card + Cash saved with no signal from the pump photo only (split answer saved earlier)', async ({ driver, net }) => {
@@ -154,7 +155,7 @@ test.describe('P0.5 fuel on the phone', () => {
     await driver.getByRole('button', { name: /Take odometer photo/ }).click();
     await driver.getByRole('button', { name: /^Next/ }).click();
     await expect(driver.getByRole('radio', { name: 'Gas Card + Cash', exact: true })).toBeEnabled();
-    await driver.getByRole('button', { name: /Cancel this fill/ }).click();
+    await moreAction(driver, 'Cancel this fill');
     await net.off(driver);
     await expectOffline(driver);
     await logFuel(driver, 'Gas Card + Cash');
@@ -174,6 +175,6 @@ test.describe('P0.5 fuel on the phone', () => {
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
     await expect(driver.getByText(/Finish your fill|Retake|Step 2 of 3/).first()).toBeVisible();
-    await driver.getByRole('button', { name: /Cancel this fill/ }).click();
+    await moreAction(driver, 'Cancel this fill');
   });
 });

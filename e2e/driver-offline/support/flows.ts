@@ -116,9 +116,10 @@ export async function doHandover(page: Page, kit: 'all' | 'missing' = 'all') {
  * has used the app before; the saved copy of My Vehicle itself is a later step, L1–L6).
  */
 export async function openScanPapers(page: Page, offline?: { off(page?: Page): Promise<void> }) {
-  const { openCarKit } = await import('./phone');
+  const { openCarKit, serviceTab } = await import('./phone');
   await openCarKit(page);
   if (offline) await offline.off(page);
+  await serviceTab(page);
   await page.getByTestId('scan-papers').click();
   await expect(page.getByTestId('scan-service-papers')).toBeVisible();
 }

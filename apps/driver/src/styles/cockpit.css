@@ -59,6 +59,14 @@
     color: var(--ck-text);
   }
 
+  /* Top bar, bottom bar, fixed buttons: solid, so nothing shows through or behind them. */
+  .ck-bar {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: #ffffff;
+    color: var(--ck-text);
+  }
+  .dark .ck-bar { background: #0b2019; }
+
   /* Instrument glass panel. */
   .ck-glass {
     background: var(--ck-glass);
@@ -132,7 +140,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    min-height: 40px;
+    min-height: 48px;
     border-radius: 9999px;
     border: 1px solid transparent;
     font-size: 12px;

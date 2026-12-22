@@ -7,6 +7,9 @@ import { accountDeletionMailto } from '@roam/business-config/legalUrls';
 import { NavigationSettingsRow } from './NavigationSettingsRow';
 import { NavigationPreferenceSheet } from './NavigationPreferenceSheet';
 import { supabase } from '../../utils/supabase/client';
+import { ThemeSwitchRow } from '../layout/ThemeSwitchRow';
+import { Screen } from '../frame/Screen';
+import { CockpitSheet } from '../cockpit/CockpitSheet';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { appleCodeForAccountDeletion, usesNativeAppleSheet } from '../../utils/driverSocialAuth';
@@ -53,12 +56,13 @@ export function DriverSettingsPage({ onOpenProfile }: { onOpenProfile?: () => vo
   };
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
-      <h1 className="ck-head min-h-12 text-[34px] font-bold leading-tight ck-text">Settings</h1>
-
+    <Screen title="Settings" bodyClassName="gap-5">
       <section aria-label="App">
         <h2 className="mb-2 px-1 text-[16px] ck-muted">App</h2>
-        <NavigationSettingsRow onClick={() => setNavigationOpen(true)} />
+        <div className="space-y-3">
+          <NavigationSettingsRow onClick={() => setNavigationOpen(true)} />
+          <ThemeSwitchRow className="ck-glass min-h-16 rounded-3xl px-5 text-[17px]" />
+        </div>
       </section>
 
       <section aria-label="Account">
@@ -80,26 +84,41 @@ export function DriverSettingsPage({ onOpenProfile }: { onOpenProfile?: () => vo
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 ck-muted" aria-hidden />
         </button>
-        {unsent ? (
-          <div className="mt-3 rounded-3xl border border-[var(--ck-gold)] p-4 text-[15px] ck-text" role="alert" data-testid="delete-blocked-unsent">
-            <p className="flex items-start gap-2 font-semibold ck-gold">
-              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-              {unsent.waiting + unsent.needsLook === 1 ? '1 item' : `${unsent.waiting + unsent.needsLook} items`} on this phone haven't reached your fleet yet.
-            </p>
-            <p className="mt-2 ck-muted">
-              Deleting now would lose them.
-              {unsent.needsLook > 0 ? ' Fix the ones marked "Needs a look" first.' : ' Try again when they have sent.'}
-            </p>
-            <button type="button" onClick={() => setItemsOpen(true)} className="ck-btn ck-btn-secondary mt-3 w-full">
+        <CockpitSheet
+          open={unsent !== null}
+          onOpenChange={(o) => (!o ? setUnsent(null) : undefined)}
+          title="Not sent yet"
+          footer={
+            <button
+              type="button"
+              onClick={() => {
+                setUnsent(null);
+                setItemsOpen(true);
+              }}
+              className="ck-btn ck-btn-primary w-full"
+            >
               See items on this phone
             </button>
-          </div>
-        ) : null}
+          }
+        >
+          {unsent ? (
+            <div className="space-y-2 pb-2 text-[16px]" role="alert" data-testid="delete-blocked-unsent">
+              <p className="flex items-start gap-2 font-semibold ck-gold">
+                <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                {unsent.waiting + unsent.needsLook === 1 ? '1 item' : `${unsent.waiting + unsent.needsLook} items`} on this phone haven't reached your fleet yet.
+              </p>
+              <p className="ck-muted">
+                Deleting now would lose them.
+                {unsent.needsLook > 0 ? ' Fix the ones marked "Needs a look" first.' : ' Try again when they have sent.'}
+              </p>
+            </div>
+          ) : null}
+        </CockpitSheet>
         {itemsOpen ? createPortal(<ItemsOnThisPhone onClose={() => setItemsOpen(false)} />, document.body) : null}
       </section>
 
       {onOpenProfile ? (
-        <button type="button" onClick={onOpenProfile} className="flex min-h-14 w-full items-center justify-between px-5 text-left text-[17px] ck-text">
+        <button type="button" onClick={onOpenProfile} className="ck-glass flex min-h-16 w-full items-center justify-between rounded-3xl px-5 text-left text-[17px] ck-text">
           Open Profile
           <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
         </button>
@@ -124,6 +143,6 @@ export function DriverSettingsPage({ onOpenProfile }: { onOpenProfile?: () => vo
         contactHref={accountDeletionMailto()}
         confirmWithApple={usesNativeAppleSheet() ? appleCodeForAccountDeletion : undefined}
       />
-    </div>
+    </Screen>
   );
 }

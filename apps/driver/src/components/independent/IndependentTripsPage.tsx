@@ -10,6 +10,7 @@ import { TripDetailsSheet } from '../trips/TripDetailsSheet';
 import { TripHistoryCard } from '../trips/TripHistoryCard';
 import { TripDateSheet, presetRange, rangeLabel, type TripRange } from '../trips/TripDateSheet';
 import { tripWhen } from '../trips/tripDetailsUtils';
+import { BarIcon, Screen } from '../frame/Screen';
 import { CockpitEmpty, CockpitError, CockpitLoadingRows, CockpitLoadingWord, CockpitNoMatch } from '../cockpit/CockpitState';
 
 const PAGE = 20;
@@ -29,6 +30,7 @@ export function IndependentTripsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [range, setRange] = useState<TripRange>(() => presetRange('last30'));
   const [dateOpen, setDateOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [selectedTrip, setSelectedTrip] = useState<RideRequestRow | null>(null);
 
@@ -59,6 +61,7 @@ export function IndependentTripsPage() {
 
   const clearFilters = () => {
     setSearchTerm('');
+    setSearchOpen(false);
     setRange(presetRange('last30'));
     setShown(PAGE);
   };
@@ -66,58 +69,66 @@ export function IndependentTripsPage() {
   const failed = block.state === 'none' && block.refreshFailed && signal !== 'offline';
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Trips</h1>
-        {loading ? (
-          <CockpitLoadingWord label="Loading your trips…" />
-        ) : (
-          <span className="text-[13px] ck-muted">{rangeLabel(range)}</span>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Search trips</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 ck-muted" aria-hidden />
-          <input
-            type="search"
-            placeholder="Pickup or drop-off"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setShown(PAGE);
-            }}
-            className="ck-glass h-12 w-full rounded-xl pl-12 pr-12 text-[15px] ck-text outline-none placeholder:text-[var(--ck-helper)] focus:border-[var(--ck-mint)] [&::-webkit-search-cancel-button]:hidden"
-          />
-          {searchTerm ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
+    <Screen
+      title="Trips"
+      actions={
+        <>
+          <BarIcon
+            label={searchOpen ? 'Close search' : 'Search trips'}
+            icon={Search}
+            active={searchOpen}
+            expanded={searchOpen}
+            onClick={() => {
+              if (searchOpen) {
                 setSearchTerm('');
                 setShown(PAGE);
-              }}
-              className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center ck-muted"
-            >
-              <X className="h-5 w-5" aria-hidden />
-            </button>
+              }
+              setSearchOpen((o) => !o);
+            }}
+          />
+          <BarIcon label="Filter by date" icon={CalendarDays} active={!isDefaultRange} onClick={() => setDateOpen(true)} />
+        </>
+      }
+      fixed={
+        <>
+          {searchOpen ? (
+            <label className="relative block">
+              <span className="sr-only">Pickup or drop-off</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 ck-muted" aria-hidden />
+              <input
+                type="search"
+                autoFocus
+                placeholder="Pickup or drop-off"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setShown(PAGE);
+                }}
+                className="ck-glass h-12 w-full rounded-xl pl-12 pr-12 text-[16px] ck-text outline-none placeholder:text-[var(--ck-helper)] focus:border-[var(--ck-mint)] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {searchTerm ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setShown(PAGE);
+                  }}
+                  className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center ck-muted"
+                >
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
+              ) : null}
+            </label>
           ) : null}
-        </label>
-        <button
-          type="button"
-          aria-label="Filter by date"
-          onClick={() => setDateOpen(true)}
-          className={`ck-glass flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-            isDefaultRange ? 'ck-text' : 'ck-accent'
-          }`}
-          style={isDefaultRange ? undefined : { borderColor: 'var(--ck-mint)' }}
-        >
-          <CalendarDays className="h-5 w-5" aria-hidden />
-        </button>
-      </div>
-
-      <SavedCopyNote blocks={[block]} />
+          <div className="flex min-h-5 items-center px-1">
+            {loading ? <CockpitLoadingWord label="Loading your trips…" /> : <span className="text-[14px] ck-muted">{rangeLabel(range)}</span>}
+          </div>
+        </>
+      }
+    >
+      {/* When the list failed to load, the page shows one message with one Try again. */}
+      {failed ? null : <SavedCopyNote blocks={[block]} />}
 
       {loading ? (
         <CockpitLoadingRows rows={4} />
@@ -183,6 +194,6 @@ export function IndependentTripsPage() {
         onCollectCash={resumeCashSettlement}
         needsSignal={needsSignal}
       />
-    </div>
+    </Screen>
   );
 }

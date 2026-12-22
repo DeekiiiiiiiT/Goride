@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronRight, PauseCircle } from 'lucide-react';
+import { Screen } from '../frame/Screen';
 import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { useDriver } from '../../contexts/DriverContext';
@@ -12,11 +12,9 @@ import { OnlineGaugeSlider } from '../rides/OnlineGaugeSlider';
 import { DriverHomePeriodToggle, workWeekRangeLabel, type HomePeriod } from './DriverHomeEarningsHero';
 import { useSignalStatus } from '../../services/offline/signal';
 import { ArcGauge } from '../cockpit/ArcGauge';
-import { InfoTip } from '../cockpit/InfoTip';
 import { jmdMinor } from '../cockpit/money';
 import { formatMoneyMinor } from '@roam/types/rides';
 import { CockpitLoadingWord } from '../cockpit/CockpitState';
-import { DRIVER_HELP_HREF } from '../../utils/driverPasswordReset';
 
 /** Full-scale marks of the Home gauges (like a speedometer's top mark). */
 const EARNINGS_SCALE_MINOR: Record<HomePeriod, number> = { today: 1_000_000, week: 6_000_000 };
@@ -78,23 +76,22 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: 
   const onlineSub = offlineSignal ? 'no signal' : online ? 'this session' : 'not online';
   const onlineMinutes = online && !offlineSignal ? durationToMinutes(onlineTime) : 0;
 
-  if (tripFlowActive) return null;
+  if (tripFlowActive) return <Screen title="Home" />;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4 pt-2">
-      <div className="flex items-baseline justify-between px-1">
-        <h1 className="ck-head text-[28px] font-extrabold leading-tight tracking-tight ck-text">Home</h1>
-        {loading ? (
-          <CockpitLoadingWord />
-        ) : period === 'week' ? (
-          <span className="text-xs ck-muted">{workWeekRangeLabel(jamaicaWeekMonday())}</span>
-        ) : null}
-      </div>
-
+    <Screen title="Home" bodyClassName="gap-3">
       <DriverHomePeriodToggle period={period} onPeriodChange={setPeriod} />
 
-      <section className="ck-glass p-3" aria-busy={loading} aria-label="Instrument cluster">
-        <div className="grid grid-cols-2 gap-2">
+      <section className="ck-glass px-3 pb-1 pt-3" aria-busy={loading} aria-label="Instrument cluster">
+        <div className="flex min-h-5 items-center justify-center">
+          {loading ? (
+            <CockpitLoadingWord />
+          ) : (
+            <span className="text-[13px] ck-muted">{period === 'week' ? workWeekRangeLabel(jamaicaWeekMonday()) : 'Today'}</span>
+          )}
+        </div>
+        {/* Never taller than the first view allows on a wide, short screen. */}
+        <div className="mx-auto grid w-full max-w-[52dvh] grid-cols-2 gap-2">
           <ArcGauge
             value={totalMinor != null ? totalMinor / EARNINGS_SCALE_MINOR[period] : null}
             label={earningsLabel}
@@ -112,50 +109,25 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: 
         </div>
       </section>
 
-      <SavedCopyNote blocks={[earnings]} className="shrink-0" />
+      <SavedCopyNote blocks={[earnings]} bellOnly />
 
-      {canGoOnlineForDispatch ? (
-        <div>
-          <OnlineGaugeSlider
-            variant="cockpit"
-            online={online}
-            goingOnline={goingOnline}
-            onToggle={toggleOnline}
-            // Location not allowed yet is not a dead end: sliding opens the location sheet, then asks
-            // the phone (useRideDispatch.attemptGoOnline → goOnline → ensureDriverLocationAccess).
-            disabled={(!online && !canGoOnlineForDispatch) || needsSignal}
-          />
-          {needsSignal ? (
-            <NeedsSignalNote className="mt-2 flex justify-center" text="Needs signal for rides" />
-          ) : !online && locationGoOnlineBlocked && !goingOnline ? (
-            <div className="mt-2 flex justify-center">
-              <button type="button" onClick={toggleOnline} className="ck-btn ck-btn-secondary min-h-11 px-4 text-xs">
-                Allow location
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div
-          className="ck-glass flex min-h-16 items-center gap-2 border-[var(--ck-gold)] py-1 pl-3 pr-1"
-          style={{ borderColor: 'color-mix(in srgb, var(--ck-gold) 70%, transparent)' }}
-        >
-          <PauseCircle className="h-7 w-7 shrink-0 ck-gold" aria-hidden />
-          <p className="min-w-0 flex-1 text-[15px] font-semibold leading-snug ck-text">Passenger trips unavailable</p>
-          <InfoTip
-            label="Why passenger trips are unavailable"
-            text="Your fleet turns on passenger trips for your account."
-          />
-          <button
-            type="button"
-            onClick={() => window.open(DRIVER_HELP_HREF, '_self')}
-            className="ck-btn ck-btn-secondary min-h-11 shrink-0 gap-1 px-3 text-xs"
-          >
-            Get help
-            <ChevronRight className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-      )}
+      <div>
+        <OnlineGaugeSlider
+          variant="cockpit"
+          online={online}
+          goingOnline={goingOnline}
+          onToggle={toggleOnline}
+          // Location not allowed yet is not a dead end: sliding opens the location sheet, then asks
+          // the phone (useRideDispatch.attemptGoOnline → goOnline → ensureDriverLocationAccess).
+          disabled={(!online && !canGoOnlineForDispatch) || needsSignal}
+        />
+        {/* Greyed: one short reason. The details are in the bell. */}
+        {!canGoOnlineForDispatch ? (
+          <p className="mt-1.5 text-center text-[13px] ck-muted">Passenger trips unavailable</p>
+        ) : needsSignal ? (
+          <NeedsSignalNote className="mt-1.5 flex justify-center" text="Needs signal for rides" />
+        ) : null}
+      </div>
 
       <div className="ck-glass grid grid-cols-2 divide-x divide-[var(--ck-glass-border)] rounded-xl px-3 py-2.5">
         <div className="flex items-center justify-between pr-3">
@@ -178,6 +150,6 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: 
 
       {carSlot}
       {startTripSlot}
-    </div>
+    </Screen>
   );
 }
