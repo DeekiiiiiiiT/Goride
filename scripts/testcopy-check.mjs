@@ -6,13 +6,14 @@
  *   pnpm testcopy:check --slot=b    slot b (read-only, so it only says who holds the slot)
  *
  * Runs supabase/tests/testcopy_fleet_company_checks.sql on the local Docker database (read-only)
- * and checks every app's .env.testcopy points only at this computer. Also runs at the end of
+ * and checks every app's .env.testcopy and every scheduled job point only at this computer. Also runs at the end of
  * pnpm testcopy:reset. Exit code 1 when any rule is broken.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_LINKS, SLOT, appEnvFile, localSql, slotCmd } from './lib/testcopyLocal.mjs';
+import { jobChecks } from './lib/testcopyJobs.mjs';
 import { noteSlot } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,6 +35,7 @@ export function runTestcopyChecks() {
       .filter((l) => /^\s*VITE_[A-Z0-9_]+\s*=/.test(l) && /\.supabase\.(co|in)\b/i.test(l)).length;
     rows.push({ rule: `${a.app} test settings point only at this computer`, problems: bad, fix: `fix ${file}` });
   }
+  rows.push(...jobChecks());
   return rows;
 }
 
