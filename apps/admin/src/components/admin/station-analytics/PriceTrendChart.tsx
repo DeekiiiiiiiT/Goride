@@ -1,7 +1,8 @@
+// Trend (plan §5.7): the weekly median pump price (solid) against the refinery benchmark (dashed).
 import { useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useBenchmarkName } from "../refineries/useRefineries";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatJmd, formatWeek } from "./stationAnalyticsFormat";
+import { formatDelta, formatJmd, formatWeek } from "./stationAnalyticsFormat";
 import type { StationAnalytics } from "./stationAnalyticsApi";
 
 const RANGES = [
@@ -13,65 +14,91 @@ const RANGES = [
 
 export function PriceTrendChart({ data, phone }: { data: StationAnalytics; phone: boolean }) {
   const benchmarkName = useBenchmarkName();
-  const [range, setRange] = useState(phone ? 12 : 26);
+  const [range, setRange] = useState<number>(phone ? 12 : 26);
+  const dark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  const colours = dark
+    ? { pump: "#2dd4bf", bench: "#94a3b8", grid: "#21434f", axis: "#a3bcc4" }
+    : { pump: "#0f766e", bench: "#64748b", grid: "#d5e0e3", axis: "#3f5761" };
   const petroOnly = range === 260;
   const points = useMemo(() => data.trend.slice(-range), [data.trend, range]);
   const hasPump = points.some((point) => point.pumpMedian != null);
-  const latest = [...data.trend].reverse().find((point) => point.petrojam != null);
-  const prev = data.meta.petrojamPrev;
-  const year = data.meta.petrojamYearAgo;
-  const wow = latest?.petrojam != null && prev != null && prev !== 0
-    ? ((latest.petrojam - prev) / prev) * 100
-    : null;
-  const yoy = latest?.petrojam != null && year != null && year !== 0
-    ? ((latest.petrojam - year) / year) * 100
-    : null;
+  const { kpis, meta } = data;
+  const gap = kpis.pumpMedian != null && meta.petrojam != null ? kpis.pumpMedian - meta.petrojam : null;
+  const wow = meta.petrojam != null && meta.petrojamPrev ? ((meta.petrojam - meta.petrojamPrev) / meta.petrojamPrev) * 100 : null;
+  const yoy = meta.petrojam != null && meta.petrojamYearAgo ? ((meta.petrojam - meta.petrojamYearAgo) / meta.petrojamYearAgo) * 100 : null;
+  const pumpMove = kpis.pumpMedian != null && kpis.pumpMedianPrev != null ? kpis.pumpMedian - kpis.pumpMedianPrev : null;
 
   return (
-    <section className="flex flex-col rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:col-span-12">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Price trend</h2>
-        <div className="flex rounded-lg border border-slate-200 p-0.5 text-[11px] dark:border-slate-700" role="group" aria-label="Trend range">
-          {RANGES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`rounded-md px-2 py-1 font-mono ${range === item.id ? "bg-[#316bf3] text-white" : "text-slate-600 dark:text-slate-300"}`}
-              aria-pressed={range === item.id}
-              onClick={() => setRange(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+    <section className="fd-card fd-panel an-panel" aria-labelledby="an-trend-title">
+      <header className="an-panel-head flex-wrap">
+        <h2 id="an-trend-title" className="an-panel-title">
+          Trend
+        </h2>
+        <span className="an-legend">
+          <span>
+            <i className="an-line" /> Median pump
+          </span>
+          <span>
+            <i className="an-line" data-dash /> {benchmarkName}
+          </span>
+        </span>
+      </header>
+      <div className="an-seg" role="group" aria-label="Trend range">
+        {RANGES.map((item) => (
+          <button key={item.id} type="button" className="fd-chip" aria-pressed={range === item.id} onClick={() => setRange(item.id)}>
+            {item.label}
+          </button>
+        ))}
       </div>
-      <div className="h-64">
+      <div className="an-chart">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="week" tickFormatter={(value) => formatWeek(String(value)).replace(/ \d{4}$/, "")} tick={{ fontSize: 10 }} />
-            <YAxis tick={{ fontSize: 10 }} width={48} domain={["auto", "auto"]} />
-            <Tooltip
-              formatter={(value, name) => [value == null ? "—" : formatJmd(Number(value)), name]}
-              labelFormatter={(label) => formatWeek(String(label))}
+            <CartesianGrid vertical={false} stroke={colours.grid} />
+            <XAxis
+              dataKey="week"
+              tickFormatter={(value) => formatWeek(String(value)).replace(/ \d{4}$/, "")}
+              tick={{ fontSize: 11, fill: colours.axis }}
+              stroke={colours.grid}
+              minTickGap={24}
             />
-            <Legend />
-            <Line type="monotone" dataKey="petrojam" name={benchmarkName} stroke="#64748b" dot={false} strokeWidth={2} connectNulls />
+            <YAxis tick={{ fontSize: 11, fill: colours.axis }} width={44} domain={["auto", "auto"]} stroke={colours.grid} />
+            <Tooltip formatter={(value, name) => [value == null ? "—" : formatJmd(Number(value)), name]} labelFormatter={(label) => formatWeek(String(label))} />
+            <Line type="monotone" dataKey="petrojam" name={benchmarkName} stroke={colours.bench} strokeDasharray="6 5" dot={false} strokeWidth={2} connectNulls />
             {petroOnly ? null : (
-              <Line type="monotone" dataKey="pumpMedian" name="Pump median" stroke="#316bf3" strokeWidth={2} connectNulls={false} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="pumpMedian" name="Median pump" stroke={colours.pump} strokeWidth={3} connectNulls={false} dot={{ r: 3, fill: colours.pump }} />
             )}
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-[11px] text-slate-500">
+      <dl className="an-facts">
+        <div>
+          <dt>{benchmarkName} this week</dt>
+          <dd className="fd-num">{formatJmd(meta.petrojam)}</dd>
+        </div>
+        <div>
+          <dt>Pump above {benchmarkName}</dt>
+          <dd className="fd-num">{gap == null ? "—" : formatDelta(gap, meta.petrojam)}</dd>
+        </div>
+        <div>
+          <dt>Pump vs last week</dt>
+          <dd className="fd-num">{pumpMove == null ? "—" : formatDelta(pumpMove)}</dd>
+        </div>
+      </dl>
+      <p className="an-foot">
         {!hasPump || petroOnly ? "No pump reports in this range. " : null}
         {wow == null ? null : `${benchmarkName} ${wow < 0 ? "fell" : "rose"} ${Math.abs(wow).toFixed(1)}% this week. `}
         {yoy == null ? null : `It is ${yoy < 0 ? "down" : "up"} ${Math.abs(yoy).toFixed(1)}% on a year ago.`}
       </p>
       <table className="sr-only">
-        <caption>Price trend numbers</caption>
+        <caption>Trend numbers</caption>
         <thead>
-          <tr><th>Week</th><th>{benchmarkName}</th><th>Pump median</th><th>Reports</th><th>Stations</th></tr>
+          <tr>
+            <th>Week</th>
+            <th>{benchmarkName}</th>
+            <th>Median pump</th>
+            <th>Reports</th>
+            <th>Stations</th>
+          </tr>
         </thead>
         <tbody>
           {points.map((point) => (
