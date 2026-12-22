@@ -222,7 +222,7 @@ import {
 import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
-import { linkApprovedFillStation, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
+import { linkApprovedFillStation, stationForApproval, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
 import { decideStation, holdForStationCheck, withdrawFillFromStationCheck } from "./station_check_release.ts";
 import {
   buildFuelTxCascadePlan,
@@ -4604,12 +4604,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const lostClaim = () =>
         c.json({ error: "Someone else decided this fill first. Refresh the Review Queue.", code: "NOT_PENDING" }, 409);
 
-      /** Admin Review Queue: optional verified station (same workflow as manual log entry).
-       *  "From location" sends none — then the phone's own station claim (metadata.driverClaim)
+      /** A station counts only on a fill the company typed in; on a driver's fill Roam decides.
+       *  With none — the phone's own station claim (metadata.driverClaim)
        *  links, but only for a real verified station the driver did not leave. Never guessed. */
+      const isFuelFill = tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement';
+      const approvalStationId = isFuelFill
+          ? stationForApproval(tx as Record<string, unknown>, adminMatchedStationId)
+          : adminMatchedStationId;
+      if (isFuelFill && adminMatchedStationId && approvalStationId !== adminMatchedStationId) {
+          console.warn(`[ApproveHandler] Ignoring company-picked station "${adminMatchedStationId}" on driver fill ${id}: Roam decides the station`);
+      }
       const stationLink = await linkApprovedFillStation(tx as Record<string, unknown>, {
-          adminStationId: adminMatchedStationId,
-          adminStationLocation: adminStationLocation,
+          adminStationId: approvalStationId,
+          adminStationLocation: approvalStationId === adminMatchedStationId ? adminStationLocation : undefined,
           organizationId: getOrgId(c) || tx.organizationId || null,
           getStation: (stationId) => kv.get(`station:${stationId}`),
       });
@@ -4647,7 +4654,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       } else if (stationLink.source === "driver_claim") {
           console.log(`[ApproveHandler] Linked driver GPS station claim "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
       } else if (stationLink.reason === "admin_station_missing" || stationLink.reason === "admin_station_not_verified") {
-          console.warn(`[ApproveHandler] Ignoring matchedStationId "${adminMatchedStationId}" — not found or not verified`);
+          console.warn(`[ApproveHandler] Ignoring matchedStationId "${approvalStationId}" — not found or not verified`);
       } else if (stationLink.reason !== "no_claim") {
           console.log(`[ApproveHandler] Driver station claim not linked for ${id}: ${stationLink.reason}`);
       }

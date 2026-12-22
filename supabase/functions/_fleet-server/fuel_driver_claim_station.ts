@@ -224,6 +224,28 @@ export async function linkApprovedFillStation(
   return { source: "driver_claim", station: claim.station, reason: "linked" };
 }
 
+/** The company typed this fill in itself (Add fuel / bulk). Anything a driver's phone sent is not. */
+export function isCompanyEnteredFill(tx: Record<string, unknown>): boolean {
+  const m = asRecord(tx.metadata) ?? {};
+  const entry = text(m.entrySource) || text(tx.entrySource);
+  if (text(m.captureId) || m.photoFirst === true || entry === "driver-portal") return false;
+  return ["Manual", "Bulk Manual", "Bulk Log", "Manual Request"].includes(text(m.source)) ||
+    ["admin-manual", "bulk-import", "admin-edit"].includes(entry);
+}
+
+/**
+ * Which station an Approve may use besides the driver's claim. Roam decides the station of a
+ * driver's fill, never the company, so a station sent with the Approve is ignored there: only a
+ * verified link already on the fill counts. A fill the company typed in keeps the station it was
+ * typed with. undefined = let Roam decide (claim, GPS fence, or a Station check).
+ */
+export function stationForApproval(tx: Record<string, unknown>, sentStationId: unknown): string | undefined {
+  const m = asRecord(tx.metadata) ?? {};
+  const onFill = text(m.matchedStationId) || text(tx.matchedStationId);
+  if (isCompanyEnteredFill(tx)) return text(sentStationId) || onFill || undefined;
+  return text(m.locationStatus) === "verified" && onFill ? onFill : undefined;
+}
+
 /**
  * Write the station link onto a transaction. Used for both the admin pick and the phone claim,
  * so both paths set exactly the same fields. Mutates `tx` in place. Money, litres and odometer

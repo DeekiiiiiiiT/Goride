@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { checkIdFor, fill, resetStationChecks, runJob, sql } from "./stationChecksTestcopy";
 
 /**
@@ -85,4 +85,132 @@ test("6. A held fill that needs a look: numbers can be fixed, but no Approve unt
   if (isPhone(page)) await c.getByRole("button", { name: /^Open/ }).click().catch(() => {});
   await expect(page.getByText(/Roam is reviewing this station/).filter({ visible: true }).first()).toBeVisible();
   await expect(c.getByRole("button", { name: /^(Approve|Save and approve)$/ })).toHaveCount(0);
+});
+
+/* ---------- 22 Dec 2026: Roam decides the station, never the company; photos never blank ---------- */
+
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+/** Kenny's case: a driver's fill that was waiting before Station checks existed, so nothing holds it. */
+function makeUnheld(id: string, extra: Record<string, unknown> = {}, drop: string[] = []) {
+  sql(`delete from places.station_check c where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.ref_id = '${id}')`);
+  const minus = ["stationGateHold", "stationCheckId", "holdReason", "holdTimestamp", "gateReason", ...drop].map((k) => `- '${k}'::text`).join(" ");
+  sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata}', ((payload_json->'metadata') ${minus}) || '${JSON.stringify(extra)}'::jsonb) where id = '${id}'`);
+}
+/** Kenny's fill had its odometer read, so it sits in "Ready to approve", not "needing a look". */
+function withOdometer(id: string) {
+  sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata,odometerMethod}', '"photo_read"') || '{"odometer":204681}'::jsonb where id = '${id}'`);
+}
+const meta = (id: string) => (fill(id).metadata || {}) as Record<string, unknown>;
+
+async function openDetails(page: Page, driver: string) {
+  if (isPhone(page)) {
+    await card(page, driver).getByRole("button", { name: /^(Open|More)/ }).first().click();
+    await page.getByRole("button", { name: "View details" }).or(page.getByRole("menuitem", { name: "View details" })).first().click();
+  } else await card(page, driver).getByRole("button", { name: "View", exact: true }).click();
+  const d = page.getByRole("dialog").last();
+  await expect(d).toBeVisible();
+  return d;
+}
+
+/** Press Approve in the details (it may ask to confirm) and return the server's answer. */
+async function approve(page: Page, d: Locator) {
+  const answered = page.waitForResponse((r) => r.url().includes("/expenses/approve") && r.request().method() === "POST");
+  await d.getByRole("button", { name: /Approve/ }).click();
+  const confirm = page.getByRole("dialog").last().getByRole("button", { name: /Approve/ });
+  if (await confirm.isVisible().catch(() => false)) await confirm.click().catch(() => {});
+  const res = await answered;
+  return { status: res.status(), body: await res.text() };
+}
+
+test("7. A driver's fill with no station: no picker, the company is told Roam will check it", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1");
+  withOdometer("tc-fuel-held-1");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  await expect(d.getByText("Roam will check it")).toBeVisible();
+  await expect(d.getByText(/Choose a brand|Choose a station|pick the station/i)).toHaveCount(0);
+  await expect(d.getByRole("combobox")).toHaveCount(0);
+});
+
+test("8. Approve on that fill sends it to Roam, never approves it", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1");
+  withOdometer("tc-fuel-held-1");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(409);
+  await expect.poll(() => meta("tc-fuel-held-1").stationGateHold).toBe(true);
+  expect(fill("tc-fuel-held-1").status).toBe("Pending");
+  expect(checkIdFor("tc-fuel-held-1")).not.toBe("");
+  await expect(card(page, "Andre Campbell").getByText(/Roam is reviewing this station/)).toBeVisible();
+});
+
+test("9. An old app that still sends a picked station is refused by the server", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1");
+  withOdometer("tc-fuel-held-1");
+  await page.route("**/expenses/approve", async (route) => {
+    const body = { ...route.request().postDataJSON(), matchedStationId: "tc-station-buds", stationLocation: "Old Harbour Road" };
+    const res = await route.fetch({ postData: JSON.stringify(body) });
+    await route.fulfill({ response: res });
+  });
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(409);
+  expect(fill("tc-fuel-held-1").status).toBe("Pending");
+  expect(meta("tc-fuel-held-1").stationGateHold).toBe(true);
+  expect(meta("tc-fuel-held-1").matchedStationId ?? null).toBeNull();
+});
+
+test("10. A fill needing a look with no phone location: no Choose station button", async ({ page }) => {
+  makeUnheld("tc-fuel-held-3", { captureId: "tc-capture-3", photoReadStatus: "needs_look" }, ["locationMetadata"]);
+  await openQueue(page);
+  const heading = page.getByText(/Fills needing a look/).first();
+  await expect(heading).toBeVisible();
+  if (isPhone(page)) await page.getByRole("button", { name: /^Open/ }).filter({ visible: true }).first().click();
+  await expect(page.getByText("Roam will check it").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Choose station|Change station/ })).toHaveCount(0);
+});
+
+test("11. A fill the company typed in keeps its own station and still approves", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1", { source: "Manual", entrySource: "admin-manual", matchedStationId: "tc-station-buds" }, ["driverClaim", "locationMetadata"]);
+  withOdometer("tc-fuel-held-1");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(200);
+  await expect.poll(() => fill("tc-fuel-held-1").status, { timeout: 30_000 }).toBe("Approved");
+  expect(meta("tc-fuel-held-1").matchedStationId).toBe("tc-station-buds");
+});
+
+test("12. After Roam links the station, its name shows and Approve works", async ({ page }) => {
+  sql(`select places.resolve_station_check('${checkIdFor("tc-fuel-held-1")}', 'linked', 'tc-station-buds', 'Canopy matches', null, null)`);
+  withOdometer("tc-fuel-held-1");
+  await runJob("station-check-release");
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  await expect(d.getByText("TC Buds Old Harbour Road")).toBeVisible();
+  const sent = await approve(page, d);
+  expect(sent.status, sent.body).toBe(200);
+  await expect.poll(() => fill("tc-fuel-held-1").status, { timeout: 30_000 }).toBe("Approved");
+});
+
+test("13. A photo that can't load says so, and Try again brings it back", async ({ page }) => {
+  makeUnheld("tc-fuel-held-1", { odometerProofUrl: "https://photos.local.test/odo.png" });
+  withOdometer("tc-fuel-held-1");
+  sql(`update fleet.transactions set payload_json = payload_json || '{"receiptUrl":"https://photos.local.test/pump.png"}'::jsonb where id = 'tc-fuel-held-1'`);
+  let broken = true;
+  await page.route("https://photos.local.test/**", (r) => (broken ? r.abort() : r.fulfill({ contentType: "image/png", body: PIXEL })));
+  await openQueue(page);
+  const d = await openDetails(page, "Andre Campbell");
+  await expect(d.getByText("Photo didn't load")).toHaveCount(2);
+  await expect(d.getByRole("button", { name: "View full size" })).toHaveCount(0);
+  broken = false;
+  await d.getByRole("button", { name: "Try again" }).first().click();
+  await d.getByRole("button", { name: "Try again" }).first().click();
+  await expect(d.getByText("Photo didn't load")).toHaveCount(0);
+  await expect(d.getByRole("button", { name: "View full size" })).toHaveCount(2);
+  await d.getByRole("button", { name: "View full size" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Odometer photo" })).toBeVisible();
 });

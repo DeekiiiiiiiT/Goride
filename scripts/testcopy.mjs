@@ -249,6 +249,9 @@ async function main() {
       // (supabase/functions/_shared/serviceKey.ts, local stack only); the public key comes from
       // ROAM_PUBLISHABLE_KEY, the LOCAL stack's own publishable key.
       `ROAM_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY || status.ANON_KEY}`,
+      // Fuel records are sealed with this key; without it no fill can be approved. Fake, and fixed so
+      // seals made on an earlier start still check out. Never the live key.
+      'AUDIT_HMAC_SECRET=testcopy-only-audit-key-not-a-real-secret',
       ...localCronSecretLine(),
       ...ownerKeys,
     ].join('\n') + '\n',
