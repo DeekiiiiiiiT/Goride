@@ -1,127 +1,168 @@
-import { useState } from "react";
-import { refineriesApi, type History } from "./refineriesApi";
+// Refineries › Weekly history (plan §5.6): year, Export CSV, and each price's versions.
+// Desktop/tablet: a table (tap a price for its versions). Phone: one row per week (tap for the week's prices).
+import { forwardRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { refineriesApi, type History, type HistoryRow } from "./refineriesApi";
 import { formatWeek } from "./refineryFormat";
+import { VersionsSheet, WeekSheet } from "./RefinerySheets";
 
-const COLUMNS: Array<[string, string]> = [
-  ["gasolene_87", "Gasolene 87"],
-  ["gasolene_90", "Gasolene 90"],
-  ["auto_diesel", "Auto diesel"],
-  ["ulsd", "ULSD"],
-  ["kerosene", "Kerosene"],
-  ["propane", "Propane"],
-  ["butane", "Butane"],
-  ["hfo", "HFO"],
-  ["asphalt", "Asphalt"],
-];
+const PAGE = 52;
 
-export function WeeklyHistoryTable({
-  slug,
-  history,
-  year,
-  onYear,
-  onPage,
-}: {
+function csvCell(v: string) {
+  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+export const WeeklyHistoryTable = forwardRef<HTMLElement, {
   slug: string;
   history: History;
   year: number | null;
   onYear: (year: number | null) => void;
   onPage: (page: number) => void;
-}) {
-  const [versions, setVersions] = useState<{ week: string; product: string; rows: Array<{ revision: number; price: number; at: string }> } | null>(null);
-  const pages = Math.max(1, Math.ceil(history.total / 52));
-  const labels = new Map(history.products.map((product) => [product.code, product.label]));
+  onToast: (text: string) => void;
+}>(function WeeklyHistoryTable({ slug, history, year, onYear, onPage, onToast }, ref) {
+  const [week, setWeek] = useState<HistoryRow | null>(null);
+  const [cell, setCell] = useState<{ week: string; code: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const pages = Math.max(1, Math.ceil((history.total || 0) / PAGE));
+  const labelOf = (code: string) => history.products.find((p) => p.code === code)?.label ?? code;
+  const cols = history.products;
 
   async function exportCsv() {
-    const all = await refineriesApi.history(slug, year, 0);
-    const header = ["Week", ...COLUMNS.map(([, label]) => label), "Source"];
-    const units = ["", ...COLUMNS.map(([code]) => all.products.find((product) => product.code === code)?.unit || "unit not set"), ""];
-    const lines = [header.join(","), units.join(",")];
-    for (const row of all.rows) {
-      lines.push([
-        row.week,
-        ...COLUMNS.map(([code]) => row.cells[code]?.price != null ? Number(row.cells[code].price).toFixed(4) : ""),
-        row.source,
-      ].join(","));
+    setExporting(true);
+    try {
+      const all = await refineriesApi.history(slug, year, 0);
+      const header = ["Week", ...all.products.map((p) => p.label), "Source"];
+      const units = ["", ...all.products.map((p) => p.unit || "unit not set"), ""];
+      const lines = [header.map(csvCell).join(","), units.map(csvCell).join(",")];
+      for (const row of all.rows) {
+        lines.push([row.week.slice(0, 10), ...all.products.map((p) => (row.cells[p.code] ? Number(row.cells[p.code].price).toFixed(4) : "")), row.source].map(csvCell).join(","));
+      }
+      const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}-prices${year ? `-${year}` : ""}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      onToast("Couldn't export. Try again.");
+    } finally {
+      setExporting(false);
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${slug}-prices.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
-  async function openCell(week: string, product: string) {
-    const data = await refineriesApi.versions(slug, product, week);
-    setVersions({ week, product, rows: data.versions || [] });
-  }
-
-  const from = history.total === 0 ? 0 : (history.page - 1) * 52 + 1;
-  const to = Math.min(history.page * 52, history.total);
+  const from = history.total === 0 ? 0 : (history.page - 1) * PAGE + 1;
+  const to = Math.min(history.page * PAGE, history.total);
 
   return (
-    <div className="bg-surface-container-lowest border border-surface-variant/80 rounded-xl shadow-xs overflow-hidden">
-      <div className="px-5 py-4 border-b border-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-on-surface">Weekly history</h3>
-        <div className="flex items-center gap-2.5">
-          <label className="flex items-center gap-1.5 text-xs font-mono-code text-outline">
-            <span>Year:</span>
-            <select className="bg-surface-container border-0 rounded px-2 py-1 text-xs font-mono-code text-on-surface" value={year ?? ""} onChange={(event) => onYear(event.target.value ? Number(event.target.value) : null)}>
-              <option value="">All</option>
-              {history.years.map((item) => <option key={item} value={item}>{item}</option>)}
+    <section ref={ref} tabIndex={-1} className="fd-card fd-panel outline-none" aria-label="Weekly history">
+      <div className="rf-head">
+        <h2>Weekly history</h2>
+        <div className="flex items-center gap-2">
+          <label className="fd-pillselect" data-on={year ? true : undefined}>
+            <span>{year ?? "All years"}</span>
+            <select aria-label="Year" value={year ?? ""} onChange={(e) => onYear(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">All years</option>
+              {history.years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
             </select>
           </label>
-          <button type="button" className="inline-flex items-center gap-1 px-3 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-medium" onClick={() => { void exportCsv(); }}>
-            <span className="material-symbols-outlined text-xs">download</span>
-            <span>Export CSV</span>
+          <button type="button" className="fd-btn fd-btn-ghost !min-h-[44px] max-md:hidden" onClick={() => void exportCsv()} disabled={exporting || history.total === 0}>
+            <Download size={18} aria-hidden /> {exporting ? "Exporting…" : "Export CSV"}
           </button>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left font-mono-code text-xs">
-          <thead className="bg-surface-container-low text-outline text-[11px] font-medium border-b border-surface-variant/70 sticky top-0">
-            <tr>
-              <th className="py-2.5 px-4 font-normal">Week</th>
-              {COLUMNS.map(([code, label]) => <th key={code} className="py-2.5 px-3 text-right font-normal">{labels.get(code) || label}</th>)}
-              <th className="py-2.5 px-4 text-center font-normal">Source</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-surface-container/60 text-on-surface tabular-nums">
+
+      {history.rows.length === 0 ? (
+        <p className="fd-muted">No weeks on file{year ? ` for ${year}` : ""}.</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto max-md:hidden">
+            <table className="rf-table">
+              <thead>
+                <tr>
+                  <th scope="col">Week</th>
+                  {cols.map((p) => (
+                    <th key={p.code} scope="col">
+                      {p.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {history.rows.map((row) => (
+                  <tr key={row.week}>
+                    <td>{formatWeek(row.week, false)}</td>
+                    {cols.map((p) => {
+                      const c = row.cells[p.code];
+                      return (
+                        <td key={p.code}>
+                          {c ? (
+                            <button type="button" aria-label={`${p.label}, week of ${formatWeek(row.week)}: J$${Number(c.price).toFixed(2)}${c.revised ? ", revised" : ""}. Show versions`} onClick={() => setCell({ week: row.week.slice(0, 10), code: p.code })}>
+                              J${Number(c.price).toFixed(2)}
+                              {c.revised ? <span className="rf-rev-dot" aria-hidden /> : null}
+                            </button>
+                          ) : (
+                            <span className="fd-muted px-2">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="rf-list md:hidden">
             {history.rows.map((row) => (
-              <tr key={row.week} className="hover:bg-surface-container-low/60">
-                <td className="py-2.5 px-4 font-medium">{formatWeek(row.week)}</td>
-                {COLUMNS.map(([code]) => {
-                  const cell = row.cells[code];
-                  return (
-                    <td key={code} className="py-2.5 px-3 text-right">
-                      <button type="button" className="hover:underline" onClick={() => { void openCell(row.week, code); }}>
-                        {cell ? Number(cell.price).toFixed(4) : "—"}
-                        {cell?.revised ? <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 ml-1 mb-0.5 align-middle" title="Revised" /> : null}
-                      </button>
-                    </td>
-                  );
-                })}
-                <td className="py-2.5 px-4 text-center"><span className="px-1.5 py-0.5 rounded bg-surface-container text-outline text-[10px]">{row.source}</span></td>
-              </tr>
+              <li key={row.week}>
+                <button type="button" className="rf-row-btn" onClick={() => setWeek(row)}>
+                  <span className="flex-1 font-semibold">{formatWeek(row.week, false)}</span>
+                  {Object.values(row.cells).some((c) => c.revised) ? <span className="rf-revised">Revised</span> : null}
+                  <ChevronRight size={18} className="fd-muted" aria-hidden />
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-      {versions ? (
-        <div className="px-5 py-3 border-t border-surface-container text-xs font-mono-code">
-          <div className="flex justify-between"><span>{labels.get(versions.product)} · {formatWeek(versions.week)}</span><button type="button" onClick={() => setVersions(null)}>Close</button></div>
-          {versions.rows.map((row) => <div key={row.revision}>Revision {row.revision} · {Number(row.price).toFixed(4)} · {formatWeek(row.at)}</div>)}
-        </div>
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm fd-muted">
+            <span>
+              {from}–{to} of {history.total.toLocaleString("en-US")} weeks
+            </span>
+            {pages > 1 ? (
+              <div className="rf-pager">
+                <button type="button" aria-label="Newer weeks" disabled={history.page <= 1} onClick={() => onPage(history.page - 1)}>
+                  <ChevronLeft size={18} />
+                </button>
+                <span className="px-2 font-semibold text-[var(--fd-text)]">
+                  Page {history.page} of {pages}
+                </span>
+                <button type="button" aria-label="Older weeks" disabled={history.page >= pages} onClick={() => onPage(history.page + 1)}>
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <button type="button" className="fd-btn fd-btn-ghost w-full mt-3 md:hidden" onClick={() => void exportCsv()} disabled={exporting}>
+            <Download size={18} aria-hidden /> {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+        </>
+      )}
+
+      {week ? (
+        <WeekSheet
+          week={week.week}
+          cells={week.cells}
+          products={cols}
+          onClose={() => setWeek(null)}
+          onVersions={(code) => {
+            setCell({ week: week.week.slice(0, 10), code });
+            setWeek(null);
+          }}
+        />
       ) : null}
-      <div className="px-5 py-3 border-t border-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono-code text-outline">
-        <div>Showing {from}–{to} of {history.total.toLocaleString("en-US")} weeks · {formatWeek(history.spanFrom)} – {formatWeek(history.spanTo)}</div>
-        <div className="flex items-center gap-1">
-          <button type="button" className="px-2 py-1 rounded" disabled={history.page <= 1} onClick={() => onPage(history.page - 1)}>‹</button>
-          <span className="px-2.5 py-1 rounded bg-secondary text-white font-semibold">{history.page}</span>
-          <button type="button" className="px-2 py-1 rounded" disabled={history.page >= pages} onClick={() => onPage(history.page + 1)}>›</button>
-        </div>
-      </div>
-    </div>
+      {cell ? <VersionsSheet slug={slug} code={cell.code} label={labelOf(cell.code)} week={cell.week} onClose={() => setCell(null)} /> : null}
+    </section>
   );
-}
+});

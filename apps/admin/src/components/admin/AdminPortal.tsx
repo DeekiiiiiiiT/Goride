@@ -46,7 +46,7 @@ const MatchingBrainPage = lazyNamed(() => import('./matching-brain/MatchingBrain
 const FuelBrainPage = lazyNamed(() => import('./fuel-brain/FuelBrainPage'), 'FuelBrainPage');
 const RefineriesPage = lazyNamed(() => import('./refineries/RefineriesPage'), 'RefineriesPage');
 const PricesPage = lazyNamed(() => import('./fuel-prices/PricesPage'), 'PricesPage');
-const AdminJaaGasCardsPage = lazyNamed(() => import('./fuel/AdminJaaGasCardsPage'), 'AdminJaaGasCardsPage');
+const GasCardProgramsPage = lazyNamed(() => import('./gas-cards/GasCardProgramsPage'), 'GasCardProgramsPage');
 const TollBrainPage = lazyNamed(() => import('./toll-brain/TollBrainPage'), 'TollBrainPage');
 import { applyPortalTheme } from '../../hooks/usePortalTheme';
 import { api } from '../../services/api';
@@ -235,17 +235,9 @@ export function AdminPortal() {
       )}
       {currentPage === 'platform-team' && <PlatformTeam />}
       {currentPage === 'matching-brain' && <MatchingBrainPage onNavigate={setCurrentPage} />}
-      {currentPage === 'fuel-jaa-cards' && (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden min-h-[560px] dark:border-slate-800 dark:bg-slate-900/40">
-          <AdminJaaGasCardsPage scope="platform" />
-        </div>
-      )}
+      {currentPage === 'fuel-jaa-cards' && <GasCardProgramsPage role={role} onNavigate={setCurrentPage} />}
       {currentPage === 'fuel-brain' && <FuelBrainPage onNavigate={setCurrentPage} />}
-      {currentPage === 'fuel-prices' && (
-        <div className="min-h-[560px] bg-slate-50 -m-4 lg:-m-8 dark:bg-[#0b1220]">
-          <RefineriesPage />
-        </div>
-      )}
+      {currentPage === 'fuel-prices' && <RefineriesPage onNavigate={setCurrentPage} />}
       {currentPage === 'fuel-price-engine' && <PricesPage role={role} onNavigate={setCurrentPage} />}
       {currentPage === 'activity-log' && (
         <ActivityLog

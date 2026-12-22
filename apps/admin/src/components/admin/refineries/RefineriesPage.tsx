@@ -1,26 +1,25 @@
-// Stitch: dominion-redesign/eeb97dcb5d294afa83867fd432104b75
-import { useEffect, useMemo, useState } from "react";
+// Fuel › Refineries (plan §5.6, §14 S5). Look: Stitch "Fuel control room" refineries (desktop + phone).
+// Refinery cards on the board, one main button (Enter week's prices), the syncs behind ⋯, then the
+// price board, trend, products and units, sync health and weekly history. Real states only.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Factory, Plus, SquarePen } from "lucide-react";
 import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import { useAuth } from "../../auth/AuthContext";
+import { FuelTabs } from "../fuel-kit/FuelTabs";
+import { FuelBoard, FuelPage, ListSkeleton, LoadError, MoreMenu, OfflineBar, StateCard, Toast, useOnline } from "../fuel-kit/FuelKit";
 import { PriceBoard } from "./PriceBoard";
 import { ProductsUnitsTable } from "./ProductsUnitsTable";
-import { RefineryCards } from "./RefineryCards";
-import { RefineryDialog } from "./RefineryDialog";
-import { RefineryHeader } from "./RefineryHeader";
+import { EnterPricesSheet, RefineryFormSheet, SyncSheet } from "./RefinerySheets";
 import { RefineryTrendChart, rangeStart, type TrendRange } from "./RefineryTrendChart";
 import { SyncHealthCard } from "./SyncHealthCard";
 import { WeeklyHistoryTable } from "./WeeklyHistoryTable";
-import { refineriesApi } from "./refineriesApi";
+import { refineriesApi, type RefineryCard } from "./refineriesApi";
+import { formatSynced, formatWeek } from "./refineryFormat";
 import "./refineries.css";
 import { useRefineryBoard, useRefineryHistory, useRefineryList, useRefineryRuns, useRefinerySeries } from "./useRefineries";
 
 const RANGES: TrendRange[] = ["12w", "26w", "52w", "5y", "All"];
-
-function startRange(fromUrl: string): TrendRange {
-  if (fromUrl && RANGES.includes(fromUrl as TrendRange)) return fromUrl as TrendRange;
-  return window.matchMedia("(max-width: 639px)").matches ? "12w" : "52w";
-}
 
 function readQuery() {
   const params = new URLSearchParams(window.location.search);
@@ -28,7 +27,7 @@ function readQuery() {
   return {
     refinery: params.get("refinery") || "",
     week: params.get("week") || "",
-    range: RANGES.includes(range as TrendRange) ? range as TrendRange : "",
+    range: RANGES.includes(range as TrendRange) ? (range as TrendRange) : "",
     year: params.get("year") || "",
   };
 }
@@ -36,227 +35,298 @@ function readQuery() {
 function writeQuery(next: { refinery: string; week: string; range: string; year: string }) {
   const url = new URL(window.location.href);
   url.searchParams.set("page", "fuel-prices");
-  const set = (key: string, value: string) => {
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-  };
+  const set = (key: string, value: string) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
   set("refinery", next.refinery);
   set("week", next.week);
   set("range", next.range);
   set("year", next.year);
-  for (const key of ["grade", "pcode", "brand"]) url.searchParams.delete(key);
   window.history.replaceState({ page: "fuel-prices" }, "", `${url.pathname}${url.search}`);
 }
 
-export function RefineriesPage() {
+const FRESH_TONE: Record<string, string> = { Current: "current", Due: "due", Late: "late" };
+
+function RefineryTile({ r, on, onPick }: { r: RefineryCard; on: boolean; onPick: () => void }) {
+  return (
+    <button type="button" className="rf-card" aria-pressed={on} onClick={onPick}>
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="rf-card-name">{r.name}</span>
+        {r.is_benchmark ? (
+          <span className="rf-tag" data-tone="bench">
+            Benchmark
+          </span>
+        ) : null}
+        {r.status !== "active" ? (
+          <span className="rf-tag" data-tone="muted">
+            {r.status === "planned" ? "Planned" : "Closed"}
+          </span>
+        ) : r.freshness ? (
+          <span className="rf-tag" data-tone={FRESH_TONE[r.freshness]}>
+            {r.freshness}
+          </span>
+        ) : null}
+      </span>
+      <span className="rf-card-line">{r.latest_week ? `Week of ${formatWeek(r.latest_week, false)}` : "No prices yet"}</span>
+      <span className="rf-card-sub">{r.synced_at ? `Last sync ${formatSynced(r.synced_at)}` : r.source_kind === "manual" ? "Entered by hand" : "Not synced yet"}</span>
+    </button>
+  );
+}
+
+export function RefineriesPage({ onNavigate }: { onNavigate?: (page: string) => void }) {
   const { role } = useAuth();
   const canWrite = dominionCan(role, "catalog.write");
   const client = useQueryClient();
+  const online = useOnline();
   const initial = useMemo(readQuery, []);
   const list = useRefineryList();
   const [slug, setSlug] = useState(initial.refinery);
   const [week, setWeek] = useState(initial.week);
-  const [range, setRange] = useState<TrendRange>(() => startRange(initial.range));
+  const [range, setRange] = useState<TrendRange>((): TrendRange => (initial.range as TrendRange) || (window.matchMedia("(max-width: 767px)").matches ? "12w" : "52w"));
   const [year, setYear] = useState<number | null>(initial.year ? Number(initial.year) : null);
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<string[]>([]);
   const [compare, setCompare] = useState(false);
-  const [dialog, setDialog] = useState<null | { step: 1 | 2 }>(null);
-  const [syncError, setSyncError] = useState("");
-  const [historyFocus, setHistoryFocus] = useState(false);
+  const [sheet, setSheet] = useState<null | "add" | "edit" | "prices" | "year" | "month" | "all">(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const history$ = useRef<HTMLElement>(null);
 
-  const refineries = list.data?.refineries || [];
-  const selected = refineries.find((row) => row.slug === slug) || refineries[0];
-  const activeSlug = selected?.slug || "";
+  const refineries = list.data?.refineries ?? [];
+  const selected = refineries.find((r) => r.slug === slug) ?? list.data?.benchmark ?? refineries[0];
+  const activeSlug = selected?.slug ?? "";
   const board = useRefineryBoard(activeSlug, week);
-  const motor = (board.data?.products || []).filter((product) => product.boardGroup === "motor").map((product) => product.code);
-  const seriesCodes = picked.length ? picked : motor;
-  const from = rangeStart(range, board.data?.week || selected?.latest_week || null);
-  const series = useRefinerySeries(activeSlug, seriesCodes, from, board.data?.week || null, compare);
+  const products = board.data?.products ?? [];
+  const motor = products.filter((p) => p.boardGroup === "motor").map((p) => p.code);
+  const chosen = picked.length ? picked : motor;
+  const seriesCodes = compare ? chosen.slice(0, 1) : chosen;
+  const latest = board.data?.week ?? selected?.latest_week ?? null;
+  const series = useRefinerySeries(activeSlug, seriesCodes, rangeStart(range, latest), board.data?.week ?? null, compare);
   const history = useRefineryHistory(activeSlug, year, page);
   const runs = useRefineryRuns(activeSlug);
 
   useEffect(() => {
-    if (!slug && selected) setSlug(selected.slug);
-  }, [slug, selected]);
-
-  useEffect(() => {
-    writeQuery({ refinery: activeSlug, week, range, year: year ? String(year) : "" });
-  }, [activeSlug, week, range, year]);
+    writeQuery({ refinery: slug ? activeSlug : "", week, range, year: year ? String(year) : "" });
+  }, [slug, activeSlug, week, range, year]);
 
   function refresh() {
-    void client.invalidateQueries({ queryKey: ["refineries"] });
-    void client.invalidateQueries({ queryKey: ["refinery-board"] });
-    void client.invalidateQueries({ queryKey: ["refinery-series"] });
-    void client.invalidateQueries({ queryKey: ["refinery-history"] });
-    void client.invalidateQueries({ queryKey: ["refinery-runs"] });
+    for (const key of ["refineries", "refinery-board", "refinery-series", "refinery-history", "refinery-runs", "refinery-versions"]) {
+      void client.invalidateQueries({ queryKey: [key] });
+    }
   }
 
   async function sync(mode: "latest" | "year" | "month" | "all", extra?: { year?: number; month?: number }) {
     if (!activeSlug) return;
-    setSyncError("");
+    await refineriesApi.sync(activeSlug, { mode, ...extra });
+    refresh();
+    setToast(mode === "all" ? "Full archive synced." : "Sync finished.");
+  }
+
+  async function syncLatest() {
+    setSyncing(true);
     try {
-      await refineriesApi.sync(activeSlug, { mode, ...extra });
-      refresh();
-    } catch (err) {
-      setSyncError(err instanceof Error ? err.message : "Could not load refinery prices. Nothing was changed.");
+      await sync("latest");
+    } catch (e) {
+      setToast(e instanceof Error && !/^Request failed/.test(e.message) ? e.message : "Couldn't sync. Nothing was changed.");
+    } finally {
+      setSyncing(false);
     }
   }
 
-  const failed = list.isError || board.isError;
-  const loading = list.isLoading || (Boolean(activeSlug) && board.isLoading);
+  function pickRefinery(next: string) {
+    setSlug(next);
+    setWeek("");
+    setPage(1);
+    setPicked([]);
+    setCompare(false);
+  }
+
+  const automatic = selected?.source_kind === "petrojam_html";
+  const menu = canWrite && selected
+    ? [
+        { label: "Edit refinery", onPick: () => setSheet("edit") },
+        { label: syncing ? "Syncing…" : "Sync now", onPick: () => void syncLatest(), hidden: !automatic },
+        { label: "Sync a year…", onPick: () => setSheet("year"), hidden: !automatic },
+        { label: "Sync a month…", onPick: () => setSheet("month"), hidden: !automatic },
+        { label: "Sync full archive…", onPick: () => setSheet("all"), hidden: !automatic },
+      ]
+    : [];
+  const enter = canWrite && selected && board.data ? () => setSheet("prices") : null;
 
   return (
-    <div className="refineries-stitch p-8 space-y-6 max-w-[1400px] w-full mx-auto min-w-0" data-shell="notifications help_outline">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <nav className="flex items-center gap-1.5 text-xs text-outline mb-1 font-normal">
-            <span>Dominion</span>
-            <span className="text-[10px] text-outline-variant">›</span>
-            <span>Master data</span>
-            <span className="text-[10px] text-outline-variant">›</span>
-            <span>Fuel</span>
-            <span className="text-[10px] text-outline-variant">›</span>
-            <span className="text-on-surface font-medium">Refineries</span>
-          </nav>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface">Refineries</h1>
-          <p className="text-xs text-on-surface-variant mt-0.5">Every refinery's ex-refinery prices. The benchmark refinery is what pump prices are measured against.</p>
-        </div>
-        {canWrite ? (
-          <button type="button" className="inline-flex items-center gap-2 px-3.5 py-2 bg-secondary text-white text-xs font-medium rounded-lg shadow-sm hover:bg-secondary-dim" onClick={() => setDialog({ step: 1 })}>
-            <span className="material-symbols-outlined text-sm">add</span>
-            <span>Add refinery</span>
-          </button>
+    <FuelPage wide>
+      {!online ? <OfflineBar updatedAt={list.dataUpdatedAt} onRetry={refresh} /> : null}
+      <FuelBoard
+        crumbs={[{ label: "Fuel", page: "fuel-home" }, { label: "Refineries" }]}
+        title="Refineries"
+        tip="Ex-refinery prices for each refinery. Pump prices are measured against the benchmark refinery."
+        onNavigate={onNavigate}
+        actions={
+          <>
+            {enter ? (
+              <button type="button" className="fd-btn fd-btn-primary rf-main-desktop" onClick={enter}>
+                <SquarePen size={18} aria-hidden /> Enter week's prices
+              </button>
+            ) : null}
+            <MoreMenu onBoard label="More refinery actions" items={menu} />
+          </>
+        }
+      >
+        {refineries.length || canWrite ? (
+          <div className="rf-cards" role="group" aria-label="Refineries">
+            {refineries.map((r) => (
+              <RefineryTile key={r.slug} r={r} on={r.slug === activeSlug} onPick={() => pickRefinery(r.slug)} />
+            ))}
+            {canWrite && list.data ? (
+              <button type="button" className="rf-add" onClick={() => setSheet("add")}>
+                <Plus size={18} aria-hidden /> Add refinery
+              </button>
+            ) : null}
+          </div>
         ) : null}
-      </div>
+      </FuelBoard>
+      <FuelTabs current="fuel-prices" onNavigate={onNavigate} />
 
-      <RefineryCards
-        refineries={refineries}
-        selected={activeSlug}
-        canWrite={canWrite}
-        onSelect={(next) => { setSlug(next); setWeek(""); setPage(1); setPicked([]); }}
-        onAdd={() => setDialog({ step: 1 })}
-      />
-
-      {selected ? (
-        <RefineryHeader
-          refinery={selected}
-          canWrite={canWrite}
-          onSync={(mode, extra) => { void sync(mode, extra); }}
-          onEnterPrices={() => setDialog({ step: 2 })}
-        />
-      ) : null}
-
-      {loading ? (
-        <div className="bg-surface-container-lowest border border-surface-variant/80 rounded-xl p-4 shadow-xs space-y-3">
-          <span className="text-[11px] font-mono-code font-semibold text-outline uppercase">Skeleton Shimmer</span>
-          <div className="h-7 bg-surface-container rounded w-3/4 animate-pulse" />
-        </div>
-      ) : null}
-
-      {board.data && selected ? <PriceBoard board={board.data} onWeek={(next) => { setWeek(next); }} /> : null}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {board.data ? (
+      {list.isError && !list.data ? (
+        <LoadError what="refineries" onRetry={() => void list.refetch()} busy={list.isFetching} />
+      ) : list.isLoading ? (
+        <ListSkeleton label="Loading refineries" rows={3} />
+      ) : !selected ? (
+        <StateCard tone="muted" icon={<Factory size={28} />} title="No refineries yet" text={canWrite ? "Add Jamaica's refinery to start recording its weekly prices." : "The owner hasn't added a refinery yet."}>
+          {canWrite ? (
+            <button type="button" className="fd-btn fd-btn-primary" onClick={() => setSheet("add")}>
+              <Plus size={18} aria-hidden /> Add refinery
+            </button>
+          ) : null}
+        </StateCard>
+      ) : board.isError && !board.data ? (
+        <LoadError what={`${selected.name}'s prices`} onRetry={() => void board.refetch()} busy={board.isFetching} />
+      ) : !board.data ? (
+        <ListSkeleton label={`Loading ${selected.name}'s prices`} rows={3} />
+      ) : products.every((p) => p.price == null) && !(board.data.weeks ?? []).length ? (
+        <StateCard
+          tone="muted"
+          icon={<Factory size={28} />}
+          title="No prices yet"
+          text={automatic ? `${selected.name}'s prices come in when the website is synced.` : `Enter ${selected.name}'s first week of prices.`}
+        >
+          {canWrite ? (
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" className="fd-btn fd-btn-primary" onClick={() => setSheet("prices")}>
+                Enter week's prices
+              </button>
+              {automatic ? (
+                <button type="button" className="fd-btn fd-btn-secondary" onClick={() => void syncLatest()} disabled={syncing}>
+                  {syncing ? "Syncing…" : "Sync now"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </StateCard>
+      ) : (
+        <>
+          <PriceBoard board={board.data} onWeek={setWeek} />
           <RefineryTrendChart
-            products={board.data.products}
-            points={series.data?.points || []}
+            products={products}
+            points={series.data?.points ?? []}
+            picked={compare ? seriesCodes : chosen}
             range={range}
-            refineryName={selected?.name || ""}
             canCompare={refineries.length > 1}
             compare={compare}
+            loading={series.isLoading}
             onRange={setRange}
             onProducts={setPicked}
             onCompare={setCompare}
           />
-        ) : <div className="lg:col-span-8" />}
-        {runs.data ? (
-          <SyncHealthCard runs={runs.data} onRevisions={() => setHistoryFocus(true)} />
-        ) : <div className="lg:col-span-4" />}
-      </div>
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+            <div className="order-2 lg:order-1">
+              <ProductsUnitsTable products={products} canWrite={canWrite} onSaved={(t) => { refresh(); setToast(t); }} />
+            </div>
+            <div className="order-1 lg:order-2">
+              {runs.data ? (
+                <SyncHealthCard
+                  runs={runs.data}
+                  spanFrom={history.data?.spanFrom ?? null}
+                  onRevisions={() => {
+                    history$.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    history$.current?.focus({ preventScroll: true });
+                  }}
+                />
+              ) : runs.isError ? (
+                <LoadError what="sync health" onRetry={() => void runs.refetch()} busy={runs.isFetching} />
+              ) : (
+                <ListSkeleton label="Loading sync health" rows={2} />
+              )}
+            </div>
+          </div>
+          {history.data ? (
+            <WeeklyHistoryTable
+              ref={history$}
+              slug={activeSlug}
+              history={history.data}
+              year={year}
+              onYear={(y) => {
+                setYear(y);
+                setPage(1);
+              }}
+              onPage={setPage}
+              onToast={setToast}
+            />
+          ) : history.isError ? (
+            <LoadError what="weekly history" onRetry={() => void history.refetch()} busy={history.isFetching} />
+          ) : (
+            <ListSkeleton label="Loading weekly history" rows={3} />
+          )}
+        </>
+      )}
 
-      {history.data && activeSlug ? (
-        <div className={historyFocus ? "ring-2 ring-secondary/30 rounded-xl" : ""}>
-          <WeeklyHistoryTable
-            slug={activeSlug}
-            history={history.data}
-            year={year}
-            onYear={(next) => { setYear(next); setPage(1); }}
-            onPage={setPage}
-          />
+      {enter ? (
+        <div className="rf-sticky">
+          <button type="button" className="fd-btn fd-btn-primary" onClick={enter}>
+            Enter week's prices
+          </button>
         </div>
       ) : null}
 
-      {board.data ? (
-        <ProductsUnitsTable products={board.data.products} canWrite={canWrite} onSaved={refresh} />
+      {sheet === "add" || sheet === "edit" ? (
+        <RefineryFormSheet
+          refinery={sheet === "edit" ? selected ?? null : null}
+          onClose={() => setSheet(null)}
+          onSaved={(next) => {
+            const added = sheet === "add";
+            setSheet(null);
+            refresh();
+            if (added) pickRefinery(next);
+            setToast(added ? "Refinery added." : "Refinery saved.");
+          }}
+        />
       ) : null}
-
-      <div className="pt-6 border-t border-surface-variant/60">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-mono-code text-[11px] uppercase tracking-wider text-outline font-semibold">Console States & Exceptions</span>
-          <span className="font-mono-code text-[10px] text-outline">Engine Verification Reference</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-surface-container-lowest border border-surface-variant/80 rounded-xl p-4 shadow-xs space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-[11px] font-mono-code font-semibold text-outline uppercase">Skeleton Shimmer</span>
-              <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
-            </div>
-            <div className="h-3 bg-surface-container rounded w-1/2 animate-pulse" />
-            <div className="h-7 bg-surface-container rounded w-3/4 animate-pulse" />
-            <div className="h-2 bg-surface-container rounded w-full animate-pulse" />
-            <div className="h-2 bg-surface-container rounded w-2/3 animate-pulse" />
-          </div>
-          <div className={`bg-surface-container-lowest border rounded-xl p-4 shadow-xs flex flex-col justify-between ${failed || syncError ? "border-error/30" : "border-surface-variant/80"}`}>
-            <div>
-              <div className="flex items-center gap-1.5 text-error text-xs font-semibold">
-                <span className="material-symbols-outlined text-sm">error</span>
-                <span>Sync Interrupted</span>
-              </div>
-              <p className="text-[11px] text-on-surface-variant mt-1.5 leading-relaxed">
-                {syncError || (failed ? "Could not load refinery prices. Nothing was changed." : "Could not load refinery prices. Nothing was changed.")}
-              </p>
-            </div>
-            <div className="mt-3">
-              <button type="button" className="px-2.5 py-1 text-xs font-medium rounded bg-surface-container hover:bg-surface-container-high text-on-surface" onClick={() => { setSyncError(""); refresh(); }}>Retry</button>
-            </div>
-          </div>
-          <div className="bg-surface-container-lowest border border-surface-variant/80 rounded-xl p-4 shadow-xs flex flex-col justify-between">
-            <div>
-              <div className="text-xs font-semibold text-on-surface">No prices yet</div>
-              <p className="text-[11px] text-outline mt-1">Data is not in yet for this cycle.</p>
-            </div>
-            {canWrite ? (
-              <div className="flex items-center gap-2 mt-3 font-mono-code text-[11px]">
-                <button type="button" className="text-secondary hover:underline" onClick={() => setDialog({ step: 2 })}>Enter week's prices</button>
-                <span className="text-outline">·</span>
-                <button type="button" className="text-secondary hover:underline" onClick={() => { void sync("latest"); }}>Sync now</button>
-              </div>
-            ) : null}
-          </div>
-          <div className="bg-surface-container-low rounded-xl p-4 border border-surface-variant/60 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-1.5 text-on-surface text-xs font-semibold">
-                <span className="material-symbols-outlined text-sm text-outline">lock</span>
-                <span>Role Permissions</span>
-              </div>
-              <p className="text-[11px] text-outline mt-1.5 leading-relaxed">You can view prices. Only the owner can sync or add refineries.</p>
-            </div>
-            <div className="font-mono-code text-[10px] text-outline mt-2 pt-2 border-t border-surface-variant/40">JMD Ready · Read-Only Mode</div>
-          </div>
-        </div>
-      </div>
-
-      <RefineryDialog
-        open={dialog != null}
-        step={dialog?.step || 1}
-        refinerySlug={activeSlug}
-        products={board.data?.products || []}
-        existingWeek={board.data?.week || null}
-        onClose={() => setDialog(null)}
-        onCreated={(next) => { setSlug(next); refresh(); }}
-        onSaved={refresh}
-      />
-    </div>
+      {sheet === "prices" && selected ? (
+        <EnterPricesSheet
+          refinery={selected}
+          products={products}
+          latestWeek={selected.latest_week ?? board.data?.week ?? null}
+          weeks={board.data?.weeks ?? []}
+          onClose={() => setSheet(null)}
+          onSaved={(w) => {
+            setSheet(null);
+            refresh();
+            setWeek(w);
+            setToast(`Prices saved for the week of ${formatWeek(w)}.`);
+          }}
+        />
+      ) : null}
+      {(sheet === "year" || sheet === "month" || sheet === "all") && selected ? (
+        <SyncSheet
+          key={sheet}
+          mode={sheet}
+          refineryName={selected.name}
+          onClose={() => setSheet(null)}
+          onRun={async (extra) => {
+            await sync(sheet === "year" ? "year" : sheet === "month" ? "month" : "all", extra);
+            setSheet(null);
+          }}
+        />
+      ) : null}
+      <Toast text={toast} onDone={() => setToast(null)} />
+    </FuelPage>
   );
 }

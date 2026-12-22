@@ -85,14 +85,30 @@ export function sparklinePath(values: number[]): string {
   }).join(" ");
 }
 
+/** Each refinery product's colour (Stitch "Fuel control room" refineries). */
 export const PRODUCT_COLORS: Record<string, string> = {
-  gasolene_87: "#316bf3",
-  gasolene_90: "#0d9488",
-  auto_diesel: "#8b5cf6",
-  ulsd: "#d97706",
+  gasolene_87: "#c2410c",
+  gasolene_90: "#0f766e",
+  auto_diesel: "#475569",
+  ulsd: "#1e3a5f",
   kerosene: "#64748b",
-  propane: "#64748b",
-  butane: "#64748b",
-  hfo: "#64748b",
-  asphalt: "#64748b",
+  propane: "#8d6e63",
+  butane: "#a1887f",
+  hfo: "#57534e",
+  asphalt: "#44403c",
 };
+export const productColour = (code: string) => PRODUCT_COLORS[code] || "#64748b";
+
+/** The money change in the board's style: "−J$1.20", "+J$0.40" or "Unchanged". */
+export function changeWord(change: number | null | undefined): { text: string; dir: "up" | "down" | "flat" } {
+  if (change == null || Number.isNaN(change)) return { text: "—", dir: "flat" };
+  if (Math.abs(change) < 0.005) return { text: "Unchanged", dir: "flat" };
+  return change > 0 ? { text: `+${formatJmd(change, 2)}`, dir: "up" } : { text: `−${formatJmd(change, 2)}`, dir: "down" };
+}
+
+/** The day one week after a price week (yyyy-mm-dd): the next week to enter. Today when there is none. */
+export function nextWeek(iso: string | null | undefined): string {
+  const base = iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`) : new Date();
+  if (iso) base.setUTCDate(base.getUTCDate() + 7);
+  return base.toISOString().slice(0, 10);
+}

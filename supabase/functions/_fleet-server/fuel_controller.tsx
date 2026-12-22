@@ -538,6 +538,11 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
       if (!program) {
         return c.json({ error: `Unknown JAA company code ${companyCode}. Register a program first.` }, 400);
       }
+      // Paused in Dominion (plan §5.8): no new cards on it. Cards already on it keep working.
+      const alreadyLinked = String(existing?.jaaCompanyCode || "").replace(/\D/g, "") === companyCode;
+      if (program.status === "paused" && !alreadyLinked) {
+        return c.json({ error: "This gas-card program is paused. Pick another program or ask Roam." }, 400);
+      }
       if (program.mode === "roam_managed" && !isPlatformCaller(c)) {
         return c.json({ error: "Roam-managed JAA cards can only be created by platform admin." }, 403);
       }
@@ -671,6 +676,8 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
         }
         return dup?.cardFeeToFleet ?? null;
       })(),
+      // Paused is set in Dominion (Gas-card programs); a save from Fleet keeps it.
+      ...(dup?.status ? { status: dup.status } : {}),
       updatedAt: new Date().toISOString(),
       createdAt: dup?.createdAt || new Date().toISOString(),
     };

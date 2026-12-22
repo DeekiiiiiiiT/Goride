@@ -30,6 +30,7 @@ import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
 import { logAdminAction } from "../_shared/auditLog.ts";
 import { signFileLink } from "../_shared/objectStorage/fileLink.ts";
 import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
+import { registerGasCardProgramsAdmin } from "./gas_card_programs_admin.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
 import {
@@ -1161,6 +1162,8 @@ registerPriceEngineAdmin(app, {
       seconds: 600,
     }),
 });
+// Gas-card programs (plan §5.8): list, add, edit, pause/resume, delete; every change keeps its reason.
+registerGasCardProgramsAdmin(app, { admin, can: fuelCan });
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
   Deno.serve(() => Response.json({ error: "PLUG_USER_HASH_PEPPER is not set" }, { status: 500 }));

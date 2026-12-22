@@ -128,3 +128,22 @@ export async function fetchStationAnalytics(filters: AnalyticsFilters): Promise<
   }
   return body as StationAnalytics;
 }
+
+/** Flag counts per reason over the last 30 days (places.price_engine_overview().reasons, via GET /admin/prices/overview). */
+export type ReasonCounts = Record<string, number>;
+
+export async function fetchReasonCounts(): Promise<ReasonCounts> {
+  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  const response = await fetch(`${API_ENDPOINTS.explorer}/admin/prices/overview`, {
+    headers: { Authorization: token ? `Bearer ${token}` : "" },
+  });
+  const body = (await response.json().catch(() => ({}))) as { error?: string; overview?: { reasons?: Record<string, unknown> | null } };
+  if (!response.ok) throw new Error(body.error || "Couldn't load the reasons.");
+  const raw = body.overview?.reasons || {};
+  const out: ReasonCounts = {};
+  for (const [code, n] of Object.entries(raw)) {
+    const count = Number(n);
+    if (Number.isFinite(count) && count > 0) out[code] = count;
+  }
+  return out;
+}
