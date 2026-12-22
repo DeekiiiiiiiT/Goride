@@ -85,6 +85,13 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - New migration `20261222041226_fuel_s5_gas_card_programs` (places.gas_card_program_*; service-role only). Fake data: `supabase/seeds/testcopy_fuel_s5.sql`.
   - Checks: `pnpm check:fuel-s5` (24 scenarios × phone, tablet, desktop; the 2 Fleet server rules run on desktop only); Deno 74/74; SQL `supabase/tests/fuel_gas_card_programs_checks.sql` passes; old drawings S18, S18b, S19 and S20 are marked superseded.
   - Next: owner tries slot B, then go-live on the owner's word (S5 migration on prod with its logbook line, merge, edge + Vercel), then S6.
+- **22 Dec 2026: S5 LIVE (#174). S6 sweep built and checked on test copy slot B (not live).**
+  - Removed (nothing used them): platform-ops-ui `stations/*` (incl. StationList "Promote"), `stationOpsApi`, the package's old StationAnalyticsPage and its helpers; the old queue calls in Dominion, Fleet and Driver `api.ts` (Fleet keeps saveStation and createUnverifiedVendor).
+  - fleet-fuel: 13 retired queue routes removed (learnt-locations/*, evidence-inbox/*, spatial-review-queue, bulk-assign-station, promote-learnt, alias, sync-master-pin, proof-of-work). `check-fuel-org-scope` fails if one comes back.
+  - Old links: Ops home "Station resolution queue" opens Station checks; the old page redirects (fuel-silent-attach, ?tab=resolution-queue) stay.
+  - No database change.
+  - Checks on slot B: fuel-s5 68, fuel-prices 75, fuel-stations 59, station-checks 35, fuel-server-rules 14, Fleet station checks 11 (all pass; size-only skips). The station-checks reset now clears checks the Prices suite leaves.
+  - Next: go-live on the owner's word (PR, merge, edge + Vercel). Then the revamp is done.
 
 ## 1. Goal
 
