@@ -30,16 +30,18 @@ const passwordRules = [{ label: '8 characters or more', ok: (p: string) => p.len
 const passwordOk = (p: string) => passwordRules.every((r) => r.ok(p));
 const Rules = ({ value }: { value: string }) => <ul className="flex flex-col gap-1.5">{passwordRules.map((r) => { const ok = r.ok(value); return <li key={r.label} className={`flex items-center gap-2 text-[13px] ${ok ? 'text-ink' : 'text-muted'}`}><Icon name={ok ? 'check_circle' : 'circle'} size={18} className={ok ? 'text-success' : 'text-control'} />{r.label}<span className="sr-only">{ok ? ' done' : ''}</span></li>; })}</ul>;
 
-function Providers({ look, onError }: { look: 'primary' | 'secondary'; onError: (m: string) => void }) {
+function Providers({ look, onError, email, before }: { look: 'primary' | 'secondary'; onError: (m: string) => void; /** Google suggests this account. */ email?: string; before?: () => void }) {
   const layout = signInOrder(thisSignInDevice(), appleSignInEnabled()); const [more, setMore] = useState(false);
-  const start = async (provider: SignInMethod) => { const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } }); if (error) onError("That sign-in didn't start. Try again."); };
+  const start = async (provider: SignInMethod) => { before?.(); const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo(), ...(provider === 'google' && email ? { queryParams: { login_hint: email } } : {}) } }); if (error) onError("That sign-in didn't start. Try again."); };
   const one = (m: SignInMethod, l: 'primary' | 'secondary') => <Button key={m} look={l} className="w-full" onClick={() => void start(m)}><span className="flex items-center gap-2.5"><span aria-hidden="true" className="num grid h-6 w-6 place-items-center rounded-full border border-current text-[13px]">{m === 'google' ? 'G' : 'A'}</span>Continue with {m === 'google' ? 'Google' : 'Apple'}</span></Button>;
   return <>{layout.primary.map((m) => one(m, look))}{layout.more.length ? <><Button className="w-full" icon={more ? 'expand_less' : 'expand_more'} aria-expanded={more} onClick={() => setMore(!more)}>More ways to sign in</Button>{more ? layout.more.map((m) => one(m, 'secondary')) : null}</> : null}</>;
 }
 
-type Prefill = { email?: string } | null;
+/** From an invite: who was invited, and the business they're joining. */
+type Prefill = { email?: string; joining?: string } | null;
+const usePrefill = () => { const p = useLocation().state as Prefill; return { given: p?.email ?? '', joining: p?.joining }; };
 export function SignIn() {
-  const nav = useNavigate(); const given = (useLocation().state as Prefill)?.email ?? '';
+  const nav = useNavigate(); const { given, joining } = usePrefill();
   const [email, setEmail] = useState(given); const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(() => takeLinkError()); const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -51,21 +53,21 @@ export function SignIn() {
     if (e) setError(e.status === 429 ? 'Too many tries. Wait a minute, then try again.' : !e.status || e.status >= 500 || e.name === 'AuthRetryableFetchError' ? "We couldn't reach Roam. Check your connection and try again." : 'Email or password is wrong.');
   };
   return (
-    <AuthPage title="Roam Plug Partners" sub="Sign in to your business">
+    <AuthPage title="Roam Plug Partners" sub={joining ? `Sign in to join ${joining}` : 'Sign in to your business'}>
       <form noValidate className="card flex flex-col gap-4 p-4 md:p-6" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <Providers look="primary" onError={setError} /><Or />
+        <Providers look="primary" onError={setError} email={joining ? given : undefined} /><Or />
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error ? <Notice look="out">{error}</Notice> : null}
         <Button type="submit" busy={busy} className="w-full">Sign in</Button>
-        <div className="grid grid-cols-2 gap-3"><Button className="!px-2" onClick={() => nav('/reset', { state: { email } })}>Forgot password</Button><Button className="!px-2" onClick={() => nav('/create-account', { state: { email } })}>Create an account</Button></div>
+        <div className="grid grid-cols-2 gap-3"><Button className="!px-2" onClick={() => nav('/reset', { state: { email, joining } })}>Forgot password</Button><Button className="!px-2" onClick={() => nav('/create-account', { state: { email, joining } })}>Create an account</Button></div>
       </form>
     </AuthPage>
   );
 }
 
 export function CreateAccount() {
-  const nav = useNavigate(); const given = (useLocation().state as Prefill)?.email ?? '';
+  const nav = useNavigate(); const { given, joining } = usePrefill();
   const [name, setName] = useState(''); const [email, setEmail] = useState(given); const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null); const [tried, setTried] = useState(false); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false);
   const submit = async () => {
@@ -79,7 +81,7 @@ export function CreateAccount() {
   };
   if (sent) return <AuthPage title="Check your email" sub={<>We sent a link to {email.trim()}. Open it on this device to finish.</>}><Button className="w-full" onClick={() => nav('/sign-in')}>I have an account</Button></AuthPage>;
   return (
-    <AuthPage title="Create your account">
+    <AuthPage title="Create your account" sub={joining ? `Then you can join ${joining}` : undefined}>
       <form noValidate className="card flex flex-col gap-4 p-4 md:p-6" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <TextField label="Your name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={tried && name.trim().length < 2 ? 'Enter your name.' : null} />
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={tried && !/^\S+@\S+\.\S+$/.test(email.trim()) ? 'Enter your email.' : null} />
@@ -87,8 +89,8 @@ export function CreateAccount() {
         <Rules value={password} />
         {error ? <Notice look="out">{error}</Notice> : null}
         <Button look="primary" type="submit" busy={busy} className="w-full">Create account</Button><Or />
-        <Providers look="secondary" onError={setError} />
-        <Button className="w-full" onClick={() => nav('/sign-in', { state: { email } })}>I have an account</Button>
+        <Providers look="secondary" onError={setError} email={joining ? given : undefined} />
+        <Button className="w-full" onClick={() => nav('/sign-in', { state: { email, joining } })}>I have an account</Button>
       </form>
     </AuthPage>
   );
@@ -139,14 +141,16 @@ const INVITE = 'partners-invite';
 type Look = { business: string; businessId: string; email: string; role: Role; state: 'open' | 'used' | 'ended' | 'expired' };
 /** The email link carries its token after #, so it never reaches a server log. */
 export function AcceptInvite({ me, onAccepted }: { me: Me | null; onAccepted: (businessId: string) => void }) {
-  const nav = useNavigate(); const toast = useToast(); const { session, signOut } = useSession(); const loc = useLocation();
+  const nav = useNavigate(); const toast = useToast(); const { signOut } = useSession(); const loc = useLocation();
   const [token] = useState(() => { const t = loc.hash.slice(1); if (/^[0-9a-f]{64}$/i.test(t)) { sessionStorage.setItem(INVITE, t); return t; } return sessionStorage.getItem(INVITE) ?? ''; });
   const cleaned = useRef(false);
   useEffect(() => { if (loc.hash && !cleaned.current) { cleaned.current = true; nav('/invite', { replace: true }); } }, [loc.hash, nav]);
   const look = useQuery({ queryKey: ['invite', token], enabled: !!token, queryFn: () => api<Look>('/invites/look', { method: 'POST', body: { token }, signedOut: true }) });
   const forget = () => sessionStorage.removeItem(INVITE);
   const accept = useSave<void, { businessId: string }>((_a, key) => api('/invites/accept', { method: 'POST', body: { token }, key }), (r) => { forget(); toast(`You've joined ${look.data?.business}`); onAccepted(r.businessId); }, { me: true });
-  const other = async (to: '/sign-in' | '/create-account') => { rememberNext(`/invite#${token}`); if (session) await signOut(); nav(to, { state: { email: look.data?.email } }); };
+  const [problem, setProblem] = useState<string | null>(null);
+  const comeBack = () => rememberNext(`/invite#${token}`);
+  const other = (to: '/sign-in' | '/create-account') => { comeBack(); nav(to, { state: { email: look.data?.email, joining: look.data?.business } }); };
   const leave = () => { forget(); nav('/', { replace: true }); };
   const ended = <AuthPage title="This invite has ended" sub="Ask the owner for a new invite." tile={<span className="grid h-16 w-16 place-items-center rounded-full border-2 border-warning text-warning"><Icon name="mail" size={30} /></span>}><Button look="primary" className="w-full" onClick={leave}>{me ? 'Go to Home' : 'Go to sign in'}</Button></AuthPage>;
   if (!token) return ended;
@@ -163,8 +167,8 @@ export function AcceptInvite({ me, onAccepted }: { me: Me | null; onAccepted: (b
       <div className="card flex flex-col gap-3 p-4 md:p-6">
         {right ? <><span className="mx-auto"><Badge look="cyan" icon="check_circle">Signed in as {me.email}</Badge></span>
           <Button look="primary" icon="check_circle" busy={accept.busy} onClick={() => void accept.run()} className="w-full">Accept invite</Button><Button className="w-full" onClick={leave}>Decline</Button>{accept.error ? <Notice look="out">{accept.error.message}</Notice> : null}</>
-          : me ? <><Notice>You're signed in as <span className="font-semibold">{me.email}</span></Notice><Button look="primary" className="w-full" onClick={() => void other('/sign-in')}>Sign in as {v.email}</Button><Button className="w-full" onClick={leave}>Decline</Button></>
-            : <><Button look="primary" className="w-full" onClick={() => void other('/sign-in')}>Sign in as {v.email}</Button><Button className="w-full" onClick={() => void other('/create-account')}>Create an account</Button></>}
+          : me ? <><Notice>You're signed in as <span className="font-semibold">{me.email}</span></Notice><Button look="primary" className="w-full" onClick={() => void signOut()}>Switch account</Button><Button className="w-full" onClick={leave}>Decline</Button></>
+            : <><p className="text-center text-[14px] text-muted">Sign in with this email to accept.</p><Providers look="primary" onError={setProblem} email={v.email} before={comeBack} /><Button className="w-full" onClick={() => other('/sign-in')}>Use a password</Button><Button className="w-full" onClick={() => other('/create-account')}>Create an account</Button>{problem ? <Notice look="out">{problem}</Notice> : null}</>}
       </div>
     </AuthPage>
   );

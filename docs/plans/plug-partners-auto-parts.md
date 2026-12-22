@@ -2,8 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE (22 Dec 2026): slices 1 (Data), 2 (Server) and 3 (Screens) are built, reviewed and checked on test copy slot C. The owner tried the app on 22 Dec and is happy with it. Next: Google sign-in and a real invite email (§14 step 4), then the go-live steps.** Nothing is live or committed. What was built is in §14; the calls as built are in §9.
-- **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. Nothing is committed: all work sits uncommitted in this worktree (plan, review, prompts, app pack Look line, theme tokens). The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email and accepting it on live: all work. The invite page's sign-in step was unclear and is reworked on branch `plug-partners-plan` (A4), waiting for the owner's go-ahead. What was built is in §14; the calls as built are in §9.
+- **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -19,7 +19,7 @@
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
 - **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 50 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 51 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
-  1. A real invite email and Google sign-in get checked before go-live (§14 step 4).
+  1. Put the clearer invite page live. 2. The owner tests the password reset email. 3. Close the "Test Store" business.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -217,7 +217,7 @@
 | A1 | **Sign in** | The device's own option first: Google on Android/Windows, Apple on iPhone (behind its switch), both on Mac. The others sit under "More ways to sign in" (the owner's Plug rule; this includes the "This email signs in with Google" hint, kept on purpose to avoid duplicate accounts). Email + password. **One failure message: "Email or password is wrong."** "Forgot password" opens A3. "Create an account" opens A2. |
 | A2 | **Create account** | Name, email, password (rules shown), Create. Or Google / Apple. Then B1, or A4 when they came from an invite link. |
 | A3 | **Reset password** | Email → always "If that email has an account, we sent a link." The link opens a new-password page → signed in. |
-| A4 | **Accept invite** (from the email link) | "<Business> invited <email> as Staff". **Accept** works only when the signed-in account's verified email matches; otherwise "Sign in as <email> to accept", with **Sign in as that email**. Decline → back to where they were. Expired or used invite → "Ask the owner for a new invite". |
+| A4 | **Accept invite** (from the email link) | "<Business> invited <email> as Staff". **Accept** works only when the signed-in account's verified email matches; otherwise "Sign in as <email> to accept", with **Switch account**. Signed out, it offers **Continue with Google** (the invited email suggested), **Use a password** and **Create an account** (changed 22 Dec after the owner's live test). Decline → back to where they were. Expired or used invite → "Ask the owner for a new invite". |
 | A5 | **My account** (More) | Name (edit), email, sign-in method, **Sign out**, **Delete my account** (confirm). Refused while the person is the last owner of a business: "Make someone else owner first, or close the business". |
 | A6 | **Businesses** sheet (top of More; always available) | The person's businesses with role and status. Tap switches; the current one is ticked. **Add a business** opens B1. |
 

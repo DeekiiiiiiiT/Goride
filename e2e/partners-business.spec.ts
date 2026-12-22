@@ -34,8 +34,13 @@ test("an account that already has a Roam role joins too (done 1)", async ({ page
 test("invite: the right person joins once; wrong person, used and made-up links say so (done 20)", async ({ page }) => {
   const s = await store(); const [ann, bob] = [await person("Ann Invited"), await person("Bob Wrong")]; const link = await invite(s, ann.email, "manager");
   await page.goto(link); await expect(page.getByText(s.name)).toBeVisible(); await look(page, "invite-signed-out"); expect(page.url()).not.toContain("#");
-  const wrong = await as(page, bob, link); await expect(wrong.getByText(/You're signed in as/)).toBeVisible(); await expect(btn(wrong, "Accept invite")).toHaveCount(0); await look(wrong, "invite-wrong"); await wrong.context().close();
-  await btn(page, `Sign in as ${ann.email}`).click(); await expect(page.getByLabel("Email")).toHaveValue(ann.email); await page.getByLabel("Password", { exact: true }).fill(ann.password); await btn(page, "Sign in").click();
+  const wrong = await as(page, bob, link); await expect(wrong.getByText(/You're signed in as/)).toBeVisible(); await expect(btn(wrong, "Accept invite")).toHaveCount(0); await look(wrong, "invite-wrong");
+  await btn(wrong, "Switch account").click(); await expect(btn(wrong, "Use a password")).toBeVisible(); await expect(wrong.getByText(ann.email)).toBeVisible(); await wrong.context().close();
+  // Google opens with the invited email suggested, and the invite is remembered for the way back.
+  let asked = ""; await page.route(/\/auth\/v1\/authorize/, (r) => { asked = r.request().url(); return r.abort(); });
+  await btn(page, "Continue with Google").click(); await expect.poll(() => asked).toContain(`login_hint=${encodeURIComponent(ann.email)}`); await page.unroute(/\/auth\/v1\/authorize/);
+  await page.goto(link); await expect(btn(page, "Create an account")).toBeVisible(); await btn(page, "Create an account").click(); await expect(page.getByText(`Then you can join ${s.name}`)).toBeVisible(); await btn(page, "I have an account").click(); await expect(page.getByText(`Sign in to join ${s.name}`)).toBeVisible(); await look(page, "invite-sign-in"); await page.goto(link);
+  await btn(page, "Use a password").click(); await expect(page.getByLabel("Email")).toHaveValue(ann.email); await page.getByLabel("Password", { exact: true }).fill(ann.password); await btn(page, "Sign in").click();
   await expect(btn(page, "Accept invite")).toBeVisible(); await look(page, "invite"); await btn(page, "Accept invite").click(); await toast(page, "You've joined"); await expect(page.getByText(s.name).first()).toBeVisible();
   const again = await as(page, bob, link); await expect(again.getByText("This invite has ended")).toBeVisible(); await again.goto(`/invite#${"a".repeat(64)}`); await again.reload(); await expect(again.getByText("This invite has ended")).toBeVisible(); await look(again, "invite-ended"); await again.context().close();
 });
