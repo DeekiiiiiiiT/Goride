@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email and accepting it on live: all work. The invite page's sign-in step was unclear and is reworked on branch `plug-partners-plan` (A4), waiting for the owner's go-ahead. What was built is in §14; the calls as built are in §9.
+- **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **Drawings (checked 22 Dec 2026).** Phone 51 of 51 drawn, desktop 50 of 50 (web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -19,7 +19,7 @@
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
 - **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 50 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 51 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
-  1. Put the clearer invite page live. 2. The owner tests the password reset email. 3. Close the "Test Store" business.
+  1. My account wording fix (each sign-in way named once) goes live on the owner's yes. 2. Ask the owner before removing this worktree and branch. 3. Next round of features: §3 P1.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
