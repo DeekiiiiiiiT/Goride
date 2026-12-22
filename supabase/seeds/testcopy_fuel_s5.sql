@@ -1,6 +1,10 @@
 -- LOCAL TEST COPY ONLY. Dominion Fuel S5 (Refineries, Gas-card programs): fake "TC S5" rows, run again to reset.
 -- Never run on production.
 
+-- Fake cards the Fleet checks (G7, G8) add.
+delete from fleet.fuel_cards where legacy_kv_id like 'tc-s5-card-%' or payload_json->>'id' like 'tc-s5-card-%';
+delete from public.kv_store_37f42386 where key like 'fuel_card:tc-s5-card-%';
+
 -- Gas-card programs: the seeded one (in use) stays; add one paused and one nobody uses.
 delete from public.kv_store_37f42386 where key in ('jaa_program:tc-s5-paused', 'jaa_program:tc-s5-unused')
    or (key like 'jaa_program:%' and value->>'source' = 'tc_s5_added');

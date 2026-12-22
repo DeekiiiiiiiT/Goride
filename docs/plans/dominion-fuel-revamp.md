@@ -77,6 +77,14 @@ Size: **Full**. It covers a redesign of a whole section, plus money (fill approv
   - Checks: `pnpm check:fuel-prices` 75/75 (25 scenarios × phone, tablet, desktop); Deno 64/64; SQL `supabase/tests/fuel_prices_checks.sql` passes.
   - Not checkable on the test copy: screens as support/analyst (the screen's role comes from the sign-in token, not the database); the server refusals are covered by Deno tests.
   - Next: owner tries slot B, then go-live on the owner's word (S4 migration on prod with its logbook line, merge, edge + Vercel), then S5.
+- **22 Dec 2026: S4 LIVE (#173). S5 built and checked on test copy slot B (not live).**
+  - Refineries (`refineries/*`): refinery cards on the board; one main button, Enter week's prices (2 steps: prices, then source + reason); syncs behind ⋯ (Sync now, a year, a month, full archive, which asks first); Edit refinery; product and unit sheet; trend with ranges, up to 5 products and Compare refineries; sync health; weekly history with versions and Export CSV. The old demo states panel, RefineryDialog, RefineryHeader and RefineryCards are deleted.
+  - Analytics (`station-analytics/*`): the Fuel look; KPI tiles; Reasons (30 days); every fix link goes to Stations › Data fixes; phone filter sheet and station cards.
+  - Gas-card programs (`gas-cards/*`, explorer `gas_card_programs_admin.ts`): a new page with real Active/Paused, company counts only, add/edit, pause/resume and delete (only when no company uses it), each change logged with its reason in `places.gas_card_program_change`.
+  - Roam Fleet (`fuel_controller.tsx`): it refuses a new card on a paused program, and checks the program fresh after saving (a pause or delete made a moment ago undoes the save). A save from Fleet keeps Paused, even when the code changes.
+  - New migration `20261222041226_fuel_s5_gas_card_programs` (places.gas_card_program_*; service-role only). Fake data: `supabase/seeds/testcopy_fuel_s5.sql`.
+  - Checks: `pnpm check:fuel-s5` (24 scenarios × phone, tablet, desktop; the 2 Fleet server rules run on desktop only); Deno 74/74; SQL `supabase/tests/fuel_gas_card_programs_checks.sql` passes; old drawings S18, S18b, S19 and S20 are marked superseded.
+  - Next: owner tries slot B, then go-live on the owner's word (S5 migration on prod with its logbook line, merge, edge + Vercel), then S6.
 
 ## 1. Goal
 

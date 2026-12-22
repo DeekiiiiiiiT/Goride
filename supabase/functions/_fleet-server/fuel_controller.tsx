@@ -530,6 +530,8 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
 
     // Enforce JAA program ownership when company code is present
     const companyCode = String(card.jaaCompanyCode || "").replace(/\D/g, "");
+    /** Set when this save puts the card on a program: checked again after the write (Dominion may delete it meanwhile). */
+    let newProgramId: string | null = null;
     if (companyCode) {
       const programs = (await kv.getByPrefix("jaa_program:")) || [];
       const program = programs.find(
@@ -543,6 +545,7 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
       if (program.status === "paused" && !alreadyLinked) {
         return c.json({ error: "This gas-card program is paused. Pick another program or ask Roam." }, 400);
       }
+      if (!alreadyLinked && program.id) newProgramId = String(program.id);
       if (program.mode === "roam_managed" && !isPlatformCaller(c)) {
         return c.json({ error: "Roam-managed JAA cards can only be created by platform admin." }, 403);
       }
@@ -587,6 +590,20 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
       );
     }
     await kv.set(`fuel_card:${stamped.id}`, stamped);
+    // The program list above can be up to 60s old, and Dominion deletes a program only when no card is
+    // on it. Read the program fresh: if it was deleted or paused meanwhile, undo this save.
+    if (newProgramId) {
+      const fresh = await kv.get(`jaa_program:${newProgramId}`);
+      if (!fresh || fresh.status === "paused") {
+        if (existing) await kv.set(`fuel_card:${stamped.id}`, existing);
+        else await kv.del(`fuel_card:${stamped.id}`);
+        return c.json({
+          error: fresh
+            ? "This gas-card program is paused. Pick another program or ask Roam."
+            : `JAA company code ${companyCode} was just removed. Pick another program.`,
+        }, fresh ? 400 : 409);
+      }
+    }
     return c.json({ success: true, data: stamped });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
@@ -661,6 +678,8 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
     if (dup && dup.id !== body.id) {
       return c.json({ error: `Company code ${companyCode} is already registered.` }, 409);
     }
+    // The program being saved, found by id (its code may be changing), else by code.
+    const before = (body.id ? existing.find((p: any) => p.id === body.id) : null) || dup;
 
     const program = {
       id: body.id || dup?.id || crypto.randomUUID(),
@@ -674,12 +693,12 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
         if (body.cardFeeToFleet != null && body.cardFeeToFleet !== "" && Number.isFinite(v) && v >= 0) {
           return Math.round(v * 100) / 100;
         }
-        return dup?.cardFeeToFleet ?? null;
+        return before?.cardFeeToFleet ?? null;
       })(),
-      // Paused is set in Dominion (Gas-card programs); a save from Fleet keeps it.
-      ...(dup?.status ? { status: dup.status } : {}),
+      // Paused is set in Dominion (Gas-card programs); a save from Fleet keeps it, even with a new code.
+      ...(before?.status ? { status: before.status } : {}),
       updatedAt: new Date().toISOString(),
-      createdAt: dup?.createdAt || new Date().toISOString(),
+      createdAt: before?.createdAt || new Date().toISOString(),
     };
     await kv.set(`jaa_program:${program.id}`, program);
     return c.json({ success: true, data: program });

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CUSTOMER_WORDS } from "./stationChecksTestcopy";
 import { resetFuelS5, sql } from "./fuelS5Testcopy";
 import { resetPrices } from "./pricesTestcopy";
+import { TESTCOPY_API } from "./testcopySlot";
 
 /**
  * Dominion Fuel S5 — Refineries, Analytics, Gas-card programs, on the TEST COPY (fake data) only.
@@ -365,6 +366,54 @@ test("G6. Gas-card programs: couldn't load shows Try again", async ({ page }) =>
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(programRow(page, "DIGITAL GOODYS")).toBeVisible({ timeout: 30_000 });
+});
+
+async function ownerToken(page: Page): Promise<string> {
+  await page.goto("/?page=fuel-jaa-cards");
+  await expect(page.getByRole("heading", { name: "Gas-card programs", exact: true })).toBeVisible({ timeout: 30_000 });
+  return page.evaluate(() => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      if (k.startsWith("sb-") && k.endsWith("-auth-token")) return JSON.parse(localStorage.getItem(k) || "{}").access_token || "";
+    }
+    return "";
+  });
+}
+
+async function fleetFuel(page: Page, token: string, path: string, body: unknown) {
+  const res = await page.request.post(`${TESTCOPY_API}/functions/v1/fleet-fuel${path}`, {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    data: body,
+  });
+  return { status: res.status(), body: (await res.json().catch(() => ({}))) as { error?: string } };
+}
+
+const kvStatus = (key: string) => sql(`select coalesce(value->>'status', 'active') from public.kv_store_37f42386 where key = '${key}';`).trim();
+const cardSaved = (id: string) =>
+  sql(`select count(*) from public.kv_store_37f42386 where key = 'fuel_card:${id}';`).trim() !== "0" ||
+  sql(`select count(*) from fleet.fuel_cards where legacy_kv_id = '${id}' or payload_json->>'id' = '${id}';`).trim() !== "0";
+
+test("G7. Roam Fleet: saving a paused program with a new code keeps it Paused", async ({ page }) => {
+  test.skip(width(page) !== 1440, "server rule: once is enough");
+  const token = await ownerToken(page);
+  const res = await fleetFuel(page, token, "/jaa-programs", { id: "tc-s5-paused", companyCode: "00007799", displayName: "TC S5 Paused Card", mode: "roam_managed" });
+  expect(res.status, res.body.error).toBe(200);
+  expect(kvStatus("jaa_program:tc-s5-paused")).toBe("paused");
+});
+
+test("G8. Roam Fleet: a new card on a program paused a moment ago is refused and not kept", async ({ page }) => {
+  test.skip(width(page) !== 1440, "server rule: once is enough");
+  const token = await ownerToken(page);
+  const card = (id: string) => ({ id, provider: "JAA", cardNumber: `7000${id.slice(-4)}`, jaaCompanyCode: "00008822", organizationId: "tc-org-s5", status: "active" });
+  // First card on the active program fills Fleet's 60-second program list.
+  const first = await fleetFuel(page, token, "/fuel-cards", card("tc-s5-card-0001"));
+  expect(first.status, first.body.error).toBe(200);
+  // Dominion pauses it; the next card must be refused even while Fleet's list still says active.
+  sql(`update public.kv_store_37f42386 set value = value || '{"status":"paused"}'::jsonb where key = 'jaa_program:tc-s5-unused';`);
+  const second = await fleetFuel(page, token, "/fuel-cards", card("tc-s5-card-0002"));
+  expect(second.status).toBe(400);
+  expect(second.body.error).toMatch(/paused/);
+  expect(cardSaved("tc-s5-card-0002"), "the refused card is not kept").toBe(false);
 });
 
 // ------------------------------------------------------------------------------------------------ Analytics
