@@ -56,7 +56,12 @@ export type FuelOverview = {
   };
   gas_cards: { programs: number };
   activity: FuelActivity[];
+  checks: { open: number; oldest: string | null };
+  needs: { waiting_station: number; duplicates: number; registry_names: number; pins: number; outdated_prices: number };
+  recent: RecentItem[];
 };
+
+export type RecentItem = { kind: "station" | "check" | "publish" | "refinery_week" | string; title: string; name: string | null; at: string };
 
 export async function fetchFuelOverview(): Promise<FuelOverview> {
   const token = (await supabase.auth.getSession()).data.session?.access_token;

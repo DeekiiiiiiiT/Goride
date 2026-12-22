@@ -237,9 +237,9 @@ test("14. Old Resolution Queue link opens Station checks; Station database has n
   await page.goto("/?page=fuel-stations&tab=resolution-queue");
   await expect(page.getByRole("heading", { name: "Station checks" })).toBeVisible({ timeout: 30_000 });
   await page.goto("/?page=fuel-stations");
-  await expect(page.getByRole("heading", { name: "Station database" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Stations", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Resolution Queue")).toHaveCount(0);
-  await page.getByRole("button", { name: "Station checks" }).click();
+  await page.getByRole("button", { name: "Station checks", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Station checks" })).toBeVisible();
 });
 

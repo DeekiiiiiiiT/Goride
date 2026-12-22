@@ -43,6 +43,7 @@ export type StationListRow = {
   not_verified: boolean;
   fill_count: number;
   last_fill_at: string | null;
+  open_check: { id: string; waiting: number } | null;
 };
 
 export type StationSummary = {
@@ -50,6 +51,7 @@ export type StationSummary = {
   verified: number;
   pending: number;
   priced: number;
+  needs_fixing: number;
   issues: {
     duplicate: number;
     no_brand: number;
@@ -180,4 +182,30 @@ export async function verifyStation(id: string) {
     headers: await authHeader(),
   });
   return readJson(response);
+}
+
+/** Every station in the current filters, as the server's CSV (plan §5.2: Export CSV from the server, every row). */
+export async function exportStationsCsv(filters: StationFilters): Promise<Blob> {
+  const query = new URLSearchParams({ type: "gas_station" });
+  for (const key of ["q", "status", "pcode", "brand", "pin", "source"] as const) if (filters[key]) query.set(key, filters[key]);
+  // The two page-only tiles (Needs fixing, Live price) are not register issues: the export leaves them out.
+  if (filters.issue && filters.issue !== "needs_fixing" && filters.issue !== "live_price") query.set("issue", filters.issue);
+  const response = await fetch(`${API_ENDPOINTS.explorer}/admin/register/export?${query}`, { headers: await authHeader() });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || "Couldn't export. Nothing was changed.");
+  }
+  return response.blob();
+}
+
+export type ImportCheck = { rows: { name: string; errors: string[] }[]; errorCount: number; saved: number };
+
+/** Owner only: check a stations CSV (dryRun) and then save it as pending stations. */
+export async function importStations(rows: Record<string, unknown>[], fileName: string, dryRun: boolean): Promise<ImportCheck> {
+  const response = await fetch(`${API_ENDPOINTS.explorer}/admin/register/import`, {
+    method: "POST",
+    headers: { ...(await authHeader()), "Content-Type": "application/json" },
+    body: JSON.stringify({ rows, fileName, dryRun }),
+  });
+  return readJson(response) as Promise<ImportCheck>;
 }

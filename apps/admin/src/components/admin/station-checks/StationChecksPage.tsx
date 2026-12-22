@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CloudOff, Info, RefreshCw, SearchX, SlidersHorizontal, WifiOff, X } from "lucide-react";
 import { CheckSheet } from "./CheckSheet";
-import { FuelTabs } from "./FuelTabs";
+import { FuelTabs } from "../fuel-kit/FuelTabs";
+import { ListSkeleton as KitSkeleton, Meter, SheetLayer, StateCard, timeOnly, useOnline } from "../fuel-kit/FuelKit";
 import { fetchStationChecks, retryReleases, type CheckWhy, type ResolveResult, type StationCheckRow } from "./stationChecksApi";
 import { WHY_LABEL, WHY_ORDER, ageLabel, checkTitle, distanceLabel, jamaicaDay, releasedLine } from "./stationChecksFormat";
-import "./stationChecks.css";
 
 type Sort = "most_waiting" | "oldest";
 
@@ -30,23 +30,6 @@ function writeUrl(s: { why: string; sort: Sort; page: number; check: string | nu
   set("check", s.check);
   window.history.replaceState(window.history.state, "", `${url.pathname}?${q.toString()}`);
 }
-
-function useOnline() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  return online;
-}
-
-const timeOnly = (ms: number) => new Intl.DateTimeFormat("en-JM", { timeZone: "America/Jamaica", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
 export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) => void } = {}) {
   const start = useMemo(readUrl, []);
@@ -239,6 +222,7 @@ export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) 
         ) : null}
       </div>
 
+      <SheetLayer>
       {filters ? (
         <>
           <div className="fd-overlay" onClick={() => setFilters(false)} aria-hidden />
@@ -296,20 +280,7 @@ export function StationChecksPage({ onNavigate }: { onNavigate?: (page: string) 
           {toast}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function Meter({ label, value, fill, colour }: { label: string; value: string; fill: number; colour: string }) {
-  return (
-    <div className="fd-meter">
-      <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <span className="fd-num text-[26px] md:text-[30px] font-extrabold tabular-nums leading-tight">{value}</span>
-        <span className="text-sm fd-board-muted">{label}</span>
-      </div>
-      <div className="fd-meter-track" aria-hidden>
-        <div style={{ width: `${Math.round(Math.max(0, Math.min(1, fill)) * 100)}%`, background: colour }} />
-      </div>
+      </SheetLayer>
     </div>
   );
 }
@@ -396,33 +367,6 @@ function MiniMap({ why, seed, hasSpot }: { why: CheckWhy; seed: string; hasSpot:
   );
 }
 
-function StateCard({ tone, icon, title, text, children }: { tone: "success" | "danger" | "muted"; icon: React.ReactNode; title: string; text: string; children?: React.ReactNode }) {
-  return (
-    <div className="fd-state" role={tone === "danger" ? "alert" : undefined}>
-      <span className="fd-state-icon" data-tone={tone}>
-        {icon}
-      </span>
-      <p className="text-2xl font-extrabold fd-heading">{title}</p>
-      <p className="fd-muted">{text}</p>
-      {children ? <div className="mt-2 flex w-full justify-center">{children}</div> : null}
-    </div>
-  );
-}
-
 function ListSkeleton() {
-  return (
-    <div className="space-y-2" aria-label="Loading station checks">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="fd-glass rounded-2xl p-4 flex items-center gap-4 animate-pulse">
-          <div className="h-[72px] w-[96px] rounded-xl max-md:hidden" style={{ background: "var(--fd-raised)" }} />
-          <div className="flex-1 space-y-2">
-            <div className="h-4 w-1/2 rounded-full" style={{ background: "var(--fd-raised)" }} />
-            <div className="h-3 w-1/3 rounded-full" style={{ background: "var(--fd-raised)" }} />
-            <div className="h-3 w-1/4 rounded-full" style={{ background: "var(--fd-raised)" }} />
-          </div>
-          <div className="h-10 w-10 rounded-full" style={{ background: "var(--fd-raised)" }} />
-        </div>
-      ))}
-    </div>
-  );
+  return <KitSkeleton label="Loading station checks" />;
 }

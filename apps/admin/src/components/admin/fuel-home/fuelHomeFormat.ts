@@ -42,13 +42,6 @@ export function wholePercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-export function signedPercent(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(Number(value))) return "—";
-  const amount = Number(value);
-  const sign = amount > 0 ? "+" : amount < 0 ? "−" : "";
-  return `${sign}${Math.abs(amount).toFixed(1)}%`;
-}
-
 export function sharePercent(share: number): string {
   return `${Math.round(Number(share) * 100)}%`;
 }
@@ -57,12 +50,6 @@ function monthDay(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   if (!year || !month || !day) return iso;
   return `${day} ${MONTHS[month - 1]}`;
-}
-
-export function weekOfLabel(iso: string | null): string {
-  if (!iso) return "No week yet";
-  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
-  return `Week of ${day} ${MONTHS[month - 1]} ${year}`;
 }
 
 export function jamaicaDate(iso: string): string {
@@ -104,14 +91,6 @@ export function ruleByKey(rules: QualityRule[], key: string): QualityRule | unde
   return rules.find((rule) => rule.key === key);
 }
 
-export function worstRuleLine(rules: QualityRule[]): string {
-  const worst = [...rules].sort((a, b) => b.fail - a.fail)[0];
-  if (!worst || worst.fail <= 0) return "";
-  if (worst.key === "pin_checked") return `${worst.fail} pins not checked`;
-  if (worst.key === "brand_set") return `${worst.fail} without a brand`;
-  return `${worst.fail} parish mismatches`;
-}
-
 export function barPercent(pass: number, total: number): number {
   if (!total) return 0;
   return Math.max(0, Math.min(100, Math.round((pass * 100) / total)));
@@ -136,27 +115,7 @@ export function orderNeeds(input: {
   return rows.filter((row) => row.show).map((row) => row.key);
 }
 
-export function headlineGrade(overview: FuelOverview): GradePrice | undefined {
-  return overview.prices.by_grade.find((grade) => grade.grade === "e10_87")
-    ?? overview.prices.by_grade[0];
-}
-
 export function benchmarkName(overview: FuelOverview): string {
   return overview.benchmark.name?.trim() || "the benchmark";
 }
 
-export function coverageOnlyLine(overview: FuelOverview): string {
-  const liveGrades = overview.prices.by_grade.filter((grade) => grade.live > 0);
-  if (liveGrades.length === 1) return `${overview.prices.live} live prices · ${liveGrades[0].label} only`;
-  return `${overview.prices.live} live prices`;
-}
-
-export function programsLine(count: number): string {
-  return count === 1 ? "1 program" : `${count} programs`;
-}
-
-export function refineryCountLine(count: number, week: string | null): string {
-  const noun = count === 1 ? "1 refinery" : `${count} refineries`;
-  const weekBit = week ? `week ${monthDay(week)}` : "no week yet";
-  return `${noun} · ${weekBit} ·`;
-}
