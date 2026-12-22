@@ -85,6 +85,25 @@ Deno.test("Roam's answer wins: linked station, or not a fuel station", async () 
   assertEquals(b.kind, "not_a_station");
 });
 
+Deno.test("a location Roam can't trust is held with the reason, even inside a fence or with a claim", async () => {
+  const spot = (lat: number, x: Rec = {}) => ({ lat, lng: -77.07145, accuracy: 8, fixAt: `f${lat}`, photoAt: "", readings: 3, agree: 3, ...x });
+  const tx = (evidence: Rec, extra: Rec = {}) => ({
+    ...kenny,
+    metadata: { ...(kenny.metadata as Rec), driverClaim: { stationId: "buds" }, locationMetadata: { lat: 17.9451917, lng: -77.07145, accuracy: 8, evidence: { v: 1, wanted: "pump", ...evidence } }, ...extra },
+  });
+  const inside = deps([{ id: "buds", name: "Buds", status: "verified", effective_geofence_m: 300, distance_m: 20 }]);
+  const apart = await decideFillStation(tx({ pump: spot(17.9451917), odometer: spot(17.947) }), inside);
+  assertEquals(apart.kind === "hold" ? [apart.why, apart.gpsDoubt, apart.lat] : apart.kind, ["gps_unclear", "apart", 17.9451917]);
+  if (apart.kind === "hold") assertEquals(openCheckArgs(kenny, apart, null).gpsDoubt, "apart");
+  const none = await decideFillStation(tx({ odometer: spot(17.9451917) }), inside);
+  assertEquals(none.kind === "hold" ? none.gpsDoubt : none.kind, "no_reading");
+  const good = await decideFillStation(tx({ pump: spot(17.9451917), odometer: spot(17.9452) }), inside);
+  assertEquals(good.kind, "verified");
+  // Roam's own answer still wins over the doubt.
+  const answered = await decideFillStation(tx({ odometer: spot(17.9451917) }, { stationCheck: { checkId: "c1", resolution: "linked", placeId: "buds" } }), inside);
+  assertEquals(answered.kind, "verified");
+});
+
 Deno.test("hold metadata and check arguments carry no amount, driver or car", () => {
   const m = holdMeta("outside_fence", "c1", "2026-12-21T10:00:00.000Z");
   assertEquals(m.stationGateHold, true);
@@ -92,7 +111,7 @@ Deno.test("hold metadata and check arguments carry no amount, driver or car", ()
   const args = openCheckArgs({ ...kenny, amount: 3500, driverId: "d1", vehicleId: "v1" }, {
     kind: "hold", why: "outside_fence", placeId: null, lat: 1, lng: 2, accuracyM: 3,
   }, "k");
-  assertEquals(Object.keys(args).sort(), ["accuracyM", "handReview", "lat", "lng", "organizationId", "photoKey", "placeId", "refId", "why"]);
+  assertEquals(Object.keys(args).sort(), ["accuracyM", "gpsDoubt", "handReview", "lat", "lng", "organizationId", "photoKey", "placeId", "refId", "why"]);
 });
 
 Deno.test("photo key comes from the file link, never the address", () => {

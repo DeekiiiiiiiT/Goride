@@ -209,10 +209,10 @@ test.describe('P1.3 Start Trip', () => {
     const before = (await outbox(driver)).length;
     await startTrip(driver);
     await driver.getByRole('button', { name: 'Complete trip', exact: true }).click();
-    await driver.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-    await driver.getByRole('button', { name: 'Keep trip' }).click();
+    await driver.getByRole('dialog', { name: 'Enter fare received' }).getByRole('button', { name: 'Close' }).click();
+    await driver.getByRole('button', { name: 'Keep trip' }).last().click();
     await expect(driver.getByText('Enter fare received')).toBeVisible();
-    await driver.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await driver.getByRole('dialog', { name: 'Enter fare received' }).getByRole('button', { name: 'Close' }).click();
     await driver.getByRole('button', { name: 'Discard trip' }).click();
     await expect(driver.getByRole('button', { name: 'Complete trip', exact: true })).toBeHidden();
     expect((await outbox(driver)).length).toBe(before);

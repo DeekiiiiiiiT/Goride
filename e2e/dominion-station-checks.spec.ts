@@ -250,12 +250,11 @@ test("15. Coming back: a check link survives a reload", async ({ page }) => {
   await expect(sheet(page).getByRole("heading", { name: "Near TC Buds Old Harbour Road" })).toBeVisible({ timeout: 30_000 });
 });
 
-test("16. No GPS on the fills: find the station by name and link it (no Add, no alias)", async ({ page }) => {
+test("16. No GPS on the fills: find the station by name and link it (no alias)", async ({ page }) => {
   const id = checkIdFor("tc-fuel-held-3");
   sql(`update places.station_check set lat = null, lng = null, accuracy_m = null, why = 'gps_unclear' where id = '${id}'`);
   await openChecks(page, `&check=${id}`);
   await expect(sheet(page).getByText(/No GPS spot on these fills/)).toBeVisible();
-  if (!isPhone(page)) await expect(sheet(page).getByRole("button", { name: "Add a new station here" })).toBeDisabled();
   await sheet(page).getByRole("button", { name: "It's this station" }).click();
   const a = sheet(page);
   await expect(a.getByText("Add this spot as a GPS alias")).toHaveCount(0);
@@ -319,4 +318,95 @@ test("20. No GPS on the fill: no map buttons to a made-up spot", async ({ page }
   await openChecks(page, `&check=${id}`);
   await expect(sheet(page).getByRole("heading", { name: "Nearby stations" })).toBeVisible();
   await expect(sheet(page).getByRole("group", { name: "Fill spot" })).toHaveCount(0);
+});
+
+async function openAdd(page: Page) {
+  if (isPhone(page)) await sheet(page).getByRole("button", { name: "More actions" }).click();
+  await sheet(page).getByRole("button", { name: /Add a new station here/ }).click();
+  return sheet(page);
+}
+
+/** Phone: the ticket is three steps; desktop shows it all at once. */
+async function finishAdd(page: Page, name: string) {
+  const a = sheet(page);
+  if (isPhone(page)) await a.getByRole("button", { name: "Next" }).click();
+  await a.getByLabel("Name", { exact: true }).fill(name);
+  await a.getByLabel("Brand").selectOption({ label: "Texaco" });
+  if (isPhone(page)) await a.getByRole("button", { name: "Next" }).click();
+  await a.getByLabel("Reason").fill("Sign in the pump photo; spot from Google Maps");
+  await a.getByRole("button", { name: "Add and verify" }).click();
+}
+
+test("21. The phone was somewhere else: the reason shows, and the station is added where its plus code is", async ({ page }) => {
+  const id = checkIdFor("tc-fuel-held-3");
+  // Kenny's case, moved to a clear area: the phone said one place, the station is 198 m away.
+  sql(`update places.station_check set lat = 17.9451875, lng = -77.0714531, why = 'gps_unclear', gps_doubt = 'apart' where id = '${id}'`);
+  sql(`update places.place set lat = 17.9900, lng = -77.1500 where id = 'tc-station-buds'`);
+  await openChecks(page, `&check=${id}`);
+  await expect(sheet(page).getByText(/odometer and pump photos were taken in different places/)).toBeVisible();
+  await noCustomerData(page);
+  const a = await openAdd(page);
+  await expect(a.getByText("Selected location: the fill spot")).toBeVisible();
+  await a.getByLabel("Plus code").fill("not a code");
+  await a.getByRole("button", { name: "Move pin" }).click();
+  await expect(a.getByRole("alert")).toContainText("isn't a plus code");
+  await a.getByLabel("Plus code").fill("WWWG+CQF");
+  await a.getByLabel("Plus code").press("Enter");
+  await expect(a.getByText("Selected location: your pin")).toBeVisible();
+  await expect(a.getByRole("alert")).toHaveCount(0);
+  await expect(a.getByText("No station near the pin")).toBeVisible();
+  await a.getByRole("button", { name: "Reset" }).click();
+  await expect(a.getByText("Selected location: the fill spot")).toBeVisible();
+  await a.getByRole("button", { name: "Move pin" }).click();
+  await expect(a.getByText("Selected location: your pin")).toBeVisible();
+  await noSideScroll(page);
+  await finishAdd(page, "TC Added Multipet");
+  await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
+  expect(sql(`select status || '/' || round(lat::numeric, 5) || '/' || round(lng::numeric, 5) from places.place where name = 'TC Added Multipet'`)).toBe("verified/17.94606/-77.07308");
+  // The wrong spot never becomes the station's.
+  expect(sql(`select count(*) from places.place_alias a join places.place p on p.id = a.place_id where p.name = 'TC Added Multipet'`)).toBe("0");
+  await runJob("station-check-release");
+  expect((fill("tc-fuel-held-3").metadata as Record<string, unknown>).stationGateHold).toBe(false);
+});
+
+test("22. A location Roam can't trust offers no alias, fence or pin change when linking", async ({ page }) => {
+  const id = checkIdFor("tc-fuel-held-1");
+  sql(`update places.station_check set why = 'gps_unclear', gps_doubt = 'moving' where id = '${id}'`);
+  await openChecks(page, `&check=${id}`);
+  await expect(sheet(page).getByText(/phone was moving/)).toBeVisible();
+  await sheet(page).getByRole("button", { name: "It's this station" }).click();
+  const a = sheet(page);
+  await expect(a.getByRole("radio", { name: /TC Buds Old Harbour Road/ })).toBeVisible();
+  await expect(a.getByText("Add this spot as a GPS alias")).toHaveCount(0);
+  await a.getByRole("radio", { name: /TC Buds Old Harbour Road/ }).check();
+  await a.getByLabel("Reason").fill("Buds canopy in the photo");
+  await a.getByRole("button", { name: /^Link and release/ }).click();
+  await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
+  expect(sql(`select count(*) from places.place_alias where place_id = 'tc-station-buds'`)).toBe("0");
+});
+
+test("23. No location at all: the station can still be added, once the pin is put down", async ({ page }) => {
+  const id = checkIdFor("tc-fuel-held-3");
+  sql(`update places.station_check set lat = null, lng = null, accuracy_m = null, why = 'gps_unclear' where id = '${id}'`);
+  await openChecks(page, `&check=${id}`);
+  const a = await openAdd(page);
+  await expect(a.getByText("No location yet")).toBeVisible();
+  if (isPhone(page)) await expect(a.getByRole("button", { name: "Next" })).toBeDisabled();
+  await a.getByLabel("Plus code").fill("7794WWWG+CQF");
+  await a.getByRole("button", { name: "Move pin" }).click();
+  await expect(a.getByText("Selected location: your pin")).toBeVisible();
+  sql(`update places.place set lat = 17.9900, lng = -77.1500 where id = 'tc-station-buds'`);
+  await finishAdd(page, "TC Added No GPS");
+  await expect(page.locator(".fd-toast")).toContainText("Released 1 fill");
+  expect(sql(`select status from places.place where name = 'TC Added No GPS'`)).toBe("verified");
+});
+
+test("24. A pin outside Jamaica is refused on the screen, before saving", async ({ page }) => {
+  await openChecks(page, `&check=${checkIdFor("tc-fuel-held-3")}`);
+  const a = await openAdd(page);
+  await a.getByLabel("Plus code").fill("76CXCQ2W+22"); // Miami
+  await a.getByRole("button", { name: "Move pin" }).click();
+  await expect(a.getByText("The pin is outside Jamaica. Move it to the station.")).toBeVisible();
+  if (isPhone(page)) await expect(a.getByRole("button", { name: "Next" })).toBeDisabled();
+  else await expect(a.getByRole("button", { name: "Add and verify" })).toBeDisabled();
 });
