@@ -9,7 +9,10 @@ VALUES
   ('st-a', 'gas_station', 'ST Twin A', 18.3000, -77.4000, 'pending', 'unchecked'),
   ('st-b', 'gas_station', 'ST Twin B', 18.30018, -77.4000, 'pending', 'unchecked'),
   -- A third one next to them: still a possible duplicate after the pair is remembered.
-  ('st-c', 'gas_station', 'ST Twin C', 18.30009, -77.40005, 'pending', 'unchecked');
+  ('st-c', 'gas_station', 'ST Twin C', 18.30009, -77.40005, 'pending', 'unchecked'),
+  -- Ids where plain byte order and language order disagree ('-' sorts before '_' byte-wise).
+  ('st-z', 'gas_station', 'ST Mixed Z', 18.5000, -77.6000, 'pending', 'unchecked'),
+  ('st_y', 'gas_station', 'ST Mixed Y', 18.50018, -77.6000, 'pending', 'unchecked');
 
 -- Fills at st-a: two this week, one three weeks ago, one at another station, one too old to show.
 INSERT INTO fleet.fuel_entries (id, organization_id, legacy_kv_id, payload_json)
@@ -45,6 +48,13 @@ BEGIN
   SELECT possible_duplicate_ids INTO ids FROM places.station_list_row WHERE id = 'st-b';
   IF 'st-a' = ANY (ids) THEN
     RAISE EXCEPTION 'remembered pair still a possible duplicate of st-b';
+  END IF;
+
+  -- 2b. The server sorts a pair byte-wise ('st-z' before 'st_y'); the table accepts that order and the pair goes.
+  INSERT INTO places.place_not_duplicate (place_a, place_b, reason, actor) VALUES ('st-z', 'st_y', 'Mixed ids', 'test');
+  SELECT possible_duplicate_ids INTO ids FROM places.station_list_row WHERE id = 'st_y';
+  IF 'st-z' = ANY (ids) THEN
+    RAISE EXCEPTION 'remembered mixed-id pair still a possible duplicate of st_y';
   END IF;
 
   -- 3. The pair is stored in one order only, and needs a reason.

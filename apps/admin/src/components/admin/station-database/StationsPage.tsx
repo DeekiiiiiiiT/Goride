@@ -199,7 +199,7 @@ export function StationsPage({ role, onNavigate }: { role: string | null | undef
       if (action === "verify") {
         const blocked = (answer.blocked ?? []).map((id) => {
           const w = answer.why?.[id];
-          return { id, name: names.get(id) ?? id, why: Array.isArray(w) ? w.map((x) => `${x} missing`).join(", ") : String(w ?? "Not ready") };
+          return { id, name: names.get(id) ?? id, why: Array.isArray(w) && w.length ? `Needs: ${w.join(", ")}` : String(w ?? "Not ready") };
         });
         setResult({ verified: selected.length - blocked.length, blocked });
         setSelected(blocked.map((b) => b.id));

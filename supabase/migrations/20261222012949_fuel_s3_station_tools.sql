@@ -9,7 +9,8 @@ create table if not exists places.place_not_duplicate (
   actor text,
   created_at timestamptz not null default now(),
   primary key (place_a, place_b),
-  check (place_a < place_b)
+  -- Plain byte order (collate "C"), the same order the server sorts the pair in.
+  check (place_a collate "C" < place_b collate "C")
 );
 
 alter table places.place_not_duplicate enable row level security;
@@ -90,8 +91,8 @@ from (
         and not exists (
           select 1
           from places.place_not_duplicate nd
-          where nd.place_a = least(p.id, o.id)
-            and nd.place_b = greatest(p.id, o.id)
+          where (nd.place_a = p.id and nd.place_b = o.id)
+             or (nd.place_a = o.id and nd.place_b = p.id)
         )
         and (
           public.st_dwithin(p.geog, o.geog, 60)
