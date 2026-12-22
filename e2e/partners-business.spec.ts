@@ -27,6 +27,12 @@ test("a new person makes an account and joins; closed halfway it keeps the field
   await btn(page, "Go to Home").click(); await expect(page.getByText(/Roam is checking/)).toBeVisible(); await expect(page.getByText("No stock yet")).toBeVisible(); await look(page, "home-waiting");
 });
 
+test("my account names each way to sign in once", async ({ page }) => {
+  const s = await store(); sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"providers":["email","google","phone"]}'::jsonb where email = ${lit(s.owner.email)}`);
+  await page.goto("/sign-in"); await page.getByLabel("Email").fill(s.owner.email); await page.getByLabel("Password", { exact: true }).fill(s.owner.password); await btn(page, "Sign in").click(); await expect(page.getByText(s.name).first()).toBeVisible();
+  await page.goto("/account"); await expect(page.getByText("Email and password, Google, Phone", { exact: true })).toBeVisible(); await look(page, "account-ways");
+});
+
 test("an account that already has a Roam role joins too (done 1)", async ({ page }) => {
   const p = await person("Danny Driver"); await open(page, p); await expect(page.getByRole("heading", { name: "Your business" })).toBeVisible();
 });

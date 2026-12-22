@@ -129,7 +129,7 @@ export function AccountPage() { const { me, business, role } = useBusiness(); co
 export function AccountCards({ me, businesses }: { me: { id: string; name: string; email: string }; businesses?: React.ReactNode }) {
   const { session, signOut } = useSession(); const online = useOnline(); const qc = useQueryClient(); const toast = useToast();
   const [name, setName] = useState(me.name); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [dark, setDark] = useState(isDark); const [deleting, setDeleting] = useState(false);
-  const ways = (session?.user.app_metadata.providers as string[] | undefined ?? ['email']).map((p) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : 'Email and password')).join(', ');
+  const ways = [...new Set((session?.user.app_metadata.providers as string[] | undefined ?? ['email']).map((p) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p === 'phone' ? 'Phone' : 'Email and password')))].join(', ');
   const saveName = async () => {
     setError(''); if (name.trim().length < 2) { setError('Enter your name.'); return; }
     setBusy(true); const { error: e } = await supabase.auth.updateUser({ data: { full_name: name.trim() } }); setBusy(false);
