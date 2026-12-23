@@ -6,7 +6,12 @@ export type PumpQuote = {
   observedAt?: string | null;
   fleetCount?: number;
   plugCount?: number;
+  /** Set when this is JAA's published price filling a gap: the day JAA dated it. */
+  jaaDate?: string;
 };
+
+/** Prices published by the Jamaica Automobile Association, kept apart from our own. The server only sends the ones filling a gap. */
+export type JaaPrices = Record<string, { price?: unknown; price_date?: unknown } | undefined> | null;
 
 type PriceCard = {
   price?: unknown;
@@ -22,8 +27,18 @@ type PriceCard = {
 
 const GRADE_ORDER = ['e10_87', 'e10_90', 'diesel', 'ulsd'] as const;
 
+/** Our own price for a grade. JAA's fills in only when ours is missing or outdated. */
+export function readPumpQuote(prices: Record<string, unknown> | undefined, grade: string, jaa?: JaaPrices): PumpQuote {
+  const own = readOwnQuote(prices, grade);
+  if (own.price != null && !own.outdated) return own;
+  const card = jaa?.[grade];
+  const price = Number(card?.price);
+  if (!card || !(price > 0) || typeof card.price_date !== 'string') return own;
+  return { price, jaaDate: card.price_date };
+}
+
 /** Reads a published pump price, whether it is a number or the engine card. */
-export function readPumpQuote(prices: Record<string, unknown> | undefined, grade: string): PumpQuote {
+function readOwnQuote(prices: Record<string, unknown> | undefined, grade: string): PumpQuote {
   const raw = prices?.[grade];
   if (typeof raw === 'number' && Number.isFinite(raw)) {
     const extra = prices?.[`${grade}_card`];
@@ -94,10 +109,11 @@ export function gradeBadgeClass(grade: string): string {
 }
 
 /** Stitch confidence level for dots / pills. */
-export type ConfidenceTone = 'high' | 'medium' | 'low' | 'outdated' | 'none';
+export type ConfidenceTone = 'high' | 'medium' | 'low' | 'outdated' | 'jaa' | 'none';
 
 export function confidenceTone(quote: PumpQuote): ConfidenceTone {
   if (quote.price == null) return 'none';
+  if (quote.jaaDate) return 'jaa';
   if (quote.outdated) return 'outdated';
   const c = (quote.confidence || '').toLowerCase();
   if (c === 'high') return 'high';
@@ -118,6 +134,7 @@ export function confidenceDotClass(tone: ConfidenceTone): string {
     case 'low':
       return 'bg-[#57534e]';
     case 'outdated':
+    case 'jaa':
       return 'bg-outline';
     default:
       return 'bg-outline-variant';
@@ -142,6 +159,7 @@ export function confidencePillClass(tone: ConfidenceTone): string {
 /** Stitch-style confidence line from live quote fields only. */
 export function confidenceLabel(quote: PumpQuote): string {
   if (quote.price == null) return '';
+  if (quote.jaaDate) return `JAA · ${shortDay(quote.jaaDate)}`;
   if (quote.outdated) return 'May be outdated';
   const tone = confidenceTone(quote);
   if (tone === 'high' && (quote.reports || 0) > 0) {
@@ -157,6 +175,17 @@ export function confidenceLabel(quote: PumpQuote): string {
     if (c === 'low') return 'Low confidence';
   }
   return 'Community price';
+}
+
+/** "2026-12-18" -> "18 Dec". A plain calendar day, so the phone's time zone never moves it. */
+function shortDay(day: string): string {
+  const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** How old the shown price is. JAA's label already carries its own date. */
+export function quoteAge(quote: PumpQuote, stationUpdatedAt: string | null | undefined): string {
+  return quote.jaaDate ? '' : relativeAge(quote.observedAt || stationUpdatedAt);
 }
 
 export function relativeAge(iso: string | null | undefined): string {
@@ -178,8 +207,11 @@ export function moneyJmd(value: number | null | undefined): string {
 }
 
 /** Grades present on a station with a published price, Stitch order. */
-export function pricedGrades(prices: Record<string, unknown> | undefined): string[] {
+export function pricedGrades(prices: Record<string, unknown> | undefined, jaa?: JaaPrices): string[] {
   const keys = new Set<string>();
+  Object.keys(jaa || {}).forEach((key) => {
+    if (readPumpQuote(prices, key, jaa).price != null) keys.add(key);
+  });
   Object.keys(prices || {}).forEach((key) => {
     if (key.endsWith('_card')) return;
     const quote = readPumpQuote(prices, key);

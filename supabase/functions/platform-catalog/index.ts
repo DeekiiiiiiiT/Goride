@@ -161,6 +161,26 @@ async function overlayPrices<T extends { id?: string; prices?: unknown; price_up
   });
 }
 
+// JAA's published prices, only where one is filling a gap now (places.jaa_price_state decides). Never mixed into
+// `prices`: older copies of Plug would show them as our own. If this fails, stations load without them.
+async function addJaaPrices<T extends { id?: string }>(
+  sb: ReturnType<typeof admin>,
+  stations: T[],
+): Promise<(T & { jaa_prices: unknown })[]> {
+  const ids = stations.map((row) => String(row.id || "")).filter(Boolean);
+  let gaps: Record<string, unknown> = {};
+  if (ids.length) {
+    try {
+      const { data, error } = await sb.schema("places").rpc("jaa_gap_prices", { p_place_ids: ids });
+      if (error) console.error("jaa prices", error.message);
+      else gaps = (data ?? {}) as Record<string, unknown>;
+    } catch (err) {
+      console.error("jaa prices", err instanceof Error ? err.message : err);
+    }
+  }
+  return stations.map((station) => ({ ...station, jaa_prices: gaps[String(station.id)] ?? {} }));
+}
+
 async function listStations(c: { req: { query: (name: string) => string | undefined } }) {
   try {
     const sb = admin();
@@ -171,7 +191,7 @@ async function listStations(c: { req: { query: (name: string) => string | undefi
       .select("id,name,brand,address,pcode,parish,phone,website,amenities,lat,lng,payload_json")
       .range(offset, offset + limit - 1);
     if (error) throw error;
-    const stations = await overlayPrices(sb, (data || []).map((row) => publicStation(row)));
+    const stations = await addJaaPrices(sb, await overlayPrices(sb, (data || []).map((row) => publicStation(row))));
     return cached({ stations, limit, offset });
   } catch (err) {
     return fail(err, "Could not load stations");
@@ -188,7 +208,7 @@ app.get("/stations/:id", async (c) => {
     const { data, error } = await sb.from("fleet_stations").select("id,name,brand,address,pcode,parish,phone,website,amenities,lat,lng,payload_json").eq("id", c.req.param("id")).maybeSingle();
     if (error) throw error;
     if (!data) return Response.json({ error: "Station not found" }, { status: 404 });
-    const [station] = await overlayPrices(sb, [publicStation(data)]);
+    const [station] = await addJaaPrices(sb, await overlayPrices(sb, [publicStation(data)]));
     return cached({ station });
   } catch (err) {
     return fail(err, "Could not load station");

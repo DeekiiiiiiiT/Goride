@@ -7,13 +7,13 @@ import { publicGet } from '../api';
 import { writeStationCache } from '../offline';
 import { getPlugRuntime } from '../shell/click';
 import { sortedChips, type PlugChip } from './plugChips';
-import { readPumpQuote } from './pumpPrice';
+import { readPumpQuote, type JaaPrices } from './pumpPrice';
 
-type Station = { id: string; name: string; brand?: string; lat: number; lng: number; prices?: Record<string, unknown> };
+type Station = { id: string; name: string; brand?: string; lat: number; lng: number; prices?: Record<string, unknown>; jaa_prices?: JaaPrices };
 type Place = { id: string; name: string; kind: string; lat: number; lng: number };
 
-function pinPrice(prices: Record<string, unknown> | undefined, grade: string): string {
-  const value = readPumpQuote(prices, grade).price;
+function pinPrice(prices: Record<string, unknown> | undefined, grade: string, jaa?: JaaPrices): string {
+  const value = readPumpQuote(prices, grade, jaa).price;
   return value == null ? '' : String(Math.round(value));
 }
 
@@ -111,7 +111,7 @@ export function ExploreMap() {
       }),
     });
     stations.filter((row) => Number.isFinite(row.lat) && Number.isFinite(row.lng)).forEach((row) => {
-      const price = pinPrice(row.prices, grade);
+      const price = pinPrice(row.prices, grade, row.jaa_prices);
       const color = pinColor(row.name, row.brand);
       const label = row.name.replace(/[<>&"]/g, '');
       const icon = L.divIcon({

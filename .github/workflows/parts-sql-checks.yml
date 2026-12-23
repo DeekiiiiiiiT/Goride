@@ -13,6 +13,7 @@ on:
       - 'supabase/tests/vehicle_database_rebuild_checks.sql'
       - 'supabase/tests/places_checks.sql'
       - 'supabase/tests/station_check_checks.sql'
+      - 'supabase/tests/dominion_jaa_checks.sql'
       - 'supabase/tests/price_engine_checks.sql'
       - 'supabase/tests/parts_import_checks.sql'
       - 'supabase/tests/parts_auto_match_checks.sql'
@@ -112,6 +113,7 @@ on:
       - 'supabase/tests/vehicle_database_rebuild_checks.sql'
       - 'supabase/tests/places_checks.sql'
       - 'supabase/tests/station_check_checks.sql'
+      - 'supabase/tests/dominion_jaa_checks.sql'
       - 'supabase/tests/price_engine_checks.sql'
       - 'supabase/tests/parts_import_checks.sql'
       - 'supabase/tests/parts_auto_match_checks.sql'
@@ -256,6 +258,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_checks.sql
           docker cp supabase/tests/station_check_checks.sql "$db_container":/tmp/station_check_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/station_check_checks.sql
+          docker cp supabase/tests/dominion_jaa_checks.sql "$db_container":/tmp/dominion_jaa_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/dominion_jaa_checks.sql
           docker cp supabase/tests/price_engine_checks.sql "$db_container":/tmp/price_engine_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/price_engine_checks.sql
           docker cp supabase/tests/parts_import_checks.sql "$db_container":/tmp/parts_import_checks.sql

@@ -76,6 +76,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- dominion-jaa · `C:/Roam/goride-dominion-jaa` / `dominion-jaa` · Dominion Fuel → JAA list, station sheet Prices, Add station, places.jaa_* tables, explorer + platform-catalog servers, the JAA price label in Roam Plug: built on test copy slot B, not live (23 Dec 2026)
 - plug-partners-plan · `C:/Roam/goride-plug-partners-plan` / `plug-partners-plan` · the new Roam Plug Partners app (Auto Parts): database, server and screens built on test copy slot C, not live (22 Dec 2026)
 - dominion-fuel-revamp · `C:/Roam/goride-dominion-fuel-revamp` / `dominion-fuel-revamp` · Dominion Fuel pages, places.* station + price functions, Fleet fuel auto-approve / station hold (21 Dec 2026)
 

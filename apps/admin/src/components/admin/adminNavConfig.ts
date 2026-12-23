@@ -67,6 +67,7 @@ export const FUEL_MANAGEMENT_CHILDREN: NavChild[] = [
   { id: 'fuel-price-engine', label: 'Prices', icon: DollarSign },
   { id: 'fuel-stations', label: 'Station Database', icon: Database },
   { id: 'fuel-station-checks', label: 'Station checks', icon: MapPin },
+  { id: 'fuel-jaa', label: 'JAA list', icon: Database },
   { id: 'plug-places', label: 'Places Review', icon: MapPin },
   { id: 'fuel-analytics', label: 'Station Analytics', icon: BarChart3 },
 ];
@@ -155,6 +156,7 @@ const SHARED_PLATFORM_PAGES = [
   'fuel-price-engine',
   'fuel-stations',
   'fuel-station-checks',
+  'fuel-jaa',
   'fuel-analytics',
   'plug-places',
   'toll-brain',
@@ -296,7 +298,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         id: 'fuel-home',
         label: 'Fuel',
         icon: Fuel,
-        activeWhen: ['fuel-stations', 'fuel-station-checks', 'fuel-prices', 'fuel-price-engine', 'fuel-analytics', 'fuel-jaa-cards'],
+        activeWhen: ['fuel-stations', 'fuel-station-checks', 'fuel-jaa', 'fuel-prices', 'fuel-price-engine', 'fuel-analytics', 'fuel-jaa-cards'],
       },
       {
         id: 'tolls-home',

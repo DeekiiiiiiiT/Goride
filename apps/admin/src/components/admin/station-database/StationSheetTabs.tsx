@@ -4,6 +4,8 @@ import L from "leaflet";
 import { Camera, ImagePlus, Hand, Info } from "lucide-react";
 import { decodePlusCode, encodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode, stationFuelService } from "@roam/platform-ops-ui";
 import "leaflet/dist/leaflet.css";
+import { day } from "../jaa-list/jaaFormat";
+import type { JaaPlacePrice } from "../jaa-list/jaaApi";
 import { GRADES, LoadError, gradeColour, gradeLabel } from "../fuel-kit/FuelKit";
 import type { StationDetail, StationListRow } from "./stationRegisterApi";
 import type { StationFills } from "./stationSheetApi";
@@ -474,7 +476,21 @@ export function SheetLocation({
 
 const CONF: Record<string, string> = { high: "High confidence", medium: "Medium", low: "Low" };
 
-export function SheetPrices({ detail }: { detail?: StationDetail }) {
+/** The JAA price beside ours, small: ours stays the big number unless JAA is filling a gap (docs/plans/dominion-jaa.md §5.6). */
+function JaaLine({ text, chip, tone }: { text: string; chip?: string; tone?: string }) {
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2 text-sm fd-muted" style={{ borderColor: "var(--fd-border)", flexBasis: "100%" }}>
+      <span>{text}</span>
+      {chip ? (
+        <span className="st-chip" data-tone={tone}>
+          {chip}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function SheetPrices({ detail, jaa = [], jaaFailed }: { detail?: StationDetail; jaa?: JaaPlacePrice[]; jaaFailed?: boolean }) {
   const byGrade = new Map((detail?.prices || []).map((p) => [p.grade, p]));
   const wholesale = detail?.wholesaleE10;
   const validUntil = (detail?.prices || [])
@@ -486,11 +502,31 @@ export function SheetPrices({ detail }: { detail?: StationDetail }) {
     <div className="space-y-3">
       {Object.keys(GRADES).map((g) => {
         const p = byGrade.get(g);
+        const j = jaa.find((x) => x.grade === g);
+        if (j?.state === "filling") {
+          return (
+            <div key={g} className="st-price !flex-wrap" data-jaa="filling" style={{ borderLeftColor: gradeColour(g) }}>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <p className="text-lg font-semibold">{gradeLabel(g)}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="st-chip">JAA · {day(j.price_date)}</span>
+                  <span className="st-chip" data-tone="live">
+                    Filling the gap
+                  </span>
+                </div>
+              </div>
+              <p className="fd-num text-[26px] font-bold tabular-nums">{jmd(j.price)}</p>
+              {p ? <JaaLine text={`Our last price ${jmd(p.price_per_litre)}`} chip="Outdated" tone="warn" /> : <JaaLine text="No price of our own yet" />}
+            </div>
+          );
+        }
+        const line = j ? <JaaLine text={`JAA ${jmd(j.price)} · ${day(j.price_date)}`} chip={j.state === "old" ? "Old" : j.state === "check" ? "Check" : undefined} tone={j.state === "check" ? "warn" : undefined} /> : null;
         if (!p) {
           return (
-            <div key={g} className="st-price" style={{ borderLeftColor: "#64748b" }}>
+            <div key={g} className="st-price !flex-wrap" style={{ borderLeftColor: "#64748b" }}>
               <p className="flex-1 text-lg font-semibold">{gradeLabel(g)}</p>
               <p className="fd-muted">No price yet</p>
+              {line}
             </div>
           );
         }
@@ -498,7 +534,7 @@ export function SheetPrices({ detail }: { detail?: StationDetail }) {
         const conf = String(p.confidence || "").toLowerCase();
         const reports = p.report_count ?? 0;
         return (
-          <div key={g} className="st-price" style={{ borderLeftColor: p.outdated ? "#c2410c" : gradeColour(g) }}>
+          <div key={g} className="st-price !flex-wrap" style={{ borderLeftColor: p.outdated ? "#c2410c" : gradeColour(g) }}>
             <div className="flex-1 min-w-0 space-y-1.5">
               <p className="text-lg font-semibold">{gradeLabel(g)}</p>
               <div className="flex flex-wrap gap-1.5">
@@ -522,9 +558,11 @@ export function SheetPrices({ detail }: { detail?: StationDetail }) {
                 </p>
               ) : null}
             </div>
+            {line}
           </div>
         );
       })}
+      {jaaFailed ? <p className="text-sm fd-muted">Couldn't load JAA's prices.</p> : null}
       {validUntil ? <p className="pt-1 fd-muted">Valid until {dayLabel(validUntil)}</p> : null}
     </div>
   );
