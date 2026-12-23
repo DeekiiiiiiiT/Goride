@@ -12,7 +12,7 @@ export type PartType = 'genuine' | 'aftermarket';
 export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
-  onHand: number; faulty: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
+  onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
   supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
 export type PriceChange = { id: string; at: string; who: string; how: PriceHow; percent: number | null; amount: number | null; round: RoundTo | null; parts: number; undoes: { id: string; at: string } | null; undone: { id: string; at: string; who: string; parts: number } | null };
@@ -48,14 +48,16 @@ export type BestSeller = { itemId: string; name: string; brand: string | null; s
 export type SalesReport = { totals: SalesTotals; before: SalesTotals | null; bars: SalesBar[]; bestByMoney: BestSeller[]; bestByCount: BestSeller[]; noCostItems: { itemId: string; name: string }[] };
 export type Unsold = { itemId: string; name: string; brand: string | null; shopId: string; onHand: number; tiedUp: number | null; lastSoldAt: string | null };
 export type NotSelling = { items: Unsold[]; next: { afterKey: string; afterId: string } | null; totals: { items: number; tiedUp: number | null; noCostItems: number }; inStock: boolean };
-export type Counts = { itemId: string; onHand: number; faulty: number };
+export type Counts = { itemId: string; onHand: number; faulty: number; held: number };
+/** Kept aside for a customer. One that ran out is here for a day more. */
+export type Hold = { id: string; itemId: string; name: string; brand: string | null; partNumber: string | null; shopId: string; qty: number; price: number | null; customer: string; phone: string | null; until: string; ranOut: boolean; at: string; who: string; /** The part's own counts now. */ onHand: number; held: number };
 export type RunningCount = { id: string; startedAt: string; startedBy: string; parts: number; counted: number };
 /** `different` only for owners and managers. */
 export type EarlierCount = { id: string; status: 'finished' | 'thrown_away'; startedAt: string; startedBy: string; endedAt: string; endedBy: string; counted: number; different?: number };
 export type CountsPage = { running: RunningCount | null; counts: EarlierCount[]; next: { afterAt: string; afterId: string } | null };
 export type Shelf = { shelf: string | null; parts: number; counted: number };
 export type StockCount = { id: string; shopId: string; status: 'counting' | 'finished' | 'thrown_away'; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; parts?: number; counted?: number; shelves?: Shelf[] };
-export type CountPart = { itemId: string; name: string; brand: string | null; partNumber: string | null; faulty: number; shelf: string | null; qty: number | null; by: string | null; at: string | null };
+export type CountPart = { itemId: string; name: string; brand: string | null; partNumber: string | null; faulty: number; held: number; shelf: string | null; qty: number | null; by: string | null; at: string | null };
 export type CountParts = { status: StockCount['status']; items: CountPart[]; parts: number; left: number; next: number | null };
 export type CheckShow = 'different' | 'again' | 'notCounted';
 export type CheckRow = { itemId: string; name: string; brand: string | null; partNumber: string | null; had: number; qty: number; diff: number; willBe: number | null; since: Partial<Record<MoveKind, number>> | null; cost: number | null; big: boolean; undoneAt: string | null; shelf?: string | null };

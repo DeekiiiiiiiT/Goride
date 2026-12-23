@@ -267,6 +267,14 @@ export function createApp(deps: Deps) {
     const b = await readBody(c, body.sale);
     return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c) }), 201);
   });
+  // Parts kept aside for a customer. The customer's name and phone are only ever in a body.
+  app.get("/b/:business/holds", async (c) => {
+    const f = readQuery(c, query.holds);
+    return c.json(await call("list_holds", { ...who(c), p_shop: f.shop ?? null, p_item: f.item ?? null }));
+  });
+  app.post("/b/:business/holds", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: null, d: await readBody(c, body.addHold), p_key: key(c) }), 201));
+  app.patch("/b/:business/holds/:id", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: param(c, "id"), d: await readBody(c, body.editHold), p_key: key(c) })));
+  app.delete("/b/:business/holds/:id", async (c) => c.json(await call("let_go_hold", { ...who(c), p_hold: param(c, "id"), p_key: key(c) })));
   app.get("/b/:business/sales/:id", async (c) => c.json(await call("get_sale", { ...who(c), p_sale: param(c, "id") })));
   app.post("/b/:business/sales/:id/undo", async (c) =>
     c.json(await call("undo_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));

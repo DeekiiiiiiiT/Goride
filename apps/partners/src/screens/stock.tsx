@@ -40,7 +40,7 @@ export function StockList() {
   useEffect(() => { if (f.q !== last.current.trim()) { last.current = f.q; setQ(f.q); } }, [f.q]);
   const clear = () => { setQ(''); last.current = ''; put({ q: null, show: null, condition: null, type: null, supplier: null }); };
   const t = totals.data; const add = isManager; const online = useOnline();
-  const menu = <Menu items={[{ label: 'Print labels', icon: 'label', onPick: () => nav('/labels') }, { label: 'Shelf count', icon: 'fact_check', onPick: () => nav('/counts') }, isManager && (readOnly ? { label: 'Price changes', icon: 'sell', onPick: () => nav('/prices/changes') } : { label: 'Change prices', icon: 'sell', onPick: () => { const n = new URLSearchParams(window.location.search); n.set('pick', 'prices'); if (f.show === 'archived') n.delete('show'); nav(`/stock?${n}`); } }), isManager && { label: 'Download', icon: 'download', disabled: !online, onPick: () => open({ do: 'download', what: 'stock' }) }]} />;
+  const menu = <Menu items={[{ label: 'Print labels', icon: 'label', onPick: () => nav('/labels') }, { label: 'Holds', icon: 'bookmark', onPick: () => nav('/holds') }, { label: 'Shelf count', icon: 'fact_check', onPick: () => nav('/counts') }, isManager && (readOnly ? { label: 'Price changes', icon: 'sell', onPick: () => nav('/prices/changes') } : { label: 'Change prices', icon: 'sell', onPick: () => { const n = new URLSearchParams(window.location.search); n.set('pick', 'prices'); if (f.show === 'archived') n.delete('show'); nav(`/stock?${n}`); } }), isManager && { label: 'Download', icon: 'download', disabled: !online, onPick: () => open({ do: 'download', what: 'stock' }) }]} />;
   const chip = (s: Show | null, label: string) => <button key={label} type="button" className="chip" aria-pressed={f.show === s} onClick={() => put({ show: s })}>{label}</button>;
   const pick = (label: string, items2: MenuItem[], on: boolean) => <Menu label={label} items={items2} trigger={<button type="button" className={cx('chip', on && 'on')}>{label}<Icon name="expand_more" size={18} /></button>} />;
   const choice = (label: string, on: boolean, onPick: () => void): MenuItem => ({ label, icon: on ? 'check_circle' : 'circle', onPick });
@@ -113,7 +113,7 @@ function PhoneRow({ i, shop, faulty }: { i: Item; shop: string | null; faulty?: 
     <li><Link to={`/stock/${i.id}`} className="card flex items-center gap-3 p-3 active:border-primary">
       <PartTile name={i.name} />
       <span className="min-w-0 flex-1"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{subline(i) || conditionName[i.condition]}</span>{i.shelfSpot || shop ? <span className="mt-0.5 flex items-center gap-1 text-[12px] text-muted"><Icon name="location_on" size={14} />{[shop, i.shelfSpot].filter(Boolean).join(' · ')}</span> : null}</span>
-      <span className="flex shrink-0 flex-col items-end gap-1"><span className={`num text-[20px] font-bold leading-6 ${tone(i)}`}>{count(i.onHand)}</span><span className="num text-[13px] font-medium">{money(i.price)}</span>{faulty ? <Badge look="out">{count(i.faulty)} faulty</Badge> : i.archived || i.onHand === 0 || tone(i) === 'text-warning' ? <StockBadge item={i} /> : !i.linked ? <Badge look="link">Not linked</Badge> : null}</span>
+      <span className="flex shrink-0 flex-col items-end gap-1"><span className={`num text-[20px] font-bold leading-6 ${tone(i)}`}>{count(i.onHand)}</span>{i.held ? <span className="block text-[12px] text-muted">{count(i.held)} held</span> : null}<span className="num text-[13px] font-medium">{money(i.price)}</span>{faulty ? <Badge look="out">{count(i.faulty)} faulty</Badge> : i.archived || i.onHand === 0 || tone(i) === 'text-warning' ? <StockBadge item={i} /> : !i.linked ? <Badge look="link">Not linked</Badge> : null}</span>
     </Link></li>
   );
 }
@@ -130,7 +130,7 @@ function Table({ items, shopOf, faulty }: { items: Item[]; shopOf: ((i: Item) =>
           <td className={cx(td, 'num hidden min-[1100px]:table-cell')}>{i.partNumber ?? '—'}</td>
           <td className={td}><span className="flex flex-wrap gap-1"><Badge>{conditionName[i.condition]}</Badge>{i.partType ? <Badge>{partTypeName[i.partType]}</Badge> : null}</span></td>
           <td className={cx(td, 'text-muted')}>{shopOf ? shopOf(i) : i.shelfSpot ?? '—'}</td>
-          <td className={td}><span className="flex items-center gap-2"><Icon name="circle" fill size={8} className={tone(i)} /><span className="num font-bold">{count(i.onHand)}</span><StockBadge item={i} />{faulty || i.faulty > 0 ? <Badge look="out">{count(i.faulty)} faulty</Badge> : null}</span></td>
+          <td className={td}><span className="flex items-center gap-2"><Icon name="circle" fill size={8} className={tone(i)} /><span className="num font-bold">{count(i.onHand)}</span><StockBadge item={i} />{i.held ? <span className="whitespace-nowrap text-[12px] text-muted">{count(i.held)} held</span> : null}{faulty || i.faulty > 0 ? <Badge look="out">{count(i.faulty)} faulty</Badge> : null}</span></td>
           <td className={cx(td, 'num whitespace-nowrap text-right font-medium')}>{money(i.price)}</td>
           <td className={td}>{i.linked ? <Badge look="cyan">Linked</Badge> : <Badge look="link">Not linked</Badge>}</td>
           <td className={td}><Icon name="chevron_right" className="text-muted" /></td>

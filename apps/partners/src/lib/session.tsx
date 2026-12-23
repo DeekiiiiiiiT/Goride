@@ -154,6 +154,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'error', messageOf(e));
       if (err.code === 'request_changed') { forget(); refresh(); }
+      if (err.code === 'hold_ended') refresh(); // someone else sold it or let it go
       setError(err); tellRefused(err, b?.business.id);
     } finally { going.current = false; setBusy(false); }
   };

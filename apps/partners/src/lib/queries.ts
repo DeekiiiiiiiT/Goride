@@ -4,14 +4,14 @@ import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
-import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, PastPrice, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
+import type { Business, Car, CatalogPart, Hold, Invite, Item, Member, Move, NotSelling, OrderedPage, PastPrice, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 export function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
   return q.isPlaceholderData && q.fetchStatus === 'paused' ? { ...q, data: undefined, isPending: true } : q;
 }
 
-export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null };
+export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number } };
 export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'home', shop], queryFn: ({ signal }) => api<StockTotals>(path(`/home${qs({ shop })}`), { signal }), enabled: business.status !== 'closed' });
@@ -30,6 +30,11 @@ export function useStock(f: StockFilters, enabled = true) {
 export function useStockSearch(q: string, shop: string | null) {
   const { business, path } = useBusiness(); const words = q.trim();
   return fresh(useQuery({ queryKey: ['b', business.id, 'find', shop, words], enabled: !!words, queryFn: ({ signal }) => api<StockPage>(path(`/stock${qs({ q: words, shop, limit: 8 })}`), { signal }), placeholderData: keepPreviousData }));
+}
+/** Every hold in the business: at most 500, so shops, parts and customers are looked up here, never in an address. `live`: a hold can run out while the page is open. */
+export function useHolds(enabled = true, live = false) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'holds'], enabled, refetchInterval: live ? 60000 : false, queryFn: ({ signal }) => api<{ holds: Hold[] }>(path('/holds'), { signal }) });
 }
 export function useItem(id: string | undefined) {
   const { business, path } = useBusiness();

@@ -271,3 +271,32 @@ Deno.test("labels and shelf counts: only what the page may send gets through", a
   }
   assertEquals(calls, []);
 });
+
+Deno.test("holds: only what the page may send gets through, and no customer in an address", async () => {
+  const { req, calls } = setup({ save_hold: { holdId: "h" } });
+  const good = { itemId: I, qty: 1, name: "Andre Brown", phone: null };
+  for (
+    const [method, path, body, headers] of [
+      ["POST", "/holds", good],
+      ["POST", "/holds", { ...good, day: "2026-12-23", hours: 2 }],
+      ["POST", "/holds", { ...good, day: "2026-02-30" }],
+      ["POST", "/holds", { ...good, hours: 25 }],
+      ["POST", "/holds", { ...good, hours: 2, name: " " }],
+      ["POST", "/holds", { ...good, hours: 2, phone: "javascript:1" }],
+      ["POST", "/holds", { ...good, hours: 2, price: 1 }],
+      ["POST", "/holds", { ...good, hours: 2 }, { "Idempotency-Key": "" }],
+      ["PATCH", `/holds/${I}`, {}],
+      ["PATCH", `/holds/${I}`, { itemId: I }],
+      ["GET", "/holds?q=Andre", undefined],
+      ["GET", "/holds?shop=1", undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, `/b/${B}${path}`, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  assertEquals((await req("POST", `/b/${B}/holds`, { ...good, name: " Andre Brown ", hours: 2 })).status, 201);
+  assertEquals([calls[0].fn, calls[0].args.p_hold, calls[0].args.d], ["save_hold", null, { ...good, hours: 2 }]);
+  assert(!String(calls[0].args.p_key).includes("Andre"));
+});

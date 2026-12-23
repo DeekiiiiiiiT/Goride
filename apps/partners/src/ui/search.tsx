@@ -70,7 +70,7 @@ export function StockSearch({ className }: { className?: string }) {
           {items.map((i) => (
             <div key={i.id} className="flex items-center gap-2 rounded-xl hover:bg-raised">
               <button type="button" onClick={() => openItem(i)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-1.5 text-left">
-                <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), `${count(i.onHand)} in stock`].filter(Boolean).join(' · ')}</span></span>
+                <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), `${count(i.onHand)} in stock`, i.held ? `${count(i.held)} held` : null].filter(Boolean).join(' · ')}</span></span>
               </button>
               <Button look="primary" className="mr-1 !px-4" disabled={!canSave || i.onHand === 0} aria-label={`Sell ${i.name}`} onClick={() => { setQ(''); setShown(false); open({ do: 'sell', item: i.id }); }}>Sell</Button>
             </div>
@@ -112,7 +112,7 @@ export function PickItem({ start = '', hideCount, label, onPick, action = 'Choos
         <ul className="flex flex-col rounded-card border border-line">
           {items.map((i) => { const off = !allowEmpty && i.onHand === 0; return (
             <li key={i.id} className="border-b border-line last:border-0"><button type="button" disabled={off} aria-label={`${action} ${i.name}${i.brand ? `, ${i.brand}` : ''}`} onClick={() => pick(i)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised disabled:opacity-50">
-              <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), hideCount ? null : `${count(i.onHand)} in stock`, i.shelfSpot].filter(Boolean).join(' · ')}</span></span>
+              <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), hideCount ? null : `${count(i.onHand)} in stock`, !hideCount && i.held ? `${count(i.held)} held` : null, i.shelfSpot].filter(Boolean).join(' · ')}</span></span>
               <Icon name={off ? 'block' : 'add'} className="text-primary" />
             </button></li>); })}
           {!items.length ? <li className="px-3 py-4 text-center text-[14px] text-muted">{found.isFetching || q !== words ? 'Searching…' : found.isError ? messageOf(found.error) : 'No match'}</li> : null}

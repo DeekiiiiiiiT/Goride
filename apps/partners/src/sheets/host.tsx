@@ -7,6 +7,7 @@ import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, Remov
 import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from './count';
 import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
+import { ChangeHoldSheet, HoldSheet, LetGoSheet, OpenHoldSheet } from './holds';
 import { SaleSheet, UndoSheet } from './moves';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
@@ -20,7 +21,11 @@ export function ActionHost() {
   const { action: a, close } = useActions(); const { isManager, isOwner } = useBusiness();
   if (!a || (MANAGER.has(a.do) && !isManager) || (OWNER.has(a.do) && !isOwner)) return null;
   switch (a.do) {
-    case 'sell': return <SellSheet item={a.item} onClose={close} />;
+    case 'sell': return <SellSheet item={a.item} hold={a.hold} onClose={close} />;
+    case 'hold': return <HoldSheet item={a.item} onClose={close} />;
+    case 'hold-open': return <OpenHoldSheet id={a.id} onClose={close} />;
+    case 'hold-edit': return <ChangeHoldSheet id={a.id} onClose={close} />;
+    case 'let-go': return <LetGoSheet id={a.id} onClose={close} />;
     case 'receive': return <ReceiveSheet item={a.item} qty={a.qty} onClose={close} />;
     case 'return': return <ReturnSheet item={a.item} move={a.move} onClose={close} />;
     case 'transfer': return <TransferSheet item={a.item} onClose={close} />;

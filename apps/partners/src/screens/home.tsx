@@ -43,6 +43,7 @@ export function Home() {
       </section>
       {totals.dataUpdatedAt && !navigator.onLine ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
       {t.count ? <Link to="/counts" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="fact_check" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Shelf count</span> · {count(t.count.counted)} of {plural(t.count.parts, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null}
+      {t.holds && t.holds.held + t.holds.ranOut > 0 ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="bookmark" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Held for customers</span> · {count(t.holds.held)}</span>{t.holds.missing ? <Badge look="out">{count(t.holds.missing)} missing</Badge> : t.holds.ranOut ? <Badge>{count(t.holds.ranOut)} ran out</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link> : null}
       {phone && isManager ? <TimeToReorder shopId={shop.id} /> : null}
       {t.faulty > 0 ? <Link to="/stock?show=faulty" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="error" className="text-danger" /><span className="flex-1 text-[14px]">Faulty parts to sort out</span><Badge look="out">{count(t.faulty)}</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
       {phone

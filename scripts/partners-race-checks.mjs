@@ -148,14 +148,23 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   // Prices changing against sales, another change, an edit and an undo (plan §16.12, scenarios 11 and 20).
   const items = [newItem(SHOP1, 50), newItem(SHOP1, 50), newItem(SHOP2, 50)]; const [a, b, c] = items; const price = (i) => Number(localSql(`select price_jmd from partners.stock_item where id = ${q(i)}`));
   const change = (by, to, list = items, was = 100) => `select partners.change_prices(${q(by)}, ${q(BIZ)}, ${q(JSON.stringify({ how: 'typed', percent: null, amount: null, round: null, items: list.map((id) => ({ id, was, price: to })) }))}, ${key()})`;
-  const rs = await together(change(OWNER, 110), change(MANAGER, 120, [...items].reverse()), sell([[b, 1], [a, 1]]), sell([[a, 1], [b, 1]]), `select partners.create_transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(a)}, ${q(SHOP2)}, 1, ${key()})`);
+  const rs = await together(change(OWNER, 110), change(MANAGER, 120, [...items].reverse()), sell([[b, 1], [a, 1]]), sell([[a, 1], [b, 1]]), `select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(a)}, ${q(SHOP2)}, 1, ${key()})`);
   const now = items.map(price);
-  check('two people change the same prices during sales: one is saved, the other told, sales go through', oks(rs.slice(0, 2)) === 1 && rs.slice(0, 2).some((r) => /3 prices changed since you opened this/.test(r.out)) && rs[2].ok && rs[3].ok && new Set(now).size === 1 && [110, 120].includes(now[0]) && clean(rs), `${show(rs)} ${now}`);
+  check('two people change the same prices during sales: one is saved, the other told, sales go through', oks(rs.slice(0, 2)) === 1 && rs.slice(0, 2).some((r) => /3 prices changed since you opened this/.test(r.out)) && rs[2].ok && rs[3].ok && rs[4].ok && new Set(now).size === 1 && [110, 120].includes(now[0]) && clean(rs), `${show(rs)} ${now}`);
   const id = localSql(`select change_id from partners.price_log where stock_item_id = ${q(a)} and source = 'bulk' order by id desc limit 1`);
   const undo = (by) => `select partners.undo_prices(${q(by)}, ${q(BIZ)}, ${q(id)}, ${key()})`; const edit = `select partners.edit_item(${q(OWNER)}, ${q(BIZ)}, ${q(c)}, '{"price": 333}', ${key()})`;
   const us = await together(undo(OWNER), undo(MANAGER), edit, sell([[a, 1]]));
   check('two undos and an edit at once: put back once, and the edit wins', oks(us.slice(0, 2)) === 1 && us[2].ok && us[3].ok && price(a) === 100 && price(b) === 100 && price(c) === 333 && clean(us), `${show(us)} ${items.map(price)}`);
   check('and the records follow each other', localSql(`select count(*) from (select old_jmd, lag(new_jmd) over (partition by stock_item_id order by id) as before from partners.price_log where stock_item_id in (${items.map(q)})) x where before is not null and before is distinct from old_jmd`) === '0');
+}
+{
+  // Holds against holds, sales, moves and each other (plan §16.14, scenario 22).
+  const hold = (item, qty, by = STAFF) => `select partners.save_hold(${q(by)}, ${q(BIZ)}, null, ${q(JSON.stringify({ itemId: item, qty, name: 'Race', phone: null, hours: 2 }))}, ${key()})`;
+  const held = (item) => Number(localSql(`select partners.held_qty(${q(item)})`)); const from = (item, h, n = 1) => `select partners.record_sale(${q(STAFF)}, ${q(BIZ)}, ${q(SHOP1)}, ${q(JSON.stringify([{ itemId: item, qty: n, holdId: h }]))}, null, ${key()})`; const letGo = (h) => `select partners.let_go_hold(${q(MANAGER)}, ${q(BIZ)}, ${q(h)}, ${key()})`;
+  const a = newItem(SHOP1, 1); const rs = await together(hold(a, 1), hold(a, 1, OWNER), hold(a, 1, MANAGER)); check('three people hold the last one: one hold', oks(rs) === 1 && held(a) === 1 && clean(rs), show(rs));
+  const b = newItem(SHOP1, 1); const r2 = await together(hold(b, 1), sell([[b, 1]]), `select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(b)}, ${q(SHOP2)}, 1, ${key()})`); check('hold, sell and move the last one at once: one of them', oks(r2) === 1 && held(b) + onHand(b) !== 1 && clean(r2), `${show(r2)} ${held(b)} ${onHand(b)}`);
+  const c = newItem(SHOP1, 3); const id = JSON.parse(localSql(hold(c, 2))).holdId; const r3 = await together(from(c, id, 2), from(c, id, 2), letGo(id)); const st = localSql(`select status from partners.hold where id = ${q(id)}`);
+  check('sell a hold twice and let it go at once: it ends once', oks(r3) === 1 && held(c) === 0 && onHand(c) === (st === 'sold' ? 1 : 3) && clean(r3), `${show(r3)} ${st}`);
 }
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');

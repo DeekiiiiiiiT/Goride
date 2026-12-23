@@ -74,6 +74,12 @@ const itemFields = {
   reorder: z.boolean().optional(),
 };
 
+/** The database checks the day: today to 30 days away, in Jamaica. */
+const holdFields = {
+  qty, name: need(80, "Enter the customer's name"), phone,
+  hours: z.number().int().min(1).max(24).optional(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a day").refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a day").optional(),
+};
 const shop = z.object(shopFields).strict();
 const item = z.object(itemFields).strict();
 const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300) }).strict();
@@ -92,9 +98,11 @@ export const body = {
   editItem: item.partial().refine(notEmpty, "Nothing to save"),
   sale: z.object({
     shopId: id,
-    lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
+    lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional(), holdId: id.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
     note,
   }).strict(),
+  addHold: z.object({ itemId: id, ...holdFields }).strict().refine((v) => (v.hours === undefined) !== (v.day === undefined), { message: "Pick until when", path: ["day"] }),
+  editHold: z.object(holdFields).strict().partial().refine(notEmpty, "Nothing to save").refine((v) => v.hours === undefined || v.day === undefined, { message: "Pick until when", path: ["day"] }),
   move: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), supplierId: id.nullable().optional(), note }).strict(),
     z.object({ kind: z.literal("returned"), itemId: id, qty, reason, sellable: z.boolean(), returnsMoveId: id.nullable().optional(), price: money.nullable().optional(), note }).strict(),
@@ -188,6 +196,7 @@ export const query = {
   reorder: z.object({ cover: z.enum(["14", "30", "60"]).default("30").transform(Number), shop: id.optional() }).strict(),
   ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
   shop: z.object({ shop: id }).strict(),
+  holds: z.object({ shop: id.optional(), item: id.optional() }).strict(),
   labels: z.object({
     shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
     shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, /** The parts of one price change. */ change: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional(),

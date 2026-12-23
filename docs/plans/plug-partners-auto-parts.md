@@ -8,8 +8,9 @@
 - **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
 - **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
 - **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
-- **P1 slices 6–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 65 of 65 drawn, desktop 62 of 62 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
+- **P1 slices 7–11: planned in outline, not built.** §16.2 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 67 of 67 drawn, desktop 64 of 64 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -1971,7 +1972,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2, 3 and 4's database files go first.
 
-### 16.14 Slice 6: Hold a part (planned 22 Dec 2026)
+### 16.14 Slice 6: Hold a part (built 22 Dec 2026, results in §16.15)
 
 **Goal:** a customer calls, the counter puts the part aside in under 20 seconds, and nobody sells it to someone else by mistake.
 
@@ -2123,3 +2124,23 @@ Tablet and desktop: a table (Part, Customer, Phone, How many, Price, Until) with
 1. Front brake pads: 3 in stock, J$4,500. Hold 2 for Andre Brown until tomorrow: "3 in stock · 2 held · 1 free". Selling 2 to someone else says "1 free to sell. 2 are held." The price goes to J$4,860. Selling the hold records 2 at J$4,500, leaves 1 in stock, 0 held, and Andre Brown is nowhere in the database.
 2. Scenarios 1–26 pass (new `e2e/partners-holds.spec.ts`, server and race checks), and all earlier partners checks still pass.
 3. The migration replays from empty.
+
+### 16.15 Slice 6 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file; the database, server and race checks ran on that fresh copy. Database and race checks: all pass. Server checks: 829 of 829. Server unit tests: 16 of 16. App unit tests: 42 of 42.
+- Screen checks at three sizes: 24 new ones and 318 older ones pass. One older check was updated because the Stock menu now has Holds in it.
+- All 26 scenarios in §16.14 are covered by these checks.
+- Speed: 500 holds 23 ms, Stock 31 ms, Home 12 ms.
+- Compared with the four drawings at phone and desktop size. The slips the app doesn't copy are listed in §16.14.
+- **Found and fixed in the review:** a price typed in a sale from a hold was lost after a reload; a hold kept without a price didn't use the part's price; an old error stayed after the number was changed; the Sell button broke over two lines on a tablet; the day's box opened below the edge of the sheet on a phone.
+- **A check that could fail by chance (fixed):** the morning email check looked for a phone's digits in random ids too.
+- **Not run:** a real phone, and a real WhatsApp message or call.
+
+**Decided while building:**
+- The device keeps only a hold's number in the unfinished sale, never the customer's name.
+- A WhatsApp message to the customer has no name in it, because the message travels in a web address.
+- Closing a shop lets its holds go. Closing the business erases the customers' details in the next night's tidy-up.
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2 to 5's database files go first.

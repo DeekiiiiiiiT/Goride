@@ -376,6 +376,41 @@ begin
   perform pg_temp.is((select count(*) from partners.price_log l where l.old_jmd is not distinct from l.new_jmd), 0::bigint, 'only real changes');
 end $$;
 
+-- 12e. Holds: free = in stock - held; the customer is only there while it's held -------------------------------------
+do $$
+declare a uuid := pg_temp.id(10); own uuid := pg_temp.id(1); s uuid := pg_temp.id(11); x uuid; h uuid; g uuid; v jsonb;
+begin
+  x := (partners.create_item(own, a, s, '{"name": "Hold check", "sku": "HLD-X", "price": 4500}', 3, 'check-hold-0') ->> 'itemId')::uuid;
+  v := partners.save_hold(own, a, null, jsonb_build_object('itemId', x, 'qty', 2, 'name', ' Andre Brown ', 'phone', '876 555 0142', 'day', partners.today() + 1), 'check-hold-1'); h := (v ->> 'holdId')::uuid;
+  perform pg_temp.is((v ->> 'onHand') || '/' || (v ->> 'held'), '3/2', 'held, and the count is the same');
+  perform pg_temp.is(position('Andre' in v::text), 0, 'the answer has no customer');
+  perform pg_temp.is((select customer_name || '|' || price_jmd from partners.hold where id = h), 'Andre Brown|4500.00', 'name tidied, price kept');
+  perform pg_temp.is((select until from partners.hold where id = h), partners.day_start(partners.today() + 2), 'the end of that day in Jamaica');
+  perform pg_temp.is((select count(*) from partners.stock_move where stock_item_id = x), 1::bigint, 'a hold is not a move');
+  perform pg_temp.refused(format('select partners.save_hold(%L,%L,null,%L,''check-hold-2'')', own, a, jsonb_build_object('itemId', x, 'qty', 2, 'name', 'B', 'hours', 2)), 'PT409', 'not_free', 'more than free');
+  perform pg_temp.is(pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''check-hold-3'')', own, a, s, jsonb_build_array(jsonb_build_object('itemId', x, 'qty', 2))), 'PT409', 'below_zero', 'held parts sold'), '1 free to sell. 2 held for customers.', 'says why');
+  perform pg_temp.refused(format('select partners.transfer(%L,%L,%L,%L,2,''check-hold-4'')', own, a, x, pg_temp.id(12)), 'PT409', 'held', 'held parts moved');
+  perform partners.edit_item(own, a, x, '{"price": 4860}', 'check-hold-6');
+  v := partners.record_sale(own, a, s, jsonb_build_array(jsonb_build_object('itemId', x, 'qty', 2, 'holdId', h)), null, 'check-hold-7');
+  perform pg_temp.is((v ->> 'total') || '/' || (v -> 'items' -> 0 ->> 'onHand') || '/' || (v -> 'items' -> 0 ->> 'held'), '9000.00/1/0', 'sold at the price kept');
+  perform pg_temp.is((select status || coalesce(customer_name, '') || coalesce(customer_phone, '') from partners.hold where id = h), 'sold', 'the customer is gone');
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''check-hold-8'')', own, a, s, jsonb_build_array(jsonb_build_object('itemId', x, 'qty', 1, 'holdId', h))), 'PT409', 'hold_ended', 'sold twice');
+  begin update partners.hold set customer_name = 'Andre' where id = h; raise exception 'a name on an ended hold'; exception when check_violation then null; end;
+  begin insert into partners.hold (business_id, location_id, stock_item_id, qty, customer_name, until, created_by) values (a, pg_temp.id(12), x, 1, 'x', now(), own); raise exception 'a hold in another shop'; exception when foreign_key_violation then null; end;
+  -- Ran out: free again at that moment, gone from the page after a day, erased by the tidy-up.
+  g := (partners.save_hold(own, a, null, jsonb_build_object('itemId', x, 'qty', 1, 'name', 'Paul Reid', 'phone', null, 'hours', 2), 'check-hold-9') ->> 'holdId')::uuid;
+  update partners.hold set until = now() - interval '1 hour' where id = g;
+  perform pg_temp.is(partners.held_qty(x), 0, 'ran out: free'); perform partners.clean_up();
+  perform pg_temp.is((select status || customer_name from partners.hold where id = g), 'heldPaul Reid', 'kept a day');
+  update partners.hold set until = now() - interval '25 hours' where id = g;
+  perform pg_temp.is(partners.list_holds(own, a, null, x) -> 'holds', '[]'::jsonb, 'not shown after a day');
+  perform pg_temp.refused(format('select partners.save_hold(%L,%L,%L,''{"hours": 2}'',''check-hold-10'')', own, a, g), 'PT409', 'hold_ended', 'held again too late');
+  perform partners.clean_up(); perform pg_temp.is((select status || coalesce(customer_name, '') from partners.hold where id = g), 'ran_out', 'erased');
+  update partners.hold set ended_at = now() - interval '91 days' where id = g; perform partners.clean_up();
+  perform pg_temp.is((select count(*) from partners.hold where id = g), 0::bigint, 'gone after 90 days');
+  perform pg_temp.is((select count(*) from partners.request_log where result::text ~ 'Andre|Paul Reid|555 0142'), 0::bigint, 'no customer in a saved answer');
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

@@ -71,6 +71,7 @@ function OnePart({ count, item, shelf, onClose, onSaved, back }: P & { count: st
     );
   }
   const mode = counted ? how ?? 'add' : 'set'; const tooMany = v !== null && (mode === 'add' ? (now ?? 0) + v : v) > MAX; const ok = v !== null && !tooMany && !(mode === 'add' && v === 0) && !readOnly;
+  const total = (mode === 'add' ? now ?? 0 : 0) + (v ?? 0);
   const submit = () => { if (!ok || busy) return; if (counted && mode === 'set' && v === now) onSaved(p.name, v, false); else void run(mode === 'add' ? { add: v! } : { set: v! }, w ? now : p.qty); };
   return (
     <Sheet {...title} onSubmit={submit} menu={counted && !w ? <Menu items={[{ label: 'Back to not counted', icon: 'undo', disabled: clear.busy || readOnly, onPick: () => void clear.run() }]} /> : null}
@@ -79,6 +80,7 @@ function OnePart({ count, item, shelf, onClose, onSaved, back }: P & { count: st
       {counted ? <><p className="text-center text-[14px] text-muted">Counted <b className="num text-ink">{n(now!)}</b>{w ? ' · Not saved yet' : p.by && p.at ? ` · ${p.by} · ${when(p.at)}` : ''}</p>
         <Chips label="What to do" value={mode} onChange={(m) => { setHow(m); setV(null); }} options={[{ value: 'add', label: 'Add more' }, { value: 'set', label: 'Change it' }]} /></> : null}
       <CountBox label={mode === 'add' ? 'How many more' : 'How many on the shelf'} value={v} onChange={setV} />
+      {p.held > 0 ? v !== null && total < p.held ? <Notice>Fewer than the {n(p.held)} held for customers.</Notice> : <p className="text-center text-[14px] text-muted">{p.held === 1 ? '1 is held. Count it too.' : `${n(p.held)} are held. Count them too.`}</p> : null}
       {mode === 'add' && v ? <p aria-live="polite" className="text-center text-[14px] text-muted">That makes {n((now ?? 0) + v)}</p> : null}
       {tooMany ? <Notice look="out">That's too many. Check the number.</Notice> : wrong ?? clear.error?.message ? <Notice look="out">{wrong ?? clear.error?.message}</Notice> : null}
     </Sheet>

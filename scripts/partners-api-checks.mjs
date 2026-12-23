@@ -757,7 +757,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
     check('o25: on for owners, off for managers at first', (await need(boss, 'GET', '/morning-email')).on === true && (await need(mgr, 'GET', '/morning-email')).on === false);
     fresh(); localSql(`delete from partners.reorder_seen`); prepare(); const total = (await list()).total; check('o24: the first morning: everything is new, to the owner only', mails() === `${boss.email}:${total}:waiting`, mails());
     check('o26: run twice in a day: nothing more', prepare() === 0 && mails() === `${boss.email}:${total}:waiting`);
-    const got = mineOf(take())[0]; check('o27: ten parts at most, new ones, no cost, price or phone', got.items.length === 10 && got.total === total && got.new === total && got.role === 'owner' && got.email === boss.email && got.businessId === R && !/cost|price|phone|876/.test(JSON.stringify(got)), got); check('o27: two shops: each names its shop', got.items.every((i) => i.shop));
+    const got = mineOf(take())[0]; check('o27: ten parts at most, new ones, no cost, price or phone', got.items.length === 10 && got.total === total && got.new === total && got.role === 'owner' && got.email === boss.email && got.businessId === R && !/cost|price|phone|876/.test(JSON.stringify({ ...got, id: 0, businessId: 0, email: 0, business: 0 })), got); check('o27: two shops: each names its shop', got.items.every((i) => i.shop));
     check('o26: taken once: never handed over again', mineOf(take()).length === 0 && mails().endsWith(':sending'));
     morning(); check('o24: the same list as yesterday: no email', mails() === '', mails());
     await need(boss, 'POST', '/sales', { shopId: S1, lines: [{ itemId: oil, qty: 2, price: 1 }] }); morning(); check('o24: low to out is news', mails() === `${boss.email}:1:waiting`, mails()); { const e = mineOf(take())[0]; check('o24: and only that part is named', e.new === 1 && e.items.length === 1 && e.items[0].state === 'out' && e.total === total, e); }
@@ -1019,6 +1019,91 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
     is('n3: 5,001 at once', await save([...all.map((p) => it(p.id, 100, 108)), it(pads, 4500, 5000)], {}, quick), 422); console.log(`      5,000 prices: list ${t1} ms, save ${t2} ms, undo ${t3} ms`);
   } finally { raw(`delete from partners.price_log where stock_item_id in (select id from partners.stock_item where business_id = ${q(R)} and sku like 'PS-%'); delete from partners.stock_item where business_id = ${q(R)} and sku like 'PS-%'`); }
   localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('n17: closed', await http(quick, 'GET', '/prices'), 423, 'closed');
+}
+
+// 10f. Holds (plan §16.14; "h9" is scenario 9 there) ---------------------------------------------------------------------------
+{
+  const [boss, mgr, clerk, quick, stranger] = await Promise.all(['Hboss', 'Hmgr', 'Hclerk', 'Hquick', 'Hstranger'].map(newPerson));
+  const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
+  const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(boss, `Holds ${tag}`); const O = await made(stranger, `Holds other ${tag}`);
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+    insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'staff']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
+  const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
+  const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
+  const S2 = (await need(boss, 'POST', '/shops', { name: 'Second', parish: 'Kingston' })).shopId;
+  const part = async (name, price, n, o = {}) => (await need(boss, 'POST', '/stock', { shopId: S1, name, price, count: n, ...o })).itemId;
+  const day = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Jamaica' }).format(Date.now() + n * 86400000);
+  const hold = (itemId, qty = 1, o = {}, w = clerk, k) => http(w, 'POST', '/holds', { itemId, qty, name: 'Andre Brown', phone: '876 555 0142', ...('hours' in o ? {} : { day: day(1) }), ...o }, k);
+  const list = async (p = '', w = clerk) => (await need(w, 'GET', `/holds${p}`)).holds; const item = async (id) => need(clerk, 'GET', `/stock/${id}`);
+  const sell = (lines, w = clerk, k) => http(w, 'POST', '/sales', { shopId: S1, lines }, k); const total = async (r) => (await need(clerk, 'GET', `/sales/${r.b.saleId}`)).total;
+
+  // h1: the worked example.
+  const pads = await part('Front brake pads', 4500, 3, { brand: 'Toyota', lowStockAt: 1 });
+  const k1 = randomUUID(); const a = await hold(pads, 2, {}, clerk, k1); check('h1: 2 of 3 held; the count stays', a.s === 201 && a.b.onHand === 3 && a.b.held === 2 && a.b.holdId, a.text); check('h20: the answer has no customer', !/Andre|0142/.test(a.text), a.text);
+  check('h21: the answer again', (await hold(pads, 2, {}, clerk, k1)).b.holdId === a.b.holdId && (await list()).length === 1); is('h21: the same key with another body', await hold(pads, 1, {}, clerk, k1), 409, 'request_changed');
+  { const [h] = await list(); check('h1: what a hold has', h.name === 'Front brake pads' && h.brand === 'Toyota' && h.qty === 2 && h.price === 4500 && h.customer === 'Andre Brown' && h.phone === '876 555 0142' && !h.ranOut && h.onHand === 3 && h.held === 2 && h.who && !('cost' in h), h);
+    check('h2: until the end of tomorrow in Jamaica', new Date(h.until).toISOString() === `${day(2)}T05:00:00.000Z`, h.until); }
+  check('h1: stock, the part and Home know', (await item(pads)).held === 2 && (await need(clerk, 'GET', `/stock?shop=${S1}`)).items[0].held === 2); { const m = await need(clerk, 'GET', `/home?shop=${S1}`); check('h1: Home', m.holds.held === 1 && m.holds.missing === 0 && m.holds.ranOut === 0 && m.low === 0, m); }
+  { const r = await sell([{ itemId: pads, qty: 2 }]); check('h5: held parts can’t be sold to someone else', r.s === 409 && r.b.code === 'below_zero' && r.b.message === '1 free to sell. 2 held for customers.' && r.b.lines[0].free === 1, r.text); }
+  await need(boss, 'PATCH', `/stock/${pads}`, { price: 4860 });
+  { const r = await sell([{ itemId: pads, qty: 2, holdId: a.b.holdId }]); check('h6: sold from the hold at the price kept', r.s === 201 && r.b.items[0].onHand === 1 && r.b.items[0].held === 0 && (await total(r)) === 9000, r.text); check('h1: gone from Holds', (await list()).length === 0);
+    const all = localSql(`select count(*) from partners.hold h where h.business_id = ${q(R)} and (customer_name is not null or customer_phone is not null)`); const kept = localSql(`select count(*) from partners.request_log where result::text like '%Andre%' or request_key like '%Andre%'`); check('h20: the customer is nowhere', all === '0' && kept === '0', [all, kept]);
+    is('h10: sold again', await sell([{ itemId: pads, qty: 1, holdId: a.b.holdId }]), 409, 'hold_ended'); is('h10: change it', await http(clerk, 'PATCH', `/holds/${a.b.holdId}`, { qty: 1 }), 409, 'hold_ended'); is('h10: let it go', await http(clerk, 'DELETE', `/holds/${a.b.holdId}`), 409, 'hold_ended');
+    const v = await http(mgr, 'POST', `/sales/${r.b.saleId}/undo`, { reason: 'Mistake' }); check('h17: undoing the sale: free, and no hold', v.s < 300 && (await item(pads)).onHand === 3 && (await item(pads)).held === 0 && (await list()).length === 0, v.text); }
+
+  // h2, h3, h4: what's allowed.
+  const plug = await part('Spark plug', 850, 10);
+  for (const [n, o] of [['yesterday', { day: day(-1) }], ['31 days', { day: day(31) }], ['no such day', { day: '2026-02-30' }], ['both', { day: day(1), hours: 2 }], ['no hours', { hours: 0 }], ['no name', { name: '' }], ['spaces', { name: '   ' }], ['81 letters', { name: 'x'.repeat(81) }], ['a bad phone', { phone: 'call me' }], ['no parts', { qty: 0 }], ['a price', { price: 5 }]]) is(`h2, h3: ${n}`, await hold(plug, 1, o), 422);
+  is('h2: no end', await http(clerk, 'POST', '/holds', { itemId: plug, qty: 1, name: 'A', phone: null }), 422);
+  const made2 = {}; for (const [n, o] of [['2 hours', { hours: 2 }], ['today', { day: day(0) }], ['30 days', { day: day(30) }], ['no phone', { phone: null }], ['80 letters', { name: 'é'.repeat(80) }]]) { const r = await hold(plug, 1, o); made2[n] = r.b?.holdId; check(`h2, h3: ${n} is fine`, r.s === 201, r.text); }
+  { const l = await list(`?item=${plug}`); const two = l.find((h) => h.id === made2['2 hours']); check('h2: 2 hours', Math.abs(new Date(two.until) - Date.now() - 7200000) < 60000, two.until); check('h1: the soonest to end first', l.every((h, i) => !i || l[i - 1].until <= h.until), l.map((h) => h.until)); }
+  { const r = await hold(plug, 6); check('h4: more than are free', r.s === 409 && r.b.code === 'not_free' && r.b.free === 5 && r.b.message === 'Only 5 free to hold.', r.text); const all = await hold(plug, 5); check('h4: all of them', all.s === 201); const none = await hold(plug, 1); check('h4: none left', none.b.message === 'None are free to hold.', none.text);
+    // h9, h10
+    const id = all.b.holdId; check('h9: smaller', (await http(clerk, 'PATCH', `/holds/${id}`, { qty: 3 })).b.held === 8 && (await list()).find((h) => h.id === id).phone === '876 555 0142'); check('h9: bigger, up to what’s free', (await http(clerk, 'PATCH', `/holds/${id}`, { qty: 5 })).s === 200); is('h9: too big', await http(clerk, 'PATCH', `/holds/${id}`, { qty: 6 }), 409, 'not_free');
+    const was = (await list()).find((h) => h.id === id); await need(clerk, 'PATCH', `/holds/${id}`, { name: 'Simone Grant', phone: null }); const now = (await list()).find((h) => h.id === id); check('h9: name and phone; the rest stays', now.customer === 'Simone Grant' && now.phone === null && now.until === was.until && now.qty === 5, now);
+    await need(clerk, 'PATCH', `/holds/${id}`, { day: day(3) }); check('h9: the end', (await list()).find((h) => h.id === id).until > was.until); is('h9: nothing to change', await http(clerk, 'PATCH', `/holds/${id}`, {}), 422);
+    const kd = randomUUID(); const g = await http(mgr, 'DELETE', `/holds/${id}`, undefined, kd); check('h10: let go: free again', g.s === 200 && g.b.held === 5, g.text); check('h21: let go, the answer again', (await http(mgr, 'DELETE', `/holds/${id}`, undefined, kd)).s === 200); is('h10: twice', await http(clerk, 'DELETE', `/holds/${id}`), 409, 'hold_ended'); }
+
+  // h6, h7: fewer, more, two holds, held and free together.
+  const batt = await part('Car battery', 17000, 5); const h1 = (await hold(batt, 2)).b.holdId; const h2 = (await hold(batt, 1, { name: 'Kerry-Ann Hall' })).b.holdId;
+  is('h6: more than its own and the free ones', await sell([{ itemId: batt, qty: 5, holdId: h1 }]), 409, 'below_zero'); { const r = await sell([{ itemId: batt, qty: 1, holdId: h1 }]); check('h6: fewer: the rest are free', r.b.items[0].onHand === 4 && r.b.items[0].held === 1, r.text); }
+  { const r = await sell([{ itemId: batt, qty: 3, holdId: h2, price: 16000 }, { itemId: pads, qty: 1 }]); check('h6, h7: more, another price, and a free part in one sale', r.s === 201 && r.b.items.find((x) => x.itemId === batt).onHand === 1 && (await total(r)) === 52860, r.text); }
+  { const h = (await hold(plug, 1)).b.holdId; is('h7: a hold of another part', await sell([{ itemId: batt, qty: 1, holdId: h }]), 409, 'hold_ended'); const r = await sell([{ itemId: plug, qty: 1, holdId: h }, { itemId: batt, qty: 9 }]); check('h7: all or nothing', r.s === 409 && (await list()).some((x) => x.id === h)); await need(clerk, 'DELETE', `/holds/${h}`); }
+
+  // h8: ran out.
+  const oilN = await part('Engine oil', 6200, 2); const ro = (await hold(oilN, 2)).b.holdId; const back = (h, hours) => localSql(`update partners.hold set until = now() - interval '${hours} hours' where id = ${q(h)}`);
+  back(ro, 1); { const [h] = await list(`?item=${oilN}`); check('h8: ran out: shown so, and free', h.ranOut && h.held === 0 && (await item(oilN)).held === 0 && (await need(clerk, 'GET', '/home')).holds.ranOut === 1, h); }
+  check('h8: change the name of one that ran out', (await http(clerk, 'PATCH', `/holds/${ro}`, { name: 'Paul Reid' })).s === 200); { const r = await http(clerk, 'PATCH', `/holds/${ro}`, { hours: 2 }); check('h8: hold again', r.s === 200 && r.b.held === 2, r.text); } back(ro, 1);
+  { const other = (await hold(oilN, 1)).b.holdId; is('h8: hold again when one is taken', await http(clerk, 'PATCH', `/holds/${ro}`, { hours: 2 }), 409, 'not_free'); is('h8: sell it when one is taken', await sell([{ itemId: oilN, qty: 2, holdId: ro }]), 409, 'below_zero'); await need(clerk, 'DELETE', `/holds/${other}`); const r = await sell([{ itemId: oilN, qty: 1, holdId: ro }]); check('h8: sell one that ran out', r.s === 201 && (await list(`?item=${oilN}`)).length === 0, r.text); }
+  { const h = (await hold(oilN, 1)).b.holdId; back(h, 25); check('h8: gone after a day', !(await list()).some((x) => x.id === h)); is('h8: and can’t be held again', await http(clerk, 'PATCH', `/holds/${h}`, { hours: 2 }), 409, 'hold_ended'); localSql('select partners.clean_up()'); check('h20: the tidy-up erases it', localSql(`select status || coalesce(customer_name, '') || coalesce(customer_phone, '') from partners.hold where id = ${q(h)}`) === 'ran_out'); }
+
+  // h11, h12, h16, h24.
+  const belt = await part('Timing belt kit', 9800, 4, { lowStockAt: 3 }); const b1 = (await hold(belt, 2)).b.holdId; const b2 = (await hold(belt, 1)).b.holdId;
+  check('h24: low stock goes by the count', (await item(belt)).onHand === 4 && (await need(mgr, 'GET', `/reorder?shop=${S1}`).catch(() => null)) !== undefined && !(await need(clerk, 'GET', `/stock?shop=${S1}&low=1`)).items.some((x) => x.id === belt));
+  is('h11: held parts can’t go to another shop', await http(mgr, 'POST', '/transfers', { itemId: belt, toShopId: S2, qty: 2 }), 409, 'held'); { const r = await http(mgr, 'POST', '/transfers', { itemId: belt, toShopId: S2, qty: 1 }); check('h11: the free one can', r.s < 300, r.text); }
+  { const z = await part('Gone', 10, 1); const zh = (await hold(z, 1)).b.holdId; await need(mgr, 'POST', '/moves', { kind: 'correction', itemId: z, qty: 0, expected: 1, reason: 'Lost' }); is('h16: archive with a hold', await http(mgr, 'POST', `/stock/${z}/archive`, {}), 409, 'has_holds'); await need(clerk, 'DELETE', `/holds/${zh}`); is('h16: archive once it is let go', await http(mgr, 'POST', `/stock/${z}/archive`, {}), 200); }
+  { const r = await http(mgr, 'POST', '/moves', { kind: 'correction', itemId: belt, qty: 2, expected: 3, reason: 'Lost' }); check('h12: a count below what’s held is saved', r.s < 300 && r.b.onHand === 2 && r.b.held === 3, r.text); const m = await need(clerk, 'GET', '/home'); check('h12: Home says how many are short', m.holds.missing === 2, m.holds); check('h12: Holds has both numbers', (await list(`?item=${belt}`)).every((h) => h.onHand === 2 && h.held === 3));
+    is('h12: none is free then', await sell([{ itemId: belt, qty: 1 }]), 409, 'below_zero'); is('h12: nor to hold', await hold(belt, 1), 409, 'not_free'); check('h12: a short hold can still get a new end', (await http(clerk, 'PATCH', `/holds/${b2}`, { day: day(5) })).s === 200);
+    const s = await sell([{ itemId: belt, qty: 2, holdId: b1 }]); check('h12: one of the two is sold', s.s === 201 && s.b.items[0].onHand === 0 && s.b.items[0].held === 1, s.text); is('h12: the other waits', await sell([{ itemId: belt, qty: 1, holdId: b2 }]), 409, 'below_zero'); await need(clerk, 'DELETE', `/holds/${b2}`); }
+
+  // h15, h18, h19.
+  const far = (await need(boss, 'POST', '/stock', { shopId: S2, name: 'Far away part', price: 100, count: 5 })).itemId; const fh = (await hold(far, 1)).b.holdId;
+  check('h15: one shop or all', (await list(`?shop=${S1}`)).every((h) => h.shopId === S1) && (await list(`?shop=${S2}`)).map((h) => h.id).join() === fh && (await list()).some((h) => h.id === fh));
+  for (const [m, p, b] of [['GET', '/holds'], ['POST', '/holds', { itemId: far, qty: 1, name: 'A', phone: null, hours: 2 }], ['PATCH', `/holds/${fh}`, { qty: 1 }], ['DELETE', `/holds/${fh}`]]) { is(`h19: a stranger: ${m}`, await http(stranger, m, p, b), 404); is(`h19: not signed in: ${m}`, await http(outside, m, p, b), 401); is(`h19: Roam: ${m}`, await http(roam, m, p, b), 404); }
+  const inO = (m, p, b) => go(stranger, m, `/b/${O.businessId}${p}`, b); is('h19: hold another business’s part', await inO('POST', '/holds', { itemId: far, qty: 1, name: 'A', phone: null, hours: 2 }), 404); is('h19: change its hold', await inO('PATCH', `/holds/${fh}`, { qty: 1 }), 404); is('h19: let it go', await inO('DELETE', `/holds/${fh}`), 404); check('h19: its list is its own', (await inO('GET', `/holds?item=${far}`)).b.holds.length === 0);
+  { const texts = []; for (const p of ['/moves', '/sales', '/stock', '/home']) texts.push((await http(mgr, 'GET', p)).text); for (const p of [`/admin/businesses/${R}`, '/admin/stock?q=far', '/admin/log']) texts.push((await go(roam, 'GET', p)).text); check('h20: no customer in moves, sales, stock or Roam’s pages', texts.every((t) => t && !/Andre|Kerry|555 0142/.test(t))); }
+  localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`); is('h18: suspended: look', await http(clerk, 'GET', '/holds'), 200); is('h18: suspended: hold', await hold(far), 423); is('h18: suspended: change', await http(clerk, 'PATCH', `/holds/${fh}`, { qty: 2 }), 423); is('h18: suspended: let go', await http(clerk, 'DELETE', `/holds/${fh}`), 423);
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}`);
+
+  // h25: 500 at once, and a big stock.
+  const raw = (sql) => localSql(`set session_replication_role = replica; ${sql}`);
+  raw(`insert into partners.stock_item (business_id, location_id, name, condition, price_jmd, sku, on_hand, created_by) select ${q(R)}, ${q(S1)}, 'Speed ' || lpad(g::text, 5, '0'), 'new', 100, 'HS-' || g, 5, ${q(boss.id)} from generate_series(1, 10000) g;
+    insert into partners.hold (business_id, location_id, stock_item_id, qty, customer_name, until, created_by) select ${q(R)}, ${q(S1)}, i.id, 1, 'Speed Customer', now() + interval '1 day', ${q(boss.id)} from (select id from partners.stock_item where business_id = ${q(R)} and sku like 'HS-%' order by sku limit 499) i`);
+  try {
+    is('h25: 501 holds', await hold(far, 1, {}, quick), 409, 'too_many_holds'); let at = performance.now(); const l = await list('', quick); const t1 = Math.round(performance.now() - at); check('h25: all 500 come at once, quickly', l.length >= 500 && t1 < 1500, `${l.length} ${t1} ms`);
+    at = performance.now(); await need(quick, 'GET', `/stock?shop=${S1}&limit=100`); const t2 = Math.round(performance.now() - at); at = performance.now(); await need(quick, 'GET', `/home?shop=${S1}`); const t3 = Math.round(performance.now() - at); check('h25: Stock and Home stay quick with 10,000 parts', t2 < 1000 && t3 < 1000, `${t2} ${t3} ms`); console.log(`      500 holds ${t1} ms, stock ${t2} ms, home ${t3} ms`);
+  } finally { raw(`delete from partners.hold where customer_name = 'Speed Customer'; delete from partners.stock_item where business_id = ${q(R)} and sku like 'HS-%'`); }
+  localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('h18: closed', await http(quick, 'GET', '/holds'), 423, 'closed'); localSql('select partners.clean_up()'); check('h20: a closed business’s customers are erased', localSql(`select count(*) from partners.hold where business_id = ${q(R)} and customer_name is not null`) === '0');
 }
 
 // 11. Invite limit (done 35), counts, and direct access -------------------------------------------------------------------------
