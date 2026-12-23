@@ -51,5 +51,12 @@ Found and fixed:
 - At the largest text, money was cut off on Expenses and Fleet Settlement ("J$7,60…"), and so were screen titles and tabs.
 - After "Yes, cancel trip" the Start trip sheet opened again: now it goes to Home.
 
+## Final-release version: 22 Dec 2026, same phone
+The test app shrunk with the Play build's rules (`node scripts/driver-phone-build.mjs --release-like`). Run this before every Play release.
+
+Pass: 5 cold starts (2.4 to 3.6 s) and 8 reloads (under 1 s), no crash; camera, location and storage answer; the real camera opens and Back returns; keyboard on Trips search and trip chat; Back on tabs, bell, fuel steps and trip chat; the fuel steps; a toll with no signal, sent once after; a manual trip and its cancel; phone buttons in light and dark.
+
+Not checked: the rider PIN box (an older ride screen that could not be opened here), Android 10 and older (no such phone), the sign-in keyboard.
+
 ## After
 Claude puts back every phone setting it changed, and removes the test app only when the owner says so.
