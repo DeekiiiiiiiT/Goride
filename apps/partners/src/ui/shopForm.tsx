@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { clock, PARISHES } from '../lib/format';
 import type { Hours, Shop } from '../lib/types';
 import { SelectField, Switch, TextField } from './kit';
+import { isApp } from '../lib/phone';
 import { ShopMap, UseMyLocation } from './map';
 
 export type ShopValues = { name: string; address: string; parish: string; phone: string; hours: Hours; /** null until the pin is put down. */ lat: number | null; lng: number | null };
@@ -56,7 +57,7 @@ export function ShopFields({ value, set, errors, readOnly }: { value: ShopValues
       </div>
       <section className="card flex h-fit flex-col gap-3 p-4 md:p-6">
         <ShopMap label="Where the shop is" height={300} lat={value.lat} lng={value.lng} onMove={readOnly ? undefined : (lat, lng) => put({ lat, lng })} />
-        {readOnly ? null : <><UseMyLocation onFound={(lat, lng) => put({ lat, lng })} /><p className="text-center text-[13px] text-muted">{value.lat === null ? 'Or tap the map where the shop is' : 'Drag the pin to the shop door'}</p></>}
+        {readOnly ? null : <>{/* The Android app doesn't ask for location: the map is tapped there. */}{isApp ? null : <UseMyLocation onFound={(lat, lng) => put({ lat, lng })} />}<p className="text-center text-[13px] text-muted">{value.lat === null ? isApp ? 'Tap the map where the shop is' : 'Or tap the map where the shop is' : 'Drag the pin to the shop door'}</p></>}
         {errors.lat || errors.lng ? <p role="alert" className="text-[13px] text-danger">Put the pin on the shop.</p> : null}
       </section>
     </div>

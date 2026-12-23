@@ -182,3 +182,7 @@ test("a17: refused on the first question, allowed in the phone's settings: back 
   only("phone"); const s = await store(); await low(s); const phone = await phoneApp(page, { says: "denied" }); await open(page, s.owner, "/reorder"); await sBtn(page, "Turn on").click(); await sBtn(page, "Open settings").click(); await expect.poll(() => phone.of("NativeSettings", "openAndroid").length).toBe(1);
   await phone.away(); await page.waitForTimeout(500); expect(push(s, s.owner)).toBe(false); phone.allowed = "granted"; await phone.away(); await toast(page, "Phone alerts are on"); await expect(sheet(page)).toHaveCount(0); expect([push(s, s.owner), phones(s.owner)]).toEqual([true, 1]);
 });
+
+test("a26: a new shop in the app: no location button, the map is tapped", async ({ page }) => {
+  only("phone"); const s = await store(); await phoneApp(page); await open(page, s.owner, "/shops/new"); await expect(page.getByText("Tap the map where the shop is", { exact: true })).toBeVisible(); await expect(btn(page, "Use my location")).toHaveCount(0);
+});
