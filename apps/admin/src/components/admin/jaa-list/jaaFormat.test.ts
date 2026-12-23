@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { JaaOverview } from "./jaaApi";
-import { addReason, checkLine, day, fuelOf, shortDay, statusLine, suggestedName, tidyWords } from "./jaaFormat";
+import { addReason, day, fuelOf, savedLine, shortDay, statusLine, suggestedName, tidyWords } from "./jaaFormat";
 
-const NOW = new Date("2026-12-24T15:00:00Z");
 const base: JaaOverview = {
   counts: { todo: 1, have: 0, added: 0, skipped: 0 },
-  batch: { uploaded_at: "2026-12-15T05:22:51Z", read_at: "2026-12-16T11:20:00Z", newest_price_date: "2026-12-10", row_count: 1, site_count: 1 },
-  last_run: { outcome: "nothing_new", at: "2026-12-24T11:20:00Z", message: null, blocked: false },
-  last_good_at: "2026-12-24T11:20:00Z",
+  batch: { uploaded_at: "2026-12-23T22:22:51Z", newest_price_date: "2026-12-22", row_count: 1, site_count: 1 },
+  due: false,
 };
 
 describe("JAA list words", () => {
@@ -17,15 +15,14 @@ describe("JAA list words", () => {
     expect(day("2026-12-15T03:00:00Z")).toBe("Mon 14 Dec");
     expect(day(null)).toBe("—");
   });
-  it("says when JAA was read, and says so when the last check failed", () => {
-    expect(statusLine(base, NOW)).toEqual({ text: "JAA uploaded Tue 15 Dec · Newest price Thu 10 Dec · Checked today 6:20 AM", warn: false });
-    const failed = statusLine({ ...base, last_run: { outcome: "failed", at: "2026-12-24T11:20:00Z", message: "x", blocked: false } }, NOW);
-    expect(failed).toEqual({ text: "Couldn't read JAA today 6:20 AM. Showing the upload of Tue 15 Dec.", warn: true });
-    expect(statusLine({ ...base, batch: null, last_run: null }, NOW).text).toBe("JAA hasn't been read yet.");
+  it("says how fresh the prices are, and asks for a new file when they're from an earlier week", () => {
+    expect(statusLine(base)).toEqual({ text: "Newest price Tue 22 Dec · Uploaded Wed 23 Dec", warn: false });
+    expect(statusLine({ ...base, due: true })).toEqual({ text: "Newest price Tue 22 Dec · Uploaded Wed 23 Dec. Upload this week's file.", warn: true });
+    expect(statusLine({ ...base, batch: null, due: true })).toEqual({ text: "No JAA file uploaded yet.", warn: false });
   });
-  it("says what a check found", () => {
-    expect(checkLine({ outcome: "new_upload", newSites: 1, prices: 860 })).toBe("New upload: 1 new station, 860 prices.");
-    expect(checkLine({ outcome: "nothing_new" }, base)).toBe("Nothing new since Tue 15 Dec.");
+  it("says what a file saved", () => {
+    expect(savedLine({ outcome: "saved", prices: 823, new_stations: ["A"] })).toBe("Saved 823 prices. 1 new station.");
+    expect(savedLine({ outcome: "same" })).toBe("You already have these prices.");
   });
   it("tidies JAA's capitals and names a station by brand and street", () => {
     expect(tidyWords("77A OLD HARBOUR ROAD, ST. CATHERINE")).toBe("77A Old Harbour Road, St. Catherine");

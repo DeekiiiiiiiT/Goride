@@ -1,16 +1,17 @@
-// The JAA list (docs/plans/dominion-jaa.md §5): stations and prices published by JAA, kept apart from Roam's own.
+// The JAA list (docs/plans/dominion-jaa.md §5): stations and prices from JAA, kept apart from Roam's own.
 // Look: the owner's Stitch "Roam Dominion JAA list", web and phone.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dominionCan } from "@roam/auth-client/dominionPermissions";
-import { Check, ChevronRight, Download, Fuel, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronRight, Download, Fuel, Search, SlidersHorizontal, Upload, X } from "lucide-react";
 import { FuelTabs } from "../fuel-kit/FuelTabs";
 import { FuelBoard, FuelPage, ListSkeleton, LoadError, NoMatch, OfflineBar, SheetLayer, StateCard, Toast, useOnline } from "../fuel-kit/FuelKit";
 import { JaaFilters, MATCHES, SORTS } from "./JaaFilters";
 import { JaaPrices } from "./JaaPrices";
 import { JaaSiteSheet } from "./JaaSiteSheet";
-import { checkJaa, exportPrices, getOverview, getPrices, getStations, type JaaState, type JaaStatus, type PriceQuery, type StationQuery } from "./jaaApi";
-import { BADGE_WORD, FUELS, STATUS_WORD, checkLine, fuelOf, statusLine, tidyWords } from "./jaaFormat";
+import { UploadDialog } from "./UploadDialog";
+import { exportPrices, getOverview, getPrices, getStations, type JaaState, type JaaStatus, type JaaUpload, type PriceQuery, type StationQuery } from "./jaaApi";
+import { BADGE_WORD, FUELS, STATUS_WORD, fuelOf, savedLine, statusLine, tidyWords } from "./jaaFormat";
 import "./jaaList.css";
 
 type View = "stations" | "prices";
@@ -90,6 +91,7 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
   const [search, setSearch] = useState(start.view === "prices" ? start.prices.q : start.stations.q);
   const [searching, setSearching] = useState(Boolean(search));
   const [filters, setFilters] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const online = useOnline();
   const client = useQueryClient();
@@ -120,18 +122,13 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
   }, [d, active.isPlaceholderData, now.p, pages, change]);
 
   const refresh = useCallback(() => void client.invalidateQueries({ queryKey: ["jaa"] }), [client]);
-  const check = useMutation({
-    networkMode: "always",
-    mutationFn: checkJaa,
-    onSuccess: (r) => {
-      setToast(checkLine(r, o));
-      refresh();
-    },
-    onError: (e) => {
-      setToast(e instanceof Error ? e.message : "Couldn't check JAA. Nothing was changed.");
-      refresh();
-    },
-  });
+  const closeUpload = useCallback(() => setUploading(false), []);
+  const uploaded = (r: JaaUpload) => {
+    setUploading(false);
+    setToast(savedLine(r));
+    refresh();
+    void client.invalidateQueries({ queryKey: ["fuel-overview"] });
+  };
 
   const ids = view === "stations" ? (list.data?.ids ?? []) : (prices.data?.rows ?? []).map((r) => r.site_id);
   const i = site ? ids.indexOf(site) : -1;
@@ -215,7 +212,7 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
       </select>
     </label>
   );
-  const checkIcon = <RefreshCw size={18} className={check.isPending ? "animate-spin" : ""} aria-hidden />;
+  const upIcon = <Upload size={18} aria-hidden />;
 
   return (
     <FuelPage>
@@ -255,13 +252,13 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
         <FuelBoard
           crumbs={[{ label: "Fuel", page: "fuel-home" }, { label: "JAA list" }]}
           title="JAA list"
-          tip="Stations and prices published by the Jamaica Automobile Association. They never change your stations. Answer each one, and its price can fill in when a real price runs out."
+          tip="Stations and prices from the Jamaica Automobile Association. They never change your stations. Answer each one, and its price can fill in when a real price runs out."
           onNavigate={onNavigate}
           actions={
             canAnswer ? (
-              <button type="button" className="fd-board-btn" onClick={() => check.mutate()} disabled={check.isPending}>
-                {checkIcon}
-                <span className="jl-word">{check.isPending ? "Checking JAA…" : "Check JAA now"}</span>
+              <button type="button" className="fd-board-btn" onClick={() => setUploading(true)}>
+                {upIcon}
+                <span className="jl-word">Upload prices</span>
               </button>
             ) : null
           }
@@ -298,8 +295,8 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
           </button>
         ) : null}
         {canAnswer ? (
-          <button type="button" className="fd-icon-btn md:hidden" aria-label="Check JAA now" onClick={() => check.mutate()} disabled={check.isPending}>
-            {checkIcon}
+          <button type="button" className="fd-icon-btn md:hidden" aria-label="Upload prices" onClick={() => setUploading(true)}>
+            {upIcon}
           </button>
         ) : null}
       </div>
@@ -366,10 +363,10 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
       {active.isLoading ? <ListSkeleton label="Loading the JAA list" rows={5} /> : null}
       {d && !active.isError && d.total === 0 ? (
         neverRead ? (
-          <StateCard tone="muted" icon={<Fuel size={28} />} title="JAA hasn't been read yet" text="Roam reads it once a day, at 6:20 in the morning.">
+          <StateCard tone="muted" icon={<Fuel size={28} />} title="No JAA prices yet" text="Upload JAA's Fuel Prices file to start.">
             {canAnswer ? (
-              <button type="button" className="fd-btn fd-btn-primary" onClick={() => check.mutate()} disabled={check.isPending}>
-                {checkIcon} {check.isPending ? "Checking JAA…" : "Check JAA now"}
+              <button type="button" className="fd-btn fd-btn-primary" onClick={() => setUploading(true)}>
+                {upIcon} Upload prices
               </button>
             ) : null}
           </StateCard>
@@ -467,6 +464,7 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
           />
         ) : null}
         {site ? <JaaSiteSheet id={site} at={at} canAnswer={canAnswer} canAdd={canAdd} onMove={setSite} onClose={() => setSite(null)} onAnswered={answered} onOpenStation={openStation} /> : null}
+        {uploading ? <UploadDialog onClose={closeUpload} onSaved={uploaded} /> : null}
         <Toast text={toast} onDone={() => setToast(null)} />
       </SheetLayer>
     </FuelPage>

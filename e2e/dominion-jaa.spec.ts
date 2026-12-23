@@ -1,19 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { encodePlusCode } from "../packages/platform-ops-ui/src/utils/plusCode";
-import { FakeJaa, ours, resetJaa, sql, undoAll, upload } from "./jaaTestcopy";
+import { jaaDay, ours, report, reportFile, resetJaa, saveReport, sql, undoAll } from "./jaaTestcopy";
 import { TESTCOPY_API, testcopyUrl } from "./testcopySlot";
 
 /**
  * Dominion JAA list and the JAA price in Roam Plug, on the TEST COPY (fake data) only; plan §10.
  * Run: $env:TESTCOPY_SLOT = "b"; pnpm check:jaa
  */
-// One browser at a time (one fake page, one database), but each scenario sets up its own start.
+// One browser at a time (one database), but each scenario sets up its own start.
 test.describe.configure({ mode: "default" });
 
 const OWNER = "a7e50001-0000-4000-8000-000000000005";
 const API = `${TESTCOPY_API}/functions/v1/explorer`;
-const jaa = new FakeJaa();
 let tag = "";
 
 const width = (page: Page) => page.viewportSize()?.width ?? 1440;
@@ -38,9 +37,15 @@ async function noSideScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, "page scrolls sideways").toBeLessThanOrEqual(1);
 }
-async function check(page: Page) {
-  await page.getByRole("button", { name: "Check JAA now" }).filter({ visible: true }).first().click();
+type File = { name: string; mimeType: string; buffer: Buffer };
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Upload JAA prices" });
+/** Opens the upload pop-up and picks a file; saving is a second tap. */
+async function choose(page: Page, file: File) {
+  if (!(await dialog(page).isVisible())) await page.getByRole("button", { name: "Upload prices" }).filter({ visible: true }).first().click();
+  await dialog(page).getByLabel("JAA Fuel Prices file").setInputFiles(file);
+  await expect(dialog(page).getByText("Checking the file…")).toBeHidden();
 }
+const files = () => sql("select count(*) from places.jaa_batch");
 async function token(page: Page) {
   await page.goto("/?page=fuel-jaa");
   return page.evaluate(() => {
@@ -55,48 +60,52 @@ const plugStation = async (page: Page, id: string) => (await (await page.request
 test.beforeAll(async ({}, info) => {
   tag = `T${info.project.name[0].toUpperCase()}${Date.now().toString().slice(-6)}`;
   resetJaa();
-  await jaa.start();
 });
-/** This run's upload is the current one and nothing is answered yet. */
+/** This run's file is the current one and nothing is answered yet. */
 test.beforeEach(() => {
-  jaa.mode = "ok";
   undoAll();
-  const now = sql("select batch_id from places.jaa_batch order by read_at desc limit 1");
-  if (test.info().title.startsWith("1.")) return;
-  if (!now.startsWith(tag)) {
-    jaa.rows = upload(tag, `${tag}-1`);
-    const rows = jaa.rows.map((r) => ({ id: r.id, company: r.company_name, station: r.station_name, address: r.address, parish: r.region_name, fuel: r.fuel_type, price: Number(r.fuel_price), price_date: r.price_date }));
-    sql(`select places.jaa_save_upload(places.jaa_start_run('testcopy'), '${tag}-1', now(), $j$${JSON.stringify(rows)}$j$::jsonb);`);
-  } else jaa.rows = upload(tag, now);
+  if (/^[12]\./.test(test.info().title)) return;
+  sql("delete from places.jaa_site; delete from places.jaa_batch;");
+  expect(saveReport(report(tag))).toBe("saved");
 });
-test.afterAll(async () => {
-  await jaa.stop();
+test.afterAll(() => {
   undoAll();
   sql("delete from places.place where name like 'TC JAA Added%';");
 });
 
-test("1. Check JAA now reads the new upload; every row is saved and nothing of ours changes", async ({ page }) => {
-  jaa.rows = upload(tag, `${tag}-1`);
+test("1. Upload JAA's file: it's checked first, then saved; nothing of ours changes", async ({ page }) => {
   const before = ours();
   await open(page);
-  await check(page);
-  await expect(page.getByText("New upload: 56 new stations, 62 prices.")).toBeVisible({ timeout: 40_000 });
-  await expect(tile(page, "To answer").locator(".jl-n")).toHaveText("56");
-  await expect(page.locator(".jl-status:visible")).toContainText("Newest price");
-  expect([...jaa.agents]).toEqual(["RoamDominion"]);
-  expect(sql(`select count(*) from places.jaa_price where batch_id = '${tag}-1'`)).toBe("62");
-  expect(ours()).toBe(before);
+  await expect(page.getByText("No JAA prices yet", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Upload prices" }).filter({ visible: true }).last().click();
+  const d = dialog(page);
+  await expect(d.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+  await choose(page, reportFile(report(tag)));
+  await expect(d.getByText("56", { exact: true })).toBeVisible();
+  await expect(d.getByText("61 of 62")).toBeVisible();
+  await d.getByText("56 stations new").click();
+  await expect(d.getByText(`${tag} KEW ONE LIMITED`)).toBeVisible();
   await noSideScroll(page);
+  expect(files()).toBe("0");
+  await d.getByRole("button", { name: "Save 62 prices" }).click();
+  await expect(d).toBeHidden();
+  await expect(page.getByText("Saved 62 prices. 56 new stations.")).toBeVisible();
+  await expect(tile(page, "To answer").locator(".jl-n")).toHaveText("56");
+  await expect(page.locator(".jl-status:visible")).toHaveText(/^Newest price .* · Uploaded \w+ \d+ \w+$/);
+  expect(sql("select count(*) from places.jaa_price")).toBe("62");
+  expect(sql("select file_name || '|' || uploaded_by from places.jaa_batch")).toBe(`Fuel Prices.csv|${OWNER}`);
+  expect(ours()).toBe(before);
 });
 
-test("2. Checking again says Nothing new and adds nothing", async ({ page }) => {
-  const count = sql("select count(*) from places.jaa_price");
+test("2. The same file again: says so, nothing to save", async ({ page }) => {
+  if (files() === "0") saveReport(report(tag));
   await open(page);
-  const asked = jaa.asked;
-  await check(page);
-  await expect(page.getByText(/^Nothing new since/)).toBeVisible();
-  expect(jaa.asked - asked).toBe(2);
-  expect(sql("select count(*) from places.jaa_price")).toBe(count);
+  await choose(page, reportFile(report(tag).reverse(), "Fuel Prices (1).csv"));
+  await expect(dialog(page).getByText("You already have these prices. Nothing to save.")).toBeVisible();
+  await expect(dialog(page).getByRole("button", { name: /^Save/ })).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "Close" }).last().click();
+  await expect(dialog(page)).toBeHidden();
+  expect(files()).toBe("1");
 });
 
 test("3. List: badges, 50 a page, sort, search, filters; the address keeps them after a reload", async ({ page }) => {
@@ -297,52 +306,76 @@ test("12. Add this station: filled in from JAA, needs the pin and a brand, makes
   expect(sql(`select status from places.place where name = 'TC JAA Added ${tag}'`)).toBe("verified");
 });
 
-test("13. A new upload keeps every answer", async ({ page }) => {
+test("13. Next week's file keeps every answer; new and missing stations are named first", async ({ page }) => {
   link("TOTAL SPANISH TOWN", "tc-jaa-old");
-  jaa.rows = upload(tag, `${tag}-2`);
+  link("NOWHERE SERVICE CENTRE", "tc-jaa-far");
+  const next = report(tag, 1).filter((r) => !/NOWHERE|BULK 50/.test(r.station));
+  next.push({ ...next[0], station: `${tag} BRAND NEW`, address: "1 NEW ROAD" });
   await open(page);
-  await check(page);
-  await expect(page.getByText("New upload: 0 new stations, 62 prices.")).toBeVisible({ timeout: 40_000 });
-  await expect(tile(page, "Already have").locator(".jl-n")).toHaveText("1");
+  await choose(page, reportFile(next));
+  await dialog(page).getByText("2 stations no longer in the file").click();
+  await expect(dialog(page).getByText(`${tag} BULK 50`)).toBeVisible();
+  await expect(dialog(page).getByText("1 station new")).toBeVisible();
+  await dialog(page).getByRole("button", { name: /^Save \d+ prices$/ }).click();
+  await expect(page.getByText(/^Saved \d+ prices\. 1 new station\.$/)).toBeVisible();
+  await expect(tile(page, "Already have").locator(".jl-n")).toHaveText("2");
+  await search(page, "BULK 50");
+  await expect(page.locator(".jl-row")).toHaveCount(0);
+  // It left the file, so its old price fills nothing, in Dominion or in Plug.
+  expect(sql("select count(*) from places.jaa_price_state(array['tc-jaa-far'])")).toBe("0");
+  expect((await plugStation(page, "tc-jaa-far")).jaa_prices).toEqual({});
 });
 
-for (const [mode, words] of [
-  ["changed", "JAA's page has changed. Nothing was saved."],
-  ["mixed", "JAA was updating its list. Try again later."],
-  ["short", "JAA's list was cut short. Nothing was saved."],
-  ["down", "JAA's page had a problem (500)."],
-] as const) {
-  test(`14. Bad read (${mode}): nothing saved, the last upload still shows and the reason is on screen`, async ({ page }) => {
-    jaa.rows = upload(tag, `${tag}-3`);
-    jaa.mode = mode;
-    const before = sql("select count(*) from places.jaa_price");
+const bad: [string, () => File, RegExp][] = [
+  ["not JAA's file", () => ({ name: "stations.csv", mimeType: "text/csv", buffer: Buffer.from("name,lat,lng\nX,1,2") }), /This isn't JAA's Fuel Prices file/],
+  ["cut short", () => ({ ...reportFile(report(tag, 1)), buffer: reportFile(report(tag, 1)).buffer.subarray(0, 700) }), /cut short|is broken/],
+  ["a fuel is missing", () => reportFile(report(tag, 1).filter((r) => r.fuel !== "Diesel")), /This file has no prices for Diesel/],
+  ["filtered to a few stations", () => reportFile(report(tag, 1).filter((r) => !r.station.includes("BULK"))), /This file has only 6 stations; the last one had 56/],
+  ["last week's file", () => reportFile(report(tag, 1).map((r) => ({ ...r, date: jaaDay(9) }))), /This file is older than the one you have/],
+];
+for (const [what, file, words] of bad) {
+  test(`14. Refused (${what}): says why, saves nothing, and a good file can follow`, async ({ page }) => {
     await open(page);
-    await check(page);
-    await expect(page.getByText(words).first()).toBeVisible({ timeout: 40_000 });
-    await expect(page.locator(".jl-status:visible")).toContainText(/Couldn't read JAA today .* Showing the upload of/);
-    await expect(page.locator(".jl-row").first()).toBeVisible();
-    expect(sql("select count(*) from places.jaa_price")).toBe(before);
-    jaa.mode = "ok";
+    await choose(page, file());
+    await expect(dialog(page).getByRole("alert")).toHaveText(words);
+    await expect(dialog(page).getByRole("button", { name: /^Save/ })).toHaveCount(0);
+    expect(files()).toBe("1");
+    await choose(page, reportFile(report(tag, 2)));
+    await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+    await expect(dialog(page).getByRole("button", { name: "Save 62 prices" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    expect(files()).toBe("1");
   });
 }
 
-test("15. Far fewer stations than last time: refused", async ({ page }) => {
-  jaa.rows = upload(tag, `${tag}-4`).filter((r) => !r.station_name.includes("BULK"));
+test("15. Double tap, a newer file saved meanwhile, and a lost connection", async ({ page }) => {
   await open(page);
-  await check(page);
-  await expect(page.getByText(/JAA sent only 6 stations; the last upload had 56/).first()).toBeVisible({ timeout: 40_000 });
-  expect(sql(`select count(*) from places.jaa_batch where batch_id = '${tag}-4'`)).toBe("0");
+  await choose(page, reportFile(report(tag, 1)));
+  await page.route("**/admin/jaa/upload", (r) => r.abort());
+  await dialog(page).getByRole("button", { name: "Save 62 prices" }).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText("Couldn't save the file. Try again: the same file is never saved twice.");
+  await page.unroute("**/admin/jaa/upload");
+  await dialog(page).getByRole("button", { name: "Save 62 prices" }).dblclick();
+  await expect(dialog(page)).toBeHidden();
+  expect(files()).toBe("2");
+  // Someone else saves a fresher file while this one waits on screen.
+  sql(`update places.jaa_batch set newest_price_date = '${jaaDay(-1)}' where read_at = (select max(read_at) from places.jaa_batch)`);
+  await page.getByRole("button", { name: "Upload prices" }).filter({ visible: true }).first().click();
+  await choose(page, reportFile(report(tag, 3)));
+  await expect(dialog(page).getByRole("alert")).toHaveText(/This file is older/);
+  expect(files()).toBe("2");
 });
 
-test("16. JAA blocks us: the check stops and the daily job waits", async ({ page }) => {
-  jaa.mode = "blocked";
+test("16. Prices from an earlier Petrojam week: the page and Fuel home ask for a new file", async ({ page }) => {
   await open(page);
-  await check(page);
-  await expect(page.getByText("JAA's page refused the check.").first()).toBeVisible();
-  expect(sql("select places.jaa_start_run('schedule') is null")).toBe("t");
-  jaa.mode = "ok";
-  await check(page);
-  await expect(page.getByText(/^Nothing new since/)).toBeVisible();
+  await expect(page.locator(".jl-status:visible")).not.toContainText("Upload this week's file");
+  sql("update places.jaa_batch set newest_price_date = places.latest_petrojam_date() - 1");
+  await open(page);
+  await expect(page.locator(".jl-status:visible")).toContainText("Upload this week's file.");
+  await page.goto("/?page=fuel-home");
+  await page.getByRole("button", { name: /JAA prices file due/ }).click();
+  await expect(page).toHaveURL(/page=fuel-jaa/);
 });
 
 test("17. Plug: a filling price shows as JAA with its date; old, unlinked and Octane 93 never do; a real price wins", async ({ page }) => {
@@ -364,8 +397,8 @@ test("17. Plug: a filling price shows as JAA with its date; old, unlinked and Oc
 });
 
 test("18. Only Dominion's own server and Plug's station list read JAA's tables; Fleet, Driver and Partners never do", () => {
-  const found = execFileSync("git", ["grep", "--untracked", "-lE", "jaa_(site|price|gap|batch|run|overview|matches)", "--", "supabase/functions", "apps", "packages"], { encoding: "utf8" }).trim().split("\n");
-  const allowed = /^(supabase\/functions\/(explorer\/jaa_|platform-catalog\/index\.ts)|apps\/plug\/src\/|apps\/admin\/src\/components\/admin\/jaa-list\/)/;
+  const found = execFileSync("git", ["grep", "--untracked", "-lE", "jaa_(site|price|gap|batch|import_report|file_due|overview|matches)", "--", "supabase/functions", "apps", "packages"], { encoding: "utf8" }).trim().split("\n");
+  const allowed = /^(supabase\/functions\/(explorer\/(jaa_|fuel_overview_admin\.ts)|platform-catalog\/index\.ts)|apps\/plug\/src\/|apps\/admin\/src\/components\/admin\/jaa-list\/)/;
   expect(found.filter((f) => !allowed.test(f))).toEqual([]);
 });
 
@@ -377,7 +410,7 @@ test("19. The server refuses someone without the right, and anyone signed out", 
       insert into platform.user_roles (user_id, role_id, scope_type, status) select '${OWNER}', id, 'global', 'active' from platform.roles where name = '${name}';`);
   role("platform_analyst");
   try {
-    for (const path of [`stations/${id}/skip`, `stations/${id}/link`, `stations/${id}/undo`, `stations/${id}/add`, "check"]) {
+    for (const path of [`stations/${id}/skip`, `stations/${id}/link`, `stations/${id}/undo`, `stations/${id}/add`, "upload"]) {
       const res = await page.request.post(`${API}/admin/jaa/${path}`, { headers: { Authorization: `Bearer ${t}` }, data: { reason: "closed", placeId: "tc-jaa-kew" } });
       expect(res.status(), path).toBe(403);
     }
@@ -399,13 +432,13 @@ test("20. Load failure, never read, all answered and offline each say so", async
 
   const none = { rows: [], ids: [], total: 0, pageSize: 50, parishes: [], companies: [] };
   await page.route(`${base}stations?*`, (r) => r.fulfill({ json: none }));
-  await page.route(`${base}overview`, (r) => r.fulfill({ json: { counts: { todo: 0, have: 3, added: 0, skipped: 0 }, batch: { uploaded_at: new Date().toISOString(), read_at: new Date().toISOString(), newest_price_date: "2026-12-18" }, last_run: null, last_good_at: null } }));
+  await page.route(`${base}overview`, (r) => r.fulfill({ json: { counts: { todo: 0, have: 3, added: 0, skipped: 0 }, batch: { uploaded_at: new Date().toISOString(), newest_price_date: "2026-12-18" }, due: false } }));
   await page.reload();
   await expect(page.getByText("Every JAA station is answered.")).toBeVisible();
   await page.unroute(`${base}overview`);
-  await page.route(`${base}overview`, (r) => r.fulfill({ json: { counts: { todo: 0, have: 0, added: 0, skipped: 0 }, batch: null, last_run: null, last_good_at: null } }));
+  await page.route(`${base}overview`, (r) => r.fulfill({ json: { counts: { todo: 0, have: 0, added: 0, skipped: 0 }, batch: null, due: true } }));
   await page.reload();
-  await expect(page.getByText("JAA hasn't been read yet", { exact: true })).toBeVisible();
+  await expect(page.getByText("No JAA prices yet", { exact: true })).toBeVisible();
   await page.unroute(`${base}overview`);
   await page.unroute(`${base}stations?*`);
 

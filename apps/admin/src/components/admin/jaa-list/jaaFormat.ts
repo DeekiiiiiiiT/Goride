@@ -1,4 +1,4 @@
-import type { JaaBadge, JaaCheckResult, JaaOverview, JaaSite, JaaState, JaaStatus, SkipReason } from "./jaaApi";
+import type { JaaBadge, JaaOverview, JaaSite, JaaState, JaaStatus, JaaUpload, SkipReason } from "./jaaApi";
 
 export const BADGE_WORD: Record<JaaBadge, string> = { yours: "Looks like yours", maybe: "Maybe yours", new: "New", shared: "Shared address", gone: "No longer listed" };
 export const STATUS_WORD: Record<JaaStatus, string> = { todo: "To answer", have: "Already have", added: "Added", skipped: "Skipped" };
@@ -35,21 +35,15 @@ export function when(iso: string, now = new Date()): string {
   return `${day(iso) === day(now.toISOString()) ? "today" : day(iso)} ${clock(iso)}`;
 }
 
-/** The line under the figures. Amber when the last check failed (the last good upload is still shown). */
-export function statusLine(o: JaaOverview, now = new Date()): { text: string; warn: boolean } {
-  if (!o.batch) return { text: o.last_run?.outcome === "failed" ? `Couldn't read JAA ${when(o.last_run.at, now)}. ${o.last_run.message ?? ""}`.trim() : "JAA hasn't been read yet.", warn: o.last_run?.outcome === "failed" };
-  const up = day(o.batch.uploaded_at ?? o.batch.read_at);
-  if (o.last_run?.outcome === "failed") return { text: `Couldn't read JAA ${when(o.last_run.at, now)}. Showing the upload of ${up}.`, warn: true };
-  const parts = [`JAA uploaded ${up}`, `Newest price ${day(o.batch.newest_price_date)}`];
-  if (o.last_good_at) parts.push(`Checked ${when(o.last_good_at, now)}`);
-  return { text: parts.join(" · "), warn: false };
+/** The line under the figures. Amber when it's time for a new file. */
+export function statusLine(o: JaaOverview): { text: string; warn: boolean } {
+  if (!o.batch) return { text: "No JAA file uploaded yet.", warn: false };
+  const text = `Newest price ${day(o.batch.newest_price_date)} · Uploaded ${day(o.batch.uploaded_at)}`;
+  return o.due ? { text: `${text}. Upload this week's file.`, warn: true } : { text, warn: false };
 }
 
-export function checkLine(r: JaaCheckResult, o?: JaaOverview): string {
-  if (r.outcome === "new_upload") return `New upload: ${plural(r.newSites ?? 0, "new station")}, ${plural(r.prices ?? 0, "price")}.`;
-  if (r.outcome === "nothing_new") return o?.batch ? `Nothing new since ${day(o.batch.uploaded_at ?? o.batch.read_at)}.` : "Nothing new.";
-  return r.message ?? "Couldn't check JAA. Nothing was changed.";
-}
+export const savedLine = (r: JaaUpload) =>
+  r.outcome === "saved" ? `Saved ${plural(r.prices ?? 0, "price")}. ${plural(r.new_stations?.length ?? 0, "new station")}.` : "You already have these prices.";
 
 const SMALL = new Set(["and", "of", "the", "at"]);
 /** JAA writes in capitals: "77 OLD HARBOUR ROAD, ST. CATHERINE" → "77 Old Harbour Road, St. Catherine". */

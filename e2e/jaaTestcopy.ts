@@ -1,27 +1,22 @@
-import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "./stationChecksTestcopy";
 
-/**
- * A pretend JAA page for the LOCAL TEST COPY (docs/plans/dominion-jaa.md §10). The test copy's server reads
- * http://host.docker.internal:54990 instead of the real page, so the real one is never called.
- */
-export type Mode = "ok" | "blocked" | "changed" | "mixed" | "short" | "down";
-type Row = { id: string; company_name: string; station_name: string; address: string; region_name: string; fuel_type: string; fuel_price: string; price_date: string; batch_id: string; created_at: string };
+/** Pretend JAA Fuel Prices files for the LOCAL TEST COPY (docs/plans/dominion-jaa.md §15), laid out like the real one. */
+type Row = { company: string; station: string; address: string; parish: string; fuel: string; price: number; date: string };
 
 export const jaaDay = (ago = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Jamaica" }).format(new Date(Date.now() - ago * 86_400_000));
 
-/** One upload. `tag` keeps this run's stations apart from an earlier run's. */
-export function upload(tag: string, batch: string, extra: { rename?: boolean } = {}): Row[] {
+/** One file's rows. `tag` keeps this run's stations apart from an earlier run's; `bump` makes it another file. */
+export function report(tag: string, bump = 0): Row[] {
   const rows: Row[] = [];
   const add = (company: string, name: string, address: string, parish: string, prices: Record<string, number | [number, number]>) => {
     for (const [fuel, p] of Object.entries(prices)) {
       const [price, ago] = Array.isArray(p) ? p : [p, 0];
-      rows.push({ id: `${batch}-${rows.length}`, company_name: company, station_name: `${tag} ${name}`, address, region_name: parish, fuel_type: fuel, fuel_price: String(price), price_date: jaaDay(ago), batch_id: batch, created_at: `${jaaDay()} 05:22:51` });
+      rows.push({ company, station: `${tag} ${name}`, address, parish, fuel, price: Math.round((price + bump) * 100) / 100, date: jaaDay(ago) });
     }
   };
-  add("TOTAL JAMAICA", "TOTAL SPANISH TOWN", extra.rename ? "77 OLD HARBOUR ROAD  , SPANISH TOWN P.O." : "77 OLD HARBOUR ROAD, SPANISH TOWN", "St. Catherine", { "E10 - 87": 200.1, "E10 - 90": 210.2, Diesel: [205.3, 8], "OCTANE 93": 230.4 });
+  add("TOTAL JAMAICA", "TOTAL SPANISH TOWN", "77 OLD HARBOUR ROAD, SPANISH TOWN", "St. Catherine", { "E10 - 87": 200.1, "E10 - 90": 210.2, Diesel: [205.3, 8], "OCTANE 93": 230.4 });
   add("TOTAL JAMAICA", "KEW ONE LIMITED", "22-24 KEW ROAD", "Kingston & St. Andrew", { "E10 - 87": 201 });
   add("TOTAL JAMAICA", "KEW TWO LIMITED", "22-24 KEW ROAD", "Kingston & St. Andrew", { "E10 - 87": 202 });
   add("TOTAL JAMAICA", "TOTAL GILMOUR DRIVE", "GILMOUR DRIVE", "Kingston & St. Andrew", { "E10 - 87": 220, "E10 - 90": 215 });
@@ -31,45 +26,29 @@ export function upload(tag: string, batch: string, extra: { rename?: boolean } =
   return rows;
 }
 
-export class FakeJaa {
-  mode: Mode = "ok";
-  rows: Row[] = [];
-  asked = 0;
-  agents = new Set<string>();
-  private server: Server | null = null;
-
-  async start() {
-    this.server = createServer((req, res) => {
-      this.asked++;
-      this.agents.add(String(req.headers["user-agent"]));
-      if (this.mode === "down") return void res.writeHead(500).end();
-      if (this.mode === "blocked") return void res.writeHead(403).end();
-      if (req.method === "GET") return void res.writeHead(200, { "Content-Type": "text/html" }).end(this.mode === "changed" ? "<html>new site</html>" : '<script>var jaaFuel = {"ajax":"x","nonce":"abc123"};</script>');
-      let body = "";
-      req.on("data", (d) => (body += d));
-      req.on("end", () => {
-        const q = new URLSearchParams(body);
-        const all = this.rows.filter((r) => r.fuel_type === q.get("fuel_type"));
-        const at = Number(q.get("offset"));
-        let part = all.slice(at, at + Number(q.get("per_page")));
-        if (this.mode === "mixed" && q.get("per_page") !== "1") part = part.map((r, i) => (i ? r : { ...r, batch_id: "another" }));
-        if (this.mode === "short" && q.get("per_page") !== "1") part = part.slice(0, -1);
-        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ success: true, data: { rows: part, total: all.length } }));
-      });
-    });
-    await new Promise<void>((ok, no) => this.server!.once("error", no).listen(54990, "0.0.0.0", ok));
-  }
-  stop() {
-    this.server?.closeAllConnections();
-    return new Promise<void>((r) => (this.server ? this.server.close(() => r()) : r()));
-  }
+/** The file as JAA writes it: padded words, the address on separate lines, month first. */
+export function reportCsv(rows: Row[]): string {
+  const head = "region_name,market_company_name,fuel_vendor_name,address,fuel_type_name,fuel_price,fuel_price_date,fuel_vendor_avg_price,report_avg_price";
+  return [head, ...rows.map((r) => {
+    const [y, m, d] = r.date.split("-");
+    return [r.parish.padEnd(15), r.company.padEnd(40), r.station.padEnd(40), `"${r.address.split(", ").map((l) => l.padEnd(35)).join("\r\n")}\r\n"`, r.fuel, r.price.toFixed(4), `${m}/${d}/${y} 00:00:00`, "1.0000", "1.0000"].join(",");
+  })].join("\r\n") + "\r\n";
+}
+export const reportFile = (rows: Row[], name = "Fuel Prices.csv") => ({ name, mimeType: "text/csv", buffer: Buffer.from(reportCsv(rows)) });
+/** Straight into the database, as if staff had saved this file. */
+export function saveReport(rows: Row[]) {
+  const json = JSON.stringify(rows.map(({ date, price, ...r }) => ({ ...r, price: String(price), price_date: date })));
+  return sql(`select places.jaa_import_report($j$${json}$j$::jsonb, 'Fuel Prices.csv', 'testcopy', true)->>'outcome';`);
 }
 
 /** Fake stations back, every earlier answer undone (an unanswered station that left JAA's list no longer shows). */
 export function resetJaa() {
   sql(readFileSync(join(__dirname, "..", "supabase", "seeds", "testcopy_jaa.sql"), "utf8"));
   undoAll();
+  sql("delete from places.jaa_site; delete from places.jaa_batch;");
   sql("delete from places.place where name like 'TC JAA Added%';");
+  // Pretend parishes left by the price checks (stationChecksTestcopy.ts): without a map, Jamaica's box decides a pin.
+  sql("delete from geo.boundaries where admin_level = 1 and current_version_id is null and pcode in ('JM14', 'JM12');");
 }
 export const undoAll = () => sql("select places.jaa_decide(id, 'undo', null, null, null, 'testcopy') from places.jaa_site where place_id is not null or skipped_reason is not null;");
 

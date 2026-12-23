@@ -9,9 +9,9 @@ export type SkipReason = "duplicate_listing" | "closed" | "not_a_station" | "oth
 
 export type JaaOverview = {
   counts: Record<JaaStatus, number>;
-  batch: { uploaded_at: string | null; read_at: string; newest_price_date: string | null; row_count: number; site_count: number } | null;
-  last_run: { outcome: "running" | "new_upload" | "nothing_new" | "failed"; at: string; message: string | null; blocked: boolean } | null;
-  last_good_at: string | null;
+  batch: { uploaded_at: string | null; newest_price_date: string | null; row_count: number; site_count: number } | null;
+  /** The newest JAA price is from before this Petrojam week, or there is no file yet. */
+  due: boolean;
 };
 export type JaaRow = { id: string; station_name: string; company: string; address: string | null; parish: string | null; status: JaaStatus; badge: JaaBadge | null; listed: boolean; fuels: string[] };
 export type JaaList = { total: number; ids: string[]; rows: JaaRow[]; parishes: string[]; companies: string[]; page: number; pageSize: number };
@@ -56,7 +56,17 @@ export type JaaPriceRow = {
 };
 export type JaaPriceList = { total: number; counts: Record<JaaState, number>; parishes: string[]; rows: JaaPriceRow[]; page: number; pageSize: number };
 export type JaaPlacePrice = { site_id: string; grade: string; price: number; price_date: string; state: JaaState; why: string | null };
-export type JaaCheckResult = { outcome: "new_upload" | "nothing_new" | "failed" | "busy"; newSites?: number; prices?: number; message?: string };
+/** What's in a file. "same": it's the one already in. "used_before": an earlier one. Both save nothing. */
+export type JaaUpload = {
+  outcome: "ready" | "saved" | "same" | "used_before";
+  stations?: number;
+  prices?: number;
+  newest_price_date?: string;
+  this_week?: number;
+  new_stations?: string[];
+  gone_stations?: string[];
+  unknown_fuels?: string[];
+};
 
 export type StationQuery = { status: string; q: string; parish: string; company: string; sort: string; badge: string; p: number };
 export type PriceQuery = { fuel: string; state: string; q: string; parish: string; p: number };
@@ -92,7 +102,9 @@ export const getSite = async (id: string) => (await get<{ site: JaaSite }>(`stat
 export const getPrices = (s: PriceQuery) => get<JaaPriceList>(`prices?${query(s)}`, "Couldn't load JAA prices.");
 export const getPlacePrices = async (placeId: string) => (await get<{ items: JaaPlacePrice[] }>(`place/${encodeURIComponent(placeId)}/prices`, "Couldn't load JAA prices.")).items;
 export const exportPrices = async (s: PriceQuery) => (await ask(`prices/export?${query({ ...s, p: 1 })}`, undefined, "Couldn't export. Nothing was changed.")).blob();
-export const checkJaa = () => post<JaaCheckResult>("check", {}, "Couldn't check JAA. Nothing was changed.");
+/** save false: only checks the file and says what's in it. */
+export const uploadReport = (fileName: string, csv: string, save: boolean) =>
+  post<JaaUpload>("upload", { fileName, csv, save }, save ? "Couldn't save the file. Try again: the same file is never saved twice." : "Couldn't check the file. Nothing was changed.");
 export const linkSite = (id: string, placeId: string) => post<{ ok: true }>(`stations/${id}/link`, { placeId }, "Couldn't save. Nothing was changed.");
 export const skipSite = (id: string, reason: SkipReason, note: string) => post<{ ok: true }>(`stations/${id}/skip`, { reason, note }, "Couldn't skip. Nothing was changed.");
 export const sameSite = (id: string, siteId: string) => post<{ ok: true }>(`stations/${id}/same-as`, { siteId }, "Couldn't save. Nothing was changed.");
