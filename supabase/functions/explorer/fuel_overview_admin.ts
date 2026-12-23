@@ -40,7 +40,7 @@ export function attachFuelOverviewRoute(
 export type RecentItem = { kind: string; title: string; name: string | null; at: string };
 export type FuelHomeExtra = {
   checks: { open: number; oldest: string | null };
-  needs: { waiting_station: number; duplicates: number; registry_names: number; pins: number; outdated_prices: number };
+  needs: { waiting_station: number; duplicates: number; registry_names: number; pins: number; outdated_prices: number; jaa_file: boolean };
   recent: RecentItem[];
 };
 
@@ -76,7 +76,7 @@ const CHECK_RESULT: Record<string, string> = {
 export async function fuelHomeExtra(sb: any): Promise<FuelHomeExtra> {
   const places = () => sb.schema("places");
   const head = { count: "exact", head: true } as const;
-  const [open, oldest, waiting, dups, names, pins, log, closed, published, week, outdated] = await Promise.all([
+  const [open, oldest, waiting, dups, names, pins, log, closed, published, week, outdated, jaa] = await Promise.all([
     places().from("station_check").select("id", head).eq("status", "open"),
     places().from("station_check").select("first_seen").eq("status", "open").order("first_seen", { ascending: true }).limit(1),
     places().from("price_report_check").select("report_id", head).eq("status", "waiting_place"),
@@ -89,6 +89,7 @@ export async function fuelHomeExtra(sb: any): Promise<FuelHomeExtra> {
     places().rpc("latest_petrojam_date"),
     // Not live = flagged outdated or past valid_until (the same rule as places.price_is_live).
     places().from("price_current").select("place_id", head).or(`outdated.eq.true,valid_until.lt.${new Date().toISOString()},valid_until.is.null`),
+    places().rpc("jaa_file_due"),
   ]);
   for (const r of [open, oldest, waiting, dups, names, pins, log, closed, published, week, outdated]) {
     if (r.error) throw r.error;
@@ -120,7 +121,7 @@ export async function fuelHomeExtra(sb: any): Promise<FuelHomeExtra> {
 
   return {
     checks: { open: open.count ?? 0, oldest: oldest.data?.[0]?.first_seen ?? null },
-    needs: { waiting_station: waiting.count ?? 0, duplicates: dups.count ?? 0, registry_names: names.count ?? 0, pins: pins.count ?? 0, outdated_prices: outdated.count ?? 0 },
+    needs: { waiting_station: waiting.count ?? 0, duplicates: dups.count ?? 0, registry_names: names.count ?? 0, pins: pins.count ?? 0, outdated_prices: outdated.count ?? 0, jaa_file: jaa.data === true },
     recent: recent.slice(0, 6),
   };
 }

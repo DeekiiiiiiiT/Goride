@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 import { TESTCOPY_SLOT, testcopyUrl } from "./e2e/testcopySlot";
 
 /**
- * Dominion JAA list + the JAA price in Roam Plug, on the local TEST COPY (fake data) only. JAA's page is a pretend one
- * on this computer (e2e/jaaTestcopy.ts, port 54990); the real one is never called.
+ * Dominion JAA list + the JAA price in Roam Plug, on the local TEST COPY (fake data) only. The files are pretend ones
+ * (e2e/jaaTestcopy.ts); JAA is never called.
  *
  *   pnpm testcopy --slot=b --built --only=dominion,plug   (once)
  *   $env:TESTCOPY_SLOT = "b"

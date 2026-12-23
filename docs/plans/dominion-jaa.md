@@ -10,7 +10,8 @@ Size: **Full** (new tables, a daily job, new screens). Factory playbook v0.4. Ap
 - **23 Dec 2026, drawings in:** 15 of 15, checked, checklist in §14. Building started with slice 1.
 - **23 Dec 2026, built:** database, server, all 8 screens and the Plug label, on test copy slot B (`pnpm check:jaa`, 24 scenarios on phone, tablet and desktop). Not live.
 - **23 Dec 2026, going live:** the owner said to put it live. The migration ran on the live database (tables locked to the server, every station and price unchanged); server, Dominion and Plug go out with PR #194.
-- **Next:** staff answer the JAA stations in Dominion → Fuel → JAA list: the ones that look like yours first, then maybe and shared, then the new ones by area.
+- **23 Dec 2026, live, then a change of source:** the first live read brought in 231 stations, but the public page's newest price was 10 Nov. The owner's signed-in file had 793 of 823 prices from the current Petrojam week. **The public page read is removed; staff upload the signed-in file instead. §15 replaces every part below about reading JAA's page** (§2, the reader and daily job in §7–8, tests 3–5).
+- **Next:** the change in §15 goes live; the owner uploads the file; then staff answer the stations: the ones that look like yours first, then maybe and shared, then the new ones by area.
 
 ## 1. Goal
 
@@ -367,3 +368,22 @@ Approved drawings (23 Dec 2026), 15 of 15 present, no redraw needed:
 **Fix in code:** grade stripe and dot colours from the Fuel theme (web 6 and phone 3 have them wrong); phone 6 counters line up; web 6 columns get space between Station, Parish and JAA price; amber, not pink, for notes and Outdated.
 
 **Add:** the states in §5.7, viewer without rights, several possible matches, Added and Skipped answers, "Was: …", dark mode.
+
+## 15. Prices from the signed-in file (23 Dec 2026)
+
+**Source:** JAA's "Fuel Prices" report, downloaded as a CSV by a signed-in person. Columns: region_name, market_company_name, fuel_vendor_name, address, fuel_type_name, fuel_price, fuel_price_date, and two averages we don't use. DSH reviewed the approach; an extension waits until weekly uploading proves to be a burden.
+
+**How it works**
+1. Dominion → Fuel → JAA list → **Upload prices** (`fuel.check`: owner, superadmin, support).
+2. The server reads the whole file (`explorer/jaa_report.ts`) and the database checks it (`places.jaa_import_report`, save off). The pop-up shows stations, newest price, how many are from this Petrojam week, and which stations are new or no longer in the file.
+3. **Save** runs the same checks again and saves all of it or nothing. Who, when and the file name are kept on `places.jaa_batch`.
+
+**Refused, with the reason:** not JAA's file; a broken row, price or date (month comes first); a file cut short; any of the four fuels missing; under 70% of the last file's stations; older than the file we have (by its newest price date, or on the same day by most of its prices).
+
+**Rules added**
+- The file has no id, so its id is a fingerprint of its cleaned prices. The same prices are the same file, whatever its name or row order.
+- A station that isn't in the newest file has no JAA price, even if an earlier file had one. Its answer is kept, and comes back with it.
+- A price dated in the future is kept and marked Check, but never counts as the newest price.
+- When the newest JAA price is from before this Petrojam week, the JAA list says "Upload this week's file" and Fuel home shows "JAA prices file due".
+
+**Removed:** `jaa_reader.ts`, `POST /admin/jaa/check`, `POST /jobs/jaa-check`, the `jaa-check` daily job, `places.jaa_run`, and the public page's prices (all 10 Nov or older, never used). Stations and answers stayed.

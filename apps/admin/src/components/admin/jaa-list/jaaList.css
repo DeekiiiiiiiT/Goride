@@ -74,3 +74,12 @@
   .fd .jl-pcard { display: flex; width: 100%; min-height: 76px; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; border-radius: 20px; border: 1px solid var(--fd-border); border-left: 6px solid; background: var(--fd-surface); }
 }
 @media (min-width: 768px) and (max-width: 1180px) { .fd .jl-phead, .fd .jl-prow { grid-template-columns: minmax(140px, 2fr) minmax(90px, 1.1fr) 0.9fr 0.9fr minmax(120px, 1.1fr) minmax(130px, 1.2fr); gap: 10px; } .fd .jl-prow { padding: 10px 12px; } .fd .jl-phead { padding: 0 12px 10px 18px; } }
+
+/* Upload: the names behind "11 stations no longer in the file". */
+.fd-sheet .jl-names { border: 1px solid var(--fd-border); border-radius: 18px; padding: 0 16px; }
+.fd-sheet .jl-names summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+.fd-sheet .jl-names summary::-webkit-details-marker { display: none; }
+.fd-sheet .jl-names summary::after { content: "▾"; margin-left: auto; transition: transform 150ms ease-out; }
+.fd-sheet .jl-names[open] summary::after { transform: rotate(180deg); }
+.fd-sheet .jl-names summary:focus-visible { outline: 2px solid var(--fd-focus); outline-offset: 2px; border-radius: 12px; }
+.fd-sheet .jl-names ul { max-height: 180px; overflow: auto; padding: 6px 0 14px; display: grid; gap: 4px; }

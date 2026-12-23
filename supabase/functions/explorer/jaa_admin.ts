@@ -1,7 +1,7 @@
 /**
  * Dominion Fuel: the JAA list (docs/plans/dominion-jaa.md §8).
  *
- * GET  /admin/jaa/overview                  fuel.view    figures, last upload, last check
+ * GET  /admin/jaa/overview                  fuel.view    figures, last file, whether a new one is due
  * GET  /admin/jaa/stations                  fuel.view    50 a page; status, badge, q, parish, company, sort, p
  * GET  /admin/jaa/stations/:id              fuel.view    one JAA station and which of ours it might be
  * POST /admin/jaa/stations/:id/link         fuel.check   { placeId }
@@ -12,15 +12,14 @@
  * GET  /admin/jaa/prices                    fuel.view    fuel, state, q, parish, p
  * GET  /admin/jaa/prices/export             fuel.view    CSV, with the price date and the source
  * GET  /admin/jaa/place/:placeId/prices     fuel.view    the station sheet's JAA lines
- * POST /admin/jaa/check                     fuel.check   read JAA's page now
- * POST /jobs/jaa-check                      cron secret  the daily check
+ * POST /admin/jaa/upload                    fuel.check   { csv, fileName, save }: JAA's Fuel Prices file; save false only checks it
  *
  * JAA prices never go into places.price_current or any price report table.
  */
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { FuelCan } from "./fuel_guard.ts";
-import { JaaReadError, jaaOrigin, readJaa } from "./jaa_reader.ts";
+import { MAX_FILE, ReportError, readReport } from "./jaa_report.ts";
 
 type Rec = Record<string, unknown>;
 type DbError = { message?: string; code?: string };
@@ -61,44 +60,12 @@ export function cell(v: unknown): string {
   return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 }
 
-export type CheckResult = { outcome: "new_upload" | "nothing_new" | "failed" | "busy"; newSites?: number; prices?: number; message?: string };
-
-export async function runJaaCheck(sb: SupabaseClient, by: string, read: typeof readJaa = readJaa): Promise<CheckResult> {
-  const db = sb.schema("places");
-  const started = await db.rpc("jaa_start_run", { p_by: by });
-  if (started.error) throw started.error;
-  const run = started.data as string | null;
-  if (!run) return { outcome: "busy", message: "JAA is already being checked." };
-  try {
-    const last = await db.from("jaa_batch").select("batch_id").order("read_at", { ascending: false }).limit(1).maybeSingle();
-    if (last.error) throw last.error;
-    const upload = await read(jaaOrigin(Deno.env.get("SUPABASE_URL") ?? ""), (last.data?.batch_id as string | undefined) ?? null);
-    if (!upload) {
-      const done = await db.rpc("jaa_finish_run", { p_run: run, p_outcome: "nothing_new" });
-      if (done.error) throw done.error;
-      return { outcome: "nothing_new" };
-    }
-    const saved = await db.rpc("jaa_save_upload", { p_run: run, p_batch_id: upload.batchId, p_uploaded_at: upload.uploadedAt, p_rows: upload.rows });
-    if (saved.error) throw new JaaReadError(refusal(saved.error, "Couldn't save JAA's list. Nothing was changed.").message);
-    const r = (saved.data || {}) as Rec;
-    return { outcome: r.outcome === "nothing_new" ? "nothing_new" : "new_upload", newSites: Number(r.new_sites) || 0, prices: Number(r.prices) || 0 };
-  } catch (err) {
-    const known = err instanceof JaaReadError;
-    if (!known) console.error("[jaa] check", err);
-    const message = known ? err.message : "Couldn't check JAA. Nothing was changed.";
-    await db.rpc("jaa_finish_run", { p_run: run, p_outcome: "failed", p_message: message, p_blocked: known && err.blocked });
-    return { outcome: "failed", message };
-  }
-}
-
 export function registerJaaAdmin(
   app: Hono,
   deps: {
     admin: () => SupabaseClient;
     can: FuelCan;
-    cron: (req: Request) => Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }>;
     nameOf?: (userId: string) => Promise<string | null>;
-    read?: typeof readJaa;
   },
 ) {
   const db = () => deps.admin().schema("places");
@@ -249,26 +216,30 @@ export function registerJaaAdmin(
     return c.json({ items });
   });
 
-  app.post("/admin/jaa/check", async (c) => {
+  app.post("/admin/jaa/upload", async (c) => {
     const who = await deps.can(c, "fuel.check");
     if (who instanceof Response) return who;
+    const tooBig = () => c.json({ error: "This file is too big to be JAA's Fuel Prices file." }, 413);
+    if (Number(c.req.header("content-length") ?? 0) > MAX_FILE * 1.5) return tooBig();
+    const body = await bodyOf(c);
+    if (typeof body.csv !== "string" || !body.csv.trim()) return c.json({ error: "This file is empty." }, 400);
+    if (body.csv.length > MAX_FILE) return tooBig();
+    const save = body.save === true;
     try {
-      const r = await runJaaCheck(deps.admin(), who.id, deps.read);
-      return c.json(r, r.outcome === "busy" ? 409 : 200);
+      const { data, error } = await db().rpc("jaa_import_report", {
+        p_rows: readReport(body.csv),
+        p_file: text(body.fileName, 200) || null,
+        p_actor: who.id,
+        p_save: save,
+      });
+      if (error) {
+        const r = refusal(error, save ? "Couldn't save the file. Nothing was changed." : "Couldn't check the file. Nothing was changed.");
+        return c.json({ error: r.message }, r.status);
+      }
+      return c.json(data as Rec);
     } catch (err) {
-      console.error("[jaa] check", err);
-      return c.json({ error: "Couldn't check JAA. Nothing was changed." }, 500);
-    }
-  });
-
-  app.post("/jobs/jaa-check", async (c) => {
-    const auth = await deps.cron(c.req.raw);
-    if (!auth.ok) return c.json({ error: auth.error }, auth.status);
-    try {
-      return c.json(await runJaaCheck(deps.admin(), "schedule", deps.read));
-    } catch (err) {
-      console.error("[jaa] daily check", err);
-      return c.json({ error: "Couldn't check JAA." }, 500);
+      if (err instanceof ReportError) return c.json({ error: err.message }, 400);
+      throw err;
     }
   });
 }

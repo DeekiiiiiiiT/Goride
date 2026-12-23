@@ -1,7 +1,7 @@
 // Fuel home (plan §5.1). Look: the owner's Stitch "Fuel control room", screen 6 (desktop) and 6 (phone).
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CalendarClock, ChevronRight, ClipboardCheck, Copy, Hourglass, Info, MapPin, PenLine, ReceiptText } from "lucide-react";
+import { BadgeCheck, CalendarClock, ChevronRight, ClipboardCheck, Copy, Hourglass, Info, MapPin, PenLine, ReceiptText, Upload } from "lucide-react";
 import { FuelTabs } from "../fuel-kit/FuelTabs";
 import { FuelBoard, FuelPage, Gauge, LoadError, OfflineBar, StateCard, gradeColour, timeOnly, useOnline } from "../fuel-kit/FuelKit";
 import { fetchFuelOverview, type FuelOverview } from "./fuelHomeApi";
@@ -48,6 +48,7 @@ export function needsFor(d: FuelOverview, todayIso: string): Need[] {
       page: "fuel-prices",
       params: {},
     },
+    { key: "jaa", icon: <Upload size={20} />, tint: "#e0f2fe", title: "JAA prices file due", count: d.needs.jaa_file ? 1 : 0, page: "fuel-jaa", params: {} },
   ];
   return rows.filter((r) => r.count > 0);
 }

@@ -17,6 +17,9 @@ CREATE FUNCTION pg_temp.site(p_name text) RETURNS uuid LANGUAGE sql AS $$ SELECT
 CREATE FUNCTION pg_temp.badge(p_name text) RETURNS text LANGUAGE sql AS $$ SELECT badge FROM places.jaa_site_rows() WHERE id = pg_temp.site(p_name) $$;
 CREATE FUNCTION pg_temp.state(p_name text, p_fuel text) RETURNS text LANGUAGE sql AS $$
   SELECT state FROM places.jaa_price_state() WHERE station_name = p_name AND fuel_label = p_fuel $$;
+-- p_save false: only checks the file.
+CREATE FUNCTION pg_temp.file(p_rows jsonb, p_save boolean DEFAULT true) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT places.jaa_import_report(p_rows, 'Fuel Prices.csv', 'tester', p_save) $$;
 -- Everything of ours, as one fingerprint.
 CREATE FUNCTION pg_temp.ours() RETURNS text LANGUAGE sql AS $$
   SELECT md5(concat_ws('|',
@@ -31,13 +34,15 @@ CREATE FUNCTION pg_temp.ours() RETURNS text LANGUAGE sql AS $$
     (SELECT string_agg(t::text, ',' ORDER BY t::text) FROM places.price_reporter t),
     (SELECT string_agg(t::text, ',' ORDER BY t.id) FROM places.public_place t))) $$;
 
-DELETE FROM places.jaa_run; DELETE FROM places.jaa_site; DELETE FROM places.jaa_batch;
+DELETE FROM places.jaa_site; DELETE FROM places.jaa_batch;
 UPDATE fuel.refinery_price SET superseded_at = now() WHERE superseded_at IS NULL;
 INSERT INTO fuel.refinery_price (refinery_id, product_code, effective_date, price_jmd, source)
 SELECT r.id, (SELECT code FROM fuel.refinery_product ORDER BY code LIMIT 1), pg_temp.today(3), 150, 'manual' FROM fuel.refinery r WHERE r.is_benchmark;
 
 -- The test copy may hold the Playwright stations (supabase/seeds/testcopy_jaa.sql); same addresses, so out of the way. Rolled back.
 UPDATE places.place SET status = 'pending' WHERE id LIKE 'tc-jaa-%';
+-- ...and the two pretend parishes of the price checks (e2e/stationChecksTestcopy.ts): without a map, Jamaica's box decides.
+DELETE FROM geo.boundaries WHERE admin_level = 1 AND current_version_id IS NULL AND pcode IN ('JM14', 'JM12');
 INSERT INTO places.place (id, place_type, name, brand_id, address, parish, lat, lng, status, pin_state)
 SELECT v.id, 'gas_station', v.name, (SELECT b.id FROM places.brand b WHERE b.slug = v.brand), v.address, v.parish, v.lat, v.lng, v.status, 'confirmed'
 FROM (VALUES
@@ -50,7 +55,7 @@ FROM (VALUES
 
 -- 1. A first upload is saved whole; the same upload again adds nothing.
 DO $$
-DECLARE run uuid; r jsonb; before text := pg_temp.ours(); rows1 jsonb;
+DECLARE r jsonb; before text := pg_temp.ours(); rows1 jsonb;
 BEGIN
   rows1 := jsonb_build_array(
     pg_temp.r('1', 'TOTAL JAMAICA', 'JT TOTAL SPANISH TOWN', '77 OLD HARBOUR ROAD, SPANISH TOWN', 'St. Catherine', 'E10 - 87', 200),
@@ -65,13 +70,17 @@ BEGIN
     pg_temp.r('10', 'RUBIS', 'JT NEW ONE', '188 1/2 ORANGE STREET', 'Hanover', 'ULSD', 240),
     pg_temp.r('11', 'RUBIS', 'JT WILL GO', '14 ST. ANN STREET', 'Hanover', 'E10 - 87', 50),
     pg_temp.r('12', 'RUBIS', 'JT OLD HARBOUR OTHER BRAND', '77-79 OLD HARBOUR RD', 'Clarendon', 'E10 - 87', 198));
-  run := places.jaa_start_run('tester');
-  PERFORM pg_temp.must(places.jaa_start_run('tester') IS NULL, '5: a second check at the same time is refused');
-  r := places.jaa_save_upload(run, 'b1', now(), rows1);
-  PERFORM pg_temp.must(r->>'outcome' = 'new_upload' AND (r->>'new_sites')::int = 8 AND (r->>'prices')::int = 12, '1: first upload ' || r::text);
-  run := places.jaa_start_run('tester');
-  r := places.jaa_save_upload(run, 'b1', now(), rows1);
-  PERFORM pg_temp.must(r->>'outcome' = 'nothing_new' AND (SELECT count(*) FROM places.jaa_price) = 12, '1: same upload again');
+  PERFORM pg_temp.must(places.jaa_file_due(), 'no file yet: one is due');
+  r := pg_temp.file(rows1, false);
+  PERFORM pg_temp.must(r->>'outcome' = 'ready' AND jsonb_array_length(r->'new_stations') = 8 AND (r->>'prices')::int = 12 AND (r->>'this_week')::int = 11, '1: checked ' || r::text);
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM places.jaa_batch) AND NOT EXISTS (SELECT 1 FROM places.jaa_site), '1: checking saves nothing');
+  r := pg_temp.file(rows1);
+  PERFORM pg_temp.must(r->>'outcome' = 'saved' AND (SELECT count(*) FROM places.jaa_site) = 8 AND (SELECT count(*) FROM places.jaa_price) = 12, '1: first file ' || r::text);
+  PERFORM pg_temp.must((SELECT uploaded_by || file_name FROM places.jaa_batch) = 'testerFuel Prices.csv', '1: who and which file is kept');
+  PERFORM pg_temp.must(NOT places.jaa_file_due(), 'this week''s file is in');
+  -- The same prices in another order are the same file.
+  r := pg_temp.file((SELECT jsonb_agg(x ORDER BY n DESC) FROM jsonb_array_elements(rows1) WITH ORDINALITY t(x, n)));
+  PERFORM pg_temp.must(r->>'outcome' = 'same' AND (SELECT count(*) FROM places.jaa_price) = 12, '1: same file again');
 
   -- 9. Badges and suggestions.
   PERFORM pg_temp.must(pg_temp.badge('JT TOTAL SPANISH TOWN') = 'yours', '9: 77 matches 77a: ' || coalesce(pg_temp.badge('JT TOTAL SPANISH TOWN'), 'none'));
@@ -115,11 +124,11 @@ END $$;
 -- 18. A price from before this Petrojam week is Old even when it is only 5 days old.
 DO $$
 BEGIN
-  UPDATE places.jaa_price SET price_date = pg_temp.today(5) WHERE jaa_row_id = '1';
+  UPDATE places.jaa_price SET price_date = pg_temp.today(5) WHERE site_id = pg_temp.site('JT TOTAL SPANISH TOWN') AND grade = 'e10_87';
   PERFORM pg_temp.must(pg_temp.state('JT TOTAL SPANISH TOWN', 'E10 - 87') = 'old', '18: before this Petrojam week');
-  UPDATE places.jaa_price SET price_date = pg_temp.today(-1) WHERE jaa_row_id = '1';
+  UPDATE places.jaa_price SET price_date = pg_temp.today(-1) WHERE site_id = pg_temp.site('JT TOTAL SPANISH TOWN') AND grade = 'e10_87';
   PERFORM pg_temp.must(pg_temp.state('JT TOTAL SPANISH TOWN', 'E10 - 87') = 'check', 'a price from tomorrow');
-  UPDATE places.jaa_price SET price_date = pg_temp.today(1) WHERE jaa_row_id = '1';
+  UPDATE places.jaa_price SET price_date = pg_temp.today(1) WHERE site_id = pg_temp.site('JT TOTAL SPANISH TOWN') AND grade = 'e10_87';
 
   -- 16. A live real price wins over a newer JAA one.
   INSERT INTO places.price_current (station_id, place_id, grade, price_per_litre, observed_at, last_report_at, valid_until, outdated)
@@ -151,15 +160,23 @@ END $$;
 
 -- 2, 3. The next upload keeps answers; a broken one changes nothing.
 DO $$
-DECLARE run uuid; r jsonb; was uuid := pg_temp.site('JT TOTAL SPANISH TOWN'); now_id uuid;
+DECLARE few jsonb; eight jsonb; r jsonb; first_batch text := (SELECT batch_id FROM places.jaa_batch); was uuid := pg_temp.site('JT TOTAL SPANISH TOWN'); now_id uuid;
 BEGIN
-  UPDATE places.jaa_batch SET read_at = now() - interval '1 day'; -- one transaction has one clock
-  run := places.jaa_start_run('tester');
-  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, jsonb_build_array(pg_temp.r('1', 'RUBIS', 'JT ONLY', 'X', 'Hanover', 'E10 - 87', 200))), 'JAA sent only 1 stations%'), '3: far fewer stations');
-  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, jsonb_build_array(pg_temp.r('1', 'RUBIS', 'JT ONLY', 'X', 'Hanover', 'E10 - 87', NULL))), 'JAA sent a row%'), '3: missing price');
-  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM places.jaa_batch WHERE batch_id = 'b2'), '3: nothing saved');
-  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, (SELECT jsonb_agg(pg_temp.r(g::text, 'RUBIS', 'JT F' || g, 'X', 'Hanover', 'E10 - 87', 200)) FROM generate_series(1, 8) g)), 'JAA sent no prices for Diesel, E10 - 90, ULSD%'), '3: a fuel went missing');
-  r := places.jaa_save_upload(run, 'b2', now(), jsonb_build_array(
+  few := (SELECT jsonb_agg(pg_temp.r('x', 'RUBIS', 'JT ONLY', 'X', 'Hanover', f, 200, 0)) FROM unnest(ARRAY['E10 - 87', 'E10 - 90', 'Diesel', 'ULSD']) f);
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L)', few), 'This file has only 1 stations; the last one had 8%'), '3: far fewer stations');
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L)', few || jsonb_build_array(pg_temp.r('1', 'RUBIS', 'JT NO PRICE', 'X', 'Hanover', 'E10 - 87', NULL))), 'A row in this file%'), '3: missing price');
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L, false)', few - 2), 'This file has no prices for Diesel.%'), '3: a fuel is missing, also when only checking');
+  PERFORM pg_temp.must(pg_temp.refused('select pg_temp.file(''[]'')', 'There are no prices%'), '3: empty');
+  -- Older than what we have: by its newest price, or, on the same day, by most of its prices.
+  eight := (SELECT jsonb_agg(pg_temp.r('x', s.company, s.station_name, s.address, s.parish, x.fuel_label, x.price_per_litre + 1, 1 + g.back))
+    FROM places.jaa_price x JOIN places.jaa_site s ON s.id = x.site_id, (SELECT 9 AS back) g);
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L)', eight), 'This file is older%'), '3: an older file');
+  eight := eight || jsonb_build_array(pg_temp.r('x', 'RUBIS', 'JT WILL GO', '14 ST. ANN STREET', 'Hanover', 'E10 - 87', 51, 1));
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L)', eight), 'This file is older%'), '3: same newest day, older prices');
+  eight := (SELECT jsonb_agg(x || jsonb_build_object('price_date', pg_temp.today(-300))) FROM jsonb_array_elements(eight) x);
+  PERFORM pg_temp.must(pg_temp.refused(format('select pg_temp.file(%L)', eight), 'Every price in this file is dated in the future%'), '3: future dates');
+  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_batch) = 1, '3: nothing saved');
+  r := pg_temp.file(jsonb_build_array(
     pg_temp.r('7', 'INDEPENDENT', 'JT BOB GAS', '3 MAIN STREET', 'Hanover', 'E10 - 90', 209),
     pg_temp.r('8', 'INDEPENDENT', 'JT BOB GAS', '3 MAIN STREET', 'Hanover', 'Diesel', 209),
     pg_temp.r('1', 'TOTAL JAMAICA', 'JT TOTAL SPANISH TOWN', '77 OLD HARBOUR ROAD SPANISH TOWN BY-PASS', 'St. Catherine', 'E10 - 87', 204),
@@ -167,12 +184,17 @@ BEGIN
     pg_temp.r('3', 'TOTAL JAMAICA', 'JT KEW B', '22-24  kew road', 'Kingston & St. Andrew', 'E10 - 87', 202),
     pg_temp.r('4', 'TOTAL JAMAICA', 'JT TOTAL GILMOUR DRIVE', 'GILMOUR DRIVE', 'Kingston & St. Andrew', 'E10 - 87', 200),
     pg_temp.r('5', 'INDEPENDENT', 'JT BOB GAS', '3 MAIN STREET', 'Hanover', 'E10 - 85', 199),
+    pg_temp.r('9', 'RUBIS', 'JT NEW ONE', '188 1/2 ORANGE STREET', 'Hanover', 'ULSD', 260, -300),
     pg_temp.r('6', 'RUBIS', 'JT NEW ONE', '188 1/2 ORANGE STREET', 'Hanover', 'ULSD', 240)));
-  PERFORM pg_temp.must((r->>'new_sites')::int = 1 AND r->'unknown_fuels' = '["E10 - 85"]'::jsonb, '2: second upload ' || r::text);
+  PERFORM pg_temp.must((SELECT price_per_litre FROM places.jaa_price WHERE site_id = pg_temp.site('JT NEW ONE') AND batch_id <> first_batch) = 240, 'listed twice: a date still to come never beats a real one');
+  PERFORM pg_temp.must(jsonb_array_length(r->'new_stations') = 1 AND r->'gone_stations' ? 'JT WILL GO' AND r->'unknown_fuels' = '["E10 - 85"]'::jsonb, '2: second upload ' || r::text);
   PERFORM pg_temp.must((SELECT skipped_reason FROM places.jaa_site WHERE station_name = 'JT KEW B') = 'duplicate_listing', '2: answers are kept');
-  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_price WHERE batch_id = 'b1') = 12, '2: the older prices stay');
+  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_price WHERE batch_id = first_batch) = 12, '2: the older prices stay');
   PERFORM pg_temp.must(pg_temp.badge('JT WILL GO') IS NULL AND NOT EXISTS (SELECT 1 FROM places.jaa_site_rows() WHERE id = pg_temp.site('JT WILL GO')), 'gone and unanswered is not listed');
   PERFORM pg_temp.must((SELECT badge FROM places.jaa_site_rows() WHERE id = was) = 'gone', 'gone but answered stays');
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM places.jaa_price_state(ARRAY['jt-old'])), 'a linked station that left the file has no JAA price');
+  -- A price dated next year is kept and marked Check; it doesn't make the next file look old.
+  PERFORM pg_temp.must((SELECT newest_price_date FROM places.jaa_batch ORDER BY read_at DESC LIMIT 1) <= pg_temp.today(), 'newest price is never in the future');
   -- JAA changed the address: offered, then moved with a tap.
   SELECT id INTO now_id FROM places.jaa_site WHERE station_name = 'JT TOTAL SPANISH TOWN' AND id <> was;
   PERFORM pg_temp.must(places.jaa_site_get(now_id)->'was'->>'id' = was::text, 'same station, new address is offered');
@@ -189,21 +211,12 @@ BEGIN
   PERFORM pg_temp.must((SELECT bool_and(state = 'check') AND count(*) = 2 FROM places.jaa_price_state(ARRAY['jt-far'])), 'two on one station: Check, not filling');
 END $$;
 
--- 4. A block pauses the daily job for 3 days; a person can still check.
+-- The public page read is gone, and an earlier week's prices ask for a new file.
 DO $$
-DECLARE run uuid := places.jaa_start_run('schedule');
 BEGIN
-  PERFORM places.jaa_finish_run(run, 'failed', 'JAA''s page refused the check.', true);
-  UPDATE places.jaa_run SET started_at = started_at - interval '1 hour' WHERE id <> run;
-  PERFORM pg_temp.must(places.jaa_start_run('schedule') IS NULL, '4: the daily job waits after a block');
-  UPDATE places.jaa_run SET started_at = now() - interval '72 hours' WHERE id = run;
-  UPDATE places.jaa_run SET started_at = now() - interval '90 hours' WHERE id <> run;
-  run := places.jaa_start_run('schedule');
-  PERFORM pg_temp.must(run IS NOT NULL, '4: and tries again after 3 days');
-  -- A check that died is cleared after 5 minutes.
-  UPDATE places.jaa_run SET started_at = now() - interval '6 minutes' WHERE id = run;
-  PERFORM pg_temp.must(places.jaa_start_run('tester') IS NOT NULL, 'a new check starts');
-  PERFORM pg_temp.must((SELECT outcome FROM places.jaa_run WHERE id = run) = 'failed', 'a stuck check is cleared');
+  PERFORM pg_temp.must(to_regclass('places.jaa_run') IS NULL AND to_regprocedure('places.jaa_start_run(text)') IS NULL AND to_regprocedure('private.invoke_jaa_check()') IS NULL, 'the public read is gone');
+  UPDATE places.jaa_batch SET newest_price_date = pg_temp.today(4);
+  PERFORM pg_temp.must(places.jaa_file_due() AND (places.jaa_overview()->>'due')::boolean, 'a new file is due');
 END $$;
 
 -- Only the server can reach it.
@@ -211,11 +224,11 @@ DO $$
 DECLARE r text; t text; f record;
 BEGIN
   FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
-    FOREACH t IN ARRAY ARRAY['jaa_batch', 'jaa_run', 'jaa_site', 'jaa_price'] LOOP
+    FOREACH t IN ARRAY ARRAY['jaa_batch', 'jaa_site', 'jaa_price'] LOOP
       PERFORM pg_temp.must(NOT has_table_privilege(r, 'places.' || t, 'SELECT, INSERT, UPDATE, DELETE'), r || ' on ' || t);
       PERFORM pg_temp.must((SELECT relrowsecurity FROM pg_class WHERE oid = ('places.' || t)::regclass), 'row rules on ' || t);
     END LOOP;
-    FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE (n.nspname = 'places' AND p.proname LIKE 'jaa\_%') OR (n.nspname = 'private' AND p.proname = 'invoke_jaa_check') LOOP
+    FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE (n.nspname = 'places' AND p.proname LIKE 'jaa\_%') LOOP
       PERFORM pg_temp.must(NOT has_function_privilege(r, f.oid, 'EXECUTE'), r || ' runs ' || f.oid::regprocedure);
     END LOOP;
   END LOOP;
