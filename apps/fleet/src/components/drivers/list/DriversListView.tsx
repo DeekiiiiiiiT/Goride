@@ -50,6 +50,8 @@ import type { DriverDetailTab } from '../../../navigation/pageRegistry';
 import type { DriverSavedView } from '../driverSavedViews';
 import { DriverAvatar, Plate, StatusChip, TierChip } from '../look/lookPieces';
 import '../look/driversLook.css';
+import { OnPhone, PhoneFixed, PhoneSearch, PhoneTotals, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneActions, PhoneFilterChips, PhoneFilterSheet, PhoneSelectBar } from './PhoneListParts';
 
 export type ListDriver = {
@@ -162,7 +164,7 @@ export type DriversListViewProps = {
   onAssignCar: (driverId: string) => void;
   onUnassignCar: (driverId: string) => void;
   renderFuelChip?: (driver: ListDriver) => React.ReactNode;
-  onOpen: (driverId: string, tab?: DriverDetailTab) => void;
+  onOpen: (driverId: string, tab?: DriverDetailTab, addNote?: boolean) => void;
   canRemove: boolean;
   onRemove: (driverId: string) => void;
   canCreate: boolean;
@@ -212,20 +214,6 @@ function phoneOf(d: ListDriver): string | null {
 }
 
 /** Same filters as a saved view → that view is the one in use. */
-/** True below the md breakpoint (768 px). */
-function useNarrow(): boolean {
-  const query = '(max-width: 767px)';
-  const [narrow, setNarrow] = React.useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
-  React.useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(query);
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
-
 function viewMatches(
   view: DriverSavedView,
   f: { search: string; status: string; tier: string; performance: string; followUpsOnly: boolean },
@@ -278,25 +266,29 @@ function FilterSelect({
   );
 }
 
-/** Phone: the four roster numbers in one small card instead of four big tiles. */
+/** Phone and tablet: the four roster numbers in one small card instead of four big tiles. */
 function PhoneSummary({ totals }: { totals: DriversListViewProps['totals'] }) {
+  const phone = usePhoneFrame() !== null;
   const cells = [
     { label: 'Drivers', value: totals.drivers.toLocaleString('en-US') },
     { label: 'Active', value: totals.active.toLocaleString('en-US') },
     { label: 'Earned this month', value: totals.earnedThisMonth == null ? '—' : formatJMD(totals.earnedThisMonth, 0) },
     { label: 'Need attention', value: totals.needAttention.toLocaleString('en-US') },
   ];
+  if (phone) return <PhoneStats label="Drivers" items={cells} />;
   return (
-    <dl className="rfd-card grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-4 md:px-6 lg:hidden">
+    <PhoneTotals className="rfd">
+    <dl className="rfd-card fit-2 grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-4 md:px-6 lg:hidden">
       {cells.map((c) => (
         <div key={c.label} className="min-w-0">
           <dt className="truncate text-[13px] text-[var(--rfd-muted)]">{c.label}</dt>
-          <dd className="rfd-num truncate text-[20px] font-bold text-[var(--rfd-ink)]" title={c.value}>
+          <dd className="rfd-num text-[20px] font-bold text-[var(--rfd-ink)]" title={c.value}>
             {c.value}
           </dd>
         </div>
       ))}
     </dl>
+    </PhoneTotals>
   );
 }
 
@@ -441,11 +433,13 @@ function RowMenu({
 function RowSheet({
   driver,
   onOpen,
+  onAssignCar,
   canRemove,
   onRemove,
 }: {
   driver: ListDriver;
   onOpen: DriversListViewProps['onOpen'];
+  onAssignCar?: () => void;
   canRemove: boolean;
   onRemove: (id: string) => void;
 }) {
@@ -458,9 +452,9 @@ function RowSheet({
     <>
       <button
         type="button"
-        className="rfd-icon-btn"
+        className="rfd-icon-btn !h-12 !w-12"
         aria-label={`More actions for ${driver.name}`}
-        aria-haspopup="dialog"
+        aria-haspopup="dialog" 
         onClick={() => setOpen(true)}
       >
         <MoreVertical className="h-5 w-5" aria-hidden="true" />
@@ -469,18 +463,32 @@ function RowSheet({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3"
+          className="rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,var(--safe-b))] !pt-3"
         >
           <span className="mx-auto mb-5 block h-1.5 w-10 rounded-full bg-[var(--rfd-border)]" aria-hidden="true" />
           <SheetTitle className="!text-[22px] !text-[var(--rfd-body)]">{driver.name}</SheetTitle>
           <SheetDescription className="sr-only">Actions for {driver.name}</SheetDescription>
           <ul className="mt-3">
+            <li>
+              <button
+                type="button"
+                className="flex min-h-[60px] w-full items-center gap-4 rounded-xl text-left text-[17px] text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)] disabled:opacity-50"
+                aria-label={`Change car for ${driver.name}`}
+                disabled={!onAssignCar}
+                onClick={() => onAssignCar && run(onAssignCar)}
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700" aria-hidden="true">
+                  <CarFront className="h-5 w-5" />
+                </span>
+                Change car
+              </button>
+            </li>
             {ROW_ACTIONS.map((a) => (
               <li key={a.key}>
                 <button
                   type="button"
                   className="flex min-h-[60px] w-full items-center gap-4 rounded-xl text-left text-[17px] text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)]"
-                  onClick={() => run(() => onOpen(driver.id, a.tab))}
+                  onClick={() => run(() => onOpen(driver.id, a.tab, a.key === 'note'))}
                 >
                   <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${a.tint}`} aria-hidden="true">
                     {a.icon}
@@ -635,8 +643,6 @@ export function DriversListView(p: DriversListViewProps) {
   const selectedCount = p.selectedIds.size;
   /** Phone only: tick boxes show after "Select drivers" (Select mode), not on every card all the time. */
   const [selecting, setSelecting] = React.useState(false);
-  /** Phone: a short search hint so it is never cut off. */
-  const narrow = useNarrow();
   const endSelecting = () => {
     setSelecting(false);
     p.onClearSelection();
@@ -715,28 +721,18 @@ export function DriversListView(p: DriversListViewProps) {
   const exportLabel = 'Export';
 
   return (
-    <div className={`rfd rfd-fade space-y-4 md:space-y-6 md:pb-8 ${selecting ? "pb-44" : "pb-24"}`}>
-      <div className="rfd-wash" aria-hidden="true" />
+    <div className={`rfd rfd-fade md:space-y-6 md:pb-8 pb-2`}>
+      <div className="rfd-wash max-md:hidden" aria-hidden="true" />
 
       {/* Title + header buttons (Stitch: buttons sit under the line, left aligned). */}
       {/* Drivers | Couriers comes first: it picks what the rest of the page is about. */}
-      {p.workforceSwitch}
+      {p.workforceSwitch ? <PhoneFixed>{p.workforceSwitch}</PhoneFixed> : null}
       {/* Tablet and up: title, sentence and the header buttons. The phone's top bar already says "Drivers". */}
       <div className="hidden md:block">
         <h1 className="rfd-h1">Drivers</h1>
         <p className="mt-1 text-[15px]">Everyone on your roster, how they&apos;re doing, and who needs you.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">{p.headerActions}</div>
       </div>
-      <h1 className="sr-only md:hidden">Drivers</h1>
-      <PhoneActions
-        onAddDriver={p.onAddDriver}
-        fallback={p.headerActions}
-        more={p.phoneMoreActions}
-        canExport={p.canExport}
-        onExport={p.onExport}
-        canSelect={(p.canEdit || p.canExport) && p.rows.length > 0}
-        onSelect={() => setSelecting(true)}
-      />
 
 
       {showSummary ? (
@@ -781,9 +777,10 @@ export function DriversListView(p: DriversListViewProps) {
         aria-label="Drivers"
       >
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 xl:gap-5">
+        <div className="flex flex-col gap-3 max-md:gap-0 xl:gap-5">
           {/* Search (+ export on phone / tablet) */}
-          <div className="order-2 flex items-center gap-2 md:gap-3 xl:order-1">
+          <div className="order-2 flex items-center gap-2 empty:hidden md:gap-3 xl:order-1">
+            <PhoneSearch value={p.search} onChange={p.onSearch} label="Search drivers">
             <label className="relative block min-w-0 flex-1 xl:w-[360px] xl:flex-none">
               <span className="sr-only">Search drivers</span>
               <Search
@@ -793,7 +790,7 @@ export function DriversListView(p: DriversListViewProps) {
               <input
                 type="search"
                 className="rfd-input !min-h-11 !rounded-xl pl-11 pr-11 text-[14px] md:!min-h-12 md:!rounded-full md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
-                placeholder={narrow ? "Search drivers" : "Search by name, phone or licence"}
+                placeholder="Search by name, phone or licence"
                 value={p.search}
                 onChange={(e) => p.onSearch(e.target.value)}
               />
@@ -808,6 +805,7 @@ export function DriversListView(p: DriversListViewProps) {
                 </button>
               ) : null}
             </label>
+            </PhoneSearch>
             {p.canExport ? (
               <button
                 type="button"
@@ -954,7 +952,7 @@ export function DriversListView(p: DriversListViewProps) {
           </div>
 
           {/* Phone: filters in use as chips (× takes one off); a saved view in use shows as one chip. */}
-          <div className="order-3 md:hidden">
+          <div className="order-3 empty:hidden md:hidden [&>*]:mb-3">
             <PhoneFilterChips
               chips={
                 activeView
@@ -1021,6 +1019,7 @@ export function DriversListView(p: DriversListViewProps) {
           </div>
         ) : null}
         {selecting ? (
+          <OnPhone>
           <PhoneSelectBar
             count={selectedCount}
             canExport={p.canExport}
@@ -1031,6 +1030,7 @@ export function DriversListView(p: DriversListViewProps) {
             onSetInactive={() => p.onBulkStatus('Inactive')}
             onDone={endSelecting}
           />
+          </OnPhone>
         ) : null}
 
         {p.partlyFailed && !p.failed && !firstLoad ? (
@@ -1234,7 +1234,7 @@ export function DriversListView(p: DriversListViewProps) {
         </div>
 
         {/* Phone cards */}
-        <div className="mt-4 space-y-4 md:hidden" aria-busy={p.loading || undefined}>
+        <div className="space-y-2.5 md:hidden" aria-busy={p.loading || undefined}>
           {firstLoad ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="rounded-[20px] border border-[var(--rfd-line)] bg-[var(--rfd-card)] p-5" aria-hidden="true">
@@ -1260,7 +1260,7 @@ export function DriversListView(p: DriversListViewProps) {
               return (
                 <article
                   key={d.id}
-                  className={`rounded-[20px] border bg-[var(--rfd-card)] p-4 shadow-lg shadow-indigo-500/10 ${
+                  className={`rounded-[20px] border bg-[var(--rfd-card)] py-2.5 pl-4 pr-1.5 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] ${
                     picked ? 'border-indigo-400 ring-2 ring-indigo-400/40' : 'border-[var(--rfd-line)]'
                   }`}
                 >
@@ -1288,29 +1288,19 @@ export function DriversListView(p: DriversListViewProps) {
                         inactive={String(d.status).toLowerCase() === 'inactive'}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[17px] font-bold text-[var(--rfd-ink)]">{d.name}</span>
+                        <span className="block truncate text-[16px] font-bold leading-[22px] text-[var(--rfd-ink)]">{d.name}</span>
+                        <span className="block truncate text-[13px] leading-[18px] text-[var(--rfd-body)]">{car ? [car.plate, car.label].filter(Boolean).join(' · ') : 'No car'}</span>
                       </span>
                     </button>
-                    {selecting ? null : <RowSheet driver={d} onOpen={p.onOpen} canRemove={p.canRemove} onRemove={p.onRemove} />}
+                    {selecting ? null : <RowSheet driver={d} onOpen={p.onOpen} onAssignCar={p.carBusy(d.id) ? undefined : () => p.onAssignCar(d.id)} canRemove={p.canRemove} onRemove={p.onRemove} />}
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-14">
                     <StatusChip status={d.status} />
                     <Badges driver={d} long />
                     <TierChip tier={d.tier} loading={p.tierLoading} />
                     {p.renderFuelChip?.(d)}
                   </div>
-                  {lic?.expired ? <p className="mt-2 text-[14px] font-medium text-rose-600">{lic.text}</p> : null}
-                  {selecting ? null : (
-                    <div className="mt-3">
-                      <CarCell
-                        driver={d}
-                        car={car}
-                        busy={p.carBusy(d.id)}
-                        onAssign={() => p.onAssignCar(d.id)}
-                        wide
-                      />
-                    </div>
-                  )}
+                  {lic?.expired ? <p className="mt-1.5 pl-14 text-[14px] font-medium text-rose-600">{lic.text}</p> : null}
                 </article>
               );
             })
@@ -1382,6 +1372,16 @@ export function DriversListView(p: DriversListViewProps) {
           </div>
         </div>
       </section>
+      <PhoneActions
+        selecting={selecting}
+        onAddDriver={p.onAddDriver}
+        fallback={p.headerActions}
+        more={p.phoneMoreActions}
+        canExport={p.canExport}
+        onExport={p.onExport}
+        canSelect={(p.canEdit || p.canExport) && p.rows.length > 0}
+        onSelect={() => setSelecting(true)}
+      />
     </div>
   );
 }

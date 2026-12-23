@@ -10,6 +10,7 @@ import {
   pickMenu,
   press,
 } from "./fleetInventoryCheckHelpers";
+import { searchBox } from "./fleetPhoneFrame";
 
 /**
  * Inventory scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -73,12 +74,12 @@ test.describe("Stock", () => {
 
   test("6. Search with no match says so; Reset brings items back", async ({ page }, ti) => {
     await openInventory(page, "stock");
-    await page.getByRole("textbox", { name: "Search stock" }).fill("zzzz-no-such-item");
+    await (await searchBox(page, /^Search (stock|name, code)/)).fill("zzzz-no-such-item");
     await page.waitForTimeout(900);
     if (isPhone(page)) await expect(page.getByTestId("stock-card")).toHaveCount(0);
     else await expect(page.locator("table tbody tr").filter({ hasText: /zzzz|No / }).or(page.getByText(/No (items|stock)/)).first()).toBeVisible();
     await expectGoodLook(page, ti, "stock-no-match");
-    await page.getByRole("textbox", { name: "Search stock" }).fill("");
+    await (await searchBox(page, /^Search (stock|name, code)/)).fill("");
     await page.waitForTimeout(900);
     if (isPhone(page)) await expect(page.getByTestId("stock-card").first()).toBeVisible();
   });
@@ -210,7 +211,7 @@ test.describe("Assets", () => {
 
   test("19. An asset's own page shows its serial number", async ({ page }, ti) => {
     await openInventory(page, "assets");
-    if (isPhone(page)) await page.getByTestId("asset-card").first().click();
+    if (isPhone(page)) await page.getByRole("button", { name: "Open asset" }).first().click();
     else {
       await page.getByRole("button", { name: /^More for / }).first().click();
       await page.waitForTimeout(700);
@@ -236,6 +237,11 @@ test.describe("History", () => {
 
   test("21. Reverse movement asks for a reason and can be cancelled", async ({ page }, ti) => {
     await openInventory(page, "movements");
+    if (isPhone(page)) {
+      await expect(page.getByTestId("movement-row").first()).toBeVisible({ timeout: 30_000 });
+      const more = page.getByRole("button", { name: /^More for / }).first();
+      if (await more.isVisible().catch(() => false)) { await more.click(); await page.waitForTimeout(700); }
+    }
     const rev = page.getByRole("button", { name: "Reverse", exact: true }).filter({ visible: true }).first();
     test.skip(!(await rev.isVisible().catch(() => false)), "no movement that can be reversed on the test copy");
     await rev.click();
@@ -288,8 +294,8 @@ test.describe("Alerts", () => {
 test.describe("Settings and setup", () => {
   test("25. Settings shows What drivers see and Item categories", async ({ page }, ti) => {
     await openFromMenu(page, "Settings");
-    await expect(page.getByText("What drivers see").first()).toBeVisible();
-    await expect(page.getByText("Item categories").first()).toBeVisible();
+    await expect(page.getByText("What drivers see").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText("Item categories").filter({ visible: true }).first()).toBeVisible();
     await expectGoodLook(page, ti, "settings");
   });
 
@@ -357,7 +363,7 @@ test.describe("Review fixes", () => {
     for (const sub of [/Alerts & escalation/, /^Locations/]) {
       await press(page, sub);
       await press(page, /^Back$/);
-      await expect(page.getByText("What drivers see").first()).toBeVisible();
+      await expect(page.getByText("What drivers see").filter({ visible: true }).first()).toBeVisible();
     }
   });
 

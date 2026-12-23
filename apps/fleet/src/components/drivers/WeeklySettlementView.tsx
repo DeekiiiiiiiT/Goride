@@ -12,6 +12,9 @@ import { useFleetTimezone } from '../../utils/timezoneDisplay';
 import { formatJMD } from '../../utils/formatJMD';
 import { CashWalletWeekDetail } from './CashWalletWeekDetail';
 import type { WalletCallOutstanding } from '../../utils/walletCallOutstanding';
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { rowDates, PhoneRow } from './look/PhoneRows';
 
 /**
  * Cash Wallet week cards — CASH owed to fleet / cash returned only.
@@ -52,6 +55,7 @@ export function WeeklySettlementView({
     onWeeksComputed,
     readOnly = false,
 }: WeeklySettlementViewProps) {
+    const phone = usePhoneFrame() !== null;
     const fleetTz = useFleetTimezone();
     const weeks = useMemo(() => {
         if (cashWeeksProp && cashWeeksProp.length > 0) return cashWeeksProp;
@@ -81,8 +85,9 @@ export function WeeklySettlementView({
 
     return (
         <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4">
-                {weeks.map((week, idx) => {
+            <PhoneMore rows={weeks} step={8}>{(rows) => (
+            <div className="grid grid-cols-1 gap-4 max-md:gap-2.5" role={phone ? 'list' : undefined}>
+                {rows.map((week, idx) => {
                     const weekKey = format(week.start, 'yyyy-MM-dd');
                     const call = callOutstandingByMonday[weekKey];
                     // Collection residual only (never treat fleet_owes as $0 collectable).
@@ -150,6 +155,23 @@ export function WeeklySettlementView({
                             : cashOwed > 0.005
                                 ? 'bg-rose-50 dark:bg-rose-500/10'
                                 : 'bg-[var(--rfd-panel)]';
+
+                    if (phone) {
+                        const owedNow = call?.callDirection === 'fleet_owes' ? fleetOwes : call ? cashOwed : Math.max(0, week.balance);
+                        const quiet = isSettled || (!call && week.amountOwed <= 0.005 && week.amountPaid <= 0.005);
+                        return (
+                            <PhoneRow
+                                key={idx}
+                                label={`Open cash detail for week ${format(week.start, "MMM d")} to ${format(week.end, "MMM d, yyyy")}`}
+                                title={rowDates(weekLabel)}
+                                sub={`${plainAmount(week.amountOwed)} cash from trips`}
+                                value={quiet ? undefined : plainAmount(owedNow)}
+                                valueTone={call?.callDirection === 'fleet_owes' ? 'brand' : call?.callDirection === 'driver_owes' ? 'bad' : cashOwed > 0.005 ? 'warn' : undefined}
+                                chip={chip}
+                                onClick={() => setSelectedWalletWeek(week)}
+                            />
+                        );
+                    }
 
                     return (
                     <section
@@ -319,6 +341,7 @@ export function WeeklySettlementView({
                     </div>
                 )}
             </div>
+            )}</PhoneMore>
 
             <CashWalletWeekDetail
                 week={selectedWalletWeek}

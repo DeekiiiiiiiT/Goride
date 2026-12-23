@@ -15,6 +15,9 @@ import { Badge } from "../ui/badge";
 import { Vehicle } from '../../types/vehicle';
 import { Trip, DriverMetrics } from '../../types/data';
 import { cn } from "../ui/utils";
+import { useIsMobile } from "../ui/use-mobile";
+import { DriverAvatar } from "../drivers/look/lookPieces";
+import { MoneyDialog, btn, inputCls } from "../money/moneyLook";
 import { toast } from "sonner";
 import { personMatchesServiceLine, type VehicleServiceLine } from '../../utils/vehicleServiceLines';
 
@@ -52,6 +55,7 @@ export function DriverAssignmentModal({
 }: DriverAssignmentModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const phone = useIsMobile();
   const isDelivery = serviceLine === 'rush_delivery';
   const personLabelTitle = isDelivery ? 'Courier' : 'Driver';
 
@@ -197,10 +201,68 @@ export function DriverAssignmentModal({
 
   if (!vehicle) return null;
 
+  // Phone: one list to pick from, with the buttons always in reach.
+  if (phone) {
+    return (
+      <MoneyDialog
+        open={isOpen}
+        onOpenChange={(o) => { if (!o) onClose(); }}
+        title={`Assign ${personLabelTitle.toLowerCase()}`}
+        description={`${vehicle.make} ${vehicle.model} · ${vehicle.licensePlate}`}
+        footer={
+          <button type="button" className={cn(btn.primary, 'w-full')} disabled={!selectedDriverId} onClick={handleAssign}>
+            {selectedDriver ? `Assign ${selectedDriver.name}` : `Assign ${personLabelTitle.toLowerCase()}`}
+          </button>
+        }
+      >
+        <div className="relative mb-3">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input
+            type="search"
+            aria-label={isDelivery ? 'Search couriers' : 'Search drivers'}
+            placeholder={isDelivery ? 'Search couriers' : 'Search drivers'}
+            className={cn(inputCls, 'pl-12')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        {filteredDrivers.length === 0 ? (
+          <p className="py-8 text-center text-[15px] text-[#475569]">No {personLabelTitle.toLowerCase()}s found.</p>
+        ) : (
+          <ul className="space-y-2">
+            {filteredDrivers.map((driver) => {
+              const on = selectedDriverId === driver.id;
+              return (
+                <li key={driver.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setSelectedDriverId(driver.id)}
+                    className={cn(
+                      'flex min-h-[64px] w-full items-center gap-3 rounded-[18px] border-[1.5px] px-3 py-2 text-left',
+                      on ? 'border-[#4f46e5] bg-[#eef0ff]' : 'border-[#e9ecf5] bg-white',
+                    )}
+                  >
+                    <DriverAvatar id={driver.id} name={driver.name} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold text-[#0b1026]">{driver.name}</span>
+                      <span className={cn('block text-[13px]', driver.status === 'Available' ? 'text-emerald-700' : 'text-[#64748b]')}>{driver.status}</span>
+                    </span>
+                    {on ? <Check className="h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </MoneyDialog>
+    );
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="rvd max-w-2xl p-0 overflow-hidden bg-white sm:max-w-2xl">
-        <div className="flex flex-col h-[600px]">
+        <div className="flex flex-col h-[600px] max-md:h-[min(600px,calc(100dvh-7rem))]">
           {/* Header */}
           <DialogHeader className="p-6 border-b bg-slate-50">
             <div className="flex items-center gap-4">

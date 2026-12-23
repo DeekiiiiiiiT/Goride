@@ -92,7 +92,7 @@ export function PwaLifecycleHost() {
   } = usePwa();
   const aboveBar = useAboveBottomBar();
   const placed: React.CSSProperties = aboveBar
-    ? { ...bannerStyle, left: 20, right: 20, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }
+    ? { ...bannerStyle, left: 20, right: 20, bottom: 'calc(var(--safe-b) + 92px)' }
     : { ...bannerStyle, bottom: 24 };
 
   return (

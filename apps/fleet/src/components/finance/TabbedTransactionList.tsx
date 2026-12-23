@@ -14,6 +14,18 @@ import { BusinessType } from '../../types/data';
 import { cx, r } from '../reports/reportsUi';
 import { dayLabel } from './ledgerUi';
 import { LedgerMoreProvider, MoreSheet, WeekPickerSheet, roundBtn, useMoreRegistry, weekRangeLabel } from './ledgerPhone';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhonePartsOff, usePhoneFrame } from '../phone/PhoneFrame';
+import { useChosenTabInView } from '../business-finance/PhoneRow';
+import type { StatementPart } from './statement/StatementSummaryView';
+
+/** Phone: the three tabs and the switches inside two of them, as one sliding row. */
+const PHONE_TABS: Array<{ id: string; label: string; tab: TransactionTab; fuel?: FuelView; part?: StatementPart }> = [
+  { id: 'trips', label: 'Trips', tab: 'trips' },
+  { id: 'fuel', label: 'Fuel fill-ups', tab: 'fuel', fuel: 'fills' },
+  { id: 'fuel-expenses', label: 'Fuel expenses', tab: 'fuel', fuel: 'accounting' },
+  { id: 'statement', label: 'Statement summary', tab: 'statement', part: 'apps' },
+  { id: 'statement-drivers', label: 'By driver', tab: 'statement', part: 'drivers' },
+];
 
 /** Stitch week button: "Mon 7 Dec – Sun 13 Dec 2026" over "Pay week". */
 function weekButtonLabel(start?: string | null, end?: string | null): string {
@@ -86,6 +98,10 @@ function LedgersInner({
   });
   // R-03: mount panel content on first visit, then keep mounted behind hidden
   const [visited, setVisited] = useState<Set<TransactionTab>>(() => new Set([readTabFromUrl()]));
+  const onPhone = usePhoneFrame() !== null;
+  const [statementPart, setStatementPart] = useState<StatementPart>('apps');
+  const phoneTab = PHONE_TABS.find((t) => t.tab === activeTab && (!t.fuel || t.fuel === fuelView) && (!t.part || t.part === statementPart)) ?? PHONE_TABS[0];
+  const phoneTabRow = useChosenTabInView(phoneTab.id);
   const { period, setPeriod } = useLedgerPeriod();
   const { session } = useAuth();
   const { businessType } = useBusinessConfig();
@@ -172,6 +188,7 @@ function LedgersInner({
     <LedgerMoreProvider registry={moreRegistry}>
     <div className="space-y-4 lg:space-y-6 animate-in fade-in duration-500">
       {/* Phone: ‹ pay week › and ⋯ (Stitch screen 72). Desktop keeps its header below. */}
+      <PhoneFixed className="lg:hidden">
       <div className="flex items-center gap-2 lg:hidden" data-testid="ledger-phone-period">
         <button type="button" className={roundBtn} aria-label="Previous week" disabled={noWeek} onClick={prevWeek}>
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
@@ -190,6 +207,7 @@ function LedgersInner({
         <button type="button" className={roundBtn} aria-label="Next week" disabled={noWeek} onClick={nextWeek}>
           <ChevronRight className="w-5 h-5" aria-hidden="true" />
         </button>
+        <NotOnPhone>
         <button
           type="button"
           aria-label="More actions"
@@ -199,7 +217,9 @@ function LedgersInner({
         >
           <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
         </button>
+        </NotOnPhone>
       </div>
+      </PhoneFixed>
       {weekSheet ? (
         <WeekPickerSheet
           start={period.startDate}
@@ -264,6 +284,38 @@ function LedgersInner({
         </div>
       </div>
 
+
+      <PhoneFixed>
+      {onPhone ? (
+        <div ref={phoneTabRow} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="tablist" aria-label="Ledger tabs" className="flex w-max gap-2 pr-4">
+            {PHONE_TABS.map((t) => {
+              const on = t.id === phoneTab.id;
+              return (
+                <button
+                  key={t.id}
+                  id={`ledger-tab-${t.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={`ledger-panel-${t.tab}`}
+                  onClick={() => {
+                    if (t.fuel) setFuelView(t.fuel);
+                    if (t.part) setStatementPart(t.part);
+                    selectTab(t.tab);
+                  }}
+                  className={cx(
+                    'min-h-12 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold',
+                    on ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white' : 'border border-[#e2e8f0] bg-white text-[#334155]',
+                  )}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
       <div
         className="flex w-full lg:inline-flex lg:w-auto max-w-full overflow-x-auto p-1 rounded-full gap-1 border max-lg:bg-white max-lg:border-[#eef0f6] max-lg:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] lg:bg-[#eaedff] lg:border-[#c7c4d8]/60 dark:bg-[#1f1f2a] dark:border-[#2a2a35]"
         role="tablist"
@@ -295,6 +347,8 @@ function LedgersInner({
           );
         })}
       </div>
+      )}
+      </PhoneFixed>
 
       <div
         className={
@@ -316,18 +370,21 @@ function LedgersInner({
               hidden={!isActive}
             >
               {visited.has(tab.id) && (
-                <>
+                <PhonePartsOff off={!isActive}>
                   {tab.id === 'trips' && <TripLedgerWithManualAdd columnConfig={tripColumnConfig} onOpenWeekRecon={onOpenWeekRecon} />}
                   {tab.id === 'fuel' && (
                     <FuelTab view={fuelView} onView={setFuelView} columnConfig={fuelColumnConfig as never} />
                   )}
-                  {tab.id === 'statement' && <StatementSummaryView onOpenTollRecon={onOpenTollRecon} />}
-                </>
+                  {tab.id === 'statement' && <StatementSummaryView onOpenTollRecon={onOpenTollRecon} phonePart={statementPart} />}
+                </PhonePartsOff>
               )}
             </div>
           );
         })}
       </div>
+      <PhoneActions key={activeTab} order={6}>
+        <BarIcon label="More actions" icon={MoreHorizontal} aria-haspopup="dialog" data-testid="ledger-more" onClick={() => setMoreSheet(true)} />
+      </PhoneActions>
     </div>
     </LedgerMoreProvider>
   );

@@ -408,7 +408,7 @@ export function PeriodWeekDropdown({
                   role="dialog"
                   aria-modal="true"
                   aria-label={menuTitle}
-                  className="rfd flex max-h-[88dvh] flex-col rounded-t-[28px] bg-[var(--rfd-card)] pb-[max(16px,env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_-12px_rgb(15_23_42/0.35)]"
+                  className="rfd flex max-h-[88dvh] flex-col rounded-t-[28px] bg-[var(--rfd-card)] pb-[max(16px,var(--safe-b))] shadow-[0_-12px_40px_-12px_rgb(15_23_42/0.35)]"
                   style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 200 }}
                 >
                   <span aria-hidden="true" className="mx-auto mt-3 h-1.5 w-11 rounded-full bg-slate-300 dark:bg-slate-600" />

@@ -21,6 +21,8 @@ android {
         versionCode versionProps['VERSION_CODE'].toInteger()
         versionName versionProps['VERSION_NAME']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // Real app values. The test-copy phone build (-ProamTestcopy, debug only) swaps them below.
+        manifestPlaceholders = [appLabel: "@string/app_name", usesCleartextTraffic: "false", authScheme: "co.roamenterprise.fleet"]
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -38,6 +40,21 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // "Roam Fleet TEST": installs beside the real app and talks only to the local test copy
+            // (docs/fleet-screens-phone-checklist.md, scripts/driver-phone-build.mjs --app=fleet). Never a release build.
+            if (project.hasProperty('roamTestcopy')) {
+                applicationIdSuffix ".testcopy"
+                versionNameSuffix "-testcopy"
+                manifestPlaceholders = [appLabel: "Roam Fleet TEST", usesCleartextTraffic: "true", authScheme: "co.roamenterprise.fleet.testcopy"]
+                // --release-like: shrunk by R8 with the same rules as the Play build, to catch what only breaks there.
+                if (project.hasProperty('roamTestcopyShrunk')) {
+                    debuggable false
+                    minifyEnabled true
+                    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                }
+            }
+        }
         release {
             // R8 shrink + obfuscate: Play flags apps under 25% obfuscation (deadline Feb 2027). Capacitor ships keep rules for plugins.
             minifyEnabled true

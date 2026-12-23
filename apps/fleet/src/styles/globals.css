@@ -255,17 +255,33 @@ body,
   min-height: 100dvh;
 }
 
+/* Room for the phone's own clock and buttons. iPhones report it; older Android web views say 0, so the app
+   sends the real sizes (MainActivity.java). --phone-b is the same number, for sheets: a sheet makes the room once
+   at its end and sets --safe-b to 0 inside, so nothing in it adds the room twice. */
+:root {
+  --safe-t: calc(max(env(safe-area-inset-top, 0px), var(--android-safe-t, 0px)) + var(--test-bar, 0px));
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--android-safe-b, 0px));
+  --phone-b: var(--safe-b);
+}
+
+/* Test copy only: on phone and tablet the orange strip takes its room from --safe-t, so it never pushes the
+   bottom bar down onto the phone's own buttons. */
+@media (max-width: 1023.98px) {
+  [data-test-copy] { height: 0; }
+  :root:has([data-test-copy] > *) { --test-bar: 2rem; }
+}
+
 @utility safe-x {
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
 
 @utility safe-t {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--safe-t);
 }
 
 @utility safe-b {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--safe-b);
 }
 
 @utility app-fullscreen-screen {
@@ -276,6 +292,67 @@ body,
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
+}
+
+/* Phones: rows of number cards. Side by side while the whole amount fits; at the phone's largest text a card that
+   needs more room takes the next row, so money is never cut or split over two lines. */
+@media (max-width: 767.98px) {
+  .fit-2,
+  .fit-3 {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fit-2 > * {
+    flex: 1 1 calc(50% - 8px);
+    min-width: min-content;
+  }
+  .fit-2 > .col-span-2 {
+    flex-basis: 100%;
+  }
+  .fit-3 > * {
+    flex: 1 1 calc(33.33% - 10px);
+    min-width: min-content;
+  }
+  :is(.fit-2, .fit-3, .fit-money) :is(.tabular-nums, .rfd-num) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
+/* Phones: when the keyboard opens, the box being typed in stops above a pop-up's Save bar, not behind it. */
+@media (max-width: 767.98px) {
+  [role='dialog'] :is(input, textarea) {
+    scroll-margin-block: 24px 150px;
+  }
+}
+
+/* Phones: every button is at least a thumb wide and no text box makes an iPhone zoom in. One place for the whole
+   app. In the base layer with !important, so it beats the small sizes pages ask for (min-h-9, h-8, !min-h-11).
+   Add data-tight to a button that must stay small, only when something bigger around it takes the tap. */
+@layer base {
+  @media (max-width: 767.98px) {
+    button:not([role='checkbox'], [role='radio'], [role='switch'], [data-tight]),
+    [role='button']:not([data-tight]),
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='option'],
+    select {
+      min-height: 48px !important;
+    }
+    button:not([role='checkbox'], [role='radio'], [role='switch'], [data-tight]) {
+      min-width: 48px !important;
+    }
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'], [type='color']) {
+      min-height: 48px !important;
+      font-size: 16px !important;
+    }
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
 }
 
 @layer base {
@@ -422,4 +499,15 @@ body,
   .bg-emerald-50\/30 { background-color: rgb(6 78 59 / 0.22); }
   .bg-rose-50\/20 { background-color: rgb(136 19 55 / 0.15); }
   .bg-slate-800\/50 { background-color: rgb(30 41 59 / 0.5); }
+}
+
+/* Phone: a table drawn as one card per row. Cells with data-label say what they are. */
+@media (max-width: 767px) {
+  .phone-cards, .phone-cards tbody { display: block; }
+  .phone-cards thead { display: none; }
+  .phone-cards tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 16px; }
+  .phone-cards tbody td { display: block; padding: 0; white-space: normal; }
+  .phone-cards tbody td:first-child { flex: 1 0 100%; }
+  .phone-cards tbody td:last-child { margin-left: auto; }
+  .phone-cards td[data-label]::before { content: attr(data-label) ": "; text-transform: none; color: #64748b; }
 }

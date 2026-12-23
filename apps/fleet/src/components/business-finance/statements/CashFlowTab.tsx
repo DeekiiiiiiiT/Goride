@@ -6,6 +6,9 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { CashFlowReport } from './statementsApi';
 import { useState } from 'react';
 import { OffByPanel } from './OffByPanel';
+import { NotOnPhone, PhoneAlert, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard, PhoneRowGroup } from '../PhoneRow';
 
 function signed(v: number | null, plus = false): string {
   if (v == null) return '—';
@@ -53,6 +56,7 @@ function GroupRows({ g }: { g: CashFlowGroup }) {
 
 export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashFlowReport>; onNavigate: (page: string) => void }) {
   const [why, setWhy] = useState(false);
+  const onPhone = usePhoneFrame() !== null;
   if (query.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -73,9 +77,98 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
   const endLabel = shortDay(period.to);
   const nothing = cf.coveredTo == null && !cf.groups.length;
 
+  const bank = () => onNavigate('fleet-financials');
+
+  if (onPhone && !nothing) {
+    return (
+      <section data-testid="statements-cf">
+        <PhoneStats
+          items={[
+            { label: `Cash on ${shortDay(period.from)}`, value: signed(cf.openingCash) },
+            { label: 'From running the cars', value: signed(running, true), tone: running > 0 ? 'good' : undefined },
+            { label: 'Cars, loans, transfers', value: signed(other, true) },
+            { label: `Cash on ${endLabel}`, value: signed(cf.closingCash) },
+          ]}
+        />
+        <PhoneHelp>
+          Only the bank lines you kept in Bank &amp; Cards count. Lines marked Not business are never used. Cash starts from the cash at bank you entered in Set up. Profit is not cash: see the Profit &amp; Loss for what you earned.
+        </PhoneHelp>
+        {cf.missing.length ? (
+          <PhoneAlert
+            id="cf-missing"
+            tone="warning"
+            title="Bank statement missing"
+            body={`For ${cf.missing.map((m) => rangeLabel(m.from, m.to)).join(', ')}. Money in that time is not shown.`}
+            actionLabel="Upload statement"
+            onAction={bank}
+          />
+        ) : null}
+        {(cf.untied || []).length ? (
+          <PhoneAlert
+            id="cf-untied"
+            tone="warning"
+            title="A bank statement doesn't add up"
+            body={`${(cf.untied || []).map((u) => `${rangeLabel(u.periodFrom, u.periodTo)} is off by ${signed(u.off)}`).join(', ')}. A line may be missing or in twice.`}
+            actionLabel="Open Bank & Cards"
+            onAction={bank}
+          />
+        ) : null}
+        {query.data.truncated ? <PhoneAlert id="cf-truncated" tone="warning" title="Too many bank lines to show them all" body="Pick a shorter period." /> : null}
+        {cf.unsortedCount ? (
+          <PhoneAlert
+            id="cf-unsorted"
+            tone="warning"
+            title={cf.unsortedCount === 1 ? '1 bank line is not sorted yet' : `${cf.unsortedCount} bank lines are not sorted yet`}
+            body="They are not counted. Keep them or mark them Not business."
+            actionLabel="Open Bank & Cards"
+            onAction={bank}
+          />
+        ) : null}
+        <PhoneRowCard>
+          {!cf.matchesBank ? (
+            <div data-testid="cf-see-why">
+              <PhoneRow
+                bold
+                title={(cf.untied || []).length ? "Statement doesn't add up" : cf.missing.length ? 'Bank statement missing' : 'Lines not sorted yet'}
+                sub="See why"
+                openLabel="See why"
+                onOpen={() => setWhy(true)}
+              />
+            </div>
+          ) : null}
+          <PhoneRow bold title={`Cash on ${shortDay(period.from)}`} value={signed(cf.openingCash)} />
+          {cf.groups.map((g) => (
+            <div key={g.key} className="divide-y divide-[#f0f2f8]">
+              <PhoneRowGroup>{g.title}</PhoneRowGroup>
+              {g.lines.map((l) => (
+                <PhoneRow
+                  key={l.key}
+                  testId={`cf-line-${l.label}`}
+                  title={l.label}
+                  sub={[l.note, l.count === 1 ? '1 line' : `${l.count} lines`].filter(Boolean).join(' · ')}
+                  value={signed(l.amount)}
+                  valueClass={l.amount < -0.005 ? r.red : undefined}
+                />
+              ))}
+              <PhoneRow bold title={g.title} value={signed(g.total)} valueClass={g.total < -0.005 ? r.red : undefined} />
+            </div>
+          ))}
+          <PhoneRow bold title="Change in cash" value={signed(cf.change, true)} valueClass={cf.change < -0.005 ? r.red : undefined} />
+          <PhoneRow
+            bold
+            title={`Cash on ${endLabel}`}
+            value={signed(cf.closingCash ?? cf.workedOutClosing)}
+            under={cf.matchesBank ? <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Complete</Chip> : undefined}
+          />
+        </PhoneRowCard>
+        {why ? <OffByPanel cf={cf} period={period} onNavigate={onNavigate} onClose={() => setWhy(false)} /> : null}
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-5" data-testid="statements-cf">
-      <div>
+      <NotOnPhone><div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={r.h2}>Cash Flow</h2>
           {cf.matchesBank ? (
@@ -94,13 +187,16 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
           ) : null}
         </div>
         <p className={cx(r.body, r.muted)}>Cash Flow Statement · fleet money in and out, from the bank lines you kept</p>
-      </div>
+      </div></NotOnPhone>
 
       {nothing ? (
         <section className={cx(r.card, 'p-8 text-center')} data-testid="cf-empty">
           <span className={cx('w-12 h-12 rounded-full inline-flex items-center justify-center', r.tone.indigo)}><Landmark className="w-6 h-6" /></span>
           <p className={cx(r.h3, 'mt-3')}>Not set up yet</p>
-          <p className={cx(r.body, r.muted, 'mt-1')}>No bank statement for {rangeLabel(period.from, period.to)}. The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</p>
+          <p className={cx(r.body, r.muted, 'mt-1')}>
+            {onPhone ? `No bank statement for ${rangeLabel(period.from, period.to)}` : <>No bank statement for {rangeLabel(period.from, period.to)}. The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</>}
+          </p>
+          {onPhone ? <PhoneHelp>The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</PhoneHelp> : null}
           <button type="button" className={cx(r.btnPrimary, 'mt-4 min-h-[44px]')} onClick={() => onNavigate('fleet-financials')}>Upload a bank statement</button>
         </section>
       ) : (

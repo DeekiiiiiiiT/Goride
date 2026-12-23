@@ -59,7 +59,7 @@ export function VehicleTcoPanel({ costByVehicle, profitScatter, fleetDistanceKm 
             No attributed vehicle costs in this period yet.
           </p>
         ) : (
-          <ul className="space-y-2 max-h-[320px] overflow-y-auto">
+          <ul className="space-y-2 md:max-h-[320px] md:overflow-y-auto">
             {rows.map((r) => (
               <li
                 key={r.vehicleId}

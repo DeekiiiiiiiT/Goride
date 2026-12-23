@@ -18,6 +18,7 @@ import { Skeleton } from "../../../ui/skeleton";
 import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { jmd, whenText } from "./serviceWorkOrders";
 import { amountOf, billBanner, billMoneySentence, fleetPaySentence, priceLine, startLines, sums, tickLine, type PayMethod, type PriceLine, type WoDetail } from "./workOrderScreen";
+import { PhoneTitle } from "../../../phone/PhoneFrame";
 
 const PRIMARY =
   "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] disabled:opacity-50 disabled:shadow-none max-md:min-h-[52px]";
@@ -46,7 +47,7 @@ function Pill({ tone, children }: { tone: keyof typeof PILL; children: React.Rea
   );
 }
 const SHEET =
-  "max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]";
+  "max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]";
 
 type Ask = { kind: "cancel" | "new-quote" | "needs-page"; title: string; hint: string; button: string } | null;
 
@@ -191,7 +192,8 @@ export function ServiceWorkOrderScreen({
   if (error && !d) {
     return (
       <div className="space-y-4">
-        <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={onBack}>
+        <PhoneTitle title="Work order" onBack={onBack} level={2} />
+        <button type="button" className={`${SECONDARY} flex items-center gap-2 max-md:hidden`} onClick={onBack}>
           <ArrowLeft className="h-4 w-4" /> Work orders
         </button>
         <StateError title="Couldn't load this work order" message={error} onRetry={() => void load()} />
@@ -201,9 +203,10 @@ export function ServiceWorkOrderScreen({
   if (!d) {
     return (
       <div className="space-y-6" aria-busy="true" data-testid="swo-screen-loading">
-        <header className="space-y-2">
+        <PhoneTitle title="Work order" onBack={onBack} level={2} />
+      <header className="space-y-2">
           <div className="flex flex-wrap items-center gap-4">
-            <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={onBack}>
+            <button type="button" className={`${SECONDARY} flex items-center gap-2 max-md:hidden`} onClick={onBack}>
               <ArrowLeft className="h-4 w-4" /> Work orders
             </button>
             <Skeleton className="h-8 w-56" />
@@ -238,12 +241,13 @@ export function ServiceWorkOrderScreen({
 
   return (
     <div className="space-y-6" data-testid="swo-screen">
+      <PhoneTitle title={title} onBack={onBack} level={2} />
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3 md:gap-4">
-          <button type="button" className={`${SECONDARY} min-h-[44px] md:min-h-[44px]`} onClick={onBack}>
+          <button type="button" className={`${SECONDARY} min-h-[44px] max-md:hidden`} onClick={onBack}>
             <ArrowLeft className="h-4 w-4" /> Work orders
           </button>
-          <h1 className="w-full text-[24px] font-extrabold text-[#0b1026] dark:text-slate-50 md:w-auto md:text-[28px]" style={headingFont}>
+          <h1 className="max-md:hidden w-full text-[24px] font-extrabold text-[#0b1026] dark:text-slate-50 md:w-auto md:text-[28px]" style={headingFont}>
             {title}
           </h1>
           <span className="flex flex-wrap items-center gap-3">

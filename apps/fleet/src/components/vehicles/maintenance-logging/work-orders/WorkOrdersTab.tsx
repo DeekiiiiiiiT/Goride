@@ -26,6 +26,7 @@ import {
   type Board,
   type BoardFilter,
 } from "./workOrderBoardModel";
+import { PhoneSearch } from '../../../phone/PhoneFrame';
 
 const STAGE_CHIP: Record<WorkOrderBoardCard["stage"], string> = {
   decision: "bg-[#ede9fe] text-[#6d28d9]",
@@ -225,6 +226,7 @@ export function WorkOrdersTab({
             </button>
           ))}
         </div>
+        <PhoneSearch value={q} onChange={setQ} label="Search plate, garage or job">
         <label className="flex h-12 items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 focus-within:ring-2 focus-within:ring-[#c7d2fe] sm:w-[340px]">
           <Search className="h-4 w-4 text-[#64748b]" />
           <input
@@ -234,6 +236,7 @@ export function WorkOrdersTab({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
+        </PhoneSearch>
       </div>
 
       {firstLoad ? (
@@ -402,7 +405,7 @@ export function WorkOrdersTab({
       </Sheet>
 
       <Dialog open={!!ask} onOpenChange={(o) => { if (!o) { setAsk(null); setReason(""); } }}>
-        <DialogContent className="sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
+        <DialogContent className="sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]">
           <DialogHeader>
             <DialogTitle>{ask?.kind === "decline" ? "Decline this request?" : "Cancel this work order?"}</DialogTitle>
           </DialogHeader>

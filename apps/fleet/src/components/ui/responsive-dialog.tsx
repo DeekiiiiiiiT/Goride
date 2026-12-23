@@ -84,7 +84,7 @@ const ResponsiveDialogContent = React.forwardRef<
         ref={ref}
         data-slot="responsive-dialog-content"
         className={cn(
-          "max-h-[90dvh] gap-0 rounded-t-xl safe-x pb-[max(1rem,env(safe-area-inset-bottom,0px))]",
+          "max-h-[90dvh] gap-0 rounded-t-xl safe-x pb-[max(1rem,var(--safe-b))]",
           className,
         )}
         style={{
@@ -99,7 +99,7 @@ const ResponsiveDialogContent = React.forwardRef<
           props.onScroll?.(e);
         }}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2 pt-1">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2 pt-1 has-[[data-slot=responsive-dialog-footer]]:pb-0">
           {children}
         </div>
       </DrawerContent>
@@ -153,7 +153,8 @@ function ResponsiveDialogFooter({
     return (
       <DrawerFooter
         data-slot="responsive-dialog-footer"
-        className={cn("gap-2", className)}
+        // Stays in view while a long pop-up scrolls: the main button is always there.
+        className={cn("sticky bottom-0 z-10 gap-2 bg-white", className)}
         {...props}
       />
     );

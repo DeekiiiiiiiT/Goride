@@ -9,6 +9,7 @@ export { SettlementMobileFiltersDrawer, type SettlementMobileFiltersDrawerProps 
 export {
   SettlementDirectionBar,
   SettlementCollectPaySegment,
+  SettlementPhoneTabs,
   type SettlementDeskMode,
   type SettlementDirectionBarProps,
 } from './SettlementDirectionBar';

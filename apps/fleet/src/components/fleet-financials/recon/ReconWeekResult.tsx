@@ -9,6 +9,8 @@ import { Banknote, Loader2, Receipt, TrendingDown, TrendingUp, Info } from 'luci
 import { fetchWeekResult, type ReconWeekResult as WeekResult } from '../../../services/reconApi';
 import { cn } from '../../ui/utils';
 import { headingFont, StatusBox } from './reconLook';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRow, PhoneRowCard, PhoneRowGroup } from '../../business-finance/PhoneRow';
 
 const CARD =
   'rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900';
@@ -79,11 +81,63 @@ function Sign({ children }: { children: string }) {
   );
 }
 
+/** Phone: the same five numbers as rows, first view, no scrolling. */
+function PhoneResult({ result, loss, shared }: { result: WeekResult | null; loss: boolean; shared: boolean }) {
+  const amount = (minor: number | undefined) => (minor == null ? <Shimmer className="h-5 w-28" /> : formatExactJmd(minor));
+  const pct = (n: number | null | undefined) => (shared && n != null ? ` · ${n}%` : '');
+  return (
+    <div className="space-y-3" data-testid="recon-week-result">
+      <PhoneHelp text="Revenue is money in: fares and tips. Expenses are fuel and tolls. Fleet profit is what is left after paying drivers. Driver profit is the drivers' cut after expenses, added up for all drivers that week." />
+      <PhoneRowCard>
+        <PhoneRow testId="week-result-revenue" title="Revenue" sub="Fares and tips" value={amount(result?.revenueMinor)} />
+        <PhoneRow testId="week-result-expenses" title="Expenses" sub="Fuel and tolls" value={result ? <>− {formatExactJmd(result.expensesMinor)}</> : amount(undefined)} />
+        <PhoneRow
+          testId="week-result-profit"
+          bold
+          title={loss ? 'Loss' : 'Profit'}
+          sub={result && !loss && result.marginPercent != null ? `${result.marginPercent}% margin` : undefined}
+          value={amount(result?.profitMinor)}
+          valueClass={cn('text-[20px]', loss && 'text-[#be123c]')}
+        />
+      </PhoneRowCard>
+      <PhoneRowCard data-testid="week-result-shared">
+        <PhoneRowGroup>How the profit was shared</PhoneRowGroup>
+        <PhoneRow
+          testId="week-result-fleet-profit"
+          title={`Fleet profit${pct(result?.fleetSharePercent)}`}
+          value={amount(result?.fleetProfitMinor)}
+          valueClass={result && result.fleetProfitMinor < 0 ? 'text-[#be123c]' : undefined}
+        />
+        <PhoneRow testId="week-result-driver-profit" title={`Driver profit${pct(result?.driverSharePercent)}`} value={amount(result?.driverProfitMinor)} valueClass="text-[#4338ca]" />
+        {result && shared ? (
+          <div className="px-4 py-3">
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#e0e7ff]" data-testid="week-result-split-bar">
+              <div className="h-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9]" style={{ width: `${result.fleetSharePercent}%` }} />
+            </div>
+          </div>
+        ) : null}
+      </PhoneRowCard>
+      {result && !shared ? (
+        <p className="rounded-2xl bg-white px-4 py-3 text-[14px] leading-5 text-[#475569]" data-testid="week-result-loss-note">
+          {result.revenueMinor === 0 ? 'No fares this week, so the costs show as a loss.' : 'Drivers were still paid for their trips, so the fleet carried the loss.'}
+        </p>
+      ) : null}
+      {!result ? (
+        <p className="flex items-center justify-center gap-2 text-[14px] text-[#475569]" data-testid="week-result-adding-up">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Adding up the week. About 2 minutes.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** The five numbers. `result` null = still adding up (Stitch screen 3). Exported for tests. */
 export function WeekResultCards({ result }: { result: WeekResult | null }) {
   const loading = !result;
   const loss = !!result && result.profitMinor < 0;
   const shared = !!result && result.fleetSharePercent != null && result.driverSharePercent != null;
+  const onPhone = usePhoneFrame() !== null;
+  if (onPhone) return <PhoneResult result={result} loss={loss} shared={shared} />;
   return (
     <div className="space-y-4" data-testid="recon-week-result">
       <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-center md:gap-4">

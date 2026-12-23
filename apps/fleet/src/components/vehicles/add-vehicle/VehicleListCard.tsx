@@ -11,6 +11,7 @@ import { MakerLogo } from "../find-parts/everyday/EverydayShared";
 import { CarOutline } from "./AddVehicleUi";
 import { COLOR_SWATCH, colorLabel, isVehicleColor } from "./vehicleColors";
 import { cn } from "../../ui/utils";
+import { useIsMobile } from "../../ui/use-mobile";
 
 function stateLine(status: string): { text: string; Icon: typeof Camera } | null {
   if (status === "queued" || status === "generating") return { text: "Picture coming", Icon: Camera };
@@ -22,6 +23,21 @@ function stateLine(status: string): { text: string; Icon: typeof Camera } | null
 
 export function vehicleCardSubtitle(v: Pick<Vehicle, "year" | "bodyType" | "vehicle_catalog_generation_hint">) {
   return [v.year, v.vehicle_catalog_generation_hint, v.bodyType].filter((x) => x && String(x).trim()).join(" ");
+}
+
+function StatusPill({ active, status }: { active: boolean; status?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold max-md:py-0.5",
+        active
+          ? "bg-[#85f8c4]/30 text-[#069669] max-md:text-[#047857] dark:bg-[#064e3b] dark:text-[#34d399]"
+          : "bg-[#e5eeff] text-[#47464c] dark:bg-[#2a2a2d] dark:text-[#a1a1aa]",
+      )}
+    >
+      {status || "Inactive"}
+    </span>
+  );
 }
 
 export function VehicleListCard({
@@ -53,6 +69,46 @@ export function VehicleListCard({
   const colour = isVehicleColor(vehicle.colorStandard) ? vehicle.colorStandard : null;
   const active = vehicle.status === "Active";
   const subtitle = vehicleCardSubtitle(vehicle);
+
+  // Phone: one slim row, so several cars show at once. Tap it to open the car; the rest is behind ⋯.
+  if (useIsMobile()) {
+    return (
+      <article
+        className="flex items-center rounded-[20px] border border-[#e9ecf5] bg-white pr-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-[#3a3a3d] dark:bg-[#1c1c1e]"
+        data-testid="vehicle-list-card"
+      >
+        <button
+          type="button"
+          onClick={() => onOpen(vehicle.id)}
+          aria-label={`Open ${vehicle.make} ${vehicle.model} ${vehicle.licensePlate}`}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-[20px] py-3 pl-3 text-left"
+        >
+          <span className="flex h-14 w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eff4ff] dark:bg-[#111113]">
+            {src ? (
+              <img src={src.src} alt="" loading="lazy" className="h-full w-full bg-white object-contain p-1" />
+            ) : (
+              <span className="w-14 text-[#94a3b8]" aria-hidden><CarOutline /></span>
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="truncate text-[16px] font-bold text-[#0b1026] dark:text-[#fafafa]">{vehicle.make} {vehicle.model}</span>
+              <span className="ml-auto shrink-0 rounded-lg bg-[#e5eeff] px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-[#0b1c30] dark:bg-[#2a2a2d] dark:text-[#fafafa]">
+                {vehicle.licensePlate}
+              </span>
+            </span>
+            {driverRow ? <span className="mt-0.5 block truncate text-[13px] text-[#475569]">{driverRow}</span> : null}
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              <StatusPill active={active} status={vehicle.status} />
+              {badge}
+              {trackerChip}
+            </span>
+          </span>
+        </button>
+        {menu}
+      </article>
+    );
+  }
 
   return (
     <article
@@ -149,16 +205,7 @@ export function VehicleListCard({
               </button>
             ) : null}
             {badge}
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold",
-                active
-                  ? "bg-[#85f8c4]/30 text-[#069669] dark:bg-[#064e3b] dark:text-[#34d399]"
-                  : "bg-[#e5eeff] text-[#47464c] dark:bg-[#2a2a2d] dark:text-[#a1a1aa]",
-              )}
-            >
-              {vehicle.status || "Inactive"}
-            </span>
+            <StatusPill active={active} status={vehicle.status} />
             {menu ? <span onClick={(e) => e.stopPropagation()}>{menu}</span> : null}
           </div>
         </div>

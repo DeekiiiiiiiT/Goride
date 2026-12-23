@@ -25,6 +25,12 @@ import {
   splitAllCategoryCosts,
   sumSplitTotals,
 } from '../../utils/fuelCoverageSplit';
+import { MoreHorizontal } from 'lucide-react';
+import { PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { MoneyDialog, btn } from '../money/moneyLook';
+import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
+import { NumberRows, PhoneRows } from '../trips/analytics/phoneAnalytics';
+import { brainLines, versionCards } from '../../utils/fuelPolicyRulesModel';
 import { orphanDrivers, driversForPolicy } from '../../utils/fuelPolicyAssignment';
 import { activeScheduleCharges, normalizeScenarioVersions } from '../../utils/fuelPolicyVersion';
 import { runFuelPolicyDriverCutoverOnce, runFuelPolicyVersionDriverCutoverOnce } from '../../utils/fuelPolicyCutover';
@@ -51,6 +57,7 @@ import { VersionScheduleEditor } from './VersionScheduleEditor';
 import {
   AddFuelVersionDialog,
   HowRoamSortsKm,
+  PhoneSplitRows,
   PolicySplitRows,
   PolicyVersionsSection,
 } from './FuelPolicyVersions';
@@ -76,6 +83,9 @@ export function ScenarioList({
   onScenariosChange?: (scenarios: FuelScenario[]) => void;
 }) {
     const queryClient = useQueryClient();
+    const phone = usePhoneFrame() !== null;
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [menuId, setMenuId] = useState<string | null>(null);
     const fleetTz = useFleetTimezone();
     const { showTabs, line } = useFuelServiceLine();
     const policyLens = showTabs
@@ -328,8 +338,132 @@ export function ScenarioList({
     // (driver counts on each card come from the same load, so cards wait for it).
     const firstLoad = loading;
 
+    const phoneList = () => {
+        const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+        const nameOf = (row: ResolvedFuelPolicyRow) => (row.kind === 'inherited' ? row.parent.name : row.scenario.name);
+        const opened = policyRows.find((r) => r.scenario.id === openId) || null;
+        const menu = policyRows.find((r) => r.scenario.id === menuId) || null;
+        const edit = (s: FuelScenario) => { setOpenId(null); setEditingScenario(s); setIsEditorOpen(true); };
+        const editLabel = (row: ResolvedFuelPolicyRow) => (row.kind === 'inherited' && policyLens !== 'all' ? `Customize for ${fuelServiceLineUiLabel(policyLens)}` : 'Edit splits');
+        const runEdit = (row: ResolvedFuelPolicyRow) => {
+            if (row.kind === 'inherited' && policyLens !== 'all') {
+                setOpenId(null);
+                void handleCustomizeForLine(row.parent, policyLens as FuelPolicyServiceLine);
+            } else edit(row.scenario);
+        };
+        const ruleOf = (s: FuelScenario) => normalizeScenarioVersions(s).rules.find((r) => r.category === 'Fuel');
+        const preview = opened ? examplePreview(ruleOf(opened.scenario)) : null;
+        const money = (n: number) => `J$${Math.round(n).toLocaleString('en-US')}`;
+        const lines = brainLines(brainPolicy);
+        return (
+            <>
+                <PhoneHelp
+                    text={
+                        <div className="space-y-2">
+                            <p>A policy says how much of the fuel the company pays. A change here counts for new periods only.</p>
+                            {lines.length ? <ul className="list-disc space-y-1 pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul> : null}
+                        </div>
+                    }
+                />
+                {orphans.map((d) => (
+                    <PhoneAlert key={d.id} id={`fuel-policy-gone-${d.id}`} tone="warning" title={`${driverDisplayName(d)}’s fuel policy no longer exists`} actionLabel="Use the default policy" onAction={() => void clearOrphan(d.id)} />
+                ))}
+                {firstLoad ? (
+                    <ListSkeleton rows={3} itemClassName="h-20 rounded-[20px]" className="space-y-2.5" />
+                ) : (
+                    <PhoneRows
+                        label="Fuel policies"
+                        empty="No fuel policies yet."
+                        rows={policyRows.map((row) => ({
+                            id: `${row.kind}-${row.scenario.id}`,
+                            title: nameOf(row),
+                            sub: `${count(driversForPolicy(row.scenario, drivers).length, 'driver')} · ${count(normalizeScenarioVersions(row.scenario).versions?.length || 0, 'version')}`,
+                            chip:
+                                row.kind === 'override' ? { text: 'Override', tone: 'warn' as const }
+                                : row.kind === 'inherited' ? { text: 'Same as default', tone: 'flat' as const }
+                                : row.scenario.isDefault ? { text: 'Default', tone: 'good' as const } : undefined,
+                            onOpen: () => setOpenId(row.scenario.id),
+                            aside: (
+                                <button type="button" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-600" aria-label={`More actions for ${nameOf(row)}`} onClick={() => setMenuId(row.scenario.id)}>
+                                    <MoreHorizontal className="h-5 w-5" aria-hidden />
+                                </button>
+                            ),
+                        }))}
+                    />
+                )}
+                {policyLens === 'all' ? (
+                    <PhoneFooter>
+                        <button type="button" className={`${btn.primary} w-full`} onClick={() => { setEditingScenario(null); setIsEditorOpen(true); }}>
+                            <Plus className="h-5 w-5" aria-hidden /> New Policy
+                        </button>
+                    </PhoneFooter>
+                ) : null}
+                <PhoneActionSheet
+                    open={!!menu}
+                    onOpenChange={(o) => !o && setMenuId(null)}
+                    title={menu ? nameOf(menu) : 'Policy'}
+                    actions={menu ? [
+                        { key: 'edit', label: editLabel(menu), icon: <Edit2 className="h-5 w-5" />, onSelect: () => runEdit(menu) },
+                        ...(menu.kind === 'override' ? [{ key: 'revert', label: 'Revert to org default', icon: <Star className="h-5 w-5" />, onSelect: () => void handleRevertOverride(menu.scenario.id) }] : []),
+                        ...(onViewSchedule ? [{ key: 'schedule', label: 'Schedule', icon: <CalendarRange className="h-5 w-5" />, onSelect: () => onViewSchedule(menu.scenario.id) }] : []),
+                        ...(menu.kind !== 'inherited' ? [{ key: 'version', label: 'Add a version', icon: <Plus className="h-5 w-5" />, onSelect: () => setAddVersionFor(menu.scenario) }] : []),
+                        ...(policyLens === 'all' ? [
+                            { key: 'clone', label: 'Clone as new policy', icon: <Copy className="h-5 w-5" />, onSelect: () => handleClone(menu.scenario) },
+                            ...(menu.scenario.isDefault ? [] : [{ key: 'default', label: 'Make default', icon: <Star className="h-5 w-5" />, onSelect: () => void handleSetDefault(menu.scenario) }]),
+                            ...(!menu.scenario.isDefault && scenarios.length > 1 ? [{ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => requestDelete(menu.scenario.id) }] : []),
+                        ] : []),
+                    ] : []}
+                />
+                <MoneyDialog
+                    open={!!opened}
+                    onOpenChange={(o) => !o && setOpenId(null)}
+                    title={opened ? nameOf(opened) : 'Policy'}
+                    description={opened?.scenario.description || undefined}
+                    phoneBack="Back"
+                    footer={opened ? <button type="button" className={btn.primary} onClick={() => runEdit(opened)}>{editLabel(opened)}</button> : null}
+                >
+                    {opened && preview ? (
+                        <div className="space-y-3">
+                            <PhoneSplitRows rule={ruleOf(opened.scenario)} />
+                            <NumberRows title="An example week" rows={[{ label: 'Company pays', value: money(preview.company) }, { label: 'Driver pays', value: money(preview.driver) }]} />
+                            <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Drivers</h3>
+                            <PhoneRows
+                                label="Drivers on this policy"
+                                empty="No drivers yet. Everyone else uses the default."
+                                rows={driversForPolicy(opened.scenario, drivers).map((d: any) => {
+                                    const charge = activeScheduleCharges(scenarios).find((c) => c.driverId === d.id && c.policyName === opened.scenario.name);
+                                    return {
+                                        id: d.id,
+                                        title: driverDisplayName(d),
+                                        sub: plateForDriver(d.id),
+                                        value: charge ? `${charge.companyPercent}/${Math.round(100 - charge.companyPercent)}` : undefined,
+                                        valueSub: charge ? `Since ${charge.since}` : undefined,
+                                    };
+                                })}
+                            />
+                            <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Versions</h3>
+                            <PhoneRows
+                                label="Versions"
+                                empty="No versions yet. Every week uses this split."
+                                rows={versionCards(opened.scenario, { thisMonday, todayYmd, frozenMondays }).map((c) => ({
+                                    id: c.version.id,
+                                    title: `Version ${c.number}`,
+                                    sub: [c.appliesLine, ...c.changes.map((ch) => `${ch.label}: ${ch.now}${ch.was ? ` (was ${ch.was})` : ''}`), c.lockedWeeks ? `${count(c.lockedWeeks, 'locked week')} keep this split` : ''].filter(Boolean).join(' · '),
+                                    chip: { text: c.chip, tone: c.state === 'current' ? ('good' as const) : ('flat' as const) },
+                                    onOpen: opened.kind === 'inherited' ? undefined : () => { setOpenId(null); setEditVersion({ scenario: opened.scenario, version: c.version }); },
+                                    openLabel: `Edit version ${c.number}`,
+                                }))}
+                            />
+                        </div>
+                    ) : null}
+                </MoneyDialog>
+            </>
+        );
+    };
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 max-md:space-y-0">
+            {phone ? phoneList() : <>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 className="text-lg font-medium text-slate-900">Rules</h3>
@@ -591,6 +725,7 @@ export function ScenarioList({
             )}
 
             <HowRoamSortsKm policy={brainPolicy} />
+            </>}
 
             <AddFuelVersionDialog
                 open={addVersionFor != null}

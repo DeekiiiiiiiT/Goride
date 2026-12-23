@@ -2,6 +2,9 @@ import React from 'react';
 import { Badge } from '../../ui/badge';
 import { Card, CardContent } from '../../ui/card';
 import { Sparkline, formatJMD } from '../../vehicles/analytics/AnalyticsKpiGrid';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { NumberRows, WithChange, change } from '../../trips/analytics/phoneAnalytics';
 import type { FuelAnalyticsKpis } from '../../../hooks/useFuelAnalytics';
 
 /** Cost-up / efficiency-down = bad (rose). Pass invertGood when higher is better. */
@@ -49,6 +52,33 @@ function TrendBadge({
 }
 
 export function FuelAnalyticsKpiGrid({ kpis }: { kpis: FuelAnalyticsKpis }) {
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    const more = kpis.refuelDelta;
+    return (
+      <>
+        <PhoneStats
+          items={[
+            { label: 'Fuel cost', value: <WithChange value={formatJMD(kpis.totalCost, 2)} change={change(kpis.costDeltaPct, 'down')} /> },
+            { label: 'Fuel bought', value: <WithChange value={`${kpis.totalLiters.toLocaleString(undefined, { maximumFractionDigits: 1 })} L`} change={change(kpis.litersDeltaPct, 'down')} /> },
+          ]}
+        />
+        <NumberRows
+          rows={[
+            { label: 'Km per litre', value: kpis.avgEfficiencyKmL != null ? `${kpis.avgEfficiencyKmL.toFixed(1)} km/L` : '—', change: change(kpis.efficiencyDeltaPct), spark: kpis.efficiencySpark },
+            { label: 'Cost per km', value: kpis.costPerKm != null ? formatJMD(kpis.costPerKm, 2) : '—', change: change(kpis.costPerKmDeltaPct, 'down'), spark: kpis.costPerKmSpark },
+            {
+              label: 'Refuels',
+              value: kpis.refuelCount.toLocaleString(),
+              change: more != null && more !== 0 ? { text: `${more > 0 ? '▲' : '▼'} ${Math.abs(more)}`, tone: 'flat' } : undefined,
+              spark: kpis.refuelSpark,
+            },
+            { label: 'Possible loss', value: formatJMD(kpis.potentialLoss, 2), change: kpis.potentialLoss > 0 ? { text: 'High', tone: 'bad' } : { text: 'Clear', tone: 'good' }, spark: kpis.lossSpark },
+          ]}
+        />
+      </>
+    );
+  }
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
       <Card>

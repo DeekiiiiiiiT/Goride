@@ -174,18 +174,18 @@ export function VersionScheduleEditor({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0 rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0">
-        <div className="shrink-0 px-6 pt-6 pb-3 border-b border-slate-100">
+      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0 rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0">
+        <div className="shrink-0 px-6 pt-6 pb-3 border-b border-slate-100 max-md:border-0 max-md:px-5 max-md:pt-7">
           <DialogHeader>
             <DialogTitle>{editingVersion ? 'Edit version' : 'Add version'}</DialogTitle>
             <DialogDescription>
-              Set the Monday period and drivers for this policy. Splits are frozen from the Rules
-              template (read-only here).
+              Set the Monday period and drivers for this policy.<span className="max-md:hidden"> Splits are frozen from the Rules
+              template (read-only here).</span>
             </DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-5 max-md:px-5 max-md:pt-1">
           <div className="space-y-2">
             <Label>Starts (week starting Monday)</Label>
             <Select
@@ -247,7 +247,7 @@ export function VersionScheduleEditor({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <div className="max-h-48 overflow-y-auto rounded-md border border-slate-200 divide-y">
+            <div className="max-h-48 overflow-y-auto max-md:max-h-none max-md:overflow-visible max-md:rounded-2xl rounded-md border border-slate-200 divide-y">
               {filteredDrivers.length === 0 ? (
                 <p className="p-3 text-xs text-slate-400">No drivers found.</p>
               ) : (

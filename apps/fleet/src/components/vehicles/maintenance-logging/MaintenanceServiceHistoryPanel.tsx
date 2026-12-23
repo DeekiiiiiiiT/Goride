@@ -32,6 +32,9 @@ import { claimFrom, localToday } from "./log-service/warrantyPeriod";
 import { JobWarrantyLines } from "./log-service/JobWarrantyLines";
 import { JobWarrantyActions } from "./log-service/JobWarrantyActions";
 import type { AddToInspectionRequest } from "./FoundByInspection";
+import { BarIcon, PhoneActions, PhoneSearch } from "../../phone/PhoneFrame";
+import { PhoneStats } from "../../phone/PhoneStats";
+import { PhoneRow } from "../../settings/PhoneRow";
 
 type HistoryRow = Record<string, unknown>;
 
@@ -180,7 +183,6 @@ export function MaintenanceServiceHistoryPanel({
   const cur = String(rows[0]?.currency ?? "JMD");
   const windowLabel = WINDOWS.find((w) => w.value === fromMonths)?.label ?? `Last ${fromMonths} months`;
   const filteredCar = vehicleFilter === "all" ? null : vehicleById.get(vehicleFilter) ?? null;
-  const carFilterLabel = vehicleFilter === "all" ? "All cars" : filteredCar ? vehicleLabel(filteredCar) : "One car";
   const filtersOn = vehicleFilter !== "all" || fromMonths !== "12";
   const clearFilters = () => {
     setVehicleFilter("all");
@@ -238,33 +240,21 @@ export function MaintenanceServiceHistoryPanel({
       <input
         type="search"
         className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[15px] text-[#0b1026] placeholder:text-[#94a3b8] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12"
-        placeholder={phone ? "Search job, part or shop" : "Filter by job, part or shop"}
+        placeholder="Filter by job, part or shop"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
     </label>
   );
 
-  const statRows = [
-    { icon: "speed", tone: "bg-[#e0f2fe] text-[#0284c7]", value: latestKm != null ? `${latestKm.toLocaleString("en-US")} km` : "—", label: "Odometer reading" },
-    { icon: "construction", tone: "bg-[#e0e7ff] text-[#4f46e5]", value: String(total), label: "Total logged jobs" },
-    { icon: "payments", tone: "bg-[#f1f5f9] text-[#475569]", value: avgCost != null ? formatMoney(cur, avgCost) : "—", label: "Average job cost" },
-  ];
   const stats = phone ? (
-    <div className="flex flex-col gap-2" data-testid="service-history-stats">
-      {statRows.map((s) => (
-        <div
-          key={s.label}
-          className="flex items-center gap-3 rounded-[20px] border border-[#eef0f6] bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <span aria-hidden className={cn("inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full", s.tone)}>
-            <Sym name={s.icon} />
-          </span>
-          <span className="min-w-0 flex-1 text-[14px] text-[#475569] dark:text-slate-400">{s.label}</span>
-          <span className="shrink-0 text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{s.value}</span>
-        </div>
-      ))}
-    </div>
+    <PhoneStats
+      items={[
+        { label: "Odometer", value: latestKm != null ? `${latestKm.toLocaleString("en-US")} km` : "—" },
+        { label: "Jobs", value: String(total) },
+        { label: "Average job", value: avgCost != null ? formatMoney(cur, avgCost) : "—" },
+      ]}
+    />
   ) : (
     <div className="grid grid-cols-3 gap-4" data-testid="service-history-stats">
       <StatCard
@@ -459,39 +449,13 @@ export function MaintenanceServiceHistoryPanel({
   ) : null;
 
   return (
-    <div className="flex flex-col gap-5 md:gap-6">
+    <div className="flex flex-col gap-5 max-md:gap-3 md:gap-6">
       {phone ? (
         <>
-          <p className="text-[15px] text-[#475569] dark:text-slate-400">Every service logged, and the one still finishing.</p>
-          <div className="flex items-center gap-2">
-            {searchBox}
-            <button
-              type="button"
-              onClick={() => setFilterOpen(true)}
-              aria-label="Filters"
-              className="relative inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <SlidersHorizontal className="h-5 w-5" aria-hidden />
-              {filtersOn ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
-            </button>
-            <button
-              type="button"
-              onClick={() => void load()}
-              aria-label="Refresh"
-              className="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <RefreshCw className={cn("h-5 w-5", loading && "animate-spin")} aria-hidden />
-            </button>
-          </div>
-          {filtersOn ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <MChip tone="indigo">{carFilterLabel}</MChip>
-              <MChip tone="indigo">{windowLabel}</MChip>
-              <button type="button" onClick={clearFilters} className={cn(btn.secondary, "h-11 md:h-11")}>
-                Clear all filters
-              </button>
-            </div>
-          ) : null}
+          <PhoneSearch value={search} onChange={setSearch} label="Search job, part or shop" />
+          <PhoneActions order={5}>
+            <BarIcon label="Filters" icon={SlidersHorizontal} dot={filtersOn} aria-haspopup="dialog" onClick={() => setFilterOpen(true)} />
+          </PhoneActions>
         </>
       ) : (
         <MCard className="p-5">
@@ -530,13 +494,13 @@ export function MaintenanceServiceHistoryPanel({
 
       {/* Recorded maintenance events */}
       <section
-        aria-labelledby="ledger-events"
+        aria-label="Recorded maintenance events"
         className={cn(
           !phone &&
             "overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900",
         )}
       >
-        <div className={cn("flex flex-wrap items-center justify-between gap-2", phone ? "mb-3" : "px-6 py-5")}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-5 max-md:hidden">
           <div className="flex items-center gap-2">
             <h2 id="ledger-events" className="text-[19px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[22px]" style={headingFont}>
               Recorded maintenance events
@@ -553,40 +517,34 @@ export function MaintenanceServiceHistoryPanel({
         {listBody ? (
           <div className={cn(!phone && "px-6 pb-6")}>{listBody}</div>
         ) : phone ? (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-2.5">
             {shownGroups.map((g) => {
               const open = expanded.has(g.key);
               const { gName, kmLabel } = groupMeta(g);
               return (
                 <li key={g.key}>
-                  <MCard className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{formatDate(g.date, false)}</p>
-                        <p className="text-[13px] text-[#64748b]">{kmLabel}</p>
-                      </div>
-                      <MChip tone="emerald">Completed</MChip>
-                    </div>
-                    <p className="mt-2 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{groupJobsPreview(g.jobNames)}</p>
-                    <p className="mt-0.5 text-[13px] text-[#475569] dark:text-slate-400">
-                      {g.rows.length} job{g.rows.length === 1 ? "" : "s"}
-                      {vehicleFilter === "all" ? ` · ${gName}` : ""}
-                    </p>
-                    {g.providers.length ? <p className="text-[13px] text-[#475569] dark:text-slate-400">{g.providers.join(", ")}</p> : null}
-                    <div className="mt-3 flex items-center justify-between gap-3">
-                      <span className="text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{formatMoney(g.currency, g.total)}</span>
-                      <button type="button" aria-expanded={open} onClick={() => toggleGroup(g.key)} className={cn(btn.secondary, "h-11 md:h-11")}>
-                        {open ? "Hide jobs" : "Show jobs"}
-                        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
-                      </button>
-                    </div>
+                  <PhoneRow
+                    title={groupJobsPreview(g.jobNames)}
+                    value={formatMoney(g.currency, g.total)}
+                    sub={
+                      <>
+                        <span className="block">{[formatDate(g.date, false), vehicleFilter === "all" ? gName : null].filter(Boolean).join(" · ")}</span>
+                        <span className="block">
+                          {[kmLabel === "—" ? null : kmLabel, `${g.rows.length} job${g.rows.length === 1 ? "" : "s"}`, g.providers.join(", ")].filter(Boolean).join(" · ")}
+                        </span>
+                      </>
+                    }
+                    expanded={open}
+                    label={`${open ? "Hide" : "Show"} jobs for ${formatDate(g.date, false)}`}
+                    onClick={() => toggleGroup(g.key)}
+                  >
                     {open ? (
-                      <div className="mt-3 flex flex-col gap-3 rounded-[20px] bg-[#f5f6fe] p-3 dark:bg-slate-800/60">
+                      <div className="flex flex-col gap-3 rounded-b-[20px] bg-[#f5f6fe] p-3">
                         {g.rows.map((row, idx) => renderJob(row, idx, gName))}
                         {discountBox(g)}
                       </div>
                     ) : null}
-                  </MCard>
+                  </PhoneRow>
                 </li>
               );
             })}
@@ -670,7 +628,7 @@ export function MaintenanceServiceHistoryPanel({
           </div>
         )}
         {!listBody ? (
-          <p className={cn("text-[13px] text-[#64748b]", phone ? "mt-3" : "border-t border-[#f0f2f8] px-6 py-3 dark:border-slate-800")}>{entriesLine}</p>
+          <p className={cn("text-[13px] text-[#64748b]", phone ? "hidden" : "border-t border-[#f0f2f8] px-6 py-3 dark:border-slate-800")}>{entriesLine}</p>
         ) : null}
         {pager}
       </section>
@@ -680,7 +638,7 @@ export function MaintenanceServiceHistoryPanel({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="rmt max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-white px-5 pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-3 dark:!bg-slate-900"
+          className="rmt max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-white px-5 pb-[max(24px,var(--safe-b))] pt-3 dark:!bg-slate-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#d7dbe8]" />
@@ -710,7 +668,18 @@ export function MaintenanceServiceHistoryPanel({
               {windowSelect}
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            className={cn(btn.secondary, "mt-4 w-full")}
+            onClick={() => {
+              setFilterOpen(false);
+              void load();
+            }}
+          >
+            <RefreshCw className="h-5 w-5" aria-hidden />
+            Refresh the list
+          </button>
+          <div className="mt-3 grid grid-cols-2 gap-3">
             <button type="button" className={btn.secondary} onClick={clearFilters}>
               Clear all
             </button>

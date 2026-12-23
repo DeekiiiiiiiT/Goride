@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, Check, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { RECON_STEP_LABELS, RECON_STEP_ORDER, serverStepForBlockerCode, type RunStepId } from '@roam/finance-core';
 import { humanBlockerLabel } from '../../../utils/weekCloseBlockers';
 import {
@@ -60,6 +60,7 @@ import { toast } from 'sonner';
 import { useTollV2Desk } from './tolls-v2/useTollV2Desk';
 import { TOLL_V2_WEEKS_KEY } from './tolls-v2/useTollV2Weeks';
 import { resolveTollsStepVariant, TOLLS_STEP_QUESTION } from './tolls-v2/resolveTollsStep';
+import { BarIcon, NotOnPhone, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhonePartsOff, PhoneTitle } from '../../phone/PhoneFrame';
 
 const FuelManagementLazy = lazy(() =>
   import('../../../pages/FuelManagement').then((m) => ({ default: m.FuelManagement })),
@@ -173,6 +174,9 @@ export function ReconRunPage({
   /** Right-column slot a step panel can fill with its own totals card (Stitch). */
   const [stepSummaryEl, setStepSummaryEl] = useState<HTMLDivElement | null>(null);
   const [stepSheetOpen, setStepSheetOpen] = useState(false);
+  /** Phone: the week's numbers are a screen of their own, opened from the top bar. */
+  const [numbersOpen, setNumbersOpen] = useState(false);
+  useEffect(() => setNumbersOpen(false), [activeStep, weekKey]);
   const summaryRef = useRef<HTMLElement | null>(null);
   const approvals = useReconApprovals();
   const autoSkipKey = useRef<string | null>(null);
@@ -646,7 +650,13 @@ export function ReconRunPage({
       <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
     </button>
   );
-  const backButton = backButtonFor('recon-all-weeks');
+  const backButton = (
+    <>
+      {/* Phone: Back is in the top bar, beside the week. */}
+      <PhoneTitle title={formatWeekTitle(weekKey)} onBack={onBack} level={1} />
+      <NotOnPhone>{backButtonFor('recon-all-weeks')}</NotOnPhone>
+    </>
+  );
 
   const telematicsTileFor = (testId: string) => (
     <div
@@ -678,8 +688,8 @@ export function ReconRunPage({
             </SCard>
           </nav>
           <SCard className="min-w-0">
-            <StepTitle eyebrow={eyebrow} title={RECON_STEP_LABELS[activeStep]} question={STEP_QUESTION[activeStep]} />
-            <div className="mt-6">
+            <StepTitle eyebrow={eyebrow} title={RECON_STEP_LABELS[activeStep]} question={STEP_QUESTION[activeStep]} hideTitleOnPhone />
+            <div className="mt-6 max-md:mt-0">
               <ListSkeleton rows={3} itemClassName="h-28 rounded-2xl" />
             </div>
           </SCard>
@@ -829,10 +839,17 @@ export function ReconRunPage({
   return (
     <div className="space-y-4" data-testid="recon-week-desk">
       {/* Phone: back, the week, and one button that opens the step list. */}
-      <div className="space-y-3 lg:hidden">
+      <div className="space-y-3 empty:hidden lg:hidden">
         <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
-        {backButtonFor('recon-all-weeks-phone')}
-        <div>
+        <PhoneTitle title={formatWeekTitle(weekKey)} onBack={onBack} level={1} />
+        {numbersOpen && !weekResultView ? <PhoneTitle title="All numbers" onBack={() => setNumbersOpen(false)} level={2} /> : null}
+        {!weekResultView && !numbersOpen ? (
+          <PhoneActions>
+            <BarIcon label="See all numbers" icon={BarChart3} onClick={() => setNumbersOpen(true)} />
+          </PhoneActions>
+        ) : null}
+        <NotOnPhone>{backButtonFor('recon-all-weeks-phone')}</NotOnPhone>
+        <NotOnPhone><div>
           <p className="text-[24px] font-extrabold leading-8 text-[#0b1026] dark:text-slate-50" style={headingFont}>
             {formatWeekTitle(weekKey)}
           </p>
@@ -840,7 +857,8 @@ export function ReconRunPage({
             {lineLabel} · {formatWeekRange(weekKey)}
           </p>
           {!run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator ?? null} className="mt-1" /> : null}
-        </div>
+        </div></NotOnPhone>
+        <PhoneFixed>
         <button
           type="button"
           onClick={() => setStepSheetOpen(true)}
@@ -852,6 +870,8 @@ export function ReconRunPage({
           </span>
           <ChevronDown className="h-5 w-5 shrink-0 text-[#475569]" aria-hidden />
         </button>
+        <OnPhone><p className="mt-1 text-[13px] text-[#475569]">{lineLabel} · {formatWeekRange(weekKey)}</p></OnPhone>
+        </PhoneFixed>
       </div>
 
       <div className={cn('grid gap-6', weekResultView ? 'lg:grid-cols-[260px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)_300px]')}>
@@ -874,10 +894,11 @@ export function ReconRunPage({
         </nav>
 
         {/* Middle: the step */}
-        <section className={cn('min-w-0', !weekResultView && 'rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900')}>
+        <PhonePartsOff off={numbersOpen && !weekResultView}>
+        <section className={cn('min-w-0', numbersOpen && !weekResultView && 'max-md:hidden', !weekResultView && !activeLocked && 'max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!p-0 max-md:!shadow-none', !weekResultView && 'max-md:p-4 rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900')}>
           {run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator} className="mb-5" /> : null}
 
-          <div className="mb-5">
+          <div className="mb-5 max-md:empty:hidden">
             <ReconPendingApprovalBanner
               items={approvalsForWeek(approvals.items, line, weekKey)}
               me={approvals.me}
@@ -889,10 +910,11 @@ export function ReconRunPage({
             />
           </div>
 
-          <header className="mb-6 space-y-3">
+          <header className={cn('mb-6 space-y-3', line !== 'rush_delivery' && 'max-md:hidden')}>
             <StepTitle
               eyebrow={<span className="hidden lg:inline">{eyebrow}</span>}
               title={stepTitle}
+              hideTitleOnPhone
               question={stepQuestion}
               right={
                 !run.calculator?.paused ? (
@@ -904,13 +926,25 @@ export function ReconRunPage({
               <button
                 type="button"
                 onClick={() => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="inline-flex min-h-[44px] items-center rounded-[14px] bg-[#eef0fd] px-4 text-[15px] font-semibold text-[#4338ca] lg:hidden dark:bg-indigo-950/50 dark:text-indigo-300"
+                className="inline-flex min-h-[44px] items-center rounded-[14px] bg-[#eef0fd] px-4 text-[15px] font-semibold text-[#4338ca] max-md:hidden lg:hidden dark:bg-indigo-950/50 dark:text-indigo-300"
               >
                 See all numbers
               </button>
             ) : null}
             {line === 'rush_delivery' ? <ReconCodRemittanceBanner onOpenRemittance={onOpenRemittance} /> : null}
             {statusQuery.data?.line ? (
+              <PhoneAlert
+                id="recon-statements"
+                tone={statusQuery.data.failedDrivers > 0 ? 'warning' : undefined}
+                count={statusQuery.data.failedDrivers > 0}
+                title={statusQuery.data.line}
+                actionLabel={statusQuery.data.failedDrivers > 0 ? 'Retry failed drivers' : undefined}
+                onAction={
+                  statusQuery.data.failedDrivers > 0
+                    ? () => void retryFailedProjection(line, weekKey).then(() => statusQuery.refetch())
+                    : undefined
+                }
+              >
               <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#475569] dark:text-slate-300">
                 <span>{statusQuery.data.line}</span>
                 {statusQuery.data.failedDrivers > 0 ? (
@@ -925,6 +959,7 @@ export function ReconRunPage({
                   </button>
                 ) : null}
               </div>
+              </PhoneAlert>
             ) : null}
           </header>
 
@@ -1037,13 +1072,19 @@ export function ReconRunPage({
 
           {/* Footer: Previous / Continue (Upload inputs has its own Continue bar). */}
           {!weekResultView && !(activeStep === 'sources' && !activeLocked) ? (
-            <footer className="mt-8 flex flex-col-reverse gap-3 border-t border-[#e9ecf5] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+            <PhoneFooter>
+            <footer className="flex gap-3 md:mt-8 md:border-t md:border-[#e9ecf5] md:pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
               {previousStepId ? (
-                <button type="button" onClick={() => setStep(previousStepId)} className={cn(btn.secondary, 'w-full sm:w-auto')}>
-                  Previous: {RECON_STEP_LABELS[previousStepId]}
+                <button
+                  type="button"
+                  onClick={() => setStep(previousStepId)}
+                  aria-label={`Previous: ${RECON_STEP_LABELS[previousStepId]}`}
+                  className={cn(btn.secondary, 'shrink-0 max-md:only:w-full max-md:!px-4 sm:w-auto')}
+                >
+                  Previous<span className="max-md:hidden">: {RECON_STEP_LABELS[previousStepId]}</span>
                 </button>
               ) : (
-                <span />
+                <span className="max-md:hidden" />
               )}
               {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
                 <button
@@ -1051,18 +1092,20 @@ export function ReconRunPage({
                   onClick={() => void advanceToNext()}
                   disabled={advancing}
                   data-testid="recon-continue"
-                  className={cn(btn.primary, 'w-full sm:w-auto')}
+                  className={cn(btn.primary, 'w-full min-w-0 max-md:!px-3 sm:w-auto')}
                 >
                   {advancing ? 'Working…' : `Continue to ${RECON_STEP_LABELS[continueLabelStep]}`}
                   {advancing ? null : <ArrowRight className="h-4 w-4" aria-hidden />}
                 </button>
               ) : null}
             </footer>
+            </PhoneFooter>
           ) : null}
         </section>
+        </PhonePartsOff>
 
         {/* Right: summary (below the step on phones) */}
-        <aside ref={summaryRef} className={weekResultView ? 'hidden' : 'scroll-mt-24 space-y-4'}>
+        <aside ref={summaryRef} className={weekResultView ? 'hidden' : cn('scroll-mt-24 space-y-4', !numbersOpen && 'max-md:hidden')}>
           <div data-testid="recon-summary-sources">
             <SideCard title="Sources">
               <ProgressLine
@@ -1074,7 +1117,7 @@ export function ReconRunPage({
           </div>
           <AttributionRail run={run} />
           <div ref={setStepSummaryEl} className="space-y-4" />
-          <div className="lg:hidden">{telematicsTileFor('recon-telematics-tile-phone')}</div>
+          <div className="max-md:hidden lg:hidden">{telematicsTileFor('recon-telematics-tile-phone')}</div>
         </aside>
       </div>
 
@@ -1124,7 +1167,7 @@ function LockedStepPanel({
 }) {
   if (weekClosed) {
     return (
-      <Panel className="flex flex-col items-start gap-4 p-5 md:p-6">
+      <Panel className="flex flex-col items-start gap-4 p-5 max-md:!bg-transparent max-md:!p-0 md:p-6">
         <div data-testid="recon-locked-step" className="flex w-full flex-col items-start gap-4">
           <IconCircle tone="indigo">
             <Lock className="h-5 w-5" aria-hidden />
@@ -1152,7 +1195,7 @@ function LockedStepPanel({
     grouped.set(label, (grouped.get(label) ?? 0) + 1);
   }
   return (
-    <Panel className="p-5 md:p-6">
+    <Panel className="p-5 max-md:!bg-transparent max-md:!p-0 md:p-6">
       <div data-testid="recon-locked-step" className="flex flex-col items-start gap-4">
         <IconCircle tone="indigo">
           <Lock className="h-5 w-5" aria-hidden />

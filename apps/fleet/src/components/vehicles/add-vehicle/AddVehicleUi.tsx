@@ -40,15 +40,17 @@ import {
   needsSwatchRing,
   type VehicleColor,
 } from "./vehicleColors";
+import { PhoneFixed, PhoneFooter, PhoneTitle } from "../../phone/PhoneFrame";
 
 /* ------------------------------------------------------------------ frame */
 
-export function FlowShell({ children, crumb = "Add a vehicle" }: { children: React.ReactNode; crumb?: string }) {
+export function FlowShell({ children, crumb = "Add a vehicle", onBack }: { children: React.ReactNode; crumb?: string; onBack?: () => void }) {
   return (
     <div className="min-h-full w-full dark:bg-[#1c1c1e]">
+      <PhoneTitle title={crumb} onBack={onBack} nav={false} level={5} />
       <nav
         aria-label="Breadcrumb"
-        className="mx-auto flex w-full max-w-[760px] items-center gap-1 px-4 pt-6 text-[13px] text-slate-500 md:px-0 dark:text-[#a1a1aa]"
+        className="mx-auto flex w-full max-w-[760px] items-center gap-1 px-4 pt-6 max-md:hidden text-[13px] text-slate-500 md:px-0 dark:text-[#a1a1aa]"
       >
         <span>Vehicle Operations</span>
         <ChevronRight className="h-4 w-4 text-[#c9c5cd]" aria-hidden />
@@ -56,7 +58,7 @@ export function FlowShell({ children, crumb = "Add a vehicle" }: { children: Rea
         <ChevronRight className="h-4 w-4 text-[#c9c5cd]" aria-hidden />
         <span className="font-medium text-[#0b1c30] dark:text-[#fafafa]">{crumb}</span>
       </nav>
-      <div className="flex w-full justify-center px-4 pb-8 pt-3 md:px-10">
+      <div className="flex w-full justify-center md:px-10 md:pb-8 md:pt-3">
         <div className="relative flex w-full max-w-[760px] flex-col gap-6 rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-[#e9ecf5] sm:p-7 dark:bg-[#2a2a2d] dark:ring-[#3a3a3d]">
           {children}
         </div>
@@ -71,6 +73,7 @@ export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6;
 /** 1 Fitness · 2 Registration · 3 Vehicle use · 4 Confirm car · 5 Odometer (and use) · 6 Done. Steps before `current` show a green check. */
 export function StepBar({ current }: { current: StepNumber }) {
   return (
+    <PhoneFixed>
     <div className="w-full rounded-[14px] bg-white p-1.5 ring-1 ring-[#e9ecf5] dark:bg-[#1c1c1e] dark:ring-[#3a3a3d]" aria-label={`Step ${current} of ${STEPS.length} · ${STEPS[current - 1]}`}>
       <ol className="relative grid grid-cols-6 items-center">
         <div className="absolute left-[10%] right-[10%] top-1/2 h-[2px] -translate-y-1/2 bg-[#e5eeff] dark:bg-[#3a3a3d]" aria-hidden />
@@ -117,6 +120,7 @@ export function StepBar({ current }: { current: StepNumber }) {
         Step {current} of {STEPS.length} · {STEPS[current - 1]}
       </p>
     </div>
+    </PhoneFixed>
   );
 }
 
@@ -125,7 +129,8 @@ export function FlowTitle({ title, subtitle, icon }: { title: string; subtitle?:
     <div className="flex items-start gap-4">
       {icon}
       <div className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-bold leading-[34px] tracking-[-0.015em] text-slate-900 dark:text-[#fafafa]">{title}</h1>
+        {/* Phone: "Add a vehicle" is already the name in the top bar. */}
+        <h2 className={`text-[26px] font-bold leading-[34px] tracking-[-0.015em] text-slate-900 dark:text-[#fafafa] max-md:text-[20px] max-md:leading-7${title === "Add a vehicle" ? " max-md:hidden" : ""}`}>{title}</h2>
         {subtitle ? <p className="text-[15px] text-slate-500 dark:text-[#a1a1aa]">{subtitle}</p> : null}
       </div>
     </div>
@@ -178,19 +183,21 @@ export function FlowButton({ tone = "secondary", wide, busy, className, children
 /** Footer: Cancel alone on the left, actions on the right; stacks full-width on phones (primary first). */
 export function FlowFooter({ onCancel, children, hint }: { onCancel?: () => void; children?: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col-reverse gap-3 border-t border-black/[0.06] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-[#3a3a3d]">
+    <PhoneFooter>
+    <div className="flex items-end gap-3 md:flex-row md:items-center md:justify-between md:border-t md:border-black/[0.06] md:pt-5 dark:border-[#3a3a3d]">
       {onCancel ? (
-        <FlowButton tone="secondary" onClick={onCancel} className="w-full sm:w-auto">
+        <FlowButton tone="secondary" onClick={onCancel} className="max-md:flex-1">
           Cancel
         </FlowButton>
       ) : (
-        <span />
+        <span className="max-md:hidden" />
       )}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-        {hint ? <span className="text-center text-[13px] text-[#64748b] sm:text-right dark:text-[#a1a1aa]">{hint}</span> : null}
+      <div className="flex flex-col-reverse gap-3 max-md:flex-[2] max-md:empty:hidden md:flex-row md:items-center">
+        {hint ? <span className="text-[13px] text-[#64748b] max-md:hidden sm:text-right dark:text-[#a1a1aa]">{hint}</span> : null}
         {children}
       </div>
     </div>
+    </PhoneFooter>
   );
 }
 
@@ -718,7 +725,7 @@ export function ProblemScreen({
       >
         {tone === "red" ? <CircleAlert className="h-9 w-9" aria-hidden /> : <Clock className="h-9 w-9" aria-hidden />}
       </div>
-      <h1 className="text-[26px] font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{title}</h1>
+      <h2 className="text-[26px] font-semibold text-[#0a0a0a] dark:text-[#fafafa] max-md:text-[20px]">{title}</h2>
       <p className="max-w-md text-base text-[#47464c] dark:text-[#a1a1aa]">{body}</p>
       {tips ? (
         <ul className="mt-2 grid w-full grid-cols-1 gap-3 text-left sm:grid-cols-3">

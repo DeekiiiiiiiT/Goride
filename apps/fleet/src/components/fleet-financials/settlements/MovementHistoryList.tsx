@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, MoreHorizontal, Undo2, User } from 'lucide-react';
+import { PhoneRow } from '../../business-finance/PhoneRow';
+import { PhoneActionSheet, type PhoneSheetAction } from '../../drivers/look/PhoneActionSheet';
 import { periodEndForAnchor } from '@roam/finance-core';
 import type { WeekCashSummary } from '../../../utils/settlementWeekCashSummary';
 import { cn } from '../../ui/utils';
@@ -12,7 +14,15 @@ import {
   weekLabel,
   type SettlementMovementRow,
 } from './MovementHistoryTable';
-import { DriverAvatar, MCard, StateEmpty, StateLoading, headingFont, jd, moneyTone, rowBtn } from './settlementsLook';
+import { DriverAvatar, StateEmpty, StateLoading, jd, moneyTone, rowBtn } from './settlementsLook';
+
+/** "bank_transfer" → "Bank transfer". */
+export function methodLabel(method?: string | null): string {
+  const s = String(method || '').replace(/_/g, ' ').trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+
+const card = 'overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]';
 
 export type MovementHistoryListProps = {
   rows: SettlementMovementRow[];
@@ -28,7 +38,8 @@ export type MovementHistoryListProps = {
   loading?: boolean;
 };
 
-function DriverButton({
+/** Who a payment is for: tap to open the driver. */
+export function PhoneDriver({
   row,
   onOpenDriver,
   sub,
@@ -40,16 +51,16 @@ function DriverButton({
   return (
     <button
       type="button"
-      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+      className="flex min-h-12 w-full min-w-0 items-center gap-3 text-left disabled:cursor-default"
       onClick={() => row.driverId && onOpenDriver?.(row.driverId)}
       disabled={!row.driverId}
     >
-      <DriverAvatar id={row.driverId || row.driverName || row.id} name={row.driverName || row.driverId || '?'} size={48} />
+      <DriverAvatar id={row.driverId || row.driverName || row.id} name={row.driverName || row.driverId || '?'} size={40} />
       <span className="min-w-0">
-        <span className="block truncate text-[17px] font-bold leading-6 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+        <span className="block truncate text-[15px] font-bold leading-5 text-[#0b1026] dark:text-slate-50">
           {row.driverName || row.driverId || 'Unknown driver'}
         </span>
-        <span className="block text-[14px] leading-5 text-[#475569] dark:text-slate-400">{sub}</span>
+        <span className="mt-0.5 block text-[13px] leading-[18px] text-[#64748b] dark:text-slate-400">{sub}</span>
       </span>
     </button>
   );
@@ -69,6 +80,7 @@ export function MovementHistoryList({
 }: MovementHistoryListProps) {
   const flat = Boolean(onVerify);
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
+  const [menuFor, setMenuFor] = useState<SettlementMovementRow | null>(null);
 
   const groups = useMemo(() => {
     const map = new Map<string, SettlementMovementRow[]>();
@@ -93,27 +105,26 @@ export function MovementHistoryList({
 
   if (flat) {
     return (
-      <ul className="space-y-4">
+      <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.id}>
-            <MCard className="!p-5">
-              <div className="flex items-start justify-between gap-3">
-                <DriverButton
-                  row={row}
-                  onOpenDriver={onOpenDriver}
-                  sub={`${movementWeekLabel(row)} · ${movementKindLabel(row.kind)}`}
-                />
-                <MovementStatusChip status={row.status || 'Pending'} />
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#eef0f6] pt-4 dark:border-slate-800">
-                <span className="min-w-0 truncate text-[15px] text-[#475569] dark:text-slate-300">{row.method || '—'}</span>
-                <span className={cn('shrink-0 text-[24px] font-extrabold tabular-nums', amountTone)} style={headingFont}>
-                  {jd(row.amount)}
+            <div className={cn(card, 'p-3')}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <PhoneDriver
+                    row={row}
+                    onOpenDriver={onOpenDriver}
+                    sub={[movementWeekLabel(row), movementKindLabel(row.kind), methodLabel(row.method)].filter(Boolean).join(' · ')}
+                  />
+                </div>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className={cn('text-[15px] font-bold leading-5 tabular-nums', amountTone)}>{jd(row.amount)}</span>
+                  <MovementStatusChip status={row.status || 'Pending'} />
                 </span>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="mt-2 grid grid-cols-2 gap-3">
                 {String(row.status || '').toLowerCase() === 'pending' ? (
-                  <button type="button" className={cn(rowBtn.secondary, '!h-12 w-full')} onClick={() => onVerify?.(row)}>
+                  <button type="button" className={cn(rowBtn.soft, '!h-12 w-full')} onClick={() => onVerify?.(row)}>
                     Verify clear
                   </button>
                 ) : (
@@ -125,15 +136,27 @@ export function MovementHistoryList({
                   </button>
                 ) : null}
               </div>
-            </MCard>
+            </div>
           </li>
         ))}
       </ul>
     );
   }
 
+  const menu: PhoneSheetAction[] = menuFor
+    ? [
+        ...(onOpenDriver && menuFor.driverId
+          ? [{ key: 'driver', label: 'Open driver', icon: <User className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => onOpenDriver(menuFor.driverId as string) }]
+          : []),
+        ...(onRequestUndo
+          ? [{ key: 'undo', label: 'Undo', icon: <Undo2 className="h-5 w-5" />, tint: 'bg-[#ffe4e6] text-[#e11d48]', danger: true, onSelect: () => onRequestUndo(menuFor) }]
+          : []),
+      ]
+    : [];
+
   return (
-    <ul className="space-y-4">
+    <>
+    <ul className="space-y-3">
       {groups.map(([anchor, list]) => {
         const open = !closed.has(anchor);
         const label = anchor === '_none' ? 'Untagged week' : weekLabel(anchor, periodEndForAnchor(anchor));
@@ -142,7 +165,7 @@ export function MovementHistoryList({
         const n = list.length;
         return (
           <li key={anchor}>
-            <MCard className="!p-5">
+            <div className={card}>
               <button
                 type="button"
                 aria-expanded={open}
@@ -154,47 +177,54 @@ export function MovementHistoryList({
                     return next;
                   })
                 }
-                className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
+                className="flex min-h-12 w-full items-center gap-3 bg-[#f5f6fe] px-4 py-2 text-left"
               >
-                <span className="text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                  {label}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-bold leading-5 text-[#0b1026] dark:text-slate-50">{label}</span>
+                  <span className="block text-[13px] leading-[18px] tabular-nums text-[#475569] dark:text-slate-400">
+                    {mode === 'pay' ? `${n} payout${n !== 1 ? 's' : ''}` : `${n} receipt${n !== 1 ? 's' : ''}`} · {jd(total)}
+                  </span>
+                  {cash ? <WeekCashLine cash={cash} className="!gap-y-0 !text-[13px] !leading-[18px]" /> : null}
                 </span>
                 <ChevronDown className={cn('h-5 w-5 shrink-0 text-[#475569] transition-transform', open && 'rotate-180')} aria-hidden />
               </button>
-              {cash ? <WeekCashLine cash={cash} className="mt-2" /> : null}
-              <p className="mt-2 text-right text-[14px] tabular-nums text-[#475569] dark:text-slate-400">
-                {mode === 'pay' ? `${n} payout${n !== 1 ? 's' : ''}` : `${n} receipt${n !== 1 ? 's' : ''}`} · {jd(total)}
-              </p>
               {open ? (
-                <ul className="mt-3 space-y-3">
+                <ul className="divide-y divide-[#f0f2f8]">
                   {list.map((row) => (
-                    <li key={row.id} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
-                      <div className="flex items-start justify-between gap-3">
-                        <DriverButton
-                          row={row}
-                          onOpenDriver={onOpenDriver}
-                          sub={`${movementDateLabel(row.date)} · ${movementKindLabel(row.kind)}${row.method ? ` · ${row.method}` : ''}`}
-                        />
-                        <MovementStatusChip status={row.status} />
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <span className={cn('text-[22px] font-extrabold tabular-nums', mode === 'collect' ? moneyTone.good : amountTone)} style={headingFont}>
-                          {jd(row.amount)}
-                        </span>
-                        {onRequestUndo ? (
-                          <button type="button" className={rowBtn.danger} onClick={() => onRequestUndo(row)}>
-                            Undo
+                    <li key={row.id}>
+                      <PhoneRow
+                        lead={<DriverAvatar id={row.driverId || row.driverName || row.id} name={row.driverName || row.driverId || '?'} size={36} />}
+                        title={row.driverName || row.driverId || 'Unknown driver'}
+                        sub={[movementDateLabel(row.date), movementKindLabel(row.kind), methodLabel(row.method)].filter(Boolean).join(' · ')}
+                        value={jd(row.amount)}
+                        valueClass={mode === 'collect' ? moneyTone.good : amountTone}
+                        under={<MovementStatusChip status={row.status} />}
+                        trail={
+                          <button
+                            type="button"
+                            aria-label={`More actions for ${row.driverName || 'this payment'}, ${jd(row.amount)}`}
+                            onClick={() => setMenuFor(row)}
+                            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#475569]"
+                          >
+                            <MoreHorizontal className="h-5 w-5" aria-hidden />
                           </button>
-                        ) : null}
-                      </div>
+                        }
+                      />
                     </li>
                   ))}
                 </ul>
               ) : null}
-            </MCard>
+            </div>
           </li>
         );
       })}
     </ul>
+    <PhoneActionSheet
+      open={menuFor != null}
+      onOpenChange={(o) => !o && setMenuFor(null)}
+      title={menuFor ? `${menuFor.driverName || 'Payment'} · ${jd(menuFor.amount)}` : 'Payment'}
+      actions={menu}
+    />
+    </>
   );
 }

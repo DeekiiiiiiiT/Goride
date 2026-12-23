@@ -8,6 +8,7 @@ import {
   openDialog,
   openMaintenance,
 } from "./fleetMaintenanceCheckHelpers";
+import { openScreenName, searchBox, topBarBack } from "./fleetPhoneFrame";
 
 /**
  * Maintenance scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -29,7 +30,7 @@ test.describe("Maintenance home", () => {
   test("1. Maintenance opens with its number cards and sections", async ({ page }, ti) => {
     await openMaintenance(page);
     await expect(page.getByRole("heading", { name: "Maintenance" }).first()).toBeVisible();
-    await expect(page.getByText("Overdue service").first()).toBeVisible();
+    await expect(page.getByText(isPhone(page) ? "Overdue" : "Overdue service", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText("By vehicle").first()).toBeVisible();
     await expectGoodLook(page, ti, "home");
   });
@@ -39,7 +40,7 @@ test.describe("Maintenance home", () => {
     if (isPhone(page)) await page.mouse.wheel(0, -2000);
     await page.getByRole("button", { name: "Refresh" }).first().click();
     await openMaintenance(page);
-    await expect(page.getByText("Overdue service").first()).toBeVisible();
+    await expect(page.getByText(isPhone(page) ? "Overdue" : "Overdue service", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("3. Phone: a section opens and Back returns home (desktop: tabs switch)", async ({ page }) => {
@@ -47,7 +48,7 @@ test.describe("Maintenance home", () => {
     if (isPhone(page)) {
       await page.getByTestId("maintenance-row-schedule").click();
       await expect(page).toHaveURL(/tab=schedule/);
-      await page.getByRole("button", { name: /Back to Maintenance/ }).first().click();
+      await topBarBack(page).click();
       await expect(page.getByTestId("maintenance-row-schedule")).toBeVisible();
     } else {
       await page.getByRole("tab", { name: /Schedule/ }).click();
@@ -68,10 +69,13 @@ test.describe("Every tab opens and looks right", () => {
   }
 });
 
+/** The Honda Fit is the test copy's car with a service schedule; the usual test car has none. */
+const CAR_WITH_SCHEDULE = /Honda Fit/;
+
 test.describe("By vehicle", () => {
   test("11. Search finds one car and hides the others", async ({ page }) => {
     await openMaintenance(page, "by-vehicle");
-    await page.getByPlaceholder(/Search plate/).first().fill("Axio");
+    await (isPhone(page) ? await searchBox(page, /Search plate/) : page.getByPlaceholder(/Search plate/).first()).fill("Axio");
     await page.waitForTimeout(600);
     await expect(page.getByText(/Toyota Axio/).first()).toBeVisible();
     await expect(page.getByText(/Mazda Demio/)).toHaveCount(0);
@@ -96,7 +100,7 @@ test.describe("By vehicle", () => {
 
   test("13. Due items opens for a car and closes", async ({ page }, ti) => {
     await openMaintenance(page, "by-vehicle");
-    await carButton(page, "View due items");
+    await carButton(page, "View due items", CAR_WITH_SCHEDULE);
     const d = page.getByTestId("mm-due-drawer");
     await expect(d).toBeVisible();
     await expect(d.getByText(/Last done unknown/).first()).toBeVisible();
@@ -105,10 +109,12 @@ test.describe("By vehicle", () => {
     await expect(d).toBeHidden();
   });
 
-  async function openDue(page: import("@playwright/test").Page) {
+  async function openDue(page: import("@playwright/test").Page, part = false) {
     await openMaintenance(page, "by-vehicle");
-    await carButton(page, "View due items");
+    await carButton(page, "View due items", CAR_WITH_SCHEDULE);
     await expect(page.getByTestId("mm-due-drawer")).toBeVisible();
+    // Phone: a part's buttons show once its row is tapped.
+    if (part && isPhone(page)) await page.getByTestId("mm-due-line").first().getByRole("button").first().click();
   }
 
   test("14. Change for this car: Save waits for a choice, Why? box appears", async ({ page }, ti) => {
@@ -126,7 +132,7 @@ test.describe("By vehicle", () => {
   });
 
   test("15. Why this schedule? opens and closes", async ({ page }, ti) => {
-    await openDue(page);
+    await openDue(page, true);
     await page.getByTestId("mm-due-drawer").getByRole("button", { name: "Why this schedule?" }).first().click();
     await expect(openDialog(page).getByText(/Source|schedule/i).first()).toBeVisible();
     await expectGoodLook(page, ti, "why-this-schedule");
@@ -134,7 +140,7 @@ test.describe("By vehicle", () => {
   });
 
   test("16. Set custom schedule opens and cancels", async ({ page }, ti) => {
-    await openDue(page);
+    await openDue(page, true);
     await page.getByTestId("mm-due-drawer").getByRole("button", { name: "Set custom schedule" }).first().click();
     await expect(openDialog(page).getByRole("button", { name: "Cancel" })).toBeVisible();
     await expectGoodLook(page, ti, "set-custom-schedule");
@@ -201,7 +207,8 @@ test.describe("Log service", () => {
     await openMaintenance(page);
     await page.getByRole("button", { name: "Log service" }).first().click();
     await expect(openDialog(page)).toBeVisible();
-    await expect(openDialog(page).getByText(/car/i).first()).toBeVisible();
+    await expect(openDialog(page).getByPlaceholder(/plate/i)).toBeVisible();
+    await expect(openDialog(page).getByRole("radio").first()).toBeAttached();
     await closeDialog(page);
   });
 });
@@ -232,7 +239,7 @@ test.describe("Work orders, parts, requests, papers, schedule", () => {
 
   test("26. Requests shows requests or 'nothing waiting'", async ({ page }) => {
     await openMaintenance(page, "requests");
-    await expect(page.getByText(/Approve|Nothing waiting|No requests|waiting/i).first()).toBeVisible();
+    await expect(page.getByText(/Approve|Nothing waiting|No requests|waiting/i).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("27. Papers shows papers or 'nothing to check'", async ({ page }) => {
@@ -244,7 +251,12 @@ test.describe("Work orders, parts, requests, papers, schedule", () => {
     await openMaintenance(page, "schedule");
     const create = page.getByRole("button", { name: /Create work order/ }).first();
     await expect(create).toBeVisible();
-    if (await create.isDisabled()) await expect(page.getByText(/Pick|Tick|choose|select/i).first()).toBeVisible();
+    if (isPhone(page)) {
+      if (await create.isDisabled()) {
+        await openScreenName(page);
+        await expect(page.getByText(/Tick/).filter({ visible: true }).first()).toBeVisible();
+      }
+    } else if (await create.isDisabled()) await expect(page.getByText(/Pick|Tick|choose|select/i).first()).toBeVisible();
   });
 
   test("29. Service ledger shows services or an empty message", async ({ page }) => {

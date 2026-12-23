@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { BiggerMapOverlay } from './BiggerMapOverlay';
+import { NotOnPhone } from '../../phone/PhoneFrame';
 import { TrackerStateChip } from './TrackerStateChip';
 import { VehicleLocationMap } from './VehicleLocationMap';
 import {
@@ -34,11 +35,11 @@ export type WhereIsItNowCardProps = {
 
 function FactTiles({ items }: { items: Array<{ label: string; value: string }> }) {
   return (
-    <div className="grid grid-cols-1 gap-4 rounded-xl bg-surface p-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 rounded-xl bg-surface p-4 max-md:grid-cols-3 max-md:gap-0 max-md:p-2 sm:grid-cols-3">
       {items.map((it, i) => (
         <div key={it.label} className={`flex flex-col gap-1 px-2 ${i ? 'sm:border-l sm:border-outline-variant' : ''}`}>
           <span className="text-sm text-on-surface-variant">{it.label}</span>
-          <span className="text-2xl font-semibold tabular-nums text-on-surface">{it.value}</span>
+          <span className="text-2xl font-semibold tabular-nums text-on-surface max-md:text-[15px]">{it.value}</span>
         </div>
       ))}
     </div>
@@ -124,7 +125,7 @@ export function WhereIsItNowCard({
     const live = now!.state === 'online';
     body = (
       <>
-        <VehicleLocationMap lat={now!.lat!} lng={now!.lng!} label={plate} live={live} className={now!.state === 'offline' ? 'h-[240px]' : 'h-[360px]'} />
+        <VehicleLocationMap lat={now!.lat!} lng={now!.lng!} label={plate} live={live} className={now!.state === 'offline' ? 'h-[240px]' : 'h-[360px] max-md:h-[300px]'} />
         <FactTiles
           items={[
             { label: 'Speed', value: now!.state === 'offline' ? '—' : speedLabel(now!.speedKmh) },
@@ -144,18 +145,20 @@ export function WhereIsItNowCard({
           </p>
         ) : null}
         <p className="text-sm text-on-surface-variant">
-          Updated {clockLabel(checkedAt)} · Location comes from the tracker in this vehicle.
+          Updated {clockLabel(checkedAt)}<NotOnPhone> · Location comes from the tracker in this vehicle.</NotOnPhone>
         </p>
       </>
     );
   }
 
   return (
-    <section className="mb-4 flex flex-col gap-5 rounded-xl bg-surface-container-lowest p-6 shadow-sm" aria-label="Where is it now">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <section className="mb-4 flex flex-col gap-5 rounded-xl bg-surface-container-lowest p-6 shadow-sm max-md:gap-3 max-md:rounded-[20px] max-md:p-3" aria-label="Where is it now">
+      <div className="flex flex-col justify-between gap-4 max-md:gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="material-symbols-outlined text-[20px] text-on-surface">location_on</span>
-          <h2 className="text-lg font-semibold text-on-surface">Where is it now</h2>
+          <NotOnPhone>
+            <span className="material-symbols-outlined text-[20px] text-on-surface">location_on</span>
+            <h2 className="text-lg font-semibold text-on-surface">Where is it now</h2>
+          </NotOnPhone>
           {chip}
         </div>
         {hasTracker && !(error && !now) ? (

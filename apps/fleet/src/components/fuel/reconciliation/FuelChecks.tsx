@@ -24,6 +24,9 @@ import { fuelService } from '../../../services/fuelService';
 import type { FuelCard } from '../../../types/fuel';
 import { findActiveFuelCardForSession } from '../../../utils/fuelCardMatch';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { NumberRows } from '../../trips/analytics/phoneAnalytics';
+import { PhoneFuelChecks } from './FuelStepPhone';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../ui/sheet';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../ui/dialog';
 import {
@@ -390,10 +393,10 @@ export function AddMissedFillSheet({
       <SheetContent
         side="right"
         hideCloseButton
-        className="rfu flex w-full flex-col overflow-y-auto bg-white p-0 sm:max-w-[600px]"
+        className="rfu flex w-full flex-col overflow-y-auto bg-white p-0 max-md:!overflow-hidden sm:max-w-[600px]"
         data-testid="add-missed-fill"
       >
-        <div className="flex-1 space-y-6 p-6 sm:p-10">
+        <div className="flex-1 space-y-6 p-6 max-md:min-h-0 max-md:space-y-4 max-md:overflow-y-auto max-md:px-5 max-md:pt-1 sm:p-10">
           <SheetHeader className="flex flex-row items-start justify-between space-y-0 p-0">
             <SheetTitle className="text-[28px] font-semibold leading-9 text-[#0b1026]">Add a missed fill</SheetTitle>
             <button
@@ -507,11 +510,11 @@ export function AddMissedFillSheet({
             <Info className="h-5 w-5 shrink-0" aria-hidden /> The week is worked out again with this fill.
           </p>
         </div>
-        <div className="flex justify-end gap-3 border-t border-[#eef0f6] p-6">
+        <div className="flex justify-end gap-3 border-t border-[#eef0f6] p-6 max-md:shrink-0 max-md:px-5 max-md:pb-0 max-md:pt-3 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-12 rounded-xl px-6 text-[15px] font-medium text-[#0b1026] hover:bg-[#f5f6fe]"
+            className="h-12 rounded-xl px-6 text-[15px] font-medium text-[#0b1026] hover:bg-[#f5f6fe] max-md:border-[1.5px] max-md:border-[#d7dbe8]"
           >
             Cancel
           </button>
@@ -688,6 +691,7 @@ export function CarEconomySheet({
   onOpenChange: (open: boolean) => void;
   onOpenCar?: (vehicleId: string) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   const rows = data ? [...data.weeks].reverse() : [];
   const ref = data?.referenceKmPerLiter ?? null;
   return (
@@ -743,6 +747,15 @@ export function CarEconomySheet({
                   </div>
                 </div>
               </div>
+              {phone ? (
+                <NumberRows
+                  rows={rows.map((w) => ({
+                    label: shortDay(w.weekStart),
+                    value: w.kmPerLiter == null ? '—' : `${kmL(w.kmPerLiter)} km/L`,
+                    note: [`Usual ${kmL(w.referenceKmPerLiter)}`, w.kmPerLiter == null ? null : diffText(w.pctVsUsual), economyChip(w)?.text].filter(Boolean).join(' · '),
+                  }))}
+                />
+              ) : (
               <table className="w-full text-[15px]">
                 <thead>
                   <tr className="bg-[#f5f6fe] text-[12px] tracking-[0.06em] text-[#475569]">
@@ -777,6 +790,7 @@ export function CarEconomySheet({
                   })}
                 </tbody>
               </table>
+              )}
               <p className="flex items-start gap-2 rounded-2xl bg-[#fffbeb] p-4 text-[14px] text-[#b45309]">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 A week much better than usual often means a fill was not scanned or an odometer was misread.
@@ -832,6 +846,7 @@ export function FuelChecksSection({
   /** The other check panels (exceptions, review queue, cars to review) — unchanged. */
   children?: React.ReactNode;
 }) {
+  const phone = usePhoneFrame() !== null;
   const [checks, setChecks] = useState<FuelWeekChecksResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [cards, setCards] = useState<FuelCard[] | null>(fuelCards ?? null);
@@ -907,9 +922,48 @@ export function FuelChecksSection({
 
   const addCar = addFor ? carOf(addFor.vehicleId) : null;
   const chartVehicle = open[0]?.vehicleId;
+  const startAddFill = (p: PossibleFillCheck) => {
+    void ensureCards().then(() => setAddFor(p));
+  };
+  const reopen = async (p: PossibleFillCheck) => {
+    setBusy(p.flagId);
+    try {
+      await api.reopenFuelFlagDisposition({ entryId: p.flagId, flagCode: FLAG_POSSIBLE_FILL, periodId });
+      await load();
+      onChanged?.();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not reopen this check');
+    } finally {
+      setBusy(null);
+    }
+  };
 
-  return (
-    <div className="space-y-4" data-testid="fuel-checks">
+  const list = phone ? (
+    <PhoneFuelChecks
+      awaiting={awaiting}
+      possible={open}
+      closed={closed}
+      carOf={carOf}
+      actorNames={checks?.actorNames || {}}
+      locked={locked}
+      busyId={busy}
+      loadError={loadError}
+      cars={cars}
+      econ={econ}
+      econLoading={econLoading}
+      weekStart={weekStart}
+      otherFills={checks ? otherFills : null}
+      onUpload={onUploadCardStatement}
+      onAddFill={startAddFill}
+      onCloseWithNote={setCloseFor}
+      onReopen={reopen}
+      onOpenEconomy={setEconCar}
+      chartFor={(vehicleId) => <StretchChart {...stretchBars(checks?.stretches || [], vehicleId)} />}
+    >
+      {children}
+    </PhoneFuelChecks>
+  ) : (
+    <>
       {/* The part card above already shows the "Fuel checks" title and line (owner removed the repeat 23 Nov). */}
       <div className="flex flex-wrap items-start justify-end gap-3">
         {open.length > 0 ? (
@@ -946,9 +1000,7 @@ export function FuelChecksSection({
           plate={plateOf(p.vehicleId)}
           driverName={carOf(p.vehicleId).driverName}
           locked={locked}
-          onAddFill={() => {
-            void ensureCards().then(() => setAddFor(p));
-          }}
+          onAddFill={() => startAddFill(p)}
           onClose={() => setCloseFor(p)}
         />
       ))}
@@ -961,18 +1013,7 @@ export function FuelChecksSection({
           text={closedLine(p, checks?.actorNames || {})}
           locked={locked}
           busy={busy === p.flagId}
-          onReopen={async () => {
-            setBusy(p.flagId);
-            try {
-              await api.reopenFuelFlagDisposition({ entryId: p.flagId, flagCode: FLAG_POSSIBLE_FILL, periodId });
-              await load();
-              onChanged?.();
-            } catch (e) {
-              toast.error(e instanceof Error ? e.message : 'Could not reopen this check');
-            } finally {
-              setBusy(null);
-            }
-          }}
+          onReopen={() => reopen(p)}
         />
       ))}
 
@@ -1035,6 +1076,12 @@ export function FuelChecksSection({
           })}
         </div>
       ) : null}
+    </>
+  );
+
+  return (
+    <div className="space-y-4" data-testid={phone ? undefined : 'fuel-checks'}>
+      {list}
 
       <AddMissedFillSheet
         check={addFor}

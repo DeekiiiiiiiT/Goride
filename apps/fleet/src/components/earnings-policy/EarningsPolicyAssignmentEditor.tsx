@@ -291,7 +291,7 @@ export function EarningsPolicyAssignmentEditor({
             <div>
               <span className={labelCls} id="assign-start-label">Starts (week starting Monday)</span>
               <Select value={effectiveFromMonday} onValueChange={setEffectiveFromMonday}>
-                <SelectTrigger aria-labelledby="assign-start-label" className="!h-12 rounded-xl">
+                <SelectTrigger aria-labelledby="assign-start-label" className="!h-12 rounded-xl max-md:!border-[1.5px] max-md:!border-[#d7dbe8] max-md:!bg-white max-md:!px-4">
                   <SelectValue placeholder="Select start week" />
                 </SelectTrigger>
                 <SelectContent>
@@ -308,7 +308,7 @@ export function EarningsPolicyAssignmentEditor({
             <div>
               <span className={labelCls} id="assign-end-label">Ends (week starting Monday)</span>
               <Select value={effectiveUntilMonday} onValueChange={setEffectiveUntilMonday}>
-                <SelectTrigger aria-labelledby="assign-end-label" className="!h-12 rounded-xl">
+                <SelectTrigger aria-labelledby="assign-end-label" className="!h-12 rounded-xl max-md:!border-[1.5px] max-md:!border-[#d7dbe8] max-md:!bg-white max-md:!px-4">
                   <SelectValue placeholder="Never" />
                 </SelectTrigger>
                 <SelectContent>

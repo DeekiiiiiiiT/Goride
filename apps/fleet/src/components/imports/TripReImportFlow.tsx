@@ -12,6 +12,7 @@ import {
   UploadCloud, ArrowLeft, CheckCircle, AlertCircle, AlertTriangle,
   FileText, Loader2, Info,
 } from 'lucide-react';
+import { PhoneHelp, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 import { toast } from 'sonner';
 import { validateImportFile, ValidationError } from '../../services/import-validator';
 import { importExecutor } from '../../services/data-import-executor';
@@ -36,6 +37,7 @@ interface TripReImportFlowProps {
 
 export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowProps) {
   const [flowStep, setFlowStep] = useState<FlowStep>('upload');
+  const phone = usePhoneFrame() !== null;
   const [fileName, setFileName] = useState('');
   const [validRecords, setValidRecords] = useState<Partial<Trip>[]>([]);
   const [errors, setErrors] = useState<ValidationError[]>([]);
@@ -169,7 +171,8 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
   return (
     <div className="space-y-4">
       {/* Header with back button */}
-      <div className="flex items-center gap-3">
+      <PhoneTitle title={platformFilter ? `${platformFilter} Trip Import` : 'Trip Re-Import'} level={2} onBack={onBack} />
+      <div className="flex items-center gap-3 max-md:hidden">
         <Button variant="ghost" size="sm" onClick={onBack} className="h-8 px-2">
           <ArrowLeft className="h-4 w-4 mr-1" />
           Back
@@ -212,7 +215,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
               <input {...getInputProps()} />
               <UploadCloud className="h-10 w-10 mx-auto text-slate-400 mb-3" />
               <p className="text-sm text-slate-600 font-medium">
-                {isDragActive ? 'Drop the CSV file here...' : 'Drag & drop a CSV file, or click to select'}
+                {isDragActive ? 'Drop the CSV file here...' : phone ? 'Choose a CSV file' : 'Drag & drop a CSV file, or click to select'}
               </p>
               <p className="text-xs text-slate-400 mt-1">Only .csv files are accepted</p>
             </div>
@@ -234,7 +237,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
       {flowStep === 'preview' && (
         <div className="space-y-4">
           {/* Validation Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <Card>
               <CardContent className="p-4 text-center">
                 <p className="text-2xl font-bold text-emerald-600">{validRecords.length.toLocaleString()}</p>
@@ -301,7 +304,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="phone-cards">
                   <TableHeader>
                     <TableRow className="text-xs">
                       <TableHead className="w-10">#</TableHead>
@@ -318,23 +321,23 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
                     {previewTrips.map((trip, i) => (
                       <TableRow key={i} className="text-xs">
                         <TableCell className="text-slate-400">{i + 1}</TableCell>
-                        <TableCell>{trip.date ? formatDate(trip.date) : '—'}</TableCell>
-                        <TableCell className="max-w-[120px] truncate">
+                        <TableCell data-label="Date">{trip.date ? formatDate(trip.date) : '—'}</TableCell>
+                        <TableCell data-label="Driver" className="max-w-[120px] truncate">
                           {trip.driverName || trip.driverId || '—'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Platform">
                           {trip.platform ? (
                             <Badge variant="outline" className="text-[10px]">{trip.platform}</Badge>
                           ) : '—'}
                         </TableCell>
-                        <TableCell>{trip.status || '—'}</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell data-label="Status">{trip.status || '—'}</TableCell>
+                        <TableCell data-label="Amount" className="text-right font-mono">
                           {trip.amount != null ? trip.amount.toFixed(2) : '—'}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell data-label="Distance" className="text-right font-mono">
                           {trip.distance != null ? `${trip.distance.toFixed(1)} km` : '—'}
                         </TableCell>
-                        <TableCell className="max-w-[150px] truncate text-slate-500">
+                        <TableCell data-label="Pickup" className="max-w-[150px] truncate text-slate-500">
                           {trip.pickupLocation || trip.pickupArea || '—'}
                         </TableCell>
                       </TableRow>
@@ -351,7 +354,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
           </Card>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between max-md:flex-col-reverse max-md:gap-3 max-md:[&>button]:w-full">
             <Button variant="outline" onClick={() => { setFlowStep('upload'); setValidRecords([]); setErrors([]); }}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Upload Different File
@@ -503,7 +506,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
 
       {/* Info box */}
       {(flowStep === 'upload' || flowStep === 'preview') && (
-        <Alert className="border-blue-200 bg-blue-50/50">
+        <PhoneHelp><Alert className="border-blue-200 bg-blue-50/50">
           <Info className="h-4 w-4 text-blue-500" />
           <AlertTitle className="text-blue-800 text-xs font-medium">How Trip Re-Import Works</AlertTitle>
           <AlertDescription className="text-blue-700 text-xs mt-1 space-y-1">
@@ -513,7 +516,7 @@ export function TripReImportFlow({ onBack, platformFilter }: TripReImportFlowPro
             <p>4. Trips with existing IDs will be updated; new trips get auto-generated IDs.</p>
             <p>5. The write-time ledger is <strong>automatically updated</strong> — no manual ledger backfill needed.</p>
           </AlertDescription>
-        </Alert>
+        </Alert></PhoneHelp>
       )}
     </div>
   );

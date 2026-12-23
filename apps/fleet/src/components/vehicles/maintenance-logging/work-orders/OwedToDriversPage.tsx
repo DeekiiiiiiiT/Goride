@@ -5,7 +5,7 @@
  *   driver to return   Take from settlement (a minus line on his open week) · Got it back in cash · Write off
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Banknote, Clock, Landmark, MoreHorizontal, RotateCcw, Wallet, XCircle } from "lucide-react";
+import { Banknote, Clock, Landmark, RotateCcw, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import { whenText } from "./serviceWorkOrders";
@@ -19,12 +19,18 @@ import {
   MoneyHeader,
   MoneyPageStrip,
   PlateBox,
+  StateEmpty,
   StateError,
   StatCard,
   btn,
   headingFont,
   jd,
 } from "../../../money/moneyLook";
+import { PhoneHelp, PhoneTitle } from "../../../phone/PhoneFrame";
+import { PhoneMore } from "../../../phone/PhoneMore";
+import { usePhoneSections } from "../../../phone/PhoneSections";
+import { PhoneStats } from "../../../phone/PhoneStats";
+import { PhoneRow } from "../../../settings/PhoneRow";
 
 type Item = {
   id: string;
@@ -77,6 +83,10 @@ const RETURNED_WORDS: Record<string, string> = {
   written_off: "Written off",
 };
 
+function settledWords(i: Item): string {
+  return (i.direction === "from_driver" ? RETURNED_WORDS : PAID_WORDS)[i.state] ?? "Settled";
+}
+
 function detailLine(i: Item): string {
   if (i.direction === "from_driver" && i.sent != null && i.cancelled) return `Sent ${jd(i.sent)} · work order cancelled`;
   if (i.direction === "from_driver" && i.sent != null) return `Sent ${jd(i.sent)}, bill ${jd(i.sent - i.amount)}`;
@@ -120,6 +130,11 @@ function actionsFor(i: Item): { primary: { how: How; label: string }; others: { 
 
 export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void; onNavigate?: (page: string) => void }) {
   const phone = useIsMobile();
+  const parts = usePhoneSections("Owed to drivers", [
+    { id: "owed", label: "Owed" },
+    { id: "return", label: "To return" },
+    { id: "paid", label: "Paid this month" },
+  ] as const);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -183,39 +198,23 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
     const name = i.driverName ?? "Driver";
     if (phone) {
       return (
-        <li key={i.id} data-testid="owed-row">
-          <MCard className="!p-4">
-            <div className="flex items-start gap-3">
-              <DriverAvatar id={i.id} name={name} size={40} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-[#475569] dark:text-slate-400">
-                  {i.plate ? <PlateBox plate={i.plate} /> : null}
-                  {i.carName ? <span>{i.carName}</span> : null}
-                </div>
-              </div>
-              <span className="shrink-0 text-[18px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(i.amount)}</span>
-            </div>
-            <p className="mt-3 text-[13px] text-[#475569] dark:text-slate-400">{detailLine(i)}</p>
-            <span className={cn("mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold", chip.cls)}>
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
-              {chip.text}
-            </span>
-            <div className="mt-4 flex gap-2">
-              <button type="button" className={cn(btn.primary, "flex-1")} disabled={busy === i.id} onClick={() => ask(i, acts.primary.how)}>
-                {acts.primary.label}
-              </button>
-              <button
-                type="button"
-                className={cn(btn.secondary, "!w-[52px] !px-0")}
-                aria-label={`More for ${name}`}
-                disabled={busy === i.id}
-                onClick={() => setMenuFor(i)}
-              >
-                <MoreHorizontal className="h-5 w-5" />
-              </button>
-            </div>
-          </MCard>
+        <li key={i.id}>
+          <PhoneRow
+            testId="owed-row"
+            lead={<DriverAvatar id={i.id} name={name} size={40} />}
+            title={name}
+            sub={
+              <>
+                <span className="block">{[i.plate, whenText(i.workOrderDate, false)].filter(Boolean).join(" · ")}</span>
+                <span className={cn("block font-semibold", i.late ? "text-[#be123c]" : "text-[#4338ca]")}>
+                  {i.late ? `Late, due ${day(i.dueDate)}` : i.direction === "to_driver" && !(i.dueKind === "date" && i.dueDate) ? "Next settlement" : chip.text}
+                </span>
+              </>
+            }
+            value={jd(i.amount)}
+            disabled={busy === i.id}
+            onClick={() => setMenuFor(i)}
+          />
         </li>
       );
     }
@@ -270,15 +269,8 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
     );
     if (phone) {
       return (
-        <section key={key} className="space-y-3" data-testid={`owed-section-${key}`}>
-          {head}
-          {rows.length === 0 ? (
-            <MCard className="!p-4">
-              <p className="text-[15px] text-[#64748b]">{empty}</p>
-            </MCard>
-          ) : (
-            <ul className="space-y-3">{rows.map(row)}</ul>
-          )}
+        <section key={key} aria-label={title} data-testid={`owed-section-${key}`}>
+          {rows.length === 0 ? <StateEmpty icon="payments" title={empty} /> : <PhoneMore rows={rows} step={12}>{(some) => <ul className="space-y-2.5">{some.map(row)}</ul>}</PhoneMore>}
         </section>
       );
     }
@@ -296,20 +288,16 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
   })();
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-6" data-testid="owed-to-drivers">
+    <div className="mx-auto w-full max-w-[1200px] space-y-6 max-md:space-y-0 max-md:pb-2" data-testid="owed-to-drivers">
+      {onBack ? <PhoneTitle title="Owed to drivers" onBack={onBack} level={2} /> : null}
       {!onBack ? <MoneyPageStrip current="owed-to-drivers" onNavigate={onNavigate} /> : null}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {phone ? <PhoneHelp>Repairs drivers paid for, and money a driver needs to return.</PhoneHelp> : null}
+      <div className="flex flex-wrap items-center justify-between gap-4 max-md:hidden">
         <div className="flex items-center gap-4">
           <span aria-hidden className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1] md:inline-flex">
             <Wallet className="h-6 w-6" />
           </span>
           <div className="min-w-0">
-            {/* Inside Maintenance the phone top bar says "Maintenance", so the page names itself there. */}
-            {onBack ? (
-              <h1 className="text-[22px] font-extrabold text-[#0b1026] md:hidden dark:text-slate-50" style={headingFont}>
-                Owed to drivers
-              </h1>
-            ) : null}
             <MoneyHeader title="Owed to drivers" subtitle="Repairs drivers paid for, and money a driver needs to return." />
           </div>
         </div>
@@ -322,6 +310,12 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
 
       {error && !data ? (
         <StateError title="Couldn't load the list" message="Check your connection and try again." onRetry={() => void load()} />
+      ) : !data && phone ? (
+        <div className="space-y-2.5" role="status" aria-label="Loading owed money">
+          {[0, 1, 2, 3].map((k) => (
+            <div key={k} className="h-[110px] animate-pulse rounded-[20px] bg-[#eef0f6]" />
+          ))}
+        </div>
       ) : !data ? (
         <div className="space-y-6" role="status" aria-label="Loading owed money">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
@@ -335,6 +329,18 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
         </div>
       ) : (
         <>
+          {parts.strip}
+          <PhoneStats
+            label="Owed money"
+            items={[
+              { label: `Owed to ${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`, value: jd(data.tiles.owed), testId: "owed-tile-owed" },
+              { label: `${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"} to return`, value: jd(data.tiles.toReturn), testId: "owed-tile-return" },
+              ...(data.tiles.late ? [
+                { label: "Late", value: data.tiles.late, tone: "bad" as const, testId: "owed-tile-late" },
+                { label: "Late money", value: jd(data.tiles.lateAmount), tone: "bad" as const },
+              ] : []),
+            ]}
+          >
           <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
             <StatCard
               tone="indigo"
@@ -366,11 +372,45 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
               />
             </div>
           </section>
+          </PhoneStats>
 
-          {section("owed", "Owed to drivers", data.owedToDrivers, "Nobody is owed money for a repair.")}
-          {section("return", "Drivers to return", data.driversToReturn, "No driver has money to return.")}
+          {parts.show("owed") ? section("owed", "Owed to drivers", data.owedToDrivers, "Nobody is owed money for a repair.") : null}
+          {parts.show("return") ? section("return", "Drivers to return", data.driversToReturn, "No driver has money to return.") : null}
 
-          {data.paidThisMonth.length ? (
+          {phone ? (
+            parts.show("paid") ? (
+              <section aria-label="Paid this month" data-testid="owed-section-paid">
+                {data.paidThisMonth.length ? (
+                  <PhoneMore rows={data.paidThisMonth} step={12}>
+                    {(some) => (
+                      <ul className="space-y-2.5">
+                        {some.map((i) => (
+                          <li key={i.id}>
+                            <PhoneRow
+                              lead={<DriverAvatar id={i.id} name={i.driverName ?? "Driver"} size={40} />}
+                              title={i.driverName ?? "Driver"}
+                              sub={
+                                <>
+                                  <span className="block">{[i.plate, i.carName].filter(Boolean).join(" · ")}</span>
+                                  <span className="block font-semibold text-[#047857]">
+                                    {settledWords(i)}
+                                    {i.paidAt ? ` · ${whenText(i.paidAt, false)}` : ""}
+                                  </span>
+                                </>
+                              }
+                              value={jd(i.amount)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </PhoneMore>
+                ) : (
+                  <StateEmpty icon="payments" title={`Nothing settled since ${monthStart}`} />
+                )}
+              </section>
+            ) : null
+          ) : data.paidThisMonth.length ? (
             <MCard data-testid="owed-section-paid">
               <h2 className="text-[20px] font-bold text-[#0b1026] dark:text-slate-50 md:text-[24px]" style={headingFont}>
                 Paid this month
@@ -390,7 +430,7 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
                       <span className="font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jd(i.amount)}</span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d1fae5] px-2.5 py-0.5 text-[13px] font-semibold text-[#047857]">
                         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
-                        {(i.direction === "from_driver" ? RETURNED_WORDS : PAID_WORDS)[i.state] ?? "Settled"}
+                        {settledWords(i)}
                         {i.paidAt ? ` · ${whenText(i.paidAt, false)}` : ""}
                       </span>
                     </div>
@@ -421,14 +461,13 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
           open
           onOpenChange={(o) => !o && setMenuFor(null)}
           title={menuFor.driverName ?? "Driver"}
-          description={`${jd(menuFor.amount)} · ${detailLine(menuFor)}`}
-          actions={actionsFor(menuFor).others.map((a, idx) => ({
+          actions={[{ ...actionsFor(menuFor).primary, danger: false }, ...actionsFor(menuFor).others].map((a, idx) => ({
             key: a.how,
             label: a.label,
-            icon: a.how === "bank" ? <Landmark className="h-5 w-5" /> : a.how === "returned" ? <Banknote className="h-5 w-5" /> : <XCircle className="h-5 w-5" />,
+            icon: a.how === "settlement" ? <Wallet className="h-5 w-5" /> : a.how === "bank" ? <Landmark className="h-5 w-5" /> : a.how === "returned" ? <Banknote className="h-5 w-5" /> : <XCircle className="h-5 w-5" />,
             tint: a.danger ? undefined : "bg-indigo-100 text-indigo-600",
             danger: a.danger,
-            groupStart: a.danger && idx > 0 ? true : undefined,
+            groupStart: idx === 0 ? [jd(menuFor.amount), menuFor.plate, menuFor.carName, detailLine(menuFor)].filter(Boolean).join(" · ") : a.danger ? true : undefined,
             onSelect: () => ask(menuFor, a.how),
           }))}
         />

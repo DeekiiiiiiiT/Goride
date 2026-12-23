@@ -3,6 +3,8 @@
  * Tolls step's Disputes tabs): Who pays · Odometer checks · More details.
  */
 import React, { useState } from 'react';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneDistance } from './FuelStepPhone';
 
 export type FuelDistanceTabId = 'who' | 'checks' | 'more';
 
@@ -23,6 +25,19 @@ export function FuelDistanceTabs({
   more: React.ReactNode;
 }) {
   const [tab, setTab] = useState<FuelDistanceTabId>('who');
+  if (usePhoneFrame() !== null) {
+    return (
+      <PhoneDistance
+        tab={tab}
+        onTab={setTab}
+        whoPays={whoPays(() => setTab('checks'))}
+        checks={checks}
+        checksSub={checksSub}
+        checksNeedAttention={checksNeedAttention}
+        more={more}
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-5" data-testid="fuel-distance-tabs">
       <div

@@ -294,7 +294,7 @@ function Window({
         )}
         style={{ maxWidth: width }}
       >
-        <div className="lg:hidden px-4 pt-[max(12px,env(safe-area-inset-top,0px))]">
+        <div className="lg:hidden px-4 pt-[max(12px,var(--safe-t))]">
           <button type="button" className={cx(btn.secondary, '!h-11 !px-3')} onClick={onEscape}>
             <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Back
           </button>
@@ -302,7 +302,7 @@ function Window({
         <div className="px-4 sm:px-8 pt-3 lg:pt-7 pb-4 sm:pb-5">{header}</div>
         <div className="px-4 sm:px-8 pb-6 overflow-y-auto overscroll-contain flex-1">{children}</div>
         {footer ? (
-          <div className={cx(phoneFooterOnly && 'lg:hidden', 'px-4 sm:px-8 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:pb-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]')}>{footer}</div>
+          <div className={cx(phoneFooterOnly && 'lg:hidden', 'px-4 sm:px-8 pt-4 pb-[max(16px,var(--safe-b))] lg:pb-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]')}>{footer}</div>
         ) : null}
         {overlay}
       </div>
@@ -312,7 +312,7 @@ function Window({
 
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={cx(r.btn, 'hidden lg:inline-flex')} onClick={onClick} aria-label="Close">
+    <button type="button" className={cx(r.btn, 'hidden max-md:!hidden lg:inline-flex')} onClick={onClick} aria-label="Close">
       Close <X className="w-4 h-4" aria-hidden="true" />
     </button>
   );
@@ -660,7 +660,7 @@ export function LogTripsDialog({
               <PlatformChip platform={platform} />
               <h2 className="text-[22px] sm:text-[24px] leading-[32px] font-semibold tracking-[-0.01em]">Log {platform} trips</h2>
             </div>
-            <p className={cx(r.body, r.muted, 'mt-1.5')}>
+            <p className={cx(r.body, r.muted, 'mt-1.5 max-md:hidden')}>
               {isInDrive
                 ? "Type a driver's trips for one day, the way the InDrive app shows them."
                 : "Type a driver's Roam trips for one day. Fleet books only — not the Roam driver wallet."}

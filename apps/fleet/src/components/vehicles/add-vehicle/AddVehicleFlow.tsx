@@ -1272,7 +1272,7 @@ export function AddVehicleFlow({
   }
 
   return (
-    <FlowShell crumb={isUpdate ? "Update a document" : "Add a vehicle"}>
+    <FlowShell crumb={isUpdate ? "Update a document" : "Add a vehicle"} onBack={saved ? onClose : requestCancel}>
       {!isUpdate ? <StepBar current={stepFor[screen]} /> : null}
       {body}
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>

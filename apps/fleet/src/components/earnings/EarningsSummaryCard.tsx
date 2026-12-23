@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Banknote, ChevronDown, Coins, Landmark } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '../ui/utils';
 import type { StatementSummary } from '../../types/statementSummary';
 import { computePeriodBalances } from '../../utils/aggregateStatementSummaries';
-import { MCard, MoneyPopup, StatCard, btn, headingFont, jd, jdOut, Panel } from '../money/moneyLook';
+import { MCard, headingFont, jd, jdOut, Panel } from '../money/moneyLook';
+import { PhoneStats } from '../phone/PhoneStats';
 
 export type EarningsPlatformTab = 'all' | 'Roam' | 'Uber' | 'InDrive';
 
@@ -138,50 +139,34 @@ export function EarningsSummaryCard({ summary, loading, platformTab, periodText,
   );
 }
 
-/** Phone: three number cards + "See all amounts" (breakdown sheet). */
+/** Phone: the two numbers that matter, still above the list; every amount behind "See all amounts". */
 export function EarningsSummaryPhone({ summary, loading, platformTab, periodText, driverCount }: Props) {
-  const [sheet, setSheet] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(true);
   const a = earningsAmounts(summary);
-  const pname = platformName(platformTab);
   return (
-    <div className="space-y-3" data-testid="earnings-summary">
-      <StatCard
-        tone="indigo"
-        icon={<Landmark className="h-5 w-5" />}
-        value={loading ? <Bar w="w-40 h-7" /> : <span data-testid="earnings-end-balance">{jd(a.end)}</span>}
-        label="End balance"
-        helper={`All ${driverCount} driver${driverCount === 1 ? '' : 's'} · ${periodText}`}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard tone="sky" compact icon={<Coins className="h-5 w-5" />} value={loading ? <Bar /> : jd(a.earnings)} label={`Total earnings · Money in · ${pname}`} />
-        <StatCard tone="rose" compact icon={<Banknote className="h-5 w-5" />} value={loading ? <Bar /> : jdOut(a.payout)} label={`Payout · Money out · ${pname}`} />
-      </div>
-      <button type="button" onClick={() => setSheet(true)} className={cn(btn.secondary, 'w-full')}>
-        See all amounts
-        <ChevronDown className="h-4 w-4" aria-hidden />
-      </button>
-      <MoneyPopup
-        open={sheet}
-        onOpenChange={setSheet}
-        title="All earnings amounts"
-        description={`${periodText} · ${pname}`}
-        footer={
-          <button type="button" onClick={() => setSheet(false)} className={cn(btn.secondary, 'w-full')}>
-            Close
-          </button>
-        }
-      >
-        <Panel className="px-4 pb-3 pt-1">
-          <AmountRows a={a} loading={loading} payoutOpen={payoutOpen} onTogglePayout={() => setPayoutOpen((v) => !v)} />
-          <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
-            <span className="text-[15px] font-bold text-[#0b1026] dark:text-slate-50">End balance</span>
-            <span className="text-[20px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
-              {jd(a.end)}
-            </span>
-          </div>
-        </Panel>
-      </MoneyPopup>
-    </div>
+    <PhoneStats
+      label="Earnings"
+      items={[
+        { label: 'End balance', value: loading ? <Bar /> : jd(a.end), testId: 'earnings-end-balance' },
+        { label: 'Total earnings', value: loading ? <Bar /> : jd(a.earnings), testId: 'earnings-total' },
+      ]}
+      moreTitle="See all amounts"
+      more={
+        <>
+          <p className="text-[13px] text-[#475569]">
+            {`All ${driverCount} driver${driverCount === 1 ? '' : 's'} · ${periodText} · ${platformName(platformTab)}`}
+          </p>
+          <Panel className="px-4 pb-3 pt-1">
+            <AmountRows a={a} loading={loading} payoutOpen={payoutOpen} onTogglePayout={() => setPayoutOpen((v) => !v)} />
+            <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+              <span className="text-[15px] font-bold text-[#0b1026] dark:text-slate-50">End balance</span>
+              <span className="text-[20px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                {jd(a.end)}
+              </span>
+            </div>
+          </Panel>
+        </>
+      }
+    />
   );
 }

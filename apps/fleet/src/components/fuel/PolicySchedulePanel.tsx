@@ -43,6 +43,11 @@ import {
   type FuelPolicyServiceLine,
 } from '../../utils/fuelScenarioServiceLine';
 import { fuelServiceLineUiLabel } from '../../utils/vocabulary';
+import { PhoneAlert, PhoneFixed, PhoneFooter, PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { useCurrentInView } from '../phone/useCurrentInView';
+import { MoneyDialog, btn } from '../money/moneyLook';
+import { PhoneRows } from '../trips/analytics/phoneAnalytics';
+import { PhoneSplitRows } from './FuelPolicyVersions';
 
 function driverDisplayName(d: any): string {
   return d?.name || [d?.firstName, d?.lastName].filter(Boolean).join(' ') || 'Driver';
@@ -247,6 +252,10 @@ export function PolicySchedulePanel({
     }
   };
 
+  const phone = usePhoneFrame() !== null;
+  const [openVersionId, setOpenVersionId] = useState<string | null>(null);
+  const policyStrip = useCurrentInView(selectedId ?? '', policyRows.length);
+
   const openAdd = () => {
     setEditingVersion(null);
     setEditorOpen(true);
@@ -271,6 +280,8 @@ export function PolicySchedulePanel({
       </AlertDescription>
     </Alert>
   );
+
+  if (phone && loading) return <ListSkeleton rows={4} itemClassName="h-20 rounded-[20px]" className="space-y-2.5" />;
 
   if (loading) {
     // Placeholders where the policy list and the selected policy's versions go.
@@ -307,12 +318,95 @@ export function PolicySchedulePanel({
     );
   }
 
+  const phoneSchedule = () => {
+    const openVersion = versionsNewestFirst.find((v) => v.id === openVersionId) || null;
+    const canEdit = selectedRow?.kind !== 'inherited';
+    const count = (n: number) => `${n} ${n === 1 ? 'driver' : 'drivers'}`;
+    const closedUntil = openVersion ? earliestEndAfterClosedWeeks(openVersion.effectiveFrom, openVersion.effectiveUntil, frozenMondays) : null;
+    return (
+      <>
+        <PhoneHelp text="A version is the weeks a policy covers and the drivers on it. A driver with no version uses the default policy." />
+        {policyRows.length > 1 ? (
+          <PhoneFixed order={8}>
+            <div ref={policyStrip} role="group" aria-label="Policies" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              {policyRows.map((row) => (
+                <button
+                  key={`${row.kind}-${row.scenario.id}`}
+                  type="button"
+                  aria-current={selectedId === row.scenario.id ? 'page' : undefined}
+                  onClick={() => setSelectedId(row.scenario.id)}
+                  className={`min-h-12 max-w-[240px] shrink-0 truncate rounded-2xl border px-4 text-[15px] font-semibold ${selectedId === row.scenario.id ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-[#e2e8f0] bg-white text-slate-700'}`}
+                >
+                  {row.kind === 'inherited' ? row.parent.name : row.scenario.name}
+                </button>
+              ))}
+            </div>
+          </PhoneFixed>
+        ) : null}
+        {drivers.flatMap((driver) =>
+          findDriverScheduleGaps(scenarios, String(driver.id)).map((gap) => (
+            <PhoneAlert key={`${driver.id}-${gap.afterWeek}`} id={`fuel-gap-${driver.id}-${gap.afterWeek}`} tone="warning" title={`${driverDisplayName(driver)} has weeks with no version`} body={`From ${gap.afterWeek} until ${gap.beforeWeek}. Those weeks use the default policy.`} />
+          )),
+        )}
+        <PhoneRows
+          label="Versions"
+          empty="No versions yet."
+          rows={versionsNewestFirst.map((ver) => ({
+            id: ver.id,
+            title: versionWindowLabel(ver),
+            sub: count(driversForVersion(ver, drivers).length),
+            chip: ver.id === currentVersionId ? { text: 'Current', tone: 'good' as const } : undefined,
+            onOpen: () => setOpenVersionId(ver.id),
+          }))}
+        />
+        <PhoneFooter>
+          {canEdit ? (
+            <button type="button" className={`${btn.primary} w-full`} onClick={openAdd}><Plus className="h-5 w-5" aria-hidden /> Add version</button>
+          ) : policyLens !== 'all' && selectedRow ? (
+            <button type="button" className={`${btn.primary} w-full`} onClick={() => void handleCustomizeForLine(selectedRow.parent, policyLens as FuelPolicyServiceLine)}>Customize for {fuelServiceLineUiLabel(policyLens)}</button>
+          ) : null}
+          {selected && selectedRow?.kind === 'override' ? (
+            <button type="button" className={`${btn.secondary} mt-2 w-full`} onClick={() => void handleRevertOverride(selected.id)}>Revert to org default</button>
+          ) : null}
+        </PhoneFooter>
+        <MoneyDialog
+          open={!!openVersion}
+          onOpenChange={(o) => !o && setOpenVersionId(null)}
+          title={openVersion ? versionWindowLabel(openVersion) : 'Version'}
+          description={openVersion?.effectiveUntil ? `Last week: ${lastIncludedMonday(openVersion.effectiveUntil)}` : 'No end date'}
+          phoneBack="Back"
+          footer={
+            openVersion && canEdit ? (
+              <>
+                <button type="button" className={btn.danger} disabled={!canDeleteVersion} onClick={() => { setOpenVersionId(null); setVersionToDelete(openVersion); }}>Delete</button>
+                <button type="button" className={btn.primary} onClick={() => { setOpenVersionId(null); openEdit(openVersion); }}>Edit version</button>
+              </>
+            ) : null
+          }
+        >
+          {openVersion ? (
+            <div className="space-y-3">
+              {closedUntil ? <p className="rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e]">Closed weeks keep this split. End it from {closedUntil}, then add the next one.</p> : null}
+              <PhoneSplitRows rule={openVersion.rules?.find((r) => r.category === 'Fuel')} />
+              <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Drivers</h3>
+              <PhoneRows
+                label="Drivers on this version"
+                empty="No drivers on this version."
+                rows={driversForVersion(openVersion, drivers).map((d: any) => ({ id: d.id, title: driverDisplayName(d), sub: plateForDriver(vehicles, d.id) || undefined }))}
+              />
+            </div>
+          ) : null}
+        </MoneyDialog>
+      </>
+    );
+  };
+
   return (
-    <div className="space-y-4">
-      {howScheduleWorks}
+    <div className="space-y-4 max-md:space-y-0">
+      {phone ? phoneSchedule() : howScheduleWorks}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
-        <div className="space-y-1">
+        <div className="space-y-1 max-md:hidden">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 px-1 mb-2">
             Policies
           </p>
@@ -361,6 +455,7 @@ export function PolicySchedulePanel({
         <div className="space-y-4">
           {selected && normalized ? (
             <>
+              {phone ? null : <>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h3 className="text-lg font-medium text-slate-900 flex items-center gap-2">
@@ -533,6 +628,8 @@ export function PolicySchedulePanel({
                   })}
                 </div>
               )}
+
+              </>}
 
               <VersionScheduleEditor
                 isOpen={editorOpen}

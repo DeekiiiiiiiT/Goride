@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DateRange } from 'react-day-picker';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
 import '../fuelLook.css';
 import './fuelDeskLook.css';
 import { btn } from '../../settings/settingsLook';
@@ -1079,6 +1080,7 @@ function FuelPeriodWizardInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [weekOdometerBuckets, weekS2sInventory, stopToStopSummary, periodLocked],
   );
+  const onPhone = usePhoneFrame() !== null;
   const leakageReviewRef = useRef<HTMLDivElement | null>(null);
 
   const openStopToStopRemediation = (opts?: {
@@ -1706,7 +1708,7 @@ function FuelPeriodWizardInner({
     const refusedDrivers = (sealRefusal?.driverIds || []).map((id) => {
       const d = drivers.find((x) => x.id === id || x.driverId === id);
       const full = d?.name || [d?.firstName, d?.lastName].filter(Boolean).join(' ') || 'A driver';
-      return { full, first: d?.firstName || full.split(/s+/)[0] };
+      return { full, first: d?.firstName || full.split(/\s+/)[0] };
     });
     // Part J screen 10: every blocker the lock check returns, in plain words.
     const finalizeRows =
@@ -1844,6 +1846,7 @@ function FuelPeriodWizardInner({
               periodLocked={periodLocked}
               onResolveDispute={onResolveDispute}
               onAddAdjustment={onAddAdjustment}
+              plateOf={(id) => plateByVehicleId[id] || 'Car'}
             />
           ) : (
             <FuelDisputesEmpty periodLocked={periodLocked} onAddAdjustment={onAddAdjustment} />
@@ -1955,14 +1958,15 @@ function FuelPeriodWizardInner({
         ),
       },
     ];
+    const refreshButton = (
+      <button type="button" onClick={onRefresh} className={onPhone ? `${btn.secondary} w-full` : btn.secondary}>
+        <RefreshCw className="h-4 w-4" aria-hidden />
+        Refresh fuel
+      </button>
+    );
     return (
       <div className="rfu space-y-5" data-testid="recon-fuel-panel">
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <button type="button" onClick={onRefresh} className={btn.secondary}>
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            Refresh fuel
-          </button>
-        </div>
+        {onPhone ? null : <div className="flex flex-wrap items-center justify-end gap-3">{refreshButton}</div>}
         {prepareState === 'preparing' ? (
           <p role="status" className="text-[15px] text-[#475569] dark:text-slate-400">
             Building this week&apos;s numbers…
@@ -1985,6 +1989,7 @@ function FuelPeriodWizardInner({
         >
           <FuelDeskSlides key={period.startDate} parts={slideParts} />
         </FuelPeriodWizardBodyGate>
+        {onPhone ? refreshButton : null}
         {overlays}
         {summaryTarget ? createPortal(<FuelWeekMoneyStrip {...moneyStripProps} variant="rail" />, summaryTarget) : null}
       </div>

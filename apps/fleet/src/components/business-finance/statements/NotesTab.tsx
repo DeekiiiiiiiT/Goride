@@ -9,19 +9,28 @@ import { fieldClass } from './stLook';
 import { failReason } from '../bfLook';
 import { useOwnNote, useSaveOwnNote, type ProfitLossReport } from './statementsApi';
 import { StatusChip } from './ProfitLossTab';
+import { NotOnPhone, PhoneFooter, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { Sheet } from './stLook';
 
-function OwnNote({ period }: { period: ReportPeriod }) {
+/** What is typed is kept by the tab, so closing the phone's sheet loses nothing. */
+function useNoteText(period: ReportPeriod) {
   const note = useOwnNote(period);
-  const save = useSaveOwnNote(period);
-  const { can } = usePermissions();
-  const canEdit = can('transactions.edit');
   const [text, setText] = useState('');
-  const [saved, setSaved] = useState(false);
-
-  // Load the stored note into the box; a new period also clears the "saved" message.
+  // Load the stored note into the box.
   useEffect(() => {
     setText(note.data?.body ?? '');
   }, [note.data?.body]);
+  return { note, text, setText };
+}
+
+function OwnNote({ period, box }: { period: ReportPeriod; box: ReturnType<typeof useNoteText> }) {
+  const { note, text, setText } = box;
+  const save = useSaveOwnNote(period);
+  const { can } = usePermissions();
+  const canEdit = can('transactions.edit');
+  const [saved, setSaved] = useState(false);
+
+  // A new period clears the "saved" message.
   useEffect(() => {
     setSaved(false);
   }, [period.from, period.to]);
@@ -33,7 +42,7 @@ function OwnNote({ period }: { period: ReportPeriod }) {
   return (
     <div className="space-y-3">
       <label className="block space-y-1.5">
-        <span className={r.h3}>Your own notes</span>
+        <span className={cx(r.h3, 'max-md:sr-only')}>Your own notes</span>
         <textarea
           className={cx(fieldClass, 'min-h-[120px] py-3')}
           value={text}
@@ -73,15 +82,18 @@ function OwnNote({ period }: { period: ReportPeriod }) {
 }
 
 export function NotesTab({ query, period }: { query: UseQueryResult<ProfitLossReport>; period: ReportPeriod }) {
+  const box = useNoteText(period);
+  const onPhone = usePhoneFrame() !== null;
+  const [own, setOwn] = useState(false);
   return (
     <section className="space-y-5" data-testid="statements-notes">
-      <div>
+      <PhoneHelp text="Roam writes these from how your fleet is set up. You can add your own."><div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={r.h2}>Notes to the statements</h2>
           {query.data ? <StatusChip status={query.data.status} /> : null}
         </div>
         <p className={cx(r.body, r.muted)}>Roam writes these from how your fleet is set up. You can add your own at the bottom.</p>
-      </div>
+      </div></PhoneHelp>
 
       <section className={cx(r.card, 'p-5 sm:p-6')}>
         {query.isLoading ? (
@@ -100,9 +112,19 @@ export function NotesTab({ query, period }: { query: UseQueryResult<ProfitLossRe
         )}
       </section>
 
-      <section className={cx(r.card, 'p-5 sm:p-6')}>
-        <OwnNote period={period} />
-      </section>
+      <NotOnPhone><section className={cx(r.card, 'p-5 sm:p-6')}>
+        <OwnNote period={period} box={box} />
+      </section></NotOnPhone>
+      {onPhone ? (
+        <PhoneFooter>
+          <button type="button" className={cx(r.btnPrimary, 'w-full')} onClick={() => setOwn(true)}>Your own notes</button>
+        </PhoneFooter>
+      ) : null}
+      {onPhone && own ? (
+        <Sheet title="Your own notes" onClose={() => setOwn(false)}>
+          <OwnNote period={period} box={box} />
+        </Sheet>
+      ) : null}
     </section>
   );
 }

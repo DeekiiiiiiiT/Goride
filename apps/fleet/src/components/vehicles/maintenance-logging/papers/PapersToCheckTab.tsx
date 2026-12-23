@@ -24,6 +24,9 @@ import {
 import { PaperRejectBox } from "./PaperCheckParts";
 import { StatCard, StateEmpty, StateError, btn } from "../maintLook";
 import { useIsMobile } from "../../../ui/use-mobile";
+import { PhoneActionSheet } from "../../../drivers/look/PhoneActionSheet";
+import { PhoneStats } from "../../../phone/PhoneStats";
+import { PhoneRow } from "../../../settings/PhoneRow";
 
 const CHIP: Record<Tone, string> = {
   red: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
@@ -79,6 +82,8 @@ export function PapersToCheckTab({
   const [failed, setFailed] = useState(false);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const phone = useIsMobile();
+  const [menuFor, setMenuFor] = useState<PaperRow | null>(null);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -156,12 +161,20 @@ export function PapersToCheckTab({
   const tiles = paperTiles(rows);
 
   return (
-    <div className="space-y-4" data-testid="papers-to-check">
+    <div className="space-y-4 max-md:space-y-0" data-testid="papers-to-check">
+      <PhoneStats
+        items={[
+          { label: "Being read", value: tiles.waiting },
+          { label: "Needs a look", value: tiles.needsLook, tone: tiles.needsLook ? "warn" : undefined },
+          { label: "Ready to check", value: tiles.ready, tone: tiles.ready ? "brand" : undefined },
+        ]}
+      >
       <section className="grid grid-cols-3 gap-3 md:gap-4">
         <Tile label="Waiting to be read" count={tiles.waiting} line="The app is reading the papers" icon={<CloudUpload className="h-6 w-6" aria-hidden />} />
         <Tile label="Needs a look" count={tiles.needsLook} line="Photos it couldn't read" icon={<AlertTriangle className="h-6 w-6" aria-hidden />} alert />
         <Tile label="Ready to check" count={tiles.ready} line="Open one, fix it, save" icon={<BadgeCheck className="h-6 w-6" aria-hidden />} />
       </section>
+      </PhoneStats>
 
       {rows.length === 0 ? (
         <div data-testid="papers-empty">
@@ -178,8 +191,8 @@ export function PapersToCheckTab({
         </div>
       ) : (
         <>
-          <p className="text-sm text-[#475569]">Showing the newest papers only. Older ones are not in this list.</p>
-          <ul className="space-y-4">
+          <p className="text-sm text-[#475569] max-md:hidden">Showing the newest papers only. Older ones are not in this list.</p>
+          <ul className="space-y-4 max-md:space-y-2.5">
             {rows.map((r) => {
               const total = paperMoney(r.total, r.currency);
               const paid = whoPaidChip(r);
@@ -205,6 +218,37 @@ export function PapersToCheckTab({
                         {owed === "retry" ? "Retry pay-back" : "I paid them directly"}
                       </button>
                     </div>
+                  </li>
+                );
+              }
+              if (phone) {
+                return (
+                  <li key={r.id}>
+                    <PhoneRow
+                      testId="paper-row"
+                      title={r.shop_name || "Shop not read"}
+                      value={total || undefined}
+                      sub={
+                        <>
+                          <span className="block">{[dayLabel(r.created_at), r.driverName, r.plate].filter(Boolean).join(" · ")}</span>
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {reason ? <Chip tone="red">{reason}</Chip> : null}
+                            {waitingPage ? <Chip tone="grey">Waiting for another page</Chip> : null}
+                            <Chip tone={paid.tone}>{paid.text}</Chip>
+                          </span>
+                        </>
+                      }
+                      label={`Open the paper from ${r.shop_name || r.driverName || dayLabel(r.created_at)}`}
+                      onClick={waitingPage ? undefined : () => onOpen(r.id)}
+                      onMore={() => setMenuFor(r)}
+                      moreLabel={`More for the paper from ${r.shop_name || r.driverName || dayLabel(r.created_at)}`}
+                    >
+                      {rejecting === r.id ? (
+                        <div className="px-4 pb-4">
+                          <PaperRejectBox busy={busy} onKeep={() => setRejecting(null)} onReject={(why) => void reject(r.id, why)} />
+                        </div>
+                      ) : null}
+                    </PhoneRow>
                   </li>
                 );
               }
@@ -286,6 +330,16 @@ export function PapersToCheckTab({
               );
             })}
           </ul>
+          <PhoneActionSheet
+            open={menuFor !== null}
+            onOpenChange={(o) => { if (!o) setMenuFor(null); }}
+            title={menuFor?.shop_name || "Paper"}
+            description={menuFor ? [dayLabel(menuFor.created_at), pagesLabel(menuFor.pageCount), sourceChip(menuFor)].filter(Boolean).join(" · ") : undefined}
+            actions={menuFor ? [
+              ...(menuFor.status === "needs_page" ? [] : [{ key: "open", label: "Open", icon: <FileText className="h-5 w-5" />, tint: "bg-indigo-100 text-indigo-600", onSelect: () => onOpen(menuFor.id) }]),
+              { key: "reject", label: "Reject", icon: <AlertCircle className="h-5 w-5" />, danger: true, onSelect: () => setRejecting(menuFor.id) },
+            ] : []}
+          />
         </>
       )}
     </div>

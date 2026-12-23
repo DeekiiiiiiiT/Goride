@@ -16,6 +16,9 @@ import type { Trip } from '../../../types/data';
 import type { Vehicle } from '../../../types/vehicle';
 import { formatJMD } from './AnalyticsKpiGrid';
 import { HEAT_DAYS, HEAT_ROWS } from '../../../utils/vehicleAnalyticsAggregates';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyPopup } from '../../money/moneyLook';
+import { PhoneRows, WeekGrid } from '../../trips/analytics/phoneAnalytics';
 import { getTripGrossRevenue } from '../../../utils/tripEarnings';
 
 const STATUS_DOT: Record<string, string> = {
@@ -88,6 +91,8 @@ type Props = {
   statusBoard: StatusBoardVehicle[];
   vehicles: Vehicle[];
   onSelectVehicle?: (id: string) => void;
+  /** Phone: when the cars drive, or each car. Both on tablet and desktop. */
+  part?: 'use' | 'cars';
 };
 
 export function AnalyticsUtilizationSection({
@@ -97,7 +102,9 @@ export function AnalyticsUtilizationSection({
   statusBoard,
   vehicles,
   onSelectVehicle,
+  part = 'use',
 }: Props) {
+  const phone = usePhoneFrame() !== null;
   const [drill, setDrill] = useState<{ rowIdx: number; dayIdx: number } | null>(null);
   const plateById = useMemo(() => {
     const m = new Map<string, string>();
@@ -123,6 +130,74 @@ export function AnalyticsUtilizationSection({
   const activeCount = statusBoard.filter((v) => v.status === 'Active').length;
   const idleCount = statusBoard.filter((v) => v.status === 'Inactive').length;
 
+  if (phone && part === 'use') {
+    return (
+      <>
+        <WeekGrid
+          title="Trips by day and time"
+          days={heatmap.days}
+          rows={heatmap.rows.map((label, r) => ({
+            label,
+            cells: heatmap.cells[r].map((cell, c) => ({ value: cell.count, name: `${HEAT_DAYS[c]} ${HEAT_ROWS[r].label}: ${cell.count} trips` })),
+          }))}
+          onPick={(rowIdx, dayIdx) => setDrill({ rowIdx, dayIdx })}
+        />
+        <MoneyPopup
+          open={!!drill}
+          onOpenChange={(open) => !open && setDrill(null)}
+          title={drill ? `${HEAT_DAYS[drill.dayIdx]} ${HEAT_ROWS[drill.rowIdx].label}` : 'Trips'}
+          description={`${drillTrips.length} ${drillTrips.length === 1 ? 'trip' : 'trips'}`}
+        >
+          <PhoneRows
+            label="Cars"
+            empty="No trips at this time."
+            rows={drillVehicles.map((v) => ({
+              id: v.id,
+              title: v.id === 'unknown' ? 'Car not known' : v.label,
+              sub: `${v.count} ${v.count === 1 ? 'trip' : 'trips'}`,
+              value: formatJMD(v.revenue),
+              onOpen:
+                v.id === 'unknown' || !onSelectVehicle
+                  ? undefined
+                  : () => {
+                      onSelectVehicle(v.id);
+                      setDrill(null);
+                    },
+            }))}
+          />
+        </MoneyPopup>
+      </>
+    );
+  }
+  if (phone) {
+    const idle = new Map(idleRows.map((r) => [r.vehicleId, r]));
+    return (
+      <PhoneRows
+        label="Cars in this period"
+        empty="No vehicles yet."
+        rows={statusBoard.map((v) => {
+          const hours = idle.get(v.id);
+          return {
+            id: v.id,
+            title: [v.plate, v.modelLabel].filter(Boolean).join(' · '),
+            sub: [
+              v.driverName,
+              v.lastTripEnd ? `Last trip ${format(new Date(v.lastTripEnd), 'MMM d, h:mm a')}` : 'No trip in this period',
+              v.utilizationPct != null ? `${v.utilizationPct.toFixed(0)}% on trips` : null,
+              hours ? `${hours.idleHours.toFixed(1)} h idle` : null,
+              v.serviceStatus !== 'OK' ? `Service ${v.serviceStatus.toLowerCase()}` : null,
+            ].filter(Boolean).join(' · '),
+            value: (
+              <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${v.status === 'Active' ? 'bg-[#d1fae5] text-[#047857]' : v.status === 'Maintenance' ? 'bg-[#ffe4e6] text-[#be123c]' : 'bg-[#f1f5f9] text-[#334155]'}`}>
+                {v.status === 'Active' ? 'Drove' : v.status === 'Inactive' ? 'Idle' : v.status}
+              </span>
+            ),
+            onOpen: onSelectVehicle ? () => onSelectVehicle(v.id) : undefined,
+          };
+        })}
+      />
+    );
+  }
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
@@ -192,7 +267,7 @@ export function AnalyticsUtilizationSection({
                 No vehicles registered yet.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:max-h-[320px] md:overflow-y-auto pr-1">
                 {statusBoard.map((v) => (
                   <StatusCard key={v.id} v={v} onSelect={onSelectVehicle} />
                 ))}
@@ -215,7 +290,7 @@ export function AnalyticsUtilizationSection({
               No imported online/on-trip hours available. Import vehicle performance CSV to unlock idle rankings.
             </div>
           ) : (
-            <div className="space-y-2 max-h-[280px] overflow-y-auto">
+            <div className="space-y-2 md:max-h-[280px] md:overflow-y-auto">
               {idleRows.map((row) => (
                 <button
                   key={row.vehicleId}

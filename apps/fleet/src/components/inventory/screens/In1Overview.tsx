@@ -2,7 +2,7 @@
 import { useIn1OverviewForm } from './hooks/useIn1OverviewForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
 import { InventoryHistoryButton } from '../InventoryPrimaryTabs';
-import { InventoryDesktopHeader, InventoryTabsRow } from '../InventoryHeader';
+import { InventoryActionSheet, InventoryDesktopHeader, InventoryTabsRow } from '../InventoryHeader';
 import { useInventoryLive } from '../inventoryLive';
 import { chainCheckLine, storeNeedLabel, strField } from '../inventoryData';
 import { buildAlertRow } from '../inventoryViewRows';
@@ -10,8 +10,11 @@ import { useInventoryShell } from '../InventoryShellContext';
 import { useFleetTimezone } from '../../../utils/timezoneDisplay';
 import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { isSnoozed, isStoredAlert, useIn13AlertsForm } from './hooks/useIn13AlertsForm';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { NotOnPhone, PhoneFooter } from '../../phone/PhoneFrame';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneRow } from '../../settings/PhoneRow';
 
 /** Asset alerts already summed in the faulty / lost / in-repair rows below. */
 const SUMMED_ALERT_TYPES = new Set(['driver_report', 'asset_faulty', 'asset_lost', 'asset_in_repair']);
@@ -38,21 +41,27 @@ export function In1Overview() {
   const { isPhone } = useInventoryPhone();
   const missingCars = live.kitVehicles.filter((v) => v.missingLines + v.shortLines > 0);
   const missingItems = missingCars.reduce((n, v) => n + v.missingLines + v.shortLines, 0);
+  const done = alertsForm.resolvedAlertRows;
+  const { show, strip } = usePhoneSections<'todo' | 'kits' | 'done'>('Overview', [
+    { id: 'todo', label: 'To do' },
+    { id: 'kits', label: 'Car kits' },
+    ...(done.length ? [{ id: 'done' as const, label: 'Done' }] : []),
+  ]);
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">
-      <div className="max-w-[1440px] w-full mx-auto px-4 md:px-8 pt-6 pb-28 md:py-10 flex flex-col gap-6 md:gap-8">
+      <div className="max-w-[1440px] w-full mx-auto md:px-8 md:py-10 flex flex-col gap-6 md:gap-8">
 
         {isPhone ? (
-          <InventoryPhoneSectionHeader
-            title="Overview"
-            subtitle="Alerts, driver reports and missing kit items in one place."
-            action={
-              <button type="button" onClick={() => shell.setTab('alerts')} className="h-11 px-3 rounded-[14px] bg-surface-container-lowest text-[13px] font-semibold flex items-center gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">notifications</span>
+          <>
+            <InventoryPhoneSectionHeader title="Overview" />
+            {strip}
+            <PhoneFooter className="fleet-inventory-stitch">
+              <button type="button" onClick={() => shell.setTab('alerts')} className="h-12 w-full rounded-[14px] bg-surface-container-lowest text-[16px] font-semibold flex items-center justify-center gap-2">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">notifications</span>
                 All alerts{snoozedCount > 0 ? ` · ${snoozedCount} snoozed` : ''}
               </button>
-            }
-          />
+            </PhoneFooter>
+          </>
         ) : null}
 
         {!isPhone ? (
@@ -83,7 +92,8 @@ export function In1Overview() {
 
         {!isPhone ? <InventoryTabsRow /> : null}
 
-        {/* Four number cards, each with a coloured top line and a round icon */}
+        {/* Four number cards, each with a coloured top line and a round icon (phone: they are on the Inventory home) */}
+        <NotOnPhone>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-6">
           <StatCard wide bar="#4f46e5" iconBg="rgba(226,223,255,0.6)" iconFg="#4f46e5" icon="paid"
             value={firstLoading ? <ValueSkeleton className="h-9 w-48" /> : live.totalStockValue}
@@ -122,12 +132,14 @@ export function In1Overview() {
             {firstLoading ? <ValueSkeleton className="h-3 w-40" /> : <>{live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair</>}
           </StatCard>
         </div>
+        </NotOnPhone>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
 
           {/* Needs action */}
-          <section className="xl:col-span-8 inv-card p-5 md:p-6">
-            <div className="flex items-start justify-between gap-4 mb-4">
+          {show('todo') ? (
+          <section className="xl:col-span-8 inv-card max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:p-0 p-5 md:p-6">
+            <div className="flex items-start justify-between gap-4 mb-4 max-md:hidden">
               <div className="min-w-0">
                 <h2 className="font-headline-md text-headline-md text-on-surface">Needs action</h2>
                 <p className="text-[13px] leading-[18px] text-on-surface-variant mt-1">Alerts, driver reports and missing kit items</p>
@@ -138,7 +150,7 @@ export function In1Overview() {
               </button>
             </div>
 
-            <div className="flex flex-col divide-y divide-[#eef0f6] border-t border-[#eef0f6]">
+            <div className="flex flex-col max-md:gap-2.5 md:divide-y divide-[#eef0f6] md:border-t border-[#eef0f6]">
               {firstLoading ? <ListSkeleton rows={3} itemClassName="h-12" className="py-4" /> : null}
 
               {openAlerts.map((a, idx) => {
@@ -147,12 +159,11 @@ export function In1Overview() {
                 return (
                   <ActionRow key={row.id || String(idx)} testId="overview-alert" tone={row.severity === 'critical' ? 'rose' : 'lilac'} icon="notifications"
                     title={<>{row.vehiclePlate ? <span className="mr-1.5">{row.vehiclePlate}</span> : null}{row.title}</>}
-                    sub={[row.message, row.assigneeLabel ? `Assigned to ${row.assigneeLabel}` : ''].filter(Boolean).join(' · ')}>
-                    {canMarkDone ? (
-                      <button type="button" onClick={() => void alertsForm.markDone(row.id).catch(() => undefined)} className={ROW_BTN}>Mark done</button>
-                    ) : null}
-                    <button type="button" onClick={() => alertsForm.openRelated(a)} className={ROW_BTN}>{alertsForm.openLabel(a)}</button>
-                  </ActionRow>
+                    sub={[row.message, row.assigneeLabel ? `Assigned to ${row.assigneeLabel}` : ''].filter(Boolean).join(' · ')}
+                    actions={[
+                      ...(canMarkDone ? [{ label: 'Mark done', icon: 'check', onClick: () => void alertsForm.markDone(row.id).catch(() => undefined) }] : []),
+                      { label: alertsForm.openLabel(a), icon: 'open_in_new', onClick: () => alertsForm.openRelated(a) },
+                    ]} />
                 );
               })}
 
@@ -162,11 +173,8 @@ export function In1Overview() {
                 return (
                   <ActionRow key={vehicle.vehicleId} tone={whole ? 'rose' : 'amber'} icon="directions_car"
                     title={<>{vehicle.plate}{whole ? ' is missing its whole kit' : ` is missing ${gap} item${gap === 1 ? '' : 's'}`}</>}
-                    sub={[`${vehicle.missingLines} missing`, vehicle.shortLines ? `${vehicle.shortLines} short` : '', `${vehicle.okLines} of ${vehicle.requiredLines} OK`].filter(Boolean).join(' · ')}>
-                    {!shell.readOnly ? (
-                      <button type="button" onClick={() => shell.openIssue({ vehicleId: vehicle.vehicleId })} className={ROW_BTN} data-testid="overview-issue-kit" data-plate={vehicle.plate}>Issue kit</button>
-                    ) : null}
-                  </ActionRow>
+                    sub={[`${vehicle.missingLines} missing`, vehicle.shortLines ? `${vehicle.shortLines} short` : '', `${vehicle.okLines} of ${vehicle.requiredLines} OK`].filter(Boolean).join(' · ')}
+                    actions={shell.readOnly ? [] : [{ label: 'Issue kit', icon: 'send', onClick: () => shell.openIssue({ vehicleId: vehicle.vehicleId }), testId: 'overview-issue-kit', plate: vehicle.plate }]} />
                 );
               })}
 
@@ -182,9 +190,8 @@ export function In1Overview() {
                       ) : null}
                     </>
                   }
-                  sub={strField(a, 'note', '')}>
-                  <button type="button" onClick={() => shell.openGap('driver-report-update', { reportId: strField(a, 'report_id', '') })} className={ROW_BTN}>Open record</button>
-                </ActionRow>
+                  sub={strField(a, 'note', '')}
+                  actions={[{ label: 'Open record', icon: 'open_in_new', onClick: () => shell.openGap('driver-report-update', { reportId: strField(a, 'report_id', '') }) }]} />
               ))}
 
               {live.lowOrOut.length > 0 ? (
@@ -196,25 +203,22 @@ export function In1Overview() {
               {live.assetsFaulty > 0 ? (
                 <ActionRow tone="rose" icon="report_problem"
                   title={`${live.assetsFaulty} tracked asset${live.assetsFaulty === 1 ? '' : 's'} marked faulty`}
-                  sub="Review in Stock → Serial-numbered">
-                  <button type="button" onClick={() => shell.setTab('assets')} className={ROW_BTN}>View equipment</button>
-                </ActionRow>
+                  sub="Review in Stock → Serial-numbered"
+                  actions={[{ label: 'View equipment', icon: 'qr_code_2', onClick: () => shell.setTab('assets') }]} />
               ) : null}
 
               {live.assetsLost > 0 ? (
                 <ActionRow tone="rose" icon="location_off"
                   title={`${live.assetsLost} asset${live.assetsLost === 1 ? '' : 's'} reported lost`}
-                  sub="Confirm custody in Stock → Serial-numbered">
-                  <button type="button" onClick={() => shell.setTab('assets')} className={ROW_BTN}>View equipment</button>
-                </ActionRow>
+                  sub="Confirm custody in Stock → Serial-numbered"
+                  actions={[{ label: 'View equipment', icon: 'qr_code_2', onClick: () => shell.setTab('assets') }]} />
               ) : null}
 
               {live.assetsInRepair > 0 ? (
                 <ActionRow tone="lilac" icon="build"
                   title={`${live.assetsInRepair} asset${live.assetsInRepair === 1 ? '' : 's'} in repair`}
-                  sub="Track return to fleet">
-                  <button type="button" onClick={() => shell.setTab('assets')} className={ROW_BTN}>View equipment</button>
-                </ActionRow>
+                  sub="Track return to fleet"
+                  actions={[{ label: 'View equipment', icon: 'qr_code_2', onClick: () => shell.setTab('assets') }]} />
               ) : null}
 
               {!firstLoading &&
@@ -232,11 +236,13 @@ export function In1Overview() {
               ) : null}
             </div>
           </section>
+          ) : null}
 
           <div className="xl:col-span-4 flex flex-col gap-6">
             {/* Kit completeness: plate chip, gradient bar, "7 of 9 items in the car" */}
-            <section className="inv-card p-5 md:p-6 flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-3">
+            {show('kits') ? (
+            <section className="inv-card p-5 max-md:p-4 md:p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3 max-md:hidden">
                 <h3 className="font-headline-md text-headline-md text-on-surface">Kit completeness</h3>
                 <span className="text-[13px] font-semibold text-on-surface-variant tabular-nums">{firstLoading ? null : <>{live.kitVehicleCount} car{live.kitVehicleCount === 1 ? '' : 's'}</>}</span>
               </div>
@@ -268,10 +274,11 @@ export function In1Overview() {
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </section>
+            ) : null}
 
-            {alertsForm.resolvedAlertRows.length > 0 ? (
+            {alertsForm.resolvedAlertRows.length > 0 && show('done') ? (
               <section className="inv-card p-5 md:p-6 flex flex-col gap-4" data-testid="overview-recently-done">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-md:hidden">
                   <span aria-hidden="true" className="material-symbols-outlined text-on-surface text-[20px]">history</span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">Recently done</h3>
                 </div>
@@ -306,34 +313,56 @@ const TONES = {
   green: 'bg-[#ecfdf5] text-[#059669]',
 } as const;
 
-/** One Needs action row: round coloured icon, bold title, grey line, buttons on the right. */
+type RowAction = { label: string; icon: string; onClick: () => void; testId?: string; plate?: string };
+
+/** One Needs action row: round coloured icon, bold title, grey line, buttons on the right. Phone: tap the row, or ⋯ when there is more than one thing to do. */
 function ActionRow({
   tone,
   icon,
   title,
   sub,
   testId,
-  children,
+  actions = [],
 }: {
   tone: keyof typeof TONES;
   icon: string;
   title: ReactNode;
   sub?: string;
   testId?: string;
-  children?: ReactNode;
+  actions?: RowAction[];
 }) {
+  const { isPhone } = useInventoryPhone();
+  const [menu, setMenu] = useState(false);
+  const badge = (
+    <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${TONES[tone]}`}>
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{icon}</span>
+    </span>
+  );
+  if (isPhone) {
+    const main = actions[actions.length - 1];
+    return (
+      <>
+        <PhoneRow testId={testId} lead={badge} title={title} sub={sub || undefined} onClick={main?.onClick} onMore={actions.length > 1 ? () => setMenu(true) : undefined} moreLabel="More actions" />
+        <InventoryActionSheet open={menu} title={typeof title === 'string' ? title : 'Alert'} subtitle={sub} onClose={() => setMenu(false)} rows={actions} />
+      </>
+    );
+  }
   return (
     <div className="min-h-16 py-3 flex items-center justify-between gap-3" data-testid={testId}>
       <div className="flex items-center gap-3.5 min-w-0">
-        <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${TONES[tone]}`}>
-          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{icon}</span>
-        </span>
+        {badge}
         <div className="min-w-0">
           <p className="text-[15px] leading-5 font-semibold text-on-surface md:truncate">{title}</p>
           {sub ? <p className="text-[13px] leading-[18px] text-on-surface-variant md:truncate">{sub}</p> : null}
         </div>
       </div>
-      {children ? <div className="flex flex-wrap justify-end items-center gap-2 shrink-0 max-md:max-w-[52%] md:ml-4">{children}</div> : null}
+      {actions.length ? (
+        <div className="flex flex-wrap justify-end items-center gap-2 shrink-0 md:ml-4">
+          {actions.map((a) => (
+            <button key={a.label} type="button" onClick={a.onClick} className={ROW_BTN} data-testid={a.testId} data-plate={a.plate}>{a.label}</button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

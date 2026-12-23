@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { formatJMD } from '../../vehicles/analytics/AnalyticsKpiGrid';
 import { cn } from '../../ui/utils';
 import type { DriverRow } from '../../../utils/driverAnalyticsAggregates';
+import { PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 type Props = {
   rows: DriverRow[];
@@ -27,6 +29,43 @@ export function DriverAnalyticsLeaderboard({
   onSearch,
   onSelectDriver,
 }: Props) {
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    return (
+      <>
+        <PhoneSearch value={search} onChange={onSearch} label="Search drivers" />
+        <PhoneRows
+          label="Drivers"
+          empty={search ? 'No driver matches.' : 'No trips in this period.'}
+          rows={rows.map((r) => {
+            const cancelPct = r.cancellationRate != null ? r.cancellationRate * 100 : null;
+            const facts = [
+              `${r.trips} ${r.trips === 1 ? 'trip' : 'trips'}`,
+              r.rating != null ? `★ ${r.rating.toFixed(1)}` : null,
+              r.onlineHours != null ? `${r.onlineHours.toFixed(1)} h online` : null,
+              r.utilizationPct != null ? `${r.utilizationPct.toFixed(0)}% on trips` : null,
+              r.acceptanceRate != null ? `${(r.acceptanceRate * 100).toFixed(0)}% accepted` : null,
+              cancelPct != null ? `${cancelPct.toFixed(0)}% cancelled` : null,
+            ].filter(Boolean);
+            return {
+              id: r.driverId,
+              title: r.name,
+              sub: facts.join(' · '),
+              value: formatJMD(r.earnings),
+              valueSub: r.tier || undefined,
+              chip:
+                cancelPct != null && cancelPct >= 20
+                  ? { text: 'Cancels a lot', tone: 'bad' as const }
+                  : r.rating != null && r.rating < 4
+                    ? { text: 'Low rating', tone: 'bad' as const }
+                    : undefined,
+              onOpen: onSelectDriver ? () => onSelectDriver(r.driverId) : undefined,
+            };
+          })}
+        />
+      </>
+    );
+  }
   return (
     <Card className="overflow-hidden">
       <CardHeader className="space-y-3">
@@ -53,6 +92,7 @@ export function DriverAnalyticsLeaderboard({
             ))}
           </div>
         </div>
+        <PhoneSearch value={search} onChange={onSearch} label="Search drivers">
         <div className="relative w-full sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
@@ -62,6 +102,7 @@ export function DriverAnalyticsLeaderboard({
             onChange={(e) => onSearch(e.target.value)}
           />
         </div>
+        </PhoneSearch>
       </CardHeader>
       <CardContent className="p-0 overflow-x-auto">
         {rows.length === 0 ? (

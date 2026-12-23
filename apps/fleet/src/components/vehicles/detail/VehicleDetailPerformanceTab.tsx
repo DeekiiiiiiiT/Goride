@@ -11,6 +11,8 @@ import {
 import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeResponsiveContainer';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../ui/card';
 import { TabsContent } from '../../ui/tabs';
+import { PhoneFixed } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
 import { ErrorBoundary } from '../../ui/ErrorBoundary';
 
 export type VehicleDetailPerformanceAnalytics = {
@@ -32,12 +34,24 @@ function jmd(n: number): string {
 
 export interface VehicleDetailPerformanceTabProps {
   analytics: VehicleDetailPerformanceAnalytics;
+  /** Phone: the days row, still above the numbers. */
+  period?: React.ReactNode;
 }
 
-export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerformanceTabProps) {
+export function VehicleDetailPerformanceTab({ analytics, period }: VehicleDetailPerformanceTabProps) {
   return (
-          <TabsContent value="performance" className="space-y-6 mt-6">
+          <TabsContent value="performance" className="space-y-6 mt-6 max-md:space-y-3">
+              {period ? <PhoneFixed order={5}>{period}</PhoneFixed> : null}
               <ErrorBoundary name="PerformanceCharts">
+                <PhoneStats
+                  label="Earnings"
+                  items={[
+                    { label: 'Per hour', value: jmd(analytics.metrics.earningsPerHour) },
+                    { label: 'Per trip', value: jmd(analytics.metrics.earningsPerTrip) },
+                    { label: 'Per km', value: jmd(analytics.metrics.earningsPerKm) },
+                    { label: 'Trips', value: `${analytics.metrics.periodTripCount} · ${Math.round(analytics.metrics.totalDistance).toLocaleString()} km` },
+                  ]}
+                >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Card>
                       <CardContent className="p-6">
@@ -77,14 +91,16 @@ export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerforma
                   </Card>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              </PhoneStats>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-md:gap-3">
                   <Card>
                       <CardHeader>
                           <CardTitle>Earnings trend</CardTitle>
-                          <CardDescription>Daily earnings for the selected period</CardDescription>
+                          <CardDescription className="max-md:hidden">Daily earnings for the selected period</CardDescription>
                       </CardHeader>
-                      <CardContent className="h-[300px]">
-                          <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+                      <CardContent className="h-[300px] max-md:h-[200px]">
+                          <ResponsiveContainer width="100%" height="100%" minHeight={160}>
                               <BarChart data={analytics.trendData}>
                                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                   <XAxis dataKey="date" fontSize={12} tickLine={false} axisLine={false} />
@@ -98,10 +114,10 @@ export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerforma
                   <Card>
                       <CardHeader>
                           <CardTitle>Hourly activity</CardTitle>
-                          <CardDescription>Peak earning hours</CardDescription>
+                          <CardDescription className="max-md:hidden">Peak earning hours</CardDescription>
                       </CardHeader>
-                      <CardContent className="h-[300px]">
-                          <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+                      <CardContent className="h-[300px] max-md:h-[200px]">
+                          <ResponsiveContainer width="100%" height="100%" minHeight={160}>
                               <BarChart data={analytics.activityByHour}>
                                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                   <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} interval={2} />

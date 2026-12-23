@@ -5,8 +5,11 @@
  */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as draw, screen } from '@testing-library/react';
+import { OnTestPhone } from '../../phone/testOnPhone';
 import { PhoneActions, PhoneFilterChips, PhoneFilterSheet, PhoneSelectBar } from './PhoneListParts';
+
+const render = (ui: React.ReactElement) => draw(ui, { wrapper: OnTestPhone });
 
 const OPTS = [
   { value: 'all', label: 'All statuses' },

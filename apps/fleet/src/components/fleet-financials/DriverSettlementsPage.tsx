@@ -13,6 +13,7 @@ import {
   CalendarCheck,
   Check,
   CheckCircle2,
+  ListChecks,
   ChevronLeft,
   FileClock,
   MoreHorizontal,
@@ -65,6 +66,7 @@ import {
   ReconciledList,
   ReconciledTable,
   SettlementCollectPaySegment,
+  SettlementPhoneTabs,
   SettlementDirectionBar,
   SettlementFilters,
   SettlementKpiBar,
@@ -151,6 +153,7 @@ import {
   type MoneyLockedDialogState,
 } from './settlements/MoneyLockedDialog';
 import { computeSettlementLaneMetrics } from '../../utils/settlementLaneMetrics';
+import { BarIcon, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 
 const CloseWeekPageLazy = lazy(() =>
   import('../../pages/CloseWeekPage').then((m) => ({ default: m.CloseWeekPage })),
@@ -639,6 +642,9 @@ export function DriverSettlementsPage({
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashSearch, setLogCashSearch] = useState('');
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
+  const onPhone = usePhoneFrame() !== null;
+  /** Phone: payments waiting for approval are a tab of their own. */
+  const [phoneApprovals, setPhoneApprovals] = useState(false);
   const [reconciledOverlay, setReconciledOverlay] = useState<{
     open: boolean;
     driverId: string;
@@ -1816,6 +1822,10 @@ export function DriverSettlementsPage({
   ];
 
   const phoneMenuActions: PhoneSheetAction[] = [
+    ...(deskMode !== 'reconciled' && deskTab === 'outstanding' && !mobileSelectMode && outstandingQueueRows.length > 0
+      ? [{ key: 'select', label: 'Select', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-[#eef2ff] text-[#4f46e5]', onSelect: () => setMobileSelectMode(true) }]
+      : []),
+    { key: 'filters', label: allOpen ? 'Filters (all open weeks)' : 'Filters', icon: <SlidersHorizontal className="h-5 w-5" />, tint: 'bg-[#eef2ff] text-[#4f46e5]', onSelect: () => setMobileFiltersOpen(true) },
     ...(deskMode !== 'reconciled'
       ? [{ key: 'reconciled', label: 'Reconciled weeks', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('reconciled') }]
       : [{ key: 'desk', label: 'Collect and pay', icon: <ArrowDownLeft className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('collect') }]),
@@ -1847,6 +1857,8 @@ export function DriverSettlementsPage({
         ]
       : []),
   ];
+
+  const showApprovals = onPhone && phoneApprovals && pendingApprovalRows.length > 0;
 
   const outstandingView = (
     <>
@@ -1896,7 +1908,7 @@ export function DriverSettlementsPage({
 
   const awaitingView = (
     <>
-      <Hint className="mb-4">
+      <Hint className="mb-4 max-md:hidden">
         {direction === 'pay'
           ? 'Payouts you recorded, waiting for the bank to confirm they cleared.'
           : 'Money logged as collected, waiting for the bank to confirm it cleared.'}
@@ -1929,7 +1941,7 @@ export function DriverSettlementsPage({
 
   const doneView = (
     <>
-      <Hint className="mb-4">
+      <Hint className="mb-4 max-md:hidden">
         {direction === 'pay'
           ? 'Payouts that cleared, by pay week.'
           : 'Cash receipts by pay week. Open a week for each receipt.'}
@@ -1963,7 +1975,7 @@ export function DriverSettlementsPage({
   const reconciledView = (
     <div className="space-y-4">
       <Hint className="hidden md:block">Tap a closed week to see Fleet vs Driver. Weeks are closed in Week Reconciliation.</Hint>
-      <Hint className="md:hidden">Tap a week for Fleet vs Driver.</Hint>
+
       <div className="hidden md:block">
         <ReconciledTable
           rows={reconciledRows}
@@ -1986,7 +1998,7 @@ export function DriverSettlementsPage({
   );
 
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 pb-40 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="driver-settlements-page">
+    <div className="w-full min-w-0 space-y-6 max-md:space-y-4 max-md:p-0 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="driver-settlements-page">
       <BusinessFinanceStrip current="driver-settlements" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
 
       {/* Desktop header: breadcrumb, title, one quiet line, Close a week at the right. */}
@@ -2021,23 +2033,7 @@ export function DriverSettlementsPage({
 
       <HubTabs className="hidden md:flex" value={hubTab} onChange={(v) => setHubTab(v)} items={hubItems} />
 
-      {hubTab !== 'cash' ? (
-        <div className="space-y-2 md:hidden">
-          <button
-            type="button"
-            onClick={() => setHubTab('cash')}
-            className="inline-flex h-11 items-center gap-1 rounded-[14px] pr-3 text-[15px] font-semibold text-[#4f46e5] dark:text-indigo-300"
-            data-testid="back-to-cash-desk"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-            Cash desk
-          </button>
-          <h2 className="flex items-center gap-2 text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
-            {hubTitle}
-            {hubTab === 'restatements' ? <CountPill n={restatementDraftCount} tone="rose" /> : null}
-          </h2>
-        </div>
-      ) : null}
+      {hubTab !== 'cash' ? <PhoneTitle title={hubTitle} onBack={() => setHubTab('cash')} level={1} /> : null}
 
       {hubTab === 'close-week' ? (
         wizardEnabled ? (
@@ -2076,67 +2072,42 @@ export function DriverSettlementsPage({
 
       {hubTab === 'cash' ? (
         <div className="space-y-6" data-testid="cash-desk">
-          {/* Phone controls: one quiet line, the big switch + ⋯, search + filter. */}
-          <div className="space-y-4 md:hidden">
-            {deskMode === 'reconciled' ? (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDeskMode('collect')}
-                  className={cn(btn.secondary, '!h-12 shrink-0 !px-3 !text-[14px]')}
-                  data-testid="reconciled-back"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden />
-                  Cash desk
-                </button>
-                <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                  Reconciled weeks
-                </h2>
-                <button type="button" aria-label="More actions" onClick={() => setPhoneMenuOpen(true)} className={cn(btn.secondary, '!h-12 !w-12 shrink-0 !px-0')}>
-                  <MoreHorizontal className="h-5 w-5" aria-hidden />
-                </button>
-              </div>
-            ) : (
-              <>
-                <Hint>Collect cash drivers owe, pay drivers what the fleet owes.</Hint>
-                <div className="flex items-center gap-3">
-                  <SettlementCollectPaySegment className="min-w-0 flex-1" direction={direction} onChange={(d) => setDeskMode(d)} />
-                  <button
-                    type="button"
-                    aria-label="More actions"
-                    data-testid="settlements-more"
-                    onClick={() => setPhoneMenuOpen(true)}
-                    className={cn(btn.secondary, '!h-14 !w-14 shrink-0 !rounded-[18px] !px-0')}
-                  >
-                    <MoreHorizontal className="h-5 w-5" aria-hidden />
-                  </button>
-                </div>
-              </>
-            )}
-            {deskMode === 'reconciled' ? <Hint>Closed weeks: what the fleet kept and what the driver kept.</Hint> : null}
-            <div className="flex items-center gap-3">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search driver"
-                  aria-label="Search driver"
-                  className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[16px] text-[#0b1026] outline-none placeholder:text-[#64748b] focus:border-[#4f46e5] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.18)] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          {/* Phone: search, filter and ⋯ are icons in the top bar; the big switch stays on top. */}
+          {deskMode === 'reconciled' ? (
+            <PhoneTitle title="Reconciled weeks" onBack={() => setDeskMode('collect')} level={1} />
+          ) : (
+            <OnPhone>
+              <PhoneFixed className="space-y-2">
+                <SettlementCollectPaySegment direction={direction} onChange={(d) => setDeskMode(d)} />
+                <SettlementPhoneTabs
+                  value={showApprovals ? 'approvals' : deskTab}
+                  onChange={(t) => {
+                    setPhoneApprovals(t === 'approvals');
+                    if (t !== 'approvals') setDeskTab(t);
+                  }}
+                  direction={direction}
+                  approvals={pendingApprovalRows.length}
                 />
-              </div>
-              <button
-                type="button"
-                aria-label={allOpen ? 'Filters (all open weeks)' : 'Filters'}
-                data-testid="settlements-filters"
-                onClick={() => setMobileFiltersOpen(true)}
-                className={cn(btn.secondary, 'relative !h-[52px] !w-[52px] shrink-0 !px-0')}
-              >
-                <SlidersHorizontal className="h-5 w-5" aria-hidden />
-                {allOpen ? <span aria-hidden className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
-              </button>
-            </div>
-          </div>
+              </PhoneFixed>
+            </OnPhone>
+          )}
+          <OnPhone>
+            <PhoneSearch value={search} onChange={setSearch} label="Search driver" />
+          </OnPhone>
+          <PhoneActions order={6}>
+            {/* The name needs the room, so Filters is the first line behind ⋯; its dot shows when a filter is on. */}
+            {deskMode === 'reconciled' ? (
+            <BarIcon
+              label={allOpen ? 'Filters (all open weeks)' : 'Filters'}
+              icon={SlidersHorizontal}
+              dot={allOpen}
+              data-testid="settlements-filters"
+              onClick={() => setMobileFiltersOpen(true)}
+            />
+            ) : (
+              <BarIcon label="More actions" icon={MoreHorizontal} dot={allOpen} data-testid="settlements-more" onClick={() => setPhoneMenuOpen(true)} />
+            )}
+          </PhoneActions>
 
           <SettlementMobileFiltersDrawer
             open={mobileFiltersOpen}
@@ -2162,14 +2133,22 @@ export function DriverSettlementsPage({
           </div>
 
           {nullOrgPeriodCount > 0 ? (
-            <Notice>
-              {nullOrgPeriodCount} pay week{nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals. Refresh after it's repaired.
-            </Notice>
+            <PhoneAlert
+              id="settlements-no-company"
+              tone="warning"
+              title={`${nullOrgPeriodCount} pay week${nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals.`}
+              body="Refresh after it's repaired."
+            >
+              <Notice>
+                {nullOrgPeriodCount} pay week{nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals. Refresh after it's repaired.
+              </Notice>
+            </PhoneAlert>
           ) : null}
 
-          <div className="md:hidden">
+          <OnPhone>
             <SettlementKpiBarCompact
               direction={deskMode}
+              tab={deskTab}
               settledOwes={settledOwesTotal}
               cashHeld={cashHeldKpiTotal}
               fleetOwes={fleetOwesTotal}
@@ -2184,10 +2163,9 @@ export function DriverSettlementsPage({
               settledOwesSub={`${settledOwesWeekCount} week${settledOwesWeekCount === 1 ? '' : 's'}`}
               cashHeldSub={`${cashHeldWeekCount} week${cashHeldWeekCount === 1 ? '' : 's'}`}
               fleetOwesSub={`${fleetOwesWeekCount} week${fleetOwesWeekCount === 1 ? '' : 's'}`}
-              awaitingSub={`${awaitingRows.length} waiting for the bank`}
-              clearedSub={direction === 'pay' ? 'Payouts since Monday' : 'Collections since Monday'}
+              awaitingSub={String(awaitingRows.length)}
             />
-          </div>
+          </OnPhone>
 
           <div className="hidden md:block">
             <SettlementKpiBar
@@ -2214,29 +2192,44 @@ export function DriverSettlementsPage({
             />
           </div>
 
-          {kpiTotalsPossiblyIncomplete ? <Notice>Totals may be incomplete. Pick fewer weeks for exact numbers.</Notice> : null}
+          {kpiTotalsPossiblyIncomplete ? (
+            <PhoneAlert id="settlements-totals" tone="warning" title="Totals may be incomplete." body="Pick fewer weeks for exact numbers.">
+              <Notice>Totals may be incomplete. Pick fewer weeks for exact numbers.</Notice>
+            </PhoneAlert>
+          ) : null}
 
           {collectKpiError || payKpiError || txKpiError || reconciledQueueQuery.isError ? (
+            <PhoneAlert
+              id="settlements-lists"
+              tone="danger"
+              title="Some lists couldn't load."
+              body="Numbers showing — are not zero."
+              actionLabel="Try again"
+              onAction={() => void refreshAll()}
+            >
             <FailStrip onRetry={() => void refreshAll()}>
               {txKpiError && !collectKpiError && !payKpiError
                 ? "Payment history (Awaiting clear, Cash logged, Paid out) couldn't load. The Collect and Pay lists may still be right."
                 : "Some lists couldn't load. Numbers showing — are not zero."}
             </FailStrip>
+            </PhoneAlert>
           ) : null}
 
-          <div className="hidden md:block">
-            <SettlementDirectionBar
-              deskMode={deskMode}
-              onDeskModeChange={setDeskMode}
-              onLogCash={() => setLogCashPickerOpen(true)}
-            />
-          </div>
+          {onPhone ? null : (
+            <div className="hidden md:block">
+              <SettlementDirectionBar
+                deskMode={deskMode}
+                onDeskModeChange={setDeskMode}
+                onLogCash={() => setLogCashPickerOpen(true)}
+              />
+            </div>
+          )}
 
           {deskMode === 'reconciled' ? (
             reconciledView
           ) : (
             <div className="space-y-6">
-              {pendingApprovalRows.length > 0 ? (
+              {pendingApprovalRows.length > 0 && (!onPhone || showApprovals) ? (
                 <ApprovalQueue
                   movements={pendingApprovalRows}
                   loading={pendingApprovalsQuery.isLoading}
@@ -2272,8 +2265,8 @@ export function DriverSettlementsPage({
                 />
               ) : null}
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <StatusPills value={deskTab} onChange={setDeskTab} direction={direction} />
+              <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
+                {onPhone ? null : <StatusPills value={deskTab} onChange={setDeskTab} direction={direction} />}
                 {lanesActive && deskTab === 'outstanding' && selectedRows.length > 0 ? (
                   <button type="button" className={cn(btn.primary, 'hidden md:inline-flex')} onClick={openBatch} data-testid="batch-open-desktop">
                     {direction === 'collect' ? 'Collect' : 'Pay'} {selectedRows.length} selected · {MONEY(selectedTotal)}
@@ -2281,7 +2274,7 @@ export function DriverSettlementsPage({
                 ) : null}
               </div>
 
-              <div role="tabpanel">
+              <div role="tabpanel" className={showApprovals ? 'hidden' : undefined}>
                 {deskTab === 'outstanding' ? outstandingView : deskTab === 'awaiting' ? awaitingView : doneView}
               </div>
             </div>

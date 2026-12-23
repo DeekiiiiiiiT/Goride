@@ -13,13 +13,16 @@ import { BackRow, cx, r, Sheet } from './stLook';
 import { BusinessFinanceStrip } from '../../fleet-financials/settlements/settlementsLook';
 import { useIsCompact } from '../../ui/use-mobile';
 import { useCashFlow, useProfitLoss } from './statementsApi';
-import { ProfitLossTab } from './ProfitLossTab';
+import { ProfitLossTab, StatusChip } from './ProfitLossTab';
 import { NotesTab } from './NotesTab';
 import { SetUpTab } from './SetUpTab';
 import { BalanceSheetTab } from './BalanceSheetTab';
 import { CashFlowTab } from './CashFlowTab';
 import { ProjectionsTab } from './ProjectionsTab';
 import { ExportDialog } from './ExportDialog';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneHelp } from '../../phone/PhoneFrame';
+import { useChosenTabInView } from '../PhoneRow';
+
 
 const STORE = 'roam.statements.view.v1';
 
@@ -65,6 +68,9 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
   }, [state]);
 
   const { tab, period } = state;
+  const tabRow = useChosenTabInView(tab);
+  // Projections look at the next 12 months and Set up has no dates, so the period row would do nothing there.
+  const dated = tab !== 'proj' && tab !== 'setup';
   const pl = useProfitLoss(period);
   const cf = useCashFlow(period, tab === 'cf');
   const asAt = period.to > today ? today : period.to;
@@ -87,8 +93,8 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
   );
 
   const tabs = (
-    <div className="-mx-5 px-5 sm:mx-0 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-[#e9ecf5] dark:border-slate-800">
-      <div role="tablist" aria-label="Statements" className="flex items-center gap-5 sm:gap-6">
+    <div ref={tabRow} className="-mx-5 px-5 max-md:-mx-4 max-md:px-4 sm:mx-0 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-[#e9ecf5] dark:border-slate-800">
+      <div role="tablist" aria-label="Statements" className="flex items-center gap-5 max-md:w-max max-md:pr-4 sm:gap-6">
         {TABS.map((t) => {
           const on = tab === t.key;
           return (
@@ -112,13 +118,15 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
     </div>
   );
 
+  const quietLine = tab !== 'setup' ? <p className={cx(r.small, r.muted)}>{quiet}</p> : null;
+
   return (
     <div className={r.page} data-testid="statements-page">
       <main className={cx(r.main, 'pb-28 sm:pb-8')}>
         {phone ? (
-          <section className="space-y-4">
+          <section className="space-y-4 empty:hidden">
             <BusinessFinanceStrip current="fleet-statements" onNavigate={onNavigate} />
-            <BackRow onBack={() => onNavigate?.('business-finance')} here="Statements" />
+            <NotOnPhone><BackRow onBack={() => onNavigate?.('business-finance')} here="Statements" />
             <div className="flex items-start gap-3">
               <span className={cx('w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
                 <FileBarChart className="w-6 h-6" />
@@ -127,8 +135,16 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
                 <h1 className={r.h1}>Statements</h1>
                 <p className={cx(r.body, r.muted, 'mt-0.5')}>Your business in the reports a bank or accountant asks for.</p>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
+            </div></NotOnPhone>
+            <PhoneActions>
+              <BarIcon label="Export" icon={Download} aria-haspopup="dialog" onClick={() => setExporting(true)} data-testid="statements-export" />
+            </PhoneActions>
+            {dated ? <PhoneHelp text={quiet}>{null}</PhoneHelp> : null}
+            <PhoneActions order={5}>
+              <BarIcon label="More Statements actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMoreSheet(true)} />
+            </PhoneActions>
+            <PhoneFixed className="space-y-2">
+            <div className={cx('flex items-center gap-3', !dated && 'max-md:hidden')}>
               <button
                 type="button"
                 className={cx(r.btn, 'flex-1 min-w-0 !justify-between')}
@@ -136,15 +152,16 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
                 aria-haspopup="dialog"
               >
                 <span className="truncate" data-testid="statements-period">{periodTitle(period)}</span>
+                {(tab === 'pnl' || tab === 'notes') && pl.data ? <span className="ml-auto md:hidden"><StatusChip status={pl.data.status} /></span> : null}
                 <ChevronDown className={cx('w-5 h-5 shrink-0', r.muted)} aria-hidden />
               </button>
-              {exportBtn}
-              <button type="button" className={cx(r.btn, '!w-[52px] !px-0 shrink-0')} aria-label="More Statements actions" onClick={() => setMoreSheet(true)}>
+              <NotOnPhone>{exportBtn}<button type="button" className={cx(r.btn, '!w-[52px] !px-0 shrink-0')} aria-label="More Statements actions" onClick={() => setMoreSheet(true)}>
                 <MoreHorizontal className="w-5 h-5" aria-hidden />
-              </button>
+              </button></NotOnPhone>
             </div>
-            {tab !== 'setup' ? <p className={cx(r.small, r.muted)}>{quiet}</p> : null}
+            <NotOnPhone>{quietLine}</NotOnPhone>
             {tabs}
+            </PhoneFixed>
           </section>
         ) : (
           <section className="space-y-5">

@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles, X, ListChecks } from 'lucide-react';
 import {
   bankCardsService,
   type LineStatus,
@@ -21,6 +21,9 @@ import type { SimplePeriod } from '../simple/DateFilter';
 import { PAGE_SIZE, useLines, useSummary } from './bankCardsData';
 import { LinePill, SignedMoney, accountKindLabel, accountShort, errText, lineHint, rowButtonLabel } from './bcParts';
 import { BcSheet, BcStep, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
 type Filter = '' | LineStatus;
 
@@ -61,6 +64,7 @@ export function TransactionsTab({
   /** Bumped by the phone ⋯ sheet's "Accept all suggested". */
   acceptKey?: number;
 }) {
+  const onPhone = usePhoneFrame() !== null;
   const [account, setAccount] = React.useState('');
   const [filter, setFilter] = React.useState<Filter>('');
   const [text, setText] = React.useState('');
@@ -137,10 +141,25 @@ export function TransactionsTab({
     setText('');
   };
   const filtersOn = Boolean(filter || account);
+  const waitedLong = s?.openAge?.over90 ? [s.openAge.over90, 90] : s?.openAge?.over60 ? [s.openAge.over60, 60] : s?.openAge?.over30 ? [s.openAge.over30, 30] : null;
+  const showing = (id: Filter) => () => setFilter((f) => (f === id ? '' : id));
+  const failed = summary.isError && !s;
+  const num = (text: string) => (s ? text : failed ? 'Try again' : '…');
+  const again = failed ? () => void summary.refetch() : undefined;
 
   return (
     <div className="space-y-6">
-      {/* Account cards: slide sideways on a phone, a grid on desktop. */}
+      {waitedLong ? (
+        <PhoneAlert
+          id="bank-old-payments"
+          tone="warning"
+          title={`${waitedLong[0]} payment${waitedLong[0] === 1 ? '' : 's'} to review ${waitedLong[0] === 1 ? 'is' : 'are'} over ${waitedLong[1]} days old`}
+          actionLabel="Show payments to review"
+          onAction={() => setFilter('to_review')}
+        />
+      ) : null}
+      {/* Account cards: slide sideways on a tablet, a grid on desktop. On a phone they are the Accounts tab. */}
+      <NotOnPhone>
       <section
         className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
         aria-label="Your accounts"
@@ -167,8 +186,17 @@ export function TransactionsTab({
             </article>
           ))}
       </section>
+      </NotOnPhone>
 
-      {/* Number cards: 3 on a phone, 4 on desktop (Suggested + Accept all; on a phone that's in the ⋯ sheet). */}
+      {/* Number cards: one slim card on a phone, 3 on a tablet, 4 on desktop (Suggested + Accept all; elsewhere that's in the ⋯ sheet). */}
+      <PhoneStats
+        items={[
+          { label: 'Money in', value: num(jd(s?.moneyIn ?? 0)), onClick: again },
+          { label: 'Money out', value: num(jd(s?.moneyOut ?? 0)), onClick: again },
+          { label: counts?.to_review ? `To review · ${counts.to_review}` : 'To review', value: num(jd(s?.toReviewAmount ?? 0)), tone: counts?.to_review ? 'warn' : undefined, active: filter === 'to_review', onClick: again ?? showing('to_review') },
+          { label: 'Suggested', value: num(String(suggestedCount)), tone: suggestedCount ? 'brand' : undefined, active: filter === 'suggested', onClick: again ?? showing('suggested') },
+        ]}
+      >
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-6">
         <NumberCard
           edge="indigo"
@@ -232,11 +260,12 @@ export function TransactionsTab({
           }
         />
       </section>
+      </PhoneStats>
 
       {/* List: loose cards on a phone, one card with rows on desktop. */}
       <section className={cn('space-y-3 lg:space-y-0 lg:overflow-hidden', 'lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900')}>
-        <div className={cn('space-y-3 lg:border-b lg:px-6 lg:py-4', bc.line)}>
-          <div className="flex gap-2 lg:gap-3">
+        <div className={cn('space-y-3 max-md:hidden lg:border-b lg:px-6 lg:py-4', bc.line)}>
+          <div className="flex gap-2 max-md:hidden lg:gap-3">
             <div className="hidden lg:block lg:w-[260px]">
               <label htmlFor="bc-account" className="sr-only">Account</label>
               <SelectBox id="bc-account" value={account} onChange={(e) => setAccount(e.target.value)}>
@@ -246,11 +275,28 @@ export function TransactionsTab({
                 ))}
               </SelectBox>
             </div>
+            <PhoneSearch value={text} onChange={setText} label="Search payments">
             <div className="relative min-w-0 flex-1">
               <Search className={cn('absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2', bc.muted)} aria-hidden />
               <label htmlFor="bc-search" className="sr-only">Search payments</label>
               <input id="bc-search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search payments" className={cn(inputCls, 'pl-11')} />
             </div>
+            </PhoneSearch>
+            <PhoneActions>
+              <BarIcon label={filtersOn ? 'Filters (on)' : 'Filters'} icon={SlidersHorizontal} dot={filtersOn} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} />
+              {canEdit ? (
+                <BarIcon
+                  label={selectMode ? 'Cancel select' : 'Select'}
+                  icon={selectMode ? X : ListChecks}
+                  active={selectMode}
+                  aria-pressed={selectMode}
+                  onClick={() => {
+                    if (selectMode) setPicked(new Map());
+                    setSelectMode((v) => !v);
+                  }}
+                />
+              ) : null}
+            </PhoneActions>
             <button
               type="button"
               aria-label={filtersOn ? 'Filters (on)' : 'Filters'}
@@ -335,6 +381,27 @@ export function TransactionsTab({
                 Pick all on this page
               </label>
             ) : null}
+            {onPhone ? (
+              <PhoneRowCard>
+                {items.map((line) => (
+                  <div key={line.id} className={cn('flex items-center', picked.has(line.id) && 'bg-[#eef2ff]')}>
+                    {canEdit && selectMode ? (
+                      <TapCheckbox checked={picked.has(line.id)} onCheckedChange={() => togglePick(line)} aria-label={`Pick ${line.displayText}`} className="-mr-2 ml-1" />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <PhoneRow
+                        title={line.displayText}
+                        sub={[dayLabel(line.postedOn), accountShort(byId.get(line.accountId)), lineHint(line)].filter(Boolean).join(' · ')}
+                        value={<SignedMoney amount={line.amount} />}
+                        under={<LinePill status={line.status} />}
+                        openLabel={`Open ${line.displayText}`}
+                        onOpen={() => onOpenLine(line.id)}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </PhoneRowCard>
+            ) : (
             <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
               {items.map((line) => (
                 <LineRow
@@ -348,6 +415,7 @@ export function TransactionsTab({
                 />
               ))}
             </ul>
+            )}
           </>
         )}
 
@@ -355,7 +423,7 @@ export function TransactionsTab({
           <BulkBar picked={[...picked.values()]} canRecord={canRecord} onClear={() => setPicked(new Map())} onDone={afterBulk} />
         ) : null}
 
-        <div className={cn('flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between lg:border-t lg:px-6 lg:py-3', bc.line)}>
+        <div className={cn('flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between lg:border-t lg:px-6 lg:py-3', bc.line, page === 0 && items.length < PAGE_SIZE && 'max-md:hidden')}>
           <p className={cn(bc.small, bc.muted)}>
             {items.length ? `Showing ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + items.length}${q ? '' : ` of ${total}`}` : ''}
           </p>
@@ -374,7 +442,7 @@ export function TransactionsTab({
           </div>
         </div>
         {/* Room so the bulk bar never covers the last payment or the pager on a phone. */}
-        {canEdit && picked.size > 0 ? <div aria-hidden className="h-52 lg:h-20" /> : null}
+        {canEdit && picked.size > 0 ? <div aria-hidden className="h-52 max-md:hidden lg:h-20" /> : null}
       </section>
 
       {filtersOpen ? (
@@ -738,9 +806,10 @@ function BulkBar({
   };
 
   return (
+    <PhoneFooter>
     <div
-      // Pinned above the phone bottom bar (no transform, so the reason pop-up still covers the page).
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)_+_92px)] z-40 mx-auto flex max-w-[1040px] flex-col gap-3 rounded-[20px] border border-[#eef0f6] bg-white/95 p-3 shadow-[0_20px_40px_-12px_rgba(15,23,42,0.3)] backdrop-blur lg:inset-x-4 lg:bottom-6 lg:flex-row lg:items-center lg:px-6 dark:border-slate-800 dark:bg-slate-900/95"
+      // Tablet and desktop: pinned to the bottom (no transform, so the reason pop-up still covers the page).
+      className="mx-auto flex max-w-[1040px] flex-col gap-3 md:fixed md:inset-x-3 md:bottom-[calc(var(--safe-b)_+_92px)] md:z-40 md:rounded-[20px] md:border md:border-[#eef0f6] md:bg-white/95 md:p-3 md:shadow-[0_20px_40px_-12px_rgba(15,23,42,0.3)] md:backdrop-blur lg:inset-x-4 lg:bottom-6 lg:flex-row lg:items-center lg:px-6 dark:border-slate-800 dark:bg-slate-900/95"
       role="region"
       aria-label="Picked payments"
     >
@@ -802,6 +871,7 @@ function BulkBar({
         />
       ) : null}
     </div>
+    </PhoneFooter>
   );
 }
 

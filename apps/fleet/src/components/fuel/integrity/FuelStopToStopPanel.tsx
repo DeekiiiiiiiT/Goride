@@ -8,6 +8,10 @@ import type { FuelEntry, MileageAdjustment } from '../../../types/fuel';
 import type { Trip, FinancialTransaction } from '../../../types/data';
 import type { Vehicle } from '../../../types/vehicle';
 import type { DateRange } from 'react-day-picker';
+import { PhoneFixed, usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyPopup } from '../../money/moneyLook';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
+import { Car, ChevronDown } from 'lucide-react';
 
 export type FuelStopToStopPanelProps = {
   vehicles: Vehicle[];
@@ -51,6 +55,9 @@ export function FuelStopToStopPanel({
     }
   }, [preferredVehicleId, vehicles, vehicleId]);
 
+  const phone = usePhoneFrame() !== null;
+  const [picking, setPicking] = useState(false);
+
   const vehicle = useMemo(
     () => vehicles.find((v) => v.id === vehicleId) || null,
     [vehicles, vehicleId],
@@ -66,7 +73,28 @@ export function FuelStopToStopPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      {phone ? (
+        <PhoneFixed order={8}>
+          <button
+            type="button"
+            className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-[#e2e8f0] bg-white px-4 text-left text-[15px] font-semibold text-slate-900"
+            aria-haspopup="dialog"
+            onClick={() => setPicking(true)}
+          >
+            <Car className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{[vehicle?.licensePlate, vehicle?.model].filter(Boolean).join(' · ') || 'Pick a car'}</span>
+            <ChevronDown className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />
+          </button>
+        </PhoneFixed>
+      ) : null}
+      <MoneyPopup open={picking} onOpenChange={setPicking} title="Pick a car">
+        <PhoneRows
+          label="Cars"
+          empty=""
+          rows={vehicles.map((v) => ({ id: v.id, title: v.licensePlate || 'No plate', sub: v.model, onOpen: () => { setVehicleId(v.id); setPicking(false); } }))}
+        />
+      </MoneyPopup>
+      <div className="flex flex-col gap-3 rounded-xl max-md:hidden border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
           Vehicle
           <select
@@ -104,6 +132,7 @@ export function FuelStopToStopPanel({
           adjustments={adjustments}
           dateRange={dateRange}
           periodLocked={periodLocked}
+          phonePage
           onRefresh={onRefresh}
         />
       ) : null}

@@ -126,13 +126,14 @@ import { countUnlinkedCardCharges } from '../utils/jaaFuelStatementMatcher';
 import { fuelCardMatchesLine } from '../utils/fuelCardServiceLine';
 import { integrityVehiclesForLine } from '../utils/fuelIntegrityServiceLine';
 import { FuelPhoneWaitingCard, FuelReviewTiles, useFuelPhoneOutbox } from '../components/fuel/phone-fills/FuelPhoneWaitingCard';
-import { fuelFillEditRight, fuelFillLockMessage, isPendingTabRow, isStationGateHeld } from '@roam/fuel-core';
+import { fuelFillEditRight, fuelFillLockMessage, isPendingTabRow, isStationGateHeld, isStationHeldQueueRow } from '@roam/fuel-core';
 import {
   FuelNeedsLookPanel,
   isFillNeedingLook,
   isPhoneFillBeingRead,
   isPhoneFillNeedingLook,
 } from '../components/fuel/phone-fills/FuelNeedsLookPanel';
+import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
 
 export function FuelManagement(props: {
   defaultTab?: string;
@@ -444,6 +445,10 @@ function FuelManagementInner({
   const [drivers, setDrivers] = useState<any[]>([]);
   // Fuel log photos-first: fills waiting on drivers' phones + driver names for the review panel.
   const phoneOutbox = useFuelPhoneOutbox();
+  const phone = usePhoneFrame() !== null;
+  /** Phone: the Review Queue list picked by hand; until then, the one with work in it. */
+  const [pickedQueue, setPickedQueue] = useState<'look' | 'ready' | null>(null);
+  const queuePart = pickedQueue ?? (transactions.some(isFillNeedingLook) ? 'look' : 'ready');
   const driverNameById = useMemo(() => {
     const map: Record<string, string> = {};
     for (const d of drivers) {
@@ -2344,7 +2349,6 @@ function FuelManagementInner({
     <FuelLayout 
         title={pageTitle}
         description={pageDescription}
-        hideDescriptionOnMobile={activeTab === 'logs'}
         embedded={embedded}
         activeTab={activeTab === 'flags' ? 'integrity' : activeTab}
         onSelectTab={onTabChange}
@@ -2379,7 +2383,7 @@ function FuelManagementInner({
           className={`flex justify-end items-center gap-3 mb-4 flex-wrap${
             activeTab === 'logs' && !embedded ? ' md:justify-end' : ''
           }${
-            activeTab === 'logs' && !isSyncing ? ' hidden md:flex' : ''
+            !isSyncing ? ' hidden md:flex' : ''
           }`}
         >
             {activeTab === 'logs' && embedded ? (
@@ -2408,7 +2412,7 @@ function FuelManagementInner({
                 disabled={isRefreshing}
                 className={`h-11 text-slate-600 border-slate-200${
                   // Week Reconciliation step 5 has "Refresh fuel" (same reload) — one button only.
-                  deskSections ? ' hidden' : activeTab === 'logs' ? ' hidden md:inline-flex' : ''
+                  deskSections ? ' hidden' : ' hidden md:inline-flex'
                 }`}
             >
                 <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -2417,23 +2421,37 @@ function FuelManagementInner({
         </div>
       )}
 
+      {(activeTab === 'reimbursements' || activeTab === 'logs') && !deskSections ? (
+        <PhoneActions>
+          <BarIcon label="Refresh Data" icon={RefreshCw} disabled={isRefreshing} onClick={() => { void loadData(); void loadLogsAndTransactions(); }} />
+        </PhoneActions>
+      ) : null}
+
       {activeTab === 'reimbursements' && (
         <>
           {transactionsTruncated && (
+            <PhoneAlert id="fuel-newest-only" title="Showing the newest fills only" body="Older ones are not in this list." tone="warning">
             <div
               className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
               role="status"
             >
               Showing the newest fills only. Older ones are not in this list.
             </div>
+            </PhoneAlert>
           )}
           <FuelReviewTiles
               needsLook={transactions.filter(isFillNeedingLook).length}
               waitingFills={phoneOutbox.rows.reduce((s, r) => s + (r.pendingCount || 0), 0)}
               waitingDrivers={phoneOutbox.rows.length}
+              waitingStation={transactions.filter((t) => isStationHeldQueueRow(t) && !isFillNeedingLook(t) && !isPhoneFillBeingRead(t)).length}
               ready={transactions.filter((t) => isPendingTabRow(t) && !isFillNeedingLook(t) && !isPhoneFillBeingRead(t)).length}
+              part={queuePart}
+              onPart={setPickedQueue}
+              rows={phoneOutbox.rows}
+              vehicles={phoneFillVehicles}
           />
           <FuelPhoneWaitingCard rows={phoneOutbox.rows} vehicles={phoneFillVehicles} />
+          {!phone || queuePart === 'look' ? (
           <FuelNeedsLookPanel
               transactions={transactions}
               driverNames={driverNameById}
@@ -2443,6 +2461,8 @@ function FuelManagementInner({
               onApproveWithOdometer={(id, odometer) => handleApproveLogReview(id, odometer)}
               onReject={handleRejectReimbursement}
           />
+          ) : null}
+          {!phone || queuePart === 'ready' ? (
           <FuelReimbursementTable
               // Fills needing a look (unread photos, odometer checks) and fills still being read are
               // handled above — never approved at J$0 or without an odometer here.
@@ -2488,6 +2508,7 @@ function FuelManagementInner({
                   toast.info('Opening Transaction Logs…');
               }}
           />
+          ) : null}
         </>
       )}
 
@@ -2672,13 +2693,16 @@ function FuelManagementInner({
       )}
 
       {activeTab === 'cards' && (
-        <div className="space-y-4">
+        <div className="space-y-4 max-md:space-y-0">
             <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-between md:items-center">
+                <PhoneHelp text={selfServePrograms.length === 0 ? 'Roam uploads the statement for Roam Fuels cards.' : 'Add your cards here, and upload your own card statement in Imports.'}>
                 <div className="space-y-1 text-[13px] md:text-sm text-slate-500">
                   {selfServePrograms.length === 0
                     ? 'Statement CSV for Roam Fuels cards is uploaded by Roam.'
                     : 'Self-serve fuel cards: add your cards and upload your own statement CSV in Imports.'}
                 </div>
+                </PhoneHelp>
+                <PhoneFooter className="rfu">
                 <Button
                   className="h-12 rounded-[14px] px-5 max-md:h-[52px] max-md:w-full max-md:rounded-2xl"
                   onClick={() => {
@@ -2689,6 +2713,7 @@ function FuelManagementInner({
                     <Plus className="h-4 w-4 mr-2" />
                     Add Card
                 </Button>
+                </PhoneFooter>
             </div>
             
             <RoamCardAccount>

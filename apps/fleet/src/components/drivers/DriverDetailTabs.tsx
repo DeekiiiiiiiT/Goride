@@ -5,6 +5,7 @@
 import React, { Suspense } from 'react';
 import { format } from 'date-fns';
 import { useActiveTabInView } from './look/useActiveTabInView';
+import { PhoneFixed } from '../phone/PhoneFrame';
 import type { DateRange } from 'react-day-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
@@ -130,6 +131,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
   return (
     <Tabs value={p.activeTab} className="space-y-4" onValueChange={p.onTabChange}>
       {/* Stitch tab strip: pills from tablet up; on phones one scrolling row inside its own box. */}
+      <PhoneFixed>
       <div ref={tabRowRef}>
       <TabsList
         aria-label="Driver sections"
@@ -145,6 +147,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
         <TabsTrigger value="profile" className={TAB_CLASS}>Profile</TabsTrigger>
       </TabsList>
       </div>
+      </PhoneFixed>
 
       <TabsContent value="overview" className="space-y-6">
         {overviewError ? (

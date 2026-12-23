@@ -33,7 +33,7 @@ function Actions({ children, className }: { children: React.ReactNode; className
     <div
       className={cn(
         'flex flex-col gap-3',
-        'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-[#eef0f6] max-md:bg-white max-md:px-5 max-md:pt-4 max-md:pb-[max(16px,env(safe-area-inset-bottom,0px))] max-md:dark:border-slate-800 max-md:dark:bg-slate-900',
+        'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-[#eef0f6] max-md:bg-white max-md:px-5 max-md:pt-4 max-md:pb-[max(16px,var(--safe-b))] max-md:dark:border-slate-800 max-md:dark:bg-slate-900',
         className,
       )}
     >
@@ -118,14 +118,14 @@ export function LinePanel({
           <div className={cn(bc.skeleton, 'mt-8 h-40 w-full')} />
         </div>
       ) : q.isError || !line ? (
-        <div className="p-5 pt-[max(20px,env(safe-area-inset-top,0px))] md:p-8">
+        <div className="p-5 pt-[max(20px,var(--safe-t))] md:p-8">
           {closeBtn}
           <span id="bc-line-title" className="sr-only">Payment</span>
           <LoadError message={errText(q.error, "Couldn't load this payment.")} onRetry={() => void q.refetch()} />
         </div>
       ) : (
         <>
-          <header className={cn('border-b px-5 pb-5 pt-[max(16px,env(safe-area-inset-top,0px))] md:px-8 md:pb-6 md:pt-6', bc.line)}>
+          <header className={cn('border-b px-5 pb-5 pt-[max(16px,var(--safe-t))] md:px-8 md:pb-6 md:pt-6', bc.line)}>
             {closeBtn}
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
               <h2 id="bc-line-title" className={cn('text-[20px] font-bold leading-7 md:text-[22px] md:leading-[30px]', bc.ink)} style={headingFont}>

@@ -29,6 +29,12 @@ import {
   SettlePopup,
   StateEmpty,
 } from './reconLook';
+import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow } from '../../business-finance/PhoneRow';
+
+const PHONE_LIST =
+  'divide-y divide-[#f0f2f8] overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]';
 
 type Line = 'rideshare' | 'rush_delivery';
 type Tab = 'outstanding' | 'completed';
@@ -80,6 +86,38 @@ function WeekCard({
   // Weeks adopted from the money record have no closer in Week Reconciliation.
   const adopted = closed && !week.closedBy;
   const title = formatWeekTitle(week.weekKey);
+
+  if (usePhoneFrame()) {
+    const missing = chips.filter((c) => c.chip.tone === 'needed' || c.chip.tone === 'blocks').length;
+    return (
+      <PhoneRow
+        testId={`recon-week-${week.weekKey}`}
+        buttonTestId={`recon-open-${week.weekKey}`}
+        title={title}
+        sub={
+          closed ? (
+            adopted ? 'Closed in Driver Settlements' : `Closed${week.closedAt ? ` ${formatDay(week.closedAt.slice(0, 10))}` : ''}`
+          ) : (
+            <>
+              Next: {week.nextAction.label}
+              {missing > 0 ? <span className="block text-[#b45309]">{missing} {missing === 1 ? 'file' : 'files'} needed</span> : null}
+              {week.earlierOpenWeek ? (
+                <span className="block text-[#b45309]">Close the {formatWeekTitle(week.earlierOpenWeek).replace('Week', 'week')} first</span>
+              ) : null}
+            </>
+          )
+        }
+        under={
+          <>
+            {closed ? <Chip tone="neutral" icon={<Lock className="h-3 w-3" aria-hidden />}>Closed</Chip> : <span className="text-[13px] leading-[18px] text-[#64748b]">Step {stepNumberFor(week.nextAction)} of 8</span>}
+            <DayDots days={dots.map((d) => d.hasData)} className="!gap-x-1" />
+          </>
+        }
+        openLabel={closed ? 'View week' : 'Open week'}
+        onOpen={() => onOpen(week.weekKey)}
+      />
+    );
+  }
 
   const openBtn = (
     <button
@@ -163,6 +201,7 @@ export function ReconWeekLanding({
   onDeliveryActive?: (active: boolean) => void;
 }) {
   const phone = useIsMobile();
+  const onPhone = usePhoneFrame() !== null;
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>('outstanding');
@@ -245,8 +284,8 @@ export function ReconWeekLanding({
   const counts = { outstanding: kpis?.openWeeks, completed: kpis?.reconciledWeeks };
 
   return (
-    <div className="space-y-6" data-testid="recon-week-list">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-6 max-md:space-y-3" data-testid="recon-week-list">
+      <header className="flex flex-wrap items-start justify-between gap-4 max-md:hidden">
         <div className="min-w-0">
           <h1 className="text-[28px] font-extrabold leading-9 tracking-tight text-[#0b1026] md:text-[36px] md:leading-[44px] dark:text-slate-50" style={headingFont}>
             Week Reconciliation
@@ -263,35 +302,29 @@ export function ReconWeekLanding({
       </header>
 
       {phone ? (
-        <div className="space-y-3">
-          {lineSwitch}
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search week"
-                aria-label="Search week"
-                className={cn(inputCls, '!pl-12')}
-              />
-            </div>
-            <button
-              type="button"
-              className={cn(btn.secondary, 'relative !w-12 !px-0')}
-              aria-label="Filters"
-              data-testid="recon-filters"
-              onClick={() => setFiltersOpen(true)}
-            >
-              <SlidersHorizontal className="h-5 w-5" aria-hidden />
-              {year != null ? <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#4f46e5]" aria-hidden /> : null}
-            </button>
-          </div>
-        </div>
+        <>
+          <PhoneSearch value={search} onChange={setSearch} label="Search week" />
+          <PhoneActions order={5}>
+            <BarIcon label="Filters" icon={SlidersHorizontal} dot={year != null} data-testid="recon-filters" onClick={() => setFiltersOpen(true)} />
+          </PhoneActions>
+          {lineSwitch ? <PhoneFixed>{lineSwitch}</PhoneFixed> : null}
+        </>
       ) : null}
 
       {line === 'rideshare' ? <HeldDriverTollsCard /> : null}
 
+      <PhoneStats
+        items={[
+          { label: 'Open weeks', value: <>{kpis?.openWeeks ?? '—'}</>, testId: 'recon-kpi-open' },
+          { label: 'Files missing', value: <>{kpis?.requiredSourcesMissing ?? '—'}</>, tone: kpis?.requiredSourcesMissing ? 'warn' : undefined, testId: 'recon-kpi-missing' },
+          {
+            label: 'Oldest open',
+            value: <>{kpis?.oldestOpenWeek ? formatDay(kpis.oldestOpenWeek).replace(/ \d{4}$/, '') : '—'}</>,
+            onClick: kpis?.oldestOpenWeek ? () => onOpenWeek(kpis.oldestOpenWeek as string) : undefined,
+            testId: 'recon-kpi-oldest',
+          },
+        ]}
+      >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
         <KpiTile label="Open weeks" accent="indigo" testId="recon-kpi-open">
           <span className="text-[32px] font-extrabold leading-10 tabular-nums text-[#0b1026] md:text-[40px] dark:text-slate-50" style={headingFont}>
@@ -328,7 +361,9 @@ export function ReconWeekLanding({
           </KpiTile>
         </div>
       </div>
+      </PhoneStats>
 
+      <PhoneFixed>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           className="grid w-full grid-cols-2 gap-1 rounded-full border border-[#eef0f6] bg-white p-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] sm:inline-grid sm:w-auto dark:border-slate-800 dark:bg-slate-900"
@@ -347,7 +382,7 @@ export function ReconWeekLanding({
               onClick={() => setTab(id)}
               data-testid={`recon-tab-${id}`}
               className={cn(
-                'flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition',
+                'flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] max-md:min-h-12 font-semibold transition',
                 tab === id
                   ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                   : 'text-[#0b1026] hover:bg-[#f5f6fe] dark:text-slate-100 dark:hover:bg-slate-800',
@@ -370,6 +405,7 @@ export function ReconWeekLanding({
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#e11d48]" aria-hidden />Blocks closing</span>
         </div>
       </div>
+      </PhoneFixed>
 
       {query.isLoading ? (
         <div className="space-y-4" aria-busy="true" role="status" aria-label="Loading weeks">
@@ -393,7 +429,7 @@ export function ReconWeekLanding({
           message={query.hasNextPage ? 'Load older weeks to search further back.' : undefined}
         />
       ) : (
-        <div className="flex flex-col gap-4 md:gap-6">
+        <div className={onPhone ? PHONE_LIST : 'flex flex-col gap-4 md:gap-6'}>
           {shown.map((week) => (
             <WeekCard key={week.weekKey} week={week} line={line} onOpen={onOpenWeek} />
           ))}

@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, Clock, X } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Check, Clock, MoreHorizontal, X } from 'lucide-react';
+import { PhoneRow } from '../../../../business-finance/PhoneRow';
+import { PhoneActionSheet } from '../../../../drivers/look/PhoneActionSheet';
+import { PhoneHelp, usePhoneFrame } from '../../../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../../../phone/PhoneStats';
 import type { TollV2CommandIntent, TollV2DisputeRow } from '../types';
 import { fmtTollMinor } from '../tollV2Format';
 import {
@@ -56,6 +60,7 @@ export function weekChip(weekKey: string | null | undefined): string | null {
 /** Driver Settlements → Disputes (UI2, audit C3): every open dispute of every driver. No Refund received here. */
 export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string) => void }) {
   const queryClient = useQueryClient();
+  const onPhone = usePhoneFrame() !== null;
   const query = useTollV2Disputes();
   const { runCommand, busy, approvalAsk } = useTollV2Commands('');
   const [driver, setDriver] = useState<string | null>(null);
@@ -114,6 +119,13 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
     <div className="flex flex-col gap-5 md:gap-6" data-testid="toll-v2-disputes-tab">
       <Intro />
 
+      <PhoneStats
+        items={[
+          { label: 'To send', value: <CountAndMoney t={tiles.toSend} /> },
+          { label: 'Waiting on Uber', value: <CountAndMoney t={tiles.sent} /> },
+          { label: 'Late', value: <CountAndMoney t={tiles.late} />, tone: tiles.late.count > 0 ? 'bad' : undefined },
+        ]}
+      >
       <div className="grid grid-cols-3 gap-3 md:gap-6">
         <Tile label="To send" t={tiles.toSend} tone="violet" testId="toll-v2-tab-tile-to-send" />
         <Tile label="Sent, waiting on Uber" t={tiles.sent} tone="sky" testId="toll-v2-tab-tile-sent" />
@@ -125,6 +137,7 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
           help="Late counts the sent disputes that are overdue."
         />
       </div>
+      </PhoneStats>
 
       {active.length === 0 ? (
         <MCard className="flex flex-col items-center gap-3 py-12 text-center" data-testid="toll-v2-disputes-tab-empty">
@@ -140,9 +153,10 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
         </MCard>
       ) : (
         <>
+          <PhoneFilters active={driver !== null} onClear={() => setDriver(null)} doneLabel="Show disputes">
           <div className="flex items-center justify-between gap-4">
             <div
-              className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+              className="max-md:mx-0 max-md:flex-wrap max-md:px-0 -mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
               role="tablist"
               aria-label="Drivers"
             >
@@ -160,9 +174,10 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
             </div>
             <p className="hidden shrink-0 text-[14px] text-[#64748b] lg:block dark:text-slate-400">Pick a driver to filter disputes</p>
           </div>
+          </PhoneFilters>
 
           {picked ? (
-            <Panel className="border border-[#e0e7ff] px-5 py-4 dark:border-slate-700">
+            <Panel className="border border-[#e0e7ff] px-5 py-4 max-md:px-4 max-md:py-2 dark:border-slate-700">
               <div data-testid="toll-v2-disputes-driver-card">
                 <p className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">{picked.driverName || 'Driver'}</p>
                 <p className="text-[15px] text-[#475569] dark:text-slate-300">
@@ -173,7 +188,7 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
             </Panel>
           ) : null}
 
-          <ul className="flex flex-col gap-4">
+          <ul className={onPhone ? PHONE_LIST : 'flex flex-col gap-4'}>
             {shown.map((d) => (
               <DisputeRow
                 key={d.id}
@@ -209,7 +224,20 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
   );
 }
 
+const PHONE_LIST =
+  'divide-y divide-[#f0f2f8] overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]';
+
+function CountAndMoney({ t }: { t: { count: number; amountMinor: number } }) {
+  return (
+    <>
+      {t.count}
+      <span className="block text-[13px] font-medium leading-[18px]">{fmtTollMinor(t.amountMinor)}</span>
+    </>
+  );
+}
+
 function Intro() {
+  if (usePhoneFrame()) return <PhoneHelp text={`${INTRO} Late counts the sent disputes that are overdue.`} />;
   return <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">{INTRO}</p>;
 }
 
@@ -334,6 +362,51 @@ function DisputeRow({
   const trip = disputeTripPill(d);
   const week = weekChip(d.chargeWeekKey);
   const owedTone = d.state === 'sent' ? 'bg-[#ffe4e6] text-[#be123c]' : 'bg-[#e0f2fe] text-[#0369a1]';
+  const [menu, setMenu] = useState(false);
+  if (usePhoneFrame()) {
+    return (
+      <li data-testid={`toll-v2-tab-dispute-${d.id}`}>
+        <PhoneRow
+          title={d.driverName || disputeTitle(d)}
+          sub={
+            <>
+              {d.driverName ? <span className="block">{disputeTitle(d)}</span> : null}
+              {[d.plate, trip, week].filter(Boolean).join(' · ')}
+              <span className="block">{disputeMoneyLine(d)}</span>
+            </>
+          }
+          value={fmtTollMinor(d.leftMinor)}
+          valueClass={d.state === 'sent' ? 'text-[#be123c]' : undefined}
+          under={
+            <>
+              <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold leading-4', TONE[chip.tone])} data-testid="toll-v2-tab-dispute-state">
+                {chip.text}
+              </span>
+              {days && !d.windowClosed ? <span className={cn('text-[12px] leading-4', d.red ? 'font-semibold text-[#be123c]' : 'text-[#64748b]')}>{days}</span> : null}
+            </>
+          }
+          onOpen={onOpenWeek}
+          openLabel="Open week"
+          trail={
+            d.canLost ? (
+              <button type="button" aria-label={`More actions for ${d.driverName || disputeTitle(d)}`} onClick={() => setMenu(true)} className="-ml-2 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#475569]">
+                <MoreHorizontal className="h-5 w-5" aria-hidden />
+              </button>
+            ) : null
+          }
+        />
+        <PhoneActionSheet
+          open={menu}
+          onOpenChange={setMenu}
+          title={d.driverName || disputeTitle(d)}
+          actions={[
+            { key: 'week', label: 'Open week', icon: <CalendarCheck className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: onOpenWeek },
+            { key: 'lost', label: 'Close as lost', icon: <X className="h-5 w-5" />, tint: 'bg-[#ffe4e6] text-[#e11d48]', danger: true, disabled: busy, onSelect: onLost },
+          ]}
+        />
+      </li>
+    );
+  }
   return (
     <li
       className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:flex-row lg:items-center lg:p-7 dark:border-slate-800 dark:bg-slate-900"
@@ -439,7 +512,7 @@ function DisputePopup({
           side="bottom"
           hideCloseButton
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3 dark:bg-slate-900"
+          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,var(--safe-b))] !pt-3 dark:bg-slate-900"
         >
           {inner}
         </SheetContent>

@@ -11,6 +11,7 @@ import {
   phoneMenu,
   top,
 } from "./fleetSettlementsCheckHelpers";
+import { openScreenName, searchBox, topBarBack } from "./fleetPhoneFrame";
 
 /**
  * Driver Settlements scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -24,11 +25,12 @@ test.describe("Cash desk", () => {
   test("1. Page shows the desk with J$ money cards and the right controls", async ({ page }, ti) => {
     await openSettlements(page);
     if (isPhone(page)) {
-      await expect(page.getByTestId("bf-page-strip")).toBeVisible();
-      await expect(page.getByTestId("bf-page-strip").getByRole("button", { name: "Driver Settlements" })).toHaveAttribute("aria-current", "page");
+      const pages = await openScreenName(page);
+      await expect(pages.getByRole("button", { name: "Driver Settlements", exact: true })).toHaveAttribute("aria-current", "page");
+      await closeTop(page);
       await expect(page.getByTestId("direction-collect")).toHaveAttribute("aria-selected", "true");
-      await expect(page.getByRole("textbox", { name: "Search driver" })).toBeVisible();
-      await expect(page.getByTestId("kpi-row-phone")).toContainText(moneyText);
+      await expect((await searchBox(page, "Search driver"))).toBeVisible();
+      await expect(page.getByTestId("phone-stats")).toContainText(moneyText);
     } else {
       await expect(page.getByRole("heading", { name: "Driver Settlements", level: 1 })).toBeVisible();
       await expect(page.getByRole("tab", { name: /^Cash desk/ })).toHaveAttribute("aria-selected", "true");
@@ -50,7 +52,7 @@ test.describe("Cash desk", () => {
     await chooseLane(page, "pay");
     await expect(page).toHaveURL(/desk=pay/);
     await expect(page.getByTestId("status-done")).toHaveText("Paid out");
-    if (isPhone(page)) await expect(page.getByTestId("kpi-row-phone")).toContainText("Fleet owes");
+    if (isPhone(page)) await expect(page.getByTestId("phone-stats")).toContainText("Fleet owes");
     await expectGoodLook(page, ti, "pay-lane");
     await page.reload();
     await page.waitForTimeout(2000);
@@ -68,7 +70,7 @@ test.describe("Cash desk", () => {
     await page.getByTestId("status-done").click();
     await page.waitForTimeout(900);
     await expect(page).toHaveURL(/status=done/);
-    await expect(page.getByText(/Cash receipts by pay week|Nothing|No cash/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(isPhone(page) ? /\d+ receipts? · J\$|Nothing|No cash/ : /Cash receipts by pay week|Nothing|No cash/).filter({ visible: true }).first()).toBeVisible();
     await expectOnlyJd(page);
     await expectGoodLook(page, ti, "cash-logged");
     await page.reload();
@@ -83,7 +85,7 @@ test.describe("Cash desk", () => {
     await expect(page.getByText(/Fleet vs Driver/).filter({ visible: true }).first()).toBeVisible();
     await expectOnlyJd(page);
     await expectGoodLook(page, ti, "reconciled");
-    if (isPhone(page)) await page.getByTestId("reconciled-back").click();
+    if (isPhone(page)) await topBarBack(page).click();
     else await page.getByTestId("desk-mode-collect").click();
     await page.waitForTimeout(800);
     await expect(page).not.toHaveURL(/desk=reconciled/);
@@ -92,7 +94,8 @@ test.describe("Cash desk", () => {
   test("5. Period picker lists settlement weeks; picking one turns All open off", async ({ page }, ti) => {
     await openSettlements(page);
     if (isPhone(page)) {
-      await page.getByTestId("settlements-filters").click();
+      await page.getByTestId("settlements-more").click();
+      await top(page).getByRole("button", { name: /^Filters/ }).click();
       await page.waitForTimeout(600);
       const sheet = top(page);
       await expect(sheet.getByText("Settlement week").first()).toBeVisible();
@@ -101,7 +104,8 @@ test.describe("Cash desk", () => {
       await expectGoodLook(page, ti, "filter-sheet");
       await sheet.getByTestId("period-picker").getByRole("button").filter({ hasText: /\d{4}/ }).nth(1).click();
       await page.waitForTimeout(900);
-      await page.getByTestId("settlements-filters").click();
+      await page.getByTestId("settlements-more").click();
+      await top(page).getByRole("button", { name: /^Filters/ }).click();
       await page.waitForTimeout(600);
       await expect(top(page).getByRole("switch")).toHaveAttribute("aria-checked", "false");
       await closeTop(page);
@@ -124,9 +128,8 @@ test.describe("Cash desk", () => {
     await openSettlements(page);
     const info = page.getByRole("button", { name: "About Driver owes" }).filter({ visible: true }).first();
     if (isPhone(page)) {
-      await info.click();
-      await page.waitForTimeout(500);
-      await expect(top(page)).toContainText("still need to pay the fleet");
+      // Phone: the explanations sit behind the screen's name.
+      await expect(await openScreenName(page)).toContainText("still need to pay the fleet");
       await closeTop(page);
     } else {
       await info.hover();
@@ -189,6 +192,7 @@ test.describe("Cash desk", () => {
   test("10. Selecting weeks opens the batch sheet with each week listed", async ({ page }, ti) => {
     await openSettlements(page);
     if (isPhone(page)) {
+      await page.getByTestId("settlements-more").filter({ visible: true }).first().click();
       const sel = page.getByRole("button", { name: "Select", exact: true });
       test.skip(!(await sel.count()), "Nothing to select on the test copy.");
       await sel.first().click();
@@ -212,6 +216,12 @@ test.describe("Cash desk", () => {
   test("11. Undo asks for a reason first", async ({ page }) => {
     await openSettlements(page, "?status=done");
     if (!isPhone(page)) await openFirstGroup(page, /^Undo/);
+    else {
+      // Phone: Undo on a finished payment sits behind the row's ⋯.
+      const more = page.getByRole("button", { name: /^More actions for/ }).filter({ visible: true });
+      if (await more.count()) await more.first().click();
+      await page.waitForTimeout(600);
+    }
     let undo = page.getByRole("button", { name: /^Undo/ }).filter({ visible: true });
     if (!(await undo.count())) {
       await page.getByTestId("status-awaiting").click();
@@ -245,7 +255,7 @@ test.describe("Cash desk", () => {
   test("13. Search with no match says so", async ({ page }) => {
     test.skip(!isPhone(page), "Search sits on the phone desk.");
     await openSettlements(page);
-    await page.getByRole("textbox", { name: "Search driver" }).fill("zz-no-such-driver");
+    await (await searchBox(page, "Search driver")).fill("zz-no-such-driver");
     await page.waitForTimeout(1200);
     await expect(page.getByText(/No|Nothing/).filter({ visible: true }).first()).toBeVisible();
   });
@@ -282,7 +292,7 @@ test.describe("Other tabs", () => {
     await page.reload();
     await page.waitForTimeout(2500);
     await expect(page).toHaveURL(/tab=restatements/);
-    if (isPhone(page)) await page.getByTestId("back-to-cash-desk").click();
+    if (isPhone(page)) await topBarBack(page).click();
     else await page.getByRole("tab", { name: /^Cash desk/ }).click();
     await page.waitForTimeout(800);
     await expect(page).not.toHaveURL(/tab=restatements/);

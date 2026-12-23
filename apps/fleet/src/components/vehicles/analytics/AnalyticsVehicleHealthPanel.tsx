@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
 import { Badge } from '../../ui/badge';
@@ -14,6 +14,11 @@ import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeRes
 import type { Vehicle } from '../../../types/vehicle';
 import { formatJMD } from './AnalyticsKpiGrid';
 import { Loader2 } from 'lucide-react';
+import { PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { btn } from '../../money/moneyLook';
+import { EmptyNote, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 type DailyMileage = { dateYmd: string; name: string; km: number };
 
@@ -50,6 +55,8 @@ export function AnalyticsVehicleHealthPanel({
   odoLoading,
   fuelLoading,
 }: Props) {
+  const phone = usePhoneFrame() !== null;
+  const [search, setSearch] = useState('');
   const costPerKm = useMemo(() => {
     const c = Number(selectedFuelSummary?.costPerKm ?? selectedFuelSummary?.summary?.costPerKm);
     return Number.isFinite(c) && c > 0 ? c : null;
@@ -63,6 +70,87 @@ export function AnalyticsVehicleHealthPanel({
     );
     return Number.isFinite(e) && e > 0 ? e : null;
   }, [selectedFuelSummary]);
+
+  const service = selectedServiceWarning?.servicesAttention?.length ? (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-900 dark:text-amber-200 max-md:rounded-[20px] max-md:px-4 max-md:py-3 max-md:text-[15px]">
+      {selectedServiceWarning.servicesAttention.map((s) => s.taskName).join(', ')}
+      {selectedServiceWarning.nextDueOdometer != null &&
+        ` · next due at ${Math.round(selectedServiceWarning.nextDueOdometer).toLocaleString()} km`}
+      {selectedServiceWarning.odometer != null &&
+        ` (now ${Math.round(selectedServiceWarning.odometer).toLocaleString()} km)`}
+    </div>
+  ) : null;
+  const mileage = (
+    <ResponsiveContainer width="100%" height={240}>
+      <AreaChart data={selectedDailyMileage}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+        <XAxis dataKey="name" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+        <YAxis tick={{ fontSize: 11 }} unit=" km" />
+        <Tooltip
+          contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+          formatter={(value) => [`${Number(value).toFixed(1)} km`, 'Daily mileage']}
+        />
+        <Area type="monotone" dataKey="km" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} name="km" />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+
+  if (phone && !selectedVehicleId) {
+    const q = search.trim().toLowerCase();
+    const cars = vehicles.map((v) => ({ v, plate: v.licensePlate || 'No plate', name: [v.make, v.model].filter(Boolean).join(' ') }));
+    return (
+      <>
+        <PhoneSearch value={search} onChange={setSearch} label="Search vehicles" />
+        <PhoneMore rows={cars.filter((c) => `${c.plate} ${c.name}`.toLowerCase().includes(q))} step={20}>
+          {(rows) => (
+            <PhoneRows
+              label="Pick a car"
+              empty={q ? 'No vehicle matches.' : 'No vehicles yet.'}
+              rows={rows.map((c) => ({ id: c.v.id, title: c.plate, sub: c.name, onOpen: () => onSelectVehicle(c.v.id) }))}
+            />
+          )}
+        </PhoneMore>
+      </>
+    );
+  }
+  if (phone) {
+    const busy = odoLoading || fuelLoading;
+    return (
+      <div className="space-y-3">
+        <PhoneStats
+          label="This car"
+          items={[
+            { label: 'Car', value: <span className="text-[15px]">{selectedVehicle?.licensePlate || 'No plate'}</span> },
+            { label: 'Km per litre', value: busy ? '…' : avgEfficiency != null ? avgEfficiency.toFixed(1) : '—' },
+            { label: 'Cost per km', value: busy ? '…' : costPerKm != null ? formatJMD(costPerKm, 2) : '—' },
+          ]}
+        />
+        {busy ? (
+          <EmptyNote>Loading…</EmptyNote>
+        ) : (
+          <>
+            {service}
+            {selectedDailyMileage.length === 0 ? (
+              <EmptyNote>No odometer readings in this period.</EmptyNote>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Km a day</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {mileage}
+                  {droppedDeltas > 0 ? <p className="mt-1 text-[13px] text-slate-500">{droppedDeltas} {droppedDeltas === 1 ? 'day' : 'days'} left out: the reading jumped too far.</p> : null}
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
+        <PhoneFooter>
+          <button type="button" className={`${btn.secondary} w-full`} onClick={() => onSelectVehicle(null)}>Pick another car</button>
+        </PhoneFooter>
+      </div>
+    );
+  }
 
   return (
     <Card>
@@ -117,15 +205,7 @@ export function AnalyticsVehicleHealthPanel({
               )}
             </div>
 
-            {selectedServiceWarning?.servicesAttention?.length ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
-                {selectedServiceWarning.servicesAttention.map((s) => s.taskName).join(', ')}
-                {selectedServiceWarning.nextDueOdometer != null &&
-                  ` · next due at ${Math.round(selectedServiceWarning.nextDueOdometer).toLocaleString()} km`}
-                {selectedServiceWarning.odometer != null &&
-                  ` (now ${Math.round(selectedServiceWarning.odometer).toLocaleString()} km)`}
-              </div>
-            ) : null}
+            {service}
 
             {selectedDailyMileage.length === 0 ? (
               <div className="flex items-center justify-center h-[200px] text-sm text-slate-400 text-center px-4">
@@ -133,18 +213,7 @@ export function AnalyticsVehicleHealthPanel({
               </div>
             ) : (
               <div className="min-h-[240px]">
-                <ResponsiveContainer width="100%" height={240}>
-                  <AreaChart data={selectedDailyMileage}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                    <YAxis tick={{ fontSize: 11 }} unit=" km" />
-                    <Tooltip
-                      contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                      formatter={(value) => [`${Number(value).toFixed(1)} km`, 'Daily mileage']}
-                    />
-                    <Area type="monotone" dataKey="km" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} name="km" />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {mileage}
                 <p className="text-[11px] text-slate-400 mt-1">
                   Derived from consecutive odometer readings (resets and absurd jumps filtered out).
                   {droppedDeltas > 0

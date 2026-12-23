@@ -39,6 +39,9 @@ import {
   priorCompletedWeekRange,
 } from '../../../utils/fuelScheduledExport';
 import { FuelExceptionQueue } from './FuelExceptionQueue';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyDialog, btn } from '../../money/moneyLook';
+import { EmptyNote, NumberRows, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 import { FuelEfficiencyTrend } from './FuelEfficiencyTrend';
 import {
   formatFuelLogDate,
@@ -79,6 +82,8 @@ export type FuelCyclesPanelProps = {
   onAssignException: (cycleId: string, note: string) => void;
   exceptionAssignments: Record<string, { note: string; at: string; by?: string }>;
   exceptionQueueRef?: React.Ref<HTMLDivElement>;
+  /** Phone: the tanks that need a look show in place of the finished ones. */
+  showExceptions?: boolean;
 };
 
 export function FuelCyclesPanel({
@@ -94,7 +99,10 @@ export function FuelCyclesPanel({
   onAssignException,
   exceptionAssignments,
   exceptionQueueRef,
+  showExceptions = false,
 }: FuelCyclesPanelProps) {
+  const phone = usePhoneFrame() !== null;
+  const [openCycleId, setOpenCycleId] = useState<string | null>(null);
   const [showRoadCards, setShowRoadCards] = useState(false);
 
   const exceptionEntries = useMemo(() => {
@@ -117,6 +125,118 @@ export function FuelCyclesPanel({
     () => buildScheduledFuelExportRows(exceptionEntries, getVehicleName, () => '').length,
     [exceptionEntries, getVehicleName],
   );
+
+  if (phone && showExceptions) {
+    return (
+      <div ref={exceptionQueueRef}>
+        <FuelExceptionQueue
+          cycles={exceptionCycles}
+          period={periodBounds}
+          isPeriodOpen={isPeriodOpen}
+          onAssign={onAssignException}
+          assignments={exceptionAssignments}
+          getVehicleName={getVehicleName}
+          renderFills={(cycle, close) => {
+            const fills = (cycle.transactions ?? []).filter((tx) => !tx.isCarryover);
+            return fills.length ? (
+              <>
+                <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Fills in this tank</h3>
+                <PhoneRows
+                  label="Fills in this tank"
+                  empty=""
+                  rows={fills.map((e) => ({
+                    id: e.id,
+                    title: formatFuelLogDayLabel(e.date),
+                    sub: e.location || e.vendor,
+                    value: formatFuelMoney(e.amount ?? 0),
+                    valueSub: e.liters != null ? `${Number(e.liters).toFixed(1)} L` : undefined,
+                    onOpen: canEdit && !e.isLocked && e.status !== 'Finalized' ? () => { close(); onEdit(e); } : undefined,
+                  }))}
+                />
+              </>
+            ) : null;
+          }}
+        />
+      </div>
+    );
+  }
+  if (phone) {
+    const opened = trustedCycles.find((c) => c.id === openCycleId) || null;
+    const stateOf = (c: FuelCycle) =>
+      c.signalTier === 'exception' || c.status === 'Anomaly'
+        ? { text: 'Needs a look', tone: 'warn' as const }
+        : c.status === 'Active' ? { text: 'Still filling', tone: 'flat' as const } : undefined;
+    const tankOf = (c: FuelCycle) => {
+      const v = vehicles.find((x) => x.id === c.vehicleId);
+      const cap = Number(v?.specifications?.tankCapacity) || v?.fuelSettings?.tankCapacity || 0;
+      if (!cap) return 'Tank size not set';
+      return `${(c.startingPercentage || 0).toFixed(0)}% to ${c.isCapped ? 100 : Math.min(100, (c.startingPercentage || 0) + (c.totalLiters / cap) * 100).toFixed(0)}%`;
+    };
+    if (!trustedCycles.length) {
+      return <EmptyNote>{exceptionCycles.length ? 'No finished full tanks this week yet.' : 'No full tanks yet. A car needs its tank size set and odometer readings.'}</EmptyNote>;
+    }
+    return (
+      <>
+        <PhoneRows
+          label="Full tanks"
+          empty=""
+          rows={trustedCycles.map((c) => ({
+            id: c.id,
+            title: getVehicleName(c.vehicleId),
+            sub: `${c.status === 'Active' ? 'Started' : 'Ended'} ${formatFuelLogDayLabel(c.status === 'Active' ? c.startDate : c.endDate)} · ${c.distance.toLocaleString()} km`,
+            value: `${c.efficiency.toFixed(1)} km/L`,
+            valueSub: `${c.totalLiters.toFixed(1)} L`,
+            chip: stateOf(c),
+            onOpen: () => setOpenCycleId(c.id),
+          }))}
+        />
+        <MoneyDialog
+          open={!!opened}
+          onOpenChange={(o) => !o && setOpenCycleId(null)}
+          title={opened ? getVehicleName(opened.vehicleId) : 'Full tank'}
+          description={opened ? `${formatFuelLogDayLabel(opened.startDate)} to ${opened.status === 'Active' ? 'now' : formatFuelLogDayLabel(opened.endDate)}` : undefined}
+          phoneBack="Back"
+          footer={opened ? <button type="button" className={btn.secondary} onClick={() => { setOpenCycleId(null); onViewFills(opened.id, opened.vehicleId); }}>View fills</button> : null}
+        >
+          {opened ? (
+            <div className="space-y-3">
+              {stateOf(opened)?.tone === 'warn' ? <p className="rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e]">{explainCycleAnomaly(opened)}</p> : null}
+              <NumberRows
+                rows={[
+                  { label: 'Driven', value: `${opened.distance.toLocaleString()} km`, note: `${opened.startOdometer?.toLocaleString() ?? '—'} to ${opened.endOdometer?.toLocaleString() ?? '—'}` },
+                  { label: 'Fuel', value: `${opened.totalLiters.toFixed(1)} L` },
+                  { label: 'Km per litre', value: opened.efficiency.toFixed(2) },
+                  { label: 'Tank filled', value: tankOf(opened) },
+                  { label: 'Cost', value: formatFuelMoney(opened.totalCost) },
+                  { label: 'Price a litre', value: formatFuelMoney(opened.avgPricePerLiter, 3) },
+                  { label: 'How it closed', value: humanizeResetType(opened.resetType) },
+                ]}
+              />
+              <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Fills in this tank</h3>
+              <PhoneRows
+                label="Fills in this tank"
+                empty="No fills."
+                rows={(opened.transactions ?? []).map((tx, i) => {
+                  const part = tx.volumeContributed !== undefined && tx.liters !== undefined && tx.liters > 0 && !tx.isCarryover;
+                  const locked = !!(tx.isLocked || tx.status === 'Finalized');
+                  return {
+                    id: `${tx.id}-${i}`,
+                    title: formatFuelLogDate(tx.date),
+                    sub: [tx.isCarryover ? 'Left over from the tank before' : humanizeEntryType(String(tx.type || 'Fuel')), tx.odometer ? `${tx.odometer.toLocaleString()} km` : ''].filter(Boolean).join(' · '),
+                    value: formatFuelMoney(part ? tx.amount * (tx.volumeContributed! / tx.liters!) : tx.isCarryover ? 0 : tx.amount),
+                    valueSub: `${(tx.volumeContributed || tx.liters || 0).toFixed(1)} L`,
+                    chip: part && tx.volumeContributed! < tx.liters! ? { text: `${(tx.liters! - tx.volumeContributed!).toFixed(1)} L went to the next tank`, tone: 'flat' as const } : undefined,
+                    onOpen: !tx.isCarryover && canEdit && !locked ? () => { setOpenCycleId(null); onEdit(tx); } : undefined,
+                    openLabel: `Edit fill, ${formatFuelLogDate(tx.date)}`,
+                  };
+                })}
+              />
+            </div>
+          ) : null}
+        </MoneyDialog>
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">

@@ -153,7 +153,7 @@ export function EarningsDriverOverlay({ open, onOpenChange, driver, startDate, e
           phone ? '!h-[100dvh] !max-h-[100dvh] rounded-none' : 'w-full sm:!max-w-[520px] rounded-l-[28px]',
         )}
       >
-        <div className={cn('shrink-0 px-5 md:px-7', phone ? 'pt-[max(16px,env(safe-area-inset-top,0px))]' : 'pt-6')}>
+        <div className={cn('shrink-0 px-5 md:px-7', phone ? 'pt-[max(16px,var(--safe-t))]' : 'pt-6')}>
           <div className="flex items-center justify-between gap-3">
             {phone ? (
               <button type="button" onClick={() => onOpenChange(false)} aria-label="Back to Earnings" className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] text-[#0b1026] dark:border-slate-600 dark:text-slate-100">
@@ -175,7 +175,7 @@ export function EarningsDriverOverlay({ open, onOpenChange, driver, startDate, e
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:px-7">{body}</div>
         {phone ? (
-          <div className="shrink-0 border-t border-[#eef0f6] bg-white px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom,0px))] dark:border-slate-800 dark:bg-slate-900">
+          <div className="shrink-0 border-t border-[#eef0f6] bg-white px-5 pt-3 pb-[max(16px,var(--safe-b))] dark:border-slate-800 dark:bg-slate-900">
             <button type="button" onClick={() => onOpenChange(false)} className={cn(btn.secondary, 'w-full')}>
               Close
             </button>

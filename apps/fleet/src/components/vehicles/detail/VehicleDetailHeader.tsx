@@ -25,6 +25,7 @@ import { MakerLogo } from '../find-parts/everyday/EverydayShared';
 import { Vehicle } from '../../../types/vehicle';
 import { api } from '../../../services/api';
 import type { VehicleCatalogRecord } from '../../../types/vehicleCatalog';
+import { PhoneSheetButton } from '../look/PhoneSheetButton';
 import { TollClassPicker } from '../TollClassPicker';
 
 function custodyChip(vehicle: Vehicle): { label: string; className: string } | null {
@@ -91,20 +92,20 @@ export function VehicleDetailHeader({
           <Card className="overflow-hidden rounded-3xl border-0 shadow-none ring-1 ring-[#e9ecf5]">
              <div className="flex flex-col md:flex-row h-full">
                  {/* Studio picture (Stitch F14): shared picture for this car + colour, or the outline. */}
-                 <div className="md:w-[42%] relative flex flex-col gap-2 bg-white p-6 dark:bg-slate-900">
+                 <div className="md:w-[42%] relative flex flex-col gap-2 bg-white p-6 max-md:p-3 max-md:pb-0 dark:bg-slate-900">
                      <VehiclePicture
                        picture={vehicle.picture}
                        vehicleId={vehicle.id}
                        slot="detail"
-                       className="rounded-[16px] border-[#e2e8f0] bg-[#f8fafc] dark:border-[#3a3a3d]"
+                       className="rounded-[16px] border-[#e2e8f0] bg-[#f8fafc] max-md:aspect-auto max-md:h-[132px] dark:border-[#3a3a3d]"
                      />
                      {vehicle.picture?.status === 'ready' ? (
-                       <p className="px-1 text-[13px] text-[#47464c] dark:text-slate-400">
+                       <p className="max-md:hidden px-1 text-[13px] text-[#47464c] dark:text-slate-400">
                          Studio picture of this model — your vehicle may look different.
                        </p>
                      ) : null}
                  </div>
-                 <div className="p-6 flex-1 flex flex-col justify-between">
+                 <div className="p-6 max-md:p-4 flex-1 flex flex-col justify-between">
                      <div>
                          <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between">
                              <div className="min-w-0">
@@ -114,7 +115,7 @@ export function VehicleDetailHeader({
                                      <MakerLogo make={vehicle.make} size={28} />
                                    </span>
                                    <div className="min-w-0">
-                                     <h1 className="text-[26px] md:text-[32px] font-extrabold leading-tight tracking-tight text-[#0b1c30] dark:text-slate-50">
+                                     <h1 className="max-md:hidden text-[26px] md:text-[32px] font-extrabold leading-tight tracking-tight text-[#0b1c30] dark:text-slate-50">
                                        {vehicle.make} {vehicle.model}
                                      </h1>
                                      <p className="text-[15px] text-[#47464c] dark:text-slate-400">
@@ -193,8 +194,8 @@ export function VehicleDetailHeader({
                              </div>
                          </div>
                          
-                             <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-stretch">
-                                 <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#eff4ff] p-4 dark:bg-indigo-500/10">
+                             <div className="mt-6 max-md:mt-4 flex flex-col gap-3 xl:flex-row xl:items-stretch">
+                                 <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#eff4ff] p-4 max-md:p-3 dark:bg-indigo-500/10">
                                      <div className={vehicle.currentDriverId ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-sm font-bold text-white' : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-indigo-600'}>
                                          {vehicle.currentDriverId && vehicle.currentDriverName
                                            ? vehicle.currentDriverName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
@@ -227,7 +228,7 @@ export function VehicleDetailHeader({
                                      ) : null}
                                  </div>
 
-                                 <div className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-[#e9ecf5] dark:bg-slate-900">
+                                 <div className="flex items-center gap-3 rounded-2xl bg-white p-4 max-md:p-3 ring-1 ring-[#e9ecf5] dark:bg-slate-900">
                                     <div className="h-11 w-11 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
                                         <Tag className="h-5 w-5" />
                                     </div>
@@ -241,7 +242,7 @@ export function VehicleDetailHeader({
                                         <Button 
                                             variant="ghost" 
                                             size="sm" 
-                                            className="ml-2 h-11 w-11 rounded-full p-0 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                                            className="ml-2 h-11 w-11 max-md:ml-auto max-md:h-12 max-md:w-12 max-md:border max-md:border-slate-200 rounded-full p-0 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
                                             onClick={handleUnassignTag}
                                             title="Unlink toll tag"
                                             aria-label="Unlink toll tag"
@@ -251,6 +252,8 @@ export function VehicleDetailHeader({
                                     )}
                                 </div>
                              </div>
+                             <div className="max-md:mt-3">
+                             <PhoneSheetButton label="Toll and fitness class">
                              <div className="mt-3 max-w-md">
                                <TollClassPicker
                                  value={vehicle.tollClassId || 'class1'}
@@ -371,6 +374,8 @@ export function VehicleDetailHeader({
                                    First registration (brand-new commercial fitness)
                                  </label>
                                )}
+                             </div>
+                             </PhoneSheetButton>
                              </div>
                      </div>
                  </div>

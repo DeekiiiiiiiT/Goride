@@ -4,6 +4,7 @@ import { EarningsPolicyList } from './EarningsPolicyList';
 import { EarningsPolicySchedulePanel } from './EarningsPolicySchedulePanel';
 import type { EarningsPolicy } from '../../types/earningsPolicy';
 import { MoneyHeader, MoneyPageStrip, Panel, PillTabs, readParam, writeParams } from '../money/moneyLook';
+import { PhoneFixed, PhoneHelp } from '../phone/PhoneFrame';
 
 type PolicyTab = 'rules' | 'schedule';
 
@@ -31,10 +32,11 @@ export function EarningsPolicyConfiguration({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-6" data-testid="earnings-policy-page">
+    <div className="mx-auto w-full max-w-[1200px] space-y-6 max-md:space-y-0" data-testid="earnings-policy-page">
       <MoneyPageStrip current="earnings-policy" onNavigate={onNavigate} />
       <MoneyHeader title="Earnings Policy" subtitle="Manage driver tier ladders, earning quotas, and personal allowance splits." />
 
+      <PhoneHelp text="Rules hold the tiers, the weekly target and the personal allowance. A schedule version keeps a copy of the rules from a Monday, for the drivers on it. Drivers on no version use the Default policy.">
       <Panel className="flex gap-3 p-4">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
         <div>
@@ -46,7 +48,9 @@ export function EarningsPolicyConfiguration({
           </p>
         </div>
       </Panel>
+      </PhoneHelp>
 
+      <PhoneFixed>
       <PillTabs<PolicyTab>
         label="Earnings policy sections"
         value={tab}
@@ -56,6 +60,7 @@ export function EarningsPolicyConfiguration({
           { id: 'schedule', label: 'Schedule' },
         ]}
       />
+      </PhoneFixed>
 
       {tab === 'rules' ? (
         <EarningsPolicyList

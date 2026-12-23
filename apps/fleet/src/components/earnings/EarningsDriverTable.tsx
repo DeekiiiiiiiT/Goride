@@ -10,6 +10,8 @@ import { EarningsDriverOverlay } from './EarningsDriverOverlay';
 import { aggregateStatementSummaries } from '../../utils/aggregateStatementSummaries';
 import type { StatementSummary } from '../../types/statementSummary';
 import { DriverAvatar, MCard, StateError, StateNoMatch, btn, headingFont, inputCls, jd, jdOut } from '../money/moneyLook';
+import { PhoneSearch } from '../phone/PhoneFrame';
+import { PhoneRow } from '../settings/PhoneRow';
 
 const PAGE_SIZE = 10;
 
@@ -33,8 +35,6 @@ type Props = {
   onSearchChange: (q: string) => void;
   page: number;
   onPageChange: (p: number) => void;
-  /** Phone: the filter button that sits beside the search box. */
-  filterButton?: React.ReactNode;
   /** Total drivers (for the summary helper). */
   onDriverCount?: (n: number) => void;
 };
@@ -57,7 +57,6 @@ export function EarningsDriverTable({
   onSearchChange,
   page,
   onPageChange,
-  filterButton,
 }: Props) {
   const phone = useIsMobile();
   const [selectedDriver, setSelectedDriver] = useState<{ id: string; name: string; avatarUrl?: string; uberDriverId?: string } | null>(null);
@@ -180,54 +179,39 @@ export function EarningsDriverTable({
 
   if (phone) {
     return (
-      <div className="space-y-4" data-testid="earnings-drivers">
-        <div className="flex items-center gap-3">
-          {searchBox}
-          {filterButton}
-        </div>
+      <div className="pb-2" data-testid="earnings-drivers">
+        <PhoneSearch value={search} onChange={onSearchChange} label="Search driver name" />
         {rosterQuery.isLoading ? (
-          <div aria-hidden className="space-y-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[220px] animate-pulse rounded-[24px] bg-white dark:bg-slate-900" />
+          <div aria-hidden className="space-y-2.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-[92px] animate-pulse rounded-[20px] bg-white dark:bg-slate-900" />
             ))}
           </div>
         ) : pageDrivers.length === 0 ? (
           noMatch
         ) : (
-          <ul className="space-y-4">
+          <ul className="space-y-2.5">
             {pageDrivers.map((driver) => {
               const m = metricsFromSummaries(rowsFor(driver as { id: string; uberDriverId?: string }), platformTab);
               const name = driver.name?.trim() || 'Unknown driver';
               return (
                 <li key={driver.id}>
-                  <MCard className="!p-5" data-testid="earnings-driver-card">
-                    <div className="flex items-center gap-3">
-                      <DriverAvatar id={driver.id} name={name} avatarUrl={driver.avatarUrl} />
-                      <p className="min-w-0 truncate text-[16px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                        {name}
-                      </p>
-                    </div>
-                    <dl className="mt-4 space-y-2 text-[13px] text-[#475569] dark:text-slate-400">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <dt>Money in · Total earnings</dt>
-                        <dd className="text-[20px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                          {busy ? <Bar /> : jd(m.earnings)}
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <dt>Money out · Payout</dt>
-                        <dd className="text-[15px] font-semibold tabular-nums text-[#0b1026] dark:text-slate-100">{busy ? <Bar /> : jdOut(m.payout)}</dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <dt>Net earnings</dt>
-                        <dd className="text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{busy ? <Bar /> : jd(m.end)}</dd>
-                      </div>
-                    </dl>
-                    <button type="button" onClick={() => open(driver)} className={cn(btn.secondary, 'mt-4 w-full')} aria-label={`View earnings for ${name}`}>
-                      View earnings
-                      <ChevronRight className="h-4 w-4" aria-hidden />
-                    </button>
-                  </MCard>
+                  <PhoneRow
+                    testId="earnings-driver-card"
+                    lead={<DriverAvatar id={driver.id} name={name} avatarUrl={driver.avatarUrl} />}
+                    title={name}
+                    sub={
+                      busy ? <Bar /> : (
+                        <>
+                          <span className="block">Payout {jdOut(m.payout)}</span>
+                          <span className="block">Net {jd(m.end)}</span>
+                        </>
+                      )
+                    }
+                    value={busy ? <Bar /> : jd(m.earnings)}
+                    label={busy ? `View earnings for ${name}` : `View earnings for ${name}: earned ${jd(m.earnings)}, payout ${jdOut(m.payout)}, net ${jd(m.end)}`}
+                    onClick={() => open(driver)}
+                  />
                 </li>
               );
             })}

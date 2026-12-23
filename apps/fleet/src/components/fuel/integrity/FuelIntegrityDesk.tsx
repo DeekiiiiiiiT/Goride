@@ -16,6 +16,8 @@ import type { FuelEntry, MileageAdjustment } from '../../../types/fuel';
 import type { Trip, FinancialTransaction } from '../../../types/data';
 import type { Vehicle } from '../../../types/vehicle';
 import type { DateRange } from 'react-day-picker';
+import { PhoneFixed, PhoneFooter } from '../../phone/PhoneFrame';
+import { useIsMobile } from '../../ui/use-mobile';
 
 export type FuelIntegritySubtab = 'fill-flags' | 'stop-to-stop' | 'telematics';
 
@@ -89,6 +91,7 @@ export function FuelIntegrityWeekActions({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {selectedWeekStart && onReconcileWeek ? (
+        <PhoneFooter className="rfu">
         <Button
           type="button"
           variant="outline"
@@ -97,6 +100,7 @@ export function FuelIntegrityWeekActions({
         >
           Reconcile this week →
         </Button>
+        </PhoneFooter>
       ) : null}
       <label className="relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50 max-md:w-full max-md:justify-between dark:border-zinc-700 dark:bg-slate-900 dark:text-zinc-50">
         <CalendarDays aria-hidden className="h-4 w-4" />
@@ -150,6 +154,7 @@ export function FuelIntegrityDesk({
   onRefreshStopToStop,
   weekPickerMobileOnly = false,
 }: FuelIntegrityDeskProps) {
+  const phone = useIsMobile();
   const selected = periods.find((p) => p.weekStart === selectedWeekStart) || null;
 
   // GPS km only when the fleet has at least one tracker; a stale selection falls back to Fill flags.
@@ -165,8 +170,9 @@ export function FuelIntegrityDesk({
     subtab === 'stop-to-stop' ? 'stop-to-stop' : subtab === 'telematics' && hasTrackers ? 'telematics' : 'fill-flags';
 
   return (
-    <div className="space-y-6">
-      <div className={`flex flex-wrap items-center justify-end gap-3 ${weekPickerMobileOnly ? "md:hidden" : ""}`}>
+    <div className="space-y-6 max-md:space-y-0">
+      {weekPickerMobileOnly && !phone ? null : <PhoneFixed className="rfu">
+      <div className={"flex flex-wrap items-center justify-end gap-3 max-md:[&>*]:w-full"}>
           <FuelIntegrityWeekActions
             periods={periods}
             selectedWeekStart={selectedWeekStart}
@@ -174,9 +180,11 @@ export function FuelIntegrityDesk({
             onReconcileWeek={onReconcileWeek}
           />
       </div>
+      </PhoneFixed>}
 
       {/* Stitch fuel_integrity_fills_this_week_gps_km: underlined tab row. */}
-      <div role="tablist" className="flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-full bg-white p-1.5 shadow-[inset_0_0_0_1px_#e9ecf5] [scrollbar-width:none] w-fit dark:bg-slate-900">
+      <PhoneFixed className="rfu">
+      <div role="tablist" className="flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-full bg-white p-1.5 shadow-[inset_0_0_0_1px_#e9ecf5] [scrollbar-width:none] w-fit dark:bg-slate-900 max-md:w-full max-md:p-1">
         {visibleTabs.map(([id, label]) => {
           const active = activeSubtab === id;
           return (
@@ -185,7 +193,7 @@ export function FuelIntegrityDesk({
               type="button"
               role="tab"
               aria-selected={active}
-              className={`min-h-11 shrink-0 rounded-full px-5 text-[13px] font-semibold transition-all ${active ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]' : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300'}`}
+              className={`min-h-11 shrink-0 rounded-full px-5 text-[13px] max-md:min-h-12 max-md:flex-1 max-md:whitespace-nowrap max-md:px-3 max-md:text-[15px] font-semibold transition-all ${active ? 'bg-gradient-to-r from-indigo-600 to-sky-500 max-md:![background-image:linear-gradient(to_right,#4f46e5,#0ea5e9)] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]' : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300'}`}
               onClick={() => onSubtabChange(id)}
             >
               {label}
@@ -193,6 +201,7 @@ export function FuelIntegrityDesk({
           );
         })}
       </div>
+      </PhoneFixed>
 
       {activeSubtab === 'telematics' ? (
         <FuelTelematicsPanel

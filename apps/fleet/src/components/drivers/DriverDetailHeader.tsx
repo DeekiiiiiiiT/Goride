@@ -26,6 +26,9 @@ import { DriverAvatar, Plate, StatusChip, TierChip } from './look/lookPieces';
 import { plainDate } from './list/DriversListView';
 import './look/driversLook.css';
 import { PhoneActionSheet, type PhoneSheetAction } from './look/PhoneActionSheet';
+import { BarIcon, PhoneActions, PhoneAlert, usePhoneFrame } from '../phone/PhoneFrame';
+import { MoneyPopup, btn } from '../money/moneyLook';
+import { PhoneFacts, PhoneRow, PhoneRowList } from './look/PhoneRows';
 
 const {
   Star,
@@ -82,6 +85,8 @@ export type DriverDetailHeaderProps = {
   onAddNote?: () => void;
   /** Opens the Update licence pop-up; shown next to an expired or missing licence. */
   onUpdateLicence?: () => void;
+  /** Phones show this card on the Overview tab only; the name and actions are in the top bar on every tab. */
+  showOnPhone?: boolean;
 };
 
 function shortId(id: string): string {
@@ -152,6 +157,7 @@ export function DriverDetailHeader({
   checkTripsLoading = false,
   onAddNote,
   onUpdateLicence,
+  showOnPhone = true,
 }: DriverDetailHeaderProps) {
   const status = String(driver?.status || 'Active');
   const inactive = status.toLowerCase() === 'inactive';
@@ -183,7 +189,9 @@ export function DriverDetailHeader({
   const iconClass = 'hidden h-[18px] w-[18px] shrink-0 text-[var(--rfd-muted)] md:block';
 
   /** Phone: the ⋮ opens a bottom sheet. The IDs live here too, so the card stays short. */
+  const phone = usePhoneFrame() !== null;
   const [phoneMenuOpen, setPhoneMenuOpen] = React.useState(false);
+  const [phoneDetailsOpen, setPhoneDetailsOpen] = React.useState(false);
   const phoneActions: PhoneSheetAction[] = [
     ...(onAssignCar
       ? [{ key: 'car', label: hasCar ? 'Change car' : 'Assign car', icon: <CarIcon className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: onAssignCar }]
@@ -207,15 +215,93 @@ export function DriverDetailHeader({
     ...(onRemove ? [{ key: 'remove', label: 'Remove from fleet', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true as const, onSelect: onRemove }] : []),
   ];
 
+  if (phone) {
+    const expiredText = expiredDays == null ? null : expiredDays === 1 ? 'Licence expired yesterday' : `Licence expired ${expiredDays} days ago`;
+    const blockedText = expiredDays != null || !driver?.dispatchBlockReason ? 'Licence expired' : String(driver.dispatchBlockReason);
+    const carText = car ? [car.plate, car.label].filter(Boolean).join(' · ') : fallbackVehicle;
+    return (
+      <div className={cn('rfd', !showOnPhone && 'hidden')}>
+        <PhoneActions order={5}>
+          <BarIcon label={`More actions for ${driverName}`} icon={MoreVertical} aria-haspopup="dialog" onClick={() => setPhoneMenuOpen(true)} />
+        </PhoneActions>
+        <PhoneActionSheet open={phoneMenuOpen} onOpenChange={setPhoneMenuOpen} title={driverName} actions={phoneActions} />
+        {licenceNeedsUpdate ? (
+          <PhoneAlert
+            id="driver-licence"
+            tone={expiredText ? 'danger' : 'warning'}
+            title={expiredText || 'No licence on file'}
+            body={blocked ? "This driver can't take trips." : undefined}
+            actionLabel={onUpdateLicence ? 'Update licence' : undefined}
+            onAction={onUpdateLicence}
+          />
+        ) : null}
+        {inactive ? (
+          <PhoneAlert
+            id="driver-inactive"
+            tone="danger"
+            title="This driver is inactive"
+            body="Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here."
+          />
+        ) : null}
+        <PhoneRowList label="Driver">
+          <PhoneRow
+            lead={<DriverAvatar id={driverId} name={driverName} avatarUrl={driver?.avatarUrl} size={44} />}
+            title="Driver details"
+            sub={carText || 'No car'}
+            chip={
+              blocked ? (
+                <span className="rfd-chip rfd-chip-bad">Can&apos;t take trips</span>
+              ) : (
+                <StatusChip status={status} />
+              )
+            }
+            onClick={() => setPhoneDetailsOpen(true)}
+          />
+        </PhoneRowList>
+        <MoneyPopup
+          open={phoneDetailsOpen}
+          onOpenChange={setPhoneDetailsOpen}
+          title="Driver details"
+          footer={
+            onUpdateLicence && licenceNeedsUpdate ? (
+              <button type="button" className={btn.primary} onClick={() => { setPhoneDetailsOpen(false); onUpdateLicence(); }}>
+                Update licence
+              </button>
+            ) : undefined
+          }
+        >
+          <div className="rfd">
+            <PhoneFacts
+              items={[
+                { label: 'Status', value: <StatusChip status={status} /> },
+                blocked && { label: "Can't take trips", value: blockedText, tone: 'bad' },
+                { label: 'Vehicle', value: carText || 'Unassigned' },
+                { label: 'Tier', value: <TierChip tier={tierName} loading={tierLoading && !tierName} /> },
+                { label: ratingLabel, value: performanceLoading ? '…' : ratingReady && currentRating > 0 ? `${currentRating.toFixed(1)} ★` : '—' },
+                { label: `Total ${tripsLabel.toLowerCase()}`, value: performanceLoading ? '…' : lifetimeTrips != null ? lifetimeTrips.toLocaleString('en-US') : '—' },
+                { label: `${tripsLabel} this period`, value: periodCompletedCount != null && periodCompletedCount > 0 ? periodCompletedCount.toLocaleString('en-US') : '—' },
+                memberSince && { label: 'Member since', value: memberSince },
+                { label: 'Licence', note: expiredText || (licenceExpiry ? `Expires ${licenceExpiry}` : undefined), value: licenceNumber || 'Not on file', tone: expiredText ? 'bad' : undefined },
+              ]}
+            />
+            <div className="border-t border-[#eef0f6] pt-3">
+              <DriverFuelPolicySelect driver={driver} driverId={driverId} />
+            </div>
+          </div>
+        </MoneyPopup>
+      </div>
+    );
+  }
+
   return (
-    <div className="rfd space-y-4">
+    <div className={cn('rfd space-y-4', !showOnPhone && 'max-md:hidden')}>
       <section
         className="rfd-card relative grid grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 lg:grid-cols-3"
         aria-label={`${driverName} summary`}
       >
         <div className="flex min-w-0 flex-col gap-4 md:gap-6 lg:col-span-2">
           {/* Avatar, name, chips, IDs, actions menu */}
-          <div className="flex items-start gap-3.5 pr-12 md:gap-5 md:pr-0">
+          <div className="flex items-start gap-3.5 max-md:items-center md:gap-5">
             <span
               className={cn(
                 'shrink-0 [&>span]:!h-14 [&>span]:!w-14 [&>span]:!rounded-2xl [&>span]:!text-[20px] md:[&>span]:!h-[72px] md:[&>span]:!w-[72px] md:[&>span]:!rounded-full md:[&>span]:!text-[24px]',
@@ -226,7 +312,7 @@ export function DriverDetailHeader({
             </span>
             <div className="min-w-0 flex-1 md:pt-1">
               <div className="flex flex-col items-start gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
-                <h1 className="rfd-h2 break-words !text-[22px] !leading-7 md:!text-[28px] md:!leading-9">{driverName}</h1>
+                <h1 className="rfd-h2 break-words max-md:hidden !text-[22px] !leading-7 md:!text-[28px] md:!leading-9">{driverName}</h1>
                 <span className="flex flex-wrap items-center gap-2">
                   <StatusChip status={status} />
                   {blocked ? (
@@ -245,17 +331,6 @@ export function DriverDetailHeader({
                 {driver?.inDriveDriverId ? <CopyId label="inDrive ID" value={String(driver.inDriveDriverId)} /> : null}
               </div>
             </div>
-            {/* Phone: ⋮ opens a bottom sheet with every action and the IDs. */}
-            <button
-              type="button"
-              className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--rfd-body)] hover:bg-[var(--rfd-panel)] md:hidden"
-              aria-label={`More actions for ${driverName}`}
-              aria-haspopup="dialog"
-              onClick={() => setPhoneMenuOpen(true)}
-            >
-              <MoreVertical className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <PhoneActionSheet open={phoneMenuOpen} onOpenChange={setPhoneMenuOpen} title={driverName} actions={phoneActions} />
             {hasMenu ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import { ArrowDownLeft, ArrowUpRight, Check, CheckCircle2, Info } from 'lucide-react';
 import { cn } from '../../ui/utils';
@@ -6,6 +6,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { useFleetNavModel } from '../../layout/useFleetNavModel';
 import { btn, headingFont, jd } from '../../money/moneyLook';
+import { PhoneFixed, PhoneFooter, PhonePages } from '../../phone/PhoneFrame';
+import { useCurrentInView } from '../../phone/useCurrentInView';
 
 /**
  * Stitch Driver Settlements look (projects "Roam Fleet Driver Settlements" phone + web, 18 Dec).
@@ -67,16 +69,12 @@ export function Money({ n, tone, className }: { n: number | null | undefined; to
 /** Pages in the phone Business Finance strip, in menu order. Courier Settlements is left out (delivery). */
 export function BusinessFinanceStrip({ current, onNavigate }: { current: string; onNavigate?: (page: string) => void }) {
   const nav = useFleetNavModel();
-  const rowRef = useRef<HTMLDivElement>(null);
-  const pages = nav.businessFinance.items.filter((p) => p.id !== 'courier-settlements');
-
-  useEffect(() => {
-    const el = rowRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [current]);
+  const pages = nav.businessFinance.items.flatMap((p) => (p.id === 'courier-settlements' ? [] : [{ id: p.id, label: String(p.label) }]));
+  const rowRef = useCurrentInView(current, pages.length);
 
   if (!onNavigate || pages.length < 2) return null;
   return (
+    <PhonePages items={pages} current={current} onPick={onNavigate}>
     <nav aria-label="Business Finance pages" className="-mx-4 px-4 lg:hidden" data-testid="bf-page-strip">
       <div ref={rowRef} className="flex items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {pages.map((p) => {
@@ -100,6 +98,7 @@ export function BusinessFinanceStrip({ current, onNavigate }: { current: string;
         })}
       </div>
     </nav>
+    </PhonePages>
   );
 }
 
@@ -378,7 +377,7 @@ export function MoneyTile({
   );
 }
 
-/** Phone sticky bar above the bottom bar for Select mode: Select all + the main action. */
+/** Phone bar at the bottom for Select mode: Select all + the main action. */
 export function SelectBar({
   label,
   onAction,
@@ -393,11 +392,8 @@ export function SelectBar({
   disabled?: boolean;
 }) {
   return (
-    <div
-      className="fixed inset-x-3 z-40 flex items-center gap-2 rounded-[20px] border border-[#eef0f6] bg-white/95 p-2 shadow-[0_20px_40px_-12px_rgba(15,23,42,0.3)] backdrop-blur md:hidden dark:border-slate-800 dark:bg-slate-900/95"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }}
-      data-testid="select-bar"
-    >
+    <PhoneFooter>
+    <div className="flex items-center gap-2 md:hidden" data-testid="select-bar">
       {onSelectAll ? (
         <button type="button" onClick={onSelectAll} className={cn(btn.secondary, '!h-12 shrink-0 !px-4 !text-[14px]')}>
           {allSelected ? 'Clear all' : 'Select all'}
@@ -407,6 +403,7 @@ export function SelectBar({
         <span className="truncate">{label}</span>
       </button>
     </div>
+    </PhoneFooter>
   );
 }
 

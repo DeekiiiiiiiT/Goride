@@ -1,3 +1,5 @@
+import { PhoneAlert } from '../phone/PhoneFrame';
+
 /** Conditional IN17 banners only (R3-09) — not the full state catalog. */
 export function In17OperationalBanners({
   showError,
@@ -15,7 +17,11 @@ export function In17OperationalBanners({
   if (!showError && !showDiscrepancy && !showReadOnly) return null;
 
   return (
-    <div className="fleet-inventory-stitch w-full px-margin-desktop py-space-sm flex flex-col gap-space-sm max-w-[1440px] mx-auto">
+    <>
+    {showError ? <PhoneAlert id="inventory-error" tone="danger" title="Couldn't load inventory" body={errorMessage ?? 'Connection or server error. Showing last loaded snapshot.'} /> : null}
+    {showDiscrepancy ? <PhoneAlert id="inventory-ledger" tone="warning" title="Ledger discrepancy detected" body={discrepancyMessage ?? 'Review Movements and run verify before posting.'} /> : null}
+    {showReadOnly ? <PhoneAlert id="inventory-readonly" title="Read-only mode" body="You can view stock but not post movements." /> : null}
+    <div className="max-md:hidden fleet-inventory-stitch w-full px-margin-desktop py-space-sm flex flex-col gap-space-sm max-w-[1440px] mx-auto">
       {showError ? (
         <div className="w-full bg-error text-on-error rounded-xl p-space-md shadow-md flex flex-col md:flex-row md:items-center justify-between gap-space-md">
           <div className="flex items-start gap-space-sm">
@@ -48,5 +54,6 @@ export function In17OperationalBanners({
         </div>
       ) : null}
     </div>
+    </>
   );
 }

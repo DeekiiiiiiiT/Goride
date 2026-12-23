@@ -338,7 +338,7 @@ export function ManualTripForm({
       {/* Phone (under 768px): a full-screen step with "‹ Back" and a sticky bottom bar (Stitch file 13 screens 85–86).
           Desktop and tablet keep the centred dialog. */}
       <ResponsiveDialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[500px] max-md:!mt-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!rounded-none max-md:!border-0 max-md:[&>div:first-child]:!hidden">
-        <div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-6 dark:border-slate-700 max-md:px-5 max-md:pt-[max(16px,env(safe-area-inset-top,0px))]">
+        <div className="shrink-0 border-b border-slate-200 px-6 pb-4 pt-6 dark:border-slate-700 max-md:px-5 max-md:pt-[max(16px,var(--safe-t))]">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
@@ -1016,7 +1016,7 @@ export function ManualTripForm({
           </div>
 
           </div>
-          <div className="relative z-10 shrink-0 border-t border-slate-200 bg-background px-6 py-4 dark:border-slate-700 max-md:px-5 max-md:pb-[max(16px,env(safe-area-inset-bottom,0px))]">
+          <div className="relative z-10 shrink-0 border-t border-slate-200 bg-background px-6 py-4 dark:border-slate-700 max-md:px-5 max-md:pb-[max(16px,var(--safe-b))]">
             <ResponsiveDialogFooter className="gap-2 p-0 sm:justify-end max-md:!flex-row max-md:gap-3">
               <Button
                 type="button"

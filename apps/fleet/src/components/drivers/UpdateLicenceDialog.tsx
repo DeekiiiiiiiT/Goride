@@ -229,7 +229,7 @@ export function UpdateLicenceDialog({ open, onOpenChange, driverId, driver }: Up
             </div>
           </div>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-[var(--rfd-line)] pb-2 pt-5 md:flex-row md:items-center md:justify-between">
+          <div data-slot="responsive-dialog-footer" className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pt-3 max-md:mt-3 flex flex-col-reverse gap-3 border-t border-[var(--rfd-line)] pb-2 pt-5 md:flex-row md:items-center md:justify-between">
             <button
               type="button"
               className="rfd-btn rfd-btn-secondary w-full md:w-auto"

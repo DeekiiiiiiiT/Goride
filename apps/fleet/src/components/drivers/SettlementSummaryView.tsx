@@ -21,7 +21,12 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { STATUS_SETTLED_EPS } from '@roam/finance-core';
 import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
-import { Dash, KV, StatCard, StateBox } from './look/F';
+import { Dash, StatCard, StateBox } from './look/F';
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { rowDates, PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
+import { PhoneListOptions } from './look/PhoneMoney';
 
 export type SettlementStatus =
   | 'Settled'
@@ -182,6 +187,7 @@ export function SettlementSummaryView({
   weeklyPeriodData,
   weeklyCashWeeks,
 }: SettlementSummaryViewProps) {
+  const phone = usePhoneFrame() !== null;
   const { organizationId } = useAuth();
   const {
     periodData,
@@ -392,6 +398,75 @@ export function SettlementSummaryView({
   );
 
   const hasRows = isReady && settlementRows.length > 0;
+  const detail = (
+    <SettlementPeriodDetail
+      row={selectedRow}
+      bankSettledDisplay={selectedRow ? bankSettledForRow(selectedRow) : undefined}
+      open={!!selectedRow}
+      onOpenChange={(open) => { if (!open) setSelectedRow(null); }}
+    />
+  );
+
+  if (phone) {
+    const net = `${summaryTotals.trueSettlement < 0 ? '−' : ''}${fmtCurrency(summaryTotals.trueSettlement)}`;
+    return (
+      <div className="space-y-3">
+        <PhoneStats
+          label="Settlement"
+          items={[
+            { label: 'Fleet owes', value: hasRows ? fmtSigned(summaryTotals.totalNetPayout) : '—' },
+            { label: 'Cash still held', value: hasRows ? fmtCurrency(summaryTotals.totalCashOutstanding) : '—', tone: hasRows && summaryTotals.totalCashOutstanding > 0.01 ? 'bad' : undefined },
+            { label: 'Who owes whom', value: hasRows ? net : '—', tone: hasRows ? (summaryTotals.trueSettlement >= 0 ? 'good' : 'bad') : undefined },
+            { label: 'Weeks confirmed', value: hasRows ? `${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks}` : '—' },
+          ]}
+        />
+        {hasRows ? <PhoneListOptions onExport={handleExportCSV} exportLabel="Export settlements" /> : null}
+        {!isReady ? (
+          <div className="rff-card"><StateBox kind="loading" rows={6} text="Loading settlements" /></div>
+        ) : settlementRows.length === 0 ? (
+          <div className="rff-card">
+            <StateBox kind="empty" text="No settlement data found for this driver." sub="Settlement data appears once trips or cash activity are recorded." />
+          </div>
+        ) : (
+          <>
+            {fuelDataLoading ? (
+              <p className="rff-sub flex items-center gap-2 px-1">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+                Updating fuel…
+              </p>
+            ) : null}
+            <PhoneMore rows={settlementRows} step={8}>{(rows) => (
+              <PhoneRowList label="Settlements">
+                {rows.map((row) => (
+                  <PhoneRow
+                    key={format(row.periodStart, 'yyyy-MM-dd')}
+                    label={`Open settlement details for ${formatPeriod(row)}`}
+                    title={rowDates(formatPeriod(row))}
+                    sub={<>Fleet owes {keepsCell(row)}</>}
+                    value={dueCell(row)}
+                    chip={statusChip(row)}
+                    onClick={() => openRow(row)}
+                  />
+                ))}
+              </PhoneRowList>
+            )}</PhoneMore>
+            <PhoneRowList label="More about settlement">
+              <PhoneSheetRow title="About these numbers" sub="What each one means" sheetTitle="About these numbers">
+                <PhoneFacts
+                  items={[
+                    { label: 'Fleet owes', note: `What the driver keeps after fuel, from ${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks confirmed.`, value: fmtSigned(summaryTotals.totalNetPayout) },
+                    { label: 'Cash still held', note: `Cash the driver still has, across ${summaryTotals.cashActiveWeeks} week${summaryTotals.cashActiveWeeks !== 1 ? 's' : ''} with cash.`, value: fmtCurrency(summaryTotals.totalCashOutstanding) },
+                    { label: 'Who owes whom', note: summaryTotals.trueSettlement >= 0 ? 'The net after cash is settled. The fleet owes the driver.' : 'The net after cash is settled. The driver owes the fleet.', value: net, strong: true },
+                  ]}
+                />
+              </PhoneSheetRow>
+            </PhoneRowList>
+          </>
+        )}
+        {detail}
+      </div>
+    );
+  }
 
   // ────────────────────────────────────────────────────────────
   // Render
@@ -548,36 +623,6 @@ export function SettlementSummaryView({
               </div>
             </div>
 
-            {/* Phone: one card per week. */}
-            <ul className="space-y-3 md:hidden">
-              {settlementRows.map((row) => (
-                <li key={`m-${format(row.periodStart, 'yyyy-MM-dd')}`} className="rff-rowcard">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[16px] font-bold text-[var(--rfd-ink)]">{formatPeriod(row)}</span>
-                    {statusChip(row)}
-                  </div>
-                  <KV label="Driver's share">{fmtCurrency(row.driverShare)}</KV>
-                  <KV label="Fuel">{row.expenseDeductions > 0.005 ? `−${fmtCurrency(row.expenseDeductions)}` : '—'}</KV>
-                  <KV label="Tolls charged to driver">{money(row.chargedToDriver)}</KV>
-                  <KV label="Fleet owes" strong>{keepsCell(row)}</KV>
-                  <KV label="Cash from trips">{money(row.passengerCash)}</KV>
-                  <KV label="Bank paid">{bankCell(row)}</KV>
-                  <KV label="Cash returned">{money(row.cashPaid)}</KV>
-                  <KV label="Fuel credit">{money(row.fuelCreditsApplied)}</KV>
-                  <KV label="Toll credit">{money(row.cashTollCredits)}</KV>
-                  <KV label="Cash still held">{heldCell(row)}</KV>
-                  <KV label="Who owes whom" strong>{dueCell(row)}</KV>
-                  <button
-                    type="button"
-                    className="rfd-btn rfd-btn-secondary rfd-btn-sm mt-3 w-full"
-                    aria-label={`Open settlement details for ${formatPeriod(row)}`}
-                    onClick={() => openRow(row)}
-                  >
-                    Details
-                  </button>
-                </li>
-              ))}
-            </ul>
 
             <p className="rff-sub">Every row opens its own detail.</p>
           </>
@@ -585,12 +630,7 @@ export function SettlementSummaryView({
       </section>
 
       {/* ── Period detail overlay (Sheet) ── */}
-      <SettlementPeriodDetail
-        row={selectedRow}
-        bankSettledDisplay={selectedRow ? bankSettledForRow(selectedRow) : undefined}
-        open={!!selectedRow}
-        onOpenChange={(open) => { if (!open) setSelectedRow(null); }}
-      />
+      {detail}
     </div>
   );
 }

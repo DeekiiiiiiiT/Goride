@@ -26,6 +26,8 @@ import { jd } from '../bfLook';
 import { DEPOSIT_STEP_WEEKS, defaultDepositBounds, useDepositWeeks } from './bankCardsData';
 import { errText } from './bcParts';
 import { BcChip, BcSheet, LoadError, NumberCard, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
 
 type View = 'waiting' | 'done' | 'all';
 const PLATFORMS: FleetBankPlatform[] = ['uber', 'roam', 'indrive'];
@@ -78,6 +80,7 @@ export function DepositsTab({
   onWaitingCount?: (n: number) => void;
 }) {
   const { organizationId } = useAuth();
+  const onPhone = usePhoneFrame() !== null;
   const [lookback, setLookback] = React.useState(DEPOSIT_STEP_WEEKS);
   const bounds = React.useMemo(() => defaultDepositBounds(lookback), [lookback]);
   const fromMonday = initialWeekFrom && lookback === DEPOSIT_STEP_WEEKS ? initialWeekFrom : bounds.fromMonday;
@@ -183,12 +186,47 @@ export function DepositsTab({
         : 'border border-[#e2e8f0] bg-white text-[#475569] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
     );
 
+  const num = (n: number) => (weeks.isLoading ? '…' : jd(n));
+  const older = (
+    <>
+      <span className={cn(bc.small, bc.muted)}>
+        {dayLabel(fromMonday)} – {dayLabel(format(addDays(parseISO(toMonday), 6), 'yyyy-MM-dd'))}
+      </span>
+      <button type="button" className={cn(rowBtn.secondary, 'w-full lg:w-auto')} onClick={() => setLookback((w) => w + DEPOSIT_STEP_WEEKS)}>
+        Show older weeks
+      </button>
+      {lookback > DEPOSIT_STEP_WEEKS ? (
+        <button type="button" className={cn(rowBtn.secondary, 'w-full lg:w-auto')} onClick={() => setLookback(DEPOSIT_STEP_WEEKS)}>
+          Back to {DEPOSIT_STEP_WEEKS} weeks
+        </button>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="space-y-6">
-      <p className={cn(bc.text, bc.body)}>
-        Uber, InDrive and Roam card fares paid into your bank, week by week. Uploading a statement fills these in.
-      </p>
+      <PhoneHelp>
+        <p className={cn(bc.text, bc.body)}>
+          Uber, InDrive and Roam card fares paid into your bank, week by week. Uploading a statement fills these in.
+        </p>
+      </PhoneHelp>
 
+      <PhoneStats
+        items={[
+          { label: 'Expected', value: num(expected) },
+          { label: done.length ? `Received · ${done.length} of ${rows.length}` : 'Received', value: num(received) },
+          { label: waiting.length ? `Waiting · ${waiting.length}` : 'Waiting', value: num(waitingSum), tone: waiting.length ? 'warn' : undefined },
+          { label: 'Difference', value: num(diff), tone: diffRows.length ? 'bad' : undefined },
+        ]}
+        moreTitle="By platform"
+        more={
+          <>
+            <NumberCard edge="indigo" label="Expected" value={jd(expected)} hint={byPlatform(rows, (r) => r.expected ?? 0)} loading={weeks.isLoading} />
+            <NumberCard edge="emerald" label="Received" value={jd(received)} hint={byPlatform(done, (r) => r.amountReceived ?? 0)} loading={weeks.isLoading} />
+            <NumberCard edge="rose" label="Difference" value={jd(diff)} hint={diffHint} loading={weeks.isLoading} />
+          </>
+        }
+      >
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-6">
         <NumberCard edge="indigo" label="Expected" value={jd(expected)} hint={byPlatform(rows, (r) => r.expected ?? 0)} loading={weeks.isLoading} />
         <NumberCard
@@ -216,9 +254,11 @@ export function DepositsTab({
           </span>
         </p>
       ) : null}
+      </PhoneStats>
 
       <section className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
-        <div className={cn('flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:border-b lg:px-6 lg:py-4', bc.line)}>
+        <div className={cn('flex flex-col gap-3 max-md:hidden lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:border-b lg:px-6 lg:py-4', bc.line)}>
+          <PhoneFilters title="Show weeks" active={view !== 'waiting'} onClear={() => setView('waiting')} doneLabel="Show weeks">
           <div className="flex gap-2" role="group" aria-label="Show">
             <button type="button" aria-pressed={view === 'waiting'} className={pill(view === 'waiting')} onClick={() => setView('waiting')}>
               Waiting {waiting.length}
@@ -230,19 +270,8 @@ export function DepositsTab({
               All
             </button>
           </div>
-          <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-            <span className={cn(bc.small, bc.muted)}>
-              {dayLabel(fromMonday)} – {dayLabel(format(addDays(parseISO(toMonday), 6), 'yyyy-MM-dd'))}
-            </span>
-            <button type="button" className={cn(rowBtn.secondary, 'w-full lg:w-auto')} onClick={() => setLookback((w) => w + DEPOSIT_STEP_WEEKS)}>
-              Show older weeks
-            </button>
-            {lookback > DEPOSIT_STEP_WEEKS ? (
-              <button type="button" className={cn(rowBtn.secondary, 'w-full lg:w-auto')} onClick={() => setLookback(DEPOSIT_STEP_WEEKS)}>
-                Back to {DEPOSIT_STEP_WEEKS} weeks
-              </button>
-            ) : null}
-          </div>
+          </PhoneFilters>
+          {onPhone ? null : <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">{older}</div>}
         </div>
 
         {weeks.isLoading ? (
@@ -255,7 +284,9 @@ export function DepositsTab({
           </div>
         ) : rows.length === 0 ? (
           <p className={cn(bc.card, 'px-6 py-12 text-center lg:rounded-none lg:border-0 lg:shadow-none', bc.text, bc.body)}>
-            No platform payouts in these weeks. Import the Uber payments file and driver statements first — amounts are never made up here.
+            {onPhone
+              ? 'No platform payouts in these weeks. Import the Uber payments file first.'
+              : 'No platform payouts in these weeks. Import the Uber payments file and driver statements first — amounts are never made up here.'}
           </p>
         ) : shown.length === 0 ? (
           <div className={cn(bc.card, 'flex flex-col items-center gap-3 px-6 py-12 text-center lg:rounded-none lg:border-0 lg:shadow-none')}>
@@ -273,6 +304,34 @@ export function DepositsTab({
               {shown.map((row) => {
                 const key = fleetBankReceiveRowKey(row.weekStartYmd, row.platform);
                 const focus = focusWeek && row.weekStartYmd === focusWeek;
+                if (onPhone) {
+                  const confirmed = row.status === 'confirmed';
+                  return (
+                    <li key={key} className={cn(bc.card, 'space-y-2 !rounded-[20px] px-4 py-3', focus && 'ring-2 ring-[#4f46e5]/50')}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className={cn('text-[15px] font-semibold leading-5', bc.ink)}>{fleetBankPlatformLabel(row.platform)}</p>
+                          <p className={cn(bc.small, bc.muted)}>{weekRange(row.weekStartYmd)}</p>
+                          {confirmed ? (
+                            <p className={cn(bc.small, bc.muted, 'tabular-nums')}>
+                              Expected {jd(row.expected)}
+                              {row.bankDateYmd ? ` · paid in ${dayLabel(row.bankDateYmd)}` : ''}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <p className={cn('text-[15px] font-bold leading-5 tabular-nums', bc.ink)}>{jd(confirmed && row.amountReceived != null ? row.amountReceived : row.expected)}</p>
+                          {confirmed && row.variance && Math.abs(row.variance) > 0.005 ? (
+                            <p className={cn(bc.small, bc.warn, 'tabular-nums')}>{variance(row)}</p>
+                          ) : null}
+                          {confirmed ? null : <WaitAge weekStartYmd={row.weekStartYmd} />}
+                        </div>
+                      </div>
+                      {confirmed || view === 'all' ? <StatusChip row={row} /> : null}
+                      {actions(row, true)}
+                    </li>
+                  );
+                }
                 return (
                   <li key={key} className={cn(bc.card, 'space-y-2 p-4', focus && 'ring-2 ring-[#4f46e5]/50')}>
                     <div className="flex items-start justify-between gap-3">
@@ -339,6 +398,7 @@ export function DepositsTab({
             </div>
           </>
         )}
+        {onPhone && !weeks.isLoading ? <div className="flex flex-col gap-2 pt-1 text-center">{older}</div> : null}
       </section>
 
       {enterRow ? (

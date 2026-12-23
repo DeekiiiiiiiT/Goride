@@ -66,7 +66,7 @@ export function DriverScorecard({ metrics }: DriverScorecardProps) {
             <CardDescription>Metrics extracted from Uber's 'Driver Quality' & 'Driver Activity' reports.</CardDescription>
         </CardHeader>
         <CardContent>
-            <Table>
+            <Table className="phone-cards">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Driver Name</TableHead>
@@ -81,24 +81,24 @@ export function DriverScorecard({ metrics }: DriverScorecardProps) {
                     {metrics.map((m, idx) => (
                         <TableRow key={idx}>
                             <TableCell className="font-medium">{m.driverName || m.driverId}</TableCell>
-                            <TableCell>
+                            <TableCell data-label="Rating (500)">
                                 <div className="flex items-center gap-1">
                                     <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                                     {(m.ratingLast500 || 0).toFixed(2)}
                                 </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Acceptance">
                                 <span className={(m.acceptanceRate || 0) < 0.85 ? "text-red-500 font-bold" : "text-slate-700"}>
                                     {((m.acceptanceRate || 0) * 100).toFixed(0)}%
                                 </span>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Cancellation">
                                 <span className={(m.cancellationRate || 0) > 0.05 ? "text-red-500 font-bold" : "text-slate-700"}>
                                     {((m.cancellationRate || 0) * 100).toFixed(0)}%
                                 </span>
                             </TableCell>
-                            <TableCell>{m.tripsCompleted || 0}</TableCell>
-                            <TableCell>
+                            <TableCell data-label="Trips">{m.tripsCompleted || 0}</TableCell>
+                            <TableCell data-label="Performance">
                                 {(m.ratingLast500 || 0) > 4.85 && (m.acceptanceRate || 0) > 0.9 ? (
                                     <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-emerald-200">Elite</Badge>
                                 ) : (m.acceptanceRate || 0) < 0.8 ? (

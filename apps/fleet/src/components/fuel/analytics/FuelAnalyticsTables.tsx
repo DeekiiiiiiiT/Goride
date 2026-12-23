@@ -12,6 +12,10 @@ import { resolveEntryFuelType, isAnomalyEntry } from '../../../utils/fuelAnalyti
 import type { FuelEntry } from '../../../types/fuel';
 import type { Vehicle } from '../../../types/vehicle';
 import { EFFICIENCY_ALERT_KML } from '../../../utils/fuelAnalyticsAggregates';
+import { PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
+import { btn } from '../../money/moneyLook';
 
 type Props = {
   tableRows: VehicleFuelStats[];
@@ -20,6 +24,8 @@ type Props = {
   tableSearch: string;
   onSearch: (v: string) => void;
   onViewAllLogs?: () => void;
+  /** Phone: the cars, or the refuels. Both on tablet and desktop. */
+  part?: 'cars' | 'log';
 };
 
 function statusBadge(status: VehicleFuelStats['status']) {
@@ -39,12 +45,75 @@ export function FuelAnalyticsTables({
   tableSearch,
   onSearch,
   onViewAllLogs,
+  part = 'cars',
 }: Props) {
+  const phone = usePhoneFrame() !== null;
+  if (phone && part === 'cars') {
+    return (
+      <>
+        <PhoneSearch value={tableSearch} onChange={onSearch} label="Search vehicles" />
+        <PhoneMore rows={tableRows} step={12}>
+          {(rows) => (
+            <PhoneRows
+              label="Vehicles"
+              empty={tableSearch ? 'No vehicle matches.' : 'No fuel bought in this period.'}
+              rows={rows.map((r) => ({
+                id: r.vehicleId,
+                title: [r.label, r.model].filter(Boolean).join(' · '),
+                sub: [
+                  `${r.totalLiters.toFixed(1)} L`,
+                  r.distanceKm > 0 ? `${Math.round(r.distanceKm).toLocaleString()} km` : null,
+                  r.costPerKm != null ? `${formatJMD(r.costPerKm, 2)} a km` : null,
+                ].filter(Boolean).join(' · '),
+                value: formatJMD(r.totalCost, 2),
+                valueSub: r.efficiencyKmL != null ? `${r.efficiencyKmL.toFixed(1)} km/L` : undefined,
+                chip: r.status === 'attention' ? { text: 'Check this car', tone: 'warn' as const } : r.status === 'optimal' ? { text: 'Good', tone: 'good' as const } : undefined,
+              }))}
+            />
+          )}
+        </PhoneMore>
+      </>
+    );
+  }
+  if (phone) {
+    return (
+      <>
+        <PhoneRows
+          label="Refuels"
+          empty="No refuels in this period."
+          rows={recentLog.map((e) => {
+            const v = e.vehicleId ? vehicleMap.get(e.vehicleId) : null;
+            const day = new Date(`${String(e.date).slice(0, 10)}T12:00:00`);
+            const when = Number.isNaN(day.getTime()) ? '—' : day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+            return {
+              id: e.id,
+              title: [v?.licensePlate, v?.model].filter(Boolean).join(' · ') || 'Car not known',
+              sub: [
+                `${when}${e.time ? ` ${String(e.time).slice(0, 5)}` : ''}`,
+                resolveEntryFuelType(e, v),
+                e.odometer != null && Number(e.odometer) > 0 ? `${Number(e.odometer).toLocaleString()} km` : null,
+                e.location,
+              ].filter(Boolean).join(' · '),
+              value: formatJMD(Number(e.amount) || 0, 2),
+              valueSub: `${(Number(e.liters) || 0).toFixed(1)} L`,
+              chip: isAnomalyEntry(e) ? { text: 'Check this fill', tone: 'warn' as const } : undefined,
+            };
+          })}
+        />
+        {onViewAllLogs ? (
+          <PhoneFooter>
+            <button type="button" className={cn(btn.secondary, 'w-full')} onClick={onViewAllLogs}>View all fills</button>
+          </PhoneFooter>
+        ) : null}
+      </>
+    );
+  }
   return (
     <div className="space-y-4 md:space-y-6">
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
           <CardTitle className="text-lg">Vehicle Cost &amp; Efficiency Breakdown</CardTitle>
+          <PhoneSearch value={tableSearch} onChange={onSearch} label="Search vehicles…">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
@@ -54,6 +123,7 @@ export function FuelAnalyticsTables({
               onChange={(e) => onSearch(e.target.value)}
             />
           </div>
+          </PhoneSearch>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           {tableRows.length === 0 ? (
