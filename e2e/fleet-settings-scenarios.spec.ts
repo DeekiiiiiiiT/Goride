@@ -56,6 +56,7 @@ test.describe("General", () => {
     await openSettings(page, "general");
     for (const h of [/^Drive with Roam Driver$/, /^Setup checklist$/, /^Your platforms$/, /^Ownership$/]) await expect(heading(page, h)).toBeVisible();
     await expect(page.getByRole("button", { name: "Enable my driver account" }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Get the Roam Driver app" }).filter({ visible: true })).toHaveAttribute("href", /play\.google\.com.*co\.roamenterprise\.driver/);
     await expectGoodLook(page, ti, "general");
   });
 

@@ -142,7 +142,6 @@ test.describe('P0.5 fuel on the phone', () => {
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
     await driver.getByRole('button', { name: /Take odometer photo/ }).click();
-    await driver.getByRole('button', { name: /^Next/ }).click();
     await expect(driver.getByText('Needs signal to check split payment')).toBeVisible();
     await moreAction(driver, 'Cancel this fill');
   });
@@ -153,8 +152,7 @@ test.describe('P0.5 fuel on the phone', () => {
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
     await driver.getByRole('button', { name: /Take odometer photo/ }).click();
-    await driver.getByRole('button', { name: /^Next/ }).click();
-    await expect(driver.getByRole('radio', { name: 'Gas Card + Cash', exact: true })).toBeEnabled();
+    await expect(driver.getByRole('button', { name: 'Gas Card + Cash', exact: true })).toBeEnabled();
     await moreAction(driver, 'Cancel this fill');
     await net.off(driver);
     await expectOffline(driver);
@@ -169,12 +167,20 @@ test.describe('P0.5 fuel on the phone', () => {
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
     await driver.getByRole('button', { name: /Take odometer photo/ }).click();
-    await expect(driver.getByText(/Retake/).first()).toBeVisible();
+    await expect(driver.getByRole('heading', { name: 'How did you pay?' })).toBeVisible();
     await driver.waitForTimeout(1000);
     await driver.reload();
     await openLogExpenses(driver);
     await driver.getByText('Fuel', { exact: true }).click();
-    await expect(driver.getByText(/Finish your fill|Retake|Step 2 of 3/).first()).toBeVisible();
+    await expect(driver.getByRole('heading', { name: 'Finish your fill' })).toBeVisible();
+    await expect(driver.getByText('Step 2 of 4')).toBeVisible();
+    await driver.getByRole('button', { name: 'Continue' }).click();
+    await expect(driver.getByRole('heading', { name: 'How did you pay?' })).toBeVisible();
+    // Back shows the odometer photo with Retake; Next goes on.
+    await driver.getByRole('button', { name: 'Back' }).filter({ visible: true }).first().click();
+    await expect(driver.getByRole('button', { name: 'Retake' })).toBeVisible();
+    await driver.getByRole('button', { name: /^Next/ }).click();
+    await expect(driver.getByRole('heading', { name: 'How did you pay?' })).toBeVisible();
     await moreAction(driver, 'Cancel this fill');
   });
 });

@@ -24,6 +24,7 @@ import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { FinancialTransaction, TransactionCategory } from '../../types/data';
 import { StationProfile } from '../../types/station';
 import { isTollCategory } from '../../utils/tollCategoryHelper';
+import { parseSafeDate } from '../../utils/timeUtils';
 import { buildCashTollQueuePayload } from '../../utils/buildCashTollQueuePayload';
 import { resolveFuelEntryStationDisplay } from '../../utils/fuelStationDisplay';
 import { derivePricePerLiter } from './expenses/FuelCashInputs';
@@ -470,9 +471,16 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
       const txAmountAbs = (t: FinancialTransaction) => Math.abs(Number(t.amount) || 0);
 
+      /** Gas Card + Cash: fills whose card half is on the list. Until the statement gives the cash half an amount, one row is enough. */
+      const cardHalves = new Set(
+        myFuel.filter((f: any) => f.metadata?.splitRole === 'card' && f.metadata?.fillGroupId).map((f: any) => String(f.metadata.fillGroupId)),
+      );
+
       const fuelLogOverlapsExpense = (t: FinancialTransaction, txDate: Date): boolean => {
         const tDay = format(txDate, 'yyyy-MM-dd');
         const a = txAmountAbs(t);
+        // Amount still coming (read from the photo later): no number to match on, so it is its own fill.
+        if (a < 0.02) return false;
         return myFuel.some((f: any) => {
           let fd = '';
           if (f.date) {
@@ -538,7 +546,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       myTx.forEach((t: FinancialTransaction) => {
         if (linkedFuelTransactionIds.has(String(t.id))) return;
 
-        const txDate = t.date ? new Date(t.date) : (t.createdAt ? new Date(t.createdAt) : null);
+        const txDate = t.date ? parseSafeDate(String(t.date)) : (t.createdAt ? new Date(t.createdAt) : null);
         if (!txDate) return;
 
         if (!isWithinInterval(txDate, { start: periodStart, end: periodEnd })) return;
@@ -547,6 +555,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           const st = String(t.status || 'pending').toLowerCase().trim();
           if (st !== 'pending') return;
           if (fuelLogOverlapsExpense(t, txDate)) return;
+          const group = (t.metadata as Record<string, unknown> | undefined)?.fillGroupId;
+          if (txAmountAbs(t) < 0.02 && group && cardHalves.has(String(group))) return;
         }
 
         const isToll = isTollCategory(t.category) || String(t.category || '').toLowerCase().includes('toll');

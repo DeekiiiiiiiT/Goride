@@ -1,7 +1,11 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { handleDriverAuthCallbackUrl } from './utils/driverAuthCallback';
 import { isDriverAuthCallbackUrl } from './utils/driverAuthRedirect';
 import { isDriverNativeResetUrl, openNativeResetUrl } from './utils/driverPasswordReset';
+import { pressPhoneBack } from './utils/phoneBack';
+
+/** android/.../PhoneBarsPlugin.java */
+const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void> }>('PhoneBars');
 
 async function finishNativeAuthFromUrl(url: string): Promise<void> {
   if (isDriverNativeResetUrl(url)) {
@@ -35,6 +39,13 @@ export async function initCapacitorNative(): Promise<void> {
     void finishNativeAuthFromUrl(url);
   });
 
+  // Android only: iPhones have no Back button. On Home it leaves the app but keeps it running.
+  if (Capacitor.getPlatform() === 'android') {
+    await App.addListener('backButton', () => {
+      if (!pressPhoneBack()) void App.minimizeApp();
+    });
+  }
+
   const { initCameraRestoredResultListener } = await import('./utils/nativePhotoCapture');
   await initCameraRestoredResultListener();
 
@@ -52,5 +63,6 @@ export async function syncNativeStatusBar(): Promise<void> {
   await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
   if (Capacitor.getPlatform() === 'android') {
     await StatusBar.setBackgroundColor({ color: dark ? '#0b2019' : '#ffffff' });
+    await PhoneBars.setButtons({ lightPage: !dark });
   }
 }

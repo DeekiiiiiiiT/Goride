@@ -69,20 +69,20 @@ function DeductionBar({ week }: { week: FleetExpenseWeekGroup }) {
 
 function Figures({ week }: { week: FleetExpenseWeekGroup }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <div className="min-w-0">
+    <div className="flex flex-wrap justify-between gap-x-3 gap-y-2">
+      <div className="min-w-[30%]">
         <p className="text-[13px] ck-muted">Earned</p>
-        <p className={`ck-num truncate text-[15px] font-semibold ${week.earned > 0.005 ? 'ck-text' : 'ck-muted'}`}>{jmd(week.earned)}</p>
+        <p className={`ck-num whitespace-nowrap text-[15px] font-semibold ${week.earned > 0.005 ? 'ck-text' : 'ck-muted'}`}>{jmd(week.earned)}</p>
       </div>
-      <div className="min-w-0">
+      <div className="min-w-[30%]">
         <p className="text-[13px] ck-muted">Deductions</p>
-        <p className={`ck-num truncate text-[15px] font-semibold ${week.deductionsTotal > 0.005 ? 'ck-gold' : 'ck-muted'}`}>
+        <p className={`ck-num whitespace-nowrap text-[15px] font-semibold ${week.deductionsTotal > 0.005 ? 'ck-gold' : 'ck-muted'}`}>
           {jmd(week.deductionsTotal)}
         </p>
       </div>
-      <div className="min-w-0 text-right">
+      <div className="ml-auto min-w-[30%] text-right">
         <p className="text-[13px] ck-muted">Net</p>
-        <p className={`ck-num truncate text-[15px] font-bold ${netClass(week.net)}`}>{jmd(week.net)}</p>
+        <p className={`ck-num whitespace-nowrap text-[15px] font-bold ${netClass(week.net)}`}>{jmd(week.net)}</p>
       </div>
     </div>
   );
@@ -168,9 +168,9 @@ function WeekBreakdownSheet({ week, onClose }: { week: FleetExpenseWeekGroup | n
               <span className="ck-muted">Earned</span>
               <span className="ck-num font-semibold ck-text">{jmd(w.earned)}</span>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span className="text-[15px] ck-muted">Net</span>
-              <span className={`ck-num truncate text-[32px] font-extrabold leading-tight ${netClass(w.net)}`}>{jmd(w.net)}</span>
+              <span className={`ck-num whitespace-nowrap text-[32px] font-extrabold leading-tight ${netClass(w.net)}`}>{jmd(w.net)}</span>
             </div>
             <div className="flex justify-end">
               <span

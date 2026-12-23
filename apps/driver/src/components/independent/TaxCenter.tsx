@@ -41,14 +41,14 @@ export function TaxCenter() {
           <div className="grid grid-cols-2 gap-4">
             <div className="min-w-0">
               <p className="text-[13px] ck-muted">Roam trip income</p>
-              <p className="ck-num truncate text-[20px] font-extrabold ck-text" data-testid="tax-income">
+              <p className="ck-num [overflow-wrap:anywhere] text-[20px] font-extrabold ck-text" data-testid="tax-income">
                 {money((s?.incomeMinor ?? 0) / 100)}
               </p>
               <p className="text-[13px] ck-muted">All time</p>
             </div>
             <div className="min-w-0">
               <p className="text-[13px] ck-muted">Expenses logged</p>
-              <p className="ck-num truncate text-[20px] font-extrabold ck-text" data-testid="tax-expenses">
+              <p className="ck-num [overflow-wrap:anywhere] text-[20px] font-extrabold ck-text" data-testid="tax-expenses">
                 {money(totalDeductions)}
               </p>
               <p className="text-[13px] ck-muted">{year}</p>

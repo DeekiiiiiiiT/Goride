@@ -3,6 +3,8 @@ import {
   buildFuelPhotoQueueAction,
   canLeaveOdometerStep,
   canSave,
+  currentStep,
+  fuelSteps,
   fillChipForServerFill,
   newFuelPhotoDraft,
   pricePerLitre,
@@ -19,6 +21,20 @@ const ctx = { driverId: 'zz-driver-1', driverName: 'Test Driver', vehicleId: '51
 function draft(extra: Partial<FuelPhotoDraft> = {}): FuelPhotoDraft {
   return { ...newFuelPhotoDraft(CAPTURE, AT), hasOdometerPhoto: true, grade: 'Gasoline_87', ...extra };
 }
+
+describe('one screen for each step', () => {
+  it('odometer, payment, pump, grade; a Gas Card fill has no pump screen', () => {
+    expect(fuelSteps()).toEqual(['odometer', 'pay', 'pump', 'grade']);
+    expect(fuelSteps('rideshare_cash')).toEqual(['odometer', 'pay', 'pump', 'grade']);
+    expect(fuelSteps('gas_card')).toEqual(['odometer', 'pay', 'grade']);
+  });
+
+  it('a draft opens on its own step, also one left by an older app version', () => {
+    expect(currentStep(draft({ step: 'pump', payment: 'rideshare_cash' }))).toBe('pump');
+    expect(currentStep({ step: 'gascard', payment: 'gas_card' })).toBe('grade');
+    expect(currentStep({ step: 'something-old' })).toBe('pay');
+  });
+});
 
 describe('Gas Card + Cash in the new flow', () => {
   it('saves with the pump photo alone; the numbers never block Save (P0.5)', () => {

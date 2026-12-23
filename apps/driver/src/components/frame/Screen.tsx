@@ -153,7 +153,7 @@ export function Screen({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col" data-testid={testId}>
       <header className="ck-bar z-10 shrink-0 border-b border-[var(--ck-glass-border)]" style={{ paddingTop: 'var(--safe-t)' }} data-frame="top">
-        <div className={cn(COLUMN, 'flex h-14 items-center gap-1 !pl-1 !pr-1')}>
+        <div className={cn(COLUMN, 'flex min-h-14 items-center gap-1 !pl-1 !pr-1')}>
           {onBack ? (
             <button type="button" onClick={onBack} aria-label="Back" className={ICON_BUTTON}>
               <ArrowLeft className="h-6 w-6" aria-hidden />
@@ -166,7 +166,7 @@ export function Screen({
             <span className="w-3 shrink-0" aria-hidden />
           )}
           <div className="min-w-0 flex-1 pl-1">
-            <h1 id={titleId} className="ck-head truncate text-[clamp(16px,4.8vw,19px)] font-bold leading-tight ck-text">
+            <h1 id={titleId} className="ck-head line-clamp-2 text-[clamp(16px,4.8vw,19px)] font-bold leading-tight ck-text">
               {title}
             </h1>
             {step ? <p className="text-[13px] font-medium leading-tight ck-accent">{step}</p> : null}
@@ -251,7 +251,7 @@ export function ScreenTabs<T extends string>({
               on ? 'bg-[var(--ck-chip-active-bg)] ck-accent' : 'ck-muted',
             )}
           >
-            <span className="truncate">{text}</span>
+            <span className="line-clamp-2 min-w-0 text-center">{text}</span>
             {count ? (
               <span className="ck-num flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-current px-1 text-[12px]">{count}</span>
             ) : null}
@@ -291,12 +291,13 @@ export function TotalCard({
   return (
     <section className="ck-glass px-4 py-3" aria-label={`${label} ${value}`} aria-busy={busy}>
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
+        {/* The amount is never cut, also at the phone's largest text. */}
+        <div className="min-w-min">
           <p className="text-[13px] ck-muted">{label}</p>
-          <p className={cn('ck-num truncate text-[26px] font-extrabold leading-tight', tone === 'gold' ? 'ck-gold' : 'ck-text')}>{value}</p>
+          <p className={cn('ck-num whitespace-nowrap text-[26px] font-extrabold leading-tight', tone === 'gold' ? 'ck-gold' : 'ck-text')}>{value}</p>
           {sub ? <div className="text-[13px] ck-muted">{sub}</div> : null}
         </div>
-        {right ? <div className="shrink-0 text-right">{right}</div> : null}
+        {right ? <div className="min-w-min text-right">{right}</div> : null}
       </div>
       {children}
     </section>

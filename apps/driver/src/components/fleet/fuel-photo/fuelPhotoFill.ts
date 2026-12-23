@@ -9,7 +9,18 @@ import { gpsDoubt, type FillPhoto, type GpsEvidence, type PhotoSpot } from '@roa
 import type { OfflineAction } from '../../../types/offline';
 
 export type FuelPhotoPayment = 'rideshare_cash' | 'gas_card' | 'gas_card_and_cash';
-export type FuelPhotoStep = 'odometer' | 'pay' | 'pump' | 'gascard';
+export type FuelPhotoStep = 'odometer' | 'pay' | 'pump' | 'grade';
+
+/** The screens of a fill, in order. A Gas Card fill has no pump photo. */
+export function fuelSteps(payment?: FuelPhotoPayment): FuelPhotoStep[] {
+  return payment === 'gas_card' ? ['odometer', 'pay', 'grade'] : ['odometer', 'pay', 'pump', 'grade'];
+}
+
+/** The step a saved draft opens on. Older app versions ended a Gas Card fill on a 'gascard' step. */
+export function currentStep(d: { step: string; payment?: FuelPhotoPayment }): FuelPhotoStep {
+  if (d.step === 'gascard') return 'grade';
+  return fuelSteps(d.payment).find((s) => s === d.step) ?? 'pay';
+}
 
 /** What went in the tank. The driver taps it; the values are the ones the price rules read. */
 export type FuelGrade = 'Gasoline_87' | 'Gasoline_90' | 'Diesel' | 'ULSD';

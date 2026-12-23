@@ -5,10 +5,12 @@
  * Used for the real-phone checklist: docs/driver-offline-phone-checklist.md.
  *
  *   node scripts/driver-phone-build.mjs            build the APK (and install it if a phone is plugged in)
+ *   node scripts/driver-phone-build.mjs --release-like   the same, shrunk like the Play build: run the checks
+ *                                                  on this one before a Play release (Driver build 33 broke only there)
  *   node scripts/driver-phone-build.mjs --install  install the last APK + link the phone (no rebuild)
  *
  * Needs: the test copy running (pnpm testcopy --built --only=fleet,driver), Android Studio installed.
- * Never a Play build: it is a debug build, and the Play bundle script refuses web files made here.
+ * Never a Play build: it is signed with the debug key, and the Play bundle script refuses web files made here.
  */
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -83,7 +85,7 @@ if (process.argv.includes('--install')) {
 
 // 1. The web app, built for the test copy but pointed at the relay.
 const env = { ...process.env, VITE_SUPABASE_URL: RELAY };
-run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist', '--emptyOutDir'], { cwd: app, env });
+run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist', '--emptyOutDir', '--base', './'], { cwd: app, env });
 writeFileSync(join(app, 'dist', 'roam-testcopy-build.txt'), 'Roam Driver TEST (local test copy). Never ship this.\n');
 
 // 2. Copy it into the Android project with the test-copy settings (http to the relay).
@@ -91,7 +93,7 @@ run('pnpm', ['exec', 'cap', 'sync', 'android'], { cwd: app, env: { ...process.en
 
 // 3. The separate debug app.
 const gradlew = win ? `"${join(androidDir, 'gradlew.bat')}"` : join(androidDir, 'gradlew');
-run(gradlew, [':app:assembleDebug', '-ProamTestcopy', '--no-daemon'], {
+run(gradlew, [':app:assembleDebug', '-ProamTestcopy', ...(process.argv.includes('--release-like') ? ['-ProamTestcopyShrunk'] : []), '--no-daemon'], {
   cwd: androidDir,
   env: { ...process.env, JAVA_HOME: findJavaHome(), ANDROID_HOME: sdk },
 });
