@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 65 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 67 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -663,12 +663,35 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
 - Sticky at the bottom: one full-width cyan button "Change 5 prices" with a tick icon.
 
 
+SCREEN 66 — Hold a part
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project. A bottom sheet with a small handle over a dimmed part page. Tall enough to show everything, no inner scrolling.
+- Sheet header: a tile with a hand-holding-a-box style bookmark icon, the title "Hold for a customer" and a round ✕ button.
+- One smoked glass card: brake disc icon tile, "Front brake pads" bold, "Toyota" soft under it, and one line "3 in stock · 1 held" soft with "2 free" in cyan.
+- Label "How many": a stepper with round − and + buttons and "1" between them.
+- A text field "Customer's name" filled with "Andre Brown".
+- A text field "Phone" with a phone icon, placeholder "Optional", filled with "876 555 0142".
+- Label "Until": a wrap of rounded chips: "2 hours", "Today", "Tomorrow" (selected, cyan outline), "3 days", "Pick a date" with a calendar icon. Under them one soft line with a clock icon: "Until the end of Wed 23 Dec".
+- Sticky at the bottom: two buttons, outlined "Cancel" and a cyan "Hold 1" with a bookmark icon.
+
+
+SCREEN 67 — Holds
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Holds" at the left beside it, and a round + button on the right. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- A search box with a magnifier, "Customer or part".
+- Small group heading "Missing" in red with a warning icon, then one smoked glass card with a red outline: battery icon tile · "Car battery" bold · "1 for Kerry-Ann Hall" soft · a red badge "Only 0 in stock" · at the right soft "Today".
+- Small group heading "Ends today", then one card: lightning bolt tile · "Spark plug" · "4 for Devon Clarke" · right "4:15 pm" in amber.
+- Small group heading "Later", then two cards:
+  - brake disc tile · "Front brake pads" · "1 for Andre Brown" · right "Wed 23 Dec"
+  - loop tile · "Timing belt kit" · "1 for Simone Grant" · right "Fri 25 Dec"
+- Small group heading "Ran out", then one faded card: oil can tile · "Engine oil" · "2 for Paul Reid" · right a small grey badge "Ran out".
+- Every card ends with a small chevron.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10) · 64 N1 Pick parts · 65 N2 Change prices (plan §16.12).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10) · 64 N1 Pick parts · 65 N2 Change prices (plan §16.12) · 66 H1 Hold a part · 67 H2 Holds (plan §16.14).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 

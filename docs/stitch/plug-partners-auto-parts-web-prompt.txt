@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 62 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 64 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -640,12 +640,34 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
 - Right column, one smoked glass card with a cyan glow: a two-part switch "Raise" with an up arrow (selected, cyan outline) and "Lower" with a down arrow; one row with a big number box "8" and a two-part switch "%" (selected) and "J$"; soft label "Round to" with four chips "J$1", "J$10" (selected), "J$50", "J$100"; a thin line; bold "5 go up · 1 stays the same"; and a full-width cyan button "Change 5 prices" with a tick icon.
 
 
+SCREEN 63 — Hold a part
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail and the part page dimmed behind. Over it, one centred smoked glass dialog, about 560 px wide, with a cyan glow. Tall enough to show everything, no inner scrolling.
+- Dialog header: a tile with a bookmark icon, the title "Hold for a customer" and a round ✕ button.
+- One card: brake disc icon tile, "Front brake pads" bold, "Toyota" soft, and one line "3 in stock · 1 held" soft with "2 free" in cyan.
+- Label "How many": a stepper with round − and + buttons and "1" between them.
+- Two fields side by side: "Customer's name" filled with "Andre Brown", and "Phone" with placeholder "Optional", filled with "876 555 0142".
+- Label "Until": one row of rounded chips: "2 hours", "Today", "Tomorrow" (selected, cyan outline), "3 days", "Pick a date" with a calendar icon. Under them one soft line with a clock icon: "Until the end of Wed 23 Dec".
+- Bottom right: outlined "Cancel" and a cyan "Hold 1" with a bookmark icon.
+
+
+SCREEN 64 — Holds
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Holds" with soft "5 holds", and at the right of the title row a cyan button "Hold a part" with a + icon.
+- A search box "Customer or part".
+- One smoked glass table with the columns Part, Customer, Phone, How many, Price, Until, and last an outlined "Sell" button and a round ⋯ button on each row. Thin group rows split it: "Missing" (red, warning icon), "Ends today", "Later", "Ran out":
+  - Missing: battery · Car battery / Yuasa · Kerry-Ann Hall · 876 555 0177 · 1 · J$17,000 · Today with a red badge "Only 0 in stock"
+  - Ends today: lightning bolt · Spark plug / NGK · Devon Clarke · 876 555 0163 · 4 · J$850 · 4:15 pm in amber
+  - Later: brake disc · Front brake pads / Toyota · Andre Brown · 876 555 0142 · 1 · J$4,500 · Wed 23 Dec
+  - Later: loop · Timing belt kit / Gates · Simone Grant · soft dash · 1 · J$9,800 · Fri 25 Dec
+  - Ran out (faded): oil can · Engine oil / Castrol · Paul Reid · 876 555 0118 · 2 · J$6,200 · small grey badge "Ran out"
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12).
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12) · 63 H1 Hold a part · 64 H2 Holds (plan §16.14).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 

@@ -774,7 +774,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on parts and deliveries, an Ordered mark, morning email job | 3 + 3 |
 | 4 | **Labels and shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf. Full spec: §16.10 | Uses slice 1's camera to count | 2 count tables, count and label functions | 4 + 4 |
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first. Full spec: §16.12 | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
-| 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up | 2 + 2 |
+| 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up. Full spec: §16.14 | 2 + 2 |
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo on the item, storage purpose | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
 | 9 | **Ask Roam to add this part** | Send a missing part to Roam | Helps Roam's catalogue more than the shop's day | Own request table; a nameless copy for Dominion | 1 + 1 |
@@ -1970,3 +1970,156 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Not run:** a real phone, and real label paper (as in §16.11).
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2, 3 and 4's database files go first.
+
+### 16.14 Slice 6: Hold a part (planned 22 Dec 2026)
+
+**Goal:** a customer calls, the counter puts the part aside in under 20 seconds, and nobody sells it to someone else by mistake.
+
+**How we know it worked:**
+- From the part's page, a hold takes 2 taps, a name and Save.
+- A held part can't be sold to someone else unless the hold is let go.
+- A hold that runs out frees the part by itself, with nobody doing anything.
+- A day or two after a hold runs out, nothing about the customer is left.
+
+**In this slice:** holding a part, the Holds page, selling a held part, changing or ending a hold, Call and WhatsApp, a warning when held parts are missing.
+
+**Not in this slice:** deposits or part payments, a customer list, orders for parts that aren't in stock, automatic reminders to the customer, holding online from Roam Plug.
+
+**Who can use it:** owners, managers and staff (it's a counter job). While suspended: look only. Roam's own people never see a customer's name or phone.
+
+#### Rules
+
+- **P1-54. A hold doesn't change the count.** The parts are still in the shop. **Free to sell = in stock − held.**
+- **P1-55. What a hold has:** the part, how many, the customer's name (1–80 letters), a phone if given, when it ends, and today's price. The price is kept, because that's what the customer was told.
+- **P1-56. When it ends:** 2 hours, Today, Tomorrow (chosen), 3 days, or a day up to 30 days away. A day means the end of that day, Jamaica time.
+- **P1-57. Only free parts can be held.** The same for making a hold bigger or holding again after it ran out.
+- **P1-58. Sales and moves to another shop can't take held parts.** "1 free to sell. 2 are held."
+- **P1-59. Selling a held part** uses that hold: its number, its price. It ends the hold. If the customer takes fewer, the rest are free again. If they take more, the extra must be free.
+- **P1-60. A count is never refused because of a hold.** Correct the count, a shelf count, a stock list and Undo say what's really there. If that leaves fewer than are held, those holds say "Only 1 in stock" on Holds and Home, so someone can call the customer.
+- **P1-61. A hold that runs out** frees the parts at that moment. It stays on Holds as "Ran out" for one day, so it can be held again or sold.
+- **P1-62. The customer's details** are erased at once when a hold is sold or let go. After it runs out they stop showing after 24 hours and are erased by the next night's tidy-up. What stays for 90 days: the part, how many, when, and who did it.
+- **P1-63. The customer's details never go** into a web address, a log, an email, a download, a receipt, a move, a saved answer or Dominion.
+- **P1-64. Low stock and Time to reorder** still go by what's in stock, not by what's free. The sale lowers the count as always.
+- **P1-65. At most 500 holds at once** in a business, so the page always has them all.
+- **P1-66. Undoing a sale** made from a hold puts the parts back as free. The hold doesn't come back.
+- **P1-67. A part with a hold can't be archived.** Let it go first.
+
+#### Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.hold`** | `id`, `business_id`, `location_id`, `stock_item_id`, `qty`, `price_jmd`, `customer_name`, `customer_phone`, `until`, `status` (held, sold, let_go, ran_out), `created_by`, `created_at`, `changed_at`, `ended_by`, `ended_at`. A name is there only while the status is held. |
+
+- Row security on, no direct access. Even the server role reads it only through the functions.
+- "Ran out" is worked out from the time, so no timer is needed for the part to be free.
+- `record_sale`, `transfer`, `archive_item`, `item_json`, `counts_json`, `home_tiles`, `count_parts` and `clean_up` are replaced. Nothing else about them changes.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/holds` | member | `shop` or `item`. Every hold, the soonest to end first, and those that ran out in the last 24 hours |
+| `POST /b/:business/holds` | member | `{ itemId, qty, name, phone, hours or day }`. 409 `not_free` with how many are free |
+| `PATCH /b/:business/holds/:id` | member | Any of `{ qty, name, phone, hours or day }`. The new number must be free |
+| `DELETE /b/:business/holds/:id` | member | Let it go |
+| `POST /b/:business/sales` | member | Each line can have a `holdId`. 409 `hold_ended` when someone sold it or let it go |
+
+- **Locks:** the part first, then its holds, as in every other stock function. Two people can't hold or sell the same last part.
+- Answers give ids and counts only, because they are saved for 7 days so that a repeat is safe.
+- Searching by customer happens on the device, so a name is never in an address.
+- Every part in a list now has `held`.
+
+#### Screens
+
+**H1. Hold a part (new sheet)**
+
+| | Layout |
+|---|---|
+| **Way in** | The part's page ⋯ → **Hold for a customer** (desktop: a button too); Holds → **Hold a part**, which asks for the part first |
+| **Top** | The part, "3 in stock · 1 held · 2 free" |
+| **Fields** | **How many** (stepper, up to what's free); **Customer's name**; **Phone** (optional); **Until** chips: 2 hours · Today · Tomorrow · 3 days · Pick a date; under them, the day in words: "Until the end of Wed 23 Dec" |
+| **Bottom** | Cancel · **Hold 1** |
+
+**H2. Holds (new page)**
+
+| | Layout |
+|---|---|
+| **Way in** | Home: a row "Held for customers · 3"; Stock ⋯ → **Holds**; the part's page |
+| **Top** | Back; title "Holds"; **Hold a part** |
+| **Search** | "Customer or part", when there are more than 5 |
+| **List** | Groups when there's something in them: **Missing**, **Ends today**, **Later**, **Ran out**. Each: part icon, part name, "2 for Andre Brown", when it ends. The shop when All shops is on. |
+| **A tap** | Opens the hold: price, phone with **Call** and **WhatsApp**, who made it and when; **Sell**; ⋯ → **Change**, **Let it go** |
+
+Tablet and desktop: a table (Part, Customer, Phone, How many, Price, Until) with **Sell** and ⋯ on each row.
+
+**H3. Changed screens (built from drawn parts)**
+
+| Screen | Change |
+|---|---|
+| Part's page | Under the ring "1 held". A card "1 held for customers" with **See holds**. The Sell button is off when nothing is free and nothing is held. |
+| Stock | "1 held" in small text on the row |
+| Sell | When a part has holds, **Take from**: "Free (2)" or "Andre Brown · 1". Selling from a hold starts with it picked. |
+| Move to another shop | Up to what's free |
+| Correct the count, Count a part | "2 are held. Count them too." Saving fewer than are held is allowed, with a warning first |
+| Home | A row with how many, red "1 missing" when there is one |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| No holds | "Nothing is on hold" with **Hold a part** |
+| None free | "None free to hold" and the button is off |
+| Someone took the last one meanwhile | "Only 1 is free now" and the number can be changed |
+| Hold sold or let go by someone else | "This hold has ended" and it leaves the list |
+| Ran out while selling | Still sells if the part is free |
+| Missing | "Only 1 in stock" in red |
+| Offline | The last list stays; buttons are off |
+| Loading, couldn't load | S1, S3 |
+
+#### Drawings (Stitch, 22 Dec 2026)
+
+| Screen | Phone (project 11502744826090261108) | Desktop (project 9179282005204682940) |
+|---|---|---|
+| H1 Hold a part | 66 `3bb05cd26b074e349a347ff40e959107` | 63 `e6e1477f1169482f922b42e562188e2c` |
+| H2 Holds | 67 `4c2b7d8dae7e44c1b892f033894963e6` | 64 `5354f30b1567408980e5fd6b43e410be` |
+
+**Slips in the drawings; the app keeps its own way:** a search box with only 5 holds (the rule is more than 5), chips and buttons under the smallest size, "Car battery / Yuasa" on one line, other part and logo icons, a round Hold icon tile in the sheet's title, a menu without Reorder and Sales.
+
+#### Scenario list
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Hold from the part's page → Home, Stock and Holds show it → sell it, the worked example | P T D A |
+| 2 | Every "until" choice; past midnight; 30 days; yesterday and 31 days refused | P A |
+| 3 | No name; spaces only; long name; good and bad phone; no phone | P A |
+| 4 | Hold more than are free; the last one taken meanwhile | P A |
+| 5 | Sell to someone else: refused, then allowed after letting go | P D A |
+| 6 | Sell a hold: all, fewer, more; the price kept after a price change | P D A |
+| 7 | Take from: free or a hold; two holds on one part; a sale with held and free parts | P D A |
+| 8 | Hold ran out: free at once; hold again; sell it; gone after 24 hours | P A |
+| 9 | Change number, name, phone and end | P D A |
+| 10 | Let it go; twice; someone else did it | P A |
+| 11 | Move to another shop with holds | P A |
+| 12 | Count lower than held: by hand, shelf count, stock list, Undo; Missing shows; selling one of two | P D A |
+| 13 | Call and WhatsApp | P D |
+| 14 | Search by customer, phone, part | P D |
+| 15 | All shops and one shop; two shops | D A |
+| 16 | Archive refused | A |
+| 17 | Undo a sale from a hold | A |
+| 18 | Staff can do all of it; suspended looks only; closed refused | P A |
+| 19 | Another business's part or hold; not signed in | A |
+| 20 | The customer's details: gone after sold, let go and ran out; not in moves, sales, downloads, Roam's pages, saved answers | A |
+| 21 | Double tap, lost answer, the same key with another body | P A |
+| 22 | Two people at once: hold and hold, hold and sell, sell and let go | A |
+| 23 | Empty, loading, couldn't load, offline | P D |
+| 24 | Low stock and Time to reorder don't change with a hold | A |
+| 25 | The old app's calls still work; 500 holds; Stock stays quick with 10,000 parts | A |
+| 26 | Look check, long names, big amounts, light and dark | P T D |
+
+#### Done tests
+
+1. Front brake pads: 3 in stock, J$4,500. Hold 2 for Andre Brown until tomorrow: "3 in stock · 2 held · 1 free". Selling 2 to someone else says "1 free to sell. 2 are held." The price goes to J$4,860. Selling the hold records 2 at J$4,500, leaves 1 in stock, 0 held, and Andre Brown is nowhere in the database.
+2. Scenarios 1–26 pass (new `e2e/partners-holds.spec.ts`, server and race checks), and all earlier partners checks still pass.
+3. The migration replays from empty.
