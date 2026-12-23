@@ -753,6 +753,14 @@ Same Roam Plug Partners phone frame, colours and style as the earlier screens in
 - Sticky at the bottom: an outlined "Not a sale" and a solid cyan "Record sale" with a cart icon.
 
 
+SCREEN 75 — Alerts on your phone
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project. A bottom sheet over the dimmed Reorder page.
+- Sheet header: a small round cyan-tinted bell icon, the title "Alerts on your phone" and a round ✕ button at the right.
+- One smoked glass card made to look like a phone notification, with a soft cyan glow behind it: a small square app icon with a thin-line cyan parts-vault mark, "Plug Partners" soft with "7:00 am" at the right, under it "Time to reorder" bold and "5 new parts on your list".
+- One line under the card: "At 7:00 am, only when there's something new."
+- Sticky at the bottom: an outlined "Not now" and a solid cyan "Turn on" with a bell icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
@@ -764,6 +772,7 @@ Phone differences from desktop: the centre bottom-bar button opens Sell (D6) wit
 Slice 7 (plan §16.16): 68 F1 Part page with photos · 69 F2 Photos. F3 Add a photo is a small sheet built from drawn parts.
 Slice 9 (plan §16.18): 70 K1 Ask Roam · 71 K2 Asked Roam. K3 is Dominion's: dominion-parts-shops-asked-for-prompt.txt.
 Slice 8 (plan §16.20): 72 Q1 Home offline · 73 Q2 Offline sales · 74 Q3 Needs attention.
+Slice 10 (plan §16.23): 75 P1 Alerts on your phone.
 
 Reused patterns (not drawn separately): the danger sheet of Screens 9/10 for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. ⋯ menus: Item → Return, Transfer, Correct count, Edit, Archive/Restore; move card → Undo; staff card → Change role, Remove, Resend/Revoke invite.
 
