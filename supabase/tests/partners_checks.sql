@@ -317,6 +317,31 @@ begin
   insert into partners.supplier (business_id, name, created_by) values (pg_temp.id(10), 'Check supplier', pg_temp.id(1));
 end $$;
 
+-- 12c. Shelf count: one running count a shop, everything in it from that shop, and its moves are corrections --------
+do $$
+declare c uuid; c2 uuid; pad uuid := pg_temp.item(11, 'PAD'); mine text := format('%L, %L', pg_temp.id(10), pg_temp.id(11)); v jsonb;
+begin
+  insert into partners.stock_count (business_id, location_id, started_by) values (pg_temp.id(10), pg_temp.id(11), pg_temp.id(1)) returning id into c;
+  insert into partners.stock_count (business_id, location_id, started_by) values (pg_temp.id(10), pg_temp.id(12), pg_temp.id(1)) returning id into c2;
+  begin insert into partners.stock_count (business_id, location_id, started_by) values (pg_temp.id(10), pg_temp.id(11), pg_temp.id(1)); raise exception 'two running counts'; exception when unique_violation then null; end;
+  begin insert into partners.stock_count (business_id, location_id, started_by, status, ended_by, ended_at) values (pg_temp.id(20), pg_temp.id(11), pg_temp.id(1), 'finished', pg_temp.id(1), now()); raise exception 'a count in another business''s shop'; exception when foreign_key_violation then null; end;
+  begin update partners.stock_count set status = 'finished' where id = c; raise exception 'finished by nobody'; exception when check_violation then null; end;
+  begin insert into partners.stock_count_line (count_id, stock_item_id, location_id, business_id, qty, expected, after_seq, counted_by) values (c2, pad, pg_temp.id(12), pg_temp.id(10), 1, 1, 1, pg_temp.id(1)); raise exception 'a part from another shop'; exception when foreign_key_violation then null; end;
+  begin insert into partners.stock_count_line (count_id, stock_item_id, location_id, business_id, qty, expected, after_seq, counted_by) values (c, pad, pg_temp.id(11), pg_temp.id(10), -1, 1, 1, pg_temp.id(1)); raise exception 'counted below 0'; exception when check_violation then null; end;
+  begin insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, count_id, created_by) values (pg_temp.id(10), pg_temp.id(11), pad, 'received', 'for_sale', 1, c, pg_temp.id(1)); raise exception 'a delivery from a count'; exception when check_violation then null; end;
+  begin insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, reason, count_id, created_by) values (pg_temp.id(10), pg_temp.id(11), pad, 'correction', 'for_sale', 1, 'x', c2, pg_temp.id(1)); raise exception 'another shop''s count'; exception when foreign_key_violation then null; end;
+  perform partners.save_count(pg_temp.id(1), pg_temp.id(10), c, pad, (select on_hand + 2 from partners.stock_item where id = pad), null, null, 'check-count-1');
+  -- It waited an hour for a connection, and the part's stock moved in that hour: counted again, never held against the wrong stock.
+  begin perform partners.save_count(pg_temp.id(1), pg_temp.id(10), c, pad, 1, null, (select l.qty from partners.stock_count_line l where l.count_id = c and l.stock_item_id = pad), 'check-count-late', 3600); raise exception 'a late number was taken'; exception when others then if sqlerrm !~ 'changed since you counted' then raise; end if; end;
+  v := partners.check_count(pg_temp.id(1), pg_temp.id(10), c, 'different', null);
+  perform pg_temp.is((v -> 'extra' ->> 'parts')::int, 2, 'two extra');
+  perform partners.finish_count(pg_temp.id(1), pg_temp.id(10), c, v ->> 'asOf', 'check-count-2');
+  perform pg_temp.is((select count(*) from partners.stock_move where count_id = c and qty_change = 2 and kind = 'correction'), 1::bigint, 'one correction');
+  perform pg_temp.is((select count(*) from partners.check_on_hand(pg_temp.id(10))), 0::bigint, 'count equals moves after a shelf count');
+  insert into partners.stock_count (business_id, location_id, started_by) values (pg_temp.id(10), pg_temp.id(11), pg_temp.id(1)); -- the last one is finished, so a new one can start
+  update partners.stock_count set status = 'thrown_away', ended_by = pg_temp.id(1), ended_at = now() where status = 'counting';
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

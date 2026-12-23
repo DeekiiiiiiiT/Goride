@@ -38,12 +38,12 @@ type Props = {
   /** Where "Type the code" puts the cursor. */ box: RefObject<HTMLInputElement | null>;
   onClose: () => void; /** Close to type instead, when that differs from closing. */ onType?: () => void;
   /** Just the code, nothing looked up. */ onCode?: (code: string) => void;
-  /** The exact part. An answer keeps the camera open and is shown. */ shop?: string | null; onItem?: (i: Item) => Said | void; many?: boolean;
+  /** The exact part. An answer keeps the camera open and is shown. */ shop?: string | null; onItem?: (i: Item) => Said | void | Promise<Said | void>; /** In place of what it says: the caller's own box. */ extra?: ReactNode; many?: boolean;
   onSearch?: (code: string) => void; onAdd?: (code: string) => void;
 };
 const LONG = 1280; // plenty for a barcode, light enough for an older phone
 
-export function Camera({ box, onClose, onType, onCode, shop = null, onItem, many, onSearch, onAdd }: Props) {
+export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extra, many, onSearch, onAdd }: Props) {
   const phone = usePhone(); const online = useOnline(); const { business, path } = useBusiness(); const qc = useQueryClient();
   const video = useRef<HTMLVideoElement>(null); const typing = useRef(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null); const [live, setLive] = useState(false); const [asking, setAsking] = useState(false); const [reading, setReading] = useState(readerReady);
@@ -98,7 +98,8 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, many
     try {
       const hit = await find(code); if (mine !== run.current) return;
       if (!hit) { setResult({ is: 'none', code }); return; }
-      const said = onItem?.(hit);
+      // Only an answer that takes time is waited for: one that closes the camera still buzzes.
+      let said = onItem?.(hit); if (said instanceof Promise) { said = await said; if (mine !== run.current) return; }
       if (!said?.bad) navigator.vibrate?.(60);
       setResult(said ? { is: 'said', said } : null);
     } catch (e) { if (mine === run.current) setResult({ is: 'failed', code, message: messageOf(e) }); } finally { if (mine === run.current) busy.current = false; }
@@ -156,7 +157,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, many
           <div className={cx('flex items-center gap-3 rounded-card border bg-surface p-3', result.said.bad ? 'border-warning' : 'border-success')}>
             <PartTile name={result.said.item} /><span className="min-w-0 flex-1"><span className="block font-semibold">{result.said.title}</span>{result.said.text ? <span className="block text-[13px] text-muted">{result.said.text}</span> : null}</span>
             <Icon name={result.said.bad ? 'warning' : 'check_circle'} size={24} className={result.said.bad ? 'text-warning' : 'text-success'} />
-          </div>) : null}
+          </div>) : extra}
         {slow ? typeButton() : null}{many ? <Button look="primary" onClick={onClose}>Done</Button> : null}
       </div>) : null;
   const hint = trouble || stopped ? '' : !live ? (asking ? 'Allow the camera to scan' : 'Starting the camera…') : !reading ? 'Starting the camera…' : result?.is === 'checking' ? 'Checking…' : slow ? 'Hold still, move closer, or type the code' : 'Point at the barcode';

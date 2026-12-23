@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
 import { count, kindColour, kindIcon, money, moveTitle, when, dayTime } from '../lib/format';
 import { useBusiness } from '../lib/session';
@@ -8,10 +8,11 @@ import { Menu } from './overlay';
 
 /** What can be done with one move (plan §5 rules 1 and 14). */
 export function MoveMenu({ m }: { m: Move }) {
-  const { open } = useActions(); const { isManager, canSave } = useBusiness();
+  const { open } = useActions(); const { isManager, canSave } = useBusiness(); const nav = useNavigate();
   const back = Number(m.returned ?? 0); const live = canSave && !m.undoneAt;
   return <Menu label="Options for this move" items={[
     !!m.saleId && { label: 'See sale', icon: 'receipt_long', onPick: () => open({ do: 'sale', sale: m.saleId! }) },
+    isManager && !!m.countId && { label: 'See the shelf count', icon: 'fact_check', onPick: () => nav(`/counts/${m.countId}/check`) },
     m.kind === 'sold' && live && back < -m.qty && { label: 'Customer return', icon: 'undo', onPick: () => open({ do: 'return', item: m.item.id, move: m }) },
     isManager && live && m.kind !== 'undo' && back === 0 && { label: 'Undo this move', icon: 'history', danger: true, onPick: () => open({ do: 'undo', move: m }) },
   ]} />;

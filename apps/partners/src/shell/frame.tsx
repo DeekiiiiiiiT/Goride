@@ -8,8 +8,8 @@ import { Button, cx, Icon, Notice, RoundButton } from '../ui/kit';
 import { Menu } from '../ui/overlay';
 import { StockSearch } from '../ui/search';
 
-export function RailLink({ to, icon, label, end, also }: { to: string; icon: string; label: string; end?: boolean; /** Pages without their own button that belong to this one. */ also?: string }) {
-  const { pathname } = useLocation(); const under = !!also && pathname.startsWith(also);
+export function RailLink({ to, icon, label, end, also }: { to: string; icon: string; label: string; end?: boolean; /** Pages without their own button that belong to this one. */ also?: string | string[] }) {
+  const { pathname } = useLocation(); const under = !!also && [also].flat().some((p) => pathname.startsWith(p));
   return (
     <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-lg border-l-2 text-[11px] transition-colors', isActive || under ? 'border-primary bg-raised font-semibold text-primary' : 'border-transparent text-muted hover:bg-raised hover:text-primary')}>
       <Icon name={icon} size={22} />{label}
@@ -65,6 +65,7 @@ type PageProps = {
   title: string; children: ReactNode;
   /** Next to the title. */
   note?: ReactNode; actions?: ReactNode;
+  /** Like note, and on a phone it sits under the title in the back bar. */ sub?: ReactNode;
   /** Set = an inner page: phone gets a back bar instead of the business bar and the tabs. */
   back?: { to: string; label: string }; menu?: ReactNode;
   /** Phone: stuck to the bottom. Desktop: at the end of the page. */
@@ -73,14 +74,14 @@ type PageProps = {
 /** Going back returns to the page and scroll it came from; opened from a link, it goes to its parent. */
 export function useBack(to: string) { const nav = useNavigate(); return () => (window.history.state?.idx > 0 ? nav(-1) : nav(to, { replace: true })); }
 
-export function Page({ title, children, note, actions, back, menu, bottom, hideTitle, narrow, banners = true }: PageProps) {
+export function Page({ title, children, sub, note = sub, actions, back, menu, bottom, hideTitle, narrow, banners = true }: PageProps) {
   const phone = usePhone(); const goBack = useBack(back?.to ?? '/');
   useTitle(title);
   if (phone) {
     return (
       <div className={cx('min-h-dvh', !back && 'glow')}>
         <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-          {back ? <div className="flex min-h-16 items-center gap-3 px-4 py-2"><RoundButton icon="arrow_back" label={`Back to ${back.label}`} onClick={goBack} /><h1 className="min-w-0 flex-1 truncate !text-[18px]">{title}</h1>{menu}</div>
+          {back ? <div className="flex min-h-16 items-center gap-3 px-4 py-2"><RoundButton icon="arrow_back" label={`Back to ${back.label}`} onClick={goBack} /><span className="min-w-0 flex-1"><h1 className="truncate !text-[18px]">{title}</h1>{sub ? <span className="block truncate text-[13px] leading-tight text-muted">{sub}</span> : null}</span>{menu}</div>
             : <><div className="flex items-center gap-3 px-4 pt-2"><BusinessButton phone /><Avatar /></div><div className="flex px-4 pb-2.5 pt-1"><ShopPicker /></div></>}
         </header>
         <main className={cx('flex flex-col gap-4 px-4 pt-4', bottom ? 'pb-32' : back ? 'pb-10' : 'pb-32')}>
@@ -95,7 +96,7 @@ export function Page({ title, children, note, actions, back, menu, bottom, hideT
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 py-4 no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" /><RailLink to="/stock" icon="deployed_code" label="Stock" /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 py-3 backdrop-blur-md">

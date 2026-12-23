@@ -83,8 +83,8 @@ export function StockSearch({ className }: { className?: string }) {
 }
 
 /** Find one part inside a sheet. */
-export function PickItem({ label, onPick, action = 'Choose', allowEmpty = false, focus, shopId, keep, onScanned, onScanDone }: { /** Several parts one after another: the camera stays open and shows what this answers. */ onScanned?: (i: Item) => Said; onScanDone?: () => void; /** The shop to look in; the current one if left out. */ shopId?: string; /** Keep the box's words after a pick. */ keep?: boolean; label: string; onPick: (i: Item) => void; action?: string; allowEmpty?: boolean; focus?: boolean }) {
-  const b = useBusiness(); const shop = shopId ?? b.shop?.id ?? null; const [q, setQ] = useState(''); const words = useDelayed(q, 200);
+export function PickItem({ start = '', hideCount, label, onPick, action = 'Choose', allowEmpty = false, focus, shopId, keep, onScanned, onScanDone }: { /** Already typed. */ start?: string; /** Counting: the app's number isn't given away. */ hideCount?: boolean; /** Several parts one after another: the camera stays open and shows what this answers. */ onScanned?: (i: Item) => Said | Promise<Said>; onScanDone?: () => void; /** The shop to look in; the current one if left out. */ shopId?: string; /** Keep the box's words after a pick. */ keep?: boolean; label: string; onPick: (i: Item) => void; action?: string; allowEmpty?: boolean; focus?: boolean }) {
+  const b = useBusiness(); const shop = shopId ?? b.shop?.id ?? null; const [q, setQ] = useState(start); const words = useDelayed(q, 200);
   const found = useStockSearch(words, shop); const camera = useCamera(); const input = useRef<HTMLInputElement>(null);
   const pick = (i: Item) => { if (!keep) setQ(''); onPick(i); };
   const scan = useScan(shop, (i) => { if (allowEmpty || i.onHand > 0) pick(i); });
@@ -112,7 +112,7 @@ export function PickItem({ label, onPick, action = 'Choose', allowEmpty = false,
         <ul className="flex flex-col rounded-card border border-line">
           {items.map((i) => { const off = !allowEmpty && i.onHand === 0; return (
             <li key={i.id} className="border-b border-line last:border-0"><button type="button" disabled={off} aria-label={`${action} ${i.name}${i.brand ? `, ${i.brand}` : ''}`} onClick={() => pick(i)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised disabled:opacity-50">
-              <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), `${count(i.onHand)} in stock`, i.shelfSpot].filter(Boolean).join(' · ')}</span></span>
+              <PartTile name={i.name} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), hideCount ? null : `${count(i.onHand)} in stock`, i.shelfSpot].filter(Boolean).join(' · ')}</span></span>
               <Icon name={off ? 'block' : 'add'} className="text-primary" />
             </button></li>); })}
           {!items.length ? <li className="px-3 py-4 text-center text-[14px] text-muted">{found.isFetching || q !== words ? 'Searching…' : found.isError ? messageOf(found.error) : 'No match'}</li> : null}

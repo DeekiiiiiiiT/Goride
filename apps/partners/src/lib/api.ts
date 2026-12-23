@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 export const newKey = () => crypto.randomUUID();
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signedOut?: boolean; signal?: AbortSignal };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signedOut?: boolean; signal?: AbortSignal };
 
 /** The one way to talk to the server. */
 export async function api<T>(path: string, o: Options = {}): Promise<T> {

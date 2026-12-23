@@ -15,12 +15,13 @@ import { Timeline } from '../ui/moves';
 
 export function ItemPage() {
   const { id } = useParams(); const phone = usePhone(); const nav = useNavigate(); const toast = useToast(); const { open } = useActions();
-  const { isManager, canSave, openShops, shopName, path } = useBusiness();
+  const { isManager, canSave, openShops, shopName, path, pickShop } = useBusiness();
   const item = useItem(id); const i = item.data; const moves = useMoves({ item: id, limit: 20 }, !!i);
   const restore = useSave<void>((_a, key) => api(path(`/stock/${id}/restore`), { method: 'POST', body: {}, key }), () => toast('Back in your stock list'));
   const back = { to: '/stock', label: 'Stock' };
   if (!i) return <Page title="Part" back={back} hideTitle>{item.isError ? <LoadFailed what="this part" error={item.error} retry={() => void item.refetch()} /> : <Loading rows={4} />}</Page>;
   const menu = <Menu items={[
+    !i.archived && { label: 'Print label', icon: 'label', onPick: () => { pickShop(i.shopId); nav(`/labels?item=${i.id}`); } },
     { label: 'Customer return', icon: 'undo', disabled: !canSave, onPick: () => open({ do: 'return', item: i.id }) },
     isManager && openShops.length > 1 && !i.archived && { label: 'Move to another shop', icon: 'swap_horiz', disabled: !canSave || i.onHand === 0, onPick: () => open({ do: 'transfer', item: i.id }) },
     isManager && !i.archived && { label: 'Correct the count', icon: 'edit', disabled: !canSave, onPick: () => open({ do: 'correct', item: i.id }) },

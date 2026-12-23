@@ -14,6 +14,9 @@ import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
 import { NotSelling, Sales } from './screens/sales';
 import { Reorder, Suppliers } from './screens/reorder';
+import { CheckCount, CountShelf, ShelfCount } from './screens/counts';
+import { Labels } from './screens/labels';
+import { CountSender } from './lib/counting';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
@@ -97,6 +100,8 @@ function BusinessApp() {
         <Route path="/" element={<Home />} /><Route path="/join/done" element={<Joined />} />
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
+        <Route path="/labels" element={<Labels />} />
+        <Route path="/counts" element={<ShelfCount />} /><Route path="/counts/:id/shelf" element={<CountShelf />} /><Route path="/counts/:id/check" element={<Managers><CheckCount /></Managers>} />
         <Route path="/sales" element={<Managers><Sales /></Managers>} /><Route path="/sales/not-selling" element={<Managers><NotSelling /></Managers>} />
         <Route path="/reorder" element={<Managers><Reorder /></Managers>} /><Route path="/suppliers" element={<Managers><Suppliers /></Managers>} />
         <Route path="/uploads" element={<Managers><Uploads /></Managers>} /><Route path="/uploads/new" element={<Managers><LoadList /></Managers>} />
@@ -104,7 +109,7 @@ function BusinessApp() {
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
       </Routes>
-      <ActionHost />
+      <ActionHost /><CountSender />
     </div>
   );
 }

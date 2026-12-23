@@ -127,6 +127,23 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   const n = Number(localSql(`select count(*) from partners.member where business_id = ${q(BIZ)} and user_id = ${q(who)}`));
   check('one invite accepted 3 times at once: one membership', oks(rs) === 1 && n === 1 && clean(rs), show(rs));
 }
+{
+  // A shelf count finishing against everything else (plan §16.10, scenario 25).
+  const a = newItem(SHOP1, 10); const b = newItem(SHOP1, 10); const c = newItem(SHOP1, 10);
+  localSql(`update partners.stock_count set status = 'thrown_away', ended_by = ${q(OWNER)}, ended_at = now() where location_id = ${q(SHOP1)} and status = 'counting'`);
+  const id = JSON.parse(localSql(`select partners.start_count(${q(MANAGER)}, ${q(BIZ)}, ${q(SHOP1)}, ${key()})`)).countId;
+  const put = (item, n, was = 'null') => `select partners.save_count(${q(STAFF)}, ${q(BIZ)}, ${q(id)}, ${q(item)}, ${n}, null, ${was}, ${key()})`;
+  const twice = await together(put(a, 8), put(a, 7)); const kept = Number(localSql(`select qty from partners.stock_count_line where count_id = ${q(id)} and stock_item_id = ${q(a)}`));
+  check('two people save the same part at once: one is kept, the other is told', oks(twice) === 1 && [7, 8].includes(kept) && twice.some((r) => /counted this one already/.test(r.out)) && clean(twice), show(twice));
+  const both = await together(put(b, 9), put(c, 9)); check('two parts at once: both kept', oks(both) === 2, show(both));
+  const stamp = () => localSql(`select partners.count_stamp(${q(id)})`); const asOf = stamp();
+  const finish = (by) => `select partners.finish_count(${q(by)}, ${q(BIZ)}, ${q(id)}, ${q(asOf)}, ${key()})`;
+  const rs = await together(finish(OWNER), finish(MANAGER), put(c, 5, 9), sell([[b, 1], [a, 1]]), sell([[a, 1], [b, 1]]));
+  const done = localSql(`select status from partners.stock_count where id = ${q(id)}`) === 'finished';
+  if (!done) localSql(`select partners.finish_count(${q(OWNER)}, ${q(BIZ)}, ${q(id)}, ${q(stamp())}, ${key()})`); // the number got in first: both finishers were told to look again
+  const moved = Number(localSql(`select count(*) from partners.stock_move where count_id = ${q(id)}`)); const last = Number(localSql(`select qty from partners.stock_count_line where count_id = ${q(id)} and stock_item_id = ${q(c)}`));
+  check('finish, finish, a number and two sales at once: one way or the other, never half', clean(rs) && rs[3].ok && rs[4].ok && rs.slice(0, 3).filter((r) => r.ok).length === 1 && moved === 3 && onHand(a) === kept - 2 && onHand(b) === 7 && onHand(c) === last, `${show(rs)} | ${moved} ${onHand(a)} ${onHand(b)} ${onHand(c)} ${last}`);
+}
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

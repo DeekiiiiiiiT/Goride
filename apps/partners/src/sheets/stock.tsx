@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { draftKey, useDraft } from '../lib/drafts';
 import { conditionName, count, dayTime, money, plural } from '../lib/format';
 import { useActions } from '../lib/actions';
-import { pages, useItem, useMoves } from '../lib/queries';
+import { pages, useHome, useItem, useMoves } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { CatalogPart, Counts, Item, Move } from '../lib/types';
 import { Badge, Button, Chips, cx, Field, fromMoney, Icon, MoneyField, Notice, OptionCard, PartTile, SelectField, Stepper, TextField, toMoney } from '../ui/kit';
@@ -166,6 +166,7 @@ function Transfer({ i, change, onClose }: P & { i: Item; change?: () => void }) 
 export const CorrectSheet = ({ item, onClose }: P & { item: string }) => <WithItem id={item} title="Correct the count" icon="edit" onClose={onClose}>{(i) => <Correct i={i} onClose={onClose} />}</WithItem>;
 const COUNT_REASONS = ['Counted the shelf', 'Damaged', 'Lost', 'Other'];
 function Correct({ i, onClose }: P & { i: Item }) {
+  const counting = !!useHome(i.shopId).data?.count;
   const { canSave, path } = useBusiness(); const toast = useToast();
   // The count this sheet showed, held still: if it moves before saving, the server refuses.
   const [expected, setExpected] = useState(i.onHand); const [real, setReal] = useState(''); const [reason, setReason] = useState<string | null>('Counted the shelf'); const [note, setNote] = useState(''); const [tried, setTried] = useState(false);
@@ -174,6 +175,7 @@ function Correct({ i, onClose }: P & { i: Item }) {
   return (
     <Sheet title="Correct the count" icon="edit" onClose={onClose} onSubmit={() => { setTried(true); if (canSave && real !== '' && reason && diff !== 0 && !(reason === 'Other' && !note.trim())) void save.run(); }} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" busy={save.busy} disabled={!canSave || changed}>Save count</Button></>}>
       <ItemHead i={{ ...i, onHand: expected }} />
+      {counting ? <Notice look="cyan">This shop is being counted.</Notice> : null}
       <div className="grid grid-cols-2 gap-3">
         <div className="card flex flex-col items-center gap-1 p-4 text-center"><span className="text-[13px] text-muted">Count now</span><span className="num text-[32px] font-bold">{count(expected)}</span></div>
         <label className="card card-hero flex flex-col items-center gap-1 p-4 text-center"><span className="text-[13px] text-muted">On the shelf</span><input data-autofocus inputMode="numeric" aria-label="On the shelf" placeholder="—" value={real} onChange={(e) => setReal(e.target.value.replace(/\D/g, '').slice(0, 6))} className="num w-full bg-transparent text-center !text-[32px] font-bold text-primary placeholder:text-control focus:outline-none" /></label>

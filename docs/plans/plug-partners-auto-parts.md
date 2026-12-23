@@ -6,7 +6,7 @@
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
 - **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
-- **P1 slice 4, Labels and shelf count: planned and drawn 22 Dec 2026, not built.** Full spec, scenarios and drawings are in §16.10. Build it when the owner says so.
+- **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
 - **P1 slices 5–11: planned in outline, not built.** §16.2 has the order.
 - **Drawings (checked 22 Dec 2026).** Phone 63 of 63 drawn, desktop 60 of 60 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
@@ -1490,7 +1490,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slice 2's database file goes first. The first morning after, every business with parts to order gets one email listing all of them as new.
 
-### 16.10 Slice 4: Labels and shelf count (planned 22 Dec 2026, not built)
+### 16.10 Slice 4: Labels and shelf count (built 22 Dec 2026, results in §16.11)
 
 **Goal:** every part can be scanned, and the shop can check its shelves against the app without closing.
 
@@ -1528,7 +1528,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 **Counting**
 - **P1-34. One running count for each shop.** It stays open until someone finishes it or throws it away. It never closes by itself.
 - **P1-35. The person counting isn't shown the app's number.** They count what they see. The differences show on the check page.
-- **P1-36. A difference is held against the count at that moment.** Difference = counted − what the app had when that number was saved. Finishing adds the difference to what the app has *then*. So sales, deliveries, returns and transfers in between are kept.
+- **P1-36. A difference is held against the count at that moment.** Difference = counted − what the app had when that number was saved. Finishing adds the difference to what the app has *then*. So sales, deliveries, returns and transfers in between are kept. A number that waited for a connection says how long ago it was counted; if that part's stock moved since, the app asks to count it again.
 - **P1-37. Adding to a number already counted** is for the same part on a second shelf. If that part's stock moved in between, the app can't know which ones were counted, so it asks to count all of them again.
 - **P1-38. "Count again"** marks a part when, after it was counted, its count was corrected or one of its moves was undone, or when the difference would take it below 0. Finishing leaves those parts as they are.
 - **P1-39. Not counted is never 0.** 0 is only saved when someone says so: by typing 0, or with **None left** for the uncounted parts of one shelf.
@@ -1767,3 +1767,16 @@ Slips to fix in code (15.1 also applies):
 - **Desktop 58:** the shelves have no icon tile, and "Scan a part" has teal text: add the tile as on phone 61, dark ink text.
 - **Desktop 59:** the pencil has no button around it: use 60's.
 - **Desktop 59, how it works:** the number box is typed in directly and saves on Enter or when leaving it; the next box is one Tab away. No sheet is needed there.
+
+### 16.11 Slice 4 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file; the database, server and race checks ran on that fresh copy. Database and race checks: all pass. Server checks: 653 of 653. Server unit tests: 14 of 14. App unit tests: 30 of 30.
+- Screen checks at three sizes: 48 new ones and 243 older ones pass. Three checks were corrected on the way, not the app: staff now have a ⋯ menu on Stock (Print labels, Shelf count, no Download), one search matched a fake part's name, and one relied on random business names. The corrected ones were run again on their own.
+- Speed with 10,000 parts: check page 60 ms, shelves 52 ms, labels 25 ms, finishing 421 ms.
+- **Review:** 9 problems found and fixed. The biggest two: a number counted without a connection and sent after a sale put the stock wrong, and "Replace with" after Add more offered only the added amount. Also: numbers lost silently when a count ended, None left above 200 parts, the wrong words after finishing from Not counted, a refused scan nobody saw, a rescan starting from a refused number, the buzz on single scans, and a receipt printing as labels.
+- **Decided while building:** numbers not sent yet stay on the device through a business switch or sign-out, and go only when access is lost or the count ends (which says so). Shelf count and Check and finish name the numbers that were refused, with a button to sort each out.
+- **Not run:** real label paper, a real label printer, a real phone. Print one sheet and one roll label and scan them before relying on them.
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2 and 3's database files go first.

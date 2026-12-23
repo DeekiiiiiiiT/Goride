@@ -107,6 +107,11 @@ export const body = {
   }).strict(),
   setSupplier: z.object({ itemIds: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time"), supplierId: id.nullable() }).strict(),
   morningEmail: z.object({ on: z.boolean() }).strict(),
+  startCount: z.object({ shopId: id }).strict(),
+  saveCount: z.object({ set: count.optional(), add: qty.optional(), was: z.number().int().min(0).nullable() }).strict()
+    .refine((v) => (v.set === undefined) !== (v.add === undefined), { message: "Enter how many", path: ["set"] }),
+  countNone: z.object({ items: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time") }).strict(),
+  finishCount: z.object({ asOf: z.string().regex(/^[0-9a-f]{32}$/) }).strict(),
   faulty: z.object({ qty, outcome: z.enum(["sent_back", "thrown_away", "fixed"]), note }).strict(),
   transfer: z.object({ itemId: id, toShopId: id, qty }).strict(),
   reason: z.object({ reason }).strict(),
@@ -164,6 +169,17 @@ export const query = {
   }).strict().refine(cursorTogether("afterKey", "afterId")),
   reorder: z.object({ cover: z.enum(["14", "30", "60"]).default("30").transform(Number), shop: id.optional() }).strict(),
   ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
+  shop: z.object({ shop: id }).strict(),
+  labels: z.object({
+    shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
+    shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, after: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  }).strict().refine((v) => [v.ids, v.shelf, v.noShelf, v.noBarcode].filter(Boolean).length === 1, "Pick which parts."),
+  counts: z.object({ shop: id, afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  /** Seconds since it was counted. Not in the body: a second try is the same request, only later. */
+  saveCount: z.object({ ago: z.coerce.number().min(0).max(31_536_000).default(0) }).strict(),
+  countParts: z.object({ shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, left: flag, item: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional() }).strict()
+    .refine((v) => !(v.shelf && v.noShelf), "Pick one shelf."),
+  countCheck: z.object({ show: z.enum(["different", "again", "notCounted"]).default("different"), after: z.coerce.number().int().min(0).max(1_000_000).optional() }).strict(),
   download: z.object({
     what: z.enum(["stock", "moves"]), shop: id.optional(), kinds: moveKinds, from: date, to: date, who: id.optional(), item: id.optional(), q,
     afterKey: z.string().max(200).optional(), afterId: id.optional(), afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(),

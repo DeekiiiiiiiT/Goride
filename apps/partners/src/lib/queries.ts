@@ -2,14 +2,15 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { api, qs } from './api';
 import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
-import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, Reorder, Sale, SalesReport, Shop, Supplier, Upload } from './types';
+import type { LabelRow } from './labels';
+import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
-function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
+export function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
   return q.isPlaceholderData && q.fetchStatus === 'paused' ? { ...q, data: undefined, isPending: true } : q;
 }
 
-export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number };
+export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null };
 export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'home', shop], queryFn: ({ signal }) => api<StockTotals>(path(`/home${qs({ shop })}`), { signal }), enabled: business.status !== 'closed' });
@@ -79,6 +80,11 @@ export function useMorningEmail() {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'morning-email'], queryFn: ({ signal }) => api<{ on: boolean }>(path('/morning-email'), { signal }) });
 }
+export function useShelves(shop: string | null) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'labels', 'shelves', shop], enabled: !!shop, queryFn: ({ signal }) => api<{ shelves: { shelf: string | null; parts: number }[]; noBarcode: number }>(path(`/shelves${qs({ shop })}`), { signal }) });
+}
+export type LabelsPage = { labels: Omit<LabelRow, 'n'>[]; total: number; next: number | null };
 export function useSale(id: string) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'sale', id], queryFn: ({ signal }) => api<Sale>(path(`/sales/${id}`), { signal }) });

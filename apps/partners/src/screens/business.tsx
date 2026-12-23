@@ -31,7 +31,7 @@ export function More() {
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
+      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
     </Page>
   );
 }

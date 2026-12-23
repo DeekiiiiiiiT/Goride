@@ -330,6 +330,32 @@ export function createApp(deps: Deps) {
   app.patch("/b/:business/morning-email", async (c) =>
     c.json(await call("set_morning_email", { ...who(c), p_on: (await readBody(c, body.morningEmail)).on, p_key: key(c) })));
 
+  // Labels and shelf count. Staff count and print; only owners and managers start, check and finish (the database checks).
+  app.get("/b/:business/labels", async (c) => c.json(await call("list_labels", { ...who(c), f: readQuery(c, query.labels) })));
+  app.get("/b/:business/shelves", async (c) => c.json(await call("list_shelves", { ...who(c), p_shop: readQuery(c, query.shop).shop })));
+  app.get("/b/:business/counts", async (c) => {
+    const f = readQuery(c, query.counts);
+    return c.json(await call("list_counts", { ...who(c), p_shop: f.shop, p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null }));
+  });
+  app.post("/b/:business/counts", async (c) => c.json(await call("start_count", { ...who(c), p_shop: (await readBody(c, body.startCount)).shopId, p_key: key(c) }), 201));
+  const count = (c: Context<Env>) => ({ ...who(c), p_count: param(c, "id") });
+  app.get("/b/:business/counts/:id", async (c) => c.json(await call("get_count", count(c))));
+  app.delete("/b/:business/counts/:id", async (c) => c.json(await call("throw_away_count", { ...count(c), p_key: key(c) })));
+  app.get("/b/:business/counts/:id/parts", async (c) => c.json(await call("count_parts", { ...count(c), f: readQuery(c, query.countParts) })));
+  app.put("/b/:business/counts/:id/parts/:item", async (c) => {
+    const b = await readBody(c, body.saveCount);
+    const { ago } = readQuery(c, query.saveCount);
+    return c.json(await call("save_count", { ...count(c), p_item: param(c, "item"), p_set: b.set ?? null, p_add: b.add ?? null, p_was: b.was, p_key: key(c), p_ago: ago }));
+  });
+  app.delete("/b/:business/counts/:id/parts/:item", async (c) => c.json(await call("clear_count", { ...count(c), p_item: param(c, "item"), p_key: key(c) })));
+  app.post("/b/:business/counts/:id/none", async (c) => c.json(await call("count_none", { ...count(c), p_items: (await readBody(c, body.countNone)).items, p_key: key(c) })));
+  app.get("/b/:business/counts/:id/check", async (c) => {
+    const f = readQuery(c, query.countCheck);
+    await report(c);
+    return c.json(await call("check_count", { ...count(c), p_show: f.show, p_after: f.after ?? null }));
+  });
+  app.post("/b/:business/counts/:id/finish", async (c) => c.json(await call("finish_count", { ...count(c), p_as_of: (await readBody(c, body.finishCount)).asOf, p_key: key(c) })));
+
   // Stock lists: start → rows (500 at a time) → check → look → load
   app.get("/b/:business/uploads", async (c) => {
     const f = readQuery(c, query.uploads);

@@ -97,7 +97,7 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
     for (const [id, was] of Object.entries(seen.current)) {
       if (now[id]?.role === was.role) continue;
       qc.removeQueries({ queryKey: ['b', id] });
-      if (!now[id]) { clearDrafts(me.id, id); toast(`You no longer have access to ${was.name}.`, true); }
+      if (!now[id]) { clearDrafts(me.id, id, true); toast(`You no longer have access to ${was.name}.`, true); }
     }
     seen.current = now;
   }, [me, qc, toast]);

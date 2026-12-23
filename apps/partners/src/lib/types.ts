@@ -27,7 +27,7 @@ export type MoveKind = 'received' | 'sold' | 'returned' | 'transfer_out' | 'tran
 export type Move = {
   id: string; at: string; kind: MoveKind; bucket: 'for_sale' | 'faulty'; qty: number; price: number | null; cost?: number | null; reason: string | null; note: string | null;
   shopId: string; who: string; item: { id: string; name: string; sku: string; partNumber: string | null }; otherShopId: string | null;
-  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null; supplier?: SupplierRef | null;
+  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null; supplier?: SupplierRef | null; countId?: string | null;
 };
 export type Sale = { id: string; at: string; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
 export type Hours = Record<string, [string, string] | null>;
@@ -44,3 +44,15 @@ export type SalesReport = { totals: SalesTotals; before: SalesTotals | null; bar
 export type Unsold = { itemId: string; name: string; brand: string | null; shopId: string; onHand: number; tiedUp: number | null; lastSoldAt: string | null };
 export type NotSelling = { items: Unsold[]; next: { afterKey: string; afterId: string } | null; totals: { items: number; tiedUp: number | null; noCostItems: number }; inStock: boolean };
 export type Counts = { itemId: string; onHand: number; faulty: number };
+export type RunningCount = { id: string; startedAt: string; startedBy: string; parts: number; counted: number };
+/** `different` only for owners and managers. */
+export type EarlierCount = { id: string; status: 'finished' | 'thrown_away'; startedAt: string; startedBy: string; endedAt: string; endedBy: string; counted: number; different?: number };
+export type CountsPage = { running: RunningCount | null; counts: EarlierCount[]; next: { afterAt: string; afterId: string } | null };
+export type Shelf = { shelf: string | null; parts: number; counted: number };
+export type StockCount = { id: string; shopId: string; status: 'counting' | 'finished' | 'thrown_away'; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; parts?: number; counted?: number; shelves?: Shelf[] };
+export type CountPart = { itemId: string; name: string; brand: string | null; partNumber: string | null; faulty: number; shelf: string | null; qty: number | null; by: string | null; at: string | null };
+export type CountParts = { status: StockCount['status']; items: CountPart[]; parts: number; left: number; next: number | null };
+export type CheckShow = 'different' | 'again' | 'notCounted';
+export type CheckRow = { itemId: string; name: string; brand: string | null; partNumber: string | null; had: number; qty: number; diff: number; willBe: number | null; since: Partial<Record<MoveKind, number>> | null; cost: number | null; big: boolean; undoneAt: string | null; shelf?: string | null };
+type Sum = { parts: number; cost: number; noCost: number };
+export type CountCheck = { id: string; shopId: string; status: 'counting' | 'finished'; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; same: number; different: number; again: number; counted: number; notCounted: number; missing: Sum; extra: Sum; asOf: string; items: CheckRow[]; next: number | null };

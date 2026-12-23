@@ -214,3 +214,33 @@ Deno.test("stock list rows: cleaned, or skipped with a reason in plain words", (
   assertEquals(why({ partType: "OEM" }), "Type must be Genuine or Aftermarket");
   assertEquals(why({ shelfSpot: "a".repeat(41) }), "Shelf spot is longer than 40 letters");
 });
+
+Deno.test("labels and shelf counts: only what the page may send gets through", async () => {
+  const { req, calls } = setup();
+  const c = `/b/${B}/counts/${I}`;
+  for (
+    const [method, path, body, headers] of [
+      ["PUT", `${c}/parts/${I}`, { was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, add: 1, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: -1, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 10_000_001, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1.5, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, was: null, expected: 4 }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, was: null }, { "Idempotency-Key": "" }],
+      ["PUT", `${c}/parts/${I}?ago=-1`, { set: 1, was: null }],
+      ["PUT", `${c}/parts/${I}?late=1`, { set: 1, was: null }],
+      ["POST", `${c}/none`, { items: [] }],
+      ["POST", `${c}/none`, { items: Array.from({ length: 201 }, () => I) }],
+      ["POST", `${c}/finish`, {}],
+      ["POST", `/b/${B}/counts`, {}],
+      ["GET", `${c}/check?show=everything`, undefined],
+      ["GET", `/b/${B}/labels?shop=${I}&ids=${Array.from({ length: 101 }, () => I).join()}`, undefined],
+      ["GET", `/b/${B}/labels?ids=${I}`, undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)?.slice(0, 60)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+});

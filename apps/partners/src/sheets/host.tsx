@@ -4,13 +4,15 @@ import { MovesFilterSheet } from '../screens/moves';
 import { NoCostSheet, SalesDatesSheet } from '../screens/sales';
 import { StockFilterSheet } from '../screens/stock';
 import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
+import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from './count';
+import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
 import { SaleSheet, UndoSheet } from './moves';
 import { ReceiptSheet } from './receipt';
 import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email']);
+const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -44,6 +46,11 @@ export function ActionHost() {
     case 'supplier': return <SupplierSheet id={a.id} then={a.then} onClose={close} />;
     case 'pick-supplier': return <PickSupplierSheet item={a.item} onClose={close} />;
     case 'morning-email': return <MorningEmailSheet onClose={close} />;
+    case 'labels-many': return <AddManySheet onClose={close} />;
+    case 'count-part': return <CountPartSheet {...a} onClose={close} />;
+    case 'count-none': return <CountNoneSheet {...a} onClose={close} />;
+    case 'count-finish': return <FinishCountSheet count={a.count} onClose={close} />;
+    case 'count-drop': return <DropCountSheet count={a.count} counted={a.counted} onClose={close} />;
     case 'download': return <DownloadSheet what={a.what} onClose={close} />;
   }
 }

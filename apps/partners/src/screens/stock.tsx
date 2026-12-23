@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useActions } from '../lib/actions';
-import { useDelayed, usePhone } from '../lib/device';
+import { useDelayed, useOnline, usePhone } from '../lib/device';
 import { conditionName, count, money, partTypeName, plural } from '../lib/format';
 import { pages, useHome, useStock, type StockFilters, type StockTotals } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import type { Condition, Item, PartType } from '../lib/types';
 import { Page } from '../shell/frame';
-import { DownloadMenu } from '../sheets/download';
 import { Badge, Button, Chips, cx, Icon, PartTile, RoundButton } from '../ui/kit';
 import { Menu, Sheet, type MenuItem } from '../ui/overlay';
 import { StockBadge, subline } from '../ui/search';
@@ -38,7 +37,8 @@ export function StockList() {
   useEffect(() => { if (typed !== last.current) { last.current = typed; put({ q: typed.trim() || null }); } }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (f.q !== last.current.trim()) { last.current = f.q; setQ(f.q); } }, [f.q]);
   const clear = () => { setQ(''); last.current = ''; put({ q: null, show: null, condition: null, type: null }); };
-  const t = totals.data; const add = isManager;
+  const t = totals.data; const add = isManager; const online = useOnline();
+  const menu = <Menu items={[{ label: 'Print labels', icon: 'label', onPick: () => nav('/labels') }, { label: 'Shelf count', icon: 'fact_check', onPick: () => nav('/counts') }, isManager && { label: 'Download', icon: 'download', disabled: !online, onPick: () => open({ do: 'download', what: 'stock' }) }]} />;
   const chip = (s: Show | null, label: string) => <button key={label} type="button" className="chip" aria-pressed={f.show === s} onClick={() => put({ show: s })}>{label}</button>;
   const pick = (label: string, items2: MenuItem[], on: boolean) => <Menu label={label} items={items2} trigger={<button type="button" className={cx('chip', on && 'on')}>{label}<Icon name="expand_more" size={18} /></button>} />;
   const choice = (label: string, on: boolean, onPick: () => void): MenuItem => ({ label, icon: on ? 'check_circle' : 'circle', onPick });
@@ -50,7 +50,7 @@ export function StockList() {
   const extra = [f.condition, f.type, f.all, f.sort !== 'name'].filter(Boolean).length;
   const chips = <>{chip(null, 'All')}{chip('low', `Low${t ? ` ${count(t.low)}` : ''}`)}{chip('out', `Out${t ? ` ${count(t.out)}` : ''}`)}{chip('notLinked', `Not linked${t ? ` ${count(t.notLinked)}` : ''}`)}{chip('faulty', 'Faulty')}</>;
   return (
-    <Page title="Stock" note={total !== null && list.data ? plural(total, 'item') : null} actions={add ? <>{phone ? <RoundButton look="primary" icon="add" label="Add item" disabled={!canSave} onClick={() => nav('/stock/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button>}<DownloadMenu what="stock" /></> : null}>
+    <Page title="Stock" note={total !== null && list.data ? plural(total, 'item') : null} actions={<>{!add ? null : phone ? <RoundButton look="primary" icon="add" label="Add item" disabled={!canSave} onClick={() => nav('/stock/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button>}{menu}</>}>
       {phone ? <>
         <div className="flex gap-2">{search}<span className="relative"><RoundButton icon="tune" label={`Filters${extra ? `, ${extra} on` : ''}`} onClick={() => open({ do: 'stock-filter' })} />{extra ? <span className="absolute right-0 top-0 h-3 w-3 rounded-full bg-primary" /> : null}</span></div>
         <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5">{chips}{chip('archived', 'Archived')}</div>

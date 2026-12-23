@@ -86,7 +86,7 @@ export function moveTitle(m: Move, shopName: (id: string | null) => string, with
     case 'returned': return `Took back ${n}${what}${m.reason ? ` · ${m.reason}` : ''}${m.bucket === 'faulty' ? ' · Kept as faulty' : ''}`;
     case 'transfer_out': return `Moved ${n}${what} to ${shopName(m.otherShopId)}`;
     case 'transfer_in': return `Moved ${n}${what} from ${shopName(m.otherShopId)}`;
-    case 'correction': return `Count fixed${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
+    case 'correction': return `${m.countId || m.reason === 'Shelf count' ? 'Shelf count' : 'Count fixed'}${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
     case 'faulty_out': return `${m.reason ?? 'Took out'} · ${n} faulty${what}`;
     case 'faulty_fixed': return `Fixed ${n}${what}`;
     case 'undo': return `Undid a ${undone[m.undoes?.kind ?? 'undo']}${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
