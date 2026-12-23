@@ -9,7 +9,8 @@
 - **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
 - **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
 - **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
-- **P1 slices 7–11: planned in outline, not built.** §16.2 has the order.
+- **P1 slice 7, Item photos: planned in full 22 Dec 2026 (§16.16), not built.** Its 3 drawings are made at the start of the build; the prompts are written.
+- **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
 - **Drawings (checked 22 Dec 2026).** Phone 67 of 67 drawn, desktop 64 of 64 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -776,7 +777,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 4 | **Labels and shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf. Full spec: §16.10 | Uses slice 1's camera to count | 2 count tables, count and label functions | 4 + 4 |
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first. Full spec: §16.12 | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up. Full spec: §16.14 | 2 + 2 |
-| 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo on the item, storage purpose | 2 + 1 |
+| 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, storage purpose, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
 | 9 | **Ask Roam to add this part** | Send a missing part to Roam | Helps Roam's catalogue more than the shop's day | Own request table; a nameless copy for Dominion | 1 + 1 |
 | 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
@@ -2144,3 +2145,186 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - Closing a shop lets its holds go. Closing the business erases the customers' details in the next night's tidy-up.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2 to 5's database files go first.
+
+### 16.16 Slice 7: Item photos (planned 22 Dec 2026)
+
+**Goal:** anyone in the shop can see what a part looks like, so they pick the right one and can judge a used one without walking to the shelf.
+
+**How we know it worked:**
+- From the part's page, a photo is on the part in 3 taps and under 10 seconds on a normal phone connection.
+- Stock, Sell, Shelf count and Holds show the picture where the icon was, and open as fast as before.
+- A deleted photo is gone from the app at once and from storage within two days.
+
+**In this slice:** up to 4 photos for each part, taking or choosing them, a full-screen look at them, choosing the main one, deleting, Roam's own picture when the shop has none, and a "No photo" filter.
+
+**Not in this slice:** photos shown to customers in Roam Plug, sending a photo to a customer, video, drawing on photos, cleaning the background, photos in a stock list upload, photos on receipts and labels, photos of a fault.
+
+**Added while planning:**
+- **Roam's catalogue pictures.** Roam already has pictures of 70 parts (live, read-only, 22 Dec), all made by AI from diagrams. A linked part shows its picture with no work from the shop, always marked **Example**, because it isn't the part on the shelf.
+- **The "No photo" filter,** so a shop can walk the shelves and fill the gaps.
+
+**Who can use it:** everyone in the business sees photos. Owners and managers add, reorder and delete them, as with the rest of a part's details. While suspended: look only. Roam's own people don't see them in Roam Plug Admin.
+
+#### Rules
+
+- **P1-68. Up to 4 photos for a part.** The first is the main one: it's the one in lists.
+- **P1-69. What shows, in order:** the shop's main photo; else Roam's ready catalogue picture for the linked part, marked "Example" on the part's page; else the part icon, as today. A hidden or failed catalogue picture never shows.
+- **P1-70. A catalogue picture is never copied** into the shop's photos and doesn't count as one of the 4. The first real photo replaces it. The "No photo" filter still finds that part.
+- **P1-71. Photos are made small on the phone before they're sent:** 1,600 px on the longest side for looking, and a 320 px square for lists. Both are drawn again from the picture, never the original file.
+- **P1-72. Where a photo was taken is never sent or kept.** Drawing it again drops the place, time and phone model. The server refuses a file that still has them.
+- **P1-73. JPG, PNG and WebP.** The server looks inside the file, not at its name, and refuses anything else, anything over 1.5 MB for both sizes together, and pictures over 1,600 px. A picture the phone or computer can't open says so before anything is sent.
+- **P1-74. A photo is on the part only when both sizes are stored.** If the connection drops, nothing half-done shows, and Try again never adds it twice.
+- **P1-75. Delete** takes the photo off the part at once; the next one becomes the main one. It can't be undone, so the app asks first.
+- **P1-76. Moving parts to another shop:** if the move makes a new part there, or the part there has no photos, it gets the same photos. The file is deleted only when no part uses it.
+- **P1-77. Archived parts keep their photos** and can't get new ones.
+- **P1-78. Photos change nothing else:** not the count, the price, the moves or the "last changed" order in Stock.
+
+**Privacy**
+- The files sit in Roam's public picture storage, like shop logos and car pictures, so lists open fast. The address is long and random, isn't listed anywhere, and holds no shop or part name. Someone who already has the full address could open it without signing in. That's acceptable for pictures of parts; the screen says **"Photograph the part only"** the first time.
+- A deleted photo's address can keep working for up to a day in caches. It leaves the app at once.
+- When Roam Plug later shows stock to customers, that plan must add a check of these photos by Roam staff first.
+
+#### Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.photo`** | One row per stored picture: `id`, `business_id`, `big_key`, `small_key`, `width`, `height`, `bytes`, `created_by`, `created_at`, `stored_at` (empty until both files are in). |
+| **New table `partners.item_photo`** | `stock_item_id`, `photo_id`, `business_id`, `place` (1–4). Unique `(stock_item_id, photo_id)` and `(stock_item_id, place)`, the second checked at the end of the change so they can swap. |
+| `list_stock`, `price_parts` | Take `noPhoto`. Their conditions must stay the same as each other |
+| `item_json`, `list_holds`, `count_parts` | Add `photo`: the small picture's key, or the catalogue one with `example: true` |
+| `get_item` | Adds `photos`, every one in order |
+| `transfer` | Copies the photo rows (P1-76) |
+
+- Row security on, no direct access, functions only for the server role, as in the rest of `partners`.
+- The database keeps file names only, never an address. The app builds the address (`mediaPublicUrl`).
+- `partners` reads `public.part_picture` through one small function that gives a ready picture's key for a part, and nothing else from that table.
+- **Index:** `item_photo (stock_item_id, place)` serves every list; `item_photo (photo_id)` serves the clean-up.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /b/:business/stock/:item/photos` | manager+ | The two pictures in one request. Answers with the part's photos. 409 `too_many_photos` when there are 4 |
+| `PATCH /b/:business/stock/:item/photos` | manager+ | `{ order: [ids] }`, the whole list. 409 `photos_changed` when someone else changed them |
+| `DELETE /b/:business/stock/:item/photos/:photo` | manager+ | Takes it off the part |
+| `POST /jobs/photo-clean-up` | the database's timer | Deletes stored files that no part uses |
+
+- **Through our server, not straight to storage.** After P1-71 the pair is about 0.3 MB, so one request can check, store and attach it. Sending straight to storage would need three requests and a new address on the live storage settings. The other purposes' direct path stays as it is.
+- **Order of work:** 1) the database checks the person, part and room, and writes the `photo` row under an id made from the request key; 2) the server stores both files under names built from that id; 3) the database marks it stored and puts it on the part, with the part locked. A repeat finds the same id and gets the same answer. Two people adding the 4th photo: one gets 409.
+- **The request fingerprint** in `app.ts` reads every body as text. This call must use the raw bytes instead, and has its own 2 MB limit; the 64 KB limit stays for all others.
+- **File rules:** a new `partner-parts` row in `_shared/objectStorage/purposes.ts` (public, JPG/PNG/WebP). Names: `partner-parts/<business>/<photo>.webp` and `<photo>-s.webp`. Kept in caches for 1 day, not a year, because these can be deleted.
+- **Limits:** 60 photos per person in 10 minutes. That's quicker than a person can take them, and stops a script.
+- **Storage not answering:** 503 "Photos can't be saved right now." Everything else keeps working. Storage keys missing: the same.
+- **Clean-up:** once a night. It takes photos with no part, older than 24 hours, 200 at a time, deletes both files, then the row. A file that fails is tried again the next night.
+- **Logs:** ids and sizes only, never a file name from a phone.
+
+**Cost:** 10,000 parts with 4 photos each is about 12 GB, around US$0.18 a month at the storage price in the storage plan. Showing them is free.
+
+#### App
+
+- **Taking one:** **Take photo** opens the phone's own camera; **Choose photos** opens its pictures, several at once, up to the room left. No camera code of ours, so no camera permission to ask for. On a computer: one **Add photo** button, and dropping files on the box.
+- **While it sends:** the new photo shows at once, faded, with a small spinner. More than one goes one after the other. Leaving the part's page asks nothing; what hasn't been sent is lost, and what was sent is kept.
+- **`PartTile` takes an optional picture.** It has a fixed size, loads only when near the screen, and falls back to the icon if the picture doesn't load, so lists never jump.
+- **Where the picture shows:** Stock, the part's page, search results, Sell, Receive, Hold, Holds, Move, Return and Shelf count. Sales reports, Reorder, Labels, Change prices and Moves keep the icon in this slice.
+- Shelf count shows the picture but still hides the count.
+
+#### Screens
+
+**F1. The part's page, with photos (changed)**
+
+| | Layout |
+|---|---|
+| **Phone** | In the top card the icon tile becomes the main photo, an 88 px rounded square, with a small "3" in its corner when there is more than one. A tap opens F2. The count ring, name, price and buttons stay where they are, all on the first view. |
+| **No photo** | The icon tile with a small **Add photo** button under it (owners and managers only) |
+| **Example** | The catalogue picture with a small "Example" badge, and **Add photo** |
+| **Tablet and desktop** | A 160 px main photo at the left of the top card, the other photos as small squares under it, and **Add photo** as the last square |
+
+**F2. Photos (new)**
+
+| | Layout |
+|---|---|
+| **Phone** | Full screen. Top bar: ✕, "2 of 3", ⋯ → **Make main**, **Delete**. The photo fits the screen; swipe for the next, pinch to look closer. Under it a row of small squares, the main one marked **Main**. Sticky at the bottom: **Add photo**. |
+| **Tablet and desktop** | A dialog: the photo large, arrows at its sides, small squares below, **Make main**, **Delete** and **Add photo** as buttons. Arrow keys and Esc work. |
+
+**F3. Add a photo (built from drawn parts)**
+
+A small bottom sheet on a phone: **Take photo**, **Choose photos**, and the line "Photograph the part only".
+
+**F4. Other changed screens (built from drawn parts)**
+
+| Screen | Change |
+|---|---|
+| Stock filters | A **No photo** switch in the phone's filter sheet; a chip on tablet and desktop |
+| Lists in "Where the picture shows" | The picture in place of the icon, same size |
+| After **Add item** | The new part's page opens as today, with **Add photo** in view |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| No photo, staff | The icon, no button |
+| 4 photos | **Add photo** is off: "4 photos at most" |
+| Sending | Faded photo with a spinner; the page still works |
+| Didn't send | The photo stays with **Try again** and ✕ |
+| Can't be opened (an iPhone HEIC picture on a computer) | "This picture can't be opened here. Use a JPG or PNG." |
+| Too big after shrinking | "This picture is too big." |
+| Someone else changed them | "The photos changed just now", and the new list shows |
+| The picture doesn't load | The icon in lists; in F2 the "Couldn't load" state with **Try again** |
+| Offline | Photos already seen may show; Add, Make main and Delete are off |
+| Suspended, or archived part | Look only |
+
+#### Drawings (3 to make at the start of the build)
+
+| Screen | Phone (project 11502744826090261108) | Desktop (project 9179282005204682940) |
+|---|---|---|
+| F1 The part's page with photos | 68 | 65 (with the small squares) |
+| F2 Photos | 69 | not drawn: built from F2 phone and the drawn dialog |
+
+The prompts are in the two files in `docs/stitch/`. Drawings use a plain grey picture box, never a made-up photo.
+
+#### Test copy
+
+- The live storage keys stay off in the test copy, so it needs somewhere of its own to keep files. A small file server is started with the test copy, on this computer only, and speaks the few storage calls we use (store, look, delete, show). `r2Client.ts` takes its address from a new setting, `R2_ENDPOINT`, accepted only for a local address. On live the setting doesn't exist, so nothing changes there.
+- This touches `scripts/testcopy.mjs`, which every session uses: the change is only added to, and slots without the setting work as before.
+
+#### Scenario list
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Take a photo; it shows on the page, in Stock and in Sell | P D |
+| 2 | Choose 3 at once; choose 6 when there's room for 2 | P D |
+| 3 | A 5th photo: button off, and refused by the server | P A |
+| 4 | Look at them: swipe, arrows, keys, pinch, Back closes only the photos | P T D |
+| 5 | Make main: lists change | P D A |
+| 6 | Delete the main one, the last one; Cancel | P D A |
+| 7 | Linked part with a catalogue picture: Example; a real photo replaces it; it comes back after delete; hidden ones never show | P D A |
+| 8 | Neither: the icon, and lists don't jump | P D |
+| 9 | Not a picture, a renamed file, HEIC on a computer, an empty file, too big | P D A |
+| 10 | A photo with a place in it: nothing of it in what's sent or stored; a raw one sent straight to the server is refused | P A |
+| 11 | A tall, a wide and a sideways phone photo: the right way up, square in lists | P D |
+| 12 | Connection drops while sending; Try again; the same request twice: one photo | P A |
+| 13 | Storage down: the message, and the rest of the app works | P A |
+| 14 | Two people add the 4th; one deletes while the other makes it main | A |
+| 15 | Move to another shop: new part, part without photos, part with its own; deleting in one shop keeps it in the other | P A |
+| 16 | Archive and restore | D A |
+| 17 | No photo filter: alone, with other filters, and with Change prices picking | P D A |
+| 18 | Shelf count and Holds show the picture; the count stays hidden | P |
+| 19 | Staff look only; suspended look only; closed refused | P A |
+| 20 | Another business's part or photo; not signed in | A |
+| 21 | Night clean-up: unused files go, used ones stay, a failed one is tried again; only the timer can call it | A |
+| 22 | More than 60 in 10 minutes | A |
+| 23 | The old app's calls still work; the database keeps file names only | A |
+| 24 | Stock with 10,000 parts and photos stays under half a second on the server | A |
+| 25 | Sending, didn't send, couldn't load, offline | P D |
+| 26 | Look check, long names, light and dark, no people in any picture | P T D |
+
+#### Done tests
+
+1. Front brake pads show the icon. Add 2 photos: Stock shows the first. Make the second main: Stock shows that one. Delete both: the icon is back, and after the clean-up the storage holds none of the 4 files.
+2. Scenarios 1–26 pass (new `e2e/partners-photos.spec.ts`, server and race checks), and all earlier partners checks still pass.
+3. The migration replays from empty.
+4. After go-live: the owner adds and deletes one photo on a real phone. This is the only proof of the real storage, because the test copy never uses it.
+
+**Go-live order:** 1) the database file; 2) the `partners` server function; 3) the app. No new keys: the live server functions already have the storage keys. Slices 2 to 6's database files go first.

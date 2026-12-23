@@ -686,6 +686,26 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
 - Every card ends with a small chevron.
 
 
+SCREEN 68 — Part page with photos
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Front brake pads" and a round ⋯ button on the right. Tall enough to show everything, no inner scrolling. Every picture is a plain mid-grey rounded box with a small brake disc outline in the middle: no real photos, no people, no hands.
+- The main smoked glass card with a cyan glow, everything centred:
+  - one row: at the left a green ring with "3" and "in stock" inside, and at the right a square picture box about 88 px wide with a thin cyan outline and a small dark round badge "3" in its bottom right corner
+  - "Front brake pads" bold, "Toyota" soft under it
+  - three small badges: "New", "Main shop", "Shelf B2"
+  - a large bold "J$4,500"
+- A card "Fits these cars" with two short rows: "Toyota Corolla" "2014–2018" and "Toyota Axio" "2012–2019".
+- A card "Details" with rows: "SKU" "P-088273", "Barcode" soft dash, "Low-stock level" "2".
+- Sticky at the bottom: two buttons, a cyan "Sell" with a cart icon and an outlined "Receive" with an inbox icon.
+
+
+SCREEN 69 — Photos
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project. A full-screen photo page on the deep navy background, no bottom bar. Every picture is a plain mid-grey rounded box with a brake disc outline in the middle: no real photos, no people, no hands.
+- Top bar: a round ✕ button at the left, "2 of 3" bold in the middle, a round ⋯ button at the right.
+- One very large picture box filling the width, a little taller than wide, in the middle of the screen.
+- Under it a centred row of three small square picture boxes, 64 px: the first has a small cyan label "Main" along its bottom edge; the second has a cyan outline (the one being looked at); the third is plain.
+- Sticky at the bottom: one full-width outlined button "Add photo" with a camera icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
@@ -694,6 +714,7 @@ Screen → page:
 1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10) · 64 N1 Pick parts · 65 N2 Change prices (plan §16.12) · 66 H1 Hold a part · 67 H2 Holds (plan §16.14).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
+Slice 7 (plan §16.16): 68 F1 Part page with photos · 69 F2 Photos. F3 Add a photo is a small sheet built from drawn parts.
 
 Reused patterns (not drawn separately): the danger sheet of Screens 9/10 for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. ⋯ menus: Item → Return, Transfer, Correct count, Edit, Archive/Restore; move card → Undo; staff card → Change role, Remove, Resend/Revoke invite.
 

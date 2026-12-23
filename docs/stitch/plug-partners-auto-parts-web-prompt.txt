@@ -662,12 +662,25 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
   - Ran out (faded): oil can · Engine oil / Castrol · Paul Reid · 876 555 0118 · 2 · J$6,200 · small grey badge "Ran out"
 
 
+SCREEN 65 — Part page with photos
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling. Every picture is a plain mid-grey rounded box with a small brake disc outline in the middle: no real photos, no people, no hands.
+- A secondary "Stock" button with a back arrow.
+- The main wide smoked glass card with a cyan glow, in one row:
+  - at the left a column: one square picture box, 160 px, with a small cyan label "Main" in its corner; under it a row of three small squares, 44 px: two picture boxes, then a dashed outlined square with a + camera icon and the tiny label "Add photo"
+  - next to it a green ring with "3" and "in stock" inside
+  - then "Front brake pads" large and bold, "Toyota" soft under it, three small badges "New", "Main shop", "Shelf B2", and a large bold "J$4,500"
+  - at the right: a cyan "Sell" with a cart icon, an outlined "Receive" with an inbox icon, an outlined "Hold" with a bookmark icon, and a round ⋯ button
+- Under it two columns. Left, wider: a card "Fits these cars" with the rows "Toyota Corolla" "2014–2018" and "Toyota Axio" "2012–2019". Right: a card "Details" with the rows "SKU" "P-088273", "Barcode" soft dash, "Low-stock level" "2", "Shelf spot" "B2".
+- A full-width card "Moves" with one row: an inbox icon, "Received 3 Front brake pads", soft "Olive Owner · 9:38 pm".
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
 1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12) · 63 H1 Hold a part · 64 H2 Holds (plan §16.14).
+Slice 7 (plan §16.16): 65 F1 Part page with photos. F2 is built from phone Screen 69 and the drawn dialog.
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 
@@ -680,4 +693,4 @@ Page-specific state words:
 
 Data each screen reads: see plan §9 call table. Home tiles = stock_summary; Find stock = find_stock (paged).
 
-Drop on sight in the drawings: any notification bell, charts of sales money (except on R1 Sales), supplier lists, purchase orders, customer names, photos of parts or people, a "Mechanics" page with content.
+Drop on sight in the drawings: any notification bell, charts of sales money (except on R1 Sales), supplier lists, purchase orders, customer names (except on Holds), real photos of parts (grey picture boxes are fine on Screen 65), people, a "Mechanics" page with content.
