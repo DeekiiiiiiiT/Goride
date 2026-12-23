@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 59 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 63 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -575,12 +575,67 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
   - "Yard Battery and Oil" "876-555-0119" "5 parts · last delivery 9 Dec"
 
 
+SCREEN 60 — Print labels
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Print labels" and a round ⋯ button on the right. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- A search box with a scan icon, "Scan or search for a part", and a round camera button inside it at the right. Under it an outlined button "Add many" with a plus icon.
+- One smoked glass card with four rows. Each row: part icon tile, the name bold with the code soft under it; on a second line inside the row a rounded amount control with a 48 px − and + around the number, and a 48 px round ✕ at the right:
+  - brake disc · "Front brake pads" "P-204118" · 12
+  - cube · "Shock absorber" "P-118240" · 6
+  - loop · "Timing belt kit" "P-330917" · 4
+  - cube · "Alternator" "P-582046" · 2
+- A two-part switch: "Sheet of 30" (selected, cyan outline) and "Label roll".
+- A row "Show the price" with a switch that is off. A row "Start at label" with a small number box "1".
+- A white #ffffff label with dark text, 8 px corners, as a preview: bold "Front brake pads", soft "Toyota · 04465-52260", a wide row of plain black vertical barcode lines, and "P-204118" under them.
+- Sticky at the bottom: soft "24 labels · 1 sheet" with a small (i), then one full-width cyan button "Print" with a printer icon.
+
+
+SCREEN 61 — Shelf count
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Shelf count" and a round ⋯ button on the right. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- The main card with a cyan glow: a large ring gauge a little over half full in cyan with "26" in the middle and "of 48 parts" under it; beside it soft "Started Mon 21 Dec by Marcia".
+- Section title "Shelves". Five smoked glass row cards, each with a shelf icon tile, the shelf name bold, a soft count, a thin progress bar under the text, and a chevron; done shelves have a green tick instead of a chevron:
+  - "Aisle 1, Bin 1" "12 of 12" full green bar, green tick
+  - "Aisle 1, Bin 2" "5 of 8" cyan bar
+  - "Aisle 2, Bin 1" "0 of 14" empty bar
+  - "Counter" "9 of 9" full green bar, green tick
+  - "No shelf spot" "0 of 5" empty bar
+- Sticky at the bottom: a full-width cyan button "Scan a part" with a scan icon, and under it a full-width outlined button "Check and finish" with a tick icon.
+
+
+SCREEN 62 — Count a shelf
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and the title "Aisle 1, Bin 2" with soft "5 of 8 counted" under it. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- Section title "To count 3". Three smoked glass part cards, each with a part icon tile, the name bold, brand and part number soft, and at the right an empty rounded number box with a dash "–":
+  - loop · "Timing belt kit" "Gates · T-298"
+  - cube · "Shock absorber" "KYB · 339700"
+  - filter funnel · "Fuel filter" "Denso · DF-114"
+- Under them a full-width outlined button "None left: 3 parts".
+- Section title "Counted 5". Five part cards; at the right the number bold with a small green tick, and a small soft line under the name:
+  - brake disc · "Front brake pads" "Marcia · 9:12 am" · 12
+  - lightning bolt · "Spark plug" "Marcia · 9:14 am" · 40
+  - light bulb · "Headlight bulb H4" "Devon · 9:20 am" · 6
+  - filter funnel · "Oil filter" "Devon · 9:21 am" · 8
+  - windscreen wiper · "Wiper blade 22 in" "Devon · 9:23 am" · 0
+- Sticky at the bottom: one full-width cyan button "Scan a part" with a scan icon.
+
+
+SCREEN 63 — Check and finish
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow and the title "Check and finish". No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- Two smoked glass figure cards side by side: "Missing" with a red minus icon, big "8", soft "about J$10,000"; "Extra" with a cyan plus icon, big "1", soft "about J$800".
+- One soft line: "38 the same · 5 not counted".
+- A three-part switch: "Different 4" (selected, cyan outline), "Count again 1", "Not counted 5".
+- Four part cards, each with a part icon tile, the name bold, brand soft, and at the right the change big and bold with a soft line under it:
+  - brake disc · "Front brake pads" "Toyota" soft "14 → 12", small amber line "1 sold since. Will be 11." · red "−2" · "J$6,000"
+  - lightning bolt · "Spark plug" "NGK" soft "44 → 40" · red "−4" · "J$2,200"
+  - windscreen wiper · "Wiper blade 22 in" "Bosch" soft "2 → 0" · red "−2" · "J$1,800"
+  - light bulb · "Headlight bulb H4" "Philips" soft "5 → 6" · cyan "+1" · "J$800"
+- Sticky at the bottom: one full-width cyan button "Finish count" with a tick icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 

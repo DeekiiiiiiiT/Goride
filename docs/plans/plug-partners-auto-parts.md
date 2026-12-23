@@ -6,8 +6,9 @@
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
 - **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
-- **P1 slices 4–11: planned, not built.** §16 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 59 of 59 drawn, desktop 56 of 56 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 4, Labels and shelf count: planned and drawn 22 Dec 2026, not built.** Full spec, scenarios and drawings are in §16.10. Build it when the owner says so.
+- **P1 slices 5–11: planned in outline, not built.** §16.2 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 63 of 63 drawn, desktop 60 of 60 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -19,11 +20,11 @@
 - **Rev 1 (22 Dec):** first plan.
 - Size: **Full** (a new app with sign-in, permissions and business data).
 - **Theme chosen (22 Dec):** Holo Parts Vault (futuristic parts vault, cyan + violet on deep navy, an icon per part type). Recorded in the app pack Look. Theme check passed.
-- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 56 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 59 screens (phone adds the More menu and a Suspend sheet).
+- **Design prompts written (22 Dec):** [web](../stitch/plug-partners-auto-parts-web-prompt.txt) 60 screens, [phone](../stitch/plug-partners-auto-parts-phone-prompt.txt) 63 screens (phone adds the More menu and a Suspend sheet).
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
   2. Slice 2 goes live on the owner's yes, in the order in §16.7.
-  3. Slice 3 goes live on the owner's yes, in the order in §16.9. Then plan slice 4 (§16).
+  3. Slice 3 goes live on the owner's yes, in the order in §16.9. Then build slice 4 (§16.10).
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -770,7 +771,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | **1** | **Scan and receipt** | Scan any barcode with the phone's camera; give a receipt by WhatsApp or print | Useful from the first sale, with no scanner to buy. Nothing changes in the database, so it carries the least risk. | None | 3 + 1 |
 | 2 | **Sales report and downloads** | Sales, profit, best sellers, parts not selling; download stock and moves | The owner's main question once sales exist. The data is already saved. | 1 report function, 2 download calls | 2 + 2 |
 | 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on parts and deliveries, an Ordered mark, morning email job | 3 + 3 |
-| 4 | **Labels and full shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf | Uses slice 1's camera to count | Count tables, count functions | 4 + 4 |
+| 4 | **Labels and shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf. Full spec: §16.10 | Uses slice 1's camera to count | 2 count tables, count and label functions | 4 + 4 |
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up | 2 + 2 |
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo on the item, storage purpose | 2 + 1 |
@@ -1488,3 +1489,281 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Not run:** a real morning email (the test copy has no mail settings), a real WhatsApp chat, a real phone.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slice 2's database file goes first. The first morning after, every business with parts to order gets one email listing all of them as new.
+
+### 16.10 Slice 4: Labels and shelf count (planned 22 Dec 2026, not built)
+
+**Goal:** every part can be scanned, and the shop can check its shelves against the app without closing.
+
+**How we know it worked:**
+- A part with no barcode gets a printed label that the phone's camera reads the first time.
+- A shop counts one shelf at a time over several days, keeps selling, and the numbers still come out right.
+- Finishing a count changes only the parts that were different.
+
+**In this slice:** a Print labels page with two label sizes, and a shelf count that can be paused, shared by several people, checked and finished.
+
+**Not in this slice:** other label sizes, a shop logo or colours on labels, the shop's name on labels, printing straight to a Bluetooth label printer, making up new barcodes, counting faulty parts, changing a shelf spot while counting, planned or repeating counts, undoing a whole count with one tap, counting without internet, and a file of the results (the moves download has them).
+
+**Made simpler while planning: no "whole shop or some shelves?" question.** A count belongs to one shop. Count as many shelves as you like, then finish. Parts nobody counted stay as they are. So one kind of count covers both a ten-minute shelf and a whole-shop count.
+
+**Who can use it:**
+
+| | Owner, manager | Staff |
+|---|---|---|
+| Print labels | yes | yes |
+| Count parts in a running count | yes | yes |
+| Start, check, finish or throw away a count; see differences and J$ | yes | no (server says 403) |
+| While suspended | look only; labels still print | look only; labels still print |
+
+#### Rules
+
+**Labels**
+- **P1-29. What a label holds:** the part's name (2 lines at most), its brand and part number, the bars, and the code in letters under them. The price is off unless switched on, because a printed price goes out of date. Never the cost.
+- **P1-30. The code on the label** is the part's own barcode. A part without one uses its store code (SKU), such as P-204118. Printing changes nothing on the part. If another part in the same shop answers to that code, the other of the two is used. If both clash, the part gets no label and says why.
+- **P1-31. Bars or square:** Code 128 bars when they fit at a width printers and scanners handle: the narrowest bar is at least 0.19 mm on the sheet and 0.25 mm on the roll, with clear space at both ends. A code that is too long for that, or has letters bars can't hold, is printed as a square QR code. The page then says "Long codes print as a square. Some hand scanners can't read those."
+- **P1-32. Two sizes:**
+  - **Sheet of 30** (chosen): letter paper, 3 across and 10 down, each 2⅝ × 1 in, the common "5160" layout. It starts 0.5 in from the top and 0.1875 in from the side, with 0.125 in between columns. **Start at label** (1–30) uses up a part-used sheet.
+  - **Label roll:** 2 × 1 in, one label a page.
+- **P1-33. At most 500 labels at a time.** Each part starts at 1 label.
+
+**Counting**
+- **P1-34. One running count for each shop.** It stays open until someone finishes it or throws it away. It never closes by itself.
+- **P1-35. The person counting isn't shown the app's number.** They count what they see. The differences show on the check page.
+- **P1-36. A difference is held against the count at that moment.** Difference = counted − what the app had when that number was saved. Finishing adds the difference to what the app has *then*. So sales, deliveries, returns and transfers in between are kept.
+- **P1-37. Adding to a number already counted** is for the same part on a second shelf. If that part's stock moved in between, the app can't know which ones were counted, so it asks to count all of them again.
+- **P1-38. "Count again"** marks a part when, after it was counted, its count was corrected or one of its moves was undone, or when the difference would take it below 0. Finishing leaves those parts as they are.
+- **P1-39. Not counted is never 0.** 0 is only saved when someone says so: by typing 0, or with **None left** for the uncounted parts of one shelf.
+- **P1-40. Finishing** is all or nothing. It writes one correction, "Shelf count", for each part that was different. A part that matched gets no move. Each correction can be undone by itself, as today.
+- **P1-41. Money on the check page** uses each part's cost now: "Missing 8 · about J$10,000", "Extra 1 · about J$800", and "2 with no cost" when some lack one. A missing cost is never 0. Staff never get these numbers.
+- **P1-42. A finished or thrown-away count can't be changed or opened again.** A thrown-away count changed nothing.
+
+#### Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.stock_count`** | `id`, `business_id`, `location_id` (key to `(location.id, business_id)`), `status` (counting, finished, thrown_away), `started_by`, `started_at`, `ended_by`, `ended_at` (both filled exactly when it isn't counting). Unique `(location_id)` while counting. Unique `(id, location_id, business_id)`. |
+| **New table `partners.stock_count_line`** | `count_id`, `stock_item_id` (together the key), `location_id`, `business_id` with keys to the count and the item in the same shop; `qty` (0–10,000,000), `expected` (what the app had), `after_seq` (the part's newest move at that moment), `counted_by`, `counted_at` |
+| `partners.stock_move` | + `count_id`, with the same-shop key. Only allowed on `correction`. Unique `(count_id, stock_item_id)`. The table still can't be edited or deleted from. |
+
+- **Why a new table:** a running count is a draft. Moves can't be edited, so it can't live there.
+- **Why `after_seq`:** it says exactly which moves came after the number was saved. A clock can't: two things can happen in the same instant.
+- Totals, shelves done and differences are worked out from the lines, never stored. A finished count shows what it changed from its moves.
+- Indexes: `stock_count (business_id, location_id, started_at desc)`, `stock_count_line (stock_item_id)`.
+- A shelf is the part's shelf spot, ignoring capitals and extra spaces: "Aisle 1, Bin 2" and "aisle 1,  bin 2" are one shelf. Nothing new is stored for it.
+- The new tables follow the rest of `partners`: row security on, no direct access for anyone, functions only for the server role.
+- **How long it stays:** lines of a thrown-away count go after 30 days (`partners.clean_up`). Finished counts stay with the business, up to its 12-month cleanup (slice 11).
+- A person who deletes their account is shown as "Removed person" on old counts, as on moves.
+- Everything new is extra, so the live app keeps working before the new one is out.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/labels` | member | Takes `shop` and one of `ids` (100 at most), `shelf`, or `noBarcode`; 100 a page. Gives `{ itemId, name, brand, partNumber, price, onHand, code }`, `total`, `next`. `code` is empty when it clashes (P1-30) |
+| `GET /b/:business/shelves` | member | Takes `shop`. Gives `{ shelf, parts }`, 2,000 at most, "No shelf spot" last. "Bin 2" comes before "Bin 10" |
+| `GET /b/:business/counts` | member | Takes `shop`. Gives `running` (id, who, when, parts, counted) and the finished and thrown-away ones, newest first, 20 a page. Managers also get how many were different |
+| `POST /b/:business/counts` | manager+ | `{ shopId }`. 409 with its id if one is running |
+| `GET /b/:business/counts/:id` | member | The count and its shelves: `{ shelf, parts, counted }` |
+| `GET /b/:business/counts/:id/parts` | member | Takes `shelf`, `left` (only not counted). Gives `{ itemId, name, brand, partNumber, faulty, qty, by, at }`, 100 a page, not counted first. Never the app's own number |
+| `PUT /b/:business/counts/:id/parts/:item` | member | `{ set: n }` or `{ add: n }`, and `was` (the number the screen showed, or empty) |
+| `DELETE /b/:business/counts/:id/parts/:item` | member | Back to not counted |
+| `POST /b/:business/counts/:id/none` | member | `{ items }`, 1–200: sets 0 for those still not counted, skips the rest and says how many |
+| `GET /b/:business/counts/:id/check` | manager+ | `same`, `different`, `again`, `notCounted`, `missing` and `extra` (parts, cost, no cost), and one list (`different`, `again` or `notCounted`), largest J$ first, 50 a page |
+| `POST /b/:business/counts/:id/finish` | manager+ | `{ asOf }`: the newest count time the check page saw. 409 if someone counted since |
+| `DELETE /b/:business/counts/:id` | manager+ | Throw away |
+
+**Refusals**
+
+| When | Says |
+|---|---|
+| The number changed since the screen showed it (409) | "Someone counted this one already: 12." with **Use 12** and **Replace with 10** |
+| Adding, but the part's stock moved since (409) | "This part's stock changed since you counted it. Count all of them again." |
+| The count ended meanwhile (409) | "This count is finished." or "This count was thrown away." |
+| Finish, but someone counted since (409) | "Someone counted more parts. Check again." and the page refreshes |
+| Finish with nothing counted (422) | "Count at least one part first." |
+| Part archived, or in another shop (404, 409) | As today |
+
+- Every write needs a request key, checks the role in the database, and counts in the 120 writes a minute.
+- **Locks, always in this order:** shop, count, parts by id. Saving a number shares the count; finishing takes it alone, so no number can slip in while it finishes. Parts are locked in the same order as sales and uploads.
+- `post_move` stays the only place a count changes.
+- `list_stock` is not changed. `close_shop` also throws away a running count, and its message says so.
+- **Speed:** 10,000 parts, all counted, 2,000 different: the check page answers in under 1 second and finishing in under 10 (one transaction, like loading a stock list). The page says "Finishing…" and asks to stay.
+
+**State:** keys start `['b', business, 'counts' | 'labels', …]`, so every save refreshes them, and finishing also refreshes stock, item, moves, Home and Reorder. A running count is asked for again every 20 seconds while it's on screen, so people see each other's work. The label list, size, price switch and start label are kept on the device for that person, business and shop, like the Sell list: they go after 24 hours or on sign-out. The last label size stays. Shelf and tab are in the page address.
+
+#### Screens
+
+**L1. Print labels (new, `/labels`)**
+
+| | Layout |
+|---|---|
+| **Way in** | Item ⋯ → **Print label** (that part, 1 label). Stock ⋯ → **Print labels**. More, under Stock, on phone. |
+| **Top** | Title "Print labels". The scan-or-search box: each part found is added. **Add many** opens a sheet: **Parts with no barcode · 42**, or a shelf from the list. |
+| **List** | Part icon, name, its code, − amount + and ✕. ⋯ on the page: **One for each in stock**, **Clear the list**. |
+| **How it prints** | Two choices: **Sheet of 30** and **Label roll**. A switch **Show the price**. On a sheet: **Start at label** 1. |
+| **Preview** | The first label at a readable size. On desktop the whole first sheet. |
+| **Bottom** | "24 labels · 1 sheet" and **Print** (main). (i): "Pick your label paper and 100% size in the print window." |
+
+Print opens the browser's own print window. The list stays afterwards: the app can't know if it printed.
+
+**C1. Shelf count (new, `/counts`)**
+
+| | Layout |
+|---|---|
+| **Way in** | Phone: More, under Stock. Tablet and desktop: **Shelf count** in Stock's ⋯. While a count runs, one row on Home, "Shelf count · 26 of 48 parts" (phone under the tiles, desktop as a slim card). |
+| **No count running** | "No count running", "Count one shelf or the whole shop. Keep selling while you count." **Start a count** (manager+). (i): "Put away deliveries and record every sale before you start." Below it, earlier counts: date, who, "43 counted · 4 different". |
+| **Running** | A ring with 26 of 48, "Started Mon 21 Dec by Marcia". Then the shelves: name, "5 of 8", a thin bar; done shelves get a green tick. **Scan a part** counts from anywhere. **Check and finish** (manager+). ⋯ → **Throw away this count** (danger sheet: "26 counted parts will be lost. Your stock won't change."). |
+
+**C2. Count a shelf (new, `/counts/:id/shelf`)**
+
+- Title is the shelf, with "5 of 8 counted". Two groups: **To count 3**, then **Counted 5** with the number, who and when.
+- Tap a part: a sheet with − number +, **Save**. For one already counted: **Add more** or **Change it**. A part with faulty ones says "1 faulty. Don't count it."
+- **Scan a part** (main, camera): the camera stays open. The first scan of a part says 1, each more scan adds 1, or tap the number to type it. It saves on the next part, on Done, on closing, or after 2 seconds.
+- A scanned part from another shelf is counted too, and says "Kept on Aisle 2, Bin 1".
+- A code that matches nothing: **Search** and, for managers, **Add this part**. After adding, Back returns to the count.
+- **None left: 3 parts** at the end of To count. It asks first and names them: "Set these 3 to 0?"
+- When all are counted: "Shelf done" and **Next shelf**.
+
+**C3. Check and finish (new, `/counts/:id/check`; also shows a finished count, look only)**
+
+- Two figures: **Missing** "8 · about J$10,000" and **Extra** "1 · about J$800". A line: "38 the same · 5 not counted".
+- Tabs with counts: **Different 4**, **Count again 1**, **Not counted 5**.
+- A row: name, brand, "14 → 12", and −2 in red or +1 in cyan, with the J$. "1 sold since. Will be 11." shows when stock moved after counting. Tapping it opens the number sheet to count it again.
+- **Finish count** (main) asks once: "Change 4 counts? 1 part to count again and 5 not counted stay as they are." Then "Count finished · 4 changed", and the page becomes look-only.
+
+**Changed screens**
+
+| Screen | Change |
+|---|---|
+| Stock ⋯ | **Print labels** and **Shelf count** for everyone; Download stays manager+ |
+| Item ⋯ | **Print label** |
+| Moves | A correction from a count says "Shelf count" and opens it (manager+) |
+| Correct count | Not changed. During a count it says "This shop is being counted." |
+| Close shop | "The count that's running will be thrown away." when there is one |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Loading, couldn't load, offline | S1, S3, and the last list seen with the offline banner. Labels already on the list still print offline |
+| A number can't be saved (connection drops) | It stays on the phone with "Not saved yet" and is sent when back online. If someone counted that part meanwhile, it asks (see Refusals) |
+| Label list empty | "Scan or search for a part" with **Add many** |
+| Every part has a barcode | "Every part has a barcode" |
+| Over 500 labels | "500 at a time" and Print is off until it's lower; **Add many** adds the first ones that fit and says how many are left |
+| Shop with no stock | "No stock to count" |
+| No shelf spots at all | One shelf, "All parts" |
+| Count with no differences | "Everything matches" and **Finish count** |
+| Finished or thrown away while open | The refusal, then the shelf count page |
+| Role lowered, removed, suspended | S6 and the usual banners |
+
+#### Edge cases
+
+- **Sold while counting:** app 14, counted 12, then 1 sold (app 13). Finish: 13 − 2 = 11.
+- **Delivery while counting:** app 5, counted 5, then 10 received. Finish: nothing to change, 15 stays.
+- **Sale recorded late:** the part left before it was counted, the sale was typed after. The count takes it off twice. The (i) on the start page warns about this; counting that part again fixes it.
+- **Corrected by hand after it was counted:** Count again, so it's never fixed twice.
+- **Two people count the same part:** the second is told and picks. Never added together silently.
+- **The same tap twice, or a retry:** the request key gives the first answer. `add` never adds twice.
+- **Two people finish at once:** one wins, the other sees "This count is finished."
+- **Someone sells while it is finishing:** one waits for the other; both are right after.
+- **A part added, moved to another shelf, or transferred in during the count:** it shows on its shelf as not counted, or keeps its number.
+- **A part archived after it was counted:** its count is 0 already, so it is left out.
+- **A typed 1,000 for 100:** differences of more than 100 parts or J$100,000 are first in the list, with an amber mark.
+- **A barcode with 13 digits, or 12 with a 0 in front:** the label prints what is saved, and the camera finds both spellings.
+- **Very long names, accents, &, < and quotes** print as typed. A name can't break out of its label.
+- **A store code from an upload with 60 letters or an accent** prints as a square.
+- **iPhone, Android and desktop print windows** differ. Each part of a label stays inside its label with 2 mm to spare, so a small shift still reads.
+
+#### Scenario list
+
+**P** phone 393×852, **T** tablet 820×1180, **D** desktop 1440×900. **A** = server check.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Open Print labels from an item, Stock and More | P T D |
+| 2 | Add parts by scan, search, no barcode, and a shelf; the same part twice; remove one | P D |
+| 3 | Amounts by − + and typing; one for each in stock; 0; over 500 | P D |
+| 4 | Sheet of 30: 1, 30 and 31 labels; start at label 7 | D |
+| 5 | Label roll: one label a page | D |
+| 6 | Price on and off; part with no price; cost never on paper | P D |
+| 7 | Every printed code read back by our own camera reader: barcode, SKU, long code as a square | D |
+| 8 | A code that clashes with another part; both clash | D A |
+| 9 | Long names, symbols, no brand, no number | D |
+| 10 | The label list after reload, another shop, another business, sign-out | P |
+| 11 | Start a count; a second one in the same shop; one in each of two shops | P D A |
+| 12 | Open the count from Home, More and Stock ⋯ | P T D |
+| 13 | Shelves: order, capitals and spaces, none at all, no shelf spot | P A |
+| 14 | Count a shelf by tapping; 0; change; back to not counted | P D A |
+| 15 | Count by scanning: same part three times, next part, part from another shelf, unknown code | P |
+| 16 | Add to a counted part; the same after a sale | P A |
+| 17 | None left: asks, sets 0, skips one counted meanwhile | P D A |
+| 18 | Two people on the same part and on the same shelf | P A |
+| 19 | Leave and come back the next day: everything kept | P |
+| 20 | Connection drops while saving; comes back | P |
+| 21 | Check page: the worked example in done test 1 | P D A |
+| 22 | Sale, delivery, return, transfer and faulty return after counting | A |
+| 23 | Correction and undo after counting; would go below 0 | P A |
+| 24 | Finish: only differences change; not counted stay; moves and their total agree | P D A |
+| 25 | Finish twice, two at once, a number saved while finishing, a sale while finishing | A |
+| 26 | Someone counts after the check page opened | D A |
+| 27 | Undo one correction from a finished count | D A |
+| 28 | Throw away: asks, nothing changes | P D A |
+| 29 | A finished count opened later; from a move | P D |
+| 30 | Staff: can count and print; no start, check or finish button; typed address; server 403; no app number, difference or cost in any answer | P D A |
+| 31 | Another business's or shop's count, part or id | A |
+| 32 | Suspended, closed business, closing a shop with a count running | P A |
+| 33 | Missing costs: "2 with no cost" | D A |
+| 34 | Empty, loading, couldn't load, offline | P D |
+| 35 | The old app's calls still work with the new server | A |
+| 36 | 10,000 parts, 2,000 different: check under 1 second, finish under 10 | A |
+| 37 | Look check, dark and light, long names, large amounts | P T D |
+
+#### Done tests
+
+1. A shop with 48 parts, 43 counted:
+
+| Part | App had | Counted | Since | Shows | After finishing | Cost each | J$ |
+|---|---|---|---|---|---|---|---|
+| Front brake pads | 14 | 12 | 1 sold | −2 | 11 | J$3,000 | 6,000 missing |
+| Spark plug | 44 | 40 | none | −4 | 40 | J$550 | 2,200 missing |
+| Wiper blade | 2 | 0 | none | −2 | 0 | J$900 | 1,800 missing |
+| Headlight bulb | 5 | 6 | none | +1 | 6 | J$800 | 800 extra |
+| Oil filter | 9 | 8 | corrected to 8 | Count again | 8 | J$700 | not counted in |
+
+   The page says **Missing 8 · about J$10,000**, **Extra 1 · about J$800**, **38 the same · 5 not counted**. Finishing writes exactly 4 moves.
+2. Scenarios 1–37 pass in `pnpm check:partners` (new `e2e/partners-labels.spec.ts` and `e2e/partners-count.spec.ts`), `pnpm check:partners:api`, the race checks and the unit tests.
+3. After every count test, `partners.check_on_hand()` finds nothing: counts and moves agree.
+4. All earlier partners checks still pass. The migration replays from empty on the test copy.
+5. After go-live, on real paper: one sheet of 30 and, if the shop has one, a label roll. Labels sit inside their stickers, and an Android phone, an iPhone and a USB scanner read them.
+
+**Going live, in this order:** database file, server function, app. Slices 2 and 3 go first.
+
+#### New drawings for slice 4
+
+| Prompt | Screen | Shows |
+|---|---|---|
+| Phone 60 | L1 Print labels | 4 parts, 24 labels |
+| Phone 61 | C1 Shelf count | Running, 26 of 48 |
+| Phone 62 | C2 Count a shelf | Aisle 1, Bin 2: 5 of 8 |
+| Phone 63 | C3 Check and finish | 4 different |
+| Desktop 57 | L1 Print labels | List and the sheet preview |
+| Desktop 58 | C1 Shelf count | The same, with shelves as a table |
+| Desktop 59 | C2 Count a shelf | The same, as a table |
+| Desktop 60 | C3 Check and finish | The same, as a table |
+
+Built from drawn parts, no drawing needed: the number sheet (Correct the count), the camera's own messages, Add many, the throw-away sheet, Finish's question, Home's row, no count running, and a finished count.
+
+All eight drawn on 22 Dec 2026 and compared with the prompts: every name, number and total is right. Phone project 11502744826090261108: 60 `4e9bffee13a34881908ac6f1fc32e1bb`, 61 `6ed180e5aaea43da9292c676c062e819`, 62 `cec5dffacd5548bb92777f02656cf342`, 63 `493388927e464d8999cb72d722fb724f`. Desktop project 9179282005204682940: 57 `91457f45d1cb44d6adabb5e87ea1f165`, 58 `d7efb0421926479db1b8900bd692400a`, 59 `bedb81c9b0f640259121e46e147e6440`, 60 `f4fc81cb0df3461ebfe6ac44b78513aa`.
+
+Slips to fix in code (15.1 also applies):
+- **Phone 60–63:** the title sits in the middle on three and on the left on one: use the app's own top bar.
+- **Phone 60 and 62, desktop 57 and 59:** the numbers and dashes sit off centre in their boxes: centre them.
+- **Phone 62:** the ticks are pale cyan: green, as on 61.
+- **Phone 62 and 63, desktop 59 and 60:** the wiper is a brush or a cloud: the app's own wiper icon. The unknown-part cube is a box on phone 60: the cube.
+- **Desktop 57, 59 and 60:** names are written "Front brake pads / Toyota": brand goes under the name, as on Stock.
+- **Desktop 58–60:** the rail has no Reorder or Sales: use the app's own rail. Desktop 57's Sales icon is a till: the app's bar chart.
+- **Desktop 57:** the preview paper is lilac and leaves out the part number: white, with exactly what prints.
+- **Desktop 58:** the shelves have no icon tile, and "Scan a part" has teal text: add the tile as on phone 61, dark ink text.
+- **Desktop 59:** the pencil has no button around it: use 60's.
+- **Desktop 59, how it works:** the number box is typed in directly and saves on Enter or when leaving it; the next box is one Tab away. No sheet is needed there.

@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 56 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 60 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -561,12 +561,64 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
   - Yard Battery and Oil · 876-555-0119 · 5 · 9 Dec 2026 · "Ask for the trade price"
 
 
+SCREEN 57 — Print labels
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has Home, Stock (selected), Reorder, Moves, Sales, Uploads and the rest as before. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Print labels" and a round ⋯ button at the right.
+- Two columns. Left, wider: a search box with a scan icon "Scan or search for a part" and an outlined button "Add many" with a plus icon beside it. Under it one smoked glass table with the columns Part, Code, Labels, and a round ✕ last; the Labels column is a rounded control with 44 px − and + around the number:
+  - brake disc · Front brake pads / Toyota · P-204118 · 12
+  - cube · Shock absorber / KYB · P-118240 · 6
+  - loop · Timing belt kit / Gates · P-330917 · 4
+  - cube · Alternator / Denso · P-582046 · 2
+- Right column, one smoked glass card: a two-part switch "Sheet of 30" (selected, cyan outline) and "Label roll"; a row "Show the price" with a switch that is off; a row "Start at label" with a small number box "1".
+  Under them a white sheet of letter paper as a preview: 3 columns and 10 rows of small labels, the first 24 filled with a bold name, plain black vertical barcode lines and a code, the last 6 empty with a thin grey outline.
+  At the bottom of the card: soft "24 labels · 1 sheet" with a small (i), and a full-width cyan button "Print" with a printer icon.
+
+
+SCREEN 58 — Shelf count
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Shelf count". At the right of the title row: a round ⋯ button, an outlined button "Check and finish" with a tick icon, and the main cyan button "Scan a part" with a scan icon.
+- A slim main card with a cyan glow: a ring gauge a little over half full in cyan with "26" in the middle, then bold "26 of 48 parts counted" and soft "Started Mon 21 Dec by Marcia".
+- One smoked glass table with the columns Shelf, Parts, Counted, Progress (a thin bar), and last a chevron, or a green tick when done:
+  - Aisle 1, Bin 1 · 12 · 12 · full green bar · green tick
+  - Aisle 1, Bin 2 · 8 · 5 · cyan bar
+  - Aisle 2, Bin 1 · 14 · 0 · empty bar
+  - Counter · 9 · 9 · full green bar · green tick
+  - No shelf spot · 5 · 0 · empty bar
+
+
+SCREEN 59 — Count a shelf
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Shelf count" button with a back arrow, then the page title "Aisle 1, Bin 2" with soft "5 of 8 counted". At the right of the title row the main cyan button "Scan a part" with a scan icon.
+- A smoked glass card titled "To count 3", with an outlined button "None left: 3 parts" at the right of its header, and a table with the columns Part, Part number, Count. The Count column is an empty rounded number box with a dash "–":
+  - loop · Timing belt kit / Gates · T-298
+  - cube · Shock absorber / KYB · 339700
+  - filter funnel · Fuel filter / Denso · DF-114
+- A second smoked glass card titled "Counted 5", a table with the columns Part, Part number, Counted by, Count, and a small pencil button last:
+  - brake disc · Front brake pads / Toyota · 04465-52260 · Marcia, 9:12 am · 12
+  - lightning bolt · Spark plug / NGK · BKR6E · Marcia, 9:14 am · 40
+  - light bulb · Headlight bulb H4 / Philips · 12342 · Devon, 9:20 am · 6
+  - filter funnel · Oil filter / Denso · 90915-YZZE1 · Devon, 9:21 am · 8
+  - windscreen wiper · Wiper blade 22 in / Bosch · 3397 · Devon, 9:23 am · 0
+
+
+SCREEN 60 — Check and finish
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Shelf count" button with a back arrow, then the page title "Check and finish". At the right of the title row the main cyan button "Finish count" with a tick icon.
+- Two smoked glass figure cards side by side: "Missing" with a red minus icon, big "8", soft "about J$10,000"; "Extra" with a cyan plus icon, big "1", soft "about J$800". To their right, soft "38 the same · 5 not counted".
+- A three-part switch: "Different 4" (selected, cyan outline), "Count again 1", "Not counted 5".
+- One smoked glass table with the columns Part, App had, Counted, Difference, Since then, Cost, and a small pencil button last:
+  - brake disc · Front brake pads / Toyota · 14 · 12 · red −2 · amber "1 sold. Will be 11." · J$6,000
+  - lightning bolt · Spark plug / NGK · 44 · 40 · red −4 · — · J$2,200
+  - windscreen wiper · Wiper blade 22 in / Bosch · 2 · 0 · red −2 · — · J$1,800
+  - light bulb · Headlight bulb H4 / Philips · 5 · 6 · cyan +1 · — · J$800
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8).
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 
