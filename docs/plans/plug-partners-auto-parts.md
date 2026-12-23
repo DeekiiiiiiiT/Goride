@@ -2860,7 +2860,7 @@ Sizes: **P** phone 393 × 852 and **T** tablet 820 × 1180 with a stand-in for t
 
 ### 16.24 Slice 10: results and what is left (23 Dec 2026)
 
-**State:** built and saved on branch `claude/vigorous-kapitsa-55c4c6`, not pushed, nothing live.
+**State:** database, server, website, privacy page and the app's return link are LIVE (23 Dec 2026, DeekiiiiiiiT/Goride#190 and #191). The Android app is not in the Play Store yet.
 
 **Checked on slot B**
 
@@ -2889,9 +2889,11 @@ Also fixed there: after allowing alerts in the phone's settings, the first sheet
 
 **Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
 
-**Left before go-live**
-1. The owner's yes to go live.
-2. The go-live order in §16.23, with the privacy page (Enterprise website) before the app goes to Play. The return link is in `supabase/config.toml` but not on the live list.
-3. The TEST app on the phone is from before the location fix.
+**Left**
+1. The owner makes the signing key; then the Play file, its forms and testers (a reviewer sign-in on Test Store).
+2. On the real app: **Send a test**, Google sign-in, a printed label, a real barcode, WhatsApp and Call.
+3. `assetlinks.json` with Play's signing print, the app to everyone, then **Get the app** on the website.
+
+**Privacy page:** the Enterprise website ran code from 28 Nov and never deploys by itself. It was deployed as that same version (`c9978494d`) with only `PrivacyPage.tsx` changed, so 25 days of other changes did not go out. Undo: promote `roam-enterprise-8v0iqcxpo` again in Vercel.
 
 Store texts, form answers and pictures: `docs/store/plug-partners/`.
