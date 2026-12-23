@@ -2,7 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
+- **START HERE (23 Dec 2026, evening): putting the Android app in the Play Store. Follow §16.25, one step at a time with the owner.** Slices 1 to 10 are live except the Android app itself. Then slice 11.
+- **22 Dec 2026: LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
 - **P1 slice 3, Time to reorder: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
@@ -11,7 +12,7 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** 
-- **P1 slice 10, Android app and push: built 23 Dec 2026, NOT live. Runs on a real phone, real alerts included.** Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
+- **P1 slice 10, Android app and push: built 23 Dec 2026. Database, server, website and privacy page LIVE 23 Dec 2026 (PRs 190 and 191); the Android app is not in the Play Store yet (§16.25).** It runs on a real phone, real alerts included. Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
 - **Drawings (checked 22 Dec 2026).** Phone 75 of 75 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -2626,7 +2627,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Known, not fixed:** on a tablet, tapping the top scanner while Edit item is still loading closes the camera once the page has loaded. Tapping again works.
 - **To test on live, by the owner:** a sale in flight mode on a real Android phone and a real iPhone; add and delete one photo on a real phone; labels on real sticker paper; the first real morning email (7 am).
 - **Next, whichever the owner picks:**
-  1. **Slice 10, Android app and push:** built, see §16.24 for what is left.
+  1. **Slice 10, Android app and push:** built; what is left is in §16.25.
   2. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
 - **To test:** free slot B or claim another (`pnpm testcopy:slots`), then `pnpm testcopy --slot=b --built --only=partners`. Dominion's checks also need `admin` in that list.
 
@@ -2887,13 +2888,42 @@ Also fixed there: after allowing alerts in the phone's settings, the first sheet
 
 **Code review (23 Dec 2026):** whole slice read. One fault, fixed: "Use my location" could never work in the app, which has no location permission; it's hidden there and the map is tapped (check a26). The website keeps it.
 
-**Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
+**Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, live since 23 Dec 2026. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
 
 **Left**
-1. Upload key made by the owner 23 Dec 2026 (`make-upload-key.ps1`). Play file 1.0.0 (code 1) built from `21d74e632`, checked and in the release folder, not uploaded. It has not been opened on a phone itself; the TEST app, shrunk the same way, was. Next: the owner backs up the key, makes the app in Play Console, uploads to internal testing, then the forms (a reviewer sign-in on Test Store).
+1. Upload key made by the owner 23 Dec 2026 (`make-upload-key.ps1`). Play file 1.0.0 (code 1) built from `21d74e632`, checked and in the release folder, not uploaded. It has not been opened on a phone itself; the TEST app, shrunk the same way, was. The owner says the key is backed up. Steps from here: §16.25.
 2. On the real app: **Send a test**, Google sign-in, a printed label, a real barcode, WhatsApp and Call.
 3. `assetlinks.json` with Play's signing print, the app to everyone, then **Get the app** on the website.
 
 **Privacy page:** the Enterprise website ran code from 28 Nov and never deploys by itself. It was deployed as that same version (`c9978494d`) with only `PrivacyPage.tsx` changed, so 25 days of other changes did not go out. Undo: promote `roam-enterprise-8v0iqcxpo` again in Vercel.
 
 Store texts, form answers and pictures: `docs/store/plug-partners/`.
+
+### 16.25 Play Store: where we stopped (23 Dec 2026)
+
+**Done:** the upload key (made and backed up by the owner) and the signed file.
+- File: `C:/Roam/Goride/apps/partners/android/app/release/app-release.aab`, version 1.0.0, code 1, built from `21d74e632`. Not uploaded.
+- Checked: signed with the owner's key, live address, no test leftovers, alert settings inside, no location permission. This exact file has not been opened on a phone.
+
+**Waiting on the owner:** step 1. They were given the steps and have not said it is done. Ask what they see first.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Owner | Play Console → Create app: Roam Plug Partners, package `co.roam.plug.partners` (if asked), App, Free. The owner ticks Google's declarations |
+| 2 | Owner | Upload the file to internal testing, add testers' emails, install it from the test link |
+| 3 | Both | On the real app: it opens, Google sign-in returns to it, Reorder → ⋯ → Morning alerts → **Send a test**, a printed label, a real barcode, WhatsApp, Call |
+| 4 | Owner | Store page and forms. Words, answers and pictures: `docs/store/plug-partners/`. The reviewer's sign-in is made on Test Store and its password typed into Play by the owner only |
+| 5 | Claude | `assetlinks.json` with the signing print from Play Console (Google's, not the upload key's), so links open the app |
+| 6 | Owner | Look up in Play Console whether this account must run a closed test before production, then release |
+| 7 | Claude | **Get the app** on the website, on the owner's yes |
+
+**Also open**
+- The owner opens **Reorder → ⋯ → Morning alerts** once on the live website, signed in. Nobody has looked at it there yet.
+- From slices 1 to 9, on real phones and paper: flight mode, a photo, label size.
+- Then slice 11, Swaps and 12-month cleanup (§16.2): plan it, then wait for the owner's yes.
+
+**This copy:** `C:/Roam/Goride/.claude/worktrees/vigorous-kapitsa-55c4c6`, branch `claude/vigorous-kapitsa-55c4c6`. Commits after PR 191 are saved here only, not pushed: the key script and notes. `google-services.json`, `keystore.properties` and `apps/partners/.env.production` are in this copy and never in git; the first is nowhere else, so copy it before this folder is ever removed. Never open or print `keystore.properties`: it holds the owner's password.
+
+**Test copy:** slot B was freed and another session now uses it. Run `pnpm testcopy:slots` and take a free one. The TEST app on the phone only talks to slot B.
+
+**A new file for Play:** `pnpm cap:partners:release` (raises the number, since Play refuses one twice, and packs the live files), then `pnpm cap:partners:aab`, and copy the file to the release folder above.
