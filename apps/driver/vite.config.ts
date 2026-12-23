@@ -40,7 +40,8 @@ export default defineConfig(({ mode }) => {
   const appVersion = env.VITE_APP_VERSION || androidVersionName();
 
   return {
-    base: './',
+    // From the site's root, so refreshing /admin/users finds its files. Phone builds pass --base ./
+    base: '/',
     plugins: [roamSupabaseDevProxy(), react(), tailwindcss()],
     define: {
       ...supabaseDefine,

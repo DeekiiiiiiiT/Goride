@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Hourglass } from 'lucide-react';
 import { isPasswordRecoveryUrl, supabaseRecovery } from '@roam/auth-client';
 import { lastResetEmail, sendDriverResetEmail } from '../../utils/driverPasswordReset';
+import { isDriverWebsite } from '../../utils/driverWebHost';
+import { GetAppButton } from '../opening/GetAppPage';
 import { DRIVER_PASSWORD_MIN } from './DriverEmailSignupForm';
 import {
   BrandTile,
@@ -149,15 +151,32 @@ export function DriverPasswordRecoveryPage() {
     </span>
   );
 
+  // On the website there is no driver sign-in any more: the next step is the phone app.
+  const website = isDriverWebsite();
+
   if (phase === 'done') {
     return (
-      <OpeningPage nav={brandNav} actions={<PrimaryButton onClick={goSignIn}>Sign in</PrimaryButton>}>
+      <OpeningPage nav={brandNav} actions={website ? <GetAppButton /> : <PrimaryButton onClick={goSignIn}>Sign in</PrimaryButton>}>
         <div className="ro-center ro-center--fill" role="status">
           <IconTile circle icon={<Check size={34} strokeWidth={2.5} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             Password updated
           </h1>
-          <p className="ro-body">You can now sign in with your new password.</p>
+          <p className="ro-body">{website ? 'Open the Roam Driver app and sign in with your new password.' : 'You can now sign in with your new password.'}</p>
+        </div>
+      </OpeningPage>
+    );
+  }
+
+  if (phase === 'invalid' && website) {
+    return (
+      <OpeningPage nav={brandNav} actions={<GetAppButton />}>
+        <div className="ro-center ro-center--fill">
+          <IconTile warm icon={<Hourglass size={30} />} />
+          <h1 className="ro-title" style={{ marginTop: 20 }}>
+            This reset link has expired
+          </h1>
+          <p className="ro-body">Open the Roam Driver app and tap Forgot password to get a new link.</p>
         </div>
       </OpeningPage>
     );
