@@ -11,7 +11,9 @@ Size: **Full** (new tables, a daily job, new screens). Factory playbook v0.4. Ap
 - **23 Dec 2026, built:** database, server, all 8 screens and the Plug label, on test copy slot B (`pnpm check:jaa`, 24 scenarios on phone, tablet and desktop). Not live.
 - **23 Dec 2026, going live:** the owner said to put it live. The migration ran on the live database (tables locked to the server, every station and price unchanged); server, Dominion and Plug go out with PR #194.
 - **23 Dec 2026, live, then a change of source:** the first live read brought in 231 stations, but the public page's newest price was 10 Nov. The owner's signed-in file had 793 of 823 prices from the current Petrojam week. **The public page read is removed; staff upload the signed-in file instead. §15 replaces every part below about reading JAA's page** (§2, the reader and daily job in §7–8, tests 3–5).
-- **Next:** the change in §15 goes live; the owner uploads the file; then staff answer the stations: the ones that look like yours first, then maybe and shared, then the new ones by area.
+- **23 Dec 2026, evening:** §15 is live (PR #195, migration `20261223224909`; every station unchanged). The owner then asked for the extension; built as §16.
+- **Tested 23 Dec:** 12 extension scenarios and the 25 list scenarios on phone, tablet and desktop pass.
+- **Next:** §16 goes live; the owner installs the extension and does one real pull; then staff answer the stations: the ones that look like yours first, then maybe and shared, then the new ones by area.
 
 ## 1. Goal
 
@@ -387,3 +389,11 @@ Approved drawings (23 Dec 2026), 15 of 15 present, no redraw needed:
 - When the newest JAA price is from before this Petrojam week, the JAA list says "Upload this week's file" and Fuel home shows "JAA prices file due".
 
 **Removed:** `jaa_reader.ts`, `POST /admin/jaa/check`, `POST /jobs/jaa-check`, the `jaa-check` daily job, `places.jaa_run`, and the public page's prices (all 10 Nov or older, never used). Stations and answers stayed.
+
+## 16. Get prices from JAA (browser extension, 23 Dec 2026)
+
+**What JAA's site does (looked at signed in, 23 Dec 2026):** `advancefleetcard.com/reports/myreports.aspx?report=Fuel Prices` runs the report for every region, company and fuel by itself, and the page holds the report's own CSV link. Read that way, the file had the same 823 prices as the owner's download; only the row order differed, which our fingerprint ignores.
+
+**How it works:** the button in the Upload pop-up asks the extension (`apps/jaa-prices-extension`) → it opens JAA in a tab → staff sign in there if asked → it reads the report page and its CSV → hands the text to the pop-up → closes the JAA tab. From there it is §15: the same checks, preview and Save. There is no new server route, database change or key.
+
+**Kept small on purpose:** the only permission is session storage (two tab numbers). It runs on JAA's site and Dominion only, does nothing in a JAA tab Dominion didn't open, and never types, reads the password or cookies, or saves a file. Choosing a file by hand always stays, as the way round when JAA changes its page.
