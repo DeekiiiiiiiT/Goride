@@ -4,7 +4,7 @@ The screens follow the six phone screen rules (factory `core/design-rules.md`, 2
 
 ## Where we stopped (23 Dec 2026)
 
-**State:** built, checked, reviewed and saved in local commits on branch `fleet-phone-rules` (folder `C:/Roam/goride-fleet-phone-rules`, from main ad96a3831). **Not pushed, not live, no Play release.** Keep using this folder and slot a: no second copy. Never stash or reset it.
+**State:** LIVE on the web 23 Dec 2026 (PR #192). Play release 9 (1.0.8) is built and in the release folder; the owner uploads it.
 
 **Last checks (23 Dec, after the second look):** screens 292 of 294 (all 147 at 393 × 852; the two left are 360 × 640 only: Bank & Cards Deposits starts its list 206px down, and picking drivers has tall rows). Section checks 520 pass, 0 fail, 38 can't run on the test copy or on that size. Frame checks: phone 50, tablet 18, desktop 3. Tag checks: all 41 have passed, over several runs. Unit tests 2,699 pass. Types: 194, the same as before the job.
 
