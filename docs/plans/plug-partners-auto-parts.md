@@ -2890,7 +2890,7 @@ Also fixed there: after allowing alerts in the phone's settings, the first sheet
 **Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
 
 **Left**
-1. The owner makes the signing key; then the Play file, its forms and testers (a reviewer sign-in on Test Store).
+1. Upload key made by the owner 23 Dec 2026 (`make-upload-key.ps1`). Play file 1.0.0 (code 1) built from `21d74e632`, checked and in the release folder, not uploaded. It has not been opened on a phone itself; the TEST app, shrunk the same way, was. Next: the owner backs up the key, makes the app in Play Console, uploads to internal testing, then the forms (a reviewer sign-in on Test Store).
 2. On the real app: **Send a test**, Google sign-in, a printed label, a real barcode, WhatsApp and Call.
 3. `assetlinks.json` with Play's signing print, the app to everyone, then **Get the app** on the website.
 
