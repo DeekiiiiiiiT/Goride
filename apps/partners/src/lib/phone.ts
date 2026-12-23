@@ -40,6 +40,14 @@ function openPage(link: unknown) {
   if (!drawn) window.history.replaceState({}, '', path); else if (!listening) missed = path; else window.dispatchEvent(new CustomEvent(PAGE, { detail: path }));
 }
 
+const BACK = 'partners-app-back';
+/** Back from another app or the phone's settings. Android says so itself; the page's own sign doesn't always come. */
+export function onBackHere(f: () => void) {
+  const seen = () => { if (!document.hidden) f(); };
+  window.addEventListener(BACK, f); document.addEventListener('visibilitychange', seen);
+  return () => { window.removeEventListener(BACK, f); document.removeEventListener('visibilitychange', seen); };
+}
+
 type Hooks = { /** The address signing in came back to. */ onReturn: (url: URL) => Promise<void>; back: () => boolean };
 /** Before the app draws. Nothing in here may stop it from opening. */
 export async function startPhone({ onReturn, back }: Hooks): Promise<void> {
@@ -54,6 +62,7 @@ export async function startPhone({ onReturn, back }: Hooks): Promise<void> {
       await onReturn(new URL(url.replace(APP_RETURN, `https://${SITE}/`)));
     };
     await App.addListener('appUrlOpen', ({ url }) => void link(url));
+    await App.addListener('appStateChange', ({ isActive }) => { if (isActive) window.dispatchEvent(new Event(BACK)); });
     await App.addListener('backButton', () => { if (!back()) void App.minimizeApp(); });
     const first = await App.getLaunchUrl(); if (first?.url) await link(first.url);
     await listenForAlerts();

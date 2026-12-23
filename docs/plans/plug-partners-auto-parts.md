@@ -11,7 +11,7 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** 
-- **P1 slice 10, Android app and push: built 23 Dec 2026, NOT live. Runs on a real phone; real alerts not tested yet.** Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
+- **P1 slice 10, Android app and push: built 23 Dec 2026, NOT live. Runs on a real phone, real alerts included.** Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
 - **Drawings (checked 22 Dec 2026).** Phone 75 of 75 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -2866,24 +2866,27 @@ Sizes: **P** phone 393 × 852 and **T** tablet 820 × 1180 with a stand-in for t
 
 | Check | Result |
 |---|---|
-| The app's own files with a stand-in phone (`e2e/partners-app.spec.ts`, phone and tablet) | 27 of 27 |
+| The app's own files with a stand-in phone (`e2e/partners-app.spec.ts`, phone and tablet) | 30 of 30 |
 | Every Partners screen check, website included | 464 passed, 0 failed (226 are for another screen size) |
 | Server checks on a freshly reset slot | 1,087 of 1,087. On a slot the screen checks have used, 3 fail on the fake rows those leave: reset first |
 | Database checks; the new file replays from empty | pass |
 | Server unit tests, app unit tests | 30 and 63 |
-| Real phone (Xiaomi, Android 15), the shrunk Play-style build: `scripts/partners-real-phone.check.ts` | 12 of 12: first opening offline, sign in and out, Google's window opens and closes, invite link, bars and keyboard, Back, camera, print window, share window, offline sale killed right after "Saved", no-alerts build, update over an older app |
+| Real phone (Xiaomi, Android 15), the shrunk Play-style build: `scripts/partners-real-phone.check.ts` | 14 of 14: first opening offline, sign in and out, Google's window opens and closes, invite link, bars and keyboard, Back, camera, print window, share window, offline sale killed right after "Saved", update over an older app, alerts refused then allowed in the settings, **a real alert through Google** (2 s; a second replaces the first; tapping opens Reorder with the app open or closed), forgotten after signing out |
 
 **How to run the app checks:** `node apps/partners/scripts/build-phone-web.mjs --testcopy=b --with-alerts`, then `TESTCOPY_SLOT=b pnpm check:partners partners-app`. `partners-phone-build.mjs` writes the same folder without alerts, so build again after it.
 
 **Found on the real phone and fixed:** Android writes ordinary app storage about a second late, so an offline sale could vanish if the phone died right after "Saved". Waiting sales now have a second copy (`lib/safeCopy.ts`), and "Saved" shows only once it is on the disk. The website has it too; its 151 sale, offline, scan, receipt and app checks were run again and pass.
 
+Also fixed there: after allowing alerts in the phone's settings, the first sheet didn't turn them on by itself, and the app didn't notice it was back (it now uses Android's own sign, `onBackHere`).
+
 **Found and fixed by these checks:** the app stayed on its start picture (an add-on was handed out of an async function and never answered); on a tablet the top bar and side menu sat under the phone's clock and buttons.
 
-**Not proved yet:** a whole Google sign-in (the test copy has none), size on real paper (10), the camera light and a real barcode (8), WhatsApp and Call (12), and a real alert (needs the Firebase file). Each new install asks "Install via USB" on the Xiaomi's own screen.
+**Not proved yet:** a whole Google sign-in (the test copy has none), size on real paper (10), the camera light and a real barcode (8), WhatsApp and Call (12), and the server itself sending the alert: the test copy has no Google key, so the check sends the same message with the owner's gcloud sign-in. **Send a test** on live proves that part. Each new install asks "Install via USB" on the Xiaomi's own screen.
+
+**Firebase (done 23 Dec 2026, with the owner's yes):** both Android apps, `co.roam.plug.partners` and `…testcopy`, are in the project `roam-rush`; their file is `apps/partners/android/app/google-services.json` on this PC only. Lost it? Firebase → Project settings → Your apps, or the Firebase API with gcloud.
 
 **Left before go-live**
-1. The owner adds `co.roam.plug.partners` to the Firebase project and saves its file as `apps/partners/android/app/google-services.json` (never in the repository). Real alerts are tested.
-2. The privacy page gets the words drafted in `docs/store/plug-partners/listing.md`, once the owner agrees. Today's page doesn't cover stores, photos or alerts.
-3. A code review of the whole slice, then the go-live order in §16.23. The return link is in `supabase/config.toml` but not on the live list.
+1. The privacy page gets the words drafted in `docs/store/plug-partners/listing.md`, once the owner agrees. Today's page doesn't cover stores, photos or alerts.
+2. A code review of the whole slice, then the go-live order in §16.23. The return link is in `supabase/config.toml` but not on the live list.
 
 Store texts, form answers and pictures: `docs/store/plug-partners/`.

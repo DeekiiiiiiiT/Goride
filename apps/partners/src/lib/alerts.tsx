@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { useOnline } from './link';
-import { alertsAllowed, appVersion, askForAlerts, isApp, phoneToken, type Allowed } from './phone';
+import { alertsAllowed, appVersion, askForAlerts, isApp, onBackHere, phoneToken, type Allowed } from './phone';
 
 /** This phone's morning alerts (plan §16.23, P1-105 to P1-108). The website only shows and flips the person's switch. */
 const SAVED = 'partners-phone-token'; const LEAVING = 'partners-phone-leaving'; const TOLD = 'partners-alerts-told';
@@ -36,8 +36,8 @@ export function PhoneSignedIn({ ready, user }: { ready: boolean; user: string | 
     if (!online) return;
     let last = 0;
     const tell = async () => { if (Date.now() - last < DAY || (await alertsAllowed()) !== 'yes') return; last = Date.now(); await savePhone(); };
-    const go = () => { if (!document.hidden) void tell().catch(() => { last = 0; }); };
-    go(); document.addEventListener('visibilitychange', go); return () => document.removeEventListener('visibilitychange', go);
+    const go = () => void tell().catch(() => { last = 0; });
+    go(); return onBackHere(go);
   }, [ready, user, online]);
   return null;
 }
@@ -48,8 +48,8 @@ export function useAllowed(): [Allowed | null, () => Promise<Allowed>] {
   const look = async () => { const a = await alertsAllowed(); setAllowed(a); return a; };
   useEffect(() => {
     if (!isApp) return;
-    const go = () => { if (!document.hidden) void look().catch(() => setAllowed('no')); };
-    go(); document.addEventListener('visibilitychange', go); return () => document.removeEventListener('visibilitychange', go);
+    const go = () => void look().catch(() => setAllowed('no'));
+    go(); return onBackHere(go);
   }, []);
   return [allowed, look];
 }

@@ -156,6 +156,12 @@ function usePhoneSwitch(done: (on: boolean) => void) {
   const { path } = useBusiness();
   return useSave<boolean>(async (push, key) => { if (push && isApp) await readyPhone(); return api(path('/morning-alerts'), { method: 'PATCH', key, body: { push } }); }, (_r, on) => done(on));
 }
+/** Sent to the phone's settings from here: back with it allowed, the switch goes on by itself. */
+function useWanted(allowed: string | null, turnOn: () => void) {
+  const wanted = useRef(false);
+  useEffect(() => { if (allowed === 'yes' && wanted.current) { wanted.current = false; turnOn(); } }, [allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  return wanted;
+}
 const OffHere = ({ onOpen }: { onOpen?: () => void }) => <Notice action={<Button onClick={() => { onOpen?.(); void openPhoneSettings('alerts'); }}>Open settings</Button>}>Notifications are off for this app.</Notice>;
 
 export function MorningAlertsSheet({ onClose }: P) {
@@ -163,9 +169,7 @@ export function MorningAlertsSheet({ onClose }: P) {
   const mail = useSave<boolean>((on, key) => api(path('/morning-email'), { method: 'PATCH', key, body: { on } }), (_r, on) => toast(on ? 'Morning email is on' : 'Morning email is off'));
   const phone = usePhoneSwitch((on) => { void look(); toast(on ? 'Phone alerts are on' : 'Phone alerts are off'); });
   const test = useSave<void>(() => testPhone(), () => toast('Sent. It should arrive in a few seconds.'));
-  // Sent to the phone's settings from here: back with it allowed, the switch goes on by itself.
-  const wanted = useRef(false);
-  useEffect(() => { if (allowed === 'yes' && wanted.current) { wanted.current = false; void phone.run(true); } }, [allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wanted = useWanted(allowed, () => void phone.run(true));
   const off = isApp && (allowed === 'no' || phone.error?.code === NO_PERMISSION);
   const on = !!q.data?.push && (!isApp || allowed === 'yes'); const busy = phone.busy || mail.busy;
   const flip = (next: boolean) => { if (next && allowed === 'no') { wanted.current = true; void openPhoneSettings('alerts'); } else void phone.run(next); };
@@ -187,13 +191,13 @@ export function MorningAlertsSheet({ onClose }: P) {
 /** Shown once on a phone, over Reorder with something on the list. Android's own question comes only after Turn on (P1-105). */
 export function PhoneAlertsSheet({ onClose }: P) {
   const online = useOnline(); const toast = useToast(); useEffect(nowTold, []);
-  const save = usePhoneSwitch(() => { toast('Phone alerts are on'); onClose(); });
+  const save = usePhoneSwitch(() => { toast('Phone alerts are on'); onClose(); }); const [allowed, look] = useAllowed(); const wanted = useWanted(allowed, () => void save.run(true));
   return (
     <Sheet title="Alerts on your phone" icon="notifications" onClose={onClose} onSubmit={() => void save.run(true)}
       footer={<><Button onClick={onClose}>Not now</Button><Button look="primary" type="submit" busy={save.busy} disabled={!online}>Turn on</Button></>}>
       <div className="card flex items-center gap-3 p-4" role="img" aria-label="An alert: Time to reorder, 5 new parts on your list"><IconTile name="bolt" /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2 text-[13px] text-muted"><span>Plug Partners</span><span>7:00 am</span></span><span className="block font-semibold">Time to reorder</span><span className="block text-muted">5 new parts on your list</span></span></div>
       <p>At 7:00 am, only when there's something new.</p>
-      {save.error?.code === NO_PERMISSION ? <OffHere /> : save.error ? <Notice look="out">{save.error.message}</Notice> : null}
+      {save.error?.code === NO_PERMISSION ? <OffHere onOpen={() => { wanted.current = true; void look(); }} /> : save.error ? <Notice look="out">{save.error.message}</Notice> : null}
     </Sheet>
   );
 }

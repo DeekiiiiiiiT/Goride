@@ -1,6 +1,6 @@
 /**
  * Drives "Plug Partners TEST" on the plugged-in phone (plan §16.23, the scenarios marked R). Fake people and stores only.
- *   node scripts/partners-phone-build.mjs --slot=b            build and install it first; the phone stays unlocked
+ *   node scripts/partners-phone-build.mjs --slot=b            build and install it first; the phone stays unlocked (its screen sleeps after 2 minutes without a touch)
  *   TESTCOPY_SLOT=b node node_modules/@playwright/test/cli.js test -c scripts/partners-real-phone.config.ts
  * It never sends anything: share, print and WhatsApp windows are opened and closed again.
  */
@@ -23,7 +23,16 @@ const signal = (on: boolean) => adb(...(on ? ["reverse", `tcp:${port}`, `tcp:${p
 const back = () => sh("input keyevent 4");
 let device: AndroidDevice; let page: Page;
 const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
-async function attach() { const v = await device.webView({ pkg: PKG }, { timeout: 15_000 }); page = await v.page(); page.setDefaultTimeout(10_000); }
+async function attach() {
+  // The tool sometimes misses an app that was just restarted: a fresh look finds it. If the app itself had stopped, this says so.
+  for (let turn = 0; ; turn++) {
+    try { const v = await device.webView({ pkg: PKG }, { timeout: 6000 }); page = await v.page(); page.setDefaultTimeout(10_000); return; } catch (e) {
+      const pid = sh(`pidof ${PKG}`); const crashed = sh("logcat -d -b crash -t 40").includes(PKG);
+      console.log(`      attach again: running ${pid || "no"}, in front ${inFront()}, crashed ${crashed}`); if (turn || !pid || crashed) throw e;
+      await device.close(); device = (await _android.devices())[0];
+    }
+  }
+}
 async function start(data?: string) { sh(`am start -W -n ${PKG}/co.roam.plug.partners.MainActivity${data ? ` -a android.intent.action.VIEW -d '${data}'` : ""}`); }
 async function restart(data?: string) { sh(`am force-stop ${PKG}`); await wait(700); await start(data); await wait(1500); await attach(); }
 async function signIn(who: Person) {
@@ -80,8 +89,43 @@ test("r14: sold with no connection, closed, reopened, connected: sent once", asy
   // Killed at once, as when the battery goes.
   await restart(); await expect(page.getByRole("link", { name: /Offline sales/ })).toContainText("1 to send"); signal(true); await expect.poll(() => s.count(id), { timeout: 40_000 }).toBe(3); await wait(2000); expect(Number(sql(`select count(*) from partners.sale where business_id = ${lit(s.id)}`))).toBe(1);
 });
-test("r17: a build without its Firebase file stays up, and Morning alerts says so plainly", async () => {
-  const s = await store(); await s.item({ count: 1, lowStockAt: 5 }); await signIn(s.owner); await go("/reorder"); await menu(page, "Morning alerts"); await expect(sheet(page).getByText("Morning alerts").first()).toBeVisible(); await expect(sheet(page).getByText(/Notifications are off for this app|Alerts don't work on this phone/).or(sheet(page).getByRole("switch", { name: "Alert my phone" })).first()).toBeVisible(); expect(inFront()).toContain(PKG);
+/** Taps what the phone itself shows (Android's own question, the list of messages), by its words or its id. */
+async function tap(what: RegExp) {
+  let seen = "";
+  for (let i = 0; i < 8; i++) {
+    sh("uiautomator dump /sdcard/plug-partners-ui.xml"); const x = sh("cat /sdcard/plug-partners-ui.xml; rm -f /sdcard/plug-partners-ui.xml"); seen = [...x.matchAll(/ (?:text|resource-id)="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 600);
+    const n = (x.match(/<node [^>]*>/g) ?? []).find((v) => what.test(`${/ text="([^"]*)"/.exec(v)?.[1]} ${/resource-id="([^"]*)"/.exec(v)?.[1]}`)); const b = n && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(n);
+    if (b) { sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`); return; } await wait(700);
+  }
+  throw new Error(`Not on the phone's screen: ${what}. ${seen}`);
+}
+/** Google delivers it, sent with the owner's own gcloud sign-in; the same message as the server's (_shared/fcmSend.ts, morningPush). */
+async function google(token: string, title: string, body: string, business: string) {
+  const key = spawnSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8", shell: true }).stdout.trim();
+  const r = await fetch("https://fcm.googleapis.com/v1/projects/roam-rush/messages:send", { method: "POST", headers: { Authorization: `Bearer ${key}`, "x-goog-user-project": "roam-rush", "Content-Type": "application/json" }, body: JSON.stringify({ message: { token, notification: { title, body }, data: { url: `/reorder?business=${business}` }, android: { priority: "NORMAL", ttl: "10800s", notification: { channel_id: "reorder", tag: `reorder-${business}` } } } }) });
+  if (!r.ok) throw new Error(`Google: ${r.status} ${(await r.text()).slice(0, 300)}`);
+}
+/** This app's messages on the phone now. */
+const messages = () => sh("dumpsys notification --noredact").split("NotificationRecord(").slice(1).filter((n) => n.includes(`pkg=${PKG}`) && /android\.title=/.test(n)).map((n) => `${/android\.title=\w* ?\(?([^)\n]*)/.exec(n)?.[1]}|${/android\.text=\w* ?\(?([^)\n]*)/.exec(n)?.[1]}|${/channel=(\w+)/.exec(n)?.[1]}`);
+const tokenOf = (who: Person) => sql(`select token from partners.phone where user_id = ${lit(who.id)}`);
+const isOn = (who: Person) => sql(`select morning_push from partners.member where user_id = ${lit(who.id)}`);
+async function lowStore() { const s = await store(); await s.item({ name: "Brake pads", count: 1, lowStockAt: 5 }); await signIn(s.owner); await go("/reorder"); return s; }
+
+test("r17: refused on the phone: the switch stays off, Open settings opens this app's page, allowed there turns it on", async () => {
+  const s = await lowStore(); await sBtn(page, "Turn on").click(); await expect.poll(inFront).toContain("permission"); await tap(/permission_deny|^Don.?t allow/i); await expect(sheet(page).getByText("Notifications are off for this app.")).toBeVisible(); expect(isOn(s.owner)).toBe("f");
+  await sBtn(page, "Open settings").click(); await expect.poll(inFront).toMatch(OTHER); console.log("      settings:", inFront()); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await start(); await expect.poll(() => isOn(s.owner), { timeout: 20_000 }).toBe("t");
+});
+test("r19, r20, r27: turned on, a real alert arrives, a second replaces it, tapping opens the list; closed and open", async () => {
+  test.setTimeout(120_000); const s = await lowStore(); await sBtn(page, "Turn on").click(); await expect.poll(inFront).toContain("permission"); await tap(/permission_allow_button/); await toast(page, "Phone alerts are on"); const token = tokenOf(s.owner); expect(token.length).toBeGreaterThan(50);
+  await go("/stock"); sh("input keyevent 3"); await wait(1000); const at = Date.now(); await google(token, "Time to reorder", "1 new part on your list", s.id); await expect.poll(() => messages(), { timeout: 40_000 }).toEqual(["Time to reorder|1 new part on your list|reorder"]); console.log("      arrived after", ((Date.now() - at) / 1000).toFixed(1), "s");
+  await google(token, "Time to reorder", "2 new parts on your list", s.id); await expect.poll(() => messages(), { timeout: 40_000 }).toEqual(["Time to reorder|2 new parts on your list|reorder"]);
+  sh("cmd statusbar expand-notifications"); await wait(1200); await tap(/^2 new parts on your list/); await expect.poll(inFront).toContain(PKG); await expect(page.getByRole("heading", { name: "Reorder", exact: true }).first()).toBeVisible(); await expect.poll(() => messages(), { timeout: 15_000 }).toEqual([]);
+  // The app closed by the phone itself.
+  await go("/stock"); await wait(2500); sh("input keyevent 3"); await wait(1500); sh(`am kill ${PKG}`); await wait(1000); console.log("      running before the closed test:", sh(`pidof ${PKG}`) || "no"); await google(token, "Time to reorder", "3 new parts on your list", s.id); await expect.poll(() => messages(), { timeout: 40_000 }).toEqual(["Time to reorder|3 new parts on your list|reorder"]);
+  sh("cmd statusbar expand-notifications"); await wait(1200); await tap(/^3 new parts on your list/); await expect.poll(inFront, { timeout: 15_000 }).toContain(PKG); await wait(2500); await attach(); await expect(page.getByRole("heading", { name: "Reorder", exact: true }).first()).toBeVisible(); await expect(page.getByText("Brake pads").first()).toBeVisible();
+});
+test("r25: signed out: this phone is forgotten", async () => {
+  const s = await lowStore(); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await sBtn(page, "Turn on").click(); await toast(page, "Phone alerts are on"); expect(tokenOf(s.owner)).not.toBe(""); await go("/account"); await btn(page, "Sign out").first().click(); await expect(page.getByLabel("Email")).toBeVisible(); await expect.poll(() => tokenOf(s.owner), { timeout: 15_000 }).toBe("");
 });
 /** Only with UPDATE=1: installs the last built app over this one. The phone may ask "Install via USB?": tap Install. */
 test("r36: an update over the top: still signed in, the waiting sale kept and sent", async () => {

@@ -30,7 +30,7 @@ export async function phoneApp(page: Page, o: Partial<Phone> = {}): Promise<Phon
     calls: [], of: (p, m) => phone.calls.filter((c) => c.part === p && c.method === m).map((c) => c.o), allowed: "prompt", says: "granted", on: true, token: `phone-${Math.random().toString(36).slice(2)}-${"t".repeat(30)}`, launch: null, build: "5", share: "ok", full: false,
     // Android keeps an event until the app listens.
     tell: async (event, data = {}, part = "App") => { await page.waitForFunction((k) => !!(window as any).__heard?.[k]?.length, `${part}:${event}`); await page.evaluate(([k, d]) => { for (const f of (window as any).__heard[k as string] ?? []) f(d); }, [`${part}:${event}`, data] as const); },
-    away: () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }), ...o,
+    away: () => phone.tell("appStateChange", { isActive: true }), ...o,
   };
   await page.route(`${HOME}/**`, (r) => {
     const at = decodeURIComponent(new URL(r.request().url()).pathname); const file = join(FILES, at); const real = extname(at) && existsSync(file) ? file : join(FILES, "index.html");

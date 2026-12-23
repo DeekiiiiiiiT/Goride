@@ -177,3 +177,8 @@ test("a30: too old: the update page, waiting sales kept and sent after it", asyn
 test("a31: deleting the account in the app: signed out, phones gone", async ({ page }) => {
   only("phone"); const s = await store(); const m = await s.join("Mia Manager", "manager"); await phoneApp(page, { allowed: "granted" }); await open(page, m, "/account"); await expect.poll(() => phones(m)).toBe(1); sql(`select platform.delete_own_account(${lit(m.id)})`); expect(phones(m)).toBe(0);
 });
+
+test("a17: refused on the first question, allowed in the phone's settings: back here it turns on by itself", async ({ page }) => {
+  only("phone"); const s = await store(); await low(s); const phone = await phoneApp(page, { says: "denied" }); await open(page, s.owner, "/reorder"); await sBtn(page, "Turn on").click(); await sBtn(page, "Open settings").click(); await expect.poll(() => phone.of("NativeSettings", "openAndroid").length).toBe(1);
+  await phone.away(); await page.waitForTimeout(500); expect(push(s, s.owner)).toBe(false); phone.allowed = "granted"; await phone.away(); await toast(page, "Phone alerts are on"); await expect(sheet(page)).toHaveCount(0); expect([push(s, s.owner), phones(s.owner)]).toEqual([true, 1]);
+});
