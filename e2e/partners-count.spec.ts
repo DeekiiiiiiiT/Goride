@@ -201,3 +201,14 @@ test("c15, c18: a scan refused after the camera closed says so; scanned again, i
   await hold(page, ean("490000000999")); await expect(layer(page).getByRole("textbox", { name: "Count Front brake pads" })).toHaveValue("1"); await layer(page).getByRole("button", { name: "Done" }).click(); await put(s, team, id, pads, { set: 9 }); await toast(page, "Front brake pads: Someone counted this one already: 9."); await page.unroute("**/counts/*/parts/*"); await expect(btn(page, "Sort out Front brake pads")).toBeVisible();
   await hold(page); await btn(page, "Scan a part").click(); await hold(page, ean("490000000999")); await expect(layer(page).getByText("Counted already: 9")).toBeVisible({ timeout: 15_000 }); await layer(page).getByRole("button", { name: "Add to 9" }).click(); await layer(page).getByRole("button", { name: "Done" }).click(); await expect.poll(() => qty(id, pads)).toBe("10"); await expect(btn(page, "Sort out Front brake pads")).toHaveCount(0);
 });
+
+test("c15: the camera closed while it still says Checking counts nothing", async ({ page }) => {
+  only("phone"); test.setTimeout(90_000); const { s, pads } = await few(); const id = await begin(s); await fakeCamera(page);
+  let asked = 0; let answered = 0; let release = () => {}; const gate = new Promise<void>((r) => { release = r; });
+  await page.route(new RegExp(`/counts/${id}/parts\\?item=`), async (r) => { asked++; await gate; await r.continue(); answered++; });
+  await open(page, s.owner, "/counts"); await btn(page, "Scan a part").click(); await expect(layer(page).getByText("Point at the barcode")).toBeVisible({ timeout: 15_000 });
+  await hold(page, ean("490000000999")); await expect.poll(() => asked).toBe(1); await expect(layer(page).getByText("Checking")).toBeVisible();
+  await layer(page).getByRole("button", { name: "Close" }).click(); await expect(layer(page)).toHaveCount(0);
+  release(); await expect.poll(() => answered).toBe(1); await page.waitForTimeout(4000); // longer than the 2 seconds a number waits before it is saved
+  expect(qty(id, pads)).toBe("");
+});

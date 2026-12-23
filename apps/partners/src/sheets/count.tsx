@@ -153,7 +153,7 @@ function CountCamera({ count, shop, shelf, box, onClose }: P & { count: string; 
     const x = live.current;
     if (x?.item.id === i.id) { if (x.ask === undefined && !x.problem) set(x.value + 1); return; }
     void keep.current(); put(null);
-    const r = await api<{ items: CountPart[] }>(path(`/counts/${count}/parts?item=${i.id}`)); const p = r.items[0]; const w = c.of(count, i.id); const had = w && !w.problem ? numberOf(w) : p?.qty ?? null;
+    const r = await api<{ items: CountPart[] }>(path(`/counts/${count}/parts?item=${i.id}`)); if (!alive.current) return; /* closed while it was looking: nobody saw it, so nothing is counted */ const p = r.items[0]; const w = c.of(count, i.id); const had = w && !w.problem ? numberOf(w) : p?.qty ?? null;
     put({ item: i, mode: 'set', value: 1, base: had, sent: null, at: Date.now(), ...(had === null ? {} : { ask: had }), faulty: p?.faulty ?? 0 }); if (had === null) later();
   };
   const x = now; const amber = !!x && (x.ask !== undefined || !!x.problem);
