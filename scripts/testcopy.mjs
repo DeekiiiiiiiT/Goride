@@ -188,6 +188,9 @@ function killOldApps() {
   } catch {
     /* no earlier start */
   }
+  // The slot's file store starts again on every start.
+  if (isWin) spawnSync('npx', ['--yes', 'kill-port', String(SLOT.filesPort)], { cwd: root, stdio: 'ignore', shell: true });
+  else spawnSync('fuser', ['-k', `${SLOT.filesPort}/tcp`], { stdio: 'ignore' });
   for (const a of APP_LINKS) {
     if (!wanted(a.folder, a.app)) continue;
     if (isWin) spawnSync('npx', ['--yes', 'kill-port', String(a.port)], { cwd: root, stdio: 'ignore', shell: true });
@@ -261,6 +264,8 @@ async function main() {
       // seals made on an earlier start still check out. Never the live key.
       'AUDIT_HMAC_SECRET=testcopy-only-audit-key-not-a-real-secret',
       ...localCronSecretLine(),
+      // Roam Plug Partners' photos go to this slot's own file store, never the live one.
+      `PARTNERS_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',
@@ -268,6 +273,9 @@ async function main() {
   if (ownerKeys.length) {
     console.error(`TESTCOPY_REAL_KEYS=1: using ${ownerKeys.map((l) => l.split('=')[0]).join(', ')} from .env.local (live services!).`);
   }
+
+  spawnBg('files', 'node', [`"${join(root, 'scripts', 'testcopy-files.mjs')}"`, String(SLOT.filesPort), `"${join(stateDir, 'files')}"`]);
+  await waitForHttp(`http://127.0.0.1:${SLOT.filesPort}/`);
 
   const toBuild = bundlesToBuild();
   if (toBuild.length) {

@@ -8,7 +8,8 @@ const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export function money(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
   const n = Number(v);
-  return `J$${Number.isInteger(n) ? whole.format(n) : money2.format(n)}`;
+  const s = Math.abs(n);
+  return `${n < 0 ? '−' : ''}J$${Number.isInteger(s) ? whole.format(s) : money2.format(s)}`;
 }
 export const count = (n: number) => whole.format(n);
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
@@ -32,9 +33,21 @@ export const dayTime = (v: string) => `${day(v, !thisYear(v))}, ${time(v)}`;
 /** Today → 2:40 pm; before that → Mon 21 Dec, 2:40 pm */
 export const when = (v: string) => (isoDay(v) === isoDay() ? time(v) : dayTime(v));
 
+export const isRealDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(noon(v).getTime()) && isoDay(noon(v)) === v;
 const noon = (iso: string) => new Date(`${iso}T12:00:00-05:00`);
 export const addDays = (iso: string, n: number) => isoDay(new Date(noon(iso).getTime() + n * 86400000));
 export const dayOf = (iso: string, withYear = false) => day(noon(iso), withYear);
+/** 12 Aug 2026 (the year only when it isn't this one, unless asked for) */
+export function date(iso: string, withYear = !iso.startsWith(isoDay().slice(0, 4))): string {
+  const p = parts(noon(iso), { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${p.day} ${p.month}${withYear ? ` ${p.year}` : ''}`;
+}
+/** 1 – 22 Dec, 28 Nov – 3 Dec, 28 Dec 2025 – 3 Jan 2026 */
+export function span(from: string, to: string): string {
+  if (from === to) return date(from);
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))} – ${date(to)}`;
+  return `${date(from, from.slice(0, 4) !== to.slice(0, 4))} – ${date(to)}`;
+}
 /** Monday to Sunday of the week holding this day. */
 export function weekOf(iso = isoDay()): { from: string; to: string } {
   const p = parts(noon(iso), { weekday: 'short' });
@@ -73,7 +86,7 @@ export function moveTitle(m: Move, shopName: (id: string | null) => string, with
     case 'returned': return `Took back ${n}${what}${m.reason ? ` · ${m.reason}` : ''}${m.bucket === 'faulty' ? ' · Kept as faulty' : ''}`;
     case 'transfer_out': return `Moved ${n}${what} to ${shopName(m.otherShopId)}`;
     case 'transfer_in': return `Moved ${n}${what} from ${shopName(m.otherShopId)}`;
-    case 'correction': return `Count fixed${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
+    case 'correction': return `${m.countId || m.reason === 'Shelf count' ? 'Shelf count' : 'Count fixed'}${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;
     case 'faulty_out': return `${m.reason ?? 'Took out'} · ${n} faulty${what}`;
     case 'faulty_fixed': return `Fixed ${n}${what}`;
     case 'undo': return `Undid a ${undone[m.undoes?.kind ?? 'undo']}${withItem ? ` · ${m.item.name}` : ''} · ${m.qty > 0 ? '+' : '−'}${n}`;

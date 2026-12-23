@@ -12,11 +12,22 @@ import { ItemPage } from './screens/item';
 import { AddItem, EditItem } from './screens/itemForm';
 import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
+import { NotSelling, Sales } from './screens/sales';
+import { Reorder, Suppliers } from './screens/reorder';
+import { CheckCount, CountShelf, ShelfCount } from './screens/counts';
+import { Labels } from './screens/labels';
+import { Asks } from './screens/asks';
+import { Holds } from './screens/holds';
+import { ChangePrices, OnePriceChange, PriceChanges } from './screens/prices';
+import { CountSender } from './lib/counting';
+import { KeptSync, SaleSender } from './lib/offline';
+import { OfflineSales } from './screens/offlineSales';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
 import { Page } from './shell/frame';
 import { Button } from './ui/kit';
+import { useDropToastAction } from './ui/overlay';
 import { NoAccess, StateCard } from './ui/states';
 
 const LoadList = lazy(() => import('./screens/loadList').then((m) => ({ default: m.LoadList })));
@@ -33,6 +44,9 @@ function KeepScroll() {
 export function App() {
   const { session, ready, signOut } = useSession(); const me = useMe(); const loc = useLocation(); const nav = useNavigate();
   const [recovering, setRecovering] = useState(wantsNewPassword);
+  // Reloaded with the camera open: it stays off, and its step in the history goes.
+  const cleaned = useRef(false);
+  useEffect(() => { if (!cleaned.current && (window.history.state?.usr as { camera?: string } | null)?.camera) nav(-1); cleaned.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const user = session?.user.id;
   useEffect(() => { if (!user) return; const next = takeNext(); if (next) nav(next, { replace: true }); }, [user, nav]);
   if (!ready) return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
@@ -56,6 +70,7 @@ function ToSignIn() {
 function SignedIn({ me }: { me: Me }) {
   return (
     <BusinessProvider me={me}>
+      <KeptSync /><SaleSender me={me} />
       <Suspense fallback={<AuthBusy retry={() => undefined} signOut={() => undefined} />}>
         <Routes>
           <Route path="/admin/*" element={<Admin me={me} />} />
@@ -80,7 +95,10 @@ function JoinRoute({ me }: { me: Me }) {
 }
 
 function BusinessApp() {
-  const { business } = useBusiness(); const nav = useNavigate(); const { open } = useActions();
+  const { business } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions();
+  // An email's link names its business, for people with more than one.
+  const { search, pathname } = useLocation(); const { me, pickBusiness } = useBusiness();
+  useEffect(() => { const p = new URLSearchParams(search); const id = p.get('business'); if (!id) return; p.delete('business'); if (id !== business.id && me.businesses.some((b) => b.id === id)) pickBusiness(id); nav(`${pathname}${p.size ? `?${p}` : ''}`, { replace: true }); }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   if (business.status === 'closed') return <><Closed name={business.name}><Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button><Button onClick={() => nav('/join')}>Add a business</Button></Closed><ActionHost /></>;
   return (
     <div key={business.id}>
@@ -88,12 +106,20 @@ function BusinessApp() {
         <Route path="/" element={<Home />} /><Route path="/join/done" element={<Joined />} />
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
+        <Route path="/offline-sales" element={<OfflineSales />} />
+        <Route path="/holds" element={<Holds />} />
+        <Route path="/asked" element={<Managers><Asks /></Managers>} />
+        <Route path="/labels" element={<Labels />} />
+        <Route path="/prices" element={<Managers><ChangePrices /></Managers>} /><Route path="/prices/changes" element={<Managers><PriceChanges /></Managers>} /><Route path="/prices/changes/:id" element={<Managers><OnePriceChange /></Managers>} />
+        <Route path="/counts" element={<ShelfCount />} /><Route path="/counts/:id/shelf" element={<CountShelf />} /><Route path="/counts/:id/check" element={<Managers><CheckCount /></Managers>} />
+        <Route path="/sales" element={<Managers><Sales /></Managers>} /><Route path="/sales/not-selling" element={<Managers><NotSelling /></Managers>} />
+        <Route path="/reorder" element={<Managers><Reorder /></Managers>} /><Route path="/suppliers" element={<Managers><Suppliers /></Managers>} />
         <Route path="/uploads" element={<Managers><Uploads /></Managers>} /><Route path="/uploads/new" element={<Managers><LoadList /></Managers>} />
         <Route path="/more" element={<More />} /><Route path="/business" element={<BusinessPage />} /><Route path="/shops" element={<ShopsPage />} /><Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
       </Routes>
-      <ActionHost />
+      <ActionHost /><CountSender />
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLA
 import * as Popover from '@radix-ui/react-popover';
 import { count, initials } from '../lib/format';
 import { partIcon } from '../lib/partIcon';
+import { photoUrl } from '../lib/photoUrl';
+import type { Picture } from '../lib/types';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -91,6 +93,13 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
   );
 }
 
+/** One of two or three, in one box. */
+export function Segments<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: { value: T; label: string; icon?: string }[]; onChange: (v: T) => void; className?: string }) {
+  return <div role="group" aria-label={label} className={cx('flex gap-1 rounded-card border border-line p-1', className)}>{options.map((o) => <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-[15px] font-medium md:min-h-11', value === o.value ? 'border-primary bg-primary/15 text-ink' : 'border-transparent text-muted hover:text-ink')}>{o.icon ? <Icon name={o.icon} /> : null}{o.label}</button>)}</div>;
+}
+/** A tick box as drawn; the row or label around it is what's tapped. */
+export const Tick = ({ on }: { on: boolean }) => <span aria-hidden="true" className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-lg border', on ? 'border-primary bg-primary text-on-primary' : 'border-control bg-canvas')}>{on ? <Icon name="check" size={20} /> : null}</span>;
+
 /** Pick one from a few. */
 export function Chips<T extends string>({ label, value, options, onChange, clearable, disabled }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; clearable?: boolean; disabled?: boolean }) {
   return (
@@ -128,7 +137,13 @@ export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How m
 
 export const Badge = ({ look = 'plain', children, icon }: { look?: 'ok' | 'low' | 'out' | 'link' | 'cyan' | 'plain'; children: ReactNode; icon?: string }) => <span className={`badge badge-${look}`}>{icon ? <Icon name={icon} size={14} /> : null}{children}</span>;
 export const IconTile = ({ name, className, size = 22 }: { name: string; className?: string; size?: number }) => <span className={cx('tile grid h-11 w-11 shrink-0 place-items-center text-primary', className)}><Icon name={name} size={size} /></span>;
-export const PartTile = ({ name, className }: { name: string; className?: string }) => <IconTile name={partIcon(name)} className={className} />;
+/** A part's picture, or its icon when there is none or it doesn't load. The same size either way, so lists never jump. */
+export const PartTile = ({ name, photo, className, size }: { name: string; photo?: Picture | null; className?: string; size?: number }) => (photo ? <PartPicture key={photo.key} name={name} src={photoUrl(photo.key)} className={className} size={size} /> : <IconTile name={partIcon(name)} className={className} size={size} />);
+function PartPicture({ name, src, className, size }: { name: string; src: string; className?: string; size?: number }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <IconTile name={partIcon(name)} className={className} size={size} />;
+  return <span className={cx('tile block h-11 w-11 shrink-0 overflow-hidden', className)}><img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} className="h-full w-full object-cover" /></span>;
+}
 export const Avatar = ({ name, size = 44 }: { name: string; size?: number }) => <span aria-hidden="true" className="accent-fill num grid shrink-0 place-items-center rounded-full font-bold" style={{ width: size, height: size, fontSize: size * 0.36 }}>{initials(name)}</span>;
 
 const COLOURS = { ok: 'var(--app-success)', low: 'var(--app-warning)', out: 'var(--app-danger)', link: 'var(--app-accent)', cyan: 'var(--app-primary)' };

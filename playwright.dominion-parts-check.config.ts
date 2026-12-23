@@ -14,7 +14,7 @@ const baseURL = process.env.DOMINION_URL || testcopyUrl("dominion");
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /dominion-parts-scenarios\.spec\.ts/,
+  testMatch: /dominion-(parts-scenarios|shop-requests)\.spec\.ts/,
   outputDir: "test-results/parts-check",
   globalSetup: "./e2e/dominionTestcopySignIn.ts",
   fullyParallel: false,

@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Btn, ConfirmDanger } from "../../kit/pdbKit";
+import { Btn, Chip, ConfirmDanger } from "../../kit/pdbKit";
 import { emptyCatalogDraft, type CatalogPageDraft } from "../addPartsTypes";
+import type { ShopPartRequest } from "../addPartsApi";
 import { fetchAddPartVehicle, fetchSelfServePartTypes, saveCatalogPage, undoSelfServePart } from "../addPartsApi";
 import { CatalogStepper } from "./CatalogStepper";
 import { catalogCaptureDraft, catalogCaptureStepFor } from "./catalogCaptureFixtures";
@@ -20,15 +21,20 @@ export function CatalogAddPartsFlow({
   onHome,
   onFindParts,
   owner = false,
+  asked,
 }: {
   singlePart?: boolean;
+  /** A part that shops asked for: its maker and number are filled in. */
+  asked?: ShopPartRequest;
   onHome: () => void;
   onFindParts: () => void;
   owner?: boolean;
 }) {
   const qc = useQueryClient();
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [draft, setDraft] = useState<CatalogPageDraft>(() => emptyCatalogDraft());
+  const [draft, setDraft] = useState<CatalogPageDraft>(() => asked
+    ? { ...emptyCatalogDraft(), brandDefault: asked.maker, partRows: [{ clientId: crypto.randomUUID(), partTypeId: "", brand: asked.maker, partNumber: asked.partNumber }] }
+    : emptyCatalogDraft());
   const [framePreTickDone, setFramePreTickDone] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -159,6 +165,7 @@ export function CatalogAddPartsFlow({
       setSaveResult(result);
       setStep(5);
       void qc.invalidateQueries({ queryKey: ["self-serve-recent"] });
+      void qc.invalidateQueries({ queryKey: ["shop-part-requests"] });
       toast.success("Parts saved");
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "Could not save");
@@ -240,6 +247,12 @@ export function CatalogAddPartsFlow({
         />
       ) : null}
       <div className="min-w-0">
+      {asked ? (
+        <div className={`${D_CARD} mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4`} data-testid="asked-part">
+          <p className="min-w-0 flex-1 text-[15px]"><span className="font-semibold">{asked.name}</span><span className="block text-[13px] text-[var(--pdb-muted)]">{asked.maker} · {asked.partNumber}</span></p>
+          {asked.cars.map((c) => <Chip key={c}>{c}</Chip>)}
+        </div>
+      ) : null}
       <CatalogStepper
         step={step <= 4 ? (step as 1 | 2 | 3 | 4) : 4}
         singlePart={singlePart}

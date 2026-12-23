@@ -1,6 +1,6 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-12-22T05:40:52.724Z",
+  "generatedAt": "2026-12-23T13:57:10.941Z",
   "routeCount": 161,
   "routes": [
     "DELETE ${BASE_PATH}/fuel-cards/:id",

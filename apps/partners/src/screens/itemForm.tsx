@@ -1,26 +1,29 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, type ApiError } from '../lib/api';
 import { useActions } from '../lib/actions';
+import { canScan } from '../lib/device';
 import { draftKey, readDraft, useDraft } from '../lib/drafts';
 import { conditionName, partTypeName } from '../lib/format';
 import { useItem } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
-import type { CatalogPart, Condition, Counts, Item, PartType } from '../lib/types';
+import type { CatalogPart, Condition, Counts, Item, PartType, SupplierRef } from '../lib/types';
+import { SupplierSelect } from '../sheets/reorder';
 import { Page, Steps, useBack } from '../shell/frame';
-import { Badge, Button, Chips, Field, fromMoney, MoneyField, Notice, PartTile, SelectField, StepBar, Stepper, TextField, toMoney } from '../ui/kit';
+import { Badge, Button, Chips, cx, Field, fromMoney, MoneyField, Notice, PartTile, SelectField, StepBar, Stepper, Switch, TextField, toMoney } from '../ui/kit';
+import { Camera, CameraButton, useCamera } from '../ui/camera';
 import { useToast } from '../ui/overlay';
 import { emptyPicker, LinkedTo, PartPicker, type PickerState } from '../ui/partPicker';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
 
-type Form = { name: string; brand: string; partNumber: string; condition: Condition; partType: PartType | null; price: string; cost: string; shelfSpot: string; sku: string; barcode: string; lowStockAt: string };
-const blank: Form = { name: '', brand: '', partNumber: '', condition: 'new', partType: null, price: '', cost: '', shelfSpot: '', sku: '', barcode: '', lowStockAt: '' };
+type Form = { name: string; brand: string; partNumber: string; condition: Condition; partType: PartType | null; price: string; cost: string; shelfSpot: string; sku: string; barcode: string; lowStockAt: string; supplierId: string; reorder: boolean };
+const blank: Form = { name: '', brand: '', partNumber: '', condition: 'new', partType: null, price: '', cost: '', shelfSpot: '', sku: '', barcode: '', lowStockAt: '', supplierId: '', reorder: true };
 const orNull = (v: string) => v.trim() || null;
-const body = (f: Form) => ({ name: f.name.trim(), brand: orNull(f.brand), partNumber: orNull(f.partNumber), condition: f.condition, partType: f.partType, price: toMoney(f.price), cost: toMoney(f.cost), shelfSpot: orNull(f.shelfSpot), sku: orNull(f.sku), barcode: orNull(f.barcode), lowStockAt: f.lowStockAt === '' ? null : Number(f.lowStockAt) });
+const body = (f: Form) => ({ name: f.name.trim(), brand: orNull(f.brand), partNumber: orNull(f.partNumber), condition: f.condition, partType: f.partType, price: toMoney(f.price), cost: toMoney(f.cost), shelfSpot: orNull(f.shelfSpot), sku: orNull(f.sku), barcode: orNull(f.barcode), lowStockAt: f.lowStockAt === '' ? null : Number(f.lowStockAt), supplierId: f.supplierId || null, reorder: f.reorder });
 const check = (f: Form) => { const e: Record<string, string> = {}; if (!f.name.trim()) e.name = 'Enter a name.'; if (toMoney(f.price) === null) e.price = 'Enter a price.'; return e; };
 
-function Details({ f, set, errors, editing }: { f: Form; set: (f: Form) => void; errors: Record<string, string>; editing?: boolean }) {
+function Details({ f, set, errors, editing, now }: { now?: SupplierRef | null; f: Form; set: (f: Form) => void; errors: Record<string, string>; editing?: boolean }) {
   const text = (k: keyof Form) => ({ value: f[k] as string, error: errors[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => set({ ...f, [k]: e.target.value }) });
   return (
     <section className="card grid gap-4 p-4 md:grid-cols-2 md:gap-x-6 md:p-6">
@@ -31,9 +34,23 @@ function Details({ f, set, errors, editing }: { f: Form; set: (f: Form) => void;
       <MoneyField label="Cost" tip="What you paid for one. Only owners and managers see this." placeholder="Optional" value={f.cost} error={errors.cost} onValue={(cost) => set({ ...f, cost })} />
       <TextField label="Shelf spot" maxLength={40} placeholder="Aisle 3, Bin 12" {...text('shelfSpot')} />
       <TextField label="SKU" tip="Your own code for this part." maxLength={60} placeholder={editing ? undefined : "Leave blank and we'll make one"} {...text('sku')} />
-      <TextField label="Barcode" maxLength={80} placeholder="Type it or scan it" autoComplete="off" onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} {...text('barcode')} />
+      <BarcodeField value={f.barcode} error={errors.barcode} onValue={(barcode) => set({ ...f, barcode })} />
       <TextField label="Low-stock level" tip="We mark the part Low at this count or below." inputMode="numeric" placeholder="Optional" value={f.lowStockAt} error={errors.lowStockAt} onChange={(e) => set({ ...f, lowStockAt: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
+      <SupplierSelect value={f.supplierId} now={now} error={errors.supplierId} onChange={(supplierId) => set({ ...f, supplierId })} />
+      <div className="flex min-h-12 items-center justify-between gap-4 md:self-end"><span className="font-medium">Remind me to reorder</span><Switch label="Remind me to reorder" on={f.reorder} onChange={(reorder) => set({ ...f, reorder })} /></div>
     </section>
+  );
+}
+function BarcodeField({ value, error, onValue }: { value: string; error?: string; onValue: (v: string) => void }) {
+  const box = useRef<HTMLInputElement>(null); const camera = useCamera();
+  return (
+    <Field label="Barcode" error={error}>{(p) => (
+      <div className="relative">
+        <input {...p} ref={box} maxLength={80} placeholder="Type it or scan it" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} className={cx('field', canScan() && 'pr-13')} />
+        <CameraButton onClick={camera.show} className="absolute right-0 top-0" />
+        {camera.on ? <Camera box={box} onClose={camera.hide} onCode={(code) => { onValue(code); camera.hide(); }} /> : null}
+      </div>
+    )}</Field>
   );
 }
 function SaveError({ error }: { error: ApiError | null }) {
@@ -46,10 +63,13 @@ type Draft = { step: number; picker: PickerState; part: CatalogPart | null; from
 export function AddItem() {
   const { me, business, shop, openShops, canSave, path } = useBusiness(); const nav = useNavigate(); const toast = useToast(); const goBack = useBack('/stock');
   const key = draftKey(me.id, business.id, 'add-item'); const [resumed, setResumed] = useState(() => readDraft(key) !== null);
-  const fresh = (): Draft => ({ step: 1, picker: emptyPicker(), part: null, from: null, form: blank, count: 1, shopId: shop?.id ?? '' });
-  const [d, set, clear] = useDraft<Draft>(key, fresh); const [errors, setErrors] = useErrors({ ...d.form, count: d.count, shopId: d.shopId });
+  const [scanned] = useState((useLocation().state as { barcode?: string } | null)?.barcode ?? ''); // from a scan that matched nothing
+  const fresh = (): Draft => ({ step: 1, picker: emptyPicker(), part: null, from: null, form: { ...blank, barcode: scanned }, count: 1, shopId: shop?.id ?? '' });
+  const [kept, set, clear] = useDraft<Draft>(key, fresh); const d = { ...kept, form: { ...blank, ...kept.form } }; // a form kept by an older version has fewer boxes
+  const [errors, setErrors] = useErrors({ ...d.form, count: d.count, shopId: d.shopId });
   const save = useSave<Record<string, unknown>, Counts>((b, k) => api(path('/stock'), { method: 'POST', key: k, body: b }), (r) => { clear(); toast('Added to your stock'); nav(`/stock/${r.itemId}`, { replace: true }); }, { keep: key });
   useEffect(() => { window.scrollTo(0, 0); }, [d.step]);
+  useEffect(() => { if (scanned && !d.form.barcode) set((v) => ({ ...v, form: { ...v.form, barcode: scanned } })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = save.error?.fieldErrors ?? {}; if (Object.keys(f).length) { setErrors(f); set((v) => ({ ...v, step: f.count || f.shopId ? 3 : 2 })); } }, [save.error, set]);
   const shopId = openShops.some((s) => s.id === d.shopId) ? d.shopId : shop?.id ?? '';
   const details = (part: CatalogPart | null) => {
@@ -92,7 +112,7 @@ export function EditItem() {
   if (!q.data) return <Page title="Edit item" back={back}>{q.isError ? <LoadFailed what="this part" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}</Page>;
   return <Edit key={q.data.id} i={q.data} />;
 }
-const fromItem = (i: Item): Form => ({ name: i.name, brand: i.brand ?? '', partNumber: i.partNumber ?? '', condition: i.condition, partType: i.partType, price: fromMoney(i.price), cost: fromMoney(i.cost), shelfSpot: i.shelfSpot ?? '', sku: i.sku, barcode: i.barcode ?? '', lowStockAt: i.lowStockAt === null ? '' : String(i.lowStockAt) });
+const fromItem = (i: Item): Form => ({ name: i.name, brand: i.brand ?? '', partNumber: i.partNumber ?? '', condition: i.condition, partType: i.partType, price: fromMoney(i.price), cost: fromMoney(i.cost), shelfSpot: i.shelfSpot ?? '', sku: i.sku, barcode: i.barcode ?? '', lowStockAt: i.lowStockAt === null ? '' : String(i.lowStockAt), supplierId: i.supplier?.id ?? '', reorder: i.reorder ?? true });
 function Edit({ i }: { i: Item }) {
   const { canSave, path } = useBusiness(); const { open } = useActions(); const toast = useToast(); const goBack = useBack(`/stock/${i.id}`);
   const [first] = useState(() => fromItem(i)); const [f, set] = useState(first); const [errors, setErrors] = useErrors(f);
@@ -106,7 +126,7 @@ function Edit({ i }: { i: Item }) {
   };
   return (
     <Page title="Edit item" narrow back={{ to: `/stock/${i.id}`, label: 'Back' }} bottom={<><Button onClick={goBack}>Cancel</Button><Button look="primary" busy={save.busy} disabled={!canSave} onClick={submit}>Save</Button></>}>
-      <LinkedTo part={i.part ?? null} onChange={canSave ? () => open({ do: 'link', item: i.id }) : undefined} /><Details editing f={f} set={set} errors={errors} /><SaveError error={save.error} />
+      <LinkedTo part={i.part ?? null} onChange={canSave ? () => open({ do: 'link', item: i.id }) : undefined} /><Details editing now={i.supplier} f={f} set={set} errors={errors} /><SaveError error={save.error} />
     </Page>
   );
 }

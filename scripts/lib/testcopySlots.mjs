@@ -52,6 +52,8 @@ function buildSlot(id) {
     analyticsPort: 54327 + step,
     inspectorPort: 8083 + step,
     apiUrl: `http://127.0.0.1:${apiPort}`,
+    /** Roam Plug Partners' photos in this slot (scripts/testcopy-files.mjs). */
+    filesPort: appBase + 9,
     dbContainer: id === 'a' ? 'supabase_db_Goride' : `supabase_db_Goride_${id}`,
     apps: APPS.map((a) => ({ ...a, port: appBase + a.offset })),
     loginsFile: id === 'a' ? join(testcopyHome(), 'logins.json') : join(testcopyHome(), `logins-${id}.json`),

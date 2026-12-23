@@ -9,7 +9,7 @@ test("home, stock, item: tiles, filters, labels and shelf spot (done 19, 37, 49,
   const glance = page.getByLabel("Stock at a glance");
   await expect(glance).toContainText("3"); await look(page, "home");
   await glance.getByText("Low stock").click(); await expect(page).toHaveURL(/show=low/);
-  await expect(page.getByRole("heading", { name: "Stock" })).toBeVisible(); await expect(page.getByText("Front brake pad set")).toBeVisible(); await expect(page.getByText("Radiator cap")).toHaveCount(0); await expect(page.getByText("Aisle 3, Bin 12")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stock", exact: true })).toBeVisible(); await expect(page.getByText("Front brake pad set")).toBeVisible(); await expect(page.getByText("Radiator cap")).toHaveCount(0); await expect(page.getByText("Aisle 3, Bin 12")).toBeVisible();
   await btn(page, /^Out/).click(); await expect(page.getByText("Wiper blade")).toBeVisible(); await expect(page.getByText("Front brake pad set")).toHaveCount(0);
   await btn(page, "All").click(); await expect(page.getByText("Radiator cap")).toBeVisible(); await look(page, "stock");
   if (isPhone(page)) { await btn(page, "Filters").click(); await look(page, "stock-filter"); await sBtn(page, "Genuine").click(); await sBtn(page, "Show parts").click(); }
@@ -79,7 +79,7 @@ test("undo one line, then the whole sale; a returned sale can't be undone (done 
   const s = await store(); const [a, b, c] = [await s.item({ name: "Alpha part" }), await s.item({ name: "Bravo part" }), await s.item({ name: "Charlie part" })]; const sale = await s.sell([[a, 1], [b, 1], [c, 1]]);
   await call(s.owner, "POST", `/b/${s.id}/moves/${sale.items[0].moveId}/undo`, { reason: "Mistake" });
   await open(page, s.owner, `/stock/${b}`); await menu(page, "See sale", "Options for this move");
-  await expect(sheet(page).getByText("Alpha part")).toBeVisible(); await expect(sheet(page).getByText("Total").locator("xpath=..")).toContainText("J$3,000"); await look(page, "sale"); await sBtn(page, "Undo sale").click(); await sheet(page).getByLabel("Why").fill("Customer left"); await sBtn(page, "Undo sale").click(); await toast(page, "Sale undone"); expect([s.count(a), s.count(b), s.count(c)]).toEqual([4, 4, 4]);
+  await expect(sheet(page).getByText("Alpha part")).toBeVisible(); await expect(sheet(page).getByText("Total").locator("xpath=..")).toContainText("J$3,000"); await look(page, "sale"); await menu(page, "Undo sale"); await sheet(page).getByLabel("Why").fill("Customer left"); await sBtn(page, "Undo sale").click(); await toast(page, "Sale undone"); expect([s.count(a), s.count(b), s.count(c)]).toEqual([4, 4, 4]);
   await s.sell([[a, 2]]); await page.goto(`/stock/${a}`); await menu(page, "Customer return"); await sheet(page).getByRole("combobox", { name: "From sale" }).selectOption({ index: 1 }); await sBtn(page, "Wrong part").click(); await sBtn(page, "Record return").click(); await expect(sheet(page)).toHaveCount(0);
   await page.goto("/moves"); await expect(page.getByText(/Alpha part/).first()).toBeVisible(); await expect(page.getByText("1 returned").first()).toBeVisible();
 });
@@ -108,15 +108,15 @@ test("counter staff see only what they can do, and no cost (done 13, 47)", async
 });
 
 test("offline: the banner shows, saves are off, what's loaded stays (done 38)", async ({ page, context }) => {
-  const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, "/stock"); await page.getByText("Oil filter").click(); await expect(page.getByText("Fits these cars")).toBeVisible();
-  await context.setOffline(true); await expect(page.getByText(/You're offline/).first()).toBeVisible(); await expect(btn(page, "Sell").first()).toBeDisabled(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "offline"); await page.goBack(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await page.goForward();
-  await context.setOffline(false); await expect(btn(page, "Sell").first()).toBeEnabled(); expect(s.count(id)).toBe(4);
+  const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, "/stock"); await page.getByText("Oil filter").click(); await expect(page.getByText("Fits these cars")).toBeVisible(); await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("partners-kept:")))).toBe(true);
+  await context.setOffline(true); await expect(page.getByText(/You're offline/).first()).toBeVisible(); await expect(btn(page, "Receive").first()).toBeDisabled(); await expect(isPhone(page) ? btn(page, "Sell").last() : btn(page, "Sell").first()).toBeEnabled(); /* from the list this device keeps */ await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "offline"); await page.goBack(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await page.goForward();
+  await context.setOffline(false); await expect(btn(page, "Receive").first()).toBeEnabled(); expect(s.count(id)).toBe(4);
 });
 
 test("a save that never gets an answer is not saved twice (done 7)", async ({ page }) => {
   const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, `/stock/${id}`); await btn(page, "Sell").first().click(); let first = true;
   await page.route("**/sales", async (r) => { if (first && r.request().method() === "POST") { first = false; await r.fetch(); await r.abort(); } else await r.continue(); });
-  await sBtn(page, "Record sale").click(); await expect(sheet(page).getByText(/didn't answer/)).toBeVisible(); await page.reload(); await sBtn(page, "Record sale").click(); await toast(page, "3 left"); expect(s.count(id)).toBe(3);
+  await sBtn(page, "Record sale").click(); await toast(page, /Saved on this/); await page.reload(); await toast(page, "1 sale sent"); expect(s.count(id)).toBe(3);
 });
 
 test("someone else's sale shows here without a reload of the app", async ({ page }) => {

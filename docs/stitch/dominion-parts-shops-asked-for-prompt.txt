@@ -1,0 +1,26 @@
+Roam Dominion · Parts shops asked for (plan: docs/plans/plug-partners-auto-parts.md §16.18, screen K3)
+Drawn 22 Dec 2026 in the two existing Dominion Parts projects.
+
+
+==================== DESKTOP (project 8758200262670439434, screen 82fc91c55896430ea16aae7108566e38) ====================
+
+SCREEN 55 — Parts shops asked for
+Same Roam Dominion Parts database frame, colours and glass cards as the earlier screens in this project. Under the section header: "Vehicles ›" pill, the title "Parts database", an amber "91 need checking" button, and the tab pills "Find parts", "All parts", "Add parts" (selected), "Problems", "Trusted sources". Tall enough to show everything, no inner scrolling. No shop names, no people, no photos.
+- A secondary button "Back to Add parts" with a back arrow.
+- The heading "Parts shops asked for" and at its right three pill chips: "Waiting 3" selected, "Added 12", "Can't be added 2".
+- One glass card with three rows. Each row: a lavender icon tile with a box icon; the part name bold, under it the maker and the part number; pale chips with car names; a violet chip with how many shops; then two buttons at the right:
+  - "Front brake pads" · "Akebono · AN-733WK" · chips "Toyota Axio 2015", "Toyota Fielder 2014" · violet chip "3 shops" · primary "Add this part", secondary "Can't add"
+  - "Oil filter" · "Denso · 150-2009" · no car chips · violet chip "1 shop" · primary "Add this part", secondary "Can't add"
+  - "Fan belt" · "Bando · 4PK890" · chip "Nissan AD 2012" · a mint note line under it with a tick: "On file as Bando Chemical 4PK890" · violet chip "2 shops" · primary "Use this one", secondary "Can't add"
+
+
+==================== PHONE (project 3475915974199919733, screen 36a3b7bd11f24915b433df22f2e3f376) ====================
+
+SCREEN 55 — Parts shops asked for
+Same Roam Dominion phone frame, colours and glass cards as the earlier screens in this project. No shop names, no people, no photos.
+- Under the top bar a secondary button "Back to Add parts" with a back arrow, then the heading "Parts shops asked for".
+- One row of pill chips: "Waiting 3" selected, "Added 12", "Can't be added 2".
+- Three glass cards. Each card: a lavender icon tile with a box icon, the part name bold, under it the maker and the part number, a violet chip at the right with how many shops, pale chips with car names, then two buttons side by side:
+  - "Front brake pads" · "Akebono · AN-733WK" · "3 shops" · chips "Toyota Axio 2015", "Toyota Fielder 2014" · primary "Add this part", secondary "Can't add"
+  - "Oil filter" · "Denso · 150-2009" · "1 shop" · primary "Add this part", secondary "Can't add"
+  - "Fan belt" · "Bando · 4PK890" · "2 shops" · chip "Nissan AD 2012" · a mint note line with a tick "On file as Bando Chemical 4PK890" · primary "Use this one", secondary "Can't add"

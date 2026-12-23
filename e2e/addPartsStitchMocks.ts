@@ -163,6 +163,7 @@ export async function installAddPartsMocks(page: Page, state?: AddPartsMockState
     if (url.includes("top-brands")) {
       return route.fulfill({ json: { brands: [{ brand: "MK Kashiyama", count: 3 }] } });
     }
+    if (url.includes("/shop-part-requests")) return route.fulfill({ json: { totals: { waiting: 0, added: 0, no: 0 }, items: [] } });
     if (url.includes("/parts/recent")) {
       return route.fulfill({
         json: {

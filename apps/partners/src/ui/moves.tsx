@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
 import { count, kindColour, kindIcon, money, moveTitle, when, dayTime } from '../lib/format';
 import { useBusiness } from '../lib/session';
@@ -8,17 +8,18 @@ import { Menu } from './overlay';
 
 /** What can be done with one move (plan §5 rules 1 and 14). */
 export function MoveMenu({ m }: { m: Move }) {
-  const { open } = useActions(); const { isManager, canSave } = useBusiness();
+  const { open } = useActions(); const { isManager, canSave } = useBusiness(); const nav = useNavigate();
   const back = Number(m.returned ?? 0); const live = canSave && !m.undoneAt;
   return <Menu label="Options for this move" items={[
-    !!m.saleId && { label: 'See sale', icon: 'receipt_long', onPick: () => open({ do: 'sale', sale: m.saleId! }) },
+    !!(m.saleId ?? m.lateSaleId) && { label: 'See sale', icon: 'receipt_long', onPick: () => open({ do: 'sale', sale: (m.saleId ?? m.lateSaleId)! }) },
+    isManager && !!m.countId && { label: 'See the shelf count', icon: 'fact_check', onPick: () => nav(`/counts/${m.countId}/check`) },
     m.kind === 'sold' && live && back < -m.qty && { label: 'Customer return', icon: 'undo', onPick: () => open({ do: 'return', item: m.item.id, move: m }) },
-    isManager && live && m.kind !== 'undo' && back === 0 && { label: 'Undo this move', icon: 'history', danger: true, onPick: () => open({ do: 'undo', move: m }) },
+    isManager && live && !m.lateSaleId && m.kind !== 'undo' && back === 0 && { label: 'Undo this move', icon: 'history', danger: true, onPick: () => open({ do: 'undo', move: m }) },
   ]} />;
 }
 export function moveMeta(m: Move, shopName: (id: string | null) => string, o: { shop?: boolean; time?: (v: string) => string } = {}): string {
   const total = m.price !== null && (m.kind === 'sold' || m.kind === 'returned') ? (Math.abs(m.qty) > 1 ? `${money(m.price)} each` : money(m.price)) : null;
-  return [total, m.who, (o.time ?? when)(m.at), o.shop ? shopName(m.shopId) : null, (m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null].filter(Boolean).join(' · ');
+  return [total, m.supplier ? `From ${m.supplier.name}` : null, m.who, (o.time ?? when)(m.at), o.shop ? shopName(m.shopId) : null, (m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null].filter(Boolean).join(' · ');
 }
 export const moveState = (m: Move) => (m.undoneAt ? `Undone on ${dayTime(m.undoneAt)}` : Number(m.returned ?? 0) > 0 ? `${count(m.returned!)} returned` : null);
 

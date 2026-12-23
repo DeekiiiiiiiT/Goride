@@ -11,6 +11,16 @@ export const PARISHES = [
 const need = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Use ${max} letters or fewer`);
 const opt = (max: number) => z.string().trim().max(max, `Use ${max} letters or fewer`).nullable().optional();
 export const id = z.string().uuid("Something went wrong. Try again.");
+/** The number a WhatsApp link needs: country code and digits. Seven digits is a Jamaican 876 number. Null when it can't be a phone. */
+export function phoneNumber(raw: string): string | null {
+  const v = raw.trim();
+  if (!/^\+?[\d\s().-]+$/.test(v)) return null;
+  const d = v.replace(/\D/g, "");
+  const full = v.startsWith("+") ? d : d.length === 7 ? `1876${d}` : d.length === 10 ? `1${d}` : d.length === 11 && d.startsWith("1") ? d : "";
+  if (full.startsWith("1")) return /^1[2-9]\d{9}$/.test(full) ? full : null;
+  return /^[2-9]\d{7,14}$/.test(full) ? full : null;
+}
+const phone = opt(40).refine((v) => !v || phoneNumber(v) !== null, "Check this phone number");
 const parish = z.enum(PARISHES, { message: "Pick a parish" });
 const email = z.string().trim().toLowerCase().email("Enter a valid email").max(254);
 const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").min(1, "Enter 1 or more").max(1_000_000);
@@ -38,6 +48,7 @@ const shopFields = {
 const bothOrNeither = (v: { lat?: number | null; lng?: number | null }) =>
   (v.lat === undefined) === (v.lng === undefined) && (v.lat == null) === (v.lng == null);
 const pinMessage = { message: "Put the pin on the map again", path: ["lat"] };
+const twoPlaces = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
 const notEmpty = (v: Record<string, unknown>) => Object.keys(v).length > 0;
 
 const businessFields = {
@@ -59,10 +70,19 @@ const itemFields = {
   sku: opt(60),
   barcode: opt(80),
   lowStockAt: count.nullable().optional(),
+  supplierId: id.nullable().optional(),
+  reorder: z.boolean().optional(),
 };
 
+/** The database checks the day: today to 30 days away, in Jamaica. */
+const holdFields = {
+  qty, name: need(80, "Enter the customer's name"), phone,
+  hours: z.number().int().min(1).max(24).optional(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a day").refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a day").optional(),
+};
 const shop = z.object(shopFields).strict();
 const item = z.object(itemFields).strict();
+const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300) }).strict();
 
 export const body = {
   none: z.object({}).strict(),
@@ -78,14 +98,49 @@ export const body = {
   editItem: item.partial().refine(notEmpty, "Nothing to save"),
   sale: z.object({
     shopId: id,
-    lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
+    lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional(), holdId: id.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
     note,
   }).strict(),
+  askRoam: z.object({ name: need(160, "Enter what the part is"), maker: need(80, "Enter who makes it"), partNumber: need(80, "Enter the part number"), car: opt(80) }).strict(),
+  addHold: z.object({ itemId: id, ...holdFields }).strict().refine((v) => (v.hours === undefined) !== (v.day === undefined), { message: "Pick until when", path: ["day"] }),
+  editHold: z.object(holdFields).strict().partial().refine(notEmpty, "Nothing to save").refine((v) => v.hours === undefined || v.day === undefined, { message: "Pick until when", path: ["day"] }),
   move: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), note }).strict(),
+    z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), supplierId: id.nullable().optional(), note }).strict(),
     z.object({ kind: z.literal("returned"), itemId: id, qty, reason, sellable: z.boolean(), returnsMoveId: id.nullable().optional(), price: money.nullable().optional(), note }).strict(),
     z.object({ kind: z.literal("correction"), itemId: id, qty: count, expected: count, reason, note }).strict(),
   ]),
+  addSupplier: supplier,
+  editSupplier: supplier.partial().refine(notEmpty, "Nothing to save"),
+  markOrdered: z.object({
+    items: z.array(z.object({ itemId: id, qty: z.number().int("Use a whole number").min(1, "Enter 1 or more").max(100_000, "Enter 100,000 or fewer") }).strict())
+      .min(1, "Add a part first").max(200, "Mark 200 parts at a time"),
+  }).strict(),
+  setSupplier: z.object({ itemIds: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time"), supplierId: id.nullable() }).strict(),
+  morningEmail: z.object({ on: z.boolean() }).strict(),
+  startCount: z.object({ shopId: id }).strict(),
+  saveCount: z.object({ set: count.optional(), add: qty.optional(), was: z.number().int().min(0).nullable() }).strict()
+    .refine((v) => (v.set === undefined) !== (v.add === undefined), { message: "Enter how many", path: ["set"] }),
+  countNone: z.object({ items: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time") }).strict(),
+  finishCount: z.object({ asOf: z.string().regex(/^[0-9a-f]{32}$/) }).strict(),
+  /** Picked one by one, or everything Stock shows for these filters. */
+  /** The whole list, main one first. */
+  photoOrder: z.object({ order: z.array(id).min(1).max(4) }).strict(),
+  priceParts: z.object({
+    ids: z.array(id).min(1, "Pick a part first").max(5000, "Pick 5,000 parts at a time").optional(),
+    filter: z.object({
+      shop: id.optional(), q: z.string().trim().max(100).optional(), low: z.boolean().optional(), out: z.boolean().optional(), notLinked: z.boolean().optional(), noPhoto: z.boolean().optional(), faulty: z.boolean().optional(),
+      condition: condition.optional(), partType: partType.optional(), supplier: id.optional(),
+    }).strict().optional(),
+  }).strict().refine((v) => (v.ids === undefined) !== (v.filter === undefined), "Pick which parts."),
+  changePrices: z.object({
+    how: z.enum(["raise", "lower", "typed"]),
+    percent: z.number().min(0.01, "Enter 0.01 or more").max(500, "Enter 500 or less").refine(twoPlaces, "Use 2 decimals at most").nullable(),
+    amount: money.refine((v) => v > 0, "Enter more than 0").nullable(),
+    round: z.union([z.literal(1), z.literal(10), z.literal(50), z.literal(100)]).nullable(),
+    items: z.array(z.object({ id, was: money.nullable(), price: money }).strict()).min(1, "Pick a part first").max(5000, "Change 5,000 prices at a time"),
+  }).strict()
+    .refine((v) => (v.how === "typed" ? v.percent === null && v.amount === null && v.round === null : (v.percent === null) !== (v.amount === null) && v.round !== null), "Enter by how much.")
+    .refine((v) => v.how !== "lower" || v.percent === null || v.percent <= 99, { message: "Enter 99 or less", path: ["percent"] }),
   faulty: z.object({ qty, outcome: z.enum(["sent_back", "thrown_away", "fixed"]), note }).strict(),
   transfer: z.object({ itemId: id, toShopId: id, qty }).strict(),
   reason: z.object({ reason }).strict(),
@@ -112,8 +167,11 @@ export const body = {
 const flag = z.enum(["1", "0"]).transform((v) => v === "1").optional();
 const q = z.string().trim().max(100).optional().transform((v) => v || undefined);
 const limit = z.coerce.number().int().min(1).max(100).optional();
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(v)), "Pick a date").optional();
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a date").optional(); // 31 Feb is not a day
 const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
+const moveKinds = z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
+  "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
+])).min(1)).optional();
 const cursorTogether = (a: string, b: string) => (v: Record<string, unknown>) => (v[a] === undefined) === (v[b] === undefined);
 
 export const query = {
@@ -122,18 +180,47 @@ export const query = {
   cars: z.object({ make: z.string().trim().min(1).max(80).optional(), model: z.string().trim().min(1).max(80).optional() }).strict().refine(cursorTogether("make", "model")),
   parts: z.object({ q, car: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional() }).strict(),
   stock: z.object({
-    shop: id.optional(), q, low: flag, out: flag, notLinked: flag, faulty: flag, archived: flag,
-    condition: condition.optional(), partType: partType.optional(),
+    shop: id.optional(), q, low: flag, out: flag, notLinked: flag, noPhoto: flag, faulty: flag, archived: flag,
+    condition: condition.optional(), partType: partType.optional(), supplier: id.optional(), /** Not the parts of closed shops. */ openOnly: flag,
     sort: z.enum(["name", "count", "recent"]).optional(), afterKey: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterKey", "afterId")).refine((v) =>
     v.afterKey === undefined || (v.sort === "count" ? /^\d{1,9}$/.test(v.afterKey) : v.sort === "recent" ? stamp.safeParse(v.afterKey).success : true)),
   moves: z.object({
-    kinds: z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
-      "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
-    ])).min(1)).optional(),
+    kinds: moveKinds,
     from: date, to: date, who: id.optional(), shop: id.optional(), item: id.optional(), q,
     afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(), limit,
   }).strict().refine(cursorTogether("afterAt", "afterSeq")),
+  salesReport: z.object({ from: date, to: date, beforeFrom: date, beforeTo: date, shop: id.optional() }).strict()
+    .refine((v) => v.from && v.to && v.from <= v.to && (!v.beforeFrom || !v.beforeTo || v.beforeFrom <= v.beforeTo), "Check the dates.")
+    .refine(cursorTogether("beforeFrom", "beforeTo"), "Check the dates."),
+  notSelling: z.object({
+    days: z.enum(["30", "60", "90"]).transform(Number), shop: id.optional(), afterKey: z.string().regex(/^-?\d{1,18}(\.\d{1,2})?$/).optional(), afterId: id.optional(), limit,
+  }).strict().refine(cursorTogether("afterKey", "afterId")),
+  reorder: z.object({ cover: z.enum(["14", "30", "60"]).default("30").transform(Number), shop: id.optional() }).strict(),
+  ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
+  shop: z.object({ shop: id }).strict(),
+  holds: z.object({ shop: id.optional(), item: id.optional() }).strict(),
+  labels: z.object({
+    shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
+    shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, /** The parts of one price change. */ change: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  }).strict().refine((v) => [v.ids, v.shelf, v.noShelf, v.noBarcode, v.change].filter(Boolean).length === 1, "Pick which parts."),
+  priceChanges: z.object({ afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  priceChange: z.object({ after: z.coerce.number().int().min(0).max(5000).optional() }).strict(),
+  priceHistory: z.object({ before: z.string().regex(/^\d{1,18}$/).optional() }).strict(),
+  counts: z.object({ shop: id, afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  /** Seconds since it was sold: only for a sale that waited on the device. Not in the body, as with a count. */
+  sale: z.object({ ago: z.coerce.number().min(0).max(31_536_000).optional() }).strict(),
+  keptParts: z.object({ since: stamp, after: id.optional() }).strict(),
+  /** Seconds since it was counted. Not in the body: a second try is the same request, only later. */
+  saveCount: z.object({ ago: z.coerce.number().min(0).max(31_536_000).default(0) }).strict(),
+  countParts: z.object({ shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, left: flag, item: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional() }).strict()
+    .refine((v) => !(v.shelf && v.noShelf), "Pick one shelf."),
+  countCheck: z.object({ show: z.enum(["different", "again", "notCounted"]).default("different"), after: z.coerce.number().int().min(0).max(1_000_000).optional() }).strict(),
+  download: z.object({
+    what: z.enum(["stock", "moves"]), shop: id.optional(), kinds: moveKinds, from: date, to: date, who: id.optional(), item: id.optional(), q,
+    afterKey: z.string().max(200).optional(), afterId: id.optional(), afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(),
+    upTo: z.string().regex(/^\d{1,18}$/).optional(), limit: z.coerce.number().int().min(1).max(1000).optional(),
+  }).strict().refine(cursorTogether("afterKey", "afterId")).refine(cursorTogether("afterAt", "afterSeq")),
   upload: z.object({
     show: z.enum(["all", "new", "updated", "skipped", "matched"]).optional(),
     after: z.coerce.number().int().min(0).max(5000).optional(),

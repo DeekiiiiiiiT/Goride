@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
-import { usePhone } from '../lib/device';
-import { count, day, time } from '../lib/format';
-import { pages, useHome, useMoves, useStock } from '../lib/queries';
+import { useOnline, usePhone } from '../lib/device';
+import { count, day, plural, time, when } from '../lib/format';
+import { useCanSell, useKept, useWaiting } from '../lib/offline';
+import { pages, useHome, useMoves, useReorder, useStock } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import { Page } from '../shell/frame';
 import { Badge, Button, Icon, PartTile, Ring, type RingColour } from '../ui/kit';
@@ -10,9 +11,10 @@ import { Menu } from '../ui/overlay';
 import { StockBadge, StockSearch } from '../ui/search';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
 import { Timeline } from '../ui/moves';
+import { isOnline } from '../lib/link';
 
 export function Home() {
-  const { business, shop, isManager, canSave, openShops } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions();
+  const { business, shop, isManager, canSave, openShops } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const online = useOnline(); const canSell = useCanSell(); const waiting = useWaiting().length;
   const totals = useHome(shop?.id ?? null); const feed = useMoves({ shop: shop?.id, limit: 10 });
   const t = totals.data; const moves = pages(feed.data, (p) => p.moves).slice(0, phone ? 6 : 8);
   const more = <Menu items={[
@@ -22,6 +24,7 @@ export function Home() {
   ]} />;
   const title = shop?.name ?? business.name;
   if (!shop) return <Page title={title}><StateCard icon="storefront" title="No open shop"><Button look="primary" onClick={() => nav('/shops')}>Go to Shops</Button></StateCard></Page>;
+  if (!online && canSell) return <OfflineHome title={title} />;
   if (totals.isError && !t) return <Page title={title}><LoadFailed what="your stock" error={totals.error} retry={() => void totals.refetch()} /></Page>;
   if (!t) return <Page title={title} hideTitle={phone}><Loading rings rows={4} /></Page>;
   if (t.items === 0) return (
@@ -41,7 +44,12 @@ export function Home() {
         {gauge('Items', t.items, 'ok', (t.items - t.out) / t.items, '/stock')}{gauge('Low stock', t.low, 'low', t.low / t.items, '/stock?show=low')}
         {gauge('Out of stock', t.out, 'out', t.out / t.items, '/stock?show=out')}{gauge('Not linked to cars', t.notLinked, 'link', t.notLinked / t.items, '/stock?show=notLinked')}
       </section>
-      {totals.dataUpdatedAt && !navigator.onLine ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
+      {totals.dataUpdatedAt && !isOnline() ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
+      {t.late || waiting ? <OfflineRow late={t.late ?? 0} waiting={waiting} /> : null}
+      {t.count ? <Link to="/counts" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="fact_check" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Shelf count</span> · {count(t.count.counted)} of {plural(t.count.parts, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null}
+      {t.holds && t.holds.held + t.holds.ranOut > 0 ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="bookmark" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Held for customers</span> · {count(t.holds.held)}</span>{t.holds.missing ? <Badge look="out">{count(t.holds.missing)} missing</Badge> : t.holds.ranOut ? <Badge>{count(t.holds.ranOut)} ran out</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link> : null}
+      {isManager && t.added ? <Link to="/asked" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="link" className="text-success" /><span className="flex-1 text-[14px]"><span className="font-medium">Roam added {plural(t.added, 'part')}</span> you asked for</span><Badge look="ok">Link</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
+      {phone && isManager ? <TimeToReorder shopId={shop.id} /> : null}
       {t.faulty > 0 ? <Link to="/stock?show=faulty" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="error" className="text-danger" /><span className="flex-1 text-[14px]">Faulty parts to sort out</span><Badge look="out">{count(t.faulty)}</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
       {phone
         ? <section aria-label="Actions" className="flex items-start justify-around py-1 text-[12px] text-muted">
@@ -50,11 +58,11 @@ export function Home() {
             <span className="flex min-w-16 flex-col items-center gap-1.5">{more}<span aria-hidden="true">More</span></span>
           </section>
         : <section aria-label="Actions" className="flex flex-wrap items-center gap-3">
-            <Button look="primary" icon="shopping_cart" disabled={!canSave} onClick={() => open({ do: 'sell' })}>Sell</Button><Button icon="move_to_inbox" disabled={!canSave} onClick={() => open({ do: 'receive' })}>Receive</Button>
+            <Button look="primary" icon="shopping_cart" disabled={!canSell} onClick={() => open({ do: 'sell' })}>Sell</Button><Button icon="move_to_inbox" disabled={!canSave} onClick={() => open({ do: 'receive' })}>Receive</Button>
             {isManager ? <Button icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button> : null}{more}
           </section>}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        {phone ? null : <Restock shopId={shop.id} none={t.low + t.out === 0} />}
+        {phone ? null : isManager ? <ToReorder shopId={shop.id} /> : <Restock shopId={shop.id} none={t.low + t.out === 0} />}
         <section className="card flex flex-col gap-3 p-4 md:p-6 lg:col-span-5">
           <h2>Live feed</h2>
           {feed.isError && !moves.length ? <LoadFailed what="the feed" error={feed.error} retry={() => void feed.refetch()} /> : feed.isPending ? <Loading rows={3} /> : moves.length ? <Timeline moves={moves} withItem /> : <p className="py-4 text-[14px] text-muted">No moves yet</p>}
@@ -62,6 +70,47 @@ export function Home() {
         </section>
       </div>
     </Page>
+  );
+}
+const OfflineRow = ({ late = 0, waiting }: { late?: number; waiting: number }) => <Link to="/offline-sales" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="cloud_upload" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Offline sales</span>{waiting ? <span className="text-muted"> · {count(waiting)} to send</span> : null}</span>{late ? <Badge look="out">{count(late)} {late === 1 ? 'needs' : 'need'} attention</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link>;
+/** No connection: selling is the one job left (plan §16.20, Q1). */
+function OfflineHome({ title }: { title: string }) {
+  const { open } = useActions(); const phone = usePhone(); const waiting = useWaiting().length; const { list } = useKept();
+  return (
+    <Page title={title} hideTitle={phone}>
+      <div className="flex min-h-[calc(100dvh-300px)] flex-col gap-4 md:min-h-0 md:gap-6">
+        {phone ? <StockSearch /> : null}
+        <section aria-label="Keep selling" className="card card-hero my-auto flex flex-col items-center gap-3 p-5 text-center md:mx-auto md:my-6 md:w-full md:max-w-[520px] md:p-8">
+          <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-primary bg-primary/10 text-primary shadow-[var(--app-shadow-glow)]"><Icon name="shopping_cart" size={30} /></span>
+          <h2 className="!text-[24px]">Keep selling</h2><p className="text-[14px] text-muted">Sales are saved on this {phone ? 'phone' : 'device'}.</p>
+          <Button look="primary" icon="shopping_cart" className="mt-1 w-full" onClick={() => open({ do: 'sell' })}>Sell</Button>
+        </section>
+        {waiting ? <OfflineRow waiting={waiting} /> : null}
+        {list ? <p className="text-center text-[13px] text-muted">Parts list from {when(new Date(list.got).toISOString())}</p> : null}
+      </div>
+    </Page>
+  );
+}
+const toReorder = (shop: string, many: boolean) => `/reorder${many ? `?shop=${shop}` : ''}`;
+function TimeToReorder({ shopId }: { shopId: string }) {
+  const n = useReorder(30, shopId).data?.total ?? 0; const { openShops } = useBusiness();
+  return n ? <Link to={toReorder(shopId, openShops.length > 1)} className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="shopping_cart_checkout" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Time to reorder</span> · {plural(n, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null;
+}
+/** The same list as Reorder, so the two never disagree. */
+function ToReorder({ shopId }: { shopId: string }) {
+  const { open } = useActions(); const { canSave, openShops } = useBusiness(); const nav = useNavigate(); const q = useReorder(30, shopId); const items = q.data?.items.slice(0, 7) ?? [];
+  return (
+    <section className="card flex flex-col gap-3 p-6 lg:col-span-7">
+      <h2>Needs restocking</h2>
+      {q.data ? items.length ? <ul>{items.map((i) => (
+        <li key={i.itemId} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+          <Link to={`/stock/${i.itemId}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
+          {i.state === 'out' ? <Badge look="out">Out</Badge> : <Badge look="low">{i.state === 'low' ? 'Low' : 'Running out'}</Badge>}<span className="num w-8 text-right font-bold">{count(i.onHand)}</span>
+          <Button className="!px-4" disabled={!canSave} aria-label={`Receive ${i.name}`} onClick={() => open({ do: 'receive', item: i.itemId })}>Receive</Button>
+        </li>))}</ul> : <p className="py-4 text-[14px] text-muted">Nothing to reorder</p>
+        : q.isError ? <LoadFailed what="this list" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}
+      {items.length ? <Button className="w-fit" onClick={() => nav(toReorder(shopId, openShops.length > 1))}>See all</Button> : null}
+    </section>
   );
 }
 function Restock({ shopId, none }: { shopId: string; none: boolean }) {
@@ -74,7 +123,7 @@ function Restock({ shopId, none }: { shopId: string; none: boolean }) {
       {none ? <p className="py-4 text-[14px] text-muted">Nothing is low</p> : out.isPending || low.isPending ? <Loading rows={3} /> : (
         <ul>{items.map((i) => (
           <li key={i.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-            <Link to={`/stock/${i.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
+            <Link to={`/stock/${i.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} photo={i.photo} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
             <StockBadge item={i} /><span className="num w-8 text-right font-bold">{count(i.onHand)}</span>
             <Button className="!px-4" disabled={!canSave} aria-label={`Receive ${i.name}`} onClick={() => open({ do: 'receive', item: i.id })}>Receive</Button>
           </li>))}</ul>

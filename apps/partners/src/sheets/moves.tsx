@@ -6,7 +6,7 @@ import { useSale } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { Move } from '../lib/types';
 import { Badge, Button, Icon, Notice, PartTile, Row, TextField } from '../ui/kit';
-import { Sheet, useToast } from '../ui/overlay';
+import { Menu, Sheet, useToast } from '../ui/overlay';
 import { moveMeta, moveState } from '../ui/moves';
 import { LoadFailed, Loading } from '../ui/states';
 
@@ -34,8 +34,10 @@ export function SaleSheet({ id, undoing, onClose }: P & { id: string; undoing?: 
   const left = s.lines.reduce((sum, m) => sum + (m.undoneAt ? 0 : -m.qty * (m.price ?? 0)), 0); // an undone part no longer counts
   return (
     <Sheet title={undoing ? 'Undo this sale?' : 'Sale'} icon={undoing ? 'history' : 'receipt_long'} danger={undoing} onClose={onClose} onSubmit={() => { if (!undoing) return; setTried(true); if (reason.trim() && canSave) void save.run(); }}
-      footer={undoing ? <><Button onClick={onClose}>Cancel</Button><Button look="danger" type="submit" busy={save.busy} disabled={!canSave || !can}>Undo sale</Button></> : can ? <><Button onClick={onClose}>Close</Button><Button look="danger" icon="history" disabled={!canSave} onClick={() => open({ do: 'undo-sale', sale: id })}>Undo sale</Button></> : <Button onClick={onClose}>Close</Button>}>
+      menu={!undoing && can ? <Menu items={[{ label: 'Undo sale', icon: 'history', danger: true, disabled: !canSave, onPick: () => open({ do: 'undo-sale', sale: id }) }]} /> : null}
+      footer={undoing ? <><Button onClick={onClose}>Cancel</Button><Button look="danger" type="submit" busy={save.busy} disabled={!canSave || !can}>Undo sale</Button></> : s.lines.some((m) => !m.undoneAt) ? <><Button onClick={onClose}>Close</Button><Button look="primary" icon="receipt_long" onClick={() => open({ do: 'receipt', sale: id })}>Receipt</Button></> : <Button onClick={onClose}>Close</Button>}>
       <p className="text-[14px] text-muted">{[dayTime(s.at), s.who, shopName(s.shopId)].join(' · ')}</p>
+      {s.sentAt ? <p className="-mt-2 flex items-center gap-2 text-[13px] text-muted"><Icon name="cloud_done" size={18} />Made offline. Sent {dayTime(s.sentAt)}.</p> : null}
       <ul className="flex flex-col gap-2">{s.lines.map((m) => { const state = moveState(m); return <li key={m.id} className="card flex items-center gap-3 p-3"><PartTile name={m.item.name} /><span className="min-w-0 flex-1"><span className={`block font-semibold ${m.undoneAt ? 'line-through opacity-60' : ''}`}>{m.item.name}</span><span className="block text-[13px] text-muted">{count(-m.qty)} × {money(m.price)}</span>{state ? <span className="mt-1 block"><Badge look="low">{state}</Badge></span> : null}</span><span className={`num font-semibold ${m.undoneAt ? 'line-through opacity-60' : ''}`}>{money(-m.qty * (m.price ?? 0))}</span></li>; })}</ul>
       {s.note ? <p className="flex items-start gap-2 text-[14px] text-muted"><Icon name="description" />{s.note}</p> : null}
       <div className="flex items-center justify-between border-t border-line pt-3"><span className="text-muted">Total</span><span className="num text-[24px] font-bold">{money(left)}</span></div>

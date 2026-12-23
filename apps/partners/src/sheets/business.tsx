@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { roleName, statusName } from '../lib/format';
+import { useHome } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { Member, Role } from '../lib/types';
 import { Button, cx, Field, Icon, IconTile, Notice, OptionCard, TextField } from '../ui/kit';
@@ -63,9 +64,9 @@ export function RevokeSheet({ id, email, onClose }: P & { id: string; email: str
   return <Confirm onClose={onClose} title="Cancel this invite?" icon="mail" text={`The link sent to ${email} stops working.`} action="Cancel invite" busy={save.busy} error={save.error} run={() => void save.run()} />;
 }
 export function CloseShopSheet({ id, name, onClose }: P & { id: string; name: string }) {
-  const { path, canSave } = useBusiness(); const toast = useToast(); const nav = useNavigate();
+  const { path, canSave } = useBusiness(); const toast = useToast(); const nav = useNavigate(); const counting = !!useHome(id).data?.count;
   const save = useSave<void>((_a, key) => api(path(`/shops/${id}/close`), { method: 'POST', key, body: {} }), () => { nav('/shops', { replace: true }); toast(`${name} is closed`); }, { me: true });
-  return <Confirm onClose={onClose} title={`Close ${name}?`} icon="storefront" text="Its history is kept. You can't close a shop that still has stock." action="Close shop" busy={save.busy} disabled={!canSave} error={save.error} run={() => void save.run()} />;
+  return <Confirm onClose={onClose} title={`Close ${name}?`} icon="storefront" text={`Its history is kept. You can't close a shop that still has stock.${counting ? " The count that's running will be thrown away." : ''}`} action="Close shop" busy={save.busy} disabled={!canSave} error={save.error} run={() => void save.run()} />;
 }
 export function CloseBusinessSheet({ onClose }: P) {
   const { business, canSave } = useBusiness(); const nav = useNavigate(); const [name, setName] = useState('');

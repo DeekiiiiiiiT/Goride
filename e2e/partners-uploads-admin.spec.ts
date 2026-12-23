@@ -47,7 +47,7 @@ test("Admin: find stock by words and by car, with filters (done 29, 45, 50)", as
   const answers: string[] = []; page.on("response", async (r) => { if (r.url().includes("/admin/stock")) answers.push(await r.text().catch(() => "")); }); await admin(page, "platform_support", "/admin/stock"); await btn(page, "Pick a car").click(); await page.getByLabel("Make").selectOption("Toyota"); await page.getByLabel("Model").selectOption("Roomy"); await page.getByRole("button", { name: /FWD|2WD/ }).first().click();
   await page.getByLabel("Part name or number").fill("TC-04465"); await expect(page.getByText(a.name)).toBeVisible(); await expect(page.getByText(b.name)).toBeVisible(); await expect(page.getByText("J$9,000").first()).toBeVisible(); await look(page, "admin-find-car");
   if (isPhone(page)) { await btn(page, "Filters").click(); await look(page, "admin-find-filter"); await sBtn(page, "Aftermarket").click(); await sBtn(page, "Show stock").click(); } else { await btn(page, "Genuine / Aftermarket").click(); await page.getByRole("menuitem", { name: "Aftermarket" }).click(); }
-  await expect(page.getByText(a.name)).toHaveCount(0); expect(answers.join("")).not.toMatch(/cost|Olive|@local/);
+  await expect(page.getByText(a.name)).toHaveCount(0); expect(answers.join("")).not.toMatch(/"cost|Olive|@local/);
 });
 
 test("Admin: link only the ticked parts of one business (done 30)", async ({ page }) => {

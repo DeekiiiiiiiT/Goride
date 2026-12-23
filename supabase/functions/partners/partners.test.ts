@@ -2,16 +2,19 @@
  *  Who may do what is checked against the real database by scripts/partners-api-checks.mjs. */
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createApp, type Deps, type RpcError } from "./app.ts";
-import { inviteMail, type Mail } from "./email.ts";
+import { inviteMail, type Mail, type Morning, morningMail, type Sent } from "./email.ts";
+import { phoneNumber } from "./input.ts";
+import { MAX_BYTES, photoFiles, readPhoto } from "./photos.ts";
 import { cleanRow } from "./stockList.ts";
 
 const B = "9a27e000-0000-4000-8000-000000000001";
 const I = "9a27e000-0000-4000-8000-0000000000aa";
 type Call = { fn: string; args: Record<string, unknown> };
 
-function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mailWorks = true) {
+function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mail: Sent | Sent[] = "sent") {
   const calls: Call[] = [];
   const mails: Mail[] = [];
+  const store = { broken: "", put: [] as [string, string, number][], removed: [] as string[] };
   const deps: Deps = {
     getPerson: (t) => t === "down" ? Promise.reject(new Error("auth 503")) : Promise.resolve(t.startsWith("good") || t.includes(".") ? { id: "u1", email: "a@local.test" } : null),
     rpc: (fn, args) => {
@@ -19,16 +22,22 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       if (errors[fn]) return Promise.resolve({ data: null, error: errors[fn] });
       return Promise.resolve({ data: fn in answers ? answers[fn] : fn === "take_token" ? null : { ok: true }, error: null });
     },
-    sendMail: (m) => { mails.push(m); return Promise.resolve(mailWorks); },
+    files: () => ({
+      put: (k, b, t) => { if (store.broken && k.includes(store.broken)) return Promise.reject(new Error("R2 500")); store.put.push([k, t, b.length]); return Promise.resolve(); },
+      remove: (ks) => { if (store.broken && ks[0].includes(store.broken)) return Promise.reject(new Error("R2 500")); store.removed.push(...ks); return Promise.resolve(); },
+    }),
+    sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
+    isTimer: (r) => r.headers.get("X-Fleet-Cron-Secret") === "timer",
+    mailGapMs: 0,
   };
   const app = createApp(deps);
   const req = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
     app.request(`/partners${path}`, {
       method,
       headers: { Authorization: "Bearer good", "Content-Type": "application/json", "Idempotency-Key": "key-12345678", ...headers },
-      body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : typeof body === "string" ? body : body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body),
     });
-  return { req, calls, mails };
+  return { req, calls, mails, store };
 }
 const aal = (level: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ aal: level }))}.y` });
 
@@ -60,6 +69,15 @@ Deno.test("input: unknown fields, wrong types and missing request keys are refus
       [`/b/${B}/sales`, sale, { "Idempotency-Key": "" }],
       [`/b/${B}/moves`, { kind: "sold", itemId: I, qty: 1 }],
       [`/b/${B}/moves`, { kind: "correction", itemId: I, qty: 1, reason: "Lost" }],
+      [`/b/${B}/moves`, { kind: "returned", itemId: I, qty: 1, reason: "x", sellable: true, supplierId: I }],
+      [`/b/${B}/reorder/ordered`, { items: [] }],
+      [`/b/${B}/reorder/ordered`, { items: [{ itemId: I, qty: 0 }] }],
+      [`/b/${B}/reorder/ordered`, { items: [{ itemId: I, qty: 100_001 }] }],
+      [`/b/${B}/reorder/ordered`, { items: Array.from({ length: 201 }, () => ({ itemId: I, qty: 1 })) }],
+      [`/b/${B}/suppliers`, { name: " " }],
+      [`/b/${B}/suppliers`, { name: "S", phone: "12345" }],
+      [`/b/${B}/suppliers`, { name: "S", phone: "call me" }],
+      [`/b/${B}/suppliers`, { name: "S", note: "n".repeat(301) }],
       [`/b/${B}/invites`, { email: "a@b.co", role: "owner" }],
       [`/b/${B}/shops`, { name: "S", parish: "Kingston", lat: 18 }],
       [`/b/${B}/shops`, { name: "S", parish: "Miami" }],
@@ -86,6 +104,19 @@ Deno.test("a good sale reaches the database with the person from the sign-in", a
   assertEquals(calls, [{ fn: "record_sale", args: { p_actor: "u1", p_business: B, p_location: I, p_lines: [{ itemId: I, qty: 2, price: 4500.5 }], p_note: "", p_key: calls[0].args.p_key } }]);
   // The key travels with a fingerprint of what was asked, so a repeat with something else in it can be told apart.
   assertEquals(/^key-12345678\|[0-9a-f]{32}$/.test(String(calls[0].args.p_key)), true);
+});
+
+Deno.test("an offline sale: how long ago is in the address, so sending it again is the same request", async () => {
+  const { req, calls } = setup({ record_sale: { saleId: null, lateId: "l" }, kept_parts: { parts: [] }, take_token: null });
+  const sale = { shopId: I, lines: [{ itemId: I, qty: 1, price: 100 }], note: null };
+  for (const ago of ["60", "7200.5"]) assertEquals((await req("POST", `/b/${B}/sales?ago=${ago}`, sale)).status, 201);
+  const sales = calls.filter((c) => c.fn === "record_sale");
+  assertEquals(sales.map((c) => c.args.p_ago), [60, 7200.5]);
+  assertEquals(sales[0].args.p_key, sales[1].args.p_key);
+  for (const bad of ["ago=-1", "ago=x", "ago=99999999", "when=1"]) assertEquals((await req("POST", `/b/${B}/sales?${bad}`, sale)).status, 422);
+  assertEquals((await req("GET", `/b/${B}/kept-parts?since=2026-12-23T10:00:00Z&after=${I}`)).status, 200);
+  assertEquals(calls.at(-1), { fn: "kept_parts", args: { p_actor: "u1", p_business: B, p_since: "2026-12-23T10:00:00Z", p_after: I } });
+  assertEquals((await req("POST", `/b/${B}/late-sales/${I}/remove`, { reason: "" })).status, 422);
 });
 
 Deno.test("database refusals keep their status and details; anything else says nothing about the inside", async () => {
@@ -137,9 +168,44 @@ Deno.test("invites: the link is mailed once, only its hash reaches the database,
   assertEquals(await (await again.req("POST", `/b/${B}/invites`, { email: "new@shop.test", role: "staff" })).json(), { inviteId: I, emailSent: true });
   assertEquals(again.mails.length, 0);
 
-  const down = setup({ send_invite: { inviteId: I }, invite_to_send: toSend }, {}, false);
+  const down = setup({ send_invite: { inviteId: I }, invite_to_send: toSend }, {}, "refused");
   assertEquals(await (await down.req("POST", `/b/${B}/invites`, { email: "new@shop.test", role: "staff" })).json(), { inviteId: I, emailSent: false });
   assert(!down.calls.some((c) => c.fn === "invite_sent"));
+});
+
+Deno.test("phones: every way of typing the same number is the same chat, and nonsense is refused", () => {
+  for (const v of ["876-555-0142", "(876) 555 0142", "+1 876 555 0142", "1 876 555 0142", "555-0142", "8765550142"]) assertEquals(phoneNumber(v), "18765550142", v);
+  assertEquals(phoneNumber("+44 20 7946 0958"), "442079460958");
+  for (const v of ["", "12345", "555-01", "876-555-0142 ext 4", "0001234567", "+1 876 555", "+", "abc", "1234567890123456789"]) assertEquals(phoneNumber(v), null, v);
+});
+
+const morning = (o: Partial<Morning> = {}): Morning => ({ id: "m1", businessId: B, email: "a@local.test", role: "owner", business: "Half Way Tree Auto Supplies", total: 5, new: 3, items: [
+  { name: "Car battery 55B24L", brand: "Yuasa", state: "out", left: 0, shop: null }, { name: "Spark plug", brand: "NGK", state: "low", left: 4, shop: null },
+  { name: "Engine oil 5W-30, 4 L", brand: null, state: "running_out", left: 1200, shop: null }], ...o });
+Deno.test("the morning email: what it says, one part, sixteen, two shops, symbols", () => {
+  const m = morningMail(morning(), "https://x.test/");
+  assertEquals(m.subject, "3 parts to reorder at Half Way Tree Auto Supplies");
+  assertEquals(m.text, "New today:\n- Car battery 55B24L (Yuasa): out of stock\n- Spark plug (NGK): 4 left\n- Engine oil 5W-30, 4 L: 1,200 left\n\n5 parts to reorder in all.\n\n" +
+    "See the list: https://x.test/reorder?business=" + B + "\n\nYou get this because you're an owner of Half Way Tree Auto Supplies. Turn it off in Reorder: https://x.test/reorder?business=" + B + "&morning=1");
+  assert(m.html.includes('href="https://x.test/reorder') && m.html.includes("<li>Spark plug (NGK): 4 left</li>"));
+  const one = morningMail(morning({ role: "manager", total: 1, new: 1, items: [{ name: "Plug", brand: "NGK", state: "low", left: 1, shop: "Spanish Town shop" }] }), "https://x.test");
+  assertEquals(one.subject, "1 part to reorder at Half Way Tree Auto Supplies");
+  assert(one.text.includes("- Plug (NGK, Spanish Town shop): 1 left\n\n1 part to reorder in all.") && one.text.includes("because you turned it on for Half Way Tree"));
+  assert(morningMail(morning({ new: 16, total: 20, items: Array.from({ length: 10 }, (_, i) => ({ name: `P${i}`, brand: null, state: "out", left: 0, shop: null })) }), "https://x.test").text.includes("- P9: out of stock\n- and 6 more\n"));
+  const odd = morningMail(morning({ business: "A & B\r\nBcc: x@y.z", items: [{ name: "<b>Pad</b>\n1", brand: '"Q"', state: "out", left: 0, shop: null }] }), "https://x.test");
+  assert(!/[\r\n]/.test(odd.subject) && !odd.html.includes("<b>Pad"));
+});
+
+Deno.test("the morning job: only the timer, each result told to the database, unclear ones left alone", async () => {
+  const emails = ["e1", "e2", "e3"].map((id) => morning({ id }));
+  const no = setup({ take_morning_emails: { emails, held: 0 } });
+  for (const secret of ["", "wrong"]) assertEquals((await no.req("POST", "/jobs/morning-email", {}, { "X-Fleet-Cron-Secret": secret })).status, 403);
+  assertEquals([no.calls.length, no.mails.length], [0, 0]);
+  const yes = setup({ take_morning_emails: { emails, held: 2 } }, {}, ["sent", "refused", "unknown"]);
+  const r = await yes.req("POST", "/jobs/morning-email", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 1, refused: 1, unknown: 1, held: 2 }]);
+  assertEquals(yes.calls.map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_morning_emails", undefined, undefined], ["finish_morning_email", "e1", true], ["finish_morning_email", "e2", false]]);
+  assertEquals(yes.mails.map((m) => m.once), ["partners-morning-e1", "partners-morning-e2", "partners-morning-e3"]);
 });
 
 Deno.test("inviteMail: the token is after the #", () => {
@@ -166,4 +232,167 @@ Deno.test("stock list rows: cleaned, or skipped with a reason in plain words", (
   assertEquals(why({ condition: "ok" }), "Condition must be New, Used or Rebuilt");
   assertEquals(why({ partType: "OEM" }), "Type must be Genuine or Aftermarket");
   assertEquals(why({ shelfSpot: "a".repeat(41) }), "Shelf spot is longer than 40 letters");
+});
+
+Deno.test("prices: only what the page may send gets through, and the same key with other prices is another request", async () => {
+  const { req, calls } = setup();
+  const p = `/b/${B}/prices`; const one = { id: I, was: 850, price: 920 };
+  const ok = { how: "raise", percent: 8, amount: null, round: 10, items: [one] };
+  for (
+    const [method, path, body, headers] of [
+      ["POST", p, { ...ok, percent: 0 }], ["POST", p, { ...ok, percent: 500.01 }], ["POST", p, { ...ok, percent: 8.125 }], ["POST", p, { ...ok, amount: 5 }],
+      ["POST", p, { ...ok, percent: null }], ["POST", p, { ...ok, round: 5 }], ["POST", p, { ...ok, round: null }], ["POST", p, { ...ok, how: "lower", percent: 99.5 }],
+      ["POST", p, { ...ok, how: "undo" }], ["POST", p, { ...ok, how: "typed" }], ["POST", p, { ...ok, items: [] }], ["POST", p, { ...ok, items: [{ ...one, price: -1 }] }],
+      ["POST", p, { ...ok, items: [{ ...one, price: null }] }], ["POST", p, { ...ok, items: [{ id: I, price: 1 }] }], ["POST", p, { ...ok, items: [{ ...one, cost: 1 }] }],
+      ["POST", p, { ...ok, items: Array.from({ length: 5001 }, () => one) }], ["POST", p, ok, { "Idempotency-Key": "" }],
+      ["POST", `${p}/parts`, {}], ["POST", `${p}/parts`, { ids: [] }], ["POST", `${p}/parts`, { ids: [I], filter: {} }], ["POST", `${p}/parts`, { filter: { archived: true } }],
+      ["POST", `${p}/${I}/undo`, { force: true }], ["GET", `${p}?afterId=${I}`, undefined], ["GET", `${p}/${I}?after=-1`, undefined],
+      ["GET", `/b/${B}/stock/${I}/prices?before=x`, undefined], ["GET", `/b/${B}/stock?supplier=x`, undefined], ["GET", `/b/${B}/labels?shop=${I}&change=${I}&noBarcode=1`, undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)?.slice(0, 90)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  // Big lists are over the usual body limit: they get through, and their prices are still part of what the key stands for.
+  const big = (price: number) => ({ ...ok, items: Array.from({ length: 5000 }, (_, i) => ({ id: I, was: 1, price: i ? 2 : price })) });
+  for (const price of [2, 3]) assertEquals((await req("POST", p, big(price))).status, 201);
+  assert(calls[0].args.p_key !== calls[1].args.p_key && String(calls[0].args.p_key).length > 20, "the prices aren't in the key");
+});
+
+Deno.test("labels and shelf counts: only what the page may send gets through", async () => {
+  const { req, calls } = setup();
+  const c = `/b/${B}/counts/${I}`;
+  for (
+    const [method, path, body, headers] of [
+      ["PUT", `${c}/parts/${I}`, { was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, add: 1, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: -1, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 10_000_001, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1.5, was: null }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, was: null, expected: 4 }],
+      ["PUT", `${c}/parts/${I}`, { set: 1, was: null }, { "Idempotency-Key": "" }],
+      ["PUT", `${c}/parts/${I}?ago=-1`, { set: 1, was: null }],
+      ["PUT", `${c}/parts/${I}?late=1`, { set: 1, was: null }],
+      ["POST", `${c}/none`, { items: [] }],
+      ["POST", `${c}/none`, { items: Array.from({ length: 201 }, () => I) }],
+      ["POST", `${c}/finish`, {}],
+      ["POST", `/b/${B}/counts`, {}],
+      ["GET", `${c}/check?show=everything`, undefined],
+      ["GET", `/b/${B}/labels?shop=${I}&ids=${Array.from({ length: 101 }, () => I).join()}`, undefined],
+      ["GET", `/b/${B}/labels?ids=${I}`, undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)?.slice(0, 60)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("holds: only what the page may send gets through, and no customer in an address", async () => {
+  const { req, calls } = setup({ save_hold: { holdId: "h" } });
+  const good = { itemId: I, qty: 1, name: "Andre Brown", phone: null };
+  for (
+    const [method, path, body, headers] of [
+      ["POST", "/holds", good],
+      ["POST", "/holds", { ...good, day: "2026-12-23", hours: 2 }],
+      ["POST", "/holds", { ...good, day: "2026-02-30" }],
+      ["POST", "/holds", { ...good, hours: 25 }],
+      ["POST", "/holds", { ...good, hours: 2, name: " " }],
+      ["POST", "/holds", { ...good, hours: 2, phone: "javascript:1" }],
+      ["POST", "/holds", { ...good, hours: 2, price: 1 }],
+      ["POST", "/holds", { ...good, hours: 2 }, { "Idempotency-Key": "" }],
+      ["PATCH", `/holds/${I}`, {}],
+      ["PATCH", `/holds/${I}`, { itemId: I }],
+      ["GET", "/holds?q=Andre", undefined],
+      ["GET", "/holds?shop=1", undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, `/b/${B}${path}`, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  assertEquals((await req("POST", `/b/${B}/holds`, { ...good, name: " Andre Brown ", hours: 2 })).status, 201);
+  assertEquals([calls[0].fn, calls[0].args.p_hold, calls[0].args.d], ["save_hold", null, { ...good, hours: 2 }]);
+  assert(!String(calls[0].args.p_key).includes("Andre"));
+});
+
+Deno.test("asking Roam: only the four boxes get through, and a part's words never sit in an address", async () => {
+  const { req, calls } = setup({ ask_roam: { ask: null }, list_asks: { asks: [] }, stop_asking: { itemId: I } });
+  const good = { name: "Fan belt", maker: "Bando", partNumber: "4PK890", car: null };
+  for (const [method, path, body, headers] of [
+    ["POST", `/stock/${I}/ask`, { ...good, maker: " " }], ["POST", `/stock/${I}/ask`, { ...good, name: "x".repeat(161) }], ["POST", `/stock/${I}/ask`, { ...good, shopName: "Me" }],
+    ["POST", `/stock/${I}/ask`, good, { "Idempotency-Key": "" }], ["POST", "/stock/1/ask", good], ["DELETE", "/stock/1/ask", undefined], ["DELETE", `/stock/${I}/ask`, undefined, { "Idempotency-Key": "" }],
+  ] as [string, string, unknown, Record<string, string>?][]) {
+    const r = await req(method, `/b/${B}${path}`, body, headers); assert(r.status >= 400 && r.status < 500, `${method} ${path}: ${r.status}`); await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  assertEquals((await req("POST", `/b/${B}/stock/${I}/ask`, { ...good, name: " Fan belt " })).status, 201);
+  assertEquals([calls[0].fn, calls[0].args.p_item, calls[0].args.d], ["ask_roam", I, good]);
+});
+
+// ─── Photos ──────────────────────────────────────────────────────────────────
+const bytes = (...x: (number[] | string | Uint8Array)[]) => new Uint8Array(x.flatMap((p) => typeof p === "string" ? [...p].map((c) => c.charCodeAt(0)) : [...p]));
+const n32 = (n: number) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+const n16 = (n: number) => [n >> 8, n & 255];
+const chunk = (kind: string, data: number[] = []) => bytes(n32(data.length), kind, data, [0, 0, 0, 0]);
+const png = (w: number, h: number, ...extra: Uint8Array[]) => bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], chunk("IHDR", [...n32(w), ...n32(h), 8, 2, 0, 0, 0]), ...extra, chunk("IDAT", [1, 2, 3]), chunk("IEND"));
+const part = (kind: number, data: Uint8Array) => bytes([0xff, kind], n16(data.length + 2), data);
+const jpg = (w: number, h: number, ...extra: Uint8Array[]) => bytes([0xff, 0xd8], part(0xe0, bytes("JFIF", [0, 1, 1])), ...extra, part(0xc0, bytes([8], n16(h), n16(w), [3])), part(0xda, bytes([1, 2, 3])), [7, 7, 0xff, 0xd9]);
+const riff = (...chunks: Uint8Array[]) => { const b = bytes("WEBP", ...chunks); return bytes("RIFF", n32(b.length).reverse(), b); };
+const wchunk = (kind: string, d: number[]) => bytes(kind, n32(d.length).reverse(), d, d.length % 2 ? [0] : []);
+const vp8x = (w: number, h: number) => wchunk("VP8X", [0, 0, 0, 0, ...n32(w - 1).reverse().slice(0, 3), ...n32(h - 1).reverse().slice(0, 3)]);
+const vp8 = (w: number, h: number) => wchunk("VP8 ", [0, 0, 0, 0x9d, 1, 0x2a, w & 255, w >> 8, h & 255, h >> 8]);
+const vp8l = (w: number, h: number) => { const n = (w - 1) + (h - 1) * 16384; return wchunk("VP8L", [0x2f, n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24, 0]); };
+const pair = (big: Uint8Array, small: Uint8Array = png(320, 320)) => bytes(n32(big.length), big, small);
+const verdict = (b: Uint8Array) => { const r = readPhoto(b); return "bad" in r ? r.bad : `${r.big.ext} ${r.big.width}x${r.big.height} + ${r.small.ext} ${r.small.width}`; };
+
+Deno.test("photos: what a file is and how big, from its insides", () => {
+  assertEquals(verdict(pair(jpg(1600, 900))), "jpg 1600x900 + png 320");
+  assertEquals(verdict(pair(riff(vp8(1200, 1600)), jpg(300, 300))), "webp 1200x1600 + jpg 300");
+  assertEquals(verdict(pair(riff(vp8l(1600, 1599)))), "webp 1600x1599 + png 320");
+  assertEquals(verdict(pair(riff(vp8x(1024, 7), vp8(1024, 7)))), "webp 1024x7 + png 320");
+  assertEquals(verdict(pair(png(5, 6), png(5, 5))), "png 5x6 + png 5");
+  for (const big of [jpg(1601, 9), png(9, 1601), riff(vp8(1601, 9)), riff(vp8l(9, 1601)), riff(vp8x(1601, 1), vp8(1, 1))]) assertEquals(verdict(pair(big)), "photo_too_big");
+  assertEquals(verdict(pair(jpg(9, 9), jpg(321, 10))), "photo_too_big");
+  assertEquals(verdict(pair(bytes(png(9, 9).subarray(0, 33), chunk("IDAT", Array(MAX_BYTES).fill(0)).subarray(0), chunk("IEND")))), "photo_too_big");
+});
+Deno.test("photos: anything that says where it was taken is refused", () => {
+  const exif = bytes("Exif", [0, 0], "GPS 18.01,-76.79");
+  for (
+    const big of [
+      jpg(9, 9, part(0xe1, exif)), jpg(9, 9, part(0xed, exif)), jpg(9, 9, part(0xfe, bytes("Kingston"))), jpg(9, 9, part(0xe2, bytes("MPF", [0], "x".repeat(9)))),
+      png(9, 9, chunk("eXIf", [1])), png(9, 9, chunk("tEXt", [1])), png(9, 9, chunk("iTXt", [1])), bytes(png(9, 9), "Kingston"),
+      riff(vp8x(9, 9), vp8(9, 9), wchunk("EXIF", [1, 2])), riff(vp8x(9, 9), vp8(9, 9), wchunk("XMP ", [1, 2])), bytes(riff(vp8(9, 9)), "Kingston"),
+    ]
+  ) assertEquals(verdict(pair(big)), "photo_has_notes");
+  assertEquals(verdict(pair(png(9, 9), jpg(9, 9, part(0xe1, exif)))), "photo_has_notes");
+  assertEquals(verdict(pair(jpg(9, 9, part(0xe2, bytes("ICC_PROFILE", [0, 1, 1]))))), "jpg 9x9 + png 320");
+});
+Deno.test("photos: words, other files and cut-off ones are refused, never a crash", () => {
+  const ok = pair(jpg(400, 300));
+  for (const b of [new Uint8Array(), bytes([0, 0]), bytes(n32(0), jpg(9, 9)), bytes([255, 255, 255, 255], jpg(9, 9)), pair(bytes("not a picture, sorry")), pair(bytes("GIF89a", Array(20).fill(0))), pair(bytes("<svg xmlns=...>")), pair(bytes([0, 0, 0, 24], "ftypheic", Array(9).fill(0))), pair(png(0, 9)), pair(riff())]) assertEquals(verdict(b), "not_a_picture");
+  for (const whole of [ok, pair(png(9, 9)), pair(riff(vp8x(9, 9), vp8(9, 9)))]) for (let n = 0; n < whole.length; n++) { const v = verdict(whole.subarray(0, n)); assert(v === "not_a_picture", `${n}: ${v}`); }
+});
+Deno.test("adding a photo: names from the database, files stored, then on the part; storage down is said", async () => {
+  const P = `/b/${B}/stock/${I}/photos`; const oct = { "Content-Type": "application/octet-stream" }; const start = { done: false, photoId: "p1", big: "partner-parts/x/p1.jpg", small: "partner-parts/x/p1-s.png" };
+  const one = setup({ start_photo: start, finish_photo: { photos: [1] } }); const r = await one.req("POST", P, pair(jpg(400, 300)), oct); assertEquals([r.status, await r.json()], [201, { photos: [1] }]);
+  assertEquals(one.calls.map((c) => c.fn), ["start_photo", "finish_photo"]); assertEquals(one.store.put.map((p) => p.slice(0, 2)).sort(), [[start.small, "image/png"], [start.big, "image/jpeg"]]);
+  assertEquals(one.calls[0].args.p, { big: "jpg", small: "png", width: 400, height: 300, bytes: pair(jpg(400, 300)).length - 4 });
+  await one.req("POST", P, pair(jpg(400, 300)), oct); await one.req("POST", P, pair(jpg(400, 301)), oct); const keys = one.calls.filter((c) => c.fn === "start_photo").map((c) => c.args.p_key); assert(keys[0] === keys[1] && keys[1] !== keys[2], "the same bytes, the same print");
+  const again = setup({ start_photo: { done: true, photos: [2] } }); assertEquals(await (await again.req("POST", P, pair(jpg(9, 9)), oct)).json(), { photos: [2] }); assertEquals(again.store.put, []);
+  const down = setup({ start_photo: start }); down.store.broken = "p1"; const d = await down.req("POST", P, pair(jpg(9, 9)), oct); assertEquals([d.status, (await d.json()).code], [503, "photos_down"]); assertEquals(down.calls.map((c) => c.fn), ["start_photo"]);
+  const bad = setup(); assertEquals([(await bad.req("POST", P, bytes("hello, not a picture"), oct)).status, (await bad.req("POST", P, new Uint8Array(2.1 * 1024 * 1024), oct)).status], [422, 413]); assertEquals(bad.calls, []);
+});
+Deno.test("photo clean-up: the timer only, and a file that fails keeps its row", async () => {
+  assertEquals((await setup().req("POST", "/jobs/photo-clean-up")).status, 403);
+  const s = setup({ take_unused_photos: [{ id: "a", keys: ["1.jpg", "1-s.jpg"] }, { id: "b", keys: ["2.jpg", "2-s.jpg"] }], drop_photos: 1 }); s.store.broken = "2"; const r = await s.req("POST", "/jobs/photo-clean-up", undefined, { "X-Fleet-Cron-Secret": "timer" });
+  assertEquals(await r.json(), { deleted: 1, failed: 1 }); assertEquals(s.store.removed, ["1.jpg", "1-s.jpg"]); assertEquals(s.calls.find((c) => c.fn === "drop_photos")?.args, { p_ids: ["a"] });
+});
+Deno.test("the test copy's file store is only ever this computer", () => {
+  for (const bad of ["https://localhost", "http://example.com", "http://127.0.0.1.example.com"]) { let threw = false; try { photoFiles((n) => n === "PARTNERS_LOCAL_FILES" ? bad : "x"); } catch { threw = true; } assert(threw, bad); }
+  let threw = false; try { photoFiles(() => undefined); } catch { threw = true; } assert(threw, "no storage settings");
 });

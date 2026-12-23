@@ -12,7 +12,8 @@ import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
-import { inviteMail, type Mail, PARTNERS_APP_URL } from "./email.ts";
+import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
+import { inviteMail, type Mail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -22,7 +23,13 @@ export type Deps = {
   getPerson: (token: string) => Promise<Person | null>;
   /** One database function in the `partners` schema. */
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
-  sendMail: (mail: Mail) => Promise<boolean>;
+  sendMail: (mail: Mail) => Promise<Sent>;
+  /** Where photos of parts are kept. Throws when it isn't set up. */
+  files: () => PhotoFiles;
+  /** Is this the database's own timer? */
+  isTimer: (req: Request) => boolean;
+  /** Between two emails of one run, so the mail service isn't rushed. */
+  mailGapMs?: number;
   appUrl?: string;
 };
 type Env = { Variables: { me: Person; auth: string; print: string } };
@@ -55,8 +62,8 @@ export function refusal(fn: string, e: RpcError): Refused {
   return new Refused(500, { code: "server_error", message: OOPS });
 }
 
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+async function sha256(s: string | Uint8Array): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", typeof s === "string" ? new TextEncoder().encode(s) : s as BufferSource);
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function newToken(): string {
@@ -128,6 +135,44 @@ export function createApp(deps: Deps) {
   });
   app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
 
+  /** The database's timer, every 5 minutes while a morning email is waiting. 25 at a time. Logs say how many, never who. */
+  app.post("/jobs/morning-email", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    const { emails, held } = await call<{ emails: Morning[]; held: number }>("take_morning_emails", { p_max: 25 });
+    const done = { sent: 0, refused: 0, unknown: 0 };
+    for (const [i, m] of emails.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+      const r = await deps.sendMail(morningMail(m, deps.appUrl || PARTNERS_APP_URL));
+      done[r]++;
+      // Unknown stays at "sending": a missed email is better than two.
+      if (r !== "unknown") await call("finish_morning_email", { p_id: m.id, p_sent: r === "sent" });
+    }
+    if (held) console.warn("[partners] morning emails: the day's limit is reached; waiting for tomorrow:", held);
+    console.log("[partners] morning emails", JSON.stringify(done));
+    return c.json({ ...done, held });
+  });
+
+  /** Once a night, when there's something to do: files of photos no part uses. One that fails is tried the next night. */
+  app.post("/jobs/photo-clean-up", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    let deleted = 0, failed = 0;
+    for (let round = 0; round < 5; round++) {
+      const list = await call<{ id: string; keys: string[] }[]>("take_unused_photos", { p_max: 200 });
+      if (!list.length) break;
+      const files = deps.files();
+      const gone: string[] = [];
+      for (let at = 0; at < list.length; at += 10) {
+        const some = list.slice(at, at + 10);
+        const r = await Promise.allSettled(some.map((p) => files.remove(p.keys)));
+        r.forEach((x, i) => x.status === "fulfilled" ? gone.push(some[i].id) : failed++);
+      }
+      if (gone.length) deleted += await call<number>("drop_photos", { p_ids: gone });
+      if (list.length < 200) break;
+    }
+    console[failed ? "warn" : "log"]("[partners] photo clean-up", JSON.stringify({ deleted, failed }));
+    return c.json({ deleted, failed });
+  });
+
   // Everything below needs a sign-in.
   app.use("*", async (c, next) => {
     const auth = c.req.header("Authorization") ?? "";
@@ -144,8 +189,10 @@ export function createApp(deps: Deps) {
     c.set("me", me);
     c.set("auth", auth);
     // What this request asks for. The database refuses a repeated key that asks for something else.
-    if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_BODY) {
-      c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${await c.req.text()}`)).slice(0, 32));
+    if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_UPLOAD_BODY) {
+      // A photo is bytes: as text, two different pictures could look the same.
+      const asked = c.req.header("Content-Type") === "application/octet-stream" ? await sha256(new Uint8Array(await c.req.arrayBuffer())) : await c.req.text();
+      c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${asked}`)).slice(0, 32));
     }
     if (c.req.method !== "GET") await limit(`write:${me.id}`, 120, 60, "You're going very fast. Wait a minute.");
     await next();
@@ -196,7 +243,7 @@ export function createApp(deps: Deps) {
   const mailInvite = async (inviteId: string, token: string, tokenHash: string): Promise<boolean> => {
     const i = await call<{ email: string; role: string; business: string; by: string } | null>("invite_to_send", { p_invite: inviteId, p_token_hash: tokenHash });
     if (!i) return await call<boolean>("invite_was_sent", { p_invite: inviteId });
-    const sent = await deps.sendMail(inviteMail(i, token, deps.appUrl || PARTNERS_APP_URL));
+    const sent = await deps.sendMail(inviteMail(i, token, deps.appUrl || PARTNERS_APP_URL)) === "sent";
     if (sent) await call("invite_sent", { p_invite: inviteId, p_token_hash: tokenHash });
     return sent;
   };
@@ -228,6 +275,34 @@ export function createApp(deps: Deps) {
   });
   app.get("/b/:business/stock/:id", async (c) => c.json(await call("get_item", { ...who(c), p_item: param(c, "id") })));
   app.get("/b/:business/stock/:id/fits", async (c) => c.json(await call("item_fits", { ...who(c), p_item: param(c, "id") })));
+  // Photos. The database gives the names, the files are stored, then the database puts the photo on the part.
+  app.post("/b/:business/stock/:item/photos", async (c) => {
+    const item = { ...who(c), p_item: param(c, "item") };
+    const p_key = key(c);
+    const tooBig = new Refused(413, { code: "photo_too_big", message: BAD_PHOTO.photo_too_big });
+    if (Number(c.req.header("content-length") ?? 0) > MAX_UPLOAD_BODY) throw tooBig;
+    await limit(`photo:${item.p_actor}`, 60, 600, "That's a lot of photos. Wait a few minutes.");
+    const sent = new Uint8Array(await c.req.arrayBuffer());
+    if (sent.length > MAX_UPLOAD_BODY) throw tooBig;
+    const photo = readPhoto(sent);
+    if ("bad" in photo) throw photo.bad === "photo_too_big" ? tooBig : new Refused(422, { code: photo.bad, message: BAD_PHOTO[photo.bad] });
+    const { big, small } = photo;
+    const p = { big: big.ext, small: small.ext, width: big.width, height: big.height, bytes: sent.length - 4 };
+    const start = await call<{ done: boolean; photoId: string; big: string; small: string; photos?: unknown }>("start_photo", { ...item, p, p_key });
+    if (start.done) return c.json({ photos: start.photos }, 201);
+    try {
+      const files = deps.files();
+      await Promise.all([files.put(start.big, big.bytes, big.type), files.put(start.small, small.bytes, small.type)]);
+    } catch (e) {
+      console.error("[partners] photo not stored", start.photoId, sent.length, e instanceof Error ? e.message : "unknown");
+      throw new Refused(503, { code: "photos_down", message: "Photos can't be saved right now. Try again." });
+    }
+    return c.json(await call("finish_photo", { ...item, p_photo: start.photoId }), 201);
+  });
+  app.patch("/b/:business/stock/:item/photos", async (c) =>
+    c.json(await call("order_photos", { ...who(c), p_item: param(c, "item"), p_photos: (await readBody(c, body.photoOrder)).order, p_key: key(c) })));
+  app.delete("/b/:business/stock/:item/photos/:photo", async (c) =>
+    c.json(await call("delete_photo", { ...who(c), p_item: param(c, "item"), p_photo: param(c, "photo"), p_key: key(c) })));
   app.patch("/b/:business/stock/:id", async (c) =>
     c.json(await call("edit_item", { ...who(c), p_item: param(c, "id"), d: await readBody(c, body.editItem), p_key: key(c) })));
   for (const what of ["archive", "restore"] as const) {
@@ -236,6 +311,10 @@ export function createApp(deps: Deps) {
       return c.json(await call("archive_item", { ...who(c), p_item: param(c, "id"), p_archive: what === "archive", p_key: key(c) }));
     });
   }
+  // Parts Roam's list doesn't have yet. Roam sees the part, never the shop.
+  app.get("/b/:business/asks", async (c) => c.json(await call("list_asks", who(c))));
+  app.post("/b/:business/stock/:id/ask", async (c) => c.json(await call("ask_roam", { ...who(c), p_item: param(c, "id"), d: await readBody(c, body.askRoam), p_key: key(c) }), 201));
+  app.delete("/b/:business/stock/:id/ask", async (c) => c.json(await call("stop_asking", { ...who(c), p_item: param(c, "id"), p_key: key(c) })));
   app.post("/b/:business/stock/:id/faulty", async (c) => {
     const b = await readBody(c, body.faulty);
     return c.json(await call("sort_faulty", { ...who(c), p_item: param(c, "id"), p_qty: b.qty, p_outcome: b.outcome, p_note: b.note ?? null, p_key: key(c) }));
@@ -244,16 +323,56 @@ export function createApp(deps: Deps) {
   // Sales and moves
   app.post("/b/:business/sales", async (c) => {
     const b = await readBody(c, body.sale);
-    return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c) }), 201);
+    const { ago } = readQuery(c, query.sale);
+    return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c), ...(ago === undefined ? {} : { p_ago: ago }) }), 201);
   });
+  // Sales made without a connection that didn't fit when they arrived.
+  app.get("/b/:business/late-sales", async (c) => c.json(await call("list_late_sales", who(c))));
+  app.post("/b/:business/late-sales/:id/record", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("record_late_sale", { ...who(c), p_sale: param(c, "id"), p_key: key(c) }));
+  });
+  app.post("/b/:business/late-sales/:id/remove", async (c) =>
+    c.json(await call("remove_late_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
+  /** The parts list a device keeps, to sell from without a connection. */
+  app.get("/b/:business/kept-parts", async (c) => {
+    const f = readQuery(c, query.keptParts);
+    await limit(`kept:${c.get("me").id}`, 200, 600, "You're going very fast. Wait a minute.");
+    return c.json(await call("kept_parts", { ...who(c), p_since: f.since ?? null, p_after: f.after ?? null }));
+  });
+  // Parts kept aside for a customer. The customer's name and phone are only ever in a body.
+  app.get("/b/:business/holds", async (c) => {
+    const f = readQuery(c, query.holds);
+    return c.json(await call("list_holds", { ...who(c), p_shop: f.shop ?? null, p_item: f.item ?? null }));
+  });
+  app.post("/b/:business/holds", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: null, d: await readBody(c, body.addHold), p_key: key(c) }), 201));
+  app.patch("/b/:business/holds/:id", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: param(c, "id"), d: await readBody(c, body.editHold), p_key: key(c) })));
+  app.delete("/b/:business/holds/:id", async (c) => c.json(await call("let_go_hold", { ...who(c), p_hold: param(c, "id"), p_key: key(c) })));
   app.get("/b/:business/sales/:id", async (c) => c.json(await call("get_sale", { ...who(c), p_sale: param(c, "id") })));
   app.post("/b/:business/sales/:id/undo", async (c) =>
     c.json(await call("undo_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
   app.get("/b/:business/moves", async (c) => c.json(await call("list_moves", { ...who(c), f: readQuery(c, query.moves) })));
+  // Reports and downloads: owners and managers (the database checks). They add up a lot, so they have their own limit.
+  const report = (c: Context<Env>) => limit(`report:${c.get("me").id}`, 60, 60, "You're going very fast. Wait a minute.");
+  app.get("/b/:business/reports/sales", async (c) => {
+    const f = readQuery(c, query.salesReport);
+    await report(c);
+    return c.json(await call("sales_report", { ...who(c), p_from: f.from, p_to: f.to, p_before_from: f.beforeFrom ?? null, p_before_to: f.beforeTo ?? null, p_shop: f.shop ?? null }));
+  });
+  app.get("/b/:business/reports/not-selling", async (c) => {
+    const f = readQuery(c, query.notSelling);
+    await report(c);
+    return c.json(await call("not_selling", { ...who(c), p_days: f.days, p_shop: f.shop ?? null, p_after_key: f.afterKey ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null }));
+  });
+  app.get("/b/:business/download", async (c) => {
+    const f = readQuery(c, query.download);
+    await report(c);
+    return c.json(await call("download_rows", { ...who(c), f }));
+  });
   app.post("/b/:business/moves", async (c) => {
     const b = await readBody(c, body.move);
     const args: Rec = { ...who(c), p_item: b.itemId, p_kind: b.kind, p_qty: b.qty, p_note: b.note ?? null, p_key: key(c) };
-    if (b.kind === "received") args.p_cost = b.cost ?? null;
+    if (b.kind === "received") Object.assign(args, { p_cost: b.cost ?? null, p_supplier: b.supplierId ?? null });
     if (b.kind === "returned") Object.assign(args, { p_reason: b.reason, p_sellable: b.sellable, p_returns_move: b.returnsMoveId ?? null, p_price: b.price ?? null });
     if (b.kind === "correction") Object.assign(args, { p_reason: b.reason, p_expected: b.expected });
     return c.json(await call("record_move", args), 201);
@@ -264,6 +383,79 @@ export function createApp(deps: Deps) {
     const b = await readBody(c, body.transfer);
     return c.json(await call("transfer", { ...who(c), p_item: b.itemId, p_to_location: b.toShopId, p_qty: b.qty, p_key: key(c) }), 201);
   });
+
+  // Time to reorder: owners and managers. Staff only get the suppliers' names.
+  app.get("/b/:business/reorder", async (c) => {
+    const f = readQuery(c, query.reorder);
+    await report(c);
+    return c.json(await call("reorder_list", { ...who(c), p_cover: f.cover, p_shop: f.shop ?? null }));
+  });
+  app.get("/b/:business/reorder/ordered", async (c) => {
+    const f = readQuery(c, query.ordered);
+    return c.json(await call("list_ordered", { ...who(c), p_shop: f.shop ?? null, p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null }));
+  });
+  app.post("/b/:business/reorder/ordered", async (c) =>
+    c.json(await call("mark_ordered", { ...who(c), p_items: (await readBody(c, body.markOrdered)).items, p_key: key(c) }), 201));
+  app.post("/b/:business/reorder/supplier", async (c) => {
+    const b = await readBody(c, body.setSupplier);
+    return c.json(await call("set_supplier", { ...who(c), p_items: b.itemIds, p_supplier: b.supplierId, p_key: key(c) }));
+  });
+  app.delete("/b/:business/reorder/ordered/:id", async (c) => c.json(await call("unmark_ordered", { ...who(c), p_item: param(c, "id"), p_key: key(c) })));
+  app.get("/b/:business/suppliers", async (c) => c.json(await call("list_suppliers", who(c))));
+  app.post("/b/:business/suppliers", async (c) =>
+    c.json(await call("save_supplier", { ...who(c), p_supplier: null, d: await readBody(c, body.addSupplier), p_key: key(c) }), 201));
+  app.patch("/b/:business/suppliers/:id", async (c) =>
+    c.json(await call("save_supplier", { ...who(c), p_supplier: param(c, "id"), d: await readBody(c, body.editSupplier), p_key: key(c) })));
+  app.delete("/b/:business/suppliers/:id", async (c) => c.json(await call("remove_supplier", { ...who(c), p_supplier: param(c, "id"), p_key: key(c) })));
+  app.get("/b/:business/morning-email", async (c) => c.json(await call("get_morning_email", who(c))));
+  app.patch("/b/:business/morning-email", async (c) =>
+    c.json(await call("set_morning_email", { ...who(c), p_on: (await readBody(c, body.morningEmail)).on, p_key: key(c) })));
+
+  // Labels and shelf count. Staff count and print; only owners and managers start, check and finish (the database checks).
+  app.get("/b/:business/labels", async (c) => c.json(await call("list_labels", { ...who(c), f: readQuery(c, query.labels) })));
+  app.get("/b/:business/shelves", async (c) => c.json(await call("list_shelves", { ...who(c), p_shop: readQuery(c, query.shop).shop })));
+  app.get("/b/:business/counts", async (c) => {
+    const f = readQuery(c, query.counts);
+    return c.json(await call("list_counts", { ...who(c), p_shop: f.shop, p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null }));
+  });
+  app.post("/b/:business/counts", async (c) => c.json(await call("start_count", { ...who(c), p_shop: (await readBody(c, body.startCount)).shopId, p_key: key(c) }), 201));
+  const count = (c: Context<Env>) => ({ ...who(c), p_count: param(c, "id") });
+  app.get("/b/:business/counts/:id", async (c) => c.json(await call("get_count", count(c))));
+  app.delete("/b/:business/counts/:id", async (c) => c.json(await call("throw_away_count", { ...count(c), p_key: key(c) })));
+  app.get("/b/:business/counts/:id/parts", async (c) => c.json(await call("count_parts", { ...count(c), f: readQuery(c, query.countParts) })));
+  app.put("/b/:business/counts/:id/parts/:item", async (c) => {
+    const b = await readBody(c, body.saveCount);
+    const { ago } = readQuery(c, query.saveCount);
+    return c.json(await call("save_count", { ...count(c), p_item: param(c, "item"), p_set: b.set ?? null, p_add: b.add ?? null, p_was: b.was, p_key: key(c), p_ago: ago }));
+  });
+  app.delete("/b/:business/counts/:id/parts/:item", async (c) => c.json(await call("clear_count", { ...count(c), p_item: param(c, "item"), p_key: key(c) })));
+  app.post("/b/:business/counts/:id/none", async (c) => c.json(await call("count_none", { ...count(c), p_items: (await readBody(c, body.countNone)).items, p_key: key(c) })));
+  app.get("/b/:business/counts/:id/check", async (c) => {
+    const f = readQuery(c, query.countCheck);
+    await report(c);
+    return c.json(await call("check_count", { ...count(c), p_show: f.show, p_after: f.after ?? null }));
+  });
+  app.post("/b/:business/counts/:id/finish", async (c) => c.json(await call("finish_count", { ...count(c), p_as_of: (await readBody(c, body.finishCount)).asOf, p_key: key(c) })));
+
+  // Prices: change many at once, past changes, and each part's history. Owners and managers.
+  app.post("/b/:business/prices/parts", async (c) => {
+    const b = await readBody(c, body.priceParts, MAX_UPLOAD_BODY);
+    await report(c);
+    return c.json(await call("price_parts", { ...who(c), p_ids: b.ids ?? null, f: b.filter ?? {} }));
+  });
+  app.get("/b/:business/prices", async (c) => {
+    const f = readQuery(c, query.priceChanges);
+    return c.json(await call("list_price_changes", { ...who(c), p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null }));
+  });
+  app.post("/b/:business/prices", async (c) => c.json(await call("change_prices", { ...who(c), d: await readBody(c, body.changePrices, MAX_UPLOAD_BODY), p_key: key(c) }), 201));
+  app.get("/b/:business/prices/:id", async (c) =>
+    c.json(await call("get_price_change", { ...who(c), p_change: param(c, "id"), p_after: readQuery(c, query.priceChange).after ?? null })));
+  app.post("/b/:business/prices/:id/undo", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("undo_prices", { ...who(c), p_change: param(c, "id"), p_key: key(c) }));
+  });
+  app.get("/b/:business/stock/:item/prices", async (c) =>
+    c.json(await call("price_history", { ...who(c), p_item: param(c, "item"), p_before: readQuery(c, query.priceHistory).before ?? null })));
 
   // Stock lists: start → rows (500 at a time) → check → look → load
   app.get("/b/:business/uploads", async (c) => {

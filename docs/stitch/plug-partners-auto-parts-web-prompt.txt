@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 50 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 64 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -482,12 +482,227 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
 - Below them the Home rings (312 / 14 / 3 / 41).
 
 
+SCREEN 51 — Receipt
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, Moves selected. A centred smoked-glass dialog, 520 px wide, over the dimmed Moves page. Tall enough to show everything, no inner scrolling.
+- Dialog header: a receipt icon, the title "Receipt", a round ✕ button on the right.
+- In the dialog a white #ffffff paper card, 400 px wide, centred, with dark #0a1630 text, 12 px rounded corners and a soft shadow, like a clean till receipt:
+  - Centred: bold "Half Way Tree Auto Supplies", then "Half Way Tree shop", "22 Hagley Park Road, St Andrew", "876-555-0142".
+  - A thin dashed line. "Tue 22 Dec 2026, 2:40 pm".
+  - A thin dashed line. Three parts, each with the name and line total on one row and a soft line under it: "Front brake pads" "J$9,000" · "04465-B1190 · 2 × J$4,500"; "Spark plug" "J$3,800" · "4 × J$950"; "Headlight bulb H4" "J$1,200" · "1 × J$1,200".
+  - A thin dashed line. "Total" and a large bold "J$14,000".
+  - Centred small soft text "Not a tax invoice".
+- Dialog footer, buttons right-aligned: secondary "WhatsApp" with a send icon, primary "Print" with a printer icon.
+
+
+SCREEN 52 — Sales
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has one more button, "Sales" with a bar chart icon, between Moves and Uploads, and it is selected. Tall enough to show everything, no inner scrolling.
+- Page title "Sales". On the same row, right-aligned, two chips: "This month · 1 – 22 Dec ▾" with a calendar icon (selected, cyan outline) and "All shops ▾" with a pin icon.
+- A row of four smoked glass figure cards, each with an outline icon, a soft label, a big Space Grotesk number and a small line under it:
+  - The main card with a cyan glow: "Sales" "J$486,500", green "▲ 12% on 1 – 22 Nov".
+  - "Profit on parts" with a small (i): "J$172,300", green "▲ 9%".
+  - "Parts sold" "143", soft "3 returned".
+  - "Sales made" "96", green "▲ 6%".
+- A slim amber-bordered row button under the cards: warning icon, "Cost missing on 6 parts", chevron.
+- Full-width card "Each day": 22 rounded cyan #22d3ee bars of different heights, gaps on Sundays, one bar brighter with a small raised label above it "Sat 19 Dec · J$41,200". Under the bars the dates "1 Dec", "8 Dec", "15 Dec", "22 Dec". No grid lines, no left scale.
+- Two columns below. Left (wide), card "Best sellers" with a two-part switch "By money" (selected) and "By count" on the right. Columns: Part, Sold, Sales, Profit. Rows with part icon tiles and a thin cyan line under each as long as its share:
+  - brake disc · Front brake pads / Toyota · 22 · J$99,000 · J$33,000
+  - car battery · Car battery 55B24L / Yuasa · 5 · J$92,500 · J$24,500
+  - oil can · Engine oil 5W-30, 4 L / Castrol · 12 · J$82,800 · J$26,400
+  - lightning bolt · Spark plug / NGK · 64 · J$60,800 · J$25,600
+  - light bulb · Headlight bulb H4 / Philips · 20 · J$24,000 · "—"
+- Right, card "Not selling" with an hourglass icon and soft "5 parts · J$125,400 on the shelf". Four rows: "Shock absorber" "KYB · last sold 9 Sep" "J$38,400"; "Timing belt kit" "Gates · never sold" "J$32,800"; "Alternator" "Denso · last sold 12 Aug" "J$29,000"; "Radiator" "Koyo · last sold 3 Jul" "J$18,900". A secondary "See all" at the bottom.
+
+
+SCREEN 53 — Not selling
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with the "Sales" bar chart button on the left rail between Moves and Uploads, selected. Tall enough to show everything, no inner scrolling.
+- A secondary "Sales" button with a back arrow, then the page title "Not selling". On the title row, right-aligned, chips: "30 days", "60 days" (selected, cyan outline), "90 days", "All shops ▾" with a pin icon.
+- A slim smoked glass card with an amber hourglass icon: big "J$125,400" and soft "on the shelf · 5 parts".
+- Table with columns: Part, Shop, In stock, Last sold, Cost on the shelf. Rows with part icon tiles, name bold, brand soft under it, a chevron last:
+  - cube · Shock absorber / KYB · Half Way Tree · 6 · 9 Sep 2026 · J$38,400
+  - loop · Timing belt kit / Gates · Spanish Town · 4 · amber chip "Never sold" · J$32,800
+  - cube · Alternator / Denso · Half Way Tree · 2 · 12 Aug 2026 · J$29,000
+  - cube · Radiator / Koyo · Half Way Tree · 1 · 3 Jul 2026 · J$18,900
+  - brake disc · Front brake pads / NiBK · Half Way Tree · 3 · 1 Oct 2026 · J$6,300
+
+
+SCREEN 54 — Reorder
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has one more button, "Reorder" with a cart-and-arrow icon, between Stock and Moves, and it is selected; "Sales" with a bar chart icon stays between Moves and Uploads. Tall enough to show everything, no inner scrolling.
+- Title row: page title "Reorder"; right-aligned chips "Enough for 1 month ▾" with a calendar icon, "All shops ▾" with a pin icon, and a round ⋯ button.
+- Under it a two-part switch "To order 5" (selected, cyan outline) and "Ordered 3", and on the same line at the right, bold "5 parts · about J$194,800" with a small (i).
+- Three smoked glass cards, one for each supplier, each with a header line and a table with the columns Part, In stock, Lasts, Sold in 90 days, Order, Cost, and a small ⋯ last. The Order column is a rounded control with − and + around the number.
+  - "Kingston Auto Imports", soft "2 parts · J$69,700", at the right a cyan outlined button "Send list" with a send icon:
+    - brake disc · Front brake pads / Toyota · 3 · amber "About 6 days" · 45 · 17 · J$51,000
+    - lightning bolt · Spark plug / NGK · 4 · amber "About 4 days" · 90 · 34 · J$18,700
+  - "Yard Battery and Oil", soft "2 parts · J$119,700", the same "Send list" button:
+    - car battery · Car battery 55B24L / Yuasa · 0 · red chip "Out" · 9 · 5 · J$68,000
+    - oil can · Engine oil 5W-30, 4 L / Castrol · 2 · amber "About 6 days" · 27 · 11 · J$51,700
+  - "No supplier yet", soft "1 part · J$5,400", an outlined button "Pick supplier":
+    - windscreen wiper · Wiper blade 22 in / Bosch · 0 · red chip "Out" · 18 · 6 · J$5,400
+
+
+SCREEN 55 — Send list
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The Reorder page is dimmed behind one centred dialog, 520 px wide.
+- Dialog header: send icon, title "Send list", round close button.
+- A row: truck icon tile, "Kingston Auto Imports" bold, soft "876-555-0142".
+- A raised message box, like a chat message, with this text on separate lines:
+  "Hi Kingston Auto Imports, Half Way Tree Auto Supplies would like to order:"
+  "17 × Front brake pads, Toyota, 04465-52260"
+  "34 × Spark plug, NGK, BKR6E"
+  "Deliver to: Half Way Tree shop"
+- Footer, right-aligned: outlined button "Copy" with a copy icon, then the main cyan button "Open WhatsApp" with a chat icon.
+
+
+SCREEN 56 — Suppliers
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with the "Reorder" button on the left rail between Stock and Moves, selected.
+- A secondary "Reorder" button with a back arrow, then the page title "Suppliers". On the title row, right-aligned, the main cyan button "Add supplier" with a plus icon.
+- One smoked glass table with the columns Supplier, Phone, Parts, Last delivery, Note, and a chevron last. Rows with a truck icon tile and the name bold:
+  - Kingston Auto Imports · 876-555-0142 · 8 · 14 Dec 2026 · "Closed Saturdays"
+  - Mobay Parts Depot · 876-555-0177 · 3 · 28 Nov 2026 · —
+  - Yard Battery and Oil · 876-555-0119 · 5 · 9 Dec 2026 · "Ask for the trade price"
+
+
+SCREEN 57 — Print labels
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project. The left rail has Home, Stock (selected), Reorder, Moves, Sales, Uploads and the rest as before. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Print labels" and a round ⋯ button at the right.
+- Two columns. Left, wider: a search box with a scan icon "Scan or search for a part" and an outlined button "Add many" with a plus icon beside it. Under it one smoked glass table with the columns Part, Code, Labels, and a round ✕ last; the Labels column is a rounded control with 44 px − and + around the number:
+  - brake disc · Front brake pads / Toyota · P-204118 · 12
+  - cube · Shock absorber / KYB · P-118240 · 6
+  - loop · Timing belt kit / Gates · P-330917 · 4
+  - cube · Alternator / Denso · P-582046 · 2
+- Right column, one smoked glass card: a two-part switch "Sheet of 30" (selected, cyan outline) and "Label roll"; a row "Show the price" with a switch that is off; a row "Start at label" with a small number box "1".
+  Under them a white sheet of letter paper as a preview: 3 columns and 10 rows of small labels, the first 24 filled with a bold name, plain black vertical barcode lines and a code, the last 6 empty with a thin grey outline.
+  At the bottom of the card: soft "24 labels · 1 sheet" with a small (i), and a full-width cyan button "Print" with a printer icon.
+
+
+SCREEN 58 — Shelf count
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Shelf count". At the right of the title row: a round ⋯ button, an outlined button "Check and finish" with a tick icon, and the main cyan button "Scan a part" with a scan icon.
+- A slim main card with a cyan glow: a ring gauge a little over half full in cyan with "26" in the middle, then bold "26 of 48 parts counted" and soft "Started Mon 21 Dec by Marcia".
+- One smoked glass table with the columns Shelf, Parts, Counted, Progress (a thin bar), and last a chevron, or a green tick when done:
+  - Aisle 1, Bin 1 · 12 · 12 · full green bar · green tick
+  - Aisle 1, Bin 2 · 8 · 5 · cyan bar
+  - Aisle 2, Bin 1 · 14 · 0 · empty bar
+  - Counter · 9 · 9 · full green bar · green tick
+  - No shelf spot · 5 · 0 · empty bar
+
+
+SCREEN 59 — Count a shelf
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Shelf count" button with a back arrow, then the page title "Aisle 1, Bin 2" with soft "5 of 8 counted". At the right of the title row the main cyan button "Scan a part" with a scan icon.
+- A smoked glass card titled "To count 3", with an outlined button "None left: 3 parts" at the right of its header, and a table with the columns Part, Part number, Count. The Count column is an empty rounded number box with a dash "–":
+  - loop · Timing belt kit / Gates · T-298
+  - cube · Shock absorber / KYB · 339700
+  - filter funnel · Fuel filter / Denso · DF-114
+- A second smoked glass card titled "Counted 5", a table with the columns Part, Part number, Counted by, Count, and a small pencil button last:
+  - brake disc · Front brake pads / Toyota · 04465-52260 · Marcia, 9:12 am · 12
+  - lightning bolt · Spark plug / NGK · BKR6E · Marcia, 9:14 am · 40
+  - light bulb · Headlight bulb H4 / Philips · 12342 · Devon, 9:20 am · 6
+  - filter funnel · Oil filter / Denso · 90915-YZZE1 · Devon, 9:21 am · 8
+  - windscreen wiper · Wiper blade 22 in / Bosch · 3397 · Devon, 9:23 am · 0
+
+
+SCREEN 60 — Check and finish
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Shelf count" button with a back arrow, then the page title "Check and finish". At the right of the title row the main cyan button "Finish count" with a tick icon.
+- Two smoked glass figure cards side by side: "Missing" with a red minus icon, big "8", soft "about J$10,000"; "Extra" with a cyan plus icon, big "1", soft "about J$800". To their right, soft "38 the same · 5 not counted".
+- A three-part switch: "Different 4" (selected, cyan outline), "Count again 1", "Not counted 5".
+- One smoked glass table with the columns Part, App had, Counted, Difference, Since then, Cost, and a small pencil button last:
+  - brake disc · Front brake pads / Toyota · 14 · 12 · red −2 · amber "1 sold. Will be 11." · J$6,000
+  - lightning bolt · Spark plug / NGK · 44 · 40 · red −4 · — · J$2,200
+  - windscreen wiper · Wiper blade 22 in / Bosch · 2 · 0 · red −2 · — · J$1,800
+  - light bulb · Headlight bulb H4 / Philips · 5 · 6 · cyan +1 · — · J$800
+
+
+SCREEN 61 — Pick parts
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A round ✕ button, then the page title "Pick parts" with soft "48 parts". At the right of the title row an outlined button "Pick all 48" with a double-tick icon.
+- One row of filters: a search box "Name, number or barcode", chips "All" (selected), "Low 4", "Out 2", "Not linked 3", and dropdown chips "Condition", "Supplier".
+- One smoked glass table with the columns: a tick box, Part, Part number, Condition, Count, Price. Ticked rows have a soft cyan tint and a solid cyan tick box:
+  - ticked · brake disc · Front brake pads / Toyota · 04465-52260 · New · 14 · J$4,500
+  - ticked · lightning bolt · Spark plug / NGK · BKR6E · New · 40 · J$850
+  - ticked · battery · Car battery / Yuasa · 55B24L · New · 3 · J$17,000
+  - not ticked · loop · Timing belt kit / Gates · T-298 · New · 2 · J$9,800
+  - ticked · oil can · Engine oil / Castrol · 5W-30 · New · 9 · J$6,200
+  - not ticked · light bulb · Headlight bulb H4 / Philips · 12342 · New · 6 · J$1,300
+- A bar fixed along the bottom of the page: bold "6 picked" at the left, and at the right a cyan button "Change prices" with a price tag icon.
+
+
+SCREEN 62 — Change prices
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Pick parts" button with a back arrow, then the page title "Change prices" and a round ⋯ button at the right.
+- Two columns. Left, wider: a line of chips "All 6" (selected), "Below cost 1", "Not changing 1"; under it one smoked glass table with the columns Part, Cost, Now, New (a rounded number box), Change, and a round ✕ last:
+  - brake disc · Front brake pads / Toyota · J$3,000 · J$4,500 · 4,860 · +J$360
+  - lightning bolt · Spark plug / NGK · J$550 · J$850 · 920 · +J$70
+  - battery · Car battery / Yuasa · J$13,600 · J$17,000 · 18,360 · +J$1,360
+  - oil can · Engine oil / Castrol · J$4,700 · J$6,200 · 6,700 · +J$500
+  - windscreen wiper · Wiper blade / Bosch · J$980 · J$900 · 970 · +J$70 with a small amber badge "Below cost"
+  - cube · Fuse 10A / Bosch · J$25 · J$40 · 40 · soft "No change"
+- Right column, one smoked glass card with a cyan glow: a two-part switch "Raise" with an up arrow (selected, cyan outline) and "Lower" with a down arrow; one row with a big number box "8" and a two-part switch "%" (selected) and "J$"; soft label "Round to" with four chips "J$1", "J$10" (selected), "J$50", "J$100"; a thin line; bold "5 go up · 1 stays the same"; and a full-width cyan button "Change 5 prices" with a tick icon.
+
+
+SCREEN 63 — Hold a part
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail and the part page dimmed behind. Over it, one centred smoked glass dialog, about 560 px wide, with a cyan glow. Tall enough to show everything, no inner scrolling.
+- Dialog header: a tile with a bookmark icon, the title "Hold for a customer" and a round ✕ button.
+- One card: brake disc icon tile, "Front brake pads" bold, "Toyota" soft, and one line "3 in stock · 1 held" soft with "2 free" in cyan.
+- Label "How many": a stepper with round − and + buttons and "1" between them.
+- Two fields side by side: "Customer's name" filled with "Andre Brown", and "Phone" with placeholder "Optional", filled with "876 555 0142".
+- Label "Until": one row of rounded chips: "2 hours", "Today", "Tomorrow" (selected, cyan outline), "3 days", "Pick a date" with a calendar icon. Under them one soft line with a clock icon: "Until the end of Wed 23 Dec".
+- Bottom right: outlined "Cancel" and a cyan "Hold 1" with a bookmark icon.
+
+
+SCREEN 64 — Holds
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Holds" with soft "5 holds", and at the right of the title row a cyan button "Hold a part" with a + icon.
+- A search box "Customer or part".
+- One smoked glass table with the columns Part, Customer, Phone, How many, Price, Until, and last an outlined "Sell" button and a round ⋯ button on each row. Thin group rows split it: "Missing" (red, warning icon), "Ends today", "Later", "Ran out":
+  - Missing: battery · Car battery / Yuasa · Kerry-Ann Hall · 876 555 0177 · 1 · J$17,000 · Today with a red badge "Only 0 in stock"
+  - Ends today: lightning bolt · Spark plug / NGK · Devon Clarke · 876 555 0163 · 4 · J$850 · 4:15 pm in amber
+  - Later: brake disc · Front brake pads / Toyota · Andre Brown · 876 555 0142 · 1 · J$4,500 · Wed 23 Dec
+  - Later: loop · Timing belt kit / Gates · Simone Grant · soft dash · 1 · J$9,800 · Fri 25 Dec
+  - Ran out (faded): oil can · Engine oil / Castrol · Paul Reid · 876 555 0118 · 2 · J$6,200 · small grey badge "Ran out"
+
+
+SCREEN 65 — Part page with photos
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling. Every picture is a plain mid-grey rounded box with a small brake disc outline in the middle: no real photos, no people, no hands.
+- A secondary "Stock" button with a back arrow.
+- The main wide smoked glass card with a cyan glow, in one row:
+  - at the left a column: one square picture box, 160 px, with a small cyan label "Main" in its corner; under it a row of three small squares, 44 px: two picture boxes, then a dashed outlined square with a + camera icon and the tiny label "Add photo"
+  - next to it a green ring with "3" and "in stock" inside
+  - then "Front brake pads" large and bold, "Toyota" soft under it, three small badges "New", "Main shop", "Shelf B2", and a large bold "J$4,500"
+  - at the right: a cyan "Sell" with a cart icon, an outlined "Receive" with an inbox icon, an outlined "Hold" with a bookmark icon, and a round ⋯ button
+- Under it two columns. Left, wider: a card "Fits these cars" with the rows "Toyota Corolla" "2014–2018" and "Toyota Axio" "2012–2019". Right: a card "Details" with the rows "SKU" "P-088273", "Barcode" soft dash, "Low-stock level" "2", "Shelf spot" "B2".
+- A full-width card "Moves" with one row: an inbox icon, "Received 3 Front brake pads", soft "Olive Owner · 9:38 pm".
+
+
+SCREEN 66 — Parts you asked for
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Asked Roam".
+- A row of filter chips: "All 4" selected, "Ready to link 1", "Waiting 2", "Can't be added 1".
+- One smoked glass table card with columns "Part", "Maker and number", "Car", "Asked", "Answer", and an empty last column. Four rows, each starting with a small part icon tile:
+  - "Front brake pads" · "Akebono · AN-733WK" · "Toyota Axio 2015" · "20 Dec" · green badge "Roam added it" · a solid cyan button "Link" with a link icon
+  - "Oil filter" · "Denso · 150-2009" · soft dash · "21 Dec" · grey badge "Waiting" · a round ⋯ button
+  - "Fan belt" · "Bando · 4PK890" · "Nissan AD 2012" · "22 Dec" · grey badge "Waiting" · a round ⋯ button
+  - "Rear lamp cover" · "Depo · 212-19" · soft dash · "18 Dec" · amber badge "Number not found" · a round ⋯ button
+
+
+SCREEN 67 — Offline sales
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Home selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Home" button with a back arrow, then the page title "Offline sales".
+- One smoked glass table card titled "Needs attention" with a small red badge "2". Columns "Sale", "Problem", "Sold by", "When", "Total" and an empty last column. Two rows, each starting with a part icon tile:
+  - "Oil filter" · red badge "1 sold, 0 in stock" · "Marlon" · "Today, 10:12 am" · "J$1,500" · an outlined button "Not a sale" and a solid cyan button "Record sale"
+  - "Brake pads and 2 more" · amber badge "Held for a customer" · "Keisha" · "Today, 9:40 am" · "J$14,200" · the same two buttons
+- A second smoked glass table card titled "To send" with a soft "2". Columns "Sale", "When", "Total". Two rows: "Fan belt" with "2 × J$2,300" soft under it · "11:05 am" · "J$4,600"; "Spark plug" with "4 × J$800" soft · "11:20 am" · "J$3,200". A soft line under the rows: "These send by themselves when you're connected."
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners.
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12) · 63 H1 Hold a part · 64 H2 Holds (plan §16.14).
+Slice 7 (plan §16.16): 65 F1 Part page with photos. F2 is built from phone Screen 69 and the drawn dialog.
+Slice 9 (plan §16.18): 66 K2 Asked Roam. K1 is built from phone Screen 70 and the drawn dialog.
+Slice 8 (plan §16.20): 67 Q2 Offline sales. Q1 and Q3 are built from phone Screens 72 and 74.
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 
@@ -500,4 +715,4 @@ Page-specific state words:
 
 Data each screen reads: see plan §9 call table. Home tiles = stock_summary; Find stock = find_stock (paged).
 
-Drop on sight in the drawings: any notification bell, charts of sales money, supplier lists, purchase orders, customer names, photos of parts or people, a "Mechanics" page with content.
+Drop on sight in the drawings: any notification bell, charts of sales money (except on R1 Sales), supplier lists, purchase orders, customer names (except on Holds), real photos of parts (grey picture boxes are fine on Screen 65), people, a "Mechanics" page with content.

@@ -57,8 +57,9 @@ test("staff page: invite, cancel, roles, last owner, remove, leave (done 21, 22)
   await menu(page, "Cancel invite", "Options for new-one@local.test"); await sBtn(page, "Cancel invite").click(); await toast(page, "Invite cancelled");
   await btn(page, "Options for Olive Owner").click(); await page.getByRole("menuitem", { name: /Leave/ }).click(); await sBtn(page, "Leave").click(); await expect(sheet(page).getByRole("alert")).toBeVisible(); await look(page, "last-owner"); await sBtn(page, "Cancel").click();
   const other = await as(page, k, "/stock"); await expect(other.getByText("Oil filter")).toBeVisible();
+  const told = expect(other.getByText(/no longer have access/)).toBeVisible({ timeout: 20_000 }); told.catch(() => undefined); // a background read can move them out before the tap below
   await menu(page, "Remove", "Options for Kerry Staff"); await sBtn(page, "Remove").click(); await toast(page, "Kerry Staff was removed");
-  await other.getByText("Oil filter").click(); await expect(other.getByText(/no longer have access/)).toBeVisible(); await expect(other.getByText("Oil filter")).toHaveCount(0); await other.context().close();
+  await other.getByText("Oil filter").click({ timeout: 2000 }).catch(() => undefined); await told; await expect(other.getByText("Oil filter")).toHaveCount(0); await other.context().close();
   await menu(page, "Change role", "Options for Mary Manager"); await sheet(page).getByText("Owner", { exact: true }).click(); await look(page, "role"); await sBtn(page, "Save role").click(); await expect(sheet(page)).toHaveCount(0);
   await btn(page, "Options for Olive Owner").click(); await page.getByRole("menuitem", { name: /Leave/ }).click(); await sBtn(page, "Leave").click(); await expect(page.getByRole("heading", { name: "Your business" })).toBeVisible(); expect((await call(m, "GET", "/me")).body.businesses[0].role).toBe("owner");
 });

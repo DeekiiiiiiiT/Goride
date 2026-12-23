@@ -144,3 +144,35 @@
   --color-slate-300: var(--app-muted); --color-slate-200: var(--app-border); --color-slate-100: var(--app-text);
 }
 html:not(.dark) [data-testid='delete-account-dialog'] { --color-slate-900: var(--app-text); --color-slate-600: var(--app-muted); --color-slate-300: var(--app-control-border); }
+
+/* Printing a receipt: only the receipt, black on white, one till-roll column. */
+.receipt-print { display: none; }
+@media print {
+  html:has(.receipt-print), html body:has(> .receipt-print) { min-height: 0; height: auto; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; position: static !important; }
+  html body:has(> .receipt-print) > *:not(.receipt-print) { display: none !important; }
+  html body > .receipt-print { display: block; width: 72mm; color: #000; }
+  .receipt-print * { opacity: 1 !important; }
+}
+
+/* Labels: one drawing for the screen and the paper, in millimetres. Each keeps 2 mm clear inside its sticker. */
+.label { display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; overflow: hidden; background: #fff; color: #000; text-align: center; line-height: 1.15; font-family: var(--app-font-body); }
+.label b, .label span { display: block; max-width: 100%; overflow: hidden; }
+.label-name { font-size: 2.9mm; font-weight: 700; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex-shrink: 0; }
+.label-sub { font-size: 2.3mm; white-space: nowrap; text-overflow: ellipsis; flex-shrink: 0; }
+.label-code { font-size: 2.4mm; font-family: var(--app-font-numbers); }
+.label-price { font-size: 3.1mm; font-family: var(--app-font-numbers); white-space: nowrap; flex-shrink: 0; }
+.label-foot { display: flex; width: 100%; align-items: baseline; justify-content: center; gap: 4mm; }
+.label svg { flex-shrink: 0; }
+.label-square { flex-direction: row; justify-content: flex-start; gap: 1mm; text-align: left; }
+.label-words { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 0.5mm; }
+.label-words .label-code { font-size: 2mm; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.label-page { position: relative; overflow: hidden; }
+.label-print { display: none; }
+@media print {
+  html:has(.label-print), html body:has(> .label-print) { min-height: 0; height: auto; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; position: static !important; }
+  html body:has(> .label-print) > *:not(.label-print) { display: none !important; }
+  html body > .label-print { display: block; }
+  .label-print .label-page { break-after: page; break-inside: avoid; }
+  .label-print .label-page:last-child { break-after: auto; }
+  .label, .label svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

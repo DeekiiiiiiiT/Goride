@@ -1,5 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
+import { isOnline } from './link';
 
 const LINK_KEY = 'partners-auth-link';
 const RECOVERY_KEY = 'partners-set-password';
@@ -17,6 +18,20 @@ export const supabase = createClient(supabaseUrl, publicAnonKey, {
   auth: { storageKey: STORAGE_KEY, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' },
   global: { fetch: timedFetch },
 });
+
+/** The session as it lies on this device. The library says "nobody" when it can't renew an old one without a connection; the person is still signed in then. A session that has really ended is no longer here. */
+export function storedSession(): Session | null {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Session | null; return s?.access_token && s.user?.id ? s : null; } catch { return null; }
+}
+const later = (ms: number) => new Promise<null>((r) => { setTimeout(() => r(null), ms); });
+/** Who is signed in now. Never waits long for a renewal that can't arrive: `fresh` is false then. */
+export async function sessionNow(ms = 4000): Promise<{ session: Session | null; fresh: boolean }> {
+  const kept = storedSession(); const old = !!kept && (kept.expires_at ?? 0) * 1000 < Date.now() + 5000;
+  if (old && !isOnline()) return { session: kept, fresh: false };
+  const got = await (kept ? Promise.race([supabase.auth.getSession(), later(ms)]) : supabase.auth.getSession());
+  if (got?.data.session) return { session: got.data.session, fresh: true };
+  return { session: storedSession(), fresh: false };
+}
 
 /** Signing out without a connection: the library keeps the session then, this device must not. */
 export const forgetSession = () => { for (const k of Object.keys(localStorage)) if (k.startsWith(STORAGE_KEY)) localStorage.removeItem(k); };
@@ -46,7 +61,7 @@ export async function settleAuth(): Promise<void> {
       sessionStorage.setItem(LINK_KEY, url.searchParams.get('error_code') === 'otp_expired' ? 'expired' : 'stopped');
       window.history.replaceState({}, '', '/');
     }
-    if (!code) { await supabase.auth.getSession(); return; }
+    if (!code) { await sessionNow(); return; }
     url.searchParams.delete('code');
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
     let recovery = false;

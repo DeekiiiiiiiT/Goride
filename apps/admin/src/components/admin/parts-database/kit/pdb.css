@@ -88,6 +88,14 @@
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
+/* A list that is one card a row on a phone, and one card with lines between the rows from tablet up. */
+.pdb-rows { display: flex; flex-direction: column; gap: 16px; }
+.pdb-rows > li { padding: 16px; border-radius: 24px; background: var(--pdb-surface); border: 1px solid var(--pdb-border); box-shadow: var(--pdb-shadow); }
+@media (min-width: 768px) {
+  .pdb-rows { gap: 0; padding: 4px 24px; border-radius: 24px; background: var(--pdb-surface); border: 1px solid var(--pdb-border); box-shadow: var(--pdb-shadow); }
+  .pdb-rows > li { padding: 20px 0; border-radius: 0; background: none; border: 0; box-shadow: none; }
+  .pdb-rows > li + li { border-top: 1px solid var(--pdb-border); }
+}
 .pdb-skel {
   background: linear-gradient(90deg, var(--pdb-raised) 0%, var(--pdb-border) 50%, var(--pdb-raised) 100%);
   background-size: 200% 100%;

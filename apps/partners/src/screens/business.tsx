@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
@@ -12,6 +12,7 @@ import { day, plural, roleName, statusBadge, statusName } from '../lib/format';
 import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
 import { useBusiness, useSave, useSession } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
+import { dropWaiting, onWaiting, parseWaiting, waitingRaw } from '../lib/waitingSales';
 import type { Business, Role, Shop } from '../lib/types';
 import { Page, useBack } from '../shell/frame';
 import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
@@ -31,7 +32,7 @@ export function More() {
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
+      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
     </Page>
   );
 }
@@ -125,6 +126,10 @@ export function SectionsPage() { const nav = useNavigate(); return <Page title="
 export function AccountPage() { const { me, business, role } = useBusiness(); const { open } = useActions(); const back = useParent();
   return <Page title="My account" narrow back={back}><AccountCards me={me} businesses={<section className="card flex items-center gap-3 p-4 md:p-6"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="block text-[13px] text-muted">{roleName[role]}</span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch business</Button></section>} /></Page>;
 }
+function WaitingNote({ user }: { user: string }) {
+  const n = parseWaiting(useSyncExternalStore(onWaiting, () => waitingRaw(user))).length;
+  return n ? <Notice icon="cloud_upload">{plural(n, 'sale')} {n === 1 ? 'is' : 'are'} still on this device. If you sign out, {n === 1 ? "it's" : "they're"} sent when you sign in here again.</Notice> : null;
+}
 /** Shared with Roam Plug Admin. */
 export function AccountCards({ me, businesses }: { me: { id: string; name: string; email: string }; businesses?: React.ReactNode }) {
   const { session, signOut } = useSession(); const online = useOnline(); const qc = useQueryClient(); const toast = useToast();
@@ -146,8 +151,9 @@ export function AccountCards({ me, businesses }: { me: { id: string; name: strin
         <div className="-my-2 flex items-center justify-between"><span className="text-[14px] text-muted">Dark mode</span><Switch label="Dark mode" on={dark} onChange={(on) => { setDark(on); applyTheme(on); }} /></div>
       </form>
       {businesses}
+      <WaitingNote user={me.id} />
       <div className="flex flex-col gap-3 md:flex-row"><Button icon="logout" onClick={() => void signOut()}>Sign out</Button><Button look="danger" icon="delete" disabled={!online} onClick={() => setDeleting(true)}>Delete my account</Button></div>
-      <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} functionsBaseUrl={getSupabaseFunctionsBaseUrl()} apiKey={publicAnonKey} contactHref={accountDeletionMailto()} getAccessToken={async () => (await supabase.auth.getSession()).data.session?.access_token ?? null} onDeleted={signOut} extraGoes={['Your access to every business in Roam Plug Partners']} />
+      <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} functionsBaseUrl={getSupabaseFunctionsBaseUrl()} apiKey={publicAnonKey} contactHref={accountDeletionMailto()} getAccessToken={async () => (await supabase.auth.getSession()).data.session?.access_token ?? null} onDeleted={async () => { dropWaiting(me.id); await signOut(); }} extraGoes={['Your access to every business in Roam Plug Partners']} />
     </>
   );
 }
