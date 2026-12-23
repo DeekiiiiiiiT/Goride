@@ -47,7 +47,7 @@ export function PhotosSheet({ item, at = 0, onClose }: { item: string; at?: numb
       <Dialog.Portal>
         <Dialog.Overlay className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[3px]" />
         <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onInteractOutside={(e) => { if ((e.target as HTMLElement).closest?.('[data-toast]')) e.preventDefault(); }}
-          className={cx('fixed z-50 flex flex-col bg-canvas focus:outline-none', phone ? 'fade-in inset-0 pt-[env(safe-area-inset-top)]' : 'dialog-in left-1/2 top-1/2 h-[min(860px,90dvh)] w-[min(760px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-line shadow-[var(--app-shadow-raised)]')}>
+          className={cx('fixed z-50 flex flex-col bg-canvas focus:outline-none', phone ? 'fade-in inset-0 pt-[var(--safe-t)]' : 'dialog-in left-1/2 top-1/2 h-[min(860px,90dvh)] w-[min(760px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-line shadow-[var(--app-shadow-raised)]')}>
           {i ? <Viewer i={i} start={at} phone={phone} onClose={onClose} /> : <><header className="flex items-center gap-3 px-4 py-3"><Dialog.Title className="flex-1 !text-[20px]">Photos</Dialog.Title><Dialog.Close asChild><RoundButton icon="close" label="Close" /></Dialog.Close></header><div className="p-4">{q.isError ? <LoadFailed what="the photos" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}</div></>}
         </Dialog.Content>
       </Dialog.Portal>

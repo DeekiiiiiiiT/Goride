@@ -312,7 +312,7 @@ begin
   begin insert into partners.supplier (business_id, name, created_by) values (pg_temp.id(10), ' CHECK supplier ', pg_temp.id(1)); raise exception 'the same supplier twice'; exception when unique_violation then null; end;
   begin update partners.stock_item set ordered_qty = 5 where id = pad; raise exception 'ordered without a day'; exception when check_violation then null; end;
   begin insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, reason, supplier_id, created_by) values (pg_temp.id(10), pg_temp.id(11), pad, 'correction', 'for_sale', 1, 'x', mine, pg_temp.id(1)); raise exception 'a supplier on a correction'; exception when check_violation then null; end;
-  perform pg_temp.is((select count(*) from cron.job where jobname in ('partners-morning-list', 'partners-morning-email') and active), 2::bigint, 'the two morning timers are on');
+  perform pg_temp.is((select count(*) from cron.job where jobname in ('partners-morning-list', 'partners-morning-email', 'partners-morning-push') and active), 3::bigint, 'the three morning timers are on');
   update partners.supplier set removed_at = now() where id = mine;
   insert into partners.supplier (business_id, name, created_by) values (pg_temp.id(10), 'Check supplier', pg_temp.id(1));
 end $$;
@@ -624,7 +624,7 @@ begin
   perform pg_temp.is(v ->> 'deleted', 'true', 'staff can delete');
   perform pg_temp.is((select status from partners.member where user_id = pg_temp.id(3)), 'removed', 'membership ended');
   perform pg_temp.is((select count(*) from partners.stock_move where created_by = pg_temp.id(3)), n, 'their moves stay');
-  perform pg_temp.is((select count(*) from partners.invite where email is not null or (accepted_at is null and revoked_at is null)), 0::bigint, 'invites ended, email gone');
+  perform pg_temp.is((select count(*) from partners.invite where business_id in (pg_temp.id(10), pg_temp.id(20)) and (email is not null or (accepted_at is null and revoked_at is null))), 0::bigint, 'invites ended, email gone');
   update partners.business set status = 'closed', closed_at = now() where id = pg_temp.id(20);
   perform pg_temp.is(platform.delete_own_account(pg_temp.id(4)) ->> 'deleted', 'true', 'owner of a closed business can delete');
 end $$;

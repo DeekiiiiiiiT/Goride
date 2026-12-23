@@ -1,6 +1,7 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { isOnline } from './link';
+import { APP_RETURN, isApp } from './phone';
 
 const LINK_KEY = 'partners-auth-link';
 const RECOVERY_KEY = 'partners-set-password';
@@ -36,7 +37,7 @@ export async function sessionNow(ms = 4000): Promise<{ session: Session | null; 
 /** Signing out without a connection: the library keeps the session then, this device must not. */
 export const forgetSession = () => { for (const k of Object.keys(localStorage)) if (k.startsWith(STORAGE_KEY)) localStorage.removeItem(k); };
 
-export const redirectTo = () => `${window.location.origin}/`;
+export const redirectTo = () => (isApp ? APP_RETURN : `${window.location.origin}/`);
 
 export const wantsNewPassword = () => sessionStorage.getItem(RECOVERY_KEY) === '1';
 export const clearNewPassword = () => sessionStorage.removeItem(RECOVERY_KEY);
@@ -56,28 +57,45 @@ export function takeNext(): string | null {
 export async function settleAuth(): Promise<void> {
   try {
     const url = new URL(window.location.href);
+    if (refused(url)) window.history.replaceState({}, '', '/');
     const code = url.searchParams.get('code');
-    if (url.searchParams.has('error') || url.searchParams.has('error_code')) {
-      sessionStorage.setItem(LINK_KEY, url.searchParams.get('error_code') === 'otp_expired' ? 'expired' : 'stopped');
-      window.history.replaceState({}, '', '/');
-    }
     if (!code) { await sessionNow(); return; }
     url.searchParams.delete('code');
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
-    let recovery = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recovery = true; });
-    try {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) sessionStorage.setItem(LINK_KEY, 'browser');
-      else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
-    } finally { subscription.unsubscribe(); }
+    await swap(code);
   } catch { /* A bad return link must not stop the app from opening. */ }
+}
+/** Signing in came back without working. */
+function refused(url: URL): boolean {
+  if (!url.searchParams.has('error') && !url.searchParams.has('error_code')) return false;
+  sessionStorage.setItem(LINK_KEY, url.searchParams.get('error_code') === 'otp_expired' ? 'expired' : 'stopped'); return true;
+}
+const RETURNED = 'partners-auth-return'; const LAST = 'partners-last-code';
+/** The app only: signing in came back while the app may be open already. */
+export const onAuthReturn = (f: () => void) => { window.addEventListener(RETURNED, f); return () => window.removeEventListener(RETURNED, f); };
+export async function appReturn(url: URL): Promise<void> {
+  const code = url.searchParams.get('code');
+  // Android can hand over the same link again when it reopens the app; a code works once.
+  if (code && localStorage.getItem(LAST) === code) return;
+  if (code) localStorage.setItem(LAST, code);
+  try { if (!refused(url) && code) await swap(code); } catch { sessionStorage.setItem(LINK_KEY, 'stopped'); }
+  if (storedSession()) sessionStorage.removeItem(LINK_KEY); // they're in: nothing to say on a later sign-in page
+  window.dispatchEvent(new Event(RETURNED));
+}
+async function swap(code: string) {
+  let recovery = false;
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recovery = true; });
+  try {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) sessionStorage.setItem(LINK_KEY, 'browser');
+    else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+  } finally { subscription.unsubscribe(); }
 }
 
 export function takeLinkError(): string | null {
   const v = sessionStorage.getItem(LINK_KEY);
   sessionStorage.removeItem(LINK_KEY);
   if (v === 'expired') return 'That link has expired. Ask for a new one.';
-  if (v === 'browser') return 'That link opened in a different browser. Sign in here, or ask for a new link.';
+  if (v === 'browser') return isApp ? 'That link was asked for on another device. Sign in here, or ask for a new link.' : 'That link opened in a different browser. Sign in here, or ask for a new link.';
   return v ? 'That sign-in stopped. Try again.' : null;
 }

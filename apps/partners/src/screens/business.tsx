@@ -9,6 +9,7 @@ import { supabase } from '../lib/auth';
 import { useActions } from '../lib/actions';
 import { applyTheme, isDark, useOnline, usePhone } from '../lib/device';
 import { day, plural, roleName, statusBadge, statusName } from '../lib/format';
+import { appVersion } from '../lib/phone';
 import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
 import { useBusiness, useSave, useSession } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
@@ -147,7 +148,7 @@ export function AccountCards({ me, businesses }: { me: { id: string; name: strin
         <div className="flex items-center gap-4"><Avatar name={me.name} size={56} /><span className="min-w-0"><span className="block font-semibold">{me.name}</span><span className="block break-all text-[13px] text-muted">{me.email}</span></span></div>
         <div className="flex items-end gap-3"><TextField label="Your name" wrapClass="flex-1" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /><Button type="submit" busy={busy} disabled={!online || name.trim() === me.name} className="!min-h-12">Save</Button></div>
         {error ? <Notice look="out">{error}</Notice> : null}
-        <dl><Row label="Signs in with">{ways}</Row></dl>
+        <dl><Row label="Signs in with">{ways}</Row>{appVersion ? <Row label="App version">{appVersion.name}</Row> : null}</dl>
         <div className="-my-2 flex items-center justify-between"><span className="text-[14px] text-muted">Dark mode</span><Switch label="Dark mode" on={dark} onChange={(on) => { setDark(on); applyTheme(on); }} /></div>
       </form>
       {businesses}

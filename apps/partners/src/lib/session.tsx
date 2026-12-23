@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, messageOf, newKey } from './api';
+import { api, ApiError, messageOf, newKey, qs } from './api';
 import { forgetSession, sessionNow, storedSession, supabase } from './auth';
 import { clearDrafts } from './drafts';
 import { keepMe, keptMe, tellSaved, wipeKept } from './kept';
@@ -9,6 +9,7 @@ import type { Me, Membership, Role, ShopRef } from './types';
 import { useToast } from '../ui/overlay';
 import { useOnline } from './device';
 import { isOnline } from './link';
+import { appVersion } from './phone';
 
 const REFUSED = 'partners-refused';
 export const tellRefused = (error: unknown, businessId?: string) => {
@@ -67,7 +68,7 @@ export function useMe() {
     const now = qc.getQueryData<Me>(key); const kept = now ? null : keptMe(user);
     // Opened without a connection, or nothing answers: as this device last knew them, until the server says.
     if (!isOnline() && (now ?? kept)) { stale.current = true; return (now ?? kept)!; }
-    try { const me = await api<Me>('/me', { signal, wait: kept ? 4000 : undefined }); stale.current = false; keepMe(me); return me; } catch (e) {
+    try { const me = await api<Me>(`/me${qs({ app: appVersion?.build })}`, { signal, wait: kept ? 4000 : undefined }); stale.current = false; keepMe({ ...me, update: undefined }); return me; } catch (e) {
       if (kept && e instanceof ApiError && (e.noAnswer || e.status >= 500)) { stale.current = true; return kept; } throw e;
     }
   } });

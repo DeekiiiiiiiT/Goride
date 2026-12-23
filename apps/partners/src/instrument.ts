@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import { Capacitor } from '@capacitor/core';
 
 const dsn = import.meta.env.VITE_SENTRY_DSN;
 /** Invite and sign-in links carry a secret in the address: it never goes into a report. */
@@ -13,4 +14,8 @@ if (dsn) {
     beforeBreadcrumb: (b) => { for (const k of ['from', 'to', 'url']) if (b.data?.[k]) b.data[k] = plain(b.data[k]); return b; },
     beforeSend: clean, beforeSendTransaction: clean,
   });
+  if (Capacitor.isNativePlatform()) {
+    Sentry.setTag('app', 'android');
+    void import('@capacitor/app').then(({ App }) => App.getInfo()).then((i) => Sentry.setTag('app_version', `${i.version} (${i.build})`)).catch(() => undefined);
+  }
 }

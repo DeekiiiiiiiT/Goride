@@ -13,6 +13,7 @@ export const useWide = () => useSyncExternalStore(watchWide, () => window.matchM
 export const canScan = () => window.matchMedia('(any-pointer: coarse)').matches && !!navigator.mediaDevices?.getUserMedia;
 
 export { useOnline } from './link';
+import { phoneBars } from './phone';
 
 export function useDelayed<T>(value: T, ms = 250): T {
   const [v, set] = useState(value);
@@ -27,4 +28,5 @@ export function applyTheme(dark = isDark()) {
   localStorage.setItem(THEME, dark ? 'dark' : 'light');
   document.documentElement.classList.toggle('dark', dark);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#050b1a' : '#eef4ff');
+  phoneBars(dark);
 }

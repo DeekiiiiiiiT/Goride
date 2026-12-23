@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { rememberNext, takeNext, wantsNewPassword } from './lib/auth';
+import { PhoneSignedIn } from './lib/alerts';
+import { onAuthReturn, rememberNext, takeNext, wantsNewPassword } from './lib/auth';
+import { onOpenPage } from './lib/phone';
 import { BusinessProvider, useBusiness, useMe, useSession } from './lib/session';
 import type { Me } from './lib/types';
-import { AcceptInvite, AuthBusy, Closed, CreateAccount, NewPassword, ResetPassword, SignIn } from './screens/auth';
+import { AcceptInvite, AuthBusy, Closed, CreateAccount, NewPassword, ResetPassword, SignIn, UpdateApp } from './screens/auth';
 import { Join, Joined } from './screens/join';
 import { Home } from './screens/home';
 import { StockList } from './screens/stock';
@@ -42,8 +44,15 @@ function KeepScroll() {
 }
 
 export function App() {
+  const { session, ready } = useSession();
+  return <><PhoneSignedIn ready={ready} user={session?.user.id} /><Pages /></>;
+}
+function Pages() {
   const { session, ready, signOut } = useSession(); const me = useMe(); const loc = useLocation(); const nav = useNavigate();
   const [recovering, setRecovering] = useState(wantsNewPassword);
+  useEffect(() => onAuthReturn(() => setRecovering(wantsNewPassword())), []);
+  // A link or an alert, with the app open. An invite over another invite starts again, so it's the new one.
+  useEffect(() => onOpenPage((path) => { if (path.startsWith('/invite') && window.location.pathname === '/invite') window.location.replace(path.replace('#', '?new#')); else nav(path); }), [nav]);
   // Reloaded with the camera open: it stays off, and its step in the history goes.
   const cleaned = useRef(false);
   useEffect(() => { if (!cleaned.current && (window.history.state?.usr as { camera?: string } | null)?.camera) nav(-1); cleaned.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,6 +67,7 @@ export function App() {
   );
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
   if (!me.data) return <AuthBusy error={me.isError ? me.error : null} retry={() => void me.refetch()} signOut={() => void signOut()} />;
+  if (me.data.update) return <UpdateApp user={me.data.id} />;
   if (['/sign-in', '/create-account', '/reset'].includes(loc.pathname)) return <Navigate to="/" replace />;
   return <><KeepScroll /><SignedIn me={me.data} /></>;
 }

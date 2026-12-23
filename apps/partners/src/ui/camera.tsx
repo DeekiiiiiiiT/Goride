@@ -9,6 +9,7 @@ import { useBusiness } from '../lib/session';
 import type { Item } from '../lib/types';
 import { Button, cx, Icon, PartTile, RoundButton, Spinner } from './kit';
 import { isOnline } from '../lib/link';
+import { isApp, openPhoneSettings } from '../lib/phone';
 
 /** What happened to a part when the camera stays open for the next one. */
 export type Said = { bad?: boolean; item: string; title: string; text?: string };
@@ -76,7 +77,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
     return () => { gone = true; stream?.getTracks().forEach((t) => t.stop()); track.current = null; setLive(false); setLight(null); };
   }, [awake, again]);
   useEffect(() => {
-    if (reading || (!online && !navigator.serviceWorker?.controller)) return;
+    if (reading || (!online && !isApp && !navigator.serviceWorker?.controller)) return;
     let gone = false;
     loadReader().then(() => { if (!gone) { setReading(true); setTrouble((t) => (t === 'no-reader' ? null : t)); } }, () => { if (!gone && isOnline()) setTrouble((t) => t ?? 'no-reader'); });
     return () => { gone = true; };
@@ -144,7 +145,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
   const shorter = (c: string) => (c.length > 40 ? `${c.slice(0, 40)}…` : c);
 
   const panel: ReactNode = cut ? <Panel icon="wifi_off" title="You're offline" text="Scanning needs a connection.">{typeButton('primary')}</Panel>
-    : trouble === 'blocked' ? <Panel icon="no_photography" bad title="The camera is blocked" text="Allow it in your phone's settings for this site.">{typeButton('primary')}</Panel>
+    : trouble === 'blocked' ? <Panel icon="no_photography" bad title="The camera is blocked" text={isApp ? "Allow the camera in your phone's settings." : "Allow it in your phone's settings for this site."}>{isApp ? <Button look="primary" icon="settings" onClick={() => void openPhoneSettings('app')}>Open settings</Button> : null}{typeButton(isApp ? undefined : 'primary')}</Panel>
     : trouble ? <Panel icon={trouble === 'no-reader' ? 'cloud_off' : 'videocam_off'} bad title={trouble === 'no-reader' ? "The scanner didn't load" : "We couldn't start the camera"}><Button look="primary" icon="refresh" onClick={retry}>Try again</Button>{typeButton()}</Panel>
     : result?.is === 'none' ? (
       <Panel icon="barcode_scanner" ask title="No match" text={shorter(result.code)}>
@@ -171,7 +172,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
         <Dialog.Content aria-describedby={undefined} data-camera onInteractOutside={(e) => { if ((e.target as HTMLElement).closest?.('[data-toast]')) e.preventDefault(); }}
           onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => { if (typing.current) { e.preventDefault(); box.current?.focus(); } }}
           className={cx('fixed z-[60] flex flex-col overflow-hidden bg-canvas focus:outline-none', phone ? 'fade-in inset-0' : 'dialog-in left-1/2 top-1/2 h-[min(820px,90dvh)] w-[calc(100vw-48px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-line shadow-[var(--app-shadow-raised)]')}>
-          <header className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
+          <header className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[max(12px,var(--safe-t))]">
             <Dialog.Close asChild><RoundButton icon="close" label="Close" /></Dialog.Close>
             <Dialog.Title className="min-w-0 flex-1 text-center !text-[18px]">Scan a barcode</Dialog.Title>
             {light === null ? <span className="w-12" /> : <RoundButton icon={light ? 'flashlight_off' : 'flashlight_on'} label={light ? 'Turn the light off' : 'Turn the light on'} aria-pressed={light} onClick={flash} />}

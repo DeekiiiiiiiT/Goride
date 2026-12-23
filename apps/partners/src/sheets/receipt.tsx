@@ -6,9 +6,10 @@ import { useKept, useWaiting } from '../lib/offline';
 import { useSale, useShops } from '../lib/queries';
 import { became, keptReceipt } from '../lib/waitingSales';
 import { makeReceipt, whatsappLink, type Receipt, type ReceiptLine } from '../lib/receipt';
+import { NO_PRINT, printPage } from '../lib/phone';
 import { useBusiness } from '../lib/session';
 import { Button, cx, Icon } from '../ui/kit';
-import { Sheet } from '../ui/overlay';
+import { Sheet, useToast } from '../ui/overlay';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
 
 /** A sale's receipt: on screen, by WhatsApp, or on paper (plan §16.3, D15). */
@@ -34,11 +35,11 @@ function SaleReceipt({ id, onClose }: { id: string; onClose: () => void }) {
   return <Shown r={makeReceipt(sale.data, business.name, shop)} onClose={onClose} />;
 }
 function Shown({ r, onClose }: { r: Receipt; onClose: () => void }) {
-  const wide = useWide(); const title = { title: 'Receipt', icon: 'receipt_long', onClose };
+  const wide = useWide(); const toast = useToast(); const title = { title: 'Receipt', icon: 'receipt_long', onClose };
   if (r.undone) return <Sheet {...title}><StateCard icon="history" title="This sale was undone" /></Sheet>;
   const look = (main: boolean) => (main ? 'primary' : 'secondary');
   const whatsapp = <a key="w" href={whatsappLink(r)} target="_blank" rel="noopener noreferrer" className={`btn btn-${look(!wide)}`}><Icon name="send" /><span>WhatsApp</span></a>;
-  const print = <Button key="p" look={look(wide)} icon="print" onClick={() => window.print()}>Print</Button>;
+  const print = <Button key="p" look={look(wide)} icon="print" onClick={() => void printPage('Receipt').catch(() => toast(NO_PRINT, true))}>Print</Button>;
   return (
     <Sheet {...title} footer={wide ? [whatsapp, print] : [print, whatsapp]}>
       <Paper r={r} className="mx-auto w-full max-w-[400px] rounded-xl bg-white p-5 text-[#0a1630] shadow-[0_8px_24px_rgba(0,0,0,0.25)]" />

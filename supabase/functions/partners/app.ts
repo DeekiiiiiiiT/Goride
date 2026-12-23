@@ -24,6 +24,7 @@ export type Deps = {
   /** One database function in the `partners` schema. */
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
   sendMail: (mail: Mail) => Promise<Sent>;
+  sendPush: (push: Push) => Promise<Pushed>;
   /** Where photos of parts are kept. Throws when it isn't set up. */
   files: () => PhotoFiles;
   /** Is this the database's own timer? */
@@ -32,6 +33,13 @@ export type Deps = {
   mailGapMs?: number;
   appUrl?: string;
 };
+/** `replaces`: a second one with the same word takes the first one's place on the phone. */
+export type Push = { token: string; title: string; text: string; url: string; replaces: string };
+/** gone: Google no longer knows this phone. */
+export type Pushed = "sent" | "gone" | "failed";
+type MorningPush = { id: string; token: string; businessId: string; new: number; business: string | null };
+/** Raise it to the Android app's version code when an older app can no longer work with this server (P1-112). */
+export const MIN_APP = 1;
 type Env = { Variables: { me: Person; auth: string; print: string } };
 
 class Refused extends Error {
@@ -60,6 +68,19 @@ export function refusal(fn: string, e: RpcError): Refused {
   }
   console.error("[partners] database error", fn, e.code ?? "", e.message ?? "");
   return new Refused(500, { code: "server_error", message: OOPS });
+}
+
+/** Which sign-in a token belongs to. Only for a token the sign-in service has just accepted. */
+function sessionOf(auth: string): string | null {
+  try {
+    const s = JSON.parse(atob(auth.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id;
+    return uuid.safeParse(s).success ? s : null;
+  } catch { return null; }
+}
+/** How many, never which: anyone can read a lock screen (P1-104). */
+export function morningPush(m: MorningPush): Push {
+  const parts = `${m.new.toLocaleString("en-US")} new ${m.new === 1 ? "part" : "parts"} on your list`;
+  return { token: m.token, title: "Time to reorder", text: m.business ? `${m.business}: ${parts}` : parts, url: `/reorder?business=${m.businessId}`, replaces: `reorder-${m.businessId}` };
 }
 
 async function sha256(s: string | Uint8Array): Promise<string> {
@@ -126,12 +147,23 @@ export function createApp(deps: Deps) {
     return `${k}|${c.get("print") ?? ""}`;
   };
 
+  const from = async (c: Context) => {
+    const ip = (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 64);
+    return (await sha256(ip)).slice(0, 24);
+  };
+
   // Open to someone holding an invite link, before they sign in. The token can't be guessed; the limit stops hammering.
   app.post("/invites/look", async (c) => {
-    const ip = (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 64);
     const { token } = await readBody(c, body.token);
-    await limit(`look:${(await sha256(ip)).slice(0, 24)}`, 60, 60, "Too many tries. Wait a minute.");
+    await limit(`look:${await from(c)}`, 60, 60, "Too many tries. Wait a minute.");
     return c.json(await call("look_at_invite", { p_token_hash: await sha256(token) }));
+  });
+  // Signing out: the sign-in may be gone already, so holding the phone's token is enough. The answer never says if it was there.
+  app.post("/phones/forget", async (c) => {
+    const { token } = await readBody(c, body.phoneToken);
+    await limit(`forget-phone:${await from(c)}`, 60, 3600, "Too many tries. Wait a while.");
+    await call("forget_phone", { p_token: token });
+    return c.json({ ok: true });
   });
   app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
 
@@ -150,6 +182,23 @@ export function createApp(deps: Deps) {
     if (held) console.warn("[partners] morning emails: the day's limit is reached; waiting for tomorrow:", held);
     console.log("[partners] morning emails", JSON.stringify(done));
     return c.json({ ...done, held });
+  });
+
+  /** The database's timer, every 5 minutes while a morning alert is waiting. 100 at a time, 10 together. */
+  app.post("/jobs/morning-push", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    const list = await call<MorningPush[]>("take_morning_pushes", {});
+    const done = { sent: 0, gone: 0, failed: 0 };
+    for (let at = 0; at < list.length; at += 10) {
+      // One that can't be written down is taken again after 10 minutes; the others go on.
+      await Promise.allSettled(list.slice(at, at + 10).map(async (m) => {
+        const r = await deps.sendPush(morningPush(m)).catch((): Pushed => "failed");
+        done[r]++;
+        await call("finish_morning_push", { p_id: m.id, p_result: r });
+      }));
+    }
+    console[done.failed ? "warn" : "log"]("[partners] morning alerts", JSON.stringify(done));
+    return c.json(done);
   });
 
   /** Once a night, when there's something to do: files of photos no part uses. One that fails is tried the next night. */
@@ -200,7 +249,27 @@ export function createApp(deps: Deps) {
 
   app.get("/me", async (c) => {
     const me = c.get("me");
-    return c.json({ id: me.id, email: me.email, secondStep: jwtAssuranceLevel(c.get("auth")) === "aal2", ...await call("me", { p_actor: me.id }) });
+    // Only the Android app says which version it is.
+    const version = c.req.query("app") ?? "";
+    const old = /^\d{1,9}$/.test(version) && Number(version) < MIN_APP ? { update: true } : {};
+    return c.json({ id: me.id, email: me.email, secondStep: jwtAssuranceLevel(c.get("auth")) === "aal2", ...await call("me", { p_actor: me.id }), ...old });
+  });
+  // This phone's own details, sent again each time the app opens: no request key needed.
+  app.post("/phones", async (c) => {
+    const b = await readBody(c, body.phone);
+    const session = sessionOf(c.get("auth"));
+    if (!session) throw new Refused(401, { code: "signed_out", message: "Please sign in again." });
+    await call("save_phone", { p_actor: c.get("me").id, p_session: session, p_token: b.token, p_version: b.version });
+    return c.json({ ok: true });
+  });
+  app.post("/phones/test", async (c) => {
+    const { token } = await readBody(c, body.phoneToken);
+    await call("my_phone", { p_actor: c.get("me").id, p_token: token });
+    await limit(`test-push:${c.get("me").id}`, 5, 3600, "You sent 5 tests.");
+    const r = await deps.sendPush({ token, title: "Roam Plug Partners", text: "Alerts work on this phone", url: "/reorder", replaces: "test" });
+    if (r === "gone") { await call("forget_phone", { p_token: token }); throw new Refused(409, { code: "no_alerts", message: "Alerts don't work on this phone." }); }
+    if (r === "failed") throw new Refused(503, { code: "try_again", message: "The test didn't go out. Try again." });
+    return c.json({ ok: true });
   });
   app.post("/join", async (c) => {
     const p_data = await readBody(c, body.join);
@@ -410,6 +479,10 @@ export function createApp(deps: Deps) {
   app.get("/b/:business/morning-email", async (c) => c.json(await call("get_morning_email", who(c))));
   app.patch("/b/:business/morning-email", async (c) =>
     c.json(await call("set_morning_email", { ...who(c), p_on: (await readBody(c, body.morningEmail)).on, p_key: key(c) })));
+
+  app.get("/b/:business/morning-alerts", async (c) => c.json(await call("get_morning_alerts", who(c))));
+  app.patch("/b/:business/morning-alerts", async (c) =>
+    c.json(await call("set_morning_push", { ...who(c), p_on: (await readBody(c, body.morningAlerts)).push, p_key: key(c) })));
 
   // Labels and shelf count. Staff count and print; only owners and managers start, check and finish (the database checks).
   app.get("/b/:business/labels", async (c) => c.json(await call("list_labels", { ...who(c), f: readQuery(c, query.labels) })));

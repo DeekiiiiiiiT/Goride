@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { conditionName, partTypeName } from './format';
+import { giveFile } from './phone';
 import { FIELDS, type FieldKey } from './stockFile';
 import type { Item, Move } from './types';
 
@@ -40,7 +41,4 @@ export function movesFile(moves: Move[], shopName: (id: string | null) => string
   });
   return file('Moves', [['Date', 'Time', 'Move', 'Part', 'Part number', 'SKU', 'Quantity', 'Price each', 'Total', 'Cost each', 'Shop', 'To or from shop', 'Person', 'Reason', 'Note', 'Undone', 'Supplier'], ...rows], [13, 10, 16, 32, 18, 14, 9, 11, 12, 11, 20, 20, 18, 20, 28, 13, 24]);
 }
-export function saveFile(name: string, data: ArrayBuffer) {
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+export const saveFile = (name: string, data: ArrayBuffer) => giveFile(name, data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

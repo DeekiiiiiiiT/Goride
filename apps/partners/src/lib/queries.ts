@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { MorningAlerts } from './alerts';
 import { api, qs } from './api';
 import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
@@ -91,9 +92,9 @@ export function useSuppliers() {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'suppliers'], queryFn: ({ signal }) => api<{ suppliers: Supplier[] }>(path('/suppliers'), { signal }) });
 }
-export function useMorningEmail() {
+export function useMorningAlerts(enabled = true) {
   const { business, path } = useBusiness();
-  return useQuery({ queryKey: ['b', business.id, 'morning-email'], queryFn: ({ signal }) => api<{ on: boolean }>(path('/morning-email'), { signal }) });
+  return useQuery({ queryKey: ['b', business.id, 'morning-alerts'], enabled, queryFn: ({ signal }) => api<MorningAlerts>(path('/morning-alerts'), { signal }) });
 }
 /** Everything the Stock filters show, not only what's loaded: their ids. */
 export function usePickIds(f: Omit<StockFilters, 'sort' | 'archived' | 'openOnly' | 'limit'>, enabled: boolean) {

@@ -5,7 +5,9 @@ import { useActions, type Action } from '../lib/actions';
 import { useOnline } from '../lib/device';
 import { draftKey, useDraft } from '../lib/drafts';
 import { count, plural } from '../lib/format';
-import { useMorningEmail, useReorder, useSuppliers } from '../lib/queries';
+import { NO_PERMISSION, nowTold, readyPhone, testPhone, useAllowed } from '../lib/alerts';
+import { isApp, openPhoneSettings } from '../lib/phone';
+import { useMorningAlerts, useReorder, useSuppliers } from '../lib/queries';
 import { amountOf, groupsOf, orderLink, orderText, phoneNumber, tooLong, type Amounts } from '../lib/reorder';
 import { useBusiness, useSave } from '../lib/session';
 import type { ReorderItem, Supplier, SupplierRef } from '../lib/types';
@@ -148,15 +150,50 @@ function PickSupplier({ item, items, onClose }: P & { item?: string; items: Reor
   );
 }
 
-// ─── Morning email ───────────────────────────────────────────────────────────
-export function MorningEmailSheet({ onClose }: P) {
-  const q = useMorningEmail(); const { path } = useBusiness(); const online = useOnline(); const toast = useToast();
-  const save = useSave<boolean>((on, key) => api(path('/morning-email'), { method: 'PATCH', key, body: { on } }), (_r, on) => toast(on ? 'Morning email is on' : 'Morning email is off'));
+// ─── Morning alerts ──────────────────────────────────────────────────────────
+/** Turning the phone's switch on starts with Android: its question, then this phone's own details. */
+function usePhoneSwitch(done: (on: boolean) => void) {
+  const { path } = useBusiness();
+  return useSave<boolean>(async (push, key) => { if (push && isApp) await readyPhone(); return api(path('/morning-alerts'), { method: 'PATCH', key, body: { push } }); }, (_r, on) => done(on));
+}
+const OffHere = ({ onOpen }: { onOpen?: () => void }) => <Notice action={<Button onClick={() => { onOpen?.(); void openPhoneSettings('alerts'); }}>Open settings</Button>}>Notifications are off for this app.</Notice>;
+
+export function MorningAlertsSheet({ onClose }: P) {
+  const q = useMorningAlerts(); const { path } = useBusiness(); const online = useOnline(); const toast = useToast(); const [allowed, look] = useAllowed();
+  const mail = useSave<boolean>((on, key) => api(path('/morning-email'), { method: 'PATCH', key, body: { on } }), (_r, on) => toast(on ? 'Morning email is on' : 'Morning email is off'));
+  const phone = usePhoneSwitch((on) => { void look(); toast(on ? 'Phone alerts are on' : 'Phone alerts are off'); });
+  const test = useSave<void>(() => testPhone(), () => toast('Sent. It should arrive in a few seconds.'));
+  // Sent to the phone's settings from here: back with it allowed, the switch goes on by itself.
+  const wanted = useRef(false);
+  useEffect(() => { if (allowed === 'yes' && wanted.current) { wanted.current = false; void phone.run(true); } }, [allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const off = isApp && (allowed === 'no' || phone.error?.code === NO_PERMISSION);
+  const on = !!q.data?.push && (!isApp || allowed === 'yes'); const busy = phone.busy || mail.busy;
+  const flip = (next: boolean) => { if (next && allowed === 'no') { wanted.current = true; void openPhoneSettings('alerts'); } else void phone.run(next); };
+  const error = mail.error ?? (phone.error?.code === NO_PERMISSION ? null : phone.error) ?? test.error;
   return (
-    <Sheet title="Morning email" icon="mail" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
-      {q.data ? <div className="flex items-center gap-4"><span className="min-w-0 flex-1"><span className="block font-medium">Email me what to reorder</span><span className="block text-[13px] text-muted">From 7:00 am, only when there's something new.</span></span><Switch label="Morning email" on={save.busy ? !q.data.on : q.data.on} disabled={!online || save.busy} onChange={(on) => void save.run(on)} /></div>
-        : q.isError ? <LoadFailed what="this setting" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={1} />}
-      {save.error ? <Notice look="out">{save.error.message}</Notice> : null}
+    <Sheet title="Morning alerts" icon="notifications" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+      {q.data ? <>
+        <div className="flex items-center gap-4"><span className="min-w-0 flex-1"><span className="block font-medium">Alert my phone</span>{isApp || q.data.phones ? null : <span className="block text-[13px] text-muted">Sign in on the Android app to use this.</span>}</span>{isApp || q.data.phones ? <Switch label="Alert my phone" on={phone.busy ? !on : on} disabled={!online || busy || (isApp && !allowed)} onChange={flip} /> : null}</div>
+        {off ? <OffHere onOpen={() => { wanted.current = true; }} /> : null}
+        {isApp && on ? <Button icon="notifications_active" busy={test.busy} disabled={!online || busy} onClick={() => void test.run()}>Send a test</Button> : null}
+        <div className="flex items-center gap-4 border-t border-line pt-4"><span className="min-w-0 flex-1 font-medium">Email me what to reorder</span><Switch label="Morning email" on={mail.busy ? !q.data.email : q.data.email} disabled={!online || busy} onChange={(v) => void mail.run(v)} /></div>
+        <p className="text-[13px] text-muted">From 7:00 am, only when there's something new.</p>
+      </> : q.isError ? <LoadFailed what="this setting" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={2} />}
+      {error ? <Notice look="out">{error.message}</Notice> : null}
+    </Sheet>
+  );
+}
+
+/** Shown once on a phone, over Reorder with something on the list. Android's own question comes only after Turn on (P1-105). */
+export function PhoneAlertsSheet({ onClose }: P) {
+  const online = useOnline(); const toast = useToast(); useEffect(nowTold, []);
+  const save = usePhoneSwitch(() => { toast('Phone alerts are on'); onClose(); });
+  return (
+    <Sheet title="Alerts on your phone" icon="notifications" onClose={onClose} onSubmit={() => void save.run(true)}
+      footer={<><Button onClick={onClose}>Not now</Button><Button look="primary" type="submit" busy={save.busy} disabled={!online}>Turn on</Button></>}>
+      <div className="card flex items-center gap-3 p-4" role="img" aria-label="An alert: Time to reorder, 5 new parts on your list"><IconTile name="bolt" /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2 text-[13px] text-muted"><span>Plug Partners</span><span>7:00 am</span></span><span className="block font-semibold">Time to reorder</span><span className="block text-muted">5 new parts on your list</span></span></div>
+      <p>At 7:00 am, only when there's something new.</p>
+      {save.error?.code === NO_PERMISSION ? <OffHere /> : save.error ? <Notice look="out">{save.error.message}</Notice> : null}
     </Sheet>
   );
 }
