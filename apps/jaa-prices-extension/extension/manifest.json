@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Roam JAA prices",
+  "version": "1.0.0",
+  "description": "Roam staff only: brings JAA's Fuel Prices report into Dominion, from the signed-in staff browser.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.advancefleetcard.com/*"],
+      "js": ["rules.js", "jaa-page.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://roamdominion.co/*"],
+      "js": ["dominion-bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

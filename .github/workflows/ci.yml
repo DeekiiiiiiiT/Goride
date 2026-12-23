@@ -239,6 +239,9 @@ jobs:
       - name: Test T-Tag extension reader and fake site
         run: pnpm --filter @roam/ttag-extension test
 
+      - name: Test Roam JAA prices extension
+        run: node --test apps/jaa-prices-extension/tests/rules.test.mjs
+
       - name: Test Roam staff reader (Advance Fleet Card pull)
         run: pnpm --filter @roam/roam-staff-extension test
 

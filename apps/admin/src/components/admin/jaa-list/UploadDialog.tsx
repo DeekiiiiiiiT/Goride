@@ -1,15 +1,25 @@
-// Upload JAA's Fuel Prices file: pick it, see what's in it, then save. Nothing is saved before the last tap.
+// JAA's Fuel Prices file: get it with the browser extension or pick it, see what's in it, then save. Nothing is saved before the last tap.
 import { useEffect, useRef, useState } from "react";
-import { FileUp, X } from "lucide-react";
+import { Download, FileUp, X } from "lucide-react";
 import { uploadReport, type JaaUpload } from "./jaaApi";
 import { day, plural } from "./jaaFormat";
+import { canPull, pullFromJaa, type PullStep } from "./jaaPull";
+
+const PULLING: Record<PullStep, string> = {
+  opened: "JAA is opening in a new tab.",
+  sign_in: "Sign in to JAA in the new tab. Roam carries on by itself.",
+  reading: "Getting the prices from JAA. This takes about 15 seconds.",
+};
 
 export function UploadDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (r: JaaUpload) => void }) {
   const [file, setFile] = useState<{ name: string; csv: string } | null>(null);
   const [found, setFound] = useState<JaaUpload | null>(null);
   const [busy, setBusy] = useState<"check" | "save" | null>(null);
   const [error, setError] = useState("");
+  const [step, setStep] = useState<PullStep | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const pullable = canPull();
   const saving = busy === "save";
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
@@ -21,10 +31,40 @@ export function UploadDialog({ onClose, onSaved }: { onClose: () => void; onSave
     return () => window.removeEventListener("keydown", esc, true);
   }, [saving, onClose]);
 
-  const read = async (f: File) => {
+  // Leaving the pop-up also closes the JAA tab it opened.
+  useEffect(() => () => stop.current?.(), []);
+
+  const clear = () => {
     setFound(null);
     setError("");
     setFile(null);
+  };
+  const pull = () => {
+    clear();
+    setStep("opened");
+    const over = () => {
+      stop.current = null;
+      setStep(null);
+    };
+    stop.current = pullFromJaa({
+      step: setStep,
+      file: (csv) => {
+        over();
+        void read({ name: `From JAA ${day(new Date().toISOString())}`, size: csv.length, text: async () => csv });
+      },
+      fail: (message) => {
+        over();
+        setError(message);
+      },
+    });
+  };
+  const stopPull = () => {
+    stop.current?.();
+    stop.current = null;
+    setStep(null);
+  };
+  const read = async (f: Pick<File, "name" | "size" | "text">) => {
+    clear();
     setBusy("check");
     try {
       if (f.size > 2_000_000) throw new Error("This file is too big to be JAA's Fuel Prices file.");
@@ -64,11 +104,29 @@ export function UploadDialog({ onClose, onSaved }: { onClose: () => void; onSave
           </button>
         </header>
         <div className="fd-sheet-body space-y-3">
-          {file ? null : <p className="fd-muted">Sign in to JAA, download the Fuel Prices report as a CSV, then choose it here.</p>}
-          <button type="button" className={`fd-btn ${ready ? "fd-btn-secondary" : "fd-btn-primary"} w-full`} disabled={Boolean(busy)} onClick={() => input.current?.click()}>
-            <FileUp size={18} aria-hidden />
-            <span className="min-w-0 truncate">{busy === "check" ? "Checking the file…" : file ? "Choose another file" : "Choose the file"}</span>
-          </button>
+          {step ? (
+            <p className="jl-note" role="status">
+              {PULLING[step]}
+            </p>
+          ) : (
+            <>
+              {file ? null : (
+                <p className="fd-muted">
+                  {pullable ? "Roam opens JAA and brings the prices here. Sign in there if JAA asks." : "Sign in to JAA, download the Fuel Prices report as a CSV, then choose it here."}
+                </p>
+              )}
+              {pullable ? (
+                <button type="button" className={`fd-btn ${ready ? "fd-btn-secondary" : "fd-btn-primary"} w-full`} disabled={Boolean(busy)} onClick={pull}>
+                  <Download size={18} aria-hidden />
+                  {file ? "Get them from JAA again" : "Get prices from JAA"}
+                </button>
+              ) : null}
+              <button type="button" className={`fd-btn ${ready || pullable ? "fd-btn-secondary" : "fd-btn-primary"} w-full`} disabled={Boolean(busy)} onClick={() => input.current?.click()}>
+                <FileUp size={18} aria-hidden />
+                <span className="min-w-0 truncate">{busy === "check" ? "Checking the file…" : file ? "Choose another file" : pullable ? "Choose a file" : "Choose the file"}</span>
+              </button>
+            </>
+          )}
           <input
             ref={input}
             type="file"
@@ -96,8 +154,8 @@ export function UploadDialog({ onClose, onSaved }: { onClose: () => void; onSave
           {found && ready ? <Found r={found} /> : null}
         </div>
         <footer className="fd-sheet-foot">
-          <button type="button" className="fd-btn fd-btn-secondary" onClick={onClose} disabled={saving}>
-            {found && !ready ? "Close" : "Cancel"}
+          <button type="button" className="fd-btn fd-btn-secondary" onClick={step ? stopPull : onClose} disabled={saving}>
+            {step ? "Stop" : found && !ready ? "Close" : "Cancel"}
           </button>
           {ready ? (
             <button type="button" className="fd-btn fd-btn-primary" onClick={() => void save()} disabled={Boolean(busy)}>
