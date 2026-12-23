@@ -1,4 +1,5 @@
 // Filters (phone): Stitch "JAA list: filters (bottom sheet)".
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import type { JaaBadge } from "./jaaApi";
 import { BADGE_WORD, tidyWords } from "./jaaFormat";
@@ -37,6 +38,11 @@ export function JaaFilters({
   onReset: () => void;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
   return (
     <>
       <div className="fd-overlay" onClick={onClose} aria-hidden />

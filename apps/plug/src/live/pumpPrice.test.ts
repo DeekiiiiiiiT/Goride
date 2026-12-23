@@ -18,7 +18,7 @@ describe('published pump prices', () => {
     expect(pumpCaption(card)).toBe('medium · 1 report · May be outdated');
   });
 
-  it('fills in with a JAA price only when ours is missing or outdated', () => {
+  it('uses a JAA price whenever the server sends one', () => {
     const jaa = { e10_87: { price: 218.6, price_date: '2026-12-18' } };
     const filled = readPumpQuote(undefined, 'e10_87', jaa);
     expect(filled.price).toBe(218.6);
@@ -26,7 +26,8 @@ describe('published pump prices', () => {
     expect(confidenceTone(filled)).toBe('jaa');
     expect(quoteAge(filled, new Date().toISOString())).toBe('');
     expect(readPumpQuote({ e10_87: { price: 230, outdated: true } }, 'e10_87', jaa).price).toBe(218.6);
-    expect(readPumpQuote({ e10_87: { price: 230, outdated: false } }, 'e10_87', jaa).price).toBe(230);
+    expect(readPumpQuote({ e10_87: { price: 230, outdated: false } }, 'e10_87', jaa).price).toBe(218.6); // ran out today, not marked yet
+    expect(readPumpQuote({ e10_87: { price: 230, outdated: false } }, 'e10_87', {}).price).toBe(230);
     expect(readPumpQuote({ e10_87: 230 }, 'e10_90', jaa).price).toBeNull();
     expect(pricedGrades({ diesel: 200 }, jaa)).toEqual(['e10_87', 'diesel']);
   });

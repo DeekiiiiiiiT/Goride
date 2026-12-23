@@ -197,7 +197,7 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
       <Search size={18} aria-hidden />
       <input aria-label={view === "stations" ? "Search name, brand or address" : "Search stations"} placeholder={view === "stations" ? "Search name, brand or address" : "Search stations"} value={search} onChange={(e) => setSearch(e.target.value)} />
       {search ? (
-        <button type="button" className="fd-icon-btn !h-9 !w-9" aria-label="Clear search" onClick={() => setSearch("")}>
+        <button type="button" className="fd-icon-btn max-md:hidden" aria-label="Clear search" onClick={() => setSearch("")}>
           <X size={16} />
         </button>
       ) : null}

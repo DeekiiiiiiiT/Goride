@@ -251,7 +251,17 @@ export function JaaSiteSheet({
                 type="button"
                 className="fd-btn fd-btn-secondary md:mr-auto"
                 disabled={busy}
-                onClick={() => void run(() => undoSite(id), s.status === "added" ? "Undone. The station you added stays in Stations." : "Undone. It's back in To answer.", "todo")}
+                onClick={() =>
+                  void run(
+                    async () => {
+                      await undoSite(id);
+                      // Gone from JAA's list: once unanswered there is nothing left to show.
+                      if (!s.listed) onClose();
+                    },
+                    s.status === "added" ? "Undone. The station you added stays in Stations." : s.listed ? "Undone. It's back in To answer." : "Undone. JAA no longer lists it, so it's off the list.",
+                    "todo",
+                  )
+                }
               >
                 <Undo2 size={18} aria-hidden /> {busy ? "Saving…" : "Undo"}
               </button>

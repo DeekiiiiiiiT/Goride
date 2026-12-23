@@ -115,14 +115,16 @@ export function AddStation({
             setParish(r.parish);
             setParishFromMap(true);
           }
-          setAddress((a) => a || r.streetAddress || "");
+          // From JAA the pin starts at a guess: its street must not stick. Saving uses the street at the final pin.
+          if (!jaa) setAddress((a) => a || r.streetAddress || "");
         })
-        .catch(() => undefined);
+        .catch(() => !off && setWhere(""));
     }, 400);
     return () => {
       off = true;
       window.clearTimeout(t);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.lat, spot.lng]);
 
   // From JAA: start the map at JAA's address, else at its parish. Never counted as checked.

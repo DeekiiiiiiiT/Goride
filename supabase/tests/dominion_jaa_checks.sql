@@ -88,7 +88,7 @@ BEGIN
   PERFORM places.jaa_decide(pg_temp.site('JT TOTAL SPANISH TOWN'), 'link', 'jt-old', NULL, NULL, 'tester');
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_decide(%L, ''link'', ''jt-far'', null, null, ''t'')', pg_temp.site('JT TOTAL SPANISH TOWN')), 'Someone already answered%'), '9.x: second answer refused');
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_decide(%L, ''link'', ''jt-old'', null, null, ''t'')', pg_temp.site('JT KEW A')), 'That station is already linked%'), '13: one JAA station per station');
-  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_decide(%L, ''link'', ''jt-pend'', null, null, ''t'')', pg_temp.site('JT KEW A')), 'Pick a verified station%'), 'only verified stations');
+  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_decide(%L, ''link'', ''jt-pend'', null, null, ''t'')', pg_temp.site('JT KEW A')), 'That station isn''t verified yet%'), 'only verified stations');
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_decide(%L, ''skip'', null, ''other'', '' '', ''t'')', pg_temp.site('JT KEW B')), 'Say why%'), 'Other needs words');
   PERFORM places.jaa_decide(pg_temp.site('JT KEW B'), 'skip', NULL, 'duplicate_listing', NULL, 'tester');
   PERFORM pg_temp.must(pg_temp.badge('JT KEW A') = 'yours', 'skipping the double clears the shared badge');
@@ -158,7 +158,10 @@ BEGIN
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, jsonb_build_array(pg_temp.r('1', 'RUBIS', 'JT ONLY', 'X', 'Hanover', 'E10 - 87', 200))), 'JAA sent only 1 stations%'), '3: far fewer stations');
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, jsonb_build_array(pg_temp.r('1', 'RUBIS', 'JT ONLY', 'X', 'Hanover', 'E10 - 87', NULL))), 'JAA sent a row%'), '3: missing price');
   PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM places.jaa_batch WHERE batch_id = 'b2'), '3: nothing saved');
+  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_save_upload(%L, ''b2'', now(), %L)', run, (SELECT jsonb_agg(pg_temp.r(g::text, 'RUBIS', 'JT F' || g, 'X', 'Hanover', 'E10 - 87', 200)) FROM generate_series(1, 8) g)), 'JAA sent no prices for Diesel, E10 - 90, ULSD%'), '3: a fuel went missing');
   r := places.jaa_save_upload(run, 'b2', now(), jsonb_build_array(
+    pg_temp.r('7', 'INDEPENDENT', 'JT BOB GAS', '3 MAIN STREET', 'Hanover', 'E10 - 90', 209),
+    pg_temp.r('8', 'INDEPENDENT', 'JT BOB GAS', '3 MAIN STREET', 'Hanover', 'Diesel', 209),
     pg_temp.r('1', 'TOTAL JAMAICA', 'JT TOTAL SPANISH TOWN', '77 OLD HARBOUR ROAD SPANISH TOWN BY-PASS', 'St. Catherine', 'E10 - 87', 204),
     pg_temp.r('2', 'TOTAL JAMAICA', 'JT KEW A', '22-24 KEW ROAD', 'Kingston & St. Andrew', 'E10 - 87', 201),
     pg_temp.r('3', 'TOTAL JAMAICA', 'JT KEW B', '22-24  kew road', 'Kingston & St. Andrew', 'E10 - 87', 202),

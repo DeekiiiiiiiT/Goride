@@ -212,6 +212,7 @@ declare
   v_rows int;
   v_new int;
   v_unknown text[];
+  v_missing text;
 begin
   if nullif(btrim(p_batch_id), '') is null or jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) = 0 then
     raise exception 'JAA sent nothing to save.';
@@ -247,6 +248,13 @@ begin
   select * into v_last from places.jaa_batch order by read_at desc limit 1;
   if v_last.batch_id is not null and v_sites < v_last.site_count * 0.7 then
     raise exception 'JAA sent only % stations; the last upload had %.', v_sites, v_last.site_count;
+  end if;
+
+  -- A fuel Roam uses that was there last time and is gone now: JAA renamed it or the read missed it.
+  select string_agg(distinct x.fuel_label, ', ') into v_missing from places.jaa_price x
+  where x.batch_id = v_last.batch_id and x.grade is not null and not exists (select 1 from jaa_in i where places.jaa_grade(i.fuel_label) = x.grade);
+  if v_missing is not null then
+    raise exception 'JAA sent no prices for %. Nothing was saved.', v_missing;
   end if;
 
   insert into places.jaa_batch (batch_id, uploaded_at, row_count, site_count, oldest_price_date, newest_price_date)
@@ -600,14 +608,14 @@ begin
 
   if p_action = 'link' then
     if not exists (select 1 from places.place where id = p_place and place_type = 'gas_station' and status = 'verified' and duplicate_of is null) then
-      raise exception 'Pick a verified station.';
+      raise exception 'That station isn''t verified yet. Verify it in Stations first.';
     end if;
     select station_name into v_taken from places.jaa_site where place_id = p_place;
     if v_taken is not null then
       raise exception 'That station is already linked to %. Skip this one as listed twice.', v_taken using errcode = 'P0409';
     end if;
     perform set_config('app.reason', 'JAA list: already have it', true);
-    update places.jaa_site set place_id = p_place, decided_by = p_actor, decided_at = now(), updated_at = now() where id = p_id;
+    update places.jaa_site set place_id = p_place, place_was_added = false, decided_by = p_actor, decided_at = now(), updated_at = now() where id = p_id;
   elsif p_action = 'skip' then
     if p_reason is null or p_reason not in ('duplicate_listing', 'closed', 'not_a_station', 'other') then raise exception 'Pick a reason.'; end if;
     if p_reason = 'other' and nullif(btrim(p_note), '') is null then raise exception 'Say why.'; end if;

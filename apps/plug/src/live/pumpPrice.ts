@@ -27,10 +27,9 @@ type PriceCard = {
 
 const GRADE_ORDER = ['e10_87', 'e10_90', 'diesel', 'ulsd'] as const;
 
-/** Our own price for a grade. JAA's fills in only when ours is missing or outdated. */
+/** Our own price for a grade, or JAA's when the server sent one: it only does while JAA is filling a gap. Our stored "outdated" mark can be a day late, so it doesn't decide. */
 export function readPumpQuote(prices: Record<string, unknown> | undefined, grade: string, jaa?: JaaPrices): PumpQuote {
   const own = readOwnQuote(prices, grade);
-  if (own.price != null && !own.outdated) return own;
   const card = jaa?.[grade];
   const price = Number(card?.price);
   if (!card || !(price > 0) || typeof card.price_date !== 'string') return own;
