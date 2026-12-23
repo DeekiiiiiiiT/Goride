@@ -185,8 +185,10 @@ end $$;
 
 -- 6. Only the server can call these ---------------------------------------------------------------
 revoke all on function partners.request_answers(uuid[]), partners.asks_json(uuid, uuid), partners.says_who(uuid, text, boolean), partners.drop_lonely_request(uuid), partners.ask_roam(uuid, uuid, uuid, jsonb, text),
-  partners.stop_asking(uuid, uuid, uuid, text), partners.list_asks(uuid, uuid), public.shop_part_requests(text, integer), public.answer_shop_part_request(uuid, uuid, text, uuid)
+  partners.stop_asking(uuid, uuid, uuid, text), partners.list_asks(uuid, uuid)
   from public, anon, authenticated, service_role;
+revoke all on function public.shop_part_requests(text, integer) from public, anon, authenticated, service_role;
+revoke all on function public.answer_shop_part_request(uuid, uuid, text, uuid) from public, anon, authenticated, service_role;
 grant execute on function partners.ask_roam(uuid, uuid, uuid, jsonb, text), partners.stop_asking(uuid, uuid, uuid, text), partners.list_asks(uuid, uuid),
   public.shop_part_requests(text, integer), public.answer_shop_part_request(uuid, uuid, text, uuid) to service_role;
 notify pgrst, 'reload schema';
