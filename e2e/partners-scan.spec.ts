@@ -139,7 +139,7 @@ test("camera refused: says so, and Type the code lands in its box (15)", async (
   only("phone", "tablet"); const s = await store(); const id = await s.item({ name: "Two" }); await fakeCamera(page, { fail: "NotAllowedError" }); await open(page, s.owner);
   await pic(page).click(); await expect(layer(page).getByText("The camera is blocked")).toBeVisible(); await look(page, "scan-blocked"); await sBtn(page, "Type the code").click(); await expect(layer(page)).toHaveCount(0); await expect(page.getByRole("searchbox", { name: "Scan a barcode or search parts" })).toBeFocused();
   await sell(page); await pic(page).click(); await sBtn(page, "Type the code").click(); await expect(layer(page)).toHaveCount(0); await expect(sheet(page).getByRole("searchbox")).toBeFocused();
-  await page.goto(`/stock/${id}/edit`); await pic(page).click(); await sBtn(page, "Type the code").click(); await expect(page.getByLabel("Barcode", { exact: true })).toBeFocused();
+  await page.goto(`/stock/${id}/edit`); await expect(page.getByLabel("Barcode", { exact: true })).toBeVisible(); await pic(page).click(); await sBtn(page, "Type the code").click(); await expect(page.getByLabel("Barcode", { exact: true })).toBeFocused();
 });
 
 test("no camera, or a busy one: Try again works; the light (16)", async ({ page }) => {
