@@ -9,7 +9,8 @@ Size: **Full** (new tables, a daily job, new screens). Factory playbook v0.4. Ap
 - **23 Dec 2026, later:** the owner confirmed JAA also said yes to Plug, so Plug is now in this build (§5.8). Stitch prompts written: `docs/stitch/dominion-jaa-web-prompt.txt` (7 screens) and `docs/stitch/dominion-jaa-phone-prompt.txt` (8 screens).
 - **23 Dec 2026, drawings in:** 15 of 15, checked, checklist in §14. Building started with slice 1.
 - **23 Dec 2026, built:** database, server, all 8 screens and the Plug label, on test copy slot B (`pnpm check:jaa`, 24 scenarios on phone, tablet and desktop). Not live.
-- **Next:** the owner tries it at `http://127.0.0.1:5190/?page=fuel-jaa`. Going live: run the migration (add its logbook line in the pasted SQL only), deploy `explorer` and `platform-catalog`, then Dominion and Plug; press Check JAA now once and see that the live server can read JAA.
+- **23 Dec 2026, going live:** the owner said to put it live. The migration ran on the live database (tables locked to the server, every station and price unchanged); server, Dominion and Plug go out with PR #194.
+- **Next:** staff answer the JAA stations in Dominion → Fuel → JAA list: the ones that look like yours first, then maybe and shared, then the new ones by area.
 
 ## 1. Goal
 
