@@ -1,3 +1,4 @@
+import type { PriceHow, RoundTo } from './prices';
 export type Role = 'owner' | 'manager' | 'staff';
 export type BusinessStatus = 'waiting' | 'approved' | 'suspended' | 'closed';
 export type ShopRef = { id: string; name: string; parish: string; status: 'open' | 'closed' };
@@ -14,6 +15,10 @@ export type Item = {
   onHand: number; faulty: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
   supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
+export type PriceChange = { id: string; at: string; who: string; how: PriceHow; percent: number | null; amount: number | null; round: RoundTo | null; parts: number; undoes: { id: string; at: string } | null; undone: { id: string; at: string; who: string; parts: number } | null };
+export type PriceChangeItem = { itemId: string; name: string; brand: string | null; partNumber: string | null; shopId: string; old: number | null; new: number | null; now: number | null; archived: boolean };
+export type PriceChangePage = PriceChange & { items: PriceChangeItem[]; next: number | null; shops: string[] };
+export type PastPrice = { id: number; at: string; who: string; old: number | null; new: number | null; source: 'edit' | 'upload' | 'bulk' | 'undo'; changeId: string | null; others: number | null };
 export type SupplierRef = { id: string; name: string };
 /** Staff only get the id and name. */
 export type Supplier = SupplierRef & { phone?: string | null; note?: string | null; parts?: number; lastDelivery?: string | null };

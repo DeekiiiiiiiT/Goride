@@ -165,7 +165,7 @@ export function createApp(deps: Deps) {
     c.set("me", me);
     c.set("auth", auth);
     // What this request asks for. The database refuses a repeated key that asks for something else.
-    if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_BODY) {
+    if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_UPLOAD_BODY) {
       c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${await c.req.text()}`)).slice(0, 32));
     }
     if (c.req.method !== "GET") await limit(`write:${me.id}`, 120, 60, "You're going very fast. Wait a minute.");
@@ -355,6 +355,26 @@ export function createApp(deps: Deps) {
     return c.json(await call("check_count", { ...count(c), p_show: f.show, p_after: f.after ?? null }));
   });
   app.post("/b/:business/counts/:id/finish", async (c) => c.json(await call("finish_count", { ...count(c), p_as_of: (await readBody(c, body.finishCount)).asOf, p_key: key(c) })));
+
+  // Prices: change many at once, past changes, and each part's history. Owners and managers.
+  app.post("/b/:business/prices/parts", async (c) => {
+    const b = await readBody(c, body.priceParts, MAX_UPLOAD_BODY);
+    await report(c);
+    return c.json(await call("price_parts", { ...who(c), p_ids: b.ids ?? null, f: b.filter ?? {} }));
+  });
+  app.get("/b/:business/prices", async (c) => {
+    const f = readQuery(c, query.priceChanges);
+    return c.json(await call("list_price_changes", { ...who(c), p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null }));
+  });
+  app.post("/b/:business/prices", async (c) => c.json(await call("change_prices", { ...who(c), d: await readBody(c, body.changePrices, MAX_UPLOAD_BODY), p_key: key(c) }), 201));
+  app.get("/b/:business/prices/:id", async (c) =>
+    c.json(await call("get_price_change", { ...who(c), p_change: param(c, "id"), p_after: readQuery(c, query.priceChange).after ?? null })));
+  app.post("/b/:business/prices/:id/undo", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("undo_prices", { ...who(c), p_change: param(c, "id"), p_key: key(c) }));
+  });
+  app.get("/b/:business/stock/:item/prices", async (c) =>
+    c.json(await call("price_history", { ...who(c), p_item: param(c, "item"), p_before: readQuery(c, query.priceHistory).before ?? null })));
 
   // Stock lists: start → rows (500 at a time) → check → look → load
   app.get("/b/:business/uploads", async (c) => {

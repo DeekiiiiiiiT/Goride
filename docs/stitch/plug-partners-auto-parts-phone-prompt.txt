@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "App" (phone, 390 px). Don't reuse the desktop project or any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 63 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 65 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -630,12 +630,45 @@ Same Roam Plug Partners phone frame, colours, cards and style as the earlier scr
 - Sticky at the bottom: one full-width cyan button "Finish count" with a tick icon.
 
 
+SCREEN 64 — Pick parts
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a round ✕ button on the left and the title "Pick parts". No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- A search box with a magnifier, "Name, number or barcode", and a round filter button with a small cyan dot beside it.
+- One line of rounded filter chips: "All" (selected, cyan outline), "Low 4", "Out 2", "Not linked 3".
+- A row: soft "48 parts" at the left and an outlined button "Pick all 48" with a double-tick icon at the right.
+- Six smoked glass part cards. Each: a large 28 px rounded tick box first (ticked = solid cyan with a dark tick; the card then has a cyan outline), the part icon tile, the name bold with the brand soft under it, and the price bold at the right:
+  - ticked · brake disc · "Front brake pads" "Toyota" · "J$4,500"
+  - ticked · lightning bolt · "Spark plug" "NGK" · "J$850"
+  - ticked · battery · "Car battery" "Yuasa" · "J$17,000"
+  - not ticked · loop · "Timing belt kit" "Gates" · "J$9,800"
+  - ticked · oil can · "Engine oil" "Castrol" · "J$6,200"
+  - not ticked · light bulb · "Headlight bulb H4" "Philips" · "J$1,300"
+- Sticky at the bottom: one row with bold "6 picked" at the left and a wide cyan button "Change prices" with a price tag icon at the right.
+
+
+SCREEN 65 — Change prices
+Same Roam Plug Partners phone frame, colours, cards and style as the earlier screens in this project; top bar with a back arrow, the title "Change prices" and a round ⋯ button on the right. No bottom bar on this page. Tall enough to show everything, no inner scrolling.
+- The main smoked glass card with a cyan glow:
+  - a two-part switch: "Raise" with an up arrow (selected, cyan outline) and "Lower" with a down arrow
+  - one row: a big number box with "8", and beside it a two-part switch "%" (selected) and "J$"
+  - soft label "Round to", then four chips: "J$1", "J$10" (selected), "J$50", "J$100"
+- One bold line: "5 go up · 1 stays the same".
+- A line of chips: "All 6" (selected), "Below cost 1", "Not changing 1".
+- Six smoked glass part cards. Each: part icon tile, the name bold with the brand soft under it, and at the right the new price big and bold in cyan with the old price small, soft and crossed out above it:
+  - brake disc · "Front brake pads" "Toyota" · crossed out "J$4,500" · "J$4,860"
+  - lightning bolt · "Spark plug" "NGK" · "J$850" · "J$920"
+  - battery · "Car battery" "Yuasa" · "J$17,000" · "J$18,360"
+  - oil can · "Engine oil" "Castrol" · "J$6,200" · "J$6,700"
+  - windscreen wiper · "Wiper blade" "Bosch" · "J$900" · "J$970" · with a small amber badge "Below cost J$980" under the name
+  - cube · "Fuse 10A" "Bosch" · only "J$40" in plain soft text with a small grey badge "No change"
+- Sticky at the bottom: one full-width cyan button "Change 5 prices" with a tick icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10).
+1 C1 · 2 D1 · 3 D2 · 4 D6 · 5 D7 · 6 D11 · 7 D12 · 8 D8 (with stale-count state) · 9 D9 · 10 D10 · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H2 suspend sheet · 42 H3 · 43 H4 · 44 H5 · 45 S1 · 46 S2 · 47 S3 · 48 S4 · 49 S5 · 50 S6 + banners B1–B3 · 51 phone More menu (phone-only nav page). 52 C2 camera (Sell) · 53 C2 no match · 54 D15 receipt (plan §16.3) · 55 R1 Sales · 56 R2 Not selling (plan §16.6) · 57 O1 Reorder · 58 O2 Send list · 59 O3 Suppliers (plan §16.8) · 60 L1 Print labels · 61 C1 Shelf count · 62 C2 Count a shelf · 63 C3 Check and finish (plan §16.10) · 64 N1 Pick parts · 65 N2 Change prices (plan §16.12).
 
 Phone differences from desktop: the centre bottom-bar button opens Sell (D6) with item search; on Home, every search result card has its own small "Sell" button (opens D6 with that item, qty 1) (not drawn; build it). Desktop's left rail items live in More (Screen 51) on phone. Desktop's Suspend panel is a sheet here (Screen 41).
 

@@ -12,13 +12,13 @@ import { useShelves, type LabelsPage } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import type { Item } from '../lib/types';
 import { Page } from '../shell/frame';
-import { Button, cx, Icon, Notice, PartTile, RoundButton, Stepper, Switch, Tip } from '../ui/kit';
+import { Button, cx, Icon, Notice, PartTile, RoundButton, Segments, Stepper, Switch, Tip } from '../ui/kit';
 import { LabelPages, OneLabel, OneSheet } from '../ui/label';
 import { Menu, Sheet, useToast } from '../ui/overlay';
 import { PickItem } from '../ui/search';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
 
-type Draft = { rows: LabelRow[]; start: number; price: boolean; at: number };
+type Draft = { rows: LabelRow[]; start: number; price: boolean; at: number; /** A price change with more parts than fit: where its next labels start. */ next?: { change: string; after: number } };
 const DAY = 24 * 3600 * 1000; const SIZE = 'partners-label-size';
 /** The list being made, for this person, business and shop. It goes after a day. */
 function useLabels() {
@@ -29,13 +29,24 @@ function useLabels() {
   return { d, put, now };
 }
 const fits = (rows: LabelRow[]) => rows.reduce((t, r) => t + r.n, 0);
+/** Adds every part of a shelf, or of a price change, 100 at a time, until the list is full. */
+async function addMany(path: (p: string) => string, shop: string, f: Record<string, string | boolean>, now: ReturnType<typeof useLabels>['now'], put: ReturnType<typeof useLabels>['put'], going = () => true, from = 0) {
+  let rows = now.current.rows; const more: LabelsPage['labels'] = []; let missed = 0; let after: number | null = from; /** The first one that didn't fit. */ let stop: number | null = null;
+  while (after !== null) {
+    const r: LabelsPage = await api<LabelsPage>(path(`/labels${qs({ shop, ...f, after: after || null })}`)); if (!going()) return { added: 0, missed: 0, stop };
+    for (const [n, l] of r.labels.entries()) { if (rows.some((x) => x.itemId === l.itemId)) continue; if (fits(rows) >= MAX_LABELS) { missed++; stop ??= (after ?? 0) + n; continue; } rows = addRows(rows, [l], false); more.push(l); }
+    if (fits(rows) >= MAX_LABELS && r.next !== null) { missed += r.total - r.next; stop ??= r.next; break; } after = r.next;
+  }
+  put({ rows: addRows(now.current.rows, more, false) }); return { added: more.length, missed, stop };
+}
+const manyText = ({ added, missed }: { added: number; missed: number }) => (missed ? `${count(added)} added. ${count(missed)} didn't fit: ${MAX_LABELS} at a time.` : added ? `${plural(added, 'part')} added` : 'They are all on the list');
 
 export function Labels() { const { shop } = useBusiness(); return shop ? <LabelList key={shop.id} shopId={shop.id} /> : <Page title="Print labels" back={useWay()}><StateCard icon="storefront" title="No open shop" /></Page>; }
 const useWay = () => (usePhone() ? { to: '/more', label: 'More' } : { to: '/stock', label: 'Stock' });
 function LabelList({ shopId }: { shopId: string }) {
   const { path, business, shop, openShops } = useBusiness(); const phone = usePhone(); const back = useWay(); const online = useOnline(); const { open, action } = useActions(); const toast = useToast(); const { d, put, now } = useLabels(); const { rows, start, price } = d;
   const [size, setSize] = useState<LabelSize>(() => (localStorage.getItem(SIZE) === 'roll' ? 'roll' : 'sheet')); const pick = (s: LabelSize) => { localStorage.setItem(SIZE, s); setSize(s); };
-  const [paper, setPaper] = useState(false); const [p, setP] = useSearchParams(); const from = p.get('item'); const [busy, setBusy] = useState(false);
+  const [paper, setPaper] = useState(false); const [p, setP] = useSearchParams(); const from = p.get('item'); const change0 = p.get('change'); const [busy, setBusy] = useState(false);
   const get = (ids: string[]) => api<LabelsPage>(path(`/labels${qs({ shop: shopId, ids: ids.join() })}`));
   /** A part from the box. What's on its label comes from the server, which knows if another part has the same code. */
   const add = async (i: Pick<Item, 'id'> & { name?: string }, again = true) => {
@@ -43,6 +54,8 @@ function LabelList({ shopId }: { shopId: string }) {
     setBusy(true); try { const r = await get([i.id]); if (!r.labels.length) { toast("That part isn't in this shop's stock.", true); return false; } put({ rows: addRows(now.current.rows, r.labels, again) }); return true; } catch (e) { toast(messageOf(e), true); return false; } finally { setBusy(false); }
   };
   useEffect(() => { if (!from) return; setP({}, { replace: true }); void add({ id: from }, false); }, [from]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The parts of a price change: their shelf labels are wrong now, so the price shows. What didn't fit last time comes first.
+  useEffect(() => { if (!change0) return; setP({}, { replace: true }); setBusy(true); addMany(path, shopId, { change: change0 }, now, put, undefined, now.current.next?.change === change0 ? now.current.next.after : 0).then((r) => { put({ price: true, next: r.stop === null ? undefined : { change: change0, after: r.stop } }); toast(manyText(r), !!r.missed); }, (e) => toast(messageOf(e), true)).finally(() => setBusy(false)); }, [change0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Prices, names and codes as they are now, each time the page opens.
   const first = useRef(rows.map((r) => r.itemId)); const fresh = useQuery({
     queryKey: ['b', business.id, 'labels', 'again', shopId, first.current.join()], enabled: !!first.current.length, staleTime: 0, gcTime: 0,
@@ -64,7 +77,7 @@ function LabelList({ shopId }: { shopId: string }) {
   const menu = rows.length ? <Menu items={[{ label: 'One for each in stock', icon: 'inventory_2', onPick: () => put({ rows: rows.map((r) => ({ ...r, n: Math.min(MAX_LABELS, r.onHand) })) }) }, { label: 'Clear the list', icon: 'delete', danger: true, onPick: () => put({ rows: [], start: 1 }) }]} /> : null;
   const how = (rest?: React.ReactNode) => (
     <section aria-label="How it prints" className="card flex flex-col gap-3 p-4 md:p-6">
-      <div role="group" aria-label="Label paper" className="flex gap-1 rounded-card border border-line p-1">{([['sheet', 'Sheet of 30'], ['roll', 'Label roll']] as const).map(([k, name]) => <button key={k} type="button" aria-pressed={size === k} onClick={() => pick(k)} className={cx('min-h-12 flex-1 rounded-xl border px-3 text-[15px] font-medium md:min-h-11', size === k ? 'border-primary bg-primary/15 text-ink' : 'border-transparent text-muted hover:text-ink')}>{name}</button>)}</div>
+      <Segments label="Label paper" value={size} onChange={pick} options={[{ value: 'sheet', label: 'Sheet of 30' }, { value: 'roll', label: 'Label roll' }]} />
       <p className="text-[13px] text-muted">{size === 'sheet' ? 'Letter paper, 2⅝ × 1 in labels' : '2 × 1 in labels'}</p>
       <div className="flex min-h-12 items-center justify-between gap-3"><span>Show the price</span><Switch label="Show the price" on={price} onChange={(v) => put({ price: v })} /></div>
       {size === 'sheet' ? <div className="flex min-h-12 items-center justify-between gap-3"><span className="flex items-center gap-1.5">Start at label<Tip label="About Start at label">For a sheet that's part used. Labels go left to right.</Tip></span><Stepper label="Start at label" value={start} min={1} max={PER_SHEET} onChange={(n) => put({ start: n })} /></div> : null}
@@ -101,13 +114,8 @@ export function AddManySheet({ onClose }: { onClose: () => void }) {
   const add = async (key: string, f: Record<string, string | boolean>) => {
     if (busy || !shop) return; setBusy(key); setWrong(null);
     try {
-      let rows = now.current.rows; let added = 0; let missed = 0; let after: number | null = 0;
-      while (after !== null) {
-        const r: LabelsPage = await api<LabelsPage>(path(`/labels${qs({ shop: shop.id, ...f, after: after || null })}`)); if (!alive.current) return;
-        for (const l of r.labels) { if (rows.some((x) => x.itemId === l.itemId)) continue; if (fits(rows) >= MAX_LABELS) { missed++; continue; } rows = addRows(rows, [l], false); added++; }
-        if (fits(rows) >= MAX_LABELS && r.next !== null) { missed += r.total - r.next; break; } after = r.next;
-      }
-      put({ rows }); onClose(); toast(missed ? `${count(added)} added. ${count(missed)} didn't fit: ${MAX_LABELS} at a time.` : added ? `${plural(added, 'part')} added` : 'They are all on the list', !!missed);
+      const r = await addMany(path, shop.id, f, now, put, () => alive.current); if (!alive.current) return;
+      onClose(); toast(manyText(r), !!r.missed);
     } catch (e) { if (alive.current) setWrong(messageOf(e)); } finally { if (alive.current) setBusy(null); }
   };
   const row = (key: string, icon: string, name: string, n: number, f: Record<string, string | boolean>, none?: string) => <li key={key} className="border-b border-line last:border-0"><button type="button" disabled={!n || !!busy || !online} onClick={() => void add(key, f)} className="flex min-h-14 w-full items-center gap-3 px-3 text-left hover:bg-raised disabled:opacity-50"><Icon name={busy === key ? 'progress_activity' : icon} className={cx('text-primary', busy === key && '[animation:spin_1s_linear_infinite]')} /><span className="min-w-0 flex-1 font-medium">{n || !none ? name : none}</span>{n ? <span className="num text-muted">{count(n)}</span> : null}<Icon name="add" className="text-primary" /></button></li>;

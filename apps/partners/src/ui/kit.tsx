@@ -91,6 +91,13 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
   );
 }
 
+/** One of two or three, in one box. */
+export function Segments<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: { value: T; label: string; icon?: string }[]; onChange: (v: T) => void; className?: string }) {
+  return <div role="group" aria-label={label} className={cx('flex gap-1 rounded-card border border-line p-1', className)}>{options.map((o) => <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-[15px] font-medium md:min-h-11', value === o.value ? 'border-primary bg-primary/15 text-ink' : 'border-transparent text-muted hover:text-ink')}>{o.icon ? <Icon name={o.icon} /> : null}{o.label}</button>)}</div>;
+}
+/** A tick box as drawn; the row or label around it is what's tapped. */
+export const Tick = ({ on }: { on: boolean }) => <span aria-hidden="true" className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-lg border', on ? 'border-primary bg-primary text-on-primary' : 'border-control bg-canvas')}>{on ? <Icon name="check" size={20} /> : null}</span>;
+
 /** Pick one from a few. */
 export function Chips<T extends string>({ label, value, options, onChange, clearable, disabled }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; clearable?: boolean; disabled?: boolean }) {
   return (

@@ -26,6 +26,7 @@ export function ItemPage() {
     isManager && openShops.length > 1 && !i.archived && { label: 'Move to another shop', icon: 'swap_horiz', disabled: !canSave || i.onHand === 0, onPick: () => open({ do: 'transfer', item: i.id }) },
     isManager && !i.archived && { label: 'Correct the count', icon: 'edit', disabled: !canSave, onPick: () => open({ do: 'correct', item: i.id }) },
     isManager && !i.archived && { label: 'Edit item', icon: 'settings', disabled: !canSave, onPick: () => nav(`/stock/${i.id}/edit`) },
+    isManager && { label: 'Price history', icon: 'history', onPick: () => open({ do: 'price-history', item: i.id }) },
     isManager && !i.archived && { label: 'Archive item', icon: 'delete', danger: true, disabled: !canSave, onPick: () => open({ do: 'archive', item: i.id }) },
   ]} />;
   const main = i.archived ? (isManager ? <Button look="primary" icon="refresh" busy={restore.busy} disabled={!canSave} onClick={() => void restore.run()}>Restore</Button> : null)

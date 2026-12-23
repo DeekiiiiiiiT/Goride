@@ -227,6 +227,7 @@ const managerOnly = [
   ['correct', 'POST', '/moves', { kind: 'correction', itemId: oil, qty: 9, expected: 10, reason: 'Lost' }],
   ['sort faulty', 'POST', `/stock/${oil}/faulty`, { qty: 1, outcome: 'fixed' }], ['transfer', 'POST', '/transfers', { itemId: oil, toShopId: SHOP, qty: 1 }],
   ['undo a move', 'POST', `/moves/${bad}/undo`, { reason: 'x' }], ['undo a sale', 'POST', `/sales/${bad}/undo`, { reason: 'x' }],
+  ['see price changes', 'GET', '/prices', undefined], ['change prices', 'POST', '/prices', { how: 'typed', percent: null, amount: null, round: null, items: [{ id: bad, was: 1, price: 2 }] }],
   ['start an upload', 'POST', '/uploads', upStart], ['send upload rows', 'POST', `/uploads/${bad}/rows`, { rows: [{ rowNo: 1, cells: {} }] }],
   ['check an upload', 'POST', `/uploads/${bad}/check`, {}], ['load an upload', 'POST', `/uploads/${bad}/load`, {}],
 ];
@@ -932,6 +933,92 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
     const at = performance.now(); const f = await need(quick, 'POST', `/counts/${F}/finish`, { asOf: p.asOf }); const t3 = Math.round(performance.now() - at); check('c36: finishing in under 10 seconds', t3 < 10000 && f.changed === 2000, `${t3} ms`);
     console.log(`      10,000 parts: check ${t1} ms, shelves ${t2} ms, labels ${t4} ms, finish ${t3} ms`);
   } finally { raw(`delete from partners.stock_count_line where count_id = ${q(F)}; delete from partners.stock_move where business_id = ${q(R)} and stock_item_id in (select id from partners.stock_item where business_id = ${q(R)} and sku like 'SC-%'); delete from partners.stock_item where business_id = ${q(R)} and sku like 'SC-%'; analyze partners.stock_move; analyze partners.stock_item;`); }
+}
+
+// 10e. Prices (plan §16.12; "n9" is scenario 9 there) ---------------------------------------------------------------------------
+{
+  const [boss, mgr, clerk, quick, stranger] = await Promise.all(['Nboss', 'Nmgr', 'Nclerk', 'Nquick', 'Nstranger'].map(newPerson));
+  const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
+  const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(boss, `Prices ${tag}`); const O = await made(stranger, `Prices other ${tag}`);
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+    insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
+  const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
+  const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
+  const S2 = (await need(boss, 'POST', '/shops', { name: 'Second', parish: 'Kingston' })).shopId;
+  const shaw = (await need(boss, 'POST', '/suppliers', { name: 'Shaw Imports' })).supplierId ?? localSql(`select id from partners.supplier where business_id = ${q(R)}`);
+  const part = async (name, price, cost, o = {}) => (await need(boss, 'POST', '/stock', { shopId: S1, name, price, cost, count: 5, ...o })).itemId;
+  const price = (id) => { const v = localSql(`select price_jmd from partners.stock_item where id = ${q(id)}`); return v === '' ? null : Number(v); };
+  const six = []; for (const [n, p, c] of [['Front brake pads', 4500, 3000], ['Spark plug', 850, 550], ['Car battery', 17000, 13600], ['Engine oil', 6200, 4700], ['Wiper blade', 900, 980], ['Fuse 10A', 40, 25]]) six.push(await part(n, p, c, { supplierId: shaw }));
+  const [pads, plug, batt, oilN, wiper, fuse] = six; const far = await part('Far away part', 100, null, { shopId: S2 }); const none = await part('Priceless', null, 5, { condition: 'used' });
+  const list = (b, w = mgr) => http(w, 'POST', '/prices/parts', b); const save = (items, o = {}, w = mgr, k) => http(w, 'POST', '/prices', { how: 'raise', percent: 8, amount: null, round: 10, items, ...o }, k);
+  const it = (id, was, to) => ({ id, was, price: to });
+
+  // n2, n3: what's picked.
+  { const r = await list({ ids: six }); check('n1: the six parts with price and cost, by name', r.s === 200 && r.b.total === 6 && r.b.parts[0].name === 'Car battery' && r.b.parts[0].cost === 13600 && JSON.stringify(Object.keys(r.b.parts[0]).sort()) === '["brand","cost","id","name","partNumber","price","shopId"]', r.text); }
+  check('n2: one supplier', (await list({ filter: { supplier: shaw } })).b.total === 6); check('n2: the Stock list too', (await need(clerk, 'GET', `/stock?supplier=${shaw}&shop=${S1}`)).items.length === 6);
+  { const f = { shop: S1, q: 'p' }; const r = await list({ filter: f }); const s = await need(mgr, 'GET', `/stock?shop=${S1}&q=p&limit=100`); check('n2: Pick all is what Stock shows', JSON.stringify([...r.b.ids].sort()) === JSON.stringify(s.items.map((x) => x.id).sort()), r.text); }
+  check('n2: used only', (await list({ filter: { condition: 'used' } })).b.ids.join() === none); check('n2: every shop', (await list({ filter: {} })).b.total === 8);
+  // n18
+  check('n18: another business’s part isn’t given', (await list({ ids: [padsId, pads] })).b.total === 1); check('n18: another business’s supplier finds nothing', (await go(stranger, 'POST', `/b/${O.businessId}/prices/parts`, { filter: { supplier: shaw } })).b.total === 0);
+  is('n18: nor can it be changed', await save([it(padsId, null, 5)]), 404); is('n18: a made-up part', await save([it(randomUUID(), 1, 5)]), 404);
+
+  // n1, n10: the worked example.
+  const up = [it(pads, 4500, 4860), it(plug, 850, 920), it(batt, 17000, 18360), it(oilN, 6200, 6700), it(wiper, 900, 970)]; const k1 = randomUUID();
+  const one = await save(up, {}, mgr, k1); check('n1: five prices changed', one.s === 201 && one.b.parts === 5 && six.map(price).join() === '4860,920,18360,6700,970,40', `${one.text} ${six.map(price)}`);
+  { const r = await save(up, {}, mgr, k1); check('n10: the same request again: the same answer, once', r.b.id === one.b.id && localSql(`select count(*) from partners.price_change where business_id = ${q(R)}`) === '1', r.text); }
+  is('n10: the same key with other prices', await save([it(fuse, 40, 50)], {}, mgr, k1), 409, 'request_changed'); check('n10: changed nothing', price(fuse) === 40);
+  is('n5: a price that isn’t new', await save([it(fuse, 40, 40)]), 422); is('n5: the same part twice', await save([it(fuse, 40, 50), it(fuse, 40, 60)]), 422); is('n7: 3 decimals', await save([it(fuse, 40, 50.125)]), 422);
+  // n9
+  { const r = await save([it(fuse, 40, 50), it(plug, 850, 1000), it(pads, 4500, 5000)]); check('n9: moved: nothing saved, and how many', r.s === 409 && r.b.code === 'prices_moved' && r.b.moved === 2 && r.b.gone === 0 && r.b.message === '2 prices changed since you opened this. Check the list.' && price(fuse) === 40, r.text); }
+  await need(boss, 'POST', '/moves', { kind: 'correction', itemId: fuse, qty: 0, expected: 5, reason: 'Lost' }); await need(boss, 'POST', `/stock/${fuse}/archive`, {});
+  { const r = await save([it(fuse, 40, 50), it(plug, 920, 1000)]); check('n9: archived meanwhile', r.s === 409 && r.b.gone === 1 && r.b.message === '1 part is no longer in stock. Check the list.' && price(plug) === 920, r.text); check('n9: and it leaves the list', (await list({ ids: six })).b.total === 5); }
+  await need(boss, 'POST', `/stock/${fuse}/restore`, {});
+
+  // n12, n14
+  { const g = await need(mgr, 'GET', `/prices/${one.b.id}`); const p = g.items.find((x) => x.itemId === plug); check('n12: the change: how, who, old, new and now', g.how === 'raise' && g.percent === 8 && g.round === 10 && g.parts === 5 && g.items.length === 5 && p.old === 850 && p.new === 920 && p.now === 920 && g.undone === null && g.who && g.shops.join() === S1 && g.next === null, g); }
+  { const l = await need(clerk, 'GET', `/labels?shop=${S1}&change=${one.b.id}`); check('n14: labels for just those five', l.total === 5 && l.labels.every((x) => !('cost' in x)), l); check('n14: another shop has none', (await need(clerk, 'GET', `/labels?shop=${S2}&change=${one.b.id}`)).total === 0); check('n18: another business’s change gives none', (await go(stranger, 'GET', `/b/${O.businessId}/labels?shop=${O.shopId}&change=${one.b.id}`)).b.total === 0); }
+  // n11
+  await need(boss, 'PATCH', `/stock/${plug}`, { price: 999 }); { const g = await need(mgr, 'GET', `/prices/${one.b.id}`); check('n12: today’s price when it changed since', g.items.find((x) => x.itemId === plug).now === 999); }
+  const ku = randomUUID(); const un = await http(mgr, 'POST', `/prices/${one.b.id}/undo`, {}, ku); check('n11: four put back, one kept', un.s === 200 && un.b.back === 4 && un.b.kept === 1 && six.map(price).join() === '4500,999,17000,6200,900,40', `${un.text} ${six.map(price)}`);
+  check('n11: the answer again', (await http(mgr, 'POST', `/prices/${one.b.id}/undo`, {}, ku)).b.id === un.b.id); is('n11: twice', await http(mgr, 'POST', `/prices/${one.b.id}/undo`, {}), 409, 'already_undone'); is('n11: an undo', await http(mgr, 'POST', `/prices/${un.b.id}/undo`, {}), 409, 'is_an_undo');
+  { const l = await need(mgr, 'GET', '/prices'); check('n12: past changes, newest first', l.changes.length === 2 && l.changes[0].how === 'undo' && l.changes[0].undoes.id === one.b.id && l.changes[1].undone.parts === 4 && l.next === null, l); }
+  { const t = await save([it(fuse, 40, 0)], { how: 'typed', percent: null, round: null }); check('n7: 0 by hand is allowed', t.s === 201 && price(fuse) === 0, t.text); await need(boss, 'PATCH', `/stock/${fuse}`, { price: 41 }); is('n11: all changed since', await http(mgr, 'POST', `/prices/${t.b.id}/undo`, {}), 409, 'all_moved'); }
+  // n13, n6
+  { const t = await save([it(none, null, 12.5), it(far, 100, 90)], { how: 'lower', percent: null, amount: 10, round: 1 }); check('n15: two shops, and a part with no price', t.s === 201 && price(none) === 12.5 && price(far) === 90, t.text); const g = await need(mgr, 'GET', `/prices/${t.b.id}`); check('n15: both shops are named', g.shops.length === 2, g.shops);
+    const h = await need(mgr, 'GET', `/stock/${none}/prices`); check('n13: its history says with 1 other', h.prices.length === 1 && h.prices[0].old === null && h.prices[0].new === 12.5 && h.prices[0].source === 'bulk' && h.prices[0].others === 1 && h.prices[0].changeId === t.b.id, h); }
+  { const sku = localSql(`select sku from partners.stock_item where id = ${q(fuse)}`); const rows = [{ name: 'Fuse 10A', sku, count: 5, price: 45 }, { name: 'New by list', sku: `NB-${tag}`, count: 1, price: 5 }]; const u = (await need(mgr, 'POST', '/uploads', { shopId: S1, fileName: 'p.csv', fingerprint: sha(tag), rows: 2 })).batchId;
+    await need(mgr, 'POST', `/uploads/${u}/rows`, { rows: rows.map((cells, i) => ({ rowNo: i + 1, cells })) }); await need(mgr, 'POST', `/uploads/${u}/check`, {}); await need(mgr, 'POST', `/uploads/${u}/load`, {});
+    const h = await need(mgr, 'GET', `/stock/${fuse}/prices`); check('n13: by hand, by bulk and by stock list, newest first', h.prices.map((p) => `${p.source} ${p.old} ${p.new}`).join() === 'upload 41 45,edit 0 41,bulk 40 0' && h.next === null, h);
+    const nb = localSql(`select id from partners.stock_item where business_id = ${q(R)} and sku = 'NB-${tag}'`); check('n13: a new part has none', (await need(mgr, 'GET', `/stock/${nb}/prices`)).prices.length === 0); }
+  localSql(`insert into partners.price_log (business_id, location_id, stock_item_id, old_jmd, new_jmd, source, created_by) select ${q(R)}, ${q(S1)}, ${q(pads)}, g, g + 1, 'edit', ${q(boss.id)} from generate_series(1, 60) g`);
+  { const h = await need(mgr, 'GET', `/stock/${pads}/prices`); const h2 = await need(mgr, 'GET', `/stock/${pads}/prices?before=${h.next}`); check('n13: 50 at a time', h.prices.length === 50 && h2.prices.length === 12 && h2.next === null && !h.prices.some((p) => h2.prices.some((x) => x.id === p.id)), [h.next, h2.prices.length]); }
+  // n20: old sales keep their price.
+  { const s = await need(clerk, 'POST', '/sales', { shopId: S1, lines: [{ itemId: batt, qty: 1 }] }); await save([it(batt, 17000, 20000)]); const g = await need(clerk, 'GET', `/sales/${s.saleId}`); check('n20: a sale keeps its price', g.total === 17000 && price(batt) === 20000, g); }
+
+  // n16, n17
+  for (const [m, p, b] of [['POST', '/prices/parts', { ids: [pads] }], ['GET', '/prices'], ['POST', '/prices', { how: 'typed', percent: null, amount: null, round: null, items: [it(pads, 4500, 1)] }], ['GET', `/prices/${one.b.id}`], ['POST', `/prices/${one.b.id}/undo`, {}], ['GET', `/stock/${pads}/prices`]]) {
+    is(`n16: staff: ${m} ${p}`, await http(clerk, m, p, b), 403); is(`n18: a stranger: ${m} ${p}`, await http(stranger, m, p, b), 404); }
+  is('n18: another business’s change', await go(stranger, 'GET', `/b/${O.businessId}/prices/${one.b.id}`), 404); is('n18: undo it', await go(stranger, 'POST', `/b/${O.businessId}/prices/${one.b.id}/undo`, {}), 404); is('n18: another business’s history', await go(stranger, 'GET', `/b/${O.businessId}/stock/${pads}/prices`), 404);
+  localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`);
+  is('n17: suspended: past changes', await http(quick, 'GET', '/prices'), 200); is('n17: suspended: one change', await http(quick, 'GET', `/prices/${one.b.id}`), 200); is('n17: suspended: history', await http(quick, 'GET', `/stock/${pads}/prices`), 200);
+  is('n17: suspended: change', await save([it(pads, 4500, 5000)], {}, quick), 423); is('n17: suspended: undo', await http(quick, 'POST', `/prices/${one.b.id}/undo`, {}), 423);
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}`);
+  // n9: a shop closed meanwhile.
+  { const t = await save([it(far, 90, 95), it(pads, 4500, 4600)], {}, quick); await need(boss, 'POST', '/moves', { kind: 'correction', itemId: far, qty: 0, expected: 5, reason: 'Closing' }); await need(boss, 'POST', `/shops/${S2}/close`, {});
+    const has = async (p) => (await need(quick, 'GET', p)).items.some((x) => x.id === far); check('n9: a closed shop’s parts aren’t there to pick', await has('/stock?limit=100') && !(await has('/stock?limit=100&openOnly=1')));
+    const r = await save([it(far, 95, 99)], {}, quick); check('n9: its shop closed', r.s === 409 && r.b.gone === 1, r.text); const u = await http(quick, 'POST', `/prices/${t.b.id}/undo`, {}); check('n11: a closed shop’s part is kept', u.b.back === 1 && u.b.kept === 1 && price(far) === 95 && price(pads) === 4500, u.text); }
+
+  // n3, n22: 5,000 and more.
+  const raw = (sql) => localSql(`set session_replication_role = replica; ${sql}`);
+  raw(`insert into partners.stock_item (business_id, location_id, name, condition, price_jmd, cost_jmd, sku, on_hand, created_by) select ${q(R)}, ${q(S1)}, 'Speed ' || lpad(g::text, 5, '0'), 'new', 100, 50, 'PS-' || g, 0, ${q(boss.id)} from generate_series(1, 5200) g`);
+  try {
+    let at = performance.now(); const r = await list({ filter: { q: 'speed' } }, quick); const t1 = Math.round(performance.now() - at); check('n3: 5,000 of 5,200 come, and it says so', r.b.ids.length === 5000 && r.b.total === 5200, `${r.b.ids?.length} ${r.b.total}`); const all = (await list({ ids: r.b.ids }, quick)).b.parts; check('n3: then their names and prices', all.length === 5000 && all[0].name === 'Speed 00001');
+    at = performance.now(); const s = await save(all.map((p) => it(p.id, p.price, 108)), {}, quick); const t2 = Math.round(performance.now() - at); check('n22: 5,000 prices in under 3 seconds', s.s === 201 && s.b.parts === 5000 && t2 < 3000, `${t2} ms ${s.text.slice(0, 200)}`);
+    const seen = new Set(); let after = 0; let pages = 0; while (after !== null && pages < 60) { const g = await http(quick, 'GET', `/prices/${s.b.id}?after=${after}`); g.b.items.forEach((x) => seen.add(x.itemId)); after = g.b.next; pages++; if (pages === 3) after = after === null ? null : 4900; } check('n12: a big change, page by page', seen.size === 400 && after === null, `${seen.size}`);
+    at = performance.now(); const u = await http(quick, 'POST', `/prices/${s.b.id}/undo`, {}); const t3 = Math.round(performance.now() - at); check('n22: and put back in under 3 seconds', u.b.back === 5000 && t3 < 3000, `${t3} ms`);
+    is('n3: 5,001 at once', await save([...all.map((p) => it(p.id, 100, 108)), it(pads, 4500, 5000)], {}, quick), 422); console.log(`      5,000 prices: list ${t1} ms, save ${t2} ms, undo ${t3} ms`);
+  } finally { raw(`delete from partners.price_log where stock_item_id in (select id from partners.stock_item where business_id = ${q(R)} and sku like 'PS-%'); delete from partners.stock_item where business_id = ${q(R)} and sku like 'PS-%'`); }
+  localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('n17: closed', await http(quick, 'GET', '/prices'), 423, 'closed');
 }
 
 // 11. Invite limit (done 35), counts, and direct access -------------------------------------------------------------------------

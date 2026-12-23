@@ -144,6 +144,19 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   const moved = Number(localSql(`select count(*) from partners.stock_move where count_id = ${q(id)}`)); const last = Number(localSql(`select qty from partners.stock_count_line where count_id = ${q(id)} and stock_item_id = ${q(c)}`));
   check('finish, finish, a number and two sales at once: one way or the other, never half', clean(rs) && rs[3].ok && rs[4].ok && rs.slice(0, 3).filter((r) => r.ok).length === 1 && moved === 3 && onHand(a) === kept - 2 && onHand(b) === 7 && onHand(c) === last, `${show(rs)} | ${moved} ${onHand(a)} ${onHand(b)} ${onHand(c)} ${last}`);
 }
+{
+  // Prices changing against sales, another change, an edit and an undo (plan §16.12, scenarios 11 and 20).
+  const items = [newItem(SHOP1, 50), newItem(SHOP1, 50), newItem(SHOP2, 50)]; const [a, b, c] = items; const price = (i) => Number(localSql(`select price_jmd from partners.stock_item where id = ${q(i)}`));
+  const change = (by, to, list = items, was = 100) => `select partners.change_prices(${q(by)}, ${q(BIZ)}, ${q(JSON.stringify({ how: 'typed', percent: null, amount: null, round: null, items: list.map((id) => ({ id, was, price: to })) }))}, ${key()})`;
+  const rs = await together(change(OWNER, 110), change(MANAGER, 120, [...items].reverse()), sell([[b, 1], [a, 1]]), sell([[a, 1], [b, 1]]), `select partners.create_transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(a)}, ${q(SHOP2)}, 1, ${key()})`);
+  const now = items.map(price);
+  check('two people change the same prices during sales: one is saved, the other told, sales go through', oks(rs.slice(0, 2)) === 1 && rs.slice(0, 2).some((r) => /3 prices changed since you opened this/.test(r.out)) && rs[2].ok && rs[3].ok && new Set(now).size === 1 && [110, 120].includes(now[0]) && clean(rs), `${show(rs)} ${now}`);
+  const id = localSql(`select change_id from partners.price_log where stock_item_id = ${q(a)} and source = 'bulk' order by id desc limit 1`);
+  const undo = (by) => `select partners.undo_prices(${q(by)}, ${q(BIZ)}, ${q(id)}, ${key()})`; const edit = `select partners.edit_item(${q(OWNER)}, ${q(BIZ)}, ${q(c)}, '{"price": 333}', ${key()})`;
+  const us = await together(undo(OWNER), undo(MANAGER), edit, sell([[a, 1]]));
+  check('two undos and an edit at once: put back once, and the edit wins', oks(us.slice(0, 2)) === 1 && us[2].ok && us[3].ok && price(a) === 100 && price(b) === 100 && price(c) === 333 && clean(us), `${show(us)} ${items.map(price)}`);
+  check('and the records follow each other', localSql(`select count(*) from (select old_jmd, lag(new_jmd) over (partition by stock_item_id order by id) as before from partners.price_log where stock_item_id in (${items.map(q)})) x where before is not null and before is distinct from old_jmd`) === '0');
+}
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

@@ -3,7 +3,8 @@ import { api, qs } from './api';
 import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
-import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
+import type { PricePart } from './prices';
+import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, PastPrice, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 export function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
@@ -15,7 +16,7 @@ export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'home', shop], queryFn: ({ signal }) => api<StockTotals>(path(`/home${qs({ shop })}`), { signal }), enabled: business.status !== 'closed' });
 }
-export type StockFilters = { shop?: string | null; q?: string; low?: boolean; out?: boolean; notLinked?: boolean; faulty?: boolean; archived?: boolean; condition?: string; partType?: string; sort?: string; limit?: number };
+export type StockFilters = { shop?: string | null; q?: string; low?: boolean; out?: boolean; notLinked?: boolean; faulty?: boolean; archived?: boolean; condition?: string; partType?: string; supplier?: string; /** Not the parts of closed shops. */ openOnly?: boolean; sort?: string; limit?: number };
 type StockPage = { items: Item[]; next: { afterKey: string; afterId: string } | null; exactId: string | null };
 export function useStock(f: StockFilters, enabled = true) {
   const { business, path } = useBusiness();
@@ -79,6 +80,28 @@ export function useSuppliers() {
 export function useMorningEmail() {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'morning-email'], queryFn: ({ signal }) => api<{ on: boolean }>(path('/morning-email'), { signal }) });
+}
+/** Everything the Stock filters show, not only what's loaded: their ids. */
+export function usePickIds(f: Omit<StockFilters, 'sort' | 'archived' | 'openOnly' | 'limit'>, enabled: boolean) {
+  const { business, path } = useBusiness(); const filter = { ...f, shop: f.shop ?? undefined };
+  return useQuery({ queryKey: ['b', business.id, 'prices', 'ids', filter], enabled, queryFn: ({ signal }) => api<{ ids: string[]; total: number }>(path('/prices/parts'), { method: 'POST', body: { filter }, signal }) });
+}
+/** The picked parts as they are now. `picked` stands for the list: taking one off doesn't ask again. */
+export function usePriceParts(picked: number, ids: string[]) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'prices', 'parts', picked], enabled: ids.length > 0, queryFn: ({ signal }) => api<{ parts: PricePart[]; total: number }>(path('/prices/parts'), { method: 'POST', body: { ids }, signal }) });
+}
+export function usePriceChanges() {
+  const { business, path } = useBusiness(); type P = { changes: PriceChange[]; next: { afterAt: string; afterId: string } | null };
+  return useInfiniteQuery({ queryKey: ['b', business.id, 'prices', 'changes'], initialPageParam: null as P['next'], queryFn: ({ signal, pageParam }) => api<P>(path(`/prices${qs({ ...(pageParam ?? {}) })}`), { signal }), getNextPageParam: (p) => p.next });
+}
+export function usePriceChange(id: string) {
+  const { business, path } = useBusiness();
+  return useInfiniteQuery({ queryKey: ['b', business.id, 'prices', 'change', id], enabled: !!id, initialPageParam: null as number | null, queryFn: ({ signal, pageParam }) => api<PriceChangePage>(path(`/prices/${encodeURIComponent(id)}${qs({ after: pageParam })}`), { signal }), getNextPageParam: (p) => p.next });
+}
+export function usePriceHistory(item: string) {
+  const { business, path } = useBusiness(); type P = { prices: PastPrice[]; next: number | null };
+  return useInfiniteQuery({ queryKey: ['b', business.id, 'prices', 'history', item], initialPageParam: null as number | null, queryFn: ({ signal, pageParam }) => api<P>(path(`/stock/${item}/prices${qs({ before: pageParam })}`), { signal }), getNextPageParam: (p) => p.next });
 }
 export function useShelves(shop: string | null) {
   const { business, path } = useBusiness();

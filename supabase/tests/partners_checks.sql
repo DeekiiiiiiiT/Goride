@@ -342,6 +342,40 @@ begin
   update partners.stock_count set status = 'thrown_away', ended_by = pg_temp.id(1), ended_at = now() where status = 'counting';
 end $$;
 
+-- 12d. Prices: every change is kept, all or nothing, put back once ----------------------------------------------------
+do $$
+declare a uuid := pg_temp.id(10); own uuid := pg_temp.id(1); x uuid; y uuid; v jsonb; c uuid; u uuid;
+begin
+  x := (partners.create_item(own, a, pg_temp.id(11), '{"name": "Price check X", "sku": "PRC-X", "price": 100}', 0, 'check-price-0') ->> 'itemId')::uuid;
+  y := (partners.create_item(own, a, pg_temp.id(12), '{"name": "Price check Y", "sku": "PRC-Y"}', 0, 'check-price-1') ->> 'itemId')::uuid;
+  perform pg_temp.is((select count(*) from partners.price_log where stock_item_id in (x, y)), 0::bigint, 'a first price is not a change');
+  perform partners.edit_item(own, a, x, '{"price": 100}', 'check-price-2');
+  perform partners.edit_item(own, a, x, '{"cost": 5}', 'check-price-3');
+  perform pg_temp.is((select count(*) from partners.price_log where stock_item_id = x), 0::bigint, 'the same price, or only a cost, is not a change');
+  perform partners.edit_item(own, a, x, '{"price": 120.5}', 'check-price-4');
+  perform partners.edit_item(own, a, x, '{"price": null}', 'check-price-5');
+  perform pg_temp.is((select string_agg(coalesce(old_jmd::text, '-') || '>' || coalesce(new_jmd::text, '-') || ' ' || source, ',' order by id) from partners.price_log where stock_item_id = x), '100.00>120.50 edit,120.50>- edit', 'by hand');
+  v := partners.change_prices(own, a, jsonb_build_object('how', 'raise', 'percent', 8, 'amount', null, 'round', 10, 'items', jsonb_build_array(
+    jsonb_build_object('id', x, 'was', null, 'price', 50), jsonb_build_object('id', y, 'was', null, 'price', 0))), 'check-price-6');
+  c := (v ->> 'id')::uuid;
+  perform pg_temp.is((select string_agg(coalesce(price_jmd::text, '-'), ',' order by name) from partners.stock_item where id in (x, y)), '50.00,0.00', 'two shops, one change');
+  begin insert into partners.price_log (business_id, location_id, stock_item_id, old_jmd, new_jmd, source, change_id, created_by) values (a, pg_temp.id(11), x, 1, 2, 'bulk', c, own); raise exception 'the same part twice in a change'; exception when unique_violation then null; end;
+  begin insert into partners.price_log (business_id, location_id, stock_item_id, old_jmd, new_jmd, source, created_by) values (a, pg_temp.id(11), x, 2, 2, 'edit', own); raise exception 'a change that is not one'; exception when check_violation then null; end;
+  begin insert into partners.price_log (business_id, location_id, stock_item_id, old_jmd, new_jmd, source, created_by) values (a, pg_temp.id(12), x, 2, 3, 'edit', own); raise exception 'a part of another shop'; exception when foreign_key_violation then null; end;
+  begin insert into partners.price_change (business_id, how, by_percent, by_amount, round_to, parts, created_by) values (a, 'raise', 1, 1, 10, 1, own); raise exception 'percent and amount'; exception when check_violation then null; end;
+  begin insert into partners.price_change (business_id, how, parts, undoes_id, created_by) values (pg_temp.id(20), 'undo', 1, c, own); raise exception 'undid another business''s change'; exception when foreign_key_violation then null; end;
+  begin update partners.price_log set new_jmd = 1 where change_id = c; raise exception 'a price record was edited'; exception when sqlstate 'PT409' then null; end;
+  begin delete from partners.price_change where id = c; raise exception 'a price change was deleted'; exception when sqlstate 'PT409' then null; end;
+  update partners.stock_item set price_jmd = 7 where id = y;
+  v := partners.undo_prices(own, a, c, 'check-price-7'); u := (v ->> 'id')::uuid;
+  perform pg_temp.is(v ->> 'back' || '/' || (v ->> 'kept'), '1/1', 'one put back, one kept');
+  perform pg_temp.is((select coalesce(price_jmd::text, '-') from partners.stock_item where id = x), '-', 'back to no price');
+  perform pg_temp.is((select price_jmd from partners.stock_item where id = y), 7.00, 'the newer price stays');
+  perform pg_temp.refused(format('select partners.undo_prices(%L,%L,%L,''check-price-8'')', own, a, c), 'PT409', 'already_undone', 'undone twice');
+  perform pg_temp.refused(format('select partners.undo_prices(%L,%L,%L,''check-price-9'')', own, a, u), 'PT409', 'is_an_undo', 'undo of an undo');
+  perform pg_temp.is((select count(*) from partners.price_log l where l.old_jmd is not distinct from l.new_jmd), 0::bigint, 'only real changes');
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

@@ -48,6 +48,7 @@ const shopFields = {
 const bothOrNeither = (v: { lat?: number | null; lng?: number | null }) =>
   (v.lat === undefined) === (v.lng === undefined) && (v.lat == null) === (v.lng == null);
 const pinMessage = { message: "Put the pin on the map again", path: ["lat"] };
+const twoPlaces = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
 const notEmpty = (v: Record<string, unknown>) => Object.keys(v).length > 0;
 
 const businessFields = {
@@ -112,6 +113,23 @@ export const body = {
     .refine((v) => (v.set === undefined) !== (v.add === undefined), { message: "Enter how many", path: ["set"] }),
   countNone: z.object({ items: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time") }).strict(),
   finishCount: z.object({ asOf: z.string().regex(/^[0-9a-f]{32}$/) }).strict(),
+  /** Picked one by one, or everything Stock shows for these filters. */
+  priceParts: z.object({
+    ids: z.array(id).min(1, "Pick a part first").max(5000, "Pick 5,000 parts at a time").optional(),
+    filter: z.object({
+      shop: id.optional(), q: z.string().trim().max(100).optional(), low: z.boolean().optional(), out: z.boolean().optional(), notLinked: z.boolean().optional(), faulty: z.boolean().optional(),
+      condition: condition.optional(), partType: partType.optional(), supplier: id.optional(),
+    }).strict().optional(),
+  }).strict().refine((v) => (v.ids === undefined) !== (v.filter === undefined), "Pick which parts."),
+  changePrices: z.object({
+    how: z.enum(["raise", "lower", "typed"]),
+    percent: z.number().min(0.01, "Enter 0.01 or more").max(500, "Enter 500 or less").refine(twoPlaces, "Use 2 decimals at most").nullable(),
+    amount: money.refine((v) => v > 0, "Enter more than 0").nullable(),
+    round: z.union([z.literal(1), z.literal(10), z.literal(50), z.literal(100)]).nullable(),
+    items: z.array(z.object({ id, was: money.nullable(), price: money }).strict()).min(1, "Pick a part first").max(5000, "Change 5,000 prices at a time"),
+  }).strict()
+    .refine((v) => (v.how === "typed" ? v.percent === null && v.amount === null && v.round === null : (v.percent === null) !== (v.amount === null) && v.round !== null), "Enter by how much.")
+    .refine((v) => v.how !== "lower" || v.percent === null || v.percent <= 99, { message: "Enter 99 or less", path: ["percent"] }),
   faulty: z.object({ qty, outcome: z.enum(["sent_back", "thrown_away", "fixed"]), note }).strict(),
   transfer: z.object({ itemId: id, toShopId: id, qty }).strict(),
   reason: z.object({ reason }).strict(),
@@ -152,7 +170,7 @@ export const query = {
   parts: z.object({ q, car: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional() }).strict(),
   stock: z.object({
     shop: id.optional(), q, low: flag, out: flag, notLinked: flag, faulty: flag, archived: flag,
-    condition: condition.optional(), partType: partType.optional(),
+    condition: condition.optional(), partType: partType.optional(), supplier: id.optional(), /** Not the parts of closed shops. */ openOnly: flag,
     sort: z.enum(["name", "count", "recent"]).optional(), afterKey: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterKey", "afterId")).refine((v) =>
     v.afterKey === undefined || (v.sort === "count" ? /^\d{1,9}$/.test(v.afterKey) : v.sort === "recent" ? stamp.safeParse(v.afterKey).success : true)),
@@ -172,8 +190,11 @@ export const query = {
   shop: z.object({ shop: id }).strict(),
   labels: z.object({
     shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
-    shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, after: z.coerce.number().int().min(0).max(1_000_000).optional(),
-  }).strict().refine((v) => [v.ids, v.shelf, v.noShelf, v.noBarcode].filter(Boolean).length === 1, "Pick which parts."),
+    shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, /** The parts of one price change. */ change: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  }).strict().refine((v) => [v.ids, v.shelf, v.noShelf, v.noBarcode, v.change].filter(Boolean).length === 1, "Pick which parts."),
+  priceChanges: z.object({ afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  priceChange: z.object({ after: z.coerce.number().int().min(0).max(5000).optional() }).strict(),
+  priceHistory: z.object({ before: z.string().regex(/^\d{1,18}$/).optional() }).strict(),
   counts: z.object({ shop: id, afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
   /** Seconds since it was counted. Not in the body: a second try is the same request, only later. */
   saveCount: z.object({ ago: z.coerce.number().min(0).max(31_536_000).default(0) }).strict(),

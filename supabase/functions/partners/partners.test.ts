@@ -215,6 +215,33 @@ Deno.test("stock list rows: cleaned, or skipped with a reason in plain words", (
   assertEquals(why({ shelfSpot: "a".repeat(41) }), "Shelf spot is longer than 40 letters");
 });
 
+Deno.test("prices: only what the page may send gets through, and the same key with other prices is another request", async () => {
+  const { req, calls } = setup();
+  const p = `/b/${B}/prices`; const one = { id: I, was: 850, price: 920 };
+  const ok = { how: "raise", percent: 8, amount: null, round: 10, items: [one] };
+  for (
+    const [method, path, body, headers] of [
+      ["POST", p, { ...ok, percent: 0 }], ["POST", p, { ...ok, percent: 500.01 }], ["POST", p, { ...ok, percent: 8.125 }], ["POST", p, { ...ok, amount: 5 }],
+      ["POST", p, { ...ok, percent: null }], ["POST", p, { ...ok, round: 5 }], ["POST", p, { ...ok, round: null }], ["POST", p, { ...ok, how: "lower", percent: 99.5 }],
+      ["POST", p, { ...ok, how: "undo" }], ["POST", p, { ...ok, how: "typed" }], ["POST", p, { ...ok, items: [] }], ["POST", p, { ...ok, items: [{ ...one, price: -1 }] }],
+      ["POST", p, { ...ok, items: [{ ...one, price: null }] }], ["POST", p, { ...ok, items: [{ id: I, price: 1 }] }], ["POST", p, { ...ok, items: [{ ...one, cost: 1 }] }],
+      ["POST", p, { ...ok, items: Array.from({ length: 5001 }, () => one) }], ["POST", p, ok, { "Idempotency-Key": "" }],
+      ["POST", `${p}/parts`, {}], ["POST", `${p}/parts`, { ids: [] }], ["POST", `${p}/parts`, { ids: [I], filter: {} }], ["POST", `${p}/parts`, { filter: { archived: true } }],
+      ["POST", `${p}/${I}/undo`, { force: true }], ["GET", `${p}?afterId=${I}`, undefined], ["GET", `${p}/${I}?after=-1`, undefined],
+      ["GET", `/b/${B}/stock/${I}/prices?before=x`, undefined], ["GET", `/b/${B}/stock?supplier=x`, undefined], ["GET", `/b/${B}/labels?shop=${I}&change=${I}&noBarcode=1`, undefined],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)?.slice(0, 90)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  // Big lists are over the usual body limit: they get through, and their prices are still part of what the key stands for.
+  const big = (price: number) => ({ ...ok, items: Array.from({ length: 5000 }, (_, i) => ({ id: I, was: 1, price: i ? 2 : price })) });
+  for (const price of [2, 3]) assertEquals((await req("POST", p, big(price))).status, 201);
+  assert(calls[0].args.p_key !== calls[1].args.p_key && String(calls[0].args.p_key).length > 20, "the prices aren't in the key");
+});
+
 Deno.test("labels and shelf counts: only what the page may send gets through", async () => {
   const { req, calls } = setup();
   const c = `/b/${B}/counts/${I}`;

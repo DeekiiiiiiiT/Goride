@@ -3,7 +3,7 @@ ROAM PLUG PARTNERS — AUTO PARTS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, type "Web" (desktop, 1440 px). Don't reuse any older Roam project.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 60 in total.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 62 in total.
 - Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
 
 
@@ -613,12 +613,39 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
   - light bulb · Headlight bulb H4 / Philips · 5 · 6 · cyan +1 · — · J$800
 
 
+SCREEN 61 — Pick parts
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A round ✕ button, then the page title "Pick parts" with soft "48 parts". At the right of the title row an outlined button "Pick all 48" with a double-tick icon.
+- One row of filters: a search box "Name, number or barcode", chips "All" (selected), "Low 4", "Out 2", "Not linked 3", and dropdown chips "Condition", "Supplier".
+- One smoked glass table with the columns: a tick box, Part, Part number, Condition, Count, Price. Ticked rows have a soft cyan tint and a solid cyan tick box:
+  - ticked · brake disc · Front brake pads / Toyota · 04465-52260 · New · 14 · J$4,500
+  - ticked · lightning bolt · Spark plug / NGK · BKR6E · New · 40 · J$850
+  - ticked · battery · Car battery / Yuasa · 55B24L · New · 3 · J$17,000
+  - not ticked · loop · Timing belt kit / Gates · T-298 · New · 2 · J$9,800
+  - ticked · oil can · Engine oil / Castrol · 5W-30 · New · 9 · J$6,200
+  - not ticked · light bulb · Headlight bulb H4 / Philips · 12342 · New · 6 · J$1,300
+- A bar fixed along the bottom of the page: bold "6 picked" at the left, and at the right a cyan button "Change prices" with a price tag icon.
+
+
+SCREEN 62 — Change prices
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Pick parts" button with a back arrow, then the page title "Change prices" and a round ⋯ button at the right.
+- Two columns. Left, wider: a line of chips "All 6" (selected), "Below cost 1", "Not changing 1"; under it one smoked glass table with the columns Part, Cost, Now, New (a rounded number box), Change, and a round ✕ last:
+  - brake disc · Front brake pads / Toyota · J$3,000 · J$4,500 · 4,860 · +J$360
+  - lightning bolt · Spark plug / NGK · J$550 · J$850 · 920 · +J$70
+  - battery · Car battery / Yuasa · J$13,600 · J$17,000 · 18,360 · +J$1,360
+  - oil can · Engine oil / Castrol · J$4,700 · J$6,200 · 6,700 · +J$500
+  - windscreen wiper · Wiper blade / Bosch · J$980 · J$900 · 970 · +J$70 with a small amber badge "Below cost"
+  - cube · Fuse 10A / Bosch · J$25 · J$40 · 40 · soft "No change"
+- Right column, one smoked glass card with a cyan glow: a two-part switch "Raise" with an up arrow (selected, cyan outline) and "Lower" with a down arrow; one row with a big number box "8" and a two-part switch "%" (selected) and "J$"; soft label "Round to" with four chips "J$1", "J$10" (selected), "J$50", "J$100"; a thin line; bold "5 go up · 1 stays the same"; and a full-width cyan button "Change 5 prices" with a tick icon.
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 
 Screen → page:
-1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10).
+1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12).
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 

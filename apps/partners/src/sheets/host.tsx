@@ -8,11 +8,12 @@ import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from
 import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
 import { SaleSheet, UndoSheet } from './moves';
+import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
 import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop']);
+const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -51,6 +52,9 @@ export function ActionHost() {
     case 'count-none': return <CountNoneSheet {...a} onClose={close} />;
     case 'count-finish': return <FinishCountSheet count={a.count} onClose={close} />;
     case 'count-drop': return <DropCountSheet count={a.count} counted={a.counted} onClose={close} />;
+    case 'new-price': return <NewPriceSheet item={a.item} onClose={close} />;
+    case 'undo-prices': return <UndoPricesSheet change={a.change} parts={a.parts} onClose={close} />;
+    case 'price-history': return <PriceHistorySheet item={a.item} onClose={close} />;
     case 'download': return <DownloadSheet what={a.what} onClose={close} />;
   }
 }

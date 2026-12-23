@@ -7,8 +7,9 @@
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
 - **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
 - **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
-- **P1 slices 5–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 63 of 63 drawn, desktop 60 of 60 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
+- **P1 slices 6–11: planned in outline, not built.** §16.2 has the order.
+- **Drawings (checked 22 Dec 2026).** Phone 65 of 65 drawn, desktop 62 of 62 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -772,7 +773,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 2 | **Sales report and downloads** | Sales, profit, best sellers, parts not selling; download stock and moves | The owner's main question once sales exist. The data is already saved. | 1 report function, 2 download calls | 2 + 2 |
 | 3 | **Time to reorder** | What to buy, how many and from whom; a daily low-stock email | Uses slice 2's sales speed for the suggested amount | Supplier table, supplier on parts and deliveries, an Ordered mark, morning email job | 3 + 3 |
 | 4 | **Labels and shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf. Full spec: §16.10 | Uses slice 1's camera to count | 2 count tables, count and label functions | 4 + 4 |
-| 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
+| 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first. Full spec: §16.12 | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up | 2 + 2 |
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo on the item, storage purpose | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
@@ -1780,3 +1781,192 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Not run:** real label paper, a real label printer, a real phone. Print one sheet and one roll label and scan them before relying on them.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2 and 3's database files go first.
+
+### 16.12 Slice 5: Bulk price change (planned 22 Dec 2026)
+
+**Goal:** when costs rise, the owner changes many prices in about a minute, sees each old and new price first, and can put them back.
+
+**How we know it worked:**
+- From Stock, raising every price from one supplier by 8% takes 5 taps and one number.
+- Nothing is saved that wasn't on screen first.
+- A mistake is put back with one tap, without touching prices changed since.
+
+**In this slice:** picking many parts on Stock, a Supplier filter on Stock, the Change prices page, past changes with Undo, and a price history for each part.
+
+**Not in this slice:** prices set from cost plus a percentage, planned or timed changes, sale prices that end by themselves, different prices for different customers, changing costs in bulk.
+
+**Added while planning:** the Supplier filter (costs usually rise one supplier at a time), Undo, and **Print labels** after a change (a shelf label with a price on it is now wrong).
+
+**Who can use it:** owners and managers. Staff see today's price only: no button, no history, and the server says 403. While suspended: past changes and history only.
+
+#### Rules
+
+- **P1-43. How a price is worked out.** Raise or lower by a percent (0.01 to 500 up, 0.01 to 99 down, 2 decimals at most) or by J$, then to the nearest J$1, J$10 (chosen), J$50 or J$100. Exactly half goes up.
+- **P1-44. Rounding never turns a change around.** If a raise would end at or under the old price, or a cut at or above it, the part stays as it is and says "No change".
+- **P1-45. A cut never ends at J$0 or below.** That part stays as it is and says "Too low to cut".
+- **P1-46. A part with no price** stays without one and says "No price", until someone types one.
+- **P1-47. Any new price can be typed by hand.** A typed price stays when the percent or rounding changes, isn't rounded, and can be reset. 0 is allowed when typed, as in Edit item.
+- **P1-48. Below cost is a warning, never a stop.** Shown when the new price is under the saved cost. No saved cost: no warning.
+- **P1-49. What's saved is what was on screen.** The app sends each part's old and new price. If a price was changed by someone else meanwhile, or a part was archived, nothing is saved, the list shows today's prices and says how many moved.
+- **P1-50. All or nothing.** Up to 5,000 parts in one change, from one shop or several.
+- **P1-51. Every price change is kept from now on:** by hand in Edit item, by a stock list, by a bulk change or by its Undo. Old price, new price, who, when. The first price of a new part isn't a change. These records can't be edited or deleted.
+- **P1-52. Undo** puts back the old price of every part whose price is still the one this change set. A part changed since keeps its price and is counted: "44 put back, 2 changed since". A change is undone once. An undo can't be undone.
+- **P1-53. Sales already made keep their price.** A Sell list that is open keeps what it shows and notes the new price (as today).
+
+#### Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.price_change`** | `id`, `business_id`, `how` (raise, lower, typed, undo), `by_percent`, `by_amount`, `round_to`, `parts`, `undoes_id` (unique), `created_by`, `created_at` |
+| **New table `partners.price_log`** | `id` (number), `business_id`, `location_id`, `stock_item_id`, `old_jmd`, `new_jmd` (each can be empty), `source` (edit, upload, bulk, undo), `change_id`, `created_by`, `created_at`. Unique `(change_id, stock_item_id)`. No edits or deletes. |
+
+- Row security on, no direct access, functions only for the server role, as in the rest of `partners`.
+- `edit_item` and `load_upload` are replaced so they write to `price_log`. Nothing else about them changes.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/stock` | member | Takes `supplier` too, and `openOnly` (not the parts of closed shops) |
+| `GET /b/:business/labels` | member | Takes `change` too: the parts of one price change |
+| `POST /b/:business/prices/parts` | manager+ | Reads only. `{ ids }` (1–5,000) or `{ filter }` (the same as Stock's). By ids it gives `parts`: `{ id, name, brand, partNumber, shopId, price, cost }`; by filter it gives only their `ids`, at most 5,000 by name. Both with `total`. Archived parts and closed shops are left out |
+| `POST /b/:business/prices` | manager+ | `{ how, percent, amount, round, items: [{ id, was, price }] }`. 409 `prices_moved` with how many. 2 MB at most |
+| `GET /b/:business/prices` | manager+ | Past changes, newest first, 50 a page |
+| `GET /b/:business/prices/:id` | manager+ | One change and its parts, 100 a page: old, new, today's price |
+| `POST /b/:business/prices/:id/undo` | manager+ | `{ back, kept }` |
+| `GET /b/:business/stock/:item/prices` | manager+ | That part's history, newest first, 50 a page |
+
+- Prices are worked out in the app, in cents and whole numbers, so 8% of J$850 is never a cent off. The server checks each new price is allowed and different from the old one.
+- **Locks:** shops, then parts by id, as everywhere else, so a sale and a price change never wait on each other in a circle.
+- **Speed:** 5,000 prices save in under 3 seconds.
+
+**State:** the picked parts, the percent, the rounding and typed prices are kept on the device for that person and business, for a day. They go when the change is saved, on Clear, or on sign-out. Picking is in the address (`/stock?pick=prices`), so Back leaves it.
+
+#### Screens
+
+**N1. Stock, picking parts (changed)**
+
+| | Layout |
+|---|---|
+| **Way in** | Stock ⋯ → **Change prices**.. |
+| **Top** | Title "Pick parts", a round ✕ to leave. Search, chips and filters stay and work as before; picked parts stay picked. |
+| **Under the chips** | **Pick all 48** (all that match, not only those loaded). When all are picked: **Unpick all**. |
+| **Rows** | A tick box first; tapping anywhere on the row ticks it. Price at the right. |
+| **Bottom, always there** | "6 picked" and **Change prices** |
+
+**N2. Change prices (new)**
+
+| | Layout |
+|---|---|
+| **Top** | Back to picking; ⋯ → **Past changes**, **Clear the list** |
+| **The change** | Switch **Raise / Lower**; a number box with **% / J$** beside it; "Round to" J$1 · J$10 · J$50 · J$100 |
+| **Total** | "5 go up · 1 stays the same" |
+| **List** | Chips when there's something in them: **All 6** · **Below cost 1** · **Not changing 1**. Rows: part icon, name, brand, old price crossed out, new price bold. Amber "Below cost J$980". A tap opens **New price** (cost, price now, a box, Use J$4,860 to reset, Take off the list). |
+| **Bottom** | **Change 5 prices** |
+
+Tablet and desktop: a table (Part, Cost, Now, New as a box, Change, ✕) on the left and the change on the right, as on Print labels.
+
+**N3. A saved change (built from drawn parts)**
+
+"Raised 8%" · "22 Dec, 3:15 pm · Olive Owner · to the nearest J$10". Rows with old and new. **Undo** and **Print labels**. After an undo: "Put back 22 Dec by Olive Owner" and no Undo. **Past changes** is a plain list of these.
+
+**N4. Price history (built from drawn parts)**
+
+A sheet from the item's ⋯: "J$4,500 → J$4,860 · 22 Dec · Olive Owner · With 4 others".
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Nothing picked | N2: "Pick the parts first" with **Pick parts** |
+| No number yet | Rows show today's price; the button is off |
+| Nothing would change | "Nothing would change" and the button is off |
+| Over 5,000 match | "5,000 at a time. Use a filter to pick fewer." |
+| Someone changed prices meanwhile | "2 prices changed since you opened this. Check the list." and those rows are marked |
+| Part archived or shop closed meanwhile | It leaves the list: "1 part is no longer in stock" |
+| Offline | The list stays; the button is off |
+| Save's answer was lost | The same request is sent again and saves once |
+| No past changes | "No price changes yet" |
+| Every price was changed since | Undo says "All of these were changed since." and does nothing |
+| Made staff while open | S6 |
+
+#### Drawings (Stitch, 22 Dec 2026)
+
+| Screen | Phone (project 11502744826090261108) | Desktop (project 9179282005204682940) |
+|---|---|---|
+| **N1 Pick parts** | 64 `9b3ebec8adbf4c64bb868819065f07c5` | 61 `9208a1c448644f4a9a13101c9bd4c8b6` |
+| **N2 Change prices** | 65 `cff1322c64b947788fafe1d080c45a6d` | 62 `00749f00514a47eab38d55f9e497bac5` |
+
+**Slips in the drawings; the app keeps its own way:** centred titles on the phone, chips and buttons under the smallest size, "Front brake pads / Toyota" on one line, the wiper drawn as a brush, other brake, Reorder, Sales and logo icons, the % / J$ switch falling outside its card, chips coloured by status, and a top bar that stops short.
+
+#### Decided while building
+
+- **Undo asks once** in a small sheet, because an undo can't be undone.
+- **Suspended:** Stock ⋯ says "Price changes" and opens Past changes.
+- **Print labels after a change** turns "Show the price" on. With parts in several shops, it asks which shop. Over 500 labels, the next ones come the next time.
+- **A lost answer, then a different list:** Past changes opens with "Your last price change was already saved."
+- **A part changed since the page opened** says "Was J$850".
+- **Pick all couldn't be counted:** "Couldn't count these parts" and **Try again**.
+
+#### Scenario list
+
+**P** phone, **T** tablet, **D** desktop, **A** server check.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Stock ⋯ → pick → change → saved, the worked example | P T D A |
+| 2 | Pick by row, by Pick all with a filter, by supplier; search keeps what was picked; unpick | P D |
+| 3 | Pick all with more than are loaded; over 5,000 | P A |
+| 4 | Leave picking with ✕ and Back; reload while picking and on N2 | P |
+| 5 | Raise and lower, % and J$, each rounding; half; cents | P D + unit |
+| 6 | No change by rounding, too low to cut, no price | P + unit |
+| 7 | Type a price, change the percent, reset, take off the list; 0; 3 decimals; letters | P D |
+| 8 | Below cost: chip, warning, still saves; no cost | P D |
+| 9 | Someone changed a price; archived a part; closed the shop | P A |
+| 10 | Double tap, lost answer, the same key with other prices | P A |
+| 11 | Undo all; undo with some changed since; twice; undo of an undo; two people at once | P D A |
+| 12 | Past changes, open one, 100+ parts | P D A |
+| 13 | History: by hand, stock list, bulk, undo; none; a new part | P A |
+| 14 | Print labels after a change; two shops | P D |
+| 15 | Two shops in one change | D A |
+| 16 | Staff: no button, typed address, 403; made staff while open | P A |
+| 17 | Suspended: look only. Closed: refused | P A |
+| 18 | Another business's part, supplier or change | A |
+| 19 | Empty, loading, couldn't load, offline | P D |
+| 20 | A sale while prices change; Sell list keeps its price; old sales unchanged | A |
+| 21 | Switch business, sign out: nothing left over | P |
+| 22 | 5,000 prices under 3 seconds; the page stays quick | A D |
+| 23 | The old app's calls still work | A |
+| 24 | Look check, long names, big amounts, light and dark | P T D |
+
+#### Done tests
+
+1. Six parts, raise 8%, nearest J$10:
+
+| Part | Cost | Now | New | Shows |
+|---|---|---|---|---|
+| Front brake pads | J$3,000 | J$4,500 | J$4,860 | +J$360 |
+| Spark plug | J$550 | J$850 | J$920 | +J$70 |
+| Car battery | J$13,600 | J$17,000 | J$18,360 | +J$1,360 |
+| Engine oil | J$4,700 | J$6,200 | J$6,700 | +J$500 |
+| Wiper blade | J$980 | J$900 | J$970 | Below cost |
+| Fuse 10A | J$25 | J$40 | J$40 | No change |
+
+   "5 go up · 1 stays the same", **Change 5 prices**. Undo puts all five back.
+2. Scenarios 1–24 pass (new `e2e/partners-prices.spec.ts`, server checks, unit tests), and all earlier partners checks still pass.
+3. The migration replays from empty.
+
+### 16.13 Slice 5 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file; the database, server and race checks ran on that fresh copy. Database and race checks: all pass. Server checks: 728 of 728. Server unit tests: 15 of 15. App unit tests: 37 of 37.
+- Screen checks at three sizes: 27 new ones and 291 older ones pass. Three checks were corrected on the way, not the app: each looked for a name that also shows elsewhere on the page, or didn't wait for a label to be added. They were run again and pass.
+- All 24 scenarios in §16.12 are covered by these checks.
+- Speed with 5,000 prices: list 95 ms, save 558 ms, undo 402 ms.
+- **Review:** 6 problems found and fixed: slow typing with a big list, an old save's key wiping a new list, labels past the first 500 out of reach, labels after a change without the price, Pick all disappearing when it couldn't load, and a closed shop's parts offered for picking.
+- **Not run:** a real phone, and real label paper (as in §16.11).
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slices 2, 3 and 4's database files go first.
