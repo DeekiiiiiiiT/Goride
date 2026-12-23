@@ -3,14 +3,14 @@
 ## Where we stopped
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
-- **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
-- **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
-- **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
-- **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
-- **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
-- **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
-- **P1 slice 7, Item photos: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
-- **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
+- **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
+- **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
+- **P1 slice 3, Time to reorder: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
+- **P1 slice 4, Labels and shelf count: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
+- **P1 slice 5, Bulk price change: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
+- **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
+- **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
+- **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** Slices 10 and 11 are planned in outline, not built. §16.2 has the order, §16.22 says what to do next.
 - **Drawings (checked 22 Dec 2026).** Phone 74 of 74 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
@@ -2619,9 +2619,12 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 
 ### 16.22 Where we stopped (23 Dec 2026)
 
-- **State:** slices 1 to 9 are built, tested and saved on branch `claude/vigorous-kapitsa-55c4c6`, in the worktree `C:\Roam\Goride\.claude\worktrees\vigorous-kapitsa-55c4c6`. Nothing from this round is pushed or live. The live app is still the first version (P0).
+- **State:** slices 1 to 9 are LIVE since 23 Dec 2026 (PR 189): the 8 database files, the server, the Partners app and Dominion. Both live apps open without errors and carry the new code.
+- **Checked before going live (slot B):** server checks 1,023 of 1,023; database and two-at-once checks; unit tests 99; Partners screens 435 (five failed on the first run and passed on repeats, three of those tests were corrected); Dominion parts 88 of 88.
+- **Fixed on the way:** closing the count camera while it says Checking no longer counts the part; an empty answer for the shop requests count no longer takes Dominion's Add parts screen down.
+- **Known, not fixed:** on a tablet, tapping the top scanner while Edit item is still loading closes the camera once the page has loaded. Tapping again works.
+- **To test on live, by the owner:** a sale in flight mode on a real Android phone and a real iPhone; add and delete one photo on a real phone; labels on real sticker paper; the first real morning email (7 am).
 - **Next, whichever the owner picks:**
-  1. **Go live with slices 1 to 9**, only when the owner says so. Bring the branch up to date with main, review it, then follow the go-live orders in §16.9, §16.11, §16.13, §16.15, §16.17, §16.18 and §16.20: database files in date order first, then the `partners` server function (and Dominion's for slice 9), then the apps.
-  2. **Slice 10, Android app and push:** write its full plan here first (rules, data, screens, drawings, scenarios), then build.
-  3. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
+  1. **Slice 10, Android app and push:** write its full plan here first (rules, data, screens, drawings, scenarios), then build.
+  2. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
 - **To test:** free slot B or claim another (`pnpm testcopy:slots`), then `pnpm testcopy --slot=b --built --only=partners`. Dominion's checks also need `admin` in that list.
