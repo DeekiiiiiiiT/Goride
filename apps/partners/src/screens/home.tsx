@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
 import { usePhone } from '../lib/device';
-import { count, day, time } from '../lib/format';
-import { pages, useHome, useMoves, useStock } from '../lib/queries';
+import { count, day, plural, time } from '../lib/format';
+import { pages, useHome, useMoves, useReorder, useStock } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import { Page } from '../shell/frame';
 import { Badge, Button, Icon, PartTile, Ring, type RingColour } from '../ui/kit';
@@ -42,6 +42,7 @@ export function Home() {
         {gauge('Out of stock', t.out, 'out', t.out / t.items, '/stock?show=out')}{gauge('Not linked to cars', t.notLinked, 'link', t.notLinked / t.items, '/stock?show=notLinked')}
       </section>
       {totals.dataUpdatedAt && !navigator.onLine ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
+      {phone && isManager ? <TimeToReorder shopId={shop.id} /> : null}
       {t.faulty > 0 ? <Link to="/stock?show=faulty" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="error" className="text-danger" /><span className="flex-1 text-[14px]">Faulty parts to sort out</span><Badge look="out">{count(t.faulty)}</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
       {phone
         ? <section aria-label="Actions" className="flex items-start justify-around py-1 text-[12px] text-muted">
@@ -54,7 +55,7 @@ export function Home() {
             {isManager ? <Button icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button> : null}{more}
           </section>}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        {phone ? null : <Restock shopId={shop.id} none={t.low + t.out === 0} />}
+        {phone ? null : isManager ? <ToReorder shopId={shop.id} /> : <Restock shopId={shop.id} none={t.low + t.out === 0} />}
         <section className="card flex flex-col gap-3 p-4 md:p-6 lg:col-span-5">
           <h2>Live feed</h2>
           {feed.isError && !moves.length ? <LoadFailed what="the feed" error={feed.error} retry={() => void feed.refetch()} /> : feed.isPending ? <Loading rows={3} /> : moves.length ? <Timeline moves={moves} withItem /> : <p className="py-4 text-[14px] text-muted">No moves yet</p>}
@@ -62,6 +63,28 @@ export function Home() {
         </section>
       </div>
     </Page>
+  );
+}
+const toReorder = (shop: string, many: boolean) => `/reorder${many ? `?shop=${shop}` : ''}`;
+function TimeToReorder({ shopId }: { shopId: string }) {
+  const n = useReorder(30, shopId).data?.total ?? 0; const { openShops } = useBusiness();
+  return n ? <Link to={toReorder(shopId, openShops.length > 1)} className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="shopping_cart_checkout" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Time to reorder</span> · {plural(n, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null;
+}
+/** The same list as Reorder, so the two never disagree. */
+function ToReorder({ shopId }: { shopId: string }) {
+  const { open } = useActions(); const { canSave, openShops } = useBusiness(); const nav = useNavigate(); const q = useReorder(30, shopId); const items = q.data?.items.slice(0, 7) ?? [];
+  return (
+    <section className="card flex flex-col gap-3 p-6 lg:col-span-7">
+      <h2>Needs restocking</h2>
+      {q.data ? items.length ? <ul>{items.map((i) => (
+        <li key={i.itemId} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+          <Link to={`/stock/${i.itemId}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
+          {i.state === 'out' ? <Badge look="out">Out</Badge> : <Badge look="low">{i.state === 'low' ? 'Low' : 'Running out'}</Badge>}<span className="num w-8 text-right font-bold">{count(i.onHand)}</span>
+          <Button className="!px-4" disabled={!canSave} aria-label={`Receive ${i.name}`} onClick={() => open({ do: 'receive', item: i.itemId })}>Receive</Button>
+        </li>))}</ul> : <p className="py-4 text-[14px] text-muted">Nothing to reorder</p>
+        : q.isError ? <LoadFailed what="this list" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}
+      {items.length ? <Button className="w-fit" onClick={() => nav(toReorder(shopId, openShops.length > 1))}>See all</Button> : null}
+    </section>
   );
 }
 function Restock({ shopId, none }: { shopId: string; none: boolean }) {

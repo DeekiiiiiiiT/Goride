@@ -18,7 +18,7 @@ export function MoveMenu({ m }: { m: Move }) {
 }
 export function moveMeta(m: Move, shopName: (id: string | null) => string, o: { shop?: boolean; time?: (v: string) => string } = {}): string {
   const total = m.price !== null && (m.kind === 'sold' || m.kind === 'returned') ? (Math.abs(m.qty) > 1 ? `${money(m.price)} each` : money(m.price)) : null;
-  return [total, m.who, (o.time ?? when)(m.at), o.shop ? shopName(m.shopId) : null, (m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null].filter(Boolean).join(' · ');
+  return [total, m.supplier ? `From ${m.supplier.name}` : null, m.who, (o.time ?? when)(m.at), o.shop ? shopName(m.shopId) : null, (m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null].filter(Boolean).join(' · ');
 }
 export const moveState = (m: Move) => (m.undoneAt ? `Undone on ${dayTime(m.undoneAt)}` : Number(m.returned ?? 0) > 0 ? `${count(m.returned!)} returned` : null);
 

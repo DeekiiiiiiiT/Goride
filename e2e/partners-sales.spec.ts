@@ -43,7 +43,7 @@ test("s2, s3, s30: every date choice, picked dates, and the address keeps them",
   await sellOn(s, 0, [[a, 3, 100]]); await sellOn(s, 1, [[a, 2, 100]]); await sellOn(s, 35, [[a, 1, 100]]);
   await open(page, s.owner, "/sales");
   for (const [name, range] of [["Today", "today"], ["This week", "week"], ["Last month", "last-month"], ["Last 30 days", "30-days"]]) {
-    await btn(page, /^Dates:/).click(); await page.getByRole("menuitem", { name, exact: true }).click(); await expect(page).toHaveURL(new RegExp(`range=${range}`)); await expect(btn(page, new RegExp(`^Dates: ${name} · `))).toBeVisible();
+    await btn(page, /^Dates:/).click(); await page.getByRole("menuitem", { name, exact: true }).click(); await expect(page).toHaveURL(new RegExp(`range=${range}`)); await expect(btn(page, new RegExp(`^Dates: ${name} · `))).toBeFocused(); // the menu gives focus back just after it closes
     if (range === "today") { await has(page, "Sales", "J$300"); await has(page, "Sales", "50%"); await expect(page.getByRole("heading", { name: /^Each / })).toHaveCount(0); }
     if (range === "30-days") { await has(page, "Sales", "J$500"); await has(page, "Sales", "400%"); await expect(figure(page, "Sales").getByText("Up")).toHaveCount(1); }
   }
@@ -130,7 +130,7 @@ test("s23, s24: the stock file loads straight back in", async ({ page }) => {
 test("s25: the moves file matches the filters on screen", async ({ page }) => {
   only("phone", "desktop"); const { s, sale, bulb } = await busy(); const gone = await sellOn(s, 7, [[bulb, 1, 777]]); await s.must("POST", `/sales/${gone}/undo`, { reason: "Mistake" }); await open(page, s.owner, `/moves?from=${day(9)}&to=${day(3)}`); await expect(page.getByText("Headlight bulb H4").first()).toBeVisible();
   await look(page, "moves-menu"); const [d] = await Promise.all([page.waitForEvent("download"), menu(page, "Download")]); const t = await table(d); expect(t.name).toBe(`moves-${day(9)}-to-${day(3)}.xlsx`);
-  expect(t.rows[0]).toHaveLength(16); expect(t.rows).toHaveLength(5); const undone = t.rows.splice(1, 1)[0]; expect([undone[7], undone[8]]).toEqual([777, undefined]); expect(undone[15]).toBeTruthy(); const [back, ...sold] = t.rows.slice(1) as unknown as (string | number)[][]; expect([back[2], back[6], back[8], back[9]]).toEqual(["Returned", 1, -4500, 3000]); expect(sold.map((r) => Number(r[8])).sort()).toEqual([1250.5, 9000]);
+  expect(t.rows[0]).toHaveLength(17); expect(t.rows).toHaveLength(5); const undone = t.rows.splice(1, 1)[0]; expect([undone[7], undone[8]]).toEqual([777, undefined]); expect(undone[15]).toBeTruthy(); const [back, ...sold] = t.rows.slice(1) as unknown as (string | number)[][]; expect([back[2], back[6], back[8], back[9]]).toEqual(["Returned", 1, -4500, 3000]); expect(sold.map((r) => Number(r[8])).sort()).toEqual([1250.5, 9000]);
   const cell = t.sheet.A3 as XLSX.CellObject; expect(XLSX.SSF.format("yyyy-mm-dd", cell.v as number)).toBe(day(8)); expect(XLSX.SSF.format("h:mm am/pm", Number(t.sheet.B3.v)).toLowerCase()).toBe("12:00 pm"); expect(t.rows[1].length).toBeGreaterThan(12); expect(sale).toBeTruthy();
   // The same week on the report, added up from the file.
   await page.goto(from(9, 3)); await has(page, "Sales", "J$5,750.50"); expect((t.rows.slice(1) as unknown as number[][]).reduce((a, r) => a + Number(r[8] ?? 0), 0)).toBe(5750.5);

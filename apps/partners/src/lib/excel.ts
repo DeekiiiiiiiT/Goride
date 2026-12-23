@@ -36,9 +36,9 @@ export function movesFile(moves: Move[], shopName: (id: string | null) => string
     return [day(m.at), { n: excelTime(m.at) % 1, as: 'h:mm am/pm' }, WORD[m.kind] + (m.bucket === 'faulty' && m.kind === 'returned' ? ' (faulty)' : ''), m.item.name, m.item.partNumber, m.item.sku, m.qty,
       // Money that came in is above 0, money given back is below it.
       // An undone move has no total, so the column adds up to the Sales page.
-      priced ? m.price : null, priced && !m.undoneAt ? Math.round(-m.qty * m.price! * 100) / 100 : null, m.cost, shopName(m.shopId), m.otherShopId ? shopName(m.otherShopId) : null, m.who, m.reason, m.note, m.undoneAt ? day(m.undoneAt) : null];
+      priced ? m.price : null, priced && !m.undoneAt ? Math.round(-m.qty * m.price! * 100) / 100 : null, m.cost, shopName(m.shopId), m.otherShopId ? shopName(m.otherShopId) : null, m.who, m.reason, m.note, m.undoneAt ? day(m.undoneAt) : null, m.supplier?.name];
   });
-  return file('Moves', [['Date', 'Time', 'Move', 'Part', 'Part number', 'SKU', 'Quantity', 'Price each', 'Total', 'Cost each', 'Shop', 'To or from shop', 'Person', 'Reason', 'Note', 'Undone'], ...rows], [13, 10, 16, 32, 18, 14, 9, 11, 12, 11, 20, 20, 18, 20, 28, 13]);
+  return file('Moves', [['Date', 'Time', 'Move', 'Part', 'Part number', 'SKU', 'Quantity', 'Price each', 'Total', 'Cost each', 'Shop', 'To or from shop', 'Person', 'Reason', 'Note', 'Undone', 'Supplier'], ...rows], [13, 10, 16, 32, 18, 14, 9, 11, 12, 11, 20, 20, 18, 20, 28, 13, 24]);
 }
 export function saveFile(name: string, data: ArrayBuffer) {
   const url = URL.createObjectURL(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));

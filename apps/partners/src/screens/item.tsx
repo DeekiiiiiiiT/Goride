@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useActions } from '../lib/actions';
 import { usePhone } from '../lib/device';
-import { carYears, conditionName, count, money, partTypeName } from '../lib/format';
+import { carYears, conditionName, count, date, isoDay, money, partTypeName } from '../lib/format';
 import { pages, useFits, useItem, useMoves } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { Car, Item } from '../lib/types';
@@ -49,6 +49,7 @@ export function ItemPage() {
         <section className="card p-4 md:p-6"><h2 className="mb-2">Details</h2><dl>
           <Row label="SKU"><span className="num">{i.sku}</span></Row><Row label="Barcode"><span className="num">{i.barcode ?? '—'}</span></Row>
           <Row label="Low-stock level">{i.lowStockAt === null ? 'Not set' : count(i.lowStockAt)}</Row><Row label="Shelf spot">{i.shelfSpot ?? '—'}</Row>
+          <Row label="Supplier">{i.supplier?.name ?? '—'}</Row>{i.ordered ? <Row label="On the way">{count(i.ordered.qty)} ordered {date(isoDay(i.ordered.at))}</Row> : null}
           {isManager ? <div className="flex min-h-11 items-center justify-between gap-4 py-2"><dt className="flex items-center gap-1 text-[14px] text-muted">Cost<Tip label="About cost">Only owners and managers see this.</Tip></dt><dd className="num text-[14px] font-medium">{money(i.cost)}</dd></div> : null}
         </dl></section>
       </div>

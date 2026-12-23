@@ -13,6 +13,7 @@ import { AddItem, EditItem } from './screens/itemForm';
 import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
 import { NotSelling, Sales } from './screens/sales';
+import { Reorder, Suppliers } from './screens/reorder';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
@@ -86,6 +87,9 @@ function JoinRoute({ me }: { me: Me }) {
 
 function BusinessApp() {
   const { business } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions();
+  // An email's link names its business, for people with more than one.
+  const { search, pathname } = useLocation(); const { me, pickBusiness } = useBusiness();
+  useEffect(() => { const p = new URLSearchParams(search); const id = p.get('business'); if (!id) return; p.delete('business'); if (id !== business.id && me.businesses.some((b) => b.id === id)) pickBusiness(id); nav(`${pathname}${p.size ? `?${p}` : ''}`, { replace: true }); }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   if (business.status === 'closed') return <><Closed name={business.name}><Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button><Button onClick={() => nav('/join')}>Add a business</Button></Closed><ActionHost /></>;
   return (
     <div key={business.id}>
@@ -94,6 +98,7 @@ function BusinessApp() {
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
         <Route path="/sales" element={<Managers><Sales /></Managers>} /><Route path="/sales/not-selling" element={<Managers><NotSelling /></Managers>} />
+        <Route path="/reorder" element={<Managers><Reorder /></Managers>} /><Route path="/suppliers" element={<Managers><Suppliers /></Managers>} />
         <Route path="/uploads" element={<Managers><Uploads /></Managers>} /><Route path="/uploads/new" element={<Managers><LoadList /></Managers>} />
         <Route path="/more" element={<More />} /><Route path="/business" element={<BusinessPage />} /><Route path="/shops" element={<ShopsPage />} /><Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />

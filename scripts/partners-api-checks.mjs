@@ -635,6 +635,167 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   is('r22: closed', await go(quick, 'GET', `/b/${R}/reports/sales?from=2026-11-02&to=2026-11-08`), 423, 'closed');
 }
 
+// 10c. Time to reorder (plan §16.8; "o3" is scenario 3 there) ----------------------------------------------------------------
+{
+  const boss = await newPerson('Rboss'); const mgr = await newPerson('Rmgr'); const clerk = await newPerson('Rclerk'); const gone = await newPerson('Rgone'); const quick = await newPerson('Rquick');
+  const name = `Reorder ${randomUUID().slice(0, 6)}`; const j = await go(boss, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name } }); const R = j.b.businessId; const S1 = j.b.shopId;
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+    insert into partners.member (business_id, user_id, role, status, removed_at, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', 'active', null, ${q(boss.id)})`).join()}, (${q(R)}, ${q(gone.id)}, 'manager', 'removed', now(), ${q(boss.id)});`);
+  const ago = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const http = async (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
+  const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
+  const raw = (sql) => localSql(`set session_replication_role = replica; ${sql}`);
+  /** A part whose first delivery was `first` days ago, with sales [days ago, how many]. `left` stay. */
+  const part = async (o, { left = 0, first = 200, sales = [] } = {}) => {
+    const sold = sales.reduce((a, [, n]) => a + n, 0); const id = (await need(boss, 'POST', '/stock', { shopId: S1, name: 'Part', price: 100, count: left + sold, ...o })).itemId;
+    raw(`update partners.stock_move set created_at = ${q(ago(first))} where stock_item_id = ${q(id)}; update partners.stock_item set created_at = ${q(ago(first))} where id = ${q(id)};`);
+    for (const [d, n] of sales) { const s = await need(boss, 'POST', '/sales', { shopId: o.shopId ?? S1, lines: [{ itemId: id, qty: n, price: 100 }] }); raw(`update partners.stock_move set created_at = ${q(ago(d))} where sale_id = ${q(s.saleId)};`); }
+    return id;
+  };
+  const list = async (f = {}, w = boss) => (await http(w, 'GET', `/reorder?${new URLSearchParams(f)}`)).b;
+  const rowIn = (r, id) => r.items.find((x) => x.itemId === id);
+  const same = (n, got, want) => check(n, !!got && Object.entries(want).every(([k, v]) => JSON.stringify(got[k]) === JSON.stringify(v)), JSON.stringify(got));
+
+  const empty = await list(); check('o23: nothing yet, and it says so', empty.items.length === 0 && empty.started === false && empty.total === 0, empty);
+  // o15: suppliers.
+  const kai = (await need(boss, 'POST', '/suppliers', { name: '  Kingston  Auto Imports ', phone: '876-555-0142', note: 'Closed Saturdays' })).supplierId; const yard = (await need(mgr, 'POST', '/suppliers', { name: 'Yard Battery and Oil', phone: '+1 876 555 0119' })).supplierId;
+  const twin = await http(boss, 'POST', '/suppliers', { name: 'KINGSTON auto imports' }); check('o15: the same name in other capitals', twin.s === 409 && twin.b.message === 'You already have this supplier.' && twin.b.supplierId === kai, twin.text);
+  is('o15: renamed to a taken name', await http(boss, 'PATCH', `/suppliers/${yard}`, { name: 'Kingston Auto Imports' }), 409, 'duplicate_supplier');
+  is('o15: a phone that can’t be one', await http(boss, 'POST', '/suppliers', { name: 'X', phone: '12345' }), 422);
+  is('o15: change only the note', await http(boss, 'PATCH', `/suppliers/${kai}`, { note: 'Closed Sundays' }), 200);
+  const race = await Promise.all([1, 2, 3].map(() => http(boss, 'POST', '/suppliers', { name: 'Race Parts' }))); check('o15: three at once: one is made', race.filter((r) => r.s === 201).length === 1 && race.filter((r) => r.s === 409).length === 2, race.map((r) => r.s));
+  { const k = randomUUID(); const two = [await http(boss, 'POST', '/suppliers', { name: 'Twice' }, k), await http(boss, 'POST', '/suppliers', { name: 'Twice' }, k)]; check('o15: the same tap twice makes one', two[0].s === 201 && two[1].b.supplierId === two[0].b.supplierId, two.map((x) => x.text)); }
+
+  // o2: the worked example.
+  const pads = await part({ name: 'Front brake pads', brand: 'Toyota', partNumber: '04465-52260', cost: 3000, lowStockAt: 5, supplierId: kai }, { left: 3, sales: [[10, 45]] });
+  const plug = await part({ name: 'Spark plug', brand: 'NGK', partNumber: 'BKR6E', cost: 550, lowStockAt: 8, supplierId: kai }, { left: 4, sales: [[80, 50], [5, 40]] });
+  const batt = await part({ name: 'Car battery 55B24L', brand: 'Yuasa', cost: 13600, lowStockAt: 2, supplierId: yard }, { left: 0, sales: [[3, 9]] });
+  const oil = await part({ name: 'Engine oil 5W-30, 4 L', brand: 'Castrol', cost: 4700, lowStockAt: 4, supplierId: yard }, { left: 2, sales: [[4, 27]] });
+  const wiper = await part({ name: 'Wiper blade 22 in', brand: 'Bosch', cost: 900 }, { left: 0, sales: [[2, 18]] });
+  const ex = await list();
+  for (const [id, w] of [[pads, { sold: 45, onHand: 3, state: 'low', daysLeft: 6, suggest: 17, cost: 3000, supplierId: kai, partNumber: '04465-52260' }], [plug, { sold: 90, onHand: 4, daysLeft: 4, suggest: 34 }], [batt, { sold: 9, state: 'out', suggest: 5 }], [oil, { sold: 27, daysLeft: 6, suggest: 11 }], [wiper, { sold: 18, state: 'out', suggest: 6, supplierId: null }]]) same(`o2: ${rowIn(ex, id)?.name}`, rowIn(ex, id), w);
+  check('o2: 5 parts, J$194,800', ex.total === 5 && ex.items.reduce((a, i) => a + i.cost * i.suggest, 0) === 194800, ex.total);
+  check('o2: out first, then the fewest days', ex.items.map((i) => i.itemId).join() === [batt, wiper, plug, oil, pads].join(), ex.items.map((i) => i.name));
+  check('o2: suppliers by name, with the phone', ex.suppliers.map((s) => s.name).join() === 'Kingston Auto Imports,Yard Battery and Oil' && ex.suppliers[0].phone === '876-555-0142', ex.suppliers);
+  // o6
+  const [w2, m2] = [await list({ cover: 14 }), await list({ cover: 60 })]; check('o6: 2 weeks and 2 months', rowIn(w2, pads).suggest === 9 && rowIn(m2, pads).suggest === 32 && rowIn(w2, wiper).suggest === 3 && rowIn(m2, wiper).suggest === 12, [rowIn(w2, pads), rowIn(m2, pads)]);
+  is('o6: any other length is refused', await http(boss, 'GET', '/reorder?cover=45'), 422);
+
+  // o3, o4, o5.
+  const T = {};
+  const make = async (k, o, s) => { T[k] = await part({ name: `T ${k}`, ...o }, s); };
+  await Promise.all([
+    make('atLevel', { lowStockAt: 5 }, { left: 5 }), make('overLevel', { lowStockAt: 5 }, { left: 6 }), make('days14', {}, { left: 14, sales: [[1, 90]] }), make('days15', {}, { left: 15, sales: [[1, 90]] }),
+    make('oneSold', {}, { left: 1, first: 5, sales: [[1, 1]] }), make('twoSold', {}, { left: 2, first: 5, sales: [[1, 2]] }), make('outLevel', { lowStockAt: 1 }, {}), make('outZero', { lowStockAt: 0 }, {}), make('outNever', {}, {}),
+    make('out178', {}, { first: 300, sales: [[178, 1]] }), make('out182', {}, { first: 300, sales: [[182, 1]] }), make('off', { lowStockAt: 5, reorder: false }, { left: 1 }), make('gone', { lowStockAt: 5 }, {}),
+    make('new', {}, { left: 1, first: 2, sales: [[1, 7]] }), make('slowOut', {}, { sales: [[60, 30]] }), make('third', {}, { sales: [[0, 30]] }), make('backs', { lowStockAt: 3 }, { left: 1, sales: [[9, 10]] }), make('moreBack', { lowStockAt: 90 }, { left: 1, sales: [[9, 2]] }), make('undone', { lowStockAt: 20 }, { left: 2 }), make('fixed', { lowStockAt: 9 }, { left: 8 }),
+  ]);
+  await need(boss, 'POST', `/stock/${T.gone}/archive`, {});
+  await need(boss, 'POST', '/moves', { kind: 'returned', itemId: T.backs, qty: 4, reason: 'Not needed', sellable: false }); await need(boss, 'POST', '/moves', { kind: 'returned', itemId: T.moreBack, qty: 5, reason: 'Not needed', sellable: true });
+  { const s = await need(boss, 'POST', '/sales', { shopId: S1, lines: [{ itemId: T.undone, qty: 2, price: 1 }] }); await need(boss, 'POST', `/sales/${s.saleId}/undo`, { reason: 'Mistake' }); }
+  await need(boss, 'POST', '/moves', { kind: 'correction', itemId: T.fixed, qty: 3, expected: 8, reason: 'Lost' });
+  const t = await list({ cover: 60 }); const on = (k) => !!rowIn(t, T[k]);
+  for (const [k, want] of Object.entries({ atLevel: true, overLevel: false, days14: true, days15: false, oneSold: false, twoSold: true, outLevel: true, outZero: false, outNever: false, out178: true, out182: false, off: false, gone: false })) check(`o3, o4: ${k} is ${want ? 'on the list' : 'left out'}`, on(k) === want, rowIn(t, T[k]));
+  same('o3: running out', rowIn(t, T.days14), { state: 'running_out', daysLeft: 14 }); same('o3: low', rowIn(t, T.atLevel), { state: 'low', daysLeft: null, sold: 0, suggest: 1 });
+  same('o5: 2 days old counts as 14 days', rowIn(await list(), T.new), { sold: 7, daysLeft: 2, suggest: 14 });
+  same('o5: out for 60 days: its speed from before', rowIn(await list(), T.slowOut), { sold: 30, suggest: 10 }); same('o5: a third a day for 60 days is 20, not 21', rowIn(t, T.third), { suggest: 20 });
+  same('o5: returns come off, kept faulty or not', rowIn(t, T.backs), { sold: 6 }); same('o5: more back than sold is 0', rowIn(t, T.moreBack), { sold: 0, daysLeft: null }); same('o5: an undone sale never happened', rowIn(t, T.undone), { sold: 0, onHand: 2 }); same('edge: a correction isn’t a sale', rowIn(t, T.fixed), { sold: 0, onHand: 3 });
+
+  // o11, o12, o13: ordered.
+  const ordered = async (f = {}) => (await http(boss, 'GET', `/reorder/ordered?${new URLSearchParams(f)}`)).b; const state = (i) => localSql(`select coalesce(ordered_qty::text, '-') || '|' || on_hand from partners.stock_item where id = ${q(i)}`);
+  const key = randomUUID(); const items = [{ itemId: pads, qty: 17 }, { itemId: plug, qty: 34 }];
+  is('o11: mark two', await http(boss, 'POST', '/reorder/ordered', { items }, key), 201); is('o11: the same tap twice', await http(boss, 'POST', '/reorder/ordered', { items }, key), 201);
+  const late = await http(mgr, 'POST', '/reorder/ordered', { items: [...items, { itemId: oil, qty: 11 }] }); check('o11: someone else first: 409, both named, nothing marked', late.s === 409 && late.b.message === '2 parts were already ordered by someone else.' && late.b.lines.length === 2 && state(oil) === '-|2', late.text);
+  { const r = await Promise.all([boss, mgr].map((w) => http(w, 'POST', '/reorder/ordered', { items: [{ itemId: oil, qty: 11 }] }))); check('o11: two managers at once: one wins', r.map((x) => x.s).sort().join() === '201,409', r.map((x) => x.text)); }
+  is('o11: an archived part', await http(boss, 'POST', '/reorder/ordered', { items: [{ itemId: T.gone, qty: 1 }] }), 409, 'archived'); is('o11: the same part twice in one list', await http(boss, 'POST', '/reorder/ordered', { items: [{ itemId: batt, qty: 1 }, { itemId: batt, qty: 2 }] }), 422);
+  const afterMark = await list(); check('o4, o11: ordered parts leave the list and are counted', !rowIn(afterMark, pads) && !rowIn(afterMark, plug) && afterMark.ordered === 3, afterMark.ordered);
+  const o1 = await ordered(); same('o11: the Ordered tab', o1.items.find((x) => x.itemId === pads), { qty: 17, onHand: 3, supplierId: kai, supplier: 'Kingston Auto Imports', name: 'Front brake pads' });
+  { const seen = []; let next = {}; do { const r = await ordered({ limit: 2, ...next }); seen.push(...r.items.map((x) => x.itemId)); next = r.next; } while (next); check('o11: pages: each once', seen.length === 3 && new Set(seen).size === 3, seen); }
+  const some = await need(clerk, 'POST', '/moves', { kind: 'received', itemId: pads, qty: 10 }); check('o12: part of it: 7 still on the way', state(pads) === '7|13', state(pads));
+  await need(boss, 'POST', `/moves/${some.moveId}/undo`, { reason: 'Mistake' }); check('o12: undoing the delivery doesn’t bring the amount back', state(pads) === '7|3', state(pads));
+  await need(boss, 'POST', '/moves', { kind: 'correction', itemId: pads, qty: 4, expected: 3, reason: 'Counted the shelf' }); await need(boss, 'POST', '/moves', { kind: 'returned', itemId: pads, qty: 1, reason: 'x', sellable: true }); check('o12: a count fix or a return doesn’t change it', state(pads) === '7|5', state(pads));
+  await need(boss, 'POST', '/moves', { kind: 'received', itemId: pads, qty: 7 }); check('o12: the rest: the mark goes', state(pads) === '-|12', state(pads)); await need(boss, 'POST', '/moves', { kind: 'received', itemId: plug, qty: 50 }); check('o12: more than ordered', state(plug) === '-|54', state(plug));
+  is('o13: not coming', await http(boss, 'DELETE', `/reorder/ordered/${oil}`), 200); check('o13: back on the list', !!rowIn(await list(), oil)); is('o13: twice is fine', await http(boss, 'DELETE', `/reorder/ordered/${oil}`), 200);
+  // o14
+  await need(boss, 'PATCH', `/stock/${oil}`, { reorder: false }); check('o14: don’t reorder', !rowIn(await list(), oil) && (await need(boss, 'GET', `/stock/${oil}`)).reorder === false); await need(boss, 'PATCH', `/stock/${oil}`, { reorder: true }); check('o14: and back', !!rowIn(await list(), oil));
+
+  // o16, o17, o18, o30.
+  await need(boss, 'POST', '/reorder/supplier', { itemIds: [wiper, T.twoSold], supplierId: yard }); check('o16: one supplier for several parts', [wiper, T.twoSold].every((i) => localSql(`select supplier_id from partners.stock_item where id = ${q(i)}`) === yard));
+  is('o16: and none', await http(boss, 'POST', '/reorder/supplier', { itemIds: [T.twoSold], supplierId: null }), 200);
+  const from = await need(clerk, 'POST', '/moves', { kind: 'received', itemId: wiper, qty: 1, supplierId: kai }); const wi = await need(clerk, 'GET', `/stock/${wiper}`); check('o17: staff receive with a supplier: the part follows', wi.supplier?.id === kai && wi.supplier.name === 'Kingston Auto Imports' && !('cost' in wi), wi);
+  await need(boss, 'POST', '/moves', { kind: 'received', itemId: wiper, qty: 1 }); check('o17, o30: a delivery without one leaves it', (await need(boss, 'GET', `/stock/${wiper}`)).supplier?.id === kai);
+  await need(boss, 'POST', `/moves/${from.moveId}/undo`, { reason: 'Mistake' }); check('rule P1-23: undo doesn’t change it back', (await need(boss, 'GET', `/stock/${wiper}`)).supplier?.id === kai);
+  const theirs = localSql(`insert into partners.supplier (business_id, name, created_by) values ((select business_id from partners.location where id = '9a27e000-0000-4000-8000-000000000013'), 'Not yours ${randomUUID().slice(0, 6)}', ${q(boss.id)}) returning id`).split('\n')[0];
+  for (const [n, r] of [['receiving', await http(boss, 'POST', '/moves', { kind: 'received', itemId: wiper, qty: 1, supplierId: theirs })], ['editing', await http(boss, 'PATCH', `/stock/${wiper}`, { supplierId: theirs })], ['adding', await http(boss, 'POST', '/stock', { shopId: S1, name: 'Z', price: 1, count: 1, supplierId: theirs })], ['picking', await http(boss, 'POST', '/reorder/supplier', { itemIds: [wiper], supplierId: theirs })]]) check(`o21: another business’s supplier: ${n}`, r.s === 422 && r.b.message === 'Pick a supplier from the list.', r.text);
+  const far = localSql(`select id from partners.stock_item where business_id = '9a27e000-0000-4000-8000-000000000001' limit 1`);
+  is('o21: another business’s part: mark', await http(boss, 'POST', '/reorder/ordered', { items: [{ itemId: far, qty: 1 }] }), 404); is('o21: another business’s part: supplier', await http(boss, 'POST', '/reorder/supplier', { itemIds: [far], supplierId: kai }), 404); is('o21: another business’s part: not coming', await http(boss, 'DELETE', `/reorder/ordered/${far}`), 404); is('o21: another business’s supplier: change', await http(boss, 'PATCH', `/suppliers/${theirs}`, { name: 'Mine' }), 404); is('o21: another business’s supplier: remove', await http(boss, 'DELETE', `/suppliers/${theirs}`), 404);
+  is('o21: another business’s shop', { ...(await http(boss, 'GET', '/reorder?shop=9a27e000-0000-4000-8000-000000000011')), s: (await list({ shop: '9a27e000-0000-4000-8000-000000000011' })).total === 0 ? 200 : 500 }, 200);
+  const supp = (await need(boss, 'GET', '/suppliers')).suppliers.find((s) => s.id === kai); check('o15: how many parts and the last delivery (an undone one isn’t one)', supp.parts >= 3 && supp.lastDelivery && supp.note === 'Closed Sundays', supp);
+  await need(boss, 'DELETE', `/suppliers/${kai}`); const old = (await need(boss, 'GET', `/moves?item=${wiper}`)).moves.find((m) => m.id === from.moveId);
+  check('o18: removed: old deliveries keep the name, parts lose it', old.supplier?.name === 'Kingston Auto Imports' && (await need(boss, 'GET', `/stock/${wiper}`)).supplier === null && !(await need(boss, 'GET', '/suppliers')).suppliers.some((s) => s.id === kai), old);
+  is('o17: a removed supplier while Receive was open', await http(clerk, 'POST', '/moves', { kind: 'received', itemId: wiper, qty: 1, supplierId: kai }), 422); is('o15: the name is free again', await http(boss, 'POST', '/suppliers', { name: 'Kingston Auto Imports' }), 201);
+  { const have = Number(localSql(`select count(*) from partners.supplier where business_id = ${q(R)} and removed_at is null`)); localSql(`insert into partners.supplier (business_id, name, created_by) select ${q(R)}, 'Bulk supplier ' || g, ${q(boss.id)} from generate_series(1, ${300 - have}) g`); is('o15: 300 at most', await http(boss, 'POST', '/suppliers', { name: 'One more' }), 422, 'too_many_suppliers'); localSql(`delete from partners.supplier where business_id = ${q(R)} and name like 'Bulk supplier %'`); }
+
+  // o19: two shops.
+  const S2 = (await need(boss, 'POST', '/shops', { name: 'Spanish Town', parish: 'St Catherine' })).shopId; const twoA = await part({ name: 'Both shops', lowStockAt: 5 }, { left: 1, sales: [[5, 9]] }); const twoB = await part({ name: 'Both shops', lowStockAt: 5, shopId: S2 }, { left: 2 });
+  const both = await list(); check('o19: two rows, each its own', rowIn(both, twoA).sold === 9 && rowIn(both, twoB).sold === 0 && rowIn(both, twoB).shopId === S2); const second = await list({ shop: S2 }); check('o19: one shop', second.total === 1 && second.items[0].itemId === twoB, second.items);
+  { const r = await need(boss, 'POST', '/transfers', { itemId: wiper, toShopId: S2, qty: 1 }); check('o12: a transfer keeps the supplier with the part', !!r); }
+
+  // o20, o21: who.
+  const calls = [['GET', '/reorder'], ['GET', '/reorder/ordered'], ['POST', '/reorder/ordered', { items: [{ itemId: oil, qty: 1 }] }], ['DELETE', `/reorder/ordered/${oil}`], ['POST', '/reorder/supplier', { itemIds: [oil], supplierId: null }], ['POST', '/suppliers', { name: 'N' }], ['PATCH', `/suppliers/${yard}`, { name: 'N' }], ['DELETE', `/suppliers/${yard}`], ['GET', '/morning-email'], ['PATCH', '/morning-email', { on: true }]];
+  for (const [m, p, b] of calls) { is(`o20: staff: ${m} ${p.split('/')[1]}`, await http(clerk, m, p, b), 403, 'not_allowed'); is(`o21: removed: ${m} ${p.split('/')[1]}`, await http(gone, m, p, b), 403, 'removed'); is(`o21: another business: ${m} ${p.split('/')[1]}`, await http(owner, m, p, b), 404, 'not_found'); is(`o21: signed out: ${m} ${p.split('/')[1]}`, await http(null, m, p, b), 401); }
+  const names = await http(clerk, 'GET', '/suppliers'); check('o20: staff get only the names', names.s === 200 && names.b.suppliers.every((s) => Object.keys(s).sort().join() === 'id,name'), names.text.slice(0, 200));
+
+  // o24–o28: the morning email. The timers are held while this runs.
+  const jobs = (on) => localSql(`select cron.alter_job(jobid, active := ${on}) from cron.job where jobname like 'partners-morning-%'`); check('the two timers are set', localSql(`select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname like 'partners-morning-%'`) === 'partners-morning-email */5 * * * *, partners-morning-list 0 12 * * *'); jobs(false);
+  try {
+    const mails = () => localSql(`select coalesce(string_agg(u.email || ':' || e.new_items || ':' || e.status, ',' order by u.email), '') from partners.morning_email e join partners.member m on m.id = e.member_id join auth.users u on u.id = m.user_id where e.business_id = ${q(R)}`);
+    const fresh = () => localSql(`delete from partners.morning_email; delete from partners.rate_count where key like 'morning-emails:%';`); const prepare = () => Number(localSql('select partners.prepare_morning_emails()'));
+    const take = (n = 100) => JSON.parse(localSql(`select partners.take_morning_emails(${n})`)); const mineOf = (r) => r.emails.filter((e) => e.business === name); const morning = () => { fresh(); raw(`update partners.reorder_seen set since = since - interval '1 day';`); prepare(); };
+    const settings = async (w, on) => need(w, 'PATCH', '/morning-email', { on });
+    check('o25: on for owners, off for managers at first', (await need(boss, 'GET', '/morning-email')).on === true && (await need(mgr, 'GET', '/morning-email')).on === false);
+    fresh(); localSql(`delete from partners.reorder_seen`); prepare(); const total = (await list()).total; check('o24: the first morning: everything is new, to the owner only', mails() === `${boss.email}:${total}:waiting`, mails());
+    check('o26: run twice in a day: nothing more', prepare() === 0 && mails() === `${boss.email}:${total}:waiting`);
+    const got = mineOf(take())[0]; check('o27: ten parts at most, new ones, no cost, price or phone', got.items.length === 10 && got.total === total && got.new === total && got.role === 'owner' && got.email === boss.email && got.businessId === R && !/cost|price|phone|876/.test(JSON.stringify(got)), got); check('o27: two shops: each names its shop', got.items.every((i) => i.shop));
+    check('o26: taken once: never handed over again', mineOf(take()).length === 0 && mails().endsWith(':sending'));
+    morning(); check('o24: the same list as yesterday: no email', mails() === '', mails());
+    await need(boss, 'POST', '/sales', { shopId: S1, lines: [{ itemId: oil, qty: 2, price: 1 }] }); morning(); check('o24: low to out is news', mails() === `${boss.email}:1:waiting`, mails()); { const e = mineOf(take())[0]; check('o24: and only that part is named', e.new === 1 && e.items.length === 1 && e.items[0].state === 'out' && e.total === total, e); }
+    await need(boss, 'POST', '/moves', { kind: 'received', itemId: oil, qty: 200 }); morning(); check('o24: only good news: no email', mails() === '');
+    const low = async () => { const i = await part({ name: `News ${randomUUID().slice(0, 4)}`, lowStockAt: 2 }, { left: 1 }); return i; };
+    await settings(boss, false); await settings(mgr, true); await low(); morning(); check('o25: owner off, manager on', mails() === `${mgr.email}:1:waiting`, mails()); check('o27: a manager’s says so', mineOf(take())[0]?.role === 'manager');
+    await settings(boss, true); const late2 = await low(); morning(); localSql(`update partners.member set role = 'staff' where user_id = ${q(mgr.id)} and business_id = ${q(R)}`); { const e = mineOf(take()); check('o25: made staff before it went: only the owner', e.length === 1 && e[0].email === boss.email, e); } localSql(`update partners.member set role = 'manager' where user_id = ${q(mgr.id)} and business_id = ${q(R)}`);
+    await low(); morning(); localSql(`update partners.member set status = 'removed', removed_at = now() where user_id = ${q(mgr.id)} and business_id = ${q(R)}`); check('o25: removed before it went', mineOf(take()).every((e) => e.email === boss.email)); localSql(`update partners.member set status = 'active', removed_at = null where user_id = ${q(mgr.id)} and business_id = ${q(R)}`); await settings(mgr, false);
+    const late3 = await low(); morning(); await need(boss, 'POST', '/reorder/ordered', { items: [{ itemId: late3, qty: 1 }] }); check('ordered before it went: nothing new left, so nothing is sent', mineOf(take()).length === 0 && mails() === '', mails()); check('late2 still listed', !!rowIn(await list(), late2));
+    await low(); localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`); morning(); check('o25: suspended: none', mails() === ''); is('o28: the switch works while suspended', await http(boss, 'PATCH', '/morning-email', { on: true }), 200); localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}`);
+    { const n2 = `${name} two`; const second2 = await go(boss, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n2 } }); await go(boss, 'POST', `/b/${second2.b.businessId}/stock`, { shopId: second2.b.shopId, name: 'Only one', price: 1, count: 1, lowStockAt: 3 }); await low(); morning(); const e = take().emails.filter((x) => x.email === boss.email); check('o25: two businesses: one each; one shop isn’t named', e.length === 2 && e.find((x) => x.business === n2).items[0].shop === null, e); }
+    // o26: the server's side of the job. The test copy has no mail settings, so every send is a clear refusal.
+    const secret = keyOf('FLEET_CRON_SECRET'); const run = (h = {}) => fetch(`${API}/jobs/morning-email`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json', ...h }, body: '{}' }).then(async (r) => ({ s: r.status, text: await r.text() }));
+    is('o26: no secret', await run(), 403); is('o26: a wrong secret', await run({ 'X-Fleet-Cron-Secret': 'x'.repeat(secret.length || 20) }), 403); is('o26: a signed-in owner isn’t the timer', await run({ Authorization: `Bearer ${boss.token}` }), 403);
+    if (secret) {
+      await low(); morning(); localSql(`delete from partners.morning_email where business_id <> ${q(R)}`); const st = () => localSql(`select status || '|' || attempts || '|' || round(extract(epoch from next_try_at - now()) / 60) from partners.morning_email where business_id = ${q(R)}`); const due = () => localSql(`update partners.morning_email set next_try_at = now() where business_id = ${q(R)}`);
+      const a = await run({ 'X-Fleet-Cron-Secret': secret }); check('o26: refused: again in 10 minutes', a.s === 200 && JSON.parse(a.text).refused === 1 && st() === 'waiting|1|10', `${a.text} ${st()}`);
+      await run({ 'X-Fleet-Cron-Secret': secret }); check('o26: not before its time', st().startsWith('waiting|1|')); due(); await run({ 'X-Fleet-Cron-Secret': secret }); check('o26: then in an hour', st() === 'waiting|2|60', st()); due(); await run({ 'X-Fleet-Cron-Secret': secret }); check('o26: then never', st().startsWith('failed|3|'), st());
+      check('o26: the timer only calls when one is waiting', localSql('select private.invoke_partners_morning_email() is null') === 't');
+    } else check('o26: the test copy has the timer’s secret', false, 'FLEET_CRON_SECRET missing');
+    await low(); morning(); localSql(`insert into partners.rate_count (key, window_start, count) values ('morning-emails:sent', partners.day_start(partners.today()), 500) on conflict (key, window_start) do update set count = 500`); const cap = take(); check('o26: 500 a day: the rest wait for tomorrow 7:00 am', cap.emails.length === 0 && cap.held >= 1 && localSql(`select bool_and(next_try_at = partners.day_start(partners.today() + 1) + interval '7 hours') from partners.morning_email where status = 'waiting'`) === 't', cap);
+    localSql(`update partners.morning_email set created_at = now() - interval '31 days' where business_id = ${q(R)}; select partners.clean_up();`); check('old rows go after 30 days', mails() === ''); fresh();
+  } finally { jobs(true); }
+
+  // o22, o32.
+  localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`);
+  is('o22: suspended: look', await http(quick, 'GET', '/reorder'), 200); is('o22: suspended: ordered', await http(quick, 'GET', '/reorder/ordered'), 200); is('o22: suspended: suppliers', await http(quick, 'GET', '/suppliers'), 200); is('o22: suspended: mark', await http(quick, 'POST', '/reorder/ordered', { items: [{ itemId: batt, qty: 1 }] }), 423); is('o22: suspended: add a supplier', await http(quick, 'POST', '/suppliers', { name: 'N' }), 423);
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}`);
+  const big = [1, 2, 3, 4].map(() => randomUUID()); // a sale holds a part once
+   raw(`insert into partners.sale (id, business_id, location_id, created_by) values ${big.map((b) => `(${q(b)}, ${q(R)}, ${q(S1)}, ${q(boss.id)})`).join()}; insert into partners.stock_item (business_id, location_id, name, condition, price_jmd, cost_jmd, sku, on_hand, low_stock_at, created_by, created_at) select ${q(R)}, ${q(S1)}, 'Speed part ' || g, 'new', 10, 1, 'SP-' || g, 3, case when g <= 5000 then 5 end, ${q(boss.id)}, now() - interval '200 days' from generate_series(1, 10000) g;
+    insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, unit_price_jmd, sale_id, created_by, created_at) select i.business_id, i.location_id, i.id, case when n = 1 then 'received' else 'sold' end, 'for_sale', case when n = 1 then 7 else -1 end, 10, (array[null, ${big.map(q)}]::uuid[])[n], i.created_by, now() - (100 - n * 15) * interval '1 day' from partners.stock_item i, generate_series(1, 5) n where i.business_id = ${q(R)} and i.sku like 'SP-%'; analyze partners.stock_move; analyze partners.stock_item;`);
+  try {
+    await list({}, quick); const times = []; let r; for (let i = 0; i < 3; i++) { const at = performance.now(); r = await list({}, quick); times.push(Math.round(performance.now() - at)); }
+    check('o32: 10,000 parts and 50,000 moves in under 1 second', r.items.length === 200 && r.total > 5000 && Math.min(...times) < 1000, `${times} ms, ${r.total}`); console.log(`      reorder with 10,000 parts: ${times.join(', ')} ms`);
+    const at = performance.now(); localSql(`delete from partners.rate_count where key = 'morning-emails:prepared'; select partners.prepare_morning_emails();`); console.log(`      the morning run: ${Math.round(performance.now() - at)} ms`);
+  } finally { raw(`delete from partners.morning_email where business_id = ${q(R)}; delete from partners.reorder_seen where stock_item_id in (select id from partners.stock_item where business_id = ${q(R)}); delete from partners.stock_move where stock_item_id in (select id from partners.stock_item where business_id = ${q(R)} and sku like 'SP-%'); delete from partners.sale where id in (${big.map(q)}); delete from partners.stock_item where business_id = ${q(R)} and sku like 'SP-%';`); }
+  localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('o22: closed', await http(quick, 'GET', '/reorder'), 423, 'closed');
+}
+
 // 11. Invite limit (done 35), counts, and direct access -------------------------------------------------------------------------
 {
   let last;

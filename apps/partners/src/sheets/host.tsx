@@ -7,9 +7,10 @@ import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, Remov
 import { DownloadSheet } from './download';
 import { SaleSheet, UndoSheet } from './moves';
 import { ReceiptSheet } from './receipt';
+import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download']);
+const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -17,7 +18,7 @@ export function ActionHost() {
   if (!a || (MANAGER.has(a.do) && !isManager) || (OWNER.has(a.do) && !isOwner)) return null;
   switch (a.do) {
     case 'sell': return <SellSheet item={a.item} onClose={close} />;
-    case 'receive': return <ReceiveSheet item={a.item} onClose={close} />;
+    case 'receive': return <ReceiveSheet item={a.item} qty={a.qty} onClose={close} />;
     case 'return': return <ReturnSheet item={a.item} move={a.move} onClose={close} />;
     case 'transfer': return <TransferSheet item={a.item} onClose={close} />;
     case 'correct': return <CorrectSheet item={a.item} onClose={close} />;
@@ -39,6 +40,10 @@ export function ActionHost() {
     case 'moves-filter': return <MovesFilterSheet onClose={close} />;
     case 'sales-dates': return <SalesDatesSheet onClose={close} />;
     case 'no-cost': return <NoCostSheet onClose={close} />;
+    case 'send-list': return <SendListSheet supplier={a.supplier} onClose={close} />;
+    case 'supplier': return <SupplierSheet id={a.id} then={a.then} onClose={close} />;
+    case 'pick-supplier': return <PickSupplierSheet item={a.item} onClose={close} />;
+    case 'morning-email': return <MorningEmailSheet onClose={close} />;
     case 'download': return <DownloadSheet what={a.what} onClose={close} />;
   }
 }

@@ -12,7 +12,7 @@ import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
-import { inviteMail, type Mail, PARTNERS_APP_URL } from "./email.ts";
+import { inviteMail, type Mail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -22,7 +22,11 @@ export type Deps = {
   getPerson: (token: string) => Promise<Person | null>;
   /** One database function in the `partners` schema. */
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
-  sendMail: (mail: Mail) => Promise<boolean>;
+  sendMail: (mail: Mail) => Promise<Sent>;
+  /** Is this the database's own timer? */
+  isTimer: (req: Request) => boolean;
+  /** Between two emails of one run, so the mail service isn't rushed. */
+  mailGapMs?: number;
   appUrl?: string;
 };
 type Env = { Variables: { me: Person; auth: string; print: string } };
@@ -128,6 +132,23 @@ export function createApp(deps: Deps) {
   });
   app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
 
+  /** The database's timer, every 5 minutes while a morning email is waiting. 25 at a time. Logs say how many, never who. */
+  app.post("/jobs/morning-email", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    const { emails, held } = await call<{ emails: Morning[]; held: number }>("take_morning_emails", { p_max: 25 });
+    const done = { sent: 0, refused: 0, unknown: 0 };
+    for (const [i, m] of emails.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+      const r = await deps.sendMail(morningMail(m, deps.appUrl || PARTNERS_APP_URL));
+      done[r]++;
+      // Unknown stays at "sending": a missed email is better than two.
+      if (r !== "unknown") await call("finish_morning_email", { p_id: m.id, p_sent: r === "sent" });
+    }
+    if (held) console.warn("[partners] morning emails: the day's limit is reached; waiting for tomorrow:", held);
+    console.log("[partners] morning emails", JSON.stringify(done));
+    return c.json({ ...done, held });
+  });
+
   // Everything below needs a sign-in.
   app.use("*", async (c, next) => {
     const auth = c.req.header("Authorization") ?? "";
@@ -196,7 +217,7 @@ export function createApp(deps: Deps) {
   const mailInvite = async (inviteId: string, token: string, tokenHash: string): Promise<boolean> => {
     const i = await call<{ email: string; role: string; business: string; by: string } | null>("invite_to_send", { p_invite: inviteId, p_token_hash: tokenHash });
     if (!i) return await call<boolean>("invite_was_sent", { p_invite: inviteId });
-    const sent = await deps.sendMail(inviteMail(i, token, deps.appUrl || PARTNERS_APP_URL));
+    const sent = await deps.sendMail(inviteMail(i, token, deps.appUrl || PARTNERS_APP_URL)) === "sent";
     if (sent) await call("invite_sent", { p_invite: inviteId, p_token_hash: tokenHash });
     return sent;
   };
@@ -270,7 +291,7 @@ export function createApp(deps: Deps) {
   app.post("/b/:business/moves", async (c) => {
     const b = await readBody(c, body.move);
     const args: Rec = { ...who(c), p_item: b.itemId, p_kind: b.kind, p_qty: b.qty, p_note: b.note ?? null, p_key: key(c) };
-    if (b.kind === "received") args.p_cost = b.cost ?? null;
+    if (b.kind === "received") Object.assign(args, { p_cost: b.cost ?? null, p_supplier: b.supplierId ?? null });
     if (b.kind === "returned") Object.assign(args, { p_reason: b.reason, p_sellable: b.sellable, p_returns_move: b.returnsMoveId ?? null, p_price: b.price ?? null });
     if (b.kind === "correction") Object.assign(args, { p_reason: b.reason, p_expected: b.expected });
     return c.json(await call("record_move", args), 201);
@@ -281,6 +302,33 @@ export function createApp(deps: Deps) {
     const b = await readBody(c, body.transfer);
     return c.json(await call("transfer", { ...who(c), p_item: b.itemId, p_to_location: b.toShopId, p_qty: b.qty, p_key: key(c) }), 201);
   });
+
+  // Time to reorder: owners and managers. Staff only get the suppliers' names.
+  app.get("/b/:business/reorder", async (c) => {
+    const f = readQuery(c, query.reorder);
+    await report(c);
+    return c.json(await call("reorder_list", { ...who(c), p_cover: f.cover, p_shop: f.shop ?? null }));
+  });
+  app.get("/b/:business/reorder/ordered", async (c) => {
+    const f = readQuery(c, query.ordered);
+    return c.json(await call("list_ordered", { ...who(c), p_shop: f.shop ?? null, p_after_at: f.afterAt ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null }));
+  });
+  app.post("/b/:business/reorder/ordered", async (c) =>
+    c.json(await call("mark_ordered", { ...who(c), p_items: (await readBody(c, body.markOrdered)).items, p_key: key(c) }), 201));
+  app.post("/b/:business/reorder/supplier", async (c) => {
+    const b = await readBody(c, body.setSupplier);
+    return c.json(await call("set_supplier", { ...who(c), p_items: b.itemIds, p_supplier: b.supplierId, p_key: key(c) }));
+  });
+  app.delete("/b/:business/reorder/ordered/:id", async (c) => c.json(await call("unmark_ordered", { ...who(c), p_item: param(c, "id"), p_key: key(c) })));
+  app.get("/b/:business/suppliers", async (c) => c.json(await call("list_suppliers", who(c))));
+  app.post("/b/:business/suppliers", async (c) =>
+    c.json(await call("save_supplier", { ...who(c), p_supplier: null, d: await readBody(c, body.addSupplier), p_key: key(c) }), 201));
+  app.patch("/b/:business/suppliers/:id", async (c) =>
+    c.json(await call("save_supplier", { ...who(c), p_supplier: param(c, "id"), d: await readBody(c, body.editSupplier), p_key: key(c) })));
+  app.delete("/b/:business/suppliers/:id", async (c) => c.json(await call("remove_supplier", { ...who(c), p_supplier: param(c, "id"), p_key: key(c) })));
+  app.get("/b/:business/morning-email", async (c) => c.json(await call("get_morning_email", who(c))));
+  app.patch("/b/:business/morning-email", async (c) =>
+    c.json(await call("set_morning_email", { ...who(c), p_on: (await readBody(c, body.morningEmail)).on, p_key: key(c) })));
 
   // Stock lists: start → rows (500 at a time) → check → look → load
   app.get("/b/:business/uploads", async (c) => {

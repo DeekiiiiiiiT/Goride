@@ -12,6 +12,7 @@ import { PartPicker, emptyPicker, LinkedTo } from '../ui/partPicker';
 import type { Said } from '../ui/camera';
 import { PickItem, subline } from '../ui/search';
 import { LoadFailed, Loading } from '../ui/states';
+import { SupplierSelect } from './reorder';
 
 type P = { onClose: () => void };
 type Moved = Counts & { moveId?: string };
@@ -99,17 +100,18 @@ function Chosen({ item, title, icon, onClose, allowEmpty, children }: P & { item
   if (!id) return <Sheet title={title} icon={icon} onClose={onClose}><PickItem label="Scan a barcode or search parts" onPick={(i) => setId(i.id)} allowEmpty={allowEmpty} focus /></Sheet>;
   return <WithItem key={id} {...{ id, title, icon, onClose }}>{(i) => children(i, item ? undefined : () => setId(undefined))}</WithItem>;
 }
-export const ReceiveSheet = ({ item, onClose }: P & { item?: string }) => <Chosen {...{ item, onClose }} allowEmpty title="Receive stock" icon="move_to_inbox">{(i, change) => <Receive i={i} change={change} onClose={onClose} />}</Chosen>;
-function Receive({ i, change, onClose }: P & { i: Item; change?: () => void }) {
+export const ReceiveSheet = ({ item, qty, onClose }: P & { item?: string; qty?: number }) => <Chosen {...{ item, onClose }} allowEmpty title="Receive stock" icon="move_to_inbox">{(i, change) => <Receive i={i} first={qty} change={change} onClose={onClose} />}</Chosen>;
+function Receive({ i, first = 1, change, onClose }: P & { i: Item; /** Opened from what was ordered. */ first?: number; change?: () => void }) {
   const { isManager, canSave, path } = useBusiness(); const toast = useToast();
-  const [qty, setQty] = useState(1); const [cost, setCost] = useState(fromMoney(i.cost)); const [note, setNote] = useState('');
-  const save = useSave<void, Moved>((_a, key) => api(path('/moves'), { method: 'POST', key, body: { kind: 'received', itemId: i.id, qty, ...(isManager && toMoney(cost) !== null ? { cost: toMoney(cost) } : {}), note: note.trim() || null } }), (r) => { onClose(); toast(`Received ${count(qty)} · ${count(r.onHand)} in stock`); });
+  const [qty, setQty] = useState(first); const [supplier, setSupplier] = useState(i.supplier?.id ?? ''); const [cost, setCost] = useState(fromMoney(i.cost)); const [note, setNote] = useState('');
+  const save = useSave<void, Moved>((_a, key) => api(path('/moves'), { method: 'POST', key, body: { kind: 'received', itemId: i.id, qty, ...(isManager && toMoney(cost) !== null ? { cost: toMoney(cost) } : {}), supplierId: supplier || null, note: note.trim() || null } }), (r) => { onClose(); toast(`Received ${count(qty)} · ${count(r.onHand)} in stock`); });
   return (
     <Sheet title="Receive stock" icon="move_to_inbox" onClose={onClose} onSubmit={() => canSave && void save.run()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" icon="move_to_inbox" busy={save.busy} disabled={!canSave}>Record delivery</Button></>}>
       <ItemHead i={i} onChange={change} />
       <Field label="How many arrived">{() => <div className="w-fit"><Stepper value={qty} onChange={setQty} label="How many arrived" /></div>}</Field>
+      <SupplierSelect value={supplier} now={i.supplier} onChange={setSupplier} />
       {isManager ? <MoneyField label="Cost each" tip="Only owners and managers see this." value={cost} onValue={setCost} placeholder="Optional" /> : null}
-      <TextField label="Note" placeholder="Supplier or invoice" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+      <TextField label="Note" placeholder="Invoice number" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       <After>After this: {count(i.onHand + qty)} in stock</After><Failed error={save.error} />
     </Sheet>
   );

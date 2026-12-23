@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { api, qs } from './api';
 import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
-import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, Sale, SalesReport, Shop, Upload } from './types';
+import type { Business, Car, CatalogPart, Invite, Item, Member, Move, NotSelling, OrderedPage, Reorder, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
@@ -58,6 +58,26 @@ export function useNotSelling(days: number, shop: string | null, limit = 50) {
     queryFn: ({ signal, pageParam }) => api<NotSelling>(path(`/reports/not-selling${qs({ days, shop, limit, ...(pageParam ?? {}) })}`), { signal }),
     getNextPageParam: (p) => p.next, placeholderData: keepPreviousData,
   }));
+}
+export function useReorder(cover: number, shop: string | null, enabled = true) {
+  const { business, path } = useBusiness();
+  return fresh(useQuery({ queryKey: ['b', business.id, 'reorder', cover, shop], enabled, queryFn: ({ signal }) => api<Reorder>(path(`/reorder${qs({ cover, shop })}`), { signal }), placeholderData: keepPreviousData }));
+}
+export function useOrdered(shop: string | null) {
+  const { business, path } = useBusiness();
+  return fresh(useInfiniteQuery({
+    queryKey: ['b', business.id, 'reorder', 'ordered', shop], initialPageParam: null as OrderedPage['next'],
+    queryFn: ({ signal, pageParam }) => api<OrderedPage>(path(`/reorder/ordered${qs({ shop, limit: 50, ...(pageParam ?? {}) })}`), { signal }),
+    getNextPageParam: (p) => p.next, placeholderData: keepPreviousData,
+  }));
+}
+export function useSuppliers() {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'suppliers'], queryFn: ({ signal }) => api<{ suppliers: Supplier[] }>(path('/suppliers'), { signal }) });
+}
+export function useMorningEmail() {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'morning-email'], queryFn: ({ signal }) => api<{ on: boolean }>(path('/morning-email'), { signal }) });
 }
 export function useSale(id: string) {
   const { business, path } = useBusiness();

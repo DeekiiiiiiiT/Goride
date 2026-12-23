@@ -11,6 +11,16 @@ export const PARISHES = [
 const need = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Use ${max} letters or fewer`);
 const opt = (max: number) => z.string().trim().max(max, `Use ${max} letters or fewer`).nullable().optional();
 export const id = z.string().uuid("Something went wrong. Try again.");
+/** The number a WhatsApp link needs: country code and digits. Seven digits is a Jamaican 876 number. Null when it can't be a phone. */
+export function phoneNumber(raw: string): string | null {
+  const v = raw.trim();
+  if (!/^\+?[\d\s().-]+$/.test(v)) return null;
+  const d = v.replace(/\D/g, "");
+  const full = v.startsWith("+") ? d : d.length === 7 ? `1876${d}` : d.length === 10 ? `1${d}` : d.length === 11 && d.startsWith("1") ? d : "";
+  if (full.startsWith("1")) return /^1[2-9]\d{9}$/.test(full) ? full : null;
+  return /^[2-9]\d{7,14}$/.test(full) ? full : null;
+}
+const phone = opt(40).refine((v) => !v || phoneNumber(v) !== null, "Check this phone number");
 const parish = z.enum(PARISHES, { message: "Pick a parish" });
 const email = z.string().trim().toLowerCase().email("Enter a valid email").max(254);
 const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").min(1, "Enter 1 or more").max(1_000_000);
@@ -59,10 +69,13 @@ const itemFields = {
   sku: opt(60),
   barcode: opt(80),
   lowStockAt: count.nullable().optional(),
+  supplierId: id.nullable().optional(),
+  reorder: z.boolean().optional(),
 };
 
 const shop = z.object(shopFields).strict();
 const item = z.object(itemFields).strict();
+const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300) }).strict();
 
 export const body = {
   none: z.object({}).strict(),
@@ -82,10 +95,18 @@ export const body = {
     note,
   }).strict(),
   move: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), note }).strict(),
+    z.object({ kind: z.literal("received"), itemId: id, qty, cost: money.nullable().optional(), supplierId: id.nullable().optional(), note }).strict(),
     z.object({ kind: z.literal("returned"), itemId: id, qty, reason, sellable: z.boolean(), returnsMoveId: id.nullable().optional(), price: money.nullable().optional(), note }).strict(),
     z.object({ kind: z.literal("correction"), itemId: id, qty: count, expected: count, reason, note }).strict(),
   ]),
+  addSupplier: supplier,
+  editSupplier: supplier.partial().refine(notEmpty, "Nothing to save"),
+  markOrdered: z.object({
+    items: z.array(z.object({ itemId: id, qty: z.number().int("Use a whole number").min(1, "Enter 1 or more").max(100_000, "Enter 100,000 or fewer") }).strict())
+      .min(1, "Add a part first").max(200, "Mark 200 parts at a time"),
+  }).strict(),
+  setSupplier: z.object({ itemIds: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time"), supplierId: id.nullable() }).strict(),
+  morningEmail: z.object({ on: z.boolean() }).strict(),
   faulty: z.object({ qty, outcome: z.enum(["sent_back", "thrown_away", "fixed"]), note }).strict(),
   transfer: z.object({ itemId: id, toShopId: id, qty }).strict(),
   reason: z.object({ reason }).strict(),
@@ -141,6 +162,8 @@ export const query = {
   notSelling: z.object({
     days: z.enum(["30", "60", "90"]).transform(Number), shop: id.optional(), afterKey: z.string().regex(/^-?\d{1,18}(\.\d{1,2})?$/).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterKey", "afterId")),
+  reorder: z.object({ cover: z.enum(["14", "30", "60"]).default("30").transform(Number), shop: id.optional() }).strict(),
+  ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
   download: z.object({
     what: z.enum(["stock", "moves"]), shop: id.optional(), kinds: moveKinds, from: date, to: date, who: id.optional(), item: id.optional(), q,
     afterKey: z.string().max(200).optional(), afterId: id.optional(), afterAt: stamp, afterSeq: z.string().regex(/^\d{1,18}$/).optional(),

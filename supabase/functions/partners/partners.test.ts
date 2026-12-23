@@ -2,14 +2,15 @@
  *  Who may do what is checked against the real database by scripts/partners-api-checks.mjs. */
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createApp, type Deps, type RpcError } from "./app.ts";
-import { inviteMail, type Mail } from "./email.ts";
+import { inviteMail, type Mail, type Morning, morningMail, type Sent } from "./email.ts";
+import { phoneNumber } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 
 const B = "9a27e000-0000-4000-8000-000000000001";
 const I = "9a27e000-0000-4000-8000-0000000000aa";
 type Call = { fn: string; args: Record<string, unknown> };
 
-function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mailWorks = true) {
+function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mail: Sent | Sent[] = "sent") {
   const calls: Call[] = [];
   const mails: Mail[] = [];
   const deps: Deps = {
@@ -19,7 +20,9 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       if (errors[fn]) return Promise.resolve({ data: null, error: errors[fn] });
       return Promise.resolve({ data: fn in answers ? answers[fn] : fn === "take_token" ? null : { ok: true }, error: null });
     },
-    sendMail: (m) => { mails.push(m); return Promise.resolve(mailWorks); },
+    sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
+    isTimer: (r) => r.headers.get("X-Fleet-Cron-Secret") === "timer",
+    mailGapMs: 0,
   };
   const app = createApp(deps);
   const req = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
@@ -60,6 +63,15 @@ Deno.test("input: unknown fields, wrong types and missing request keys are refus
       [`/b/${B}/sales`, sale, { "Idempotency-Key": "" }],
       [`/b/${B}/moves`, { kind: "sold", itemId: I, qty: 1 }],
       [`/b/${B}/moves`, { kind: "correction", itemId: I, qty: 1, reason: "Lost" }],
+      [`/b/${B}/moves`, { kind: "returned", itemId: I, qty: 1, reason: "x", sellable: true, supplierId: I }],
+      [`/b/${B}/reorder/ordered`, { items: [] }],
+      [`/b/${B}/reorder/ordered`, { items: [{ itemId: I, qty: 0 }] }],
+      [`/b/${B}/reorder/ordered`, { items: [{ itemId: I, qty: 100_001 }] }],
+      [`/b/${B}/reorder/ordered`, { items: Array.from({ length: 201 }, () => ({ itemId: I, qty: 1 })) }],
+      [`/b/${B}/suppliers`, { name: " " }],
+      [`/b/${B}/suppliers`, { name: "S", phone: "12345" }],
+      [`/b/${B}/suppliers`, { name: "S", phone: "call me" }],
+      [`/b/${B}/suppliers`, { name: "S", note: "n".repeat(301) }],
       [`/b/${B}/invites`, { email: "a@b.co", role: "owner" }],
       [`/b/${B}/shops`, { name: "S", parish: "Kingston", lat: 18 }],
       [`/b/${B}/shops`, { name: "S", parish: "Miami" }],
@@ -137,9 +149,44 @@ Deno.test("invites: the link is mailed once, only its hash reaches the database,
   assertEquals(await (await again.req("POST", `/b/${B}/invites`, { email: "new@shop.test", role: "staff" })).json(), { inviteId: I, emailSent: true });
   assertEquals(again.mails.length, 0);
 
-  const down = setup({ send_invite: { inviteId: I }, invite_to_send: toSend }, {}, false);
+  const down = setup({ send_invite: { inviteId: I }, invite_to_send: toSend }, {}, "refused");
   assertEquals(await (await down.req("POST", `/b/${B}/invites`, { email: "new@shop.test", role: "staff" })).json(), { inviteId: I, emailSent: false });
   assert(!down.calls.some((c) => c.fn === "invite_sent"));
+});
+
+Deno.test("phones: every way of typing the same number is the same chat, and nonsense is refused", () => {
+  for (const v of ["876-555-0142", "(876) 555 0142", "+1 876 555 0142", "1 876 555 0142", "555-0142", "8765550142"]) assertEquals(phoneNumber(v), "18765550142", v);
+  assertEquals(phoneNumber("+44 20 7946 0958"), "442079460958");
+  for (const v of ["", "12345", "555-01", "876-555-0142 ext 4", "0001234567", "+1 876 555", "+", "abc", "1234567890123456789"]) assertEquals(phoneNumber(v), null, v);
+});
+
+const morning = (o: Partial<Morning> = {}): Morning => ({ id: "m1", businessId: B, email: "a@local.test", role: "owner", business: "Half Way Tree Auto Supplies", total: 5, new: 3, items: [
+  { name: "Car battery 55B24L", brand: "Yuasa", state: "out", left: 0, shop: null }, { name: "Spark plug", brand: "NGK", state: "low", left: 4, shop: null },
+  { name: "Engine oil 5W-30, 4 L", brand: null, state: "running_out", left: 1200, shop: null }], ...o });
+Deno.test("the morning email: what it says, one part, sixteen, two shops, symbols", () => {
+  const m = morningMail(morning(), "https://x.test/");
+  assertEquals(m.subject, "3 parts to reorder at Half Way Tree Auto Supplies");
+  assertEquals(m.text, "New today:\n- Car battery 55B24L (Yuasa): out of stock\n- Spark plug (NGK): 4 left\n- Engine oil 5W-30, 4 L: 1,200 left\n\n5 parts to reorder in all.\n\n" +
+    "See the list: https://x.test/reorder?business=" + B + "\n\nYou get this because you're an owner of Half Way Tree Auto Supplies. Turn it off in Reorder: https://x.test/reorder?business=" + B + "&morning=1");
+  assert(m.html.includes('href="https://x.test/reorder') && m.html.includes("<li>Spark plug (NGK): 4 left</li>"));
+  const one = morningMail(morning({ role: "manager", total: 1, new: 1, items: [{ name: "Plug", brand: "NGK", state: "low", left: 1, shop: "Spanish Town shop" }] }), "https://x.test");
+  assertEquals(one.subject, "1 part to reorder at Half Way Tree Auto Supplies");
+  assert(one.text.includes("- Plug (NGK, Spanish Town shop): 1 left\n\n1 part to reorder in all.") && one.text.includes("because you turned it on for Half Way Tree"));
+  assert(morningMail(morning({ new: 16, total: 20, items: Array.from({ length: 10 }, (_, i) => ({ name: `P${i}`, brand: null, state: "out", left: 0, shop: null })) }), "https://x.test").text.includes("- P9: out of stock\n- and 6 more\n"));
+  const odd = morningMail(morning({ business: "A & B\r\nBcc: x@y.z", items: [{ name: "<b>Pad</b>\n1", brand: '"Q"', state: "out", left: 0, shop: null }] }), "https://x.test");
+  assert(!/[\r\n]/.test(odd.subject) && !odd.html.includes("<b>Pad"));
+});
+
+Deno.test("the morning job: only the timer, each result told to the database, unclear ones left alone", async () => {
+  const emails = ["e1", "e2", "e3"].map((id) => morning({ id }));
+  const no = setup({ take_morning_emails: { emails, held: 0 } });
+  for (const secret of ["", "wrong"]) assertEquals((await no.req("POST", "/jobs/morning-email", {}, { "X-Fleet-Cron-Secret": secret })).status, 403);
+  assertEquals([no.calls.length, no.mails.length], [0, 0]);
+  const yes = setup({ take_morning_emails: { emails, held: 2 } }, {}, ["sent", "refused", "unknown"]);
+  const r = await yes.req("POST", "/jobs/morning-email", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 1, refused: 1, unknown: 1, held: 2 }]);
+  assertEquals(yes.calls.map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_morning_emails", undefined, undefined], ["finish_morning_email", "e1", true], ["finish_morning_email", "e2", false]]);
+  assertEquals(yes.mails.map((m) => m.once), ["partners-morning-e1", "partners-morning-e2", "partners-morning-e3"]);
 });
 
 Deno.test("inviteMail: the token is after the #", () => {

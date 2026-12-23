@@ -4,11 +4,12 @@ import type { Member, Move } from './types';
 
 /** The sheets that open over any page. Kept in the browser's history, so Back closes the sheet and reload keeps it. */
 export type Action =
-  | { do: 'sell'; item?: string } | { do: 'receive'; item?: string } | { do: 'return'; item?: string; move?: Move } | { do: 'transfer'; item?: string }
+  | { do: 'sell'; item?: string } | { do: 'receive'; item?: string; qty?: number } | { do: 'return'; item?: string; move?: Move } | { do: 'transfer'; item?: string }
   | { do: 'correct'; item: string } | { do: 'faulty'; item: string } | { do: 'archive'; item: string } | { do: 'link'; item: string }
   | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'receipt'; sale: string } | { do: 'undo-sale'; sale: string }
   | { do: 'businesses' } | { do: 'invite' } | { do: 'role'; member: Member } | { do: 'remove'; member: Member } | { do: 'revoke'; id: string; email: string }
   | { do: 'close-business' } | { do: 'close-shop'; id: string; name: string }
+  | { do: 'send-list'; supplier: string } | { do: 'supplier'; id?: string; /** Opened from another sheet: that one comes back after saving. */ then?: Action } | { do: 'pick-supplier'; item?: string } | { do: 'morning-email' }
   | { do: 'stock-filter' } | { do: 'moves-filter' } | { do: 'sales-dates' } | { do: 'no-cost' } | { do: 'download'; what: 'stock' | 'moves' };
 
 export function useActions() {

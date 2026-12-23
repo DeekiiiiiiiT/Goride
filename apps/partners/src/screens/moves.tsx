@@ -77,7 +77,7 @@ function Table({ moves }: { moves: Move[] }) {
   const { shopName } = useBusiness(); const go = useOpenMove(); const th = 'px-3 py-3 text-left text-[12px] font-medium text-muted'; const td = 'px-3 py-2.5';
   return (
     <div className="card overflow-hidden"><table className="w-full text-[14px]"><thead><tr className="border-b border-line"><th className={cx(th, 'pl-5')}>When</th><th className={th}>Part</th><th className={th}>Move</th><th className={cx(th, '!text-right')}>Qty</th><th className={cx(th, '!text-right')}>Total</th><th className={th}>Who</th><th className={th}>Shop</th><th className={th}><span className="sr-only">Options</span></th></tr></thead>
-      <tbody>{moves.map((m) => { const state = moveState(m); const extra = [(m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null, m.reason, m.note].filter(Boolean).join(' · '); return (
+      <tbody>{moves.map((m) => { const state = moveState(m); const extra = [(m.saleParts ?? 0) > 1 ? `1 of ${count(m.saleParts!)} parts` : null, m.supplier ? `From ${m.supplier.name}` : null, m.reason, m.note].filter(Boolean).join(' · '); return (
         <tr key={m.id} onClick={() => go(m)} className="cursor-pointer border-b border-line last:border-0 hover:bg-raised">
           <td className={cx(td, 'pl-5 text-muted')}>{dayTime(m.at)}</td>
           <td className={td}><Link to={`/stock/${m.item.id}`} onClick={(e) => e.stopPropagation()} className={cx('flex min-h-11 items-center font-medium hover:text-primary', m.undoneAt && 'line-through opacity-60')}>{m.item.name}</Link>{extra ? <span className="block text-[12px] text-muted">{extra}</span> : null}{state ? <span className="block text-[12px] text-warning">{state}</span> : null}</td>

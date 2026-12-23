@@ -22,7 +22,7 @@ export function useDraft<T>(key: string, first: () => T): [T, (next: T | ((v: T)
   const now = useRef(value); now.current = value;
   const firstRef = useRef(first); firstRef.current = first;
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail === key) { const v = readDraft<T>(key) ?? firstRef.current(); if (JSON.stringify(v) !== JSON.stringify(now.current)) set(v); } };
+    const on = (e: Event) => { if ((e as CustomEvent).detail === key) { const v = readDraft<T>(key) ?? firstRef.current(); if (JSON.stringify(v) !== JSON.stringify(now.current)) { now.current = v; set(v); } } };
     window.addEventListener('partners-draft', on);
     return () => window.removeEventListener('partners-draft', on);
   }, [key]);

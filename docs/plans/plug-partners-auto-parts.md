@@ -5,7 +5,7 @@
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
-- **P1 slice 3, Time to reorder: full spec in §16.8, all six screens drawn, not built.**
+- **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
 - **P1 slices 4–11: planned, not built.** §16 has the order.
 - **Drawings (checked 22 Dec 2026).** Phone 59 of 59 drawn, desktop 56 of 56 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
@@ -23,7 +23,7 @@
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
   2. Slice 2 goes live on the owner's yes, in the order in §16.7.
-  3. Build slice 3, Time to reorder (§16.8), on the owner's yes.
+  3. Slice 3 goes live on the owner's yes, in the order in §16.9. Then plan slice 4 (§16).
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -1211,7 +1211,7 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. The new pages need 1 and 2 first; the live app keeps working in between.
 
-### 16.8 Slice 3: Time to reorder (spec, 22 Dec 2026, not built)
+### 16.8 Slice 3: Time to reorder (built 22 Dec 2026, results in §16.9)
 
 **Goal:** the owner knows each morning what to buy, how many and from whom, and sends the list in under a minute.
 
@@ -1474,3 +1474,17 @@ Slips to fix in code (15.1 also applies):
 - **Desktop 54:** the columns don't line up from card to card: fixed widths. − and + are too small: 44px. Brand goes under the part name, as on Stock.
 - **Desktop 55:** the page behind is a different Reorder page: use 54.
 - **Desktop 56:** the rail's Reorder and Sales icons differ from 54: use 54's.
+
+### 16.9 Slice 3 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The whole database was rebuilt from empty with the new file; the checks below ran on that fresh copy.
+- Database checks and race checks: all pass. Server checks: 543 of 543. Server unit tests: 13 of 13. App unit tests: 20 of 20.
+- Screen checks, old and new, at three sizes: 242 pass and 1 failed; 87 skipped because they aren't meant for that size. The one was an older Sales test that reopened a menu faster than a person can. It now waits, passed 45 times in a row, and the Sales and Reorder checks were run again: 57 of 57.
+- Speed: 10,000 parts and 50,000 moves list in about 0.3 seconds. The morning run over every business took about 0.6 seconds.
+- **Review:** 5 problems found and fixed: a changed amount could come back after its part was marked as ordered; the email's "Turn it off" link could close its own switch; reloading with Pick supplier open said every part had a supplier; the Ordered rows had no cards; on a phone the Send list buttons were side by side, not stacked as drawn.
+- **Added while building:** one call that sets the supplier of up to 200 parts at once (`POST /reorder/supplier`), for Pick supplier. The email's links name the business, so someone with two lands in the right one. Pick supplier lets you untick parts.
+- **Not run:** a real morning email (the test copy has no mail settings), a real WhatsApp chat, a real phone.
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the app. Slice 2's database file goes first. The first morning after, every business with parts to order gets one email listing all of them as new.

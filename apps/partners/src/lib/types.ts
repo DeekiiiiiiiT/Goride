@@ -12,14 +12,22 @@ export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
   onHand: number; faulty: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
+  supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
+export type SupplierRef = { id: string; name: string };
+/** Staff only get the id and name. */
+export type Supplier = SupplierRef & { phone?: string | null; note?: string | null; parts?: number; lastDelivery?: string | null };
+export type ReorderItem = { itemId: string; name: string; brand: string | null; partNumber: string | null; shopId: string; supplierId: string | null; onHand: number; lowStockAt: number | null; state: 'out' | 'low' | 'running_out'; daysLeft: number | null; sold: number; suggest: number; cost: number | null };
+export type Reorder = { items: ReorderItem[]; total: number; ordered: number; started: boolean; suppliers: { id: string; name: string; phone: string | null }[] };
+export type OrderedItem = { itemId: string; name: string; brand: string | null; shopId: string; supplierId: string | null; supplier: string | null; onHand: number; qty: number; at: string };
+export type OrderedPage = { items: OrderedItem[]; next: { afterAt: string; afterId: string } | null };
 export type CatalogPart = { id: string; name: string; manufacturer: string; partNumber: string; type?: string; position?: string | null };
 export type Car = { id: string; make: string; model: string; yearFrom: number | null; yearTo: number | null; trim: string | null; frame: string | null; engine: string | null; drive: string | null; fuel: string | null };
 export type MoveKind = 'received' | 'sold' | 'returned' | 'transfer_out' | 'transfer_in' | 'correction' | 'faulty_out' | 'faulty_fixed' | 'undo';
 export type Move = {
   id: string; at: string; kind: MoveKind; bucket: 'for_sale' | 'faulty'; qty: number; price: number | null; cost?: number | null; reason: string | null; note: string | null;
   shopId: string; who: string; item: { id: string; name: string; sku: string; partNumber: string | null }; otherShopId: string | null;
-  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null;
+  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null; supplier?: SupplierRef | null;
 };
 export type Sale = { id: string; at: string; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
 export type Hours = Record<string, [string, string] | null>;

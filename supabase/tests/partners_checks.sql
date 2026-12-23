@@ -303,6 +303,20 @@ begin
   perform pg_temp.is((select part_master_id is null and on_hand = 20 from partners.stock_item where id = pad), true, 'unlinked when deleted, stock kept');
 end $$;
 
+-- 12b. Reorder: a supplier stays in its business and only on deliveries; ordered needs both halves ----------
+do $$
+declare mine uuid := gen_random_uuid(); theirs uuid := gen_random_uuid(); pad uuid := pg_temp.item(11, 'PAD'); m uuid;
+begin
+  insert into partners.supplier (id, business_id, name, created_by) values (mine, pg_temp.id(10), 'Check supplier', pg_temp.id(1)), (theirs, pg_temp.id(20), 'Check supplier', pg_temp.id(4));
+  begin update partners.stock_item set supplier_id = theirs where id = pad; raise exception 'another business''s supplier was let in'; exception when foreign_key_violation then null; end;
+  begin insert into partners.supplier (business_id, name, created_by) values (pg_temp.id(10), ' CHECK supplier ', pg_temp.id(1)); raise exception 'the same supplier twice'; exception when unique_violation then null; end;
+  begin update partners.stock_item set ordered_qty = 5 where id = pad; raise exception 'ordered without a day'; exception when check_violation then null; end;
+  begin insert into partners.stock_move (business_id, location_id, stock_item_id, kind, bucket, qty_change, reason, supplier_id, created_by) values (pg_temp.id(10), pg_temp.id(11), pad, 'correction', 'for_sale', 1, 'x', mine, pg_temp.id(1)); raise exception 'a supplier on a correction'; exception when check_violation then null; end;
+  perform pg_temp.is((select count(*) from cron.job where jobname in ('partners-morning-list', 'partners-morning-email') and active), 2::bigint, 'the two morning timers are on');
+  update partners.supplier set removed_at = now() where id = mine;
+  insert into partners.supplier (business_id, name, created_by) values (pg_temp.id(10), 'Check supplier', pg_temp.id(1));
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;
