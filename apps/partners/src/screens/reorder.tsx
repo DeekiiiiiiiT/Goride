@@ -4,7 +4,9 @@ import { api } from '../lib/api';
 import { useActions } from '../lib/actions';
 import { usePhone } from '../lib/device';
 import { count, date, isoDay, money } from '../lib/format';
-import { pages, useOrdered, useReorder, useSuppliers } from '../lib/queries';
+import { useAllowed, wasTold } from '../lib/alerts';
+import { canAlert, clearAlerts, onAlert } from '../lib/phone';
+import { pages, useMorningAlerts, useOrdered, useReorder, useSuppliers } from '../lib/queries';
 import { amountOf, groupsOf, totalLine, type Group } from '../lib/reorder';
 import { daysIn } from '../lib/salesDates';
 import { useBusiness, useSave } from '../lib/session';
@@ -25,15 +27,20 @@ export function useReorderFilters() {
 const tick = (on: boolean) => (on ? 'check_circle' : 'circle');
 
 export function Reorder() {
-  const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const { openShops, shopName } = useBusiness(); const { cover, shop, tab, put } = useReorderFilters();
+  const phone = usePhone(); const nav = useNavigate(); const { action, open } = useActions(); const { openShops, shopName } = useBusiness(); const { cover, shop, tab, put } = useReorderFilters();
   const q = useReorder(cover, shop); const r = q.data; const { amounts } = useAmounts(); const label = COVERS.find((c) => c.value === cover)!.label; const where = shop ? shopName(shop) : 'All shops';
   // The email's "Turn it off" opens the switch, once the app is in the business the link names.
   const { search } = useLocation();
   useEffect(() => {
     const at = new URLSearchParams(search); if (!at.has('morning') || at.has('business')) return;
-    at.delete('morning'); nav(`/reorder${at.size ? `?${at}` : ''}`, { replace: true }); open({ do: 'morning-email' });
+    at.delete('morning'); nav(`/reorder${at.size ? `?${at}` : ''}`, { replace: true }); open({ do: 'morning-alerts' });
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
-  const menu = <Menu items={[{ label: 'Suppliers', icon: 'local_shipping', onPick: () => nav('/suppliers') }, { label: 'Morning email', icon: 'mail', onPick: () => open({ do: 'morning-email' }) }]} />;
+  // The phone's messages about this list are read now. A new one refreshes it.
+  const { refetch } = q; useEffect(() => { clearAlerts(); return onAlert(() => void refetch()); }, [refetch]);
+  // The app explains alerts once, when there is something they would have told (P1-105).
+  const [allowed] = useAllowed(); const asking = canAlert && !!allowed && allowed !== 'no' && !!r?.items.length && !action && !wasTold() && !/[?&](morning|business)=/.test(search); const alerts = useMorningAlerts(asking);
+  useEffect(() => { if (asking && alerts.data && !(alerts.data.push && allowed === 'yes')) open({ do: 'phone-alerts' }); }, [asking, alerts.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const menu = <Menu items={[{ label: 'Suppliers', icon: 'local_shipping', onPick: () => nav('/suppliers') }, { label: 'Morning alerts', icon: 'notifications', onPick: () => open({ do: 'morning-alerts' }) }]} />;
   const chips = <>{tab === 'order' ? <Menu label="How long it should last" items={COVERS.map((c) => ({ label: `Enough for ${c.label}`, icon: tick(c.value === cover), onPick: () => put({ cover: c.value === 30 ? null : String(c.value) }) }))} trigger={<button type="button" className="chip max-md:!min-h-12 min-w-0"><Icon name="calendar_month" size={18} className="text-primary" /><span className="truncate">Enough for {label}</span><Icon name="expand_more" size={18} /></button>} /> : null}
     {openShops.length > 1 ? <Menu label="Shop" items={[{ label: 'All shops', icon: tick(!shop), onPick: () => put({ shop: null }) }, ...openShops.map((s) => ({ label: s.name, icon: tick(shop === s.id), onPick: () => put({ shop: s.id }) }))]} trigger={<button type="button" aria-label={`Shop: ${where}`} className={cx('chip max-md:!min-h-12 min-w-0 max-w-[220px]', shop && 'on')}><Icon name="location_on" size={18} className="text-primary" /><span className="truncate">{where}</span><Icon name="expand_more" size={18} /></button>} /> : null}</>;
   const tabs = <div role="group" aria-label="Show" className="card flex gap-1 p-1 md:w-fit">{([['order', 'To order', r?.total], ['ordered', 'Ordered', r?.ordered]] as const).map(([k, name, n]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => put({ tab: k === 'order' ? null : k })} className={cx('min-h-12 flex-1 rounded-xl border px-5 text-[15px] font-medium md:min-h-11 md:flex-none', tab === k ? 'border-primary bg-primary/15 text-ink' : 'border-transparent text-muted hover:text-ink')}>{name}{n === undefined ? '' : ` ${count(n)}`}</button>)}</div>;

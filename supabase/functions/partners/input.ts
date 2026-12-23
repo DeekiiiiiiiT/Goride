@@ -84,6 +84,9 @@ const shop = z.object(shopFields).strict();
 const item = z.object(itemFields).strict();
 const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300) }).strict();
 
+/** Google's name for one phone. */
+const phoneToken = z.string().regex(/^[\w:%.-]{20,4096}$/, "Alerts don't work on this phone.");
+
 export const body = {
   none: z.object({}).strict(),
   join: z.object({ business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage) }).strict(),
@@ -117,6 +120,9 @@ export const body = {
   }).strict(),
   setSupplier: z.object({ itemIds: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time"), supplierId: id.nullable() }).strict(),
   morningEmail: z.object({ on: z.boolean() }).strict(),
+  morningAlerts: z.object({ push: z.boolean() }).strict(),
+  phone: z.object({ token: phoneToken, version: z.number().int().min(0).max(1_000_000_000) }).strict(),
+  phoneToken: z.object({ token: phoneToken }).strict(),
   startCount: z.object({ shopId: id }).strict(),
   saveCount: z.object({ set: count.optional(), add: qty.optional(), was: z.number().int().min(0).nullable() }).strict()
     .refine((v) => (v.set === undefined) !== (v.add === undefined), { message: "Enter how many", path: ["set"] }),

@@ -52,7 +52,7 @@ const Tab = ({ to, icon, label, end }: { to: string; icon: string; label: string
 export function BottomBar() {
   const { open } = useActions(); const canSell = useCanSell();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md">
       <Tab to="/" end icon="home" label="Home" /><Tab to="/stock" icon="inventory_2" label="Stock" />
       <button type="button" disabled={!canSell} onClick={() => open({ do: 'sell' })} className="group relative flex min-h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary disabled:text-[var(--app-disabled-text)]">
         <span className="absolute -top-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-[var(--app-shadow-glow)] group-disabled:bg-line group-disabled:text-[var(--app-disabled-text)] group-disabled:shadow-none"><Icon name="shopping_cart" size={26} /></span>Sell
@@ -82,7 +82,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   if (phone) {
     return (
       <div className={cx('min-h-dvh', !back && 'glow')}>
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 pt-[var(--safe-t)] backdrop-blur-md">
           {back ? <div className="flex min-h-16 items-center gap-3 px-4 py-2">{leave ?? <RoundButton icon="arrow_back" label={`Back to ${back.label}`} onClick={goBack} />}<span className="min-w-0 flex-1"><h1 className="truncate !text-[18px]">{title}</h1>{sub ? <span className="block truncate text-[13px] leading-tight text-muted">{sub}</span> : null}</span>{menu}</div>
             : <><div className="flex items-center gap-3 px-4 pt-2"><BusinessButton phone /><Avatar /></div><div className="flex px-4 pb-2.5 pt-1"><ShopPicker /></div></>}
         </header>
@@ -97,11 +97,11 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   }
   return (
     <div className="glow min-h-dvh pl-[76px]">
-      <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 py-4 no-bar">
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))] no-bar">
         <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md">
         <div className="flex min-w-0 max-w-[45%] items-center gap-3"><BusinessButton /><ShopPicker /></div>
         <StockSearch className="mx-auto min-w-[200px] max-w-xl flex-1" /><Avatar />
       </header>
@@ -110,7 +110,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
         {back && !leave ? <div><Button icon="arrow_back" onClick={goBack}>{back.label}</Button></div> : null}
         {hideTitle ? null : <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2">{leave}<h1>{title}</h1><span className="text-[14px] text-muted">{note}</span><span className="ml-auto flex items-center gap-3">{actions}{menu}</span></div>}
         {children}
-        {bottom ? <div className={bar ? 'fixed inset-x-0 bottom-0 left-[76px] z-30 flex items-center justify-between gap-3 border-t border-line bg-canvas/95 px-6 py-3 backdrop-blur-md' : 'flex justify-end gap-3 border-t border-line pt-4'}>{bottom}</div> : null}
+        {bottom ? <div className={bar ? 'fixed inset-x-0 bottom-0 left-[76px] z-30 flex items-center justify-between gap-3 border-t border-line bg-canvas/95 px-6 pb-[max(12px,var(--safe-b))] pt-3 backdrop-blur-md' : 'flex justify-end gap-3 border-t border-line pt-4'}>{bottom}</div> : null}
       </main>
     </div>
   );
@@ -133,7 +133,7 @@ export function Steps({ title, onClose, bar, pills, wide, children, bottom, step
   return (
     <div className="glow min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col">
-        <header className="flex items-center justify-between gap-6 px-4 pb-3 pt-[max(16px,env(safe-area-inset-top))] md:px-6">
+        <header className="flex items-center justify-between gap-6 px-4 pb-3 pt-[max(16px,var(--safe-t))] md:px-6">
           {phone && onClose ? <RoundButton icon="close" label="Close" onClick={onClose} /> : <span className="flex items-center gap-3 lg:w-[250px]"><BoltTile size={phone ? 36 : 40} /><span><span className="num block text-[15px] font-bold md:text-[18px] md:leading-tight">Roam Plug Partners</span>{phone ? null : <span className="block text-[12px] text-muted">Auto Parts</span>}</span></span>}
           {pills ? <div className="hidden lg:block">{pills}</div> : null}
           {step ? <span className="text-[13px] text-muted">{step}</span> : null}

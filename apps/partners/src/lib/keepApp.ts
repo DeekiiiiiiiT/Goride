@@ -1,6 +1,9 @@
+import { isApp } from './phone';
+
 /** Keeps the app itself on the device, so it opens without a connection (plan §16.20). Only in a built app; `sw.js` is written by `offlineApp.ts`. */
 export function keepApp() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  // The Android app carries its own files.
+  if (isApp || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((r) => {
       // An app on the home screen can stay open for days: look for a new version when the person comes back to it.

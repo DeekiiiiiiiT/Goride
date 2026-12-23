@@ -4,6 +4,7 @@ import { api, ApiError, messageOf, qs } from '../lib/api';
 import { useActions } from '../lib/actions';
 import { useOnline } from '../lib/device';
 import { count, isoDay } from '../lib/format';
+import { PhoneFull } from '../lib/phone';
 import { useBusiness } from '../lib/session';
 import type { Item, Move } from '../lib/types';
 import { useMoveFilters } from '../screens/moves';
@@ -49,13 +50,15 @@ export function DownloadSheet({ what, onClose }: { what: 'stock' | 'moves'; onCl
         const excel = await import('../lib/excel'); signal.throwIfAborted();
         const name = what === 'stock' ? `stock-${all ? 'all-shops' : slug(shop?.name ?? '')}-${isoDay()}.xlsx`
           : `moves-${f.from && f.to ? `${f.from}-to-${f.to}` : f.from ? `from-${f.from}` : f.to ? `to-${f.to}` : 'all-dates'}.xlsx`;
-        excel.saveFile(name, what === 'stock' ? excel.stockFile(rows as Item[], all ? shopName : null) : excel.movesFile(rows as Move[], shopName));
-        toast(`Saved ${name}`); onClose();
+        const done = await excel.saveFile(name, what === 'stock' ? excel.stockFile(rows as Item[], all ? shopName : null) : excel.movesFile(rows as Move[], shopName));
+        if (signal.aborted) return;
+        if (done === 'saved') toast(`Saved ${name}`);
+        onClose();
       } catch (e) { if (!signal.aborted) setError(e); }
     })();
     return () => stop.abort();
   }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const said = error instanceof ApiError && error.status >= 400 && error.status < 500 ? messageOf(error) : null; const final = said !== null && (error as ApiError).status !== 429;
+  const said = error instanceof PhoneFull ? error.message : error instanceof ApiError && error.status >= 400 && error.status < 500 ? messageOf(error) : null; const final = said !== null && !(error instanceof ApiError && error.status === 429);
   return (
     <Sheet title={what === 'stock' ? 'Download stock' : 'Download moves'} icon="download" onClose={onClose}
       footer={none || final ? <Button onClick={onClose}>Close</Button> : error ? <><Button onClick={onClose}>Close</Button><Button look="primary" icon="refresh" onClick={() => setTurn(turn + 1)}>Try again</Button></> : <Button onClick={onClose}>Cancel</Button>}>

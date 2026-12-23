@@ -6,7 +6,7 @@ export type Membership = {
   id: string; name: string; status: BusinessStatus; statusReason: string | null; role: Role; memberId: string;
   sections: Record<string, boolean>; shops: ShopRef[];
 };
-export type Me = { id: string; email: string; secondStep: boolean; name: string; roamRole: string | null; businesses: Membership[] };
+export type Me = { id: string; email: string; secondStep: boolean; name: string; roamRole: string | null; businesses: Membership[]; /** The Android app is too old to go on. */ update?: boolean };
 export type Condition = 'new' | 'used' | 'rebuilt';
 export type PartType = 'genuine' | 'aftermarket';
 /** For lists: the shop's main photo, or Roam's own picture of that part. Names, not addresses (`photoUrl`). */

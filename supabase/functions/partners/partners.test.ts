@@ -1,7 +1,8 @@
 /** The server without a database: sign-in, strict input, error answers, the staff gate, invites, and stock list cleaning.
  *  Who may do what is checked against the real database by scripts/partners-api-checks.mjs. */
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { createApp, type Deps, type RpcError } from "./app.ts";
+import { sendFcmPush } from "../_shared/fcmSend.ts";
+import { createApp, type Deps, MIN_APP, morningPush, type Push, type Pushed, type RpcError } from "./app.ts";
 import { inviteMail, type Mail, type Morning, morningMail, type Sent } from "./email.ts";
 import { phoneNumber } from "./input.ts";
 import { MAX_BYTES, photoFiles, readPhoto } from "./photos.ts";
@@ -11,9 +12,10 @@ const B = "9a27e000-0000-4000-8000-000000000001";
 const I = "9a27e000-0000-4000-8000-0000000000aa";
 type Call = { fn: string; args: Record<string, unknown> };
 
-function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mail: Sent | Sent[] = "sent") {
+function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mail: Sent | Sent[] = "sent", push: Pushed[] = []) {
   const calls: Call[] = [];
   const mails: Mail[] = [];
+  const pushes: Push[] = [];
   const store = { broken: "", put: [] as [string, string, number][], removed: [] as string[] };
   const deps: Deps = {
     getPerson: (t) => t === "down" ? Promise.reject(new Error("auth 503")) : Promise.resolve(t.startsWith("good") || t.includes(".") ? { id: "u1", email: "a@local.test" } : null),
@@ -27,6 +29,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       remove: (ks) => { if (store.broken && ks[0].includes(store.broken)) return Promise.reject(new Error("R2 500")); store.removed.push(...ks); return Promise.resolve(); },
     }),
     sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
+    sendPush: (p) => { pushes.push(p); return p.token.includes("throws") ? Promise.reject(new Error("no answer")) : Promise.resolve(push[pushes.length - 1] ?? "sent"); },
     isTimer: (r) => r.headers.get("X-Fleet-Cron-Secret") === "timer",
     mailGapMs: 0,
   };
@@ -37,7 +40,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       headers: { Authorization: "Bearer good", "Content-Type": "application/json", "Idempotency-Key": "key-12345678", ...headers },
       body: body === undefined ? undefined : typeof body === "string" ? body : body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body),
     });
-  return { req, calls, mails, store };
+  return { req, calls, mails, pushes, store };
 }
 const aal = (level: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ aal: level }))}.y` });
 
@@ -395,4 +398,84 @@ Deno.test("photo clean-up: the timer only, and a file that fails keeps its row",
 Deno.test("the test copy's file store is only ever this computer", () => {
   for (const bad of ["https://localhost", "http://example.com", "http://127.0.0.1.example.com"]) { let threw = false; try { photoFiles((n) => n === "PARTNERS_LOCAL_FILES" ? bad : "x"); } catch { threw = true; } assert(threw, bad); }
   let threw = false; try { photoFiles(() => undefined); } catch { threw = true; } assert(threw, "no storage settings");
+});
+
+const T = "t".repeat(40);
+const S = "9a27e000-0000-4000-8000-0000000000bb";
+const session = (id: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ session_id: id }))}.y` });
+
+Deno.test("a morning alert: how many, never which; the business only when there are two; opens our own page", () => {
+  const p = morningPush({ id: "p1", token: T, businessId: B, new: 1, business: null });
+  assertEquals(p, { token: T, title: "Time to reorder", text: "1 new part on your list", url: `/reorder?business=${B}`, replaces: `reorder-${B}` });
+  assertEquals(morningPush({ id: "p1", token: T, businessId: B, new: 1200, business: "A & B" }).text, "A & B: 1,200 new parts on your list");
+});
+
+Deno.test("the alert job: only the timer, each result told to the database, no answer counts as failed", async () => {
+  const list = ["a", "b", "throws", "d"].map((t, i) => ({ id: `p${i}`, token: t + T, businessId: B, new: 2, business: null }));
+  const x = setup({ take_morning_pushes: list }, {}, "sent", ["sent", "gone", "sent", "failed"]);
+  assertEquals((await x.req("POST", "/jobs/morning-push", {})).status, 403);
+  assertEquals(x.calls, []);
+  const r = await x.req("POST", "/jobs/morning-push", {}, { Authorization: "", "X-Fleet-Cron-Secret": "timer" });
+  const text = await r.text();
+  assertEquals(JSON.parse(text), { sent: 1, gone: 1, failed: 2 });
+  assert(!text.includes(T));
+  assertEquals(x.calls.filter((c) => c.fn === "finish_morning_push").map((c) => c.args), [
+    { p_id: "p0", p_result: "sent" }, { p_id: "p1", p_result: "gone" }, { p_id: "p2", p_result: "failed" }, { p_id: "p3", p_result: "failed" }].sort((a, b) => a.p_id < b.p_id ? -1 : 1));
+});
+
+Deno.test("a phone is saved with the sign-in the token carries, never one from the message", async () => {
+  const x = setup();
+  assertEquals((await x.req("POST", "/phones", { token: T, version: 3 }, session(S))).status, 200);
+  assertEquals(x.calls, [{ fn: "save_phone", args: { p_actor: "u1", p_session: S, p_token: T, p_version: 3 } }]);
+  assertEquals((await x.req("POST", "/phones", { token: T, version: 3 }, session("not-an-id"))).status, 401);
+  assertEquals((await x.req("POST", "/phones", { token: T, version: 3, session: S }, session(S))).status, 422);
+  assertEquals((await x.req("POST", "/phones", { token: "a b", version: 3 }, session(S))).status, 422);
+  assertEquals(x.calls.length, 1);
+});
+
+Deno.test("a test alert: Google doesn't know the phone, or doesn't answer", async () => {
+  const gone = setup({}, {}, "sent", ["gone"]);
+  assertEquals((await gone.req("POST", "/phones/test", { token: T })).status, 409);
+  assertEquals(gone.calls.map((c) => c.fn), ["my_phone", "forget_phone"]);
+  assertEquals((await setup({}, {}, "sent", ["failed"]).req("POST", "/phones/test", { token: T })).status, 503);
+  const not = setup({}, { my_phone: { code: "PT404", message: "We couldn't find that." } });
+  assertEquals((await not.req("POST", "/phones/test", { token: T })).status, 404);
+  assertEquals(not.pushes, []);
+});
+
+Deno.test("only an app that says it is older is told to update", async () => {
+  const x = setup({ me: {} });
+  for (const [v, want] of [[`?app=${MIN_APP - 1}`, true], [`?app=${MIN_APP}`, undefined], ["", undefined], ["?app=abc", undefined]] as const) {
+    assertEquals((await (await x.req("GET", `/me${v}`)).json()).update, want);
+  }
+});
+
+Deno.test("the shared sender: other apps' messages stay exactly as they were; ours can wait and replace", async () => {
+  const pair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+  const key = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey))));
+  const real = globalThis.fetch;
+  const sent: { url: string; body: unknown; signal: boolean }[] = [];
+  let answer = () => new Response("{}");
+  globalThis.fetch = ((url: string, o: RequestInit) => {
+    if (url.includes("oauth2")) return Promise.resolve(new Response(JSON.stringify({ access_token: "a", expires_in: 3600 })));
+    sent.push({ url, body: JSON.parse(String(o.body)), signal: !!o.signal });
+    return Promise.resolve(answer());
+  }) as typeof fetch;
+  const before = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+  Deno.env.set("FCM_SERVICE_ACCOUNT_JSON", JSON.stringify({ project_id: "p", client_email: "x@local.test", private_key: key }));
+  try {
+    assertEquals(await sendFcmPush(T, "Title", "Text", "/go"), { ok: true, stale: false });
+    assertEquals(sent[0], { url: "https://fcm.googleapis.com/v1/projects/p/messages:send", signal: false,
+      body: { message: { token: T, notification: { title: "Title", body: "Text" }, data: { url: "/go" }, android: { priority: "HIGH" } } } });
+    const quiet = { channel: "reorder", replaces: "r1", keepFor: 10800, timeoutMs: 10000 };
+    await sendFcmPush(T, "Title", "Text", "/go", "partners", quiet);
+    assertEquals([sent[1].signal, (sent[1].body as { message: { android: unknown } }).message.android], [true, { priority: "NORMAL", ttl: "10800s", notification: { channel_id: "reorder", tag: "r1" } }]);
+    answer = () => new Response(JSON.stringify({ error: { status: "NOT_FOUND" } }), { status: 404 });
+    assertEquals(await sendFcmPush(T, "Title", "Text", "/go", "partners", quiet), { ok: false, stale: true });
+    answer = () => new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
+    assertEquals(await sendFcmPush(T, "Title", "Text", "/go", "partners", quiet), { ok: false, stale: false });
+  } finally {
+    globalThis.fetch = real;
+    if (before === undefined) Deno.env.delete("FCM_SERVICE_ACCOUNT_JSON"); else Deno.env.set("FCM_SERVICE_ACCOUNT_JSON", before);
+  }
 });

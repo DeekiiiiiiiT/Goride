@@ -18,6 +18,18 @@ type ServiceAccount = {
 
 type SendResult = { ok: boolean; stale: boolean };
 
+/** For a message that can wait and must not pile up. Without it, messages are sent as they always were. */
+export type FcmQuiet = {
+  /** Android notification channel. */
+  channel: string;
+  /** A second message with the same one replaces the first on the phone. */
+  replaces: string;
+  /** Seconds Google keeps trying a phone that is off. */
+  keepFor: number;
+  /** Milliseconds to wait for Google. */
+  timeoutMs: number;
+};
+
 let cachedAccessToken: { token: string; expiresAtMs: number } | null = null;
 
 function loadServiceAccount(): ServiceAccount | null {
@@ -89,7 +101,7 @@ async function createSignedJwt(sa: ServiceAccount): Promise<string> {
   return `${unsigned}.${base64UrlEncode(signature)}`;
 }
 
-async function getAccessToken(sa: ServiceAccount): Promise<string> {
+async function getAccessToken(sa: ServiceAccount, signal?: AbortSignal): Promise<string> {
   if (cachedAccessToken && cachedAccessToken.expiresAtMs > Date.now() + 60_000) {
     return cachedAccessToken.token;
   }
@@ -101,6 +113,7 @@ async function getAccessToken(sa: ServiceAccount): Promise<string> {
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion,
     }),
+    signal,
   });
   const payload = await res.json().catch(() => ({})) as {
     access_token?: string;
@@ -170,8 +183,10 @@ async function sendFcmHttpV1(
   message: string,
   url: string,
   logTag: string,
+  quiet?: FcmQuiet,
 ): Promise<SendResult> {
-  const accessToken = await getAccessToken(sa);
+  const signal = quiet ? AbortSignal.timeout(quiet.timeoutMs) : undefined;
+  const accessToken = await getAccessToken(sa, signal);
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
     {
@@ -185,9 +200,12 @@ async function sendFcmHttpV1(
           token,
           notification: { title, body: message },
           data: { url },
-          android: { priority: "HIGH" },
+          android: quiet
+            ? { priority: "NORMAL", ttl: `${quiet.keepFor}s`, notification: { channel_id: quiet.channel, tag: quiet.replaces } }
+            : { priority: "HIGH" },
         },
       }),
+      signal,
     },
   );
 
@@ -220,11 +238,12 @@ export async function sendFcmPush(
   message: string,
   url: string,
   logTag = "fcm",
+  quiet?: FcmQuiet,
 ): Promise<SendResult> {
   const sa = loadServiceAccount();
   if (sa) {
     try {
-      return await sendFcmHttpV1(sa, token, title, message, url, logTag);
+      return await sendFcmHttpV1(sa, token, title, message, url, logTag, quiet);
     } catch (err) {
       console.error(`[${logTag}] FCM v1 error:`, err);
       return { ok: false, stale: false };

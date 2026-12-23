@@ -29,6 +29,8 @@
 }
 
 @layer base {
+  /* The Android app is told how high the phone's bars are (MainActivity.java): older web views say 0. */
+  :root { --safe-t: max(env(safe-area-inset-top, 0px), var(--android-safe-t, 0px)); --safe-b: max(env(safe-area-inset-bottom, 0px), var(--android-safe-b, 0px)); }
   html { background: var(--app-canvas); color-scheme: light; -webkit-text-size-adjust: 100%; }
   html.dark { color-scheme: dark; }
   body {
@@ -117,7 +119,7 @@
   .skeleton { background: linear-gradient(90deg, var(--app-raised) 25%, var(--app-border) 50%, var(--app-raised) 75%); background-size: 200% 100%; animation: shine 1.4s linear infinite; border-radius: 8px; }
   .no-bar { scrollbar-width: none; }
   .no-bar::-webkit-scrollbar { display: none; }
-  .pb-safe { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .pb-safe { padding-bottom: max(12px, var(--safe-b)); }
 
   .sheet-in { animation: sheet-in 220ms ease-out; }
   .dialog-in { animation: dialog-in 160ms ease-out; }

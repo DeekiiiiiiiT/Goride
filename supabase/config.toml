@@ -176,6 +176,7 @@ additional_redirect_urls = [
   "co.roamenterprise.courier://login",
   "co.roamenterprise.partner://login",
   "co.roamenterprise.rides://login",
+  "co.roam.plug.partners://login",
   "http://localhost:3000/**",
   "http://127.0.0.1:3000/**",
   "https://127.0.0.1:3000/**",

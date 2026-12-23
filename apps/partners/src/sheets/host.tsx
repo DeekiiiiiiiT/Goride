@@ -14,7 +14,7 @@ import { AddPhotoSheet, PhotosSheet } from './photos';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
 import { LateSheet, NotASaleSheet } from './late';
-import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
+import { MorningAlertsSheet, PhoneAlertsSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
 const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
@@ -59,7 +59,8 @@ export function ActionHost() {
     case 'send-list': return <SendListSheet supplier={a.supplier} onClose={close} />;
     case 'supplier': return <SupplierSheet id={a.id} then={a.then} onClose={close} />;
     case 'pick-supplier': return <PickSupplierSheet item={a.item} onClose={close} />;
-    case 'morning-email': return <MorningEmailSheet onClose={close} />;
+    case 'morning-alerts': return <MorningAlertsSheet onClose={close} />;
+    case 'phone-alerts': return <PhoneAlertsSheet onClose={close} />;
     case 'labels-many': return <AddManySheet onClose={close} />;
     case 'count-part': return <CountPartSheet {...a} onClose={close} />;
     case 'count-none': return <CountNoneSheet {...a} onClose={close} />;

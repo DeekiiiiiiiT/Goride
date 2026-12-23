@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { LegalLayout } from '@/components/legal/LegalLayout';
 import { LEGAL_EMAIL, PRIVACY_EMAIL } from '@/lib/legalContent';
+import { ROAM_LEGAL } from '@roam/business-config';
 
 export function PrivacyPage() {
   return (
@@ -8,7 +9,7 @@ export function PrivacyPage() {
       <div className="rounded-xl border border-outline-variant bg-white p-8 shadow-sm md:p-16">
         <header className="mb-12 border-b border-outline-variant pb-8">
           <h1 className="mb-2 text-5xl font-bold text-haul-indigo">Privacy Policy</h1>
-          <p className="text-on-surface-variant">Last Updated: May 2024</p>
+          <p className="text-on-surface-variant">Last Updated: December 2026</p>
         </header>
 
         <section className="mb-12 rounded-lg border border-outline-variant/30 bg-surface-container-low p-6">
@@ -20,6 +21,7 @@ export function PrivacyPage() {
             <li><a href="#use" className="text-rides-blue hover:underline">2. How We Use Data</a></li>
             <li><a href="#sharing" className="text-rides-blue hover:underline">3. Data Sharing</a></li>
             <li><a href="#rights" className="text-rides-blue hover:underline">4. Your Rights</a></li>
+            <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (auto parts stores)</a></li>
           </ul>
         </section>
 
@@ -103,7 +105,7 @@ export function PrivacyPage() {
             </div>
           </section>
 
-          <section id="rights" className="scroll-mt-32 pb-12">
+          <section id="rights" className="scroll-mt-32">
             <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">4. Your Rights</h2>
             <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
               <p>
@@ -118,6 +120,38 @@ export function PrivacyPage() {
               <p className="mt-8">
                 To exercise any of these rights, please contact our Data Protection Officer at{' '}
                 <code className="rounded bg-surface-variant px-2 py-1 text-haul-indigo">{PRIVACY_EMAIL}</code>.
+              </p>
+            </div>
+          </section>
+
+          <section id="plug-partners" className="scroll-mt-32 pb-12">
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">5. Roam Plug Partners (auto parts stores)</h2>
+            <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
+              <p>
+                <strong>What we keep.</strong> Your name, email and phone number; your business, shops and
+                staff; the parts, prices, photos, sales and counts you enter; the name and phone number you
+                type when you hold a part for a customer; reports when the app fails. If you allow
+                notifications, we also keep an address for your phone so we can send the morning alert. We
+                don&apos;t collect your contacts or card details. The Android app doesn&apos;t use your location.
+                On the website, we use it only if you tap <strong>Use my location</strong>, to put your shop on
+                the map.
+              </p>
+              <p>
+                <strong>Why.</strong> Only to run the app for your store. We don&apos;t sell it or use it for ads.
+              </p>
+              <p>
+                <strong>Who sees it.</strong> You and the people you invite, by their role, and Roam staff who
+                support you. Companies that host our data, send our emails and deliver phone alerts handle it
+                for us.
+              </p>
+              <p>
+                <strong>Deleting your account.</strong> In the app: My account, then Delete my account. Without
+                the app: sign in at{' '}
+                <a href="https://partners.roamplug.app/account" className="text-rides-blue underline">partners.roamplug.app</a>{' '}
+                and do the same, or email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20Partners%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
+                from the address on your account. Your sign-in, memberships and phone alerts are removed. Sales
+                and stock records stay with the business they belong to.
               </p>
             </div>
           </section>

@@ -3,15 +3,16 @@
 ## Where we stopped
 
 - **START HERE (22 Dec 2026): LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
-- **P1 slice 1, Scan and receipt: built 22 Dec 2026, not live.** Branch `claude/vigorous-kapitsa-55c4c6`, committed on this PC only. Results and what's left are in §16.5. No database or server change.
-- **P1 slice 2, Sales report and downloads: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
-- **P1 slice 3, Time to reorder: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
-- **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
-- **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
-- **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
-- **P1 slice 7, Item photos: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
-- **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 74 of 74 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
+- **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
+- **P1 slice 3, Time to reorder: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.9. It adds one database file (`20261222234943_partners_reorder.sql`) and changes the `partners` server function.
+- **P1 slice 4, Labels and shelf count: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
+- **P1 slice 5, Bulk price change: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
+- **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
+- **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
+- **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** 
+- **P1 slice 10, Android app and push: built 23 Dec 2026, NOT live. Runs on a real phone, real alerts included.** Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
+- **Drawings (checked 22 Dec 2026).** Phone 75 of 75 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -780,7 +781,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. Full spec: §16.20 | "Sold at" time, longer-lived sale keys, a "needs attention" list | 3 + 1 |
 | 9 | **Ask Roam to add this part** | Send a missing part to Roam | Built before slice 8: Offline sales is safer once real shops have proved the counts. Full spec: §16.18 | Own request table; a nameless copy for Dominion | 3 + 2 |
-| 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
+| 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone table, a morning alert job, the shared push sender. Full spec: §16.23 | 1 + 0 |
 | 11 | **Swaps and 12-month cleanup** | "This one fits too"; old closed stores are cleaned up | Swaps wait for checked groups in Dominion; the first cleanup can't be due before December 2027 | Checked mark on groups, cleanup job | 1 + 1 |
 
 **Drawings for the whole round: 45** (26 phone, 19 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
@@ -2619,9 +2620,278 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 
 ### 16.22 Where we stopped (23 Dec 2026)
 
-- **State:** slices 1 to 9 are built, tested and saved on branch `claude/vigorous-kapitsa-55c4c6`, in the worktree `C:\Roam\Goride\.claude\worktrees\vigorous-kapitsa-55c4c6`. Nothing from this round is pushed or live. The live app is still the first version (P0).
+- **State:** slices 1 to 9 are LIVE since 23 Dec 2026 (PR 189): the 8 database files, the server, the Partners app and Dominion. Both live apps open without errors and carry the new code.
+- **Checked before going live (slot B):** server checks 1,023 of 1,023; database and two-at-once checks; unit tests 99; Partners screens 435 (five failed on the first run and passed on repeats, three of those tests were corrected); Dominion parts 88 of 88.
+- **Fixed on the way:** closing the count camera while it says Checking no longer counts the part; an empty answer for the shop requests count no longer takes Dominion's Add parts screen down.
+- **Known, not fixed:** on a tablet, tapping the top scanner while Edit item is still loading closes the camera once the page has loaded. Tapping again works.
+- **To test on live, by the owner:** a sale in flight mode on a real Android phone and a real iPhone; add and delete one photo on a real phone; labels on real sticker paper; the first real morning email (7 am).
 - **Next, whichever the owner picks:**
-  1. **Go live with slices 1 to 9**, only when the owner says so. Bring the branch up to date with main, review it, then follow the go-live orders in §16.9, §16.11, §16.13, §16.15, §16.17, §16.18 and §16.20: database files in date order first, then the `partners` server function (and Dominion's for slice 9), then the apps.
-  2. **Slice 10, Android app and push:** write its full plan here first (rules, data, screens, drawings, scenarios), then build.
-  3. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
+  1. **Slice 10, Android app and push:** built, see §16.24 for what is left.
+  2. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
 - **To test:** free slot B or claim another (`pnpm testcopy:slots`), then `pnpm testcopy --slot=b --built --only=partners`. Dominion's checks also need `admin` in that list.
+
+### 16.23 Slice 10: Android app and push (planned and built 23 Dec 2026)
+
+**Goal:** a store owner installs Roam Plug Partners from the Play Store, and their phone tells them in the morning what is running out.
+
+**How we know it worked:**
+- Everything a person can do on the website from a phone works in the app, offline sales, printing and downloads included.
+- An owner who turned alerts on gets one message from 7:00 am when something new needs buying, and tapping it opens that business's Reorder list.
+- No alert ever reaches a phone whose person signed out, was removed or deleted their account.
+
+**In this slice:** the Android app (same screens as the website), sign-in inside it, printing, saving files, the Back button, links that open the app, the morning alert and its switch, the Play Store release.
+
+**Not in this slice:** an iPhone app; any other kind of alert (sales, holds, offline sales, invites); alerts in a web browser; Roam's own admin pages inside the app (they stay on the website).
+
+**Who can use it:** everyone uses the app. Alerts are for owners and managers, like the morning email. Staff never see them.
+
+#### What we found
+
+| # | Found in the code | Fix in this slice |
+|---|---|---|
+| 1 | Live already has the key that sends phone messages (`FCM_SERVICE_ACCOUNT_JSON`), used by two other apps with the Firebase project `roam-rush` | Add the Partners app to that same Firebase project. No new server key |
+| 2 | Letters and icons come from Google's servers. A phone app opened the first time without a connection would show words in place of icons | The phone build carries its own letters and icons |
+| 3 | `window.print()` does nothing inside an Android app | A small print add-on of our own opens Android's print window |
+| 4 | The Excel and CSV downloads do nothing inside an Android app | The file is made on the phone and Android's share window opens: save it, WhatsApp it or email it |
+| 5 | Google refuses sign-in inside an app's own window | Google's and Apple's pages open in a browser window over the app, then return to it, as in Roam Plug |
+| 6 | Newer Android phones draw the app behind the clock and the bottom buttons | The same bar handling as Roam Driver (`MainActivity.java`) |
+| 7 | Sheets don't use the browser's history, so Android's Back would leave the page and keep the sheet | Back closes the top sheet or camera first |
+| 8 | The website updates by itself; an installed app doesn't | A lowest allowed version, checked when the app opens |
+| 9 | The offline helper file (`sw.js`) isn't needed in an app: the files are already on the phone. The camera's code reader waits for it when offline | It's off in the app, and the reader loads from the phone |
+| 10 | An app that asks for alerts without its Firebase file crashes | The release build refuses to run when that file is missing |
+
+#### Rules
+
+- **P1-101. One app, one set of screens.** The app is the website's own screens packed for Android. Everything that differs on a phone (sign-in window, print, files, Back, alerts) goes through one file, `lib/phone.ts`. The website doesn't change.
+- **P1-102. The app opens without a connection from the first day,** letters and icons included. Selling offline needs the parts list, so it works after the first sign-in.
+- **P1-103. One message a morning, for each business.** From 7:00 am Jamaica time, only when something new is on the Reorder list since yesterday: the same list and the same moment as the morning email. Nothing is sent after 10:00 am.
+- **P1-104. The message says how many, never which.** Title "Time to reorder", text "5 new parts on your list". The business name is added only when the person is in more than one. No part, price or customer on the lock screen.
+- **P1-105. We never ask cold.** The app explains first, on Reorder, when an owner or manager opens it with something on the list. Android's own question comes only after **Turn on**. "Not now" is never asked again on that phone; the switch stays in Morning alerts.
+- **P1-106. The switch belongs to the person and the business.** Off until turned on. It applies to every phone where that person is signed in and has allowed notifications. The email has its own switch and doesn't change.
+- **P1-107. An alert goes only to a phone still signed in.** Each phone is saved with its person and its sign-in. Signing out, signing out from elsewhere, a new password, removal from the business or deleting the account stops it. Signing out without a connection is told to the server as soon as there is one.
+- **P1-108. A phone has one person.** When someone else signs in on it, it moves to them.
+- **P1-109. Trying again never shows two.** A resend replaces the message already on the phone. A phone Google no longer knows is removed. One not opened for 90 days is removed too.
+- **P1-110. Tapping opens the right list,** with the app closed, open or signed out (after signing in). Someone who lost access sees the usual message, never another store's data.
+- **P1-111. Android Back:** closes the camera, sheet or menu; then goes to the previous page; on Home it leaves the app. A form with typed text behaves as when its ✕ is tapped.
+- **P1-112. An app that is too old asks to be updated** and can't be used until then. Sales waiting on the phone stay there and are sent after updating.
+- **P1-113. Nothing leaves the phone in a backup.** Android's backup is off for this app, so a sign-in or a waiting sale is never copied to another phone.
+- **P1-114. The app asks only for the camera and notifications,** each when it's first needed. No location, contacts or access to files.
+
+#### Data
+
+One new migration, `partners_phone_alerts`.
+
+| Change | Detail |
+|---|---|
+| **New table `phone`** | A phone that can get alerts: `id`, `user_id`, `session_id`, `token` (unique), `app_version`, `seen_at`, `created_at`. Goes with the account |
+| `member` | `morning_push`, true or false, false at the start |
+| **New table `morning_push`** | One row for each phone, business and morning: `id`, `member_id`, `phone_id`, `day`, `status` (`waiting`, `sending`, `sent`, `failed`), `attempts`, `next_try_at`, `taken_at`, `ends_at` (10:00 am that day). Unique on member, phone and day. Kept 30 days |
+| `prepare_morning_emails` | Also adds the phone rows, for the same new parts. The email part doesn't change. It also removes phones not seen for 90 days and rows older than 30 days |
+| New `take_morning_pushes`, `finish_morning_push` | As for the email: everyone is checked again just before sending (active owner or manager, switch on, business not suspended or closed, phone's sign-in still alive, something new still to buy). A row left at `sending` for 10 minutes is taken again. After 3 tries, or at 10:00 am, it ends |
+| New `save_phone`, `forget_phone`, `my_phone`, `get_morning_alerts`, `set_morning_push` | Called by the server calls below. A person keeps at most 10 phones |
+| The account deletion function | One more line: the person's phones are deleted |
+| New job `partners-morning-push` | Every 5 minutes, wakes the server only when a message is waiting. The test copy already turns such jobs to itself (`testcopyJobs.mjs`), so nothing to add there |
+
+Both tables are closed to everyone; functions only, for the server role only. A phone's token is never shown, logged or sent back.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /phones` | signed in | `{ token, version }`. Saves this phone for this person and sign-in, or moves it to them |
+| `POST /phones/forget` | anyone holding the token | `{ token }`. Removes it. Always answers the same, 60 tries an hour from one address. No sign-in needed: the sign-in may be gone already |
+| `POST /phones/test` | signed in, owner or manager somewhere | `{ token }`, one of their own phones. Sends "Alerts work on this phone". 5 an hour |
+| `GET /b/:business/morning-alerts` | manager+ | `{ email, push, phones }`: both switches and how many phones |
+| `PATCH /b/:business/morning-alerts` | manager+ | `{ push }`. Works while suspended, like the email's switch. The email keeps its own call |
+| `GET /me?app=<version>` | signed in | As today, plus `update: true` when that version is too old |
+| `POST /jobs/morning-push` | the timer only | Sends up to 100 at a time, 10 together. Logs say how many, never who |
+
+**The sender (`_shared/fcmSend.ts`)** gets one optional setting: channel, replace key, normal priority, 3 hours to live and a 10-second limit. The two other callers (`merchant-push`, `notifications`) send exactly what they send today.
+
+**What Google answers:** sent → `sent`. Phone unknown → the phone is removed. Anything else, no answer included → tried again after 5 and 15 minutes.
+
+#### The Android project (`apps/partners/android`)
+
+| Part | Value |
+|---|---|
+| App id | `co.roam.plug.partners` (final: Play never lets it change) |
+| Name on the phone | Plug Partners |
+| Play Store name | Roam Plug Partners |
+| Android versions | 7 and up, built for 16, like Roam Plug |
+| Too-old web part of Android | A plain page: "Update Android System WebView, then open this again." |
+| Sign-in return | `co.roam.plug.partners://login`, added to `supabase/config.toml`, the redirect checklist and the live allow list |
+| Links that open the app | `https://partners.roamplug.app/invite` and `/reorder` (the invite email and the morning email). Proved by `/.well-known/assetlinks.json` on the website, with Play's signing print. Every other address stays in the browser |
+| Add-ons | app, browser, share, filesystem, push notifications, splash screen, status bar, open phone settings; our own print add-on |
+| Icon | From `public/icons/icon.svg`: launcher, round, one-colour (themed) and a white notification icon. Start screen in the app's navy |
+| Notification channel | "Reorder alerts", normal importance |
+| Shrinking | On, with the keep rules from Roam Driver (without them build 33 crashed on opening) |
+| Error reports | The same Sentry project, marked "android" with the version |
+| Commands | `cap:partners:sync`, `cap:partners:release`, `cap:partners:aab`, as for Roam Plug |
+| Firebase file | `google-services.json`, kept out of the repository. The release build stops when it's missing |
+| Real-phone test build | "Plug Partners TEST" beside the real app, talking only to the test copy, made the way "Roam Driver TEST" is |
+
+**Printing:** receipts print on Letter (or the paper the printer is set to) with a 72 mm wide column, labels use the paper picked on the page (Letter, or 2 × 1 in). The add-on hands Android that paper size, since Android ignores the size written in the page.
+
+#### Screens
+
+| Screen | Layout |
+|---|---|
+| **P1 Alerts on your phone (sheet, new)** | Opens over Reorder once (P1-105). An example of the message, one line "At 7:00 am, only when there's something new.", **Not now** and **Turn on** |
+| **P2 Morning alerts (sheet, was Morning email)** | Reorder ⋯ → **Morning alerts**. Two rows with a switch: "Alert my phone" and "Email me what to reorder". In the app, when the phone switch is on: **Send a test** |
+| **P3 Update the app (full page, new)** | "Update to keep going", **Update** opens the Play Store. With sales waiting: "3 sales are still on this phone. They're sent after you update." |
+| **My account (changed, app only)** | One more row: the app's version |
+| **More (changed, website on an Android phone only)** | **Get the app**, opens the Play Store. Appears after the public release |
+| **Camera blocked (changed, app only)** | "Allow the camera in your phone's settings." and **Open settings** |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Phone switch, notifications never asked | Switching on asks Android, then turns on |
+| Android refused | The switch stays off: "Notifications are off for this app." and **Open settings**. Coming back with them allowed turns it on |
+| Notifications turned off later in the phone's settings | The same line, next time the sheet opens |
+| Website, no phone signed in | The phone row says "Sign in on the Android app to use this." and has no switch |
+| Website, a phone signed in | The switch works from the computer too |
+| Saving, no connection | The switch waits; offline it's off to touch, as today |
+| Google gives this phone no token (no Play services, or offline) | "Alerts don't work on this phone." or, offline, "Connect to turn this on." |
+| Test sent | "Sent. It should arrive in a few seconds." Too many: "You sent 5 tests. Try again in N minutes." |
+| Alert arrives with the app open | It still shows at the top, and the Reorder list refreshes |
+| Opening Reorder | Clears the messages from the phone's list |
+| Sign-in window closed halfway | Back on the sign-in page, nothing lost |
+| A password or confirm email was asked for in the app | The "Check your email" page adds: "Open the link on this phone." On any other device the link can't open the app |
+| Print window closed, share window closed | Nothing changes, no error |
+| File couldn't be made (phone full) | "This phone is full. The file wasn't saved." |
+
+#### Drawings (1)
+
+| Screen | Phone | Desktop |
+|---|---|---|
+| P1 Alerts on your phone | 75 ✔ (Stitch project 11502744826090261108, screen f030fe394cd540e9b480d478fe177d6e) | not needed (app only) |
+
+P2 is the drawn Morning email sheet with a second row; P3 uses the drawn "Couldn't load" page.
+
+#### Links
+
+| Link | Opens | App not installed | Signed out |
+|---|---|---|---|
+| Invite email | The invite in the app | The website, as today | Sign in on the invite page, as today |
+| Morning email, "See the list" | That business's Reorder | The website | Sign in, then Reorder |
+| Morning alert | That business's Reorder | can't happen | Sign in, then Reorder |
+| Google or Apple return | The app, signed in | can't happen | - |
+| Password or confirm email asked for in the app | The app on that phone | The browser says it can't open it. That's why the app says to use this phone | - |
+
+An address inside a message or link is used only when it's one of our own pages, never as it came.
+
+#### Play Store
+
+| Item | What goes in |
+|---|---|
+| Account needed? | Yes. A reviewer login on Test Store (closed today, reopened for this) with parts, sales and a Reorder list, all made up. The owner creates it and types the password into Play |
+| Personal details declared | Name, email, phone number typed for a business or a hold, photos of parts, sales, the phone's message token, error reports. Used only to run the app, sent encrypted, not sold |
+| Deleting an account | In the app: My account → Delete my account. The web address Play asks for: the privacy page, which must say how to ask for deletion without the app |
+| Privacy page | `https://roamenterprise.co/privacy`, checked first that it covers stores, staff, customers' hold details, photos and phone alerts |
+| Permissions | Camera: scan codes and photograph parts. Notifications: morning alerts |
+| Pictures | 6 phone and 2 tablet pictures of the real app with the fake store, a 512 icon and a 1024 × 500 banner. No people |
+| Release | Testers first, then everyone in steps: 10 %, 50 %, 100 %, one or two days apart. Play may ask for a longer test with a group of people before it allows everyone; its console says so once the app is created |
+| If it goes wrong | Stop the rollout, fix, send a higher version. Alerts can be stopped at once by switching off the job; the website is untouched |
+
+**Only the owner can do these** (one at a time, guided when we get there):
+1. Add the Android app `co.roam.plug.partners` to the Firebase project and download its file.
+2. Make the signing key and keep it safe. It is never shared in chat or put in the repository.
+3. Create the app in Play Console, upload the file, fill in the forms from the table above.
+4. Create the reviewer login.
+5. Test on their own phone.
+
+#### Scenario list
+
+Sizes: **P** phone 393 × 852 and **T** tablet 820 × 1180 with a stand-in for the phone's parts, **D** desktop, **A** database and server, **R** a real Android phone with the TEST app.
+
+| # | Scenario | Where |
+|---|---|---|
+| 1 | First opening with no connection: letters, icons and the sign-in page are right | P R |
+| 2 | Sign in with email, Google and Apple; close the window halfway; wrong password | P R |
+| 3 | Sign out, close, reopen; already signed in; opened again after a phone restart | P R |
+| 4 | Create an account, confirm by email, reset the password: each link returns to the app | P R |
+| 5 | Invite email opens the invite in the app: signed out, signed in, wrong person, already used | P R |
+| 6 | Bars: nothing sits under the clock or the bottom buttons; the keyboard doesn't cover a field; both button styles | P T R |
+| 7 | Back: camera, sheet, sheet on a sheet, menu, form with typed text, page, Home | P T R |
+| 8 | Scan: allow, refuse, refuse for good then Open settings, the light, offline | P R |
+| 9 | Take and pick a part photo | P R |
+| 10 | Print a receipt; print labels on Letter and on 2 × 1 in; size is right on paper | R |
+| 11 | Stock, sales and moves files: share, save, cancel, phone full; they open in Excel | P R |
+| 12 | WhatsApp receipt and order, Call a customer, email links open the right app | P R |
+| 13 | Every page, light and dark, opened in the app build: nothing missing next to the website | P T |
+| 14 | Sell in flight mode, close the app, reopen, connect: sent once | P R |
+| 15 | Reorder first opened as owner and as manager with a list: the sheet shows once; Not now; never again | P |
+| 16 | The sheet never shows to staff, with an empty list, on the website, or when alerts are already on | P D |
+| 17 | Turn on: allowed, refused, refused earlier, turned off in the phone's settings, allowed again | P R |
+| 18 | Morning alerts on the website with no phone and with one; change from the computer, seen on the phone | P D |
+| 19 | Send a test: arrives; the sixth in an hour is refused; another person's token is refused | P A R |
+| 20 | 7:00 am with something new: one message a phone, right number and words; nothing new: none | A R |
+| 21 | One part, many parts, two businesses (name added), two phones | A |
+| 22 | The job run twice, two at once, or stopped halfway: one message on the phone | A |
+| 23 | Google says unknown phone, busy, or nothing: removed, tried again, ends after 3 tries or at 10:00 am | A |
+| 24 | Between 7:00 and sending: switched off, bought in, removed, now staff, suspended, closed, account deleted: nothing sent | A |
+| 25 | Signed out, signed out offline then connected, signed out elsewhere, new password: nothing sent to that phone | P A R |
+| 26 | Another person signs in on the same phone: only they get theirs | A R |
+| 27 | Tap the message: app closed, open, on another business, signed out, access lost | P R |
+| 28 | A made-up link or address in a message opens Home, never another site | P A |
+| 29 | Both switches: each works alone; the morning email is unchanged | P D A |
+| 30 | Too-old app: the update page, waiting sales kept and then sent; the website never sees it | P A |
+| 31 | Delete my account in the app: signed out, phones gone | P A |
+| 32 | Everyone else's messages (Rush apps) are sent exactly as before | A |
+| 33 | Nobody but the server can read or call the new tables and functions; no token in logs or answers | A |
+| 34 | The website after the change: every earlier Partners check still passes, still opens offline | P T D |
+| 35 | The shrunk release build opens and passes 2, 8, 10, 11, 17 and 27 | R |
+| 36 | Update from an older version of the app over the top: still signed in, waiting sales kept | R |
+
+#### Done tests
+
+1. On a real Android phone, install the app, sign in with Google, scan a part, sell it, print the receipt and share the stock file.
+2. Turn alerts on and tap **Send a test**: it arrives. Close the app and tap it: Reorder opens.
+3. The next morning something new is low: one message comes from 7:00 am, and the email still comes for those who have it on.
+4. Sign out: no message the morning after.
+5. Scenarios 1–36 pass, and all earlier Partners checks still pass.
+6. The migration replays from empty.
+
+**Build order:** 1) the app with the screens as they are, and sign-in; 2) bars, Back, camera, printing and files; 3) the database, server and sender; 4) the alert screens; 5) links; 6) the TEST app on a real phone; 7) the release file and the store texts and pictures.
+
+**Go-live order:** 1) the return link on the live allow list; 2) the database file, with its logbook line only in the pasted SQL; 3) the server function, plus the two that share the sender; 4) the website; 5) the app to testers; 6) `assetlinks.json` with Play's signing print, once Play has made it; 7) the app to everyone; 8) **Get the app** on the website.
+
+### 16.24 Slice 10: results and what is left (23 Dec 2026)
+
+**State:** built and saved on branch `claude/vigorous-kapitsa-55c4c6`, not pushed, nothing live.
+
+**Checked on slot B**
+
+| Check | Result |
+|---|---|
+| The app's own files with a stand-in phone (`e2e/partners-app.spec.ts`, phone and tablet) | 30 of 30 |
+| Every Partners screen check, website included | 464 passed, 0 failed (226 are for another screen size) |
+| Server checks on a freshly reset slot | 1,087 of 1,087. On a slot the screen checks have used, 3 fail on the fake rows those leave: reset first |
+| Database checks; the new file replays from empty | pass |
+| Server unit tests, app unit tests | 30 and 63 |
+| Real phone (Xiaomi, Android 15), the shrunk Play-style build: `scripts/partners-real-phone.check.ts` | 14 of 14: first opening offline, sign in and out, Google's window opens and closes, invite link, bars and keyboard, Back, camera, print window, share window, offline sale killed right after "Saved", update over an older app, alerts refused then allowed in the settings, **a real alert through Google** (2 s; a second replaces the first; tapping opens Reorder with the app open or closed), forgotten after signing out |
+
+**How to run the app checks:** `node apps/partners/scripts/build-phone-web.mjs --testcopy=b --with-alerts`, then `TESTCOPY_SLOT=b pnpm check:partners partners-app`. `partners-phone-build.mjs` writes the same folder without alerts, so build again after it.
+
+**Found on the real phone and fixed:** Android writes ordinary app storage about a second late, so an offline sale could vanish if the phone died right after "Saved". Waiting sales now have a second copy (`lib/safeCopy.ts`), and "Saved" shows only once it is on the disk. The website has it too; its 151 sale, offline, scan, receipt and app checks were run again and pass.
+
+Also fixed there: after allowing alerts in the phone's settings, the first sheet didn't turn them on by itself, and the app didn't notice it was back (it now uses Android's own sign, `onBackHere`).
+
+**Found and fixed by these checks:** the app stayed on its start picture (an add-on was handed out of an async function and never answered); on a tablet the top bar and side menu sat under the phone's clock and buttons.
+
+**Not proved yet:** a whole Google sign-in (the test copy has none), size on real paper (10), the camera light and a real barcode (8), WhatsApp and Call (12), and the server itself sending the alert: the test copy has no Google key, so the check sends the same message with the owner's gcloud sign-in. **Send a test** on live proves that part. Each new install asks "Install via USB" on the Xiaomi's own screen.
+
+**Firebase (done 23 Dec 2026, with the owner's yes):** both Android apps, `co.roam.plug.partners` and `…testcopy`, are in the project `roam-rush`; their file is `apps/partners/android/app/google-services.json` on this PC only. Lost it? Firebase → Project settings → Your apps, or the Firebase API with gcloud.
+
+**Code review (23 Dec 2026):** whole slice read. One fault, fixed: "Use my location" could never work in the app, which has no location permission; it's hidden there and the map is tapped (check a26). The website keeps it.
+
+**Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
+
+**Left before go-live**
+1. The owner's yes to go live.
+2. The go-live order in §16.23, with the privacy page (Enterprise website) before the app goes to Play. The return link is in `supabase/config.toml` but not on the live list.
+3. The TEST app on the phone is from before the location fix.
+
+Store texts, form answers and pictures: `docs/store/plug-partners/`.

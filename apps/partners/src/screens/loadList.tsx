@@ -6,6 +6,7 @@ import { draftKey, readDraft, useDraft, writeDraft } from '../lib/drafts';
 import { count, day, plural } from '../lib/format';
 import { pages } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
+import { PhoneFull } from '../lib/phone';
 import { FIELDS, guessColumns, readStockFile, saveCsv, template, FileProblem, type ColumnMap, type StockFile } from '../lib/stockFile';
 import type { UploadRow } from '../lib/types';
 import { Steps, useBack } from '../shell/frame';
@@ -22,7 +23,7 @@ export function LoadList() {
   const key = draftKey(me.id, business.id, 'upload'); const rowsKey = draftKey(me.id, business.id, 'upload-rows');
   const [d, set, clear] = useDraft<Draft>(key, () => ({ step: 1, shopId: shop?.id ?? '', map: {}, batchId: null, checked: false, noLinks: [] })); const [done, setDone] = useState<Done | null>(null);
   const [file, setFile] = useState<StockFile | null>(() => readDraft<StockFile>(rowsKey));
-  const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [over, setOver] = useState(false); const pick = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState(''); const [noFile, setNoFile] = useState(''); const [busy, setBusy] = useState(false); const [over, setOver] = useState(false); const pick = useRef<HTMLInputElement>(null);
   const step = done ? 4 : d.step > 1 && !file ? 1 : Math.min(d.step, 3); const shopId = openShops.some((s) => s.id === d.shopId) ? d.shopId : shop?.id ?? '';
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
   const choose = async (f: File | undefined) => {
@@ -52,7 +53,7 @@ export function LoadList() {
         <input ref={pick} type="file" accept=".csv,.xlsx,.xls" aria-label="Stock list file" className="sr-only" tabIndex={-1} onChange={(e) => void choose(e.target.files?.[0])} /><Button icon="folder_open" busy={busy && !file} onClick={() => pick.current?.click()}>{file ? 'Choose another file' : 'Choose file'}</Button>
       </section>
       {error ? <Notice>{error}</Notice> : null}
-      <section className="card flex flex-wrap items-center gap-3 p-4"><IconTile name="download" /><span className="min-w-0 flex-1 font-semibold">Our template</span><Button onClick={template}>Download template</Button></section>
+      <section className="card flex flex-wrap items-center gap-3 p-4"><IconTile name="download" /><span className="min-w-0 flex-1 font-semibold">Our template</span><Button onClick={() => { setNoFile(''); void template().catch((e: unknown) => setNoFile(e instanceof PhoneFull ? e.message : "We couldn't make the file. Try again.")); }}>Download template</Button>{noFile ? <Notice look="out">{noFile}</Notice> : null}</section>
     </Steps>
   );
   if (step === 2 && file) return <Columns {...{ file, bar }} map={d.map} set={(map) => set({ ...d, map })} close={goBack} back={() => set({ ...d, step: 1 })} next={() => set({ ...d, step: 3, checked: false, noLinks: [] })} />;
@@ -133,8 +134,8 @@ function Skipped({ batchId, file }: { batchId: string; file: StockFile | null })
       const rows: UploadRow[] = []; let after: number | null = null;
       do { const p: Page = await api<Page>(path(`/uploads/${batchId}${qs({ show: 'skipped', after, limit: 500 })}`)); rows.push(...p.rows); after = p.next; } while (after);
       const own = file ? { head: file.headers, cells: (r: UploadRow) => file.rows[r.rowNo - 1]?.cells ?? [] } : { head: FIELDS.map((f) => f.label), cells: (r: UploadRow) => FIELDS.map((f) => String(r.raw[f.key] ?? '')) };
-      saveCsv('skipped-rows.csv', [['Problem', 'Row', ...own.head], ...rows.map((r) => [r.problem ?? '', String(file?.rows[r.rowNo - 1]?.line ?? r.rowNo), ...own.cells(r)])]);
-    } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
+      await saveCsv('skipped-rows.csv', [['Problem', 'Row', ...own.head], ...rows.map((r) => [r.problem ?? '', String(file?.rows[r.rowNo - 1]?.line ?? r.rowNo), ...own.cells(r)])]);
+    } catch (e) { setError(e instanceof PhoneFull ? e.message : messageOf(e)); } finally { setBusy(false); }
   };
   return <><Button icon="download" busy={busy} onClick={() => void get()}>Download skipped rows</Button>{error ? <Notice look="out">{error}</Notice> : null}</>;
 }

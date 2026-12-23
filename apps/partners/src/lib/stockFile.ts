@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import { giveFile } from './phone';
 
 export const FIELDS = [
   { key: 'name', label: 'Name', need: true, like: /^(item |part |product )?(name|description|desc|item|part|product|details)$|item description|product name|part name/i },
@@ -62,8 +63,5 @@ export async function readStockFile(file: File): Promise<StockFile> {
   const hash = await crypto.subtle.digest('SHA-256', data);
   return { fileName: file.name.slice(0, 255), fingerprint: [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join(''), headers, rows };
 }
-export function saveCsv(name: string, table: string[][]) {
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + Papa.unparse(table)], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+export const saveCsv = (name: string, table: string[][]) => giveFile(name, '\uFEFF' + Papa.unparse(table), 'text/csv;charset=utf-8');
 export const template = () => saveCsv('roam-stock-list.csv', [FIELDS.map((f) => f.label)]);

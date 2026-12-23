@@ -8,6 +8,7 @@ import { useOnline, usePhone } from '../lib/device';
 import { draftKey, readDraft, useDraft, writeDraft } from '../lib/drafts';
 import { count, plural } from '../lib/format';
 import { addRows, markOf, MAX_LABELS, pagesFor, PER_SHEET, prints, SIZES, type LabelRow, type LabelSize } from '../lib/labels';
+import { NO_PRINT, printPage } from '../lib/phone';
 import { useShelves, type LabelsPage } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import type { Item } from '../lib/types';
@@ -69,7 +70,7 @@ function LabelList({ shopId }: { shopId: string }) {
   const labels = prints(rows); const total = fits(rows); const over = total > MAX_LABELS; const sheets = pagesFor(labels, size, start); const square = rows.some((r) => r.code && r.n && markOf(r.code, size).is === 'square'); const sample = rows.find((r) => r.code && r.n);
   const change = (id: string, n: number) => put({ rows: now.current.rows.map((r) => (r.itemId === id ? { ...r, n } : r)) }); const remove = (id: string) => put({ rows: now.current.rows.filter((r) => r.itemId !== id) });
   useEffect(() => setPaper(false), [d, size, action]); // the last print's paper goes when anything changes or opens: a receipt has its own
-  const print = () => { flushSync(() => setPaper(true)); window.print(); };
+  const print = () => { flushSync(() => setPaper(true)); void printPage('Labels', size === 'roll' ? 'label' : 'letter').catch(() => toast(NO_PRINT, true)); };
   const say = labels ? size === 'sheet' ? `${plural(labels, 'label')} · ${plural(sheets, 'sheet')}` : plural(labels, 'label') : 'No labels yet';
   const summary = <span className="flex min-w-0 items-center gap-1.5"><span className={cx('num text-[14px] font-bold md:text-[15px]', over && 'text-danger')} data-testid="label-total">{over ? `${MAX_LABELS} at a time` : say}</span><Tip label="About printing">Pick your label paper and 100% size in the print window.</Tip></span>;
   const go = <Button look="primary" icon="print" disabled={!labels || over} onClick={print}>Print</Button>;
