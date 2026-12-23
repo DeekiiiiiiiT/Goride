@@ -36,7 +36,7 @@ export function AddPartsHome({
 }) {
   const qc = useQueryClient();
   const recent = useQuery({ queryKey: ["self-serve-recent"], queryFn: fetchRecentSelfServeParts });
-  const asked = useQuery({ queryKey: ["shop-part-requests", "waiting"], queryFn: () => fetchShopPartRequests("waiting") }).data?.totals.waiting ?? 0;
+  const asked = useQuery({ queryKey: ["shop-part-requests", "waiting"], queryFn: () => fetchShopPartRequests("waiting") }).data?.totals?.waiting ?? 0;
   const items = (recent.data?.items ?? []).slice(0, 5);
   const [undoTarget, setUndoTarget] = useState<Record<string, unknown> | null>(null);
   const [undoing, setUndoing] = useState(false);
