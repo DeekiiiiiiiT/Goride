@@ -20,6 +20,8 @@ import { Asks } from './screens/asks';
 import { Holds } from './screens/holds';
 import { ChangePrices, OnePriceChange, PriceChanges } from './screens/prices';
 import { CountSender } from './lib/counting';
+import { KeptSync, SaleSender } from './lib/offline';
+import { OfflineSales } from './screens/offlineSales';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
@@ -68,6 +70,7 @@ function ToSignIn() {
 function SignedIn({ me }: { me: Me }) {
   return (
     <BusinessProvider me={me}>
+      <KeptSync /><SaleSender me={me} />
       <Suspense fallback={<AuthBusy retry={() => undefined} signOut={() => undefined} />}>
         <Routes>
           <Route path="/admin/*" element={<Admin me={me} />} />
@@ -103,6 +106,7 @@ function BusinessApp() {
         <Route path="/" element={<Home />} /><Route path="/join/done" element={<Joined />} />
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
+        <Route path="/offline-sales" element={<OfflineSales />} />
         <Route path="/holds" element={<Holds />} />
         <Route path="/asked" element={<Managers><Asks /></Managers>} />
         <Route path="/labels" element={<Labels />} />

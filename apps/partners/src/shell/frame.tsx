@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
 import { useOnline, usePhone, useTitle } from '../lib/device';
 import { initials } from '../lib/format';
+import { useCanSell } from '../lib/offline';
 import { useBusiness } from '../lib/session';
 import { Button, cx, Icon, Notice, RoundButton } from '../ui/kit';
 import { Menu } from '../ui/overlay';
@@ -34,8 +35,8 @@ function BusinessButton({ phone }: { phone?: boolean }) {
 
 /** One banner at a time: offline, then the business's status. */
 export function Banners() {
-  const { business, isOwner } = useBusiness(); const online = useOnline();
-  if (!online) return <Notice icon="wifi_off">You're offline. Sales and changes need a connection.</Notice>;
+  const { business, isOwner, readOnly } = useBusiness(); const online = useOnline(); const canSell = useCanSell();
+  if (!online) return <Notice icon="wifi_off">You're offline.{canSell ? ' You can still sell.' : readOnly ? '' : ' Connect to sell.'}</Notice>;
   if (business.status === 'waiting') return <Notice look="cyan" icon="hourglass_top">Roam is checking your business. You can keep setting up.</Notice>;
   if (business.status === 'suspended') return <Notice look="out" icon="pause_circle"><p>Paused by Roam{business.statusReason ? `: ${business.statusReason.replace(/\.$/, '')}` : ''}. You can view your stock, but not change it.</p>{isOwner ? <p className="mt-1 text-[13px] text-muted">You can still remove staff and change roles.</p> : null}</Notice>;
   return null;
@@ -49,11 +50,11 @@ const Tab = ({ to, icon, label, end }: { to: string; icon: string; label: string
   <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><Icon name={icon} size={24} fill={isActive} />{label}</>}</NavLink>
 );
 export function BottomBar() {
-  const { open } = useActions(); const { canSave } = useBusiness();
+  const { open } = useActions(); const canSell = useCanSell();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
       <Tab to="/" end icon="home" label="Home" /><Tab to="/stock" icon="inventory_2" label="Stock" />
-      <button type="button" disabled={!canSave} onClick={() => open({ do: 'sell' })} className="group relative flex min-h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary disabled:text-[var(--app-disabled-text)]">
+      <button type="button" disabled={!canSell} onClick={() => open({ do: 'sell' })} className="group relative flex min-h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary disabled:text-[var(--app-disabled-text)]">
         <span className="absolute -top-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-[var(--app-shadow-glow)] group-disabled:bg-line group-disabled:text-[var(--app-disabled-text)] group-disabled:shadow-none"><Icon name="shopping_cart" size={26} /></span>Sell
       </button>
       <Tab to="/moves" icon="swap_horiz" label="Moves" /><Tab to="/more" icon="more_horiz" label="More" />
@@ -97,7 +98,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 py-4 no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 py-3 backdrop-blur-md">

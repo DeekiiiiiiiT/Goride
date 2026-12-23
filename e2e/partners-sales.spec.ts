@@ -158,7 +158,7 @@ test("s29: loading, couldn't load, Try again, offline", async ({ page, context }
   bad = false; await btn(page, "Try again").first().click(); await has(page, "Sales", "J$5,750.50");
   // New dates: the old figures stay, dimmed, until the new ones are here.
   await btn(page, /^Dates:/).click(); await page.getByRole("menuitem", { name: "Last 30 days" }).click(); await expect(page.locator('main [aria-busy="true"]')).toBeVisible(); await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
-  await context.setOffline(true); await expect(page.getByText("You're offline. Sales and changes need a connection.")).toBeVisible(); await has(page, "Sales", "J$5,750.50");
+  await context.setOffline(true); await expect(page.getByText(/^You're offline\./)).toBeVisible(); await has(page, "Sales", "J$5,750.50");
   await btn(page, /^Dates:/).click(); await page.getByRole("menuitem", { name: "Last month" }).click(); await expect(page.getByText("This opens when you're connected again.").first()).toBeVisible(); await expect(figure(page, "Sales")).toHaveCount(0);
   if (!isPhone(page)) { await page.getByRole("link", { name: "Moves", exact: true }).click(); await btn(page, "More actions").first().click(); await expect(page.getByRole("menuitem", { name: "Download" })).toHaveAttribute("aria-disabled", "true"); await page.keyboard.press("Escape"); }
   await context.setOffline(false);
@@ -175,7 +175,7 @@ test("s32: a sale and an undo refresh the open report", async ({ page }) => {
   only("desktop"); const s = await store(); const a = await s.item({ name: "Wiper blade", price: 1500, cost: 500, count: 9 }); await sellOn(s, 0, [[a, 1, 1000]]); await open(page, s.owner, "/sales?range=30-days"); await has(page, "Sales", "J$1,000"); await has(page, "Profit on parts", "J$500");
   await page.getByRole("link", { name: /Wiper blade/ }).first().click(); await btn(page, "Sell").first().click(); await sBtn(page, "Record sale").click(); await expect(page.locator("[data-toast]")).toBeVisible();
   await page.getByRole("link", { name: "Sales", exact: true }).click(); await has(page, "Sales made", "2"); await has(page, "Sales", "J$2,500");
-  const moves = (await call(s.owner, "GET", `/b/${s.id}/moves?kinds=sold`)).body.moves; await s.must("POST", `/sales/${moves[0].saleId}/undo`, { reason: "Mistake" }); await page.goto("/sales?range=30-days"); await has(page, "Sales", "J$1,000");
+  const moves = (await call(s.owner, "GET", `/b/${s.id}/moves?kinds=sold`)).body.moves; await s.must("POST", `/sales/${moves.find((m: { price: number }) => m.price === 1500).saleId}/undo`, { reason: "Mistake" }); await page.goto("/sales?range=30-days"); await has(page, "Sales", "J$1,000");
 });
 
 test("s35: long names, amounts in the millions, light and dark", async ({ page }) => {

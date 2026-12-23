@@ -1,5 +1,6 @@
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
-import { supabase } from './auth';
+import { sessionNow } from './auth';
+import { checkLink, isOnline, linkWorks } from './link';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public body: Record<string, any> = {}) { super(message); }
@@ -10,15 +11,20 @@ export class ApiError extends Error {
 
 export const newKey = () => crypto.randomUUID();
 
-type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; /** A photo, sent as it is. */ bytes?: Uint8Array; key?: string; signedOut?: boolean; signal?: AbortSignal };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; /** A photo, sent as it is. */ bytes?: Uint8Array; key?: string; signedOut?: boolean; signal?: AbortSignal; /** How long to wait for an answer, in milliseconds. */ wait?: number; /** Only as this person: someone else may have signed in meanwhile. */ as?: string };
 
 /** The one way to talk to the server. */
 export async function api<T>(path: string, o: Options = {}): Promise<T> {
-  const { data } = o.signedOut ? { data: { session: null } } : await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  const silent = () => new ApiError(0, 'no_answer', isOnline() ? "Roam didn't answer. Try again." : "You're offline. Connect and try again.");
+  const wait = o.wait ?? (o.bytes ? 90000 : 30000); const began = Date.now();
+  const { session, fresh } = o.signedOut ? { session: null, fresh: true } : await sessionNow(Math.min(wait, 15000));
+  const token = session?.access_token;
   if (!o.signedOut && !token) throw new ApiError(401, 'signed_out', 'Sign in again.');
+  // Signed in, but the sign-in couldn't be renewed without an answer; or it's someone else now.
+  if (!o.signedOut && !fresh) void checkLink();
+  if (!o.signedOut && (!fresh || (o.as && session!.user.id !== o.as))) throw silent();
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), o.bytes ? 90000 : 30000);
+  const timer = setTimeout(() => stop.abort(), Math.max(1000, wait - (Date.now() - began)));
   o.signal?.addEventListener('abort', () => stop.abort(), { once: true });
   let res: Response;
   try {
@@ -33,8 +39,10 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
     });
   } catch (e) {
     if (o.signal?.aborted) throw e;
-    throw new ApiError(0, 'no_answer', navigator.onLine ? "Roam didn't answer. Try again." : "You're offline. Connect and try again.");
+    void checkLink();
+    throw silent();
   } finally { clearTimeout(timer); }
+  linkWorks();
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     let message = typeof body.message === 'string' ? body.message : 'Something went wrong. Try again.';

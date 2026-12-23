@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { api, messageOf, newKey, qs } from '../lib/api';
+import { api, messageOf, newKey } from '../lib/api';
 import { canScan, useOnline, usePhone } from '../lib/device';
+import { useFind, useKept } from '../lib/offline';
 import { loadReader, makeSightings, MAX_CODE, readerReady, spellings } from '../lib/scan';
 import { useBusiness } from '../lib/session';
 import type { Item } from '../lib/types';
 import { Button, cx, Icon, PartTile, RoundButton, Spinner } from './kit';
+import { isOnline } from '../lib/link';
 
 /** What happened to a part when the camera stays open for the next one. */
 export type Said = { bad?: boolean; item: string; title: string; text?: string };
@@ -39,19 +40,20 @@ type Props = {
   onClose: () => void; /** Close to type instead, when that differs from closing. */ onType?: () => void;
   /** Just the code, nothing looked up. */ onCode?: (code: string) => void;
   /** The exact part. An answer keeps the camera open and is shown. */ shop?: string | null; onItem?: (i: Item) => Said | void | Promise<Said | void>; /** In place of what it says: the caller's own box. */ extra?: ReactNode; many?: boolean;
+  /** Selling: this device's own list answers when there's no connection. */ offline?: boolean;
   onSearch?: (code: string) => void; onAdd?: (code: string) => void;
 };
 const LONG = 1280; // plenty for a barcode, light enough for an older phone
 
-export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extra, many, onSearch, onAdd }: Props) {
-  const phone = usePhone(); const online = useOnline(); const { business, path } = useBusiness(); const qc = useQueryClient();
+export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extra, many, offline = false, onSearch, onAdd }: Props) {
+  const phone = usePhone(); const online = useOnline(); const { path } = useBusiness(); const look = useFind(offline); const { ready: kept } = useKept();
   const video = useRef<HTMLVideoElement>(null); const typing = useRef(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null); const [live, setLive] = useState(false); const [asking, setAsking] = useState(false); const [reading, setReading] = useState(readerReady);
   const [result, setResult] = useState<Result | null>(null); const [slow, setSlow] = useState(false);
   const [light, setLight] = useState<boolean | null>(null); const track = useRef<MediaStreamTrack | null>(null);
   const [again, setAgain] = useState(0); const [awake, setAwake] = useState(!document.hidden);
-  // A lookup needs the connection; the Barcode box needs it only until the reader is here.
-  const cut = !online && !(onCode && reading);
+  // A lookup needs the connection, or the list this device keeps; both need the reader, which is kept too once it was here.
+  const cut = !online && !(reading && (onCode || (offline && kept)));
   const stopped = result?.is === 'none' || result?.is === 'failed' || cut;
 
   useEffect(() => { const on = () => setAwake(!document.hidden); document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on); }, []);
@@ -74,9 +76,9 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
     return () => { gone = true; stream?.getTracks().forEach((t) => t.stop()); track.current = null; setLive(false); setLight(null); };
   }, [awake, again]);
   useEffect(() => {
-    if (reading || !online) return;
+    if (reading || (!online && !navigator.serviceWorker?.controller)) return;
     let gone = false;
-    loadReader().then(() => { if (!gone) { setReading(true); setTrouble((t) => (t === 'no-reader' ? null : t)); } }, () => { if (!gone) setTrouble((t) => t ?? 'no-reader'); });
+    loadReader().then(() => { if (!gone) { setReading(true); setTrouble((t) => (t === 'no-reader' ? null : t)); } }, () => { if (!gone && isOnline()) setTrouble((t) => t ?? 'no-reader'); });
     return () => { gone = true; };
   }, [reading, online, again]);
 
@@ -85,7 +87,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
   useEffect(() => () => { run.current++; }, []);
   const find = async (code: string): Promise<Item | null> => {
     for (const q of spellings(code)) {
-      const r = await qc.fetchQuery({ queryKey: ['b', business.id, 'find', shop, q], staleTime: 0, queryFn: () => api<{ items: Item[]; exactId: string | null }>(path(`/stock${qs({ q, shop, limit: 8 })}`)) });
+      const r = await look(q, shop);
       // A short code can match many parts by name, and the exact one isn't always among the first 8.
       if (r.exactId) return r.items.find((i) => i.id === r.exactId) ?? api<Item>(path(`/stock/${r.exactId}`));
     }
@@ -112,7 +114,7 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
   useEffect(() => {
     if (!reads) return;
     let gone = false; let timer = 0; let before = ''; const canvas = document.createElement('canvas'); const pen = canvas.getContext('2d', { willReadFrequently: true })!;
-    const look = async () => {
+    const see = async () => {
       const v = video.current;
       if (v?.videoWidth && v.clientWidth) {
         // Only what's on screen: the picture is cropped to fill its space.
@@ -127,9 +129,9 @@ export function Camera({ box, onClose, onType, onCode, shop = null, onItem, extr
         for (const c of codes) seen.current.touch(c, now);
         before = first;
       }
-      if (!gone) timer = window.setTimeout(() => void look(), 90);
+      if (!gone) timer = window.setTimeout(() => void see(), 90);
     };
-    void look();
+    void see();
     return () => { gone = true; clearTimeout(timer); };
   }, [reads]);
   useEffect(() => { setSlow(false); if (!looking || result?.is === 'checking') return; const id = setTimeout(() => setSlow(true), 10000); return () => clearTimeout(id); }, [looking, result]);

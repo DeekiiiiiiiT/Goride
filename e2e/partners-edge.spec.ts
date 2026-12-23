@@ -3,12 +3,12 @@ import { btn, expect, isPhone, look, menu, open, person, putPin, roamPerson, sBt
 // Things that go wrong half way: a lost answer, no connection, typing while something else happens.
 
 test("changed after a lost answer: nothing is thrown away or counted twice", async ({ page }) => {
-  const s = await store(); const id = await s.item({ name: "Oil filter", count: 4 }); await open(page, s.owner, `/stock/${id}`); let lose = true;
-  await page.route(/\/(moves|sales)$/, async (r) => { if (lose && r.request().method() === "POST") { lose = false; await r.fetch(); await r.abort(); } else await r.continue(); });
+  const s = await store(); const id = await s.item({ name: "Oil filter", count: 4 }); await open(page, s.owner, `/stock/${id}`); let lose: boolean | 'gateway' = true;
+  await page.route(/\/(moves|sales)$/, async (r) => { if (lose && r.request().method() === "POST") { const how = lose; lose = false; await r.fetch(); await (how === "gateway" ? r.fulfill({ status: 502, body: "" }) : r.abort()); } else await r.continue(); });
   await btn(page, "Receive").first().click(); const n = sheet(page).getByRole("textbox", { name: "How many arrived" }); await n.fill("3"); await sBtn(page, "Record delivery").click(); await expect(sheet(page).getByText(/didn't answer/)).toBeVisible();
   await n.fill("5"); await sBtn(page, "Record delivery").click(); await expect(sheet(page).getByText(/last try did save/)).toBeVisible(); expect(s.count(id)).toBe(7); await expect(sheet(page).getByText("After this: 12 in stock")).toBeVisible(); await look(page, "last-try-saved");
   await sBtn(page, "Cancel").click(); await expect(sheet(page)).toHaveCount(0);
-  lose = true; await btn(page, "Sell").first().click(); await sBtn(page, "Record sale").click(); await expect(sheet(page).getByText(/didn't answer/)).toBeVisible(); await page.reload();
+  lose = "gateway"; await btn(page, "Sell").first().click(); await sBtn(page, "Record sale").click(); await expect(sheet(page).getByText(/went wrong/)).toBeVisible(); await page.reload();
   await sheet(page).getByRole("textbox", { name: "How many Oil filter" }).fill("2"); await sBtn(page, "Record sale").click(); await expect(sheet(page).getByText(/last try did save/)).toBeVisible(); expect(s.count(id)).toBe(6);
   expect(await page.evaluate(() => Object.entries(localStorage).filter(([k, v]) => k.startsWith("partners-key:") && v.length > 100).length)).toBe(0);
 });

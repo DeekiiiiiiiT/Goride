@@ -108,15 +108,15 @@ test("counter staff see only what they can do, and no cost (done 13, 47)", async
 });
 
 test("offline: the banner shows, saves are off, what's loaded stays (done 38)", async ({ page, context }) => {
-  const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, "/stock"); await page.getByText("Oil filter").click(); await expect(page.getByText("Fits these cars")).toBeVisible();
-  await context.setOffline(true); await expect(page.getByText(/You're offline/).first()).toBeVisible(); await expect(btn(page, "Sell").first()).toBeDisabled(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "offline"); await page.goBack(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await page.goForward();
-  await context.setOffline(false); await expect(btn(page, "Sell").first()).toBeEnabled(); expect(s.count(id)).toBe(4);
+  const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, "/stock"); await page.getByText("Oil filter").click(); await expect(page.getByText("Fits these cars")).toBeVisible(); await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("partners-kept:")))).toBe(true);
+  await context.setOffline(true); await expect(page.getByText(/You're offline/).first()).toBeVisible(); await expect(btn(page, "Receive").first()).toBeDisabled(); await expect(isPhone(page) ? btn(page, "Sell").last() : btn(page, "Sell").first()).toBeEnabled(); /* from the list this device keeps */ await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "offline"); await page.goBack(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await page.goForward();
+  await context.setOffline(false); await expect(btn(page, "Receive").first()).toBeEnabled(); expect(s.count(id)).toBe(4);
 });
 
 test("a save that never gets an answer is not saved twice (done 7)", async ({ page }) => {
   const s = await store(); const id = await s.item({ name: "Oil filter" }); await open(page, s.owner, `/stock/${id}`); await btn(page, "Sell").first().click(); let first = true;
   await page.route("**/sales", async (r) => { if (first && r.request().method() === "POST") { first = false; await r.fetch(); await r.abort(); } else await r.continue(); });
-  await sBtn(page, "Record sale").click(); await expect(sheet(page).getByText(/didn't answer/)).toBeVisible(); await page.reload(); await sBtn(page, "Record sale").click(); await toast(page, "3 left"); expect(s.count(id)).toBe(3);
+  await sBtn(page, "Record sale").click(); await toast(page, /Saved on this/); await page.reload(); await toast(page, "1 sale sent"); expect(s.count(id)).toBe(3);
 });
 
 test("someone else's sale shows here without a reload of the app", async ({ page }) => {

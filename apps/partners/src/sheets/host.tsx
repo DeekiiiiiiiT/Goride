@@ -13,10 +13,11 @@ import { SaleSheet, UndoSheet } from './moves';
 import { AddPhotoSheet, PhotosSheet } from './photos';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
+import { LateSheet, NotASaleSheet } from './late';
 import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
+const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -42,6 +43,8 @@ export function ActionHost() {
     case 'sale': return <SaleSheet id={a.sale} onClose={close} />;
     case 'receipt': return <ReceiptSheet id={a.sale} onClose={close} />;
     case 'undo-sale': return <SaleSheet key="undo" id={a.sale} undoing onClose={close} />;
+    case 'late': return <LateSheet id={a.id} onClose={close} />;
+    case 'late-remove': return <NotASaleSheet id={a.id} onClose={close} />;
     case 'businesses': return <BusinessesSheet onClose={close} />;
     case 'invite': return <InviteSheet onClose={close} />;
     case 'role': return <RoleSheet member={a.member} onClose={close} />;

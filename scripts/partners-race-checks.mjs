@@ -184,6 +184,20 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   let fine = true; let last = ''; for (let i = 0; i < 6; i++) { localSql(stop(a)); localSql(stop(b)); localSql(stop(c)); localSql(ask(a, `C-200${i}`)); const r = await together(stop(a), ask(b, `C-200${i}`, MANAGER)); const linked = localSql(`select count(*) from partners.part_request p join public.shop_part_request r on r.id = p.request_id where p.stock_item_id = ${q(b)} and r.number_norm = 'C200${i}'`); if (oks(r) !== 2 || linked !== '1' || !clean(r)) { fine = false; last = `${show(r)} ${linked}`; } }
   check('one takes it back while another asks: the new one always has its request', fine, last); localSql(stop(b));
 }
+{
+  // Offline sales arriving at the same moment.
+  const late = (item, n, k = key(), ago = 60) => `select partners.record_sale(${q(STAFF)}, ${q(BIZ)}, ${q(SHOP1)}, ${q(JSON.stringify([{ itemId: item, qty: n, price: 100 }]))}, null, ${k}, ${ago})`;
+  const idOf = (r, f) => (r.out.match(new RegExp(`"${f}": "([^"]+)"`)) || [])[1];
+  const a = newItem(SHOP1, 1); const rs = await together(...Array.from({ length: 5 }, () => late(a, 1)), sell([[a, 1]]));
+  check('5 offline sales and one live of the last part: one is recorded, no offline one is lost, count 0', rs.slice(0, 5).every((r) => r.ok) && onHand(a) === 0 && rs.filter((r) => idOf(r, 'saleId')).length === 1 && clean(rs), show(rs));
+  const b = newItem(SHOP1, 5); const k = key(); const same = await together(late(b, 1, k), late(b, 1, k), late(b, 1, k)); check('the same offline sale 3 times at once: once', new Set(same.map((r) => idOf(r, 'saleId'))).size === 1 && onHand(b) === 4 && clean(same), show(same));
+  localSql(`delete from partners.request_log where request_key = ${k}`); const later = await together(late(b, 1, k), late(b, 1, k)); check('and again at once after the log is cleared: still once', later.every((r) => idOf(r, 'saleId') === idOf(same[0], 'saleId')) && onHand(b) === 4 && clean(later), show(later));
+  const wait = () => localSql(late(b, 50)).match(/"lateId": "([^"]+)"/)[1]; const x = wait(); const rec = (id) => `select partners.record_late_sale(${q(MANAGER)}, ${q(BIZ)}, ${q(id)}, ${key()})`; const rem = (id) => `select partners.remove_late_sale(${q(MANAGER)}, ${q(BIZ)}, ${q(id)}, 'x', ${key()})`;
+  const both = await together(rec(x), rem(x), rec(x)); check('recorded and taken off at the same moment: one wins', oks(both) === 1 && both.filter((r) => /already sorted/.test(r.out)).length === 2 && clean(both), show(both));
+  const [y, z] = [wait(), wait()]; const more = await together(rec(y), rec(z), late(b, 1), sell([[b, 1]])); check('two recorded while others sell the same part: no deadlock, never below 0', more[0].ok && more[1].ok && more[2].ok && onHand(b) >= 0 && clean(more), show(more));
+  const sale = localSql(rec(wait())).match(/"saleId": "([^"]+)"/)[1]; const undo = `select partners.undo_sale(${q(MANAGER)}, ${q(BIZ)}, ${q(sale)}, 'x', ${key()})`; const one = localSql(`select id from partners.stock_move where sale_id = ${q(sale)}`); const un = await together(undo, `select partners.undo_move(${q(MANAGER)}, ${q(BIZ)}, ${q(one)}, 'x', ${key()})`); check('undone from the sale and from its move at once: once, with its correction', oks(un) === 1 && clean(un) && onHand(b) >= 0, show(un));
+}
+
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

@@ -2,11 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, messageOf, newKey } from './api';
-import { forgetSession, supabase } from './auth';
+import { forgetSession, sessionNow, storedSession, supabase } from './auth';
 import { clearDrafts } from './drafts';
+import { keepMe, keptMe, tellSaved, wipeKept } from './kept';
 import type { Me, Membership, Role, ShopRef } from './types';
 import { useToast } from '../ui/overlay';
 import { useOnline } from './device';
+import { isOnline } from './link';
 
 const REFUSED = 'partners-refused';
 export const tellRefused = (error: unknown, businessId?: string) => {
@@ -25,14 +27,16 @@ function SessionInner({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [state, setState] = useState<{ session: Session | null; ready: boolean; left: boolean }>({ session: null, ready: false, left: false });
   const user = useRef<string | null>(null); const leaving = useRef(false);
-  const put = useCallback((session: Session | null) => {
+  const put = useCallback((given: Session | null) => {
+    const session = given ?? storedSession(); // "nobody" can also mean: not renewed, no connection
     const id = session?.user.id ?? null;
     // Someone else signed in, or nobody is: the last person's data goes.
-    if (user.current && user.current !== id) { qc.clear(); clearDrafts(user.current); }
+    if (user.current && user.current !== id) { qc.clear(); clearDrafts(user.current); wipeKept(user.current); }
+    else if (!id) wipeKept(); // it ended while the app was closed
     user.current = id; setState({ session, ready: true, left: !session && leaving.current });
   }, [qc]);
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => put(data.session));
+    void sessionNow().then(({ session }) => put(session));
     const { data } = supabase.auth.onAuthStateChange((_e, session) => put(session));
     return () => data.subscription.unsubscribe();
   }, [put]);
@@ -58,8 +62,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useMe() {
-  const { session } = useSession();
-  return useQuery({ queryKey: ['me', session?.user.id ?? ''], queryFn: ({ signal }) => api<Me>('/me', { signal }), enabled: !!session, staleTime: 30000, refetchOnWindowFocus: true });
+  const { session } = useSession(); const qc = useQueryClient(); const user = session?.user.id ?? ''; const key = ['me', user]; const stale = useRef(false);
+  return useQuery({ queryKey: key, enabled: !!session, staleTime: 30000, refetchOnWindowFocus: true, networkMode: 'always', refetchInterval: () => (stale.current ? 15000 : false), queryFn: async ({ signal }) => {
+    const now = qc.getQueryData<Me>(key); const kept = now ? null : keptMe(user);
+    // Opened without a connection, or nothing answers: as this device last knew them, until the server says.
+    if (!isOnline() && (now ?? kept)) { stale.current = true; return (now ?? kept)!; }
+    try { const me = await api<Me>('/me', { signal, wait: kept ? 4000 : undefined }); stale.current = false; keepMe(me); return me; } catch (e) {
+      if (kept && e instanceof ApiError && (e.noAnswer || e.status >= 500)) { stale.current = true; return kept; } throw e;
+    }
+  } });
 }
 
 type BusinessValue = {
@@ -97,7 +108,7 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
     for (const [id, was] of Object.entries(seen.current)) {
       if (now[id]?.role === was.role) continue;
       qc.removeQueries({ queryKey: ['b', id] });
-      if (!now[id]) { clearDrafts(me.id, id, true); toast(`You no longer have access to ${was.name}.`, true); }
+      if (!now[id]) { clearDrafts(me.id, id, true); wipeKept(me.id, Object.keys(now)); toast(`You no longer have access to ${was.name}.`, true); }
     }
     seen.current = now;
   }, [me, qc, toast]);
@@ -141,6 +152,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     void qc.invalidateQueries({ queryKey: b ? ['b', b.business.id] : ['b'] });
     if (opts.me) void qc.invalidateQueries({ queryKey: ['me'] });
     void qc.invalidateQueries({ queryKey: ['admin'] });
+    tellSaved();
   };
   const run = async (args: A) => {
     if (going.current) return;
@@ -154,7 +166,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'error', messageOf(e));
       if (err.code === 'request_changed') { forget(); refresh(); }
-      if (err.code === 'hold_ended' || err.code === 'already_linked') refresh(); // someone else sold it or let it go
+      if (err.code === 'hold_ended' || err.code === 'already_linked' || err.code === 'late_done') refresh(); // someone else sold it, let it go or sorted it out
       setError(err); tellRefused(err, b?.business.id);
     } finally { going.current = false; setBusy(false); }
   };

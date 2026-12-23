@@ -12,8 +12,7 @@ export const useWide = () => useSyncExternalStore(watchWide, () => window.matchM
 /** A touch device whose browser lets us ask for a camera. Computers keep typing and USB scanners. */
 export const canScan = () => window.matchMedia('(any-pointer: coarse)').matches && !!navigator.mediaDevices?.getUserMedia;
 
-const watchOnline = (cb: () => void) => { window.addEventListener('online', cb); window.addEventListener('offline', cb); return () => { window.removeEventListener('online', cb); window.removeEventListener('offline', cb); }; };
-export const useOnline = () => useSyncExternalStore(watchOnline, () => navigator.onLine);
+export { useOnline } from './link';
 
 export function useDelayed<T>(value: T, ms = 250): T {
   const [v, set] = useState(value);

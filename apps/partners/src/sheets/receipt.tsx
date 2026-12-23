@@ -1,7 +1,10 @@
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useWide } from '../lib/device';
 import { money } from '../lib/format';
+import { useKept, useWaiting } from '../lib/offline';
 import { useSale, useShops } from '../lib/queries';
+import { became, keptReceipt } from '../lib/waitingSales';
 import { makeReceipt, whatsappLink, type Receipt, type ReceiptLine } from '../lib/receipt';
 import { useBusiness } from '../lib/session';
 import { Button, cx, Icon } from '../ui/kit';
@@ -10,14 +13,28 @@ import { LoadFailed, Loading, StateCard } from '../ui/states';
 
 /** A sale's receipt: on screen, by WhatsApp, or on paper (plan §16.3, D15). */
 export function ReceiptSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const sale = useSale(id); const shops = useShops(); const { business } = useBusiness(); const wide = useWide();
+  const [, key] = id.split('kept:'); const real = key ? became.get(key) : id;
+  return real ? <SaleReceipt id={real} onClose={onClose} /> : <KeptReceipt saleKey={key} onClose={onClose} />;
+}
+/** A sale still on this device. */
+function KeptReceipt({ saleKey, onClose }: { saleKey: string; onClose: () => void }) {
+  const { business } = useBusiness(); const { list } = useKept(); const now = useWaiting().find((s) => s.key === saleKey); const seen = useRef(now); seen.current ??= now; const s = seen.current; // it may be sent while this is open
+  const shop = s && (list?.shops.find((x) => x.id === s.shopId) ?? business.shops.filter((x) => x.id === s.shopId).map((x) => ({ ...x, address: '', phone: '' }))[0]);
+  if (!s || !shop) return <Sheet title="Receipt" icon="receipt_long" onClose={onClose}><StateCard icon="cloud_done" title="This sale was sent" text="Find it in Moves." /></Sheet>;
+  return <Shown r={keptReceipt(s, business.name, shop)} onClose={onClose} />;
+}
+function SaleReceipt({ id, onClose }: { id: string; onClose: () => void }) {
+  const sale = useSale(id); const shops = useShops(); const { business } = useBusiness();
   const title = { title: 'Receipt', icon: 'receipt_long', onClose };
   const shop = sale.data && shops.data?.shops.find((s) => s.id === sale.data.shopId);
   if (!sale.data || !shop) {
     const error = sale.error ?? shops.error; const failed = sale.isError || shops.isError || (!!sale.data && !!shops.data);
     return <Sheet {...title}>{failed ? <LoadFailed what="this receipt" error={error} retry={() => { void sale.refetch(); void shops.refetch(); }} /> : <Loading rows={3} />}</Sheet>;
   }
-  const r = makeReceipt(sale.data, business.name, shop);
+  return <Shown r={makeReceipt(sale.data, business.name, shop)} onClose={onClose} />;
+}
+function Shown({ r, onClose }: { r: Receipt; onClose: () => void }) {
+  const wide = useWide(); const title = { title: 'Receipt', icon: 'receipt_long', onClose };
   if (r.undone) return <Sheet {...title}><StateCard icon="history" title="This sale was undone" /></Sheet>;
   const look = (main: boolean) => (main ? 'primary' : 'secondary');
   const whatsapp = <a key="w" href={whatsappLink(r)} target="_blank" rel="noopener noreferrer" className={`btn btn-${look(!wide)}`}><Icon name="send" /><span>WhatsApp</span></a>;

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { draftKey, useDraft } from '../lib/drafts';
 import { conditionName, count, dayTime, money, plural } from '../lib/format';
 import { useActions } from '../lib/actions';
 import { freeOf, mostFrom } from '../lib/holds';
+import { useOnline, usePhone } from '../lib/device';
+import { useCanSell, useSellItem } from '../lib/offline';
+import { keepStorage } from '../lib/keepApp';
+import { addWaiting } from '../lib/waitingSales';
 import { pages, useHolds, useHome, useItem, useMoves } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { CatalogPart, Counts, Hold, Item, Move } from '../lib/types';
@@ -14,6 +18,7 @@ import type { Said } from '../ui/camera';
 import { PickItem, subline } from '../ui/search';
 import { LoadFailed, Loading } from '../ui/states';
 import { SupplierSelect } from './reorder';
+import { isOnline } from '../lib/link';
 
 type P = { onClose: () => void };
 type Moved = Counts & { moveId?: string };
@@ -37,28 +42,28 @@ const Failed = ({ error }: { error: { message: string } | null }) => (error ? <N
 const After = ({ children }: { children: ReactNode }) => <p aria-live="polite" className="text-[14px] text-muted">{children}</p>;
 
 // ─── Sell ────────────────────────────────────────────────────────────────────
-type SellLine = { id: string; name: string; qty: number; price: string; /** Its id only: a customer's name is never kept on the device. */ hold?: string };
+type SellLine = { id: string; name: string; /** For the receipt of a sale made offline. */ number?: string | null; qty: number; price: string; /** Its id only: a customer's name is never kept on the device. */ hold?: string };
 type Short = Record<string, Pick<Counts, 'onHand' | 'held'> & { free: number }>;
 type SellDraft = { lines: SellLine[]; note: string };
 export function SellSheet({ item, hold, onClose }: P & { item?: string; hold?: string }) {
-  const first = useItem(item); const holds = useHolds(!!hold); const found = holds.data?.holds.find((h) => h.id === hold); const kept = useRef(found); kept.current ??= found; /* it leaves the list while the sale is being saved */ const { shop } = useBusiness();
+  const first = useSellItem(item); const holds = useHolds(!!hold); const found = holds.data?.holds.find((h) => h.id === hold); const kept = useRef(found); kept.current ??= found; /* it leaves the list while the sale is being saved */ const { shop } = useBusiness();
   if (item && !first.data) return <Sheet title="Sell" icon="shopping_cart" onClose={onClose}>{first.isError ? <LoadFailed what="this part" error={first.error} retry={() => void first.refetch()} /> : <Loading rows={2} />}</Sheet>;
   if (hold && !kept.current) return <Sheet title="Sell" icon="shopping_cart" onClose={onClose}>{holds.data ? <p>This hold has ended.</p> : holds.isError ? <LoadFailed what="this hold" error={holds.error} retry={() => void holds.refetch()} /> : <Loading rows={2} />}</Sheet>;
   const shopId = first.data?.shopId ?? shop?.id;
   return shopId ? <SellList key={shopId} shopId={shopId} first={first.data} hold={kept.current} onClose={onClose} /> : null;
 }
 function SellList({ shopId, first, hold, onClose }: P & { shopId: string; first?: Item; hold?: Hold }) {
-  const { me, business, canSave, path, shop, shopName } = useBusiness(); const toast = useToast(); const key = draftKey(me.id, business.id, `sell:${shopId}`);
+  const { me, business, path, shop, shopName } = useBusiness(); const toast = useToast(); const online = useOnline(); const canSell = useCanSell(); const phone = usePhone(); const key = draftKey(me.id, business.id, `sell:${shopId}`);
   const [d, set, clear] = useDraft<SellDraft>(key, () => ({ lines: [], note: '' })); const { open } = useActions(); const lines = useRef(d.lines); lines.current = d.lines;
   const [short, setShort] = useState<Short>({}); const [adding, setAdding] = useState(!first && !d.lines.length);
-  const line = (i: Item): SellLine => ({ id: i.id, name: i.name, qty: 1, price: fromMoney(i.price) }); const from = (h: Hold, i: Item) => ({ hold: h.id, qty: h.qty, price: fromMoney(h.price ?? i.price) });
+  const line = (i: Item): SellLine => ({ id: i.id, name: i.name, number: i.partNumber, qty: 1, price: fromMoney(i.price) }); const from = (h: Hold, i: Item) => ({ hold: h.id, qty: h.qty, price: fromMoney(h.price ?? i.price) });
   const put = (id: string, p: Partial<SellLine>) => { save.setError(null); setShort((s) => { const { [id]: _gone, ...rest } = s; return rest; }); set((v) => ({ ...v, lines: v.lines.map((l) => (l.id === id ? { ...l, ...p } : l)) })); };
   const drop = (i: Item) => set((v) => (v.lines.some((l) => l.id === i.id) ? { ...v, lines: v.lines.map((l) => (l.id === i.id ? { ...l, qty: l.qty + 1 } : l)) } : { ...v, lines: [...v.lines, line(i)] }));
   const add = (i: Item) => { setAdding(false); drop(i); };
   /** The camera stays open for the next part, so it says here what happened to this one. */
   const scanned = (i: Item): Said => {
     const had = lines.current.find((l) => l.id === i.id);
-    if (i.onHand === 0) return { bad: true, item: i.name, title: `${i.name}: none in stock` };
+    if (isOnline() && i.onHand === 0) return { bad: true, item: i.name, title: `${i.name}: none in stock` };
     if (!had && lines.current.length >= 50) return { bad: true, item: i.name, title: 'This sale is full (50 parts)' };
     drop(i); return { item: i.name, title: `${i.name} added`, text: [i.brand, `${count((had?.qty ?? 0) + 1)} in this sale`].filter(Boolean).join(' · ') };
   };
@@ -66,28 +71,43 @@ function SellList({ shopId, first, hold, onClose }: P & { shopId: string; first?
   useEffect(() => { if (started.current || !first) return; started.current = true; const had = d.lines.find((l) => l.id === first.id); if (hold) { if (had?.hold !== hold.id) set((v) => ({ ...v, lines: had ? v.lines.map((l) => (l.id === first.id ? { ...l, ...from(hold, first) } : l)) : [...v.lines, { ...line(first), ...from(hold, first) }] })); } else if (!had) set((v) => ({ ...v, lines: [...v.lines, line(first)] })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const total = d.lines.reduce((s, l) => s + Math.round((toMoney(l.price) ?? 0) * 100) * l.qty, 0) / 100;
   type Body = { shopId: string; lines: { itemId: string; qty: number; price: number | null; holdId?: string }[]; note: string | null };
-  const save = useSave<Body, { saleId: string; total: number; items: Moved[] }>((body, k) => api(path('/sales'), { method: 'POST', body, key: k }), (r, body) => {
-    clear(); onClose(); toast(body.lines.length === 1 ? `Sold ${count(body.lines[0].qty)} · ${count(r.items[0].onHand)} left` : `Sold ${body.lines.length} parts · ${money(r.total)}`, false, { label: 'Receipt', icon: 'receipt_long', onPick: () => open({ do: 'receipt', sale: r.saleId }) });
+  /** On this device until the server has it. */
+  const keep = (body: Body, k: string): Kept | null => {
+    const kept = body.lines.map((l) => { const d = lines.current.find((x) => x.id === l.itemId); return { itemId: l.itemId, qty: l.qty, price: l.price ?? 0, name: d?.name ?? '', partNumber: d?.number ?? null }; });
+    const sum = kept.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0) / 100;
+    keepStorage();
+    return addWaiting(me.id, { key: k, business: business.id, shopId: body.shopId, lines: kept, note: body.note, at: Date.now(), total: sum }) ? { kept: k, total: sum } : null;
+  };
+  const save = useSave<Body, { saleId: string; total: number; items: Moved[] } | Kept>(async (body, k) => {
+    const held = body.lines.some((l) => l.holdId); // a customer's part is only sold with a connection
+    if (!isOnline() && !held) { const r = keep(body, k); if (!r) throw new ApiError(507, 'device_full', "This device is full. The sale wasn't saved."); return r; }
+    try { return await api(path('/sales'), { method: 'POST', body, key: k, ...(held ? {} : { wait: 12000 }) }); } catch (e) { const r = !held && e instanceof ApiError && e.noAnswer ? keep(body, k) : null; if (r) return r; throw e; }
+  }, (r, body) => {
+    clear(); onClose();
+    if ('kept' in r) toast(`Saved on this ${phone ? 'phone' : 'device'} · ${money(r.total)}`, false, { label: 'Receipt', icon: 'receipt_long', onPick: () => open({ do: 'receipt', sale: `kept:${r.kept}` }) });
+    else toast(body.lines.length === 1 ? `Sold ${count(body.lines[0].qty)} · ${count(r.items[0].onHand)} left` : `Sold ${body.lines.length} parts · ${money(r.total)}`, false, { label: 'Receipt', icon: 'receipt_long', onPick: () => open({ do: 'receipt', sale: r.saleId }) });
   }, { keep: key });
   useEffect(() => { const b = save.error?.body; if (b?.lines) setShort(Object.fromEntries((b.lines as (Counts & { free: number })[]).map((l) => [l.itemId, l]))); else if (b?.itemId && typeof b.onHand === 'number') setShort({ [b.itemId]: { onHand: b.onHand, held: 0, free: b.onHand } }); }, [save.error]);
   const noPrice = d.lines.some((l) => toMoney(l.price) === null);
-  const submit = () => { if (canSave && d.lines.length && !noPrice) void save.run({ shopId, lines: d.lines.map((l) => ({ itemId: l.id, qty: l.qty, price: toMoney(l.price), ...(l.hold ? { holdId: l.hold } : {}) })), note: d.note.trim() || null }); };
+  const heldNow = !online && d.lines.some((l) => l.hold); const can = canSell && !!d.lines.length && !noPrice && !heldNow;
+  const submit = () => { if (can) void save.run({ shopId, lines: d.lines.map((l) => ({ itemId: l.id, qty: l.qty, price: toMoney(l.price), ...(l.hold ? { holdId: l.hold } : {}) })), note: d.note.trim() || null }); };
   return (
-    <Sheet title="Sell" icon="shopping_cart" onClose={onClose} onSubmit={submit} footer={<>{d.lines.length ? <Button onClick={() => { clear(); save.forget(); save.setError(null); setShort({}); setAdding(true); }}>Clear list</Button> : <Button onClick={onClose}>Cancel</Button>}<Button look="primary" type="submit" icon="shopping_cart" busy={save.busy} disabled={!canSave || !d.lines.length || noPrice}>Record sale</Button></>}>
+    <Sheet title="Sell" icon="shopping_cart" onClose={onClose} onSubmit={submit} footer={<>{d.lines.length ? <Button onClick={() => { clear(); save.forget(); save.setError(null); setShort({}); setAdding(true); }}>Clear list</Button> : <Button onClick={onClose}>Cancel</Button>}<Button look="primary" type="submit" icon="shopping_cart" busy={save.busy} disabled={!can}>{online ? 'Record sale' : 'Save sale'}</Button></>}>
       {shopId !== shop?.id ? <div><Badge icon="location_on">{shopName(shopId)}</Badge></div> : null}
-      {d.lines.length ? <ul className="flex flex-col gap-3">{d.lines.map((l) => <Line key={l.id} l={l} short={short[l.id]} from={from} put={(p) => put(l.id, p)} remove={() => { set((v) => ({ ...v, lines: v.lines.filter((x) => x.id !== l.id) })); if (d.lines.length === 1) { save.forget(); setAdding(true); } }} />)}</ul> : null}
-      {adding || !d.lines.length ? <PickItem label="Scan a barcode or search parts" action="Add" shopId={shopId} onPick={add} onScanned={scanned} onScanDone={() => { if (lines.current.length) setAdding(false); }} focus /> : d.lines.length < 50 ? <Button icon="add" onClick={() => setAdding(true)}>Add another part</Button> : null}
+      {d.lines.length ? <ul className="flex flex-col gap-3">{d.lines.map((l) => <Line key={l.id} l={l} online={online} short={short[l.id]} from={from} put={(p) => put(l.id, p)} remove={() => { set((v) => ({ ...v, lines: v.lines.filter((x) => x.id !== l.id) })); if (d.lines.length === 1) { save.forget(); setAdding(true); } }} />)}</ul> : null}
+      {adding || !d.lines.length ? <PickItem label="Scan a barcode or search parts" action="Add" offline allowEmpty={!online} shopId={shopId} onPick={add} onScanned={scanned} onScanDone={() => { if (lines.current.length) setAdding(false); }} focus /> : d.lines.length < 50 ? <Button icon="add" onClick={() => setAdding(true)}>Add another part</Button> : null}
       {d.lines.length ? <><TextField label="Note" placeholder="Optional" maxLength={500} value={d.note} onChange={(e) => set({ ...d, note: e.target.value })} />
         <div className="flex items-center justify-between border-t border-line pt-3"><span className="text-muted">Total</span><span className="num text-[24px] font-bold" data-testid="sale-total">{money(total)}</span></div></> : null}
       {save.error && !Object.keys(short).length ? <Failed error={save.error} /> : null}
     </Sheet>
   );
 }
-function Line({ l, short, from, put, remove }: { l: SellLine; short?: Short[string]; from: (h: Hold, i: Item) => Partial<SellLine>; put: (p: Partial<SellLine>) => void; remove: () => void }) {
-  const q = useItem(l.id); const i = q.data; const left = short?.onHand ?? i?.onHand;
-  const list = useHolds(!!i?.held || !!l.hold); const mine = (list.data?.holds ?? []).filter((h) => h.itemId === l.id && (!h.ranOut || h.id === l.hold)); const h = mine.find((x) => x.id === l.hold); const gone = !!l.hold && !!list.data && !h;
+type Kept = { kept: string; total: number };
+function Line({ l, online, short, from, put, remove }: { l: SellLine; online: boolean; short?: Short[string]; from: (h: Hold, i: Item) => Partial<SellLine>; put: (p: Partial<SellLine>) => void; remove: () => void }) {
+  const q = useSellItem(l.id); const i = q.data; const left = short?.onHand ?? i?.onHand;
+  const list = useHolds(!!i?.held || !!l.hold); const mine = (list.data?.holds ?? []).filter((h) => h.itemId === l.id && (h.id === l.hold || (!h.ranOut && online))); const h = mine.find((x) => x.id === l.hold); const gone = !!l.hold && !!list.data && !h;
   const most = short ? short.free : i ? mostFrom(i, h ?? null) : undefined; const others = short ? short.held : i ? i.held - (h && !h.ranOut ? h.qty : 0) : 0;
-  const problem = i?.archived || (q.isError && (q.error as { status?: number }).status === 404) ? 'No longer in your stock. Remove it.' : gone ? 'Pick who it\'s for.' : l.hold && !h ? null : most !== undefined && l.qty > most ? (most < left! ? `${count(most)} free to sell. ${count(others)} held.` : `Only ${count(left!)} in stock`) : null;
+  const problem = i?.archived || (q.isError && (q.error as { status?: number }).status === 404) ? 'No longer in your stock. Remove it.' : !online ? (l.hold ? 'Held for a customer. Connect to sell it.' : null) /* the count here is a guide: the part is in their hand */ : gone ? 'Pick who it\'s for.' : l.hold && !h ? null : most !== undefined && l.qty > most ? (most < left! ? `${count(most)} free to sell. ${count(others)} held.` : `Only ${count(left!)} in stock`) : null;
   return (
     <li className={cx('card flex flex-col gap-3 p-3', problem && '!border-danger-line')}>
       <div className="flex items-center gap-3"><PartTile name={l.name} photo={i?.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold">{i?.name ?? l.name}</span><span className="block text-[13px] text-muted">{i ? [subline(i), `${count(left ?? i.onHand)} in stock`, i.held ? `${count(i.held)} held` : null, i.shelfSpot].filter(Boolean).join(' · ') : ' '}</span></span>

@@ -323,7 +323,22 @@ export function createApp(deps: Deps) {
   // Sales and moves
   app.post("/b/:business/sales", async (c) => {
     const b = await readBody(c, body.sale);
-    return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c) }), 201);
+    const { ago } = readQuery(c, query.sale);
+    return c.json(await call("record_sale", { ...who(c), p_location: b.shopId, p_lines: b.lines, p_note: b.note ?? null, p_key: key(c), ...(ago === undefined ? {} : { p_ago: ago }) }), 201);
+  });
+  // Sales made without a connection that didn't fit when they arrived.
+  app.get("/b/:business/late-sales", async (c) => c.json(await call("list_late_sales", who(c))));
+  app.post("/b/:business/late-sales/:id/record", async (c) => {
+    await readBody(c, body.none);
+    return c.json(await call("record_late_sale", { ...who(c), p_sale: param(c, "id"), p_key: key(c) }));
+  });
+  app.post("/b/:business/late-sales/:id/remove", async (c) =>
+    c.json(await call("remove_late_sale", { ...who(c), p_sale: param(c, "id"), p_reason: (await readBody(c, body.reason)).reason, p_key: key(c) })));
+  /** The parts list a device keeps, to sell from without a connection. */
+  app.get("/b/:business/kept-parts", async (c) => {
+    const f = readQuery(c, query.keptParts);
+    await limit(`kept:${c.get("me").id}`, 200, 600, "You're going very fast. Wait a minute.");
+    return c.json(await call("kept_parts", { ...who(c), p_since: f.since ?? null, p_after: f.after ?? null }));
   });
   // Parts kept aside for a customer. The customer's name and phone are only ever in a body.
   app.get("/b/:business/holds", async (c) => {

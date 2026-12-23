@@ -514,6 +514,101 @@ begin
   perform partners.stop_asking(own2, b, w, 'check-ask-10'); perform partners.stop_asking(own, a, x, 'check-ask-11'); perform pg_temp.is((select count(*) from public.shop_part_request where id = r), 0::bigint, 'nobody asks: gone'); perform partners.stop_asking(own, a, x, 'check-ask-12');
 end $$;
 
+-- 12h. Offline sales: dated when sold, never twice, never below 0, and what doesn't fit waits for a manager -------------
+create function pg_temp.late(p_who int, p_items jsonb, p_key text, p_ago double precision default 3600) returns jsonb language sql as $$
+  select partners.record_sale(pg_temp.id(p_who), pg_temp.id(10), pg_temp.id(11), p_items, null, p_key, p_ago) $$;
+create function pg_temp.one(p_item uuid, p_qty int, p_price numeric default 100) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('itemId', p_item, 'qty', p_qty, 'price', p_price)) $$;
+create function pg_temp.part(p_sku text, p_count int) returns uuid language sql as $$
+  select (partners.create_item(pg_temp.id(2), pg_temp.id(10), pg_temp.id(11), jsonb_build_object('name', 'Late ' || p_sku, 'sku', p_sku, 'price', 100, 'cost', 40), p_count, 'late-new-' || p_sku) ->> 'itemId')::uuid $$;
+create function pg_temp.waiting(p_id text) returns jsonb language sql as $$ select e from jsonb_array_elements(partners.list_late_sales(pg_temp.id(3), pg_temp.id(10)) -> 'sales') e where e ->> 'id' = p_id $$;
+do $$
+declare a uuid := pg_temp.id(10); s uuid := pg_temp.id(11); own uuid := pg_temp.id(1); mgr uuid := pg_temp.id(2); staff uuid := pg_temp.id(3); v jsonb; w jsonb; x uuid; y uuid; m partners.stock_move; k text; c uuid; n bigint; h uuid;
+begin
+  foreach k in array array['anon', 'authenticated', 'service_role'] loop
+    perform pg_temp.is(has_table_privilege(k, 'partners.late_sale', 'select,insert,update,delete'), false, k || ' never reads the table');
+    perform pg_temp.is(has_function_privilege(k, 'partners.post_sale(uuid,uuid,uuid,uuid,jsonb,text,timestamptz,timestamptz,boolean,text)', 'execute'), false, k || ' nor sells around the checks');
+  end loop;
+  -- Fits: dated when it was sold, in the report of that day, and once however often it's sent.
+  x := pg_temp.part('L1', 5);
+  v := pg_temp.late(3, pg_temp.one(x, 2, 150), 'late-sale-01', 3 * 86400);
+  perform pg_temp.is(v ->> 'saleId' is not null and not v ? 'lateId', true, 'recorded'); perform pg_temp.is(pg_temp.n(11, 'L1'), '3/0', 'taken out');
+  perform pg_temp.is((select (z.created_at = now() - interval '3 days') and z.sent_at = now() and z.created_by = staff from partners.sale z where z.id = (v ->> 'saleId')::uuid), true, 'dated when sold, sent now, by who sold it');
+  select * into m from partners.stock_move where sale_id = (v ->> 'saleId')::uuid; perform pg_temp.is(m.created_at, now() - interval '3 days', 'the move too'); perform pg_temp.is(m.unit_price_jmd, 150.00, 'the price it was sold for');
+  perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 2, 150), 'late-sale-01', 3 * 86400 + 60), v, 'sent twice'); 
+  delete from partners.request_log where request_key = 'late-sale-01';
+  perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 2, 150), 'late-sale-01', 9 * 86400) ->> 'saleId', v ->> 'saleId', 'sent again after the log is cleared'); perform pg_temp.is(pg_temp.n(11, 'L1'), '3/0', 'still once');
+  perform pg_temp.is(partners.get_sale(staff, a, (v ->> 'saleId')::uuid) ->> 'sentAt' is not null, true, 'says when it was sent');
+  v := partners.record_sale(staff, a, s, pg_temp.one(x, 1), null, 'late-live-01'); perform pg_temp.is(partners.get_sale(staff, a, (v ->> 'saleId')::uuid) -> 'sentAt', 'null'::jsonb, 'a sale with a connection has none');
+  delete from partners.request_log where request_key = 'late-live-01'; perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 1), 'late-live-01', 60) ->> 'saleId', v ->> 'saleId', 'its answer was lost: the same sale'); perform pg_temp.is(pg_temp.n(11, 'L1'), '2/0', 'not again');
+  -- Wrong things are still refused, and leave nothing.
+  perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''late-bad-1'',5)', staff, a, s, '[]'), 'PT422', 'lines', 'nothing in it'); perform pg_temp.refused(format('select partners.record_sale(%L,%L,%L,%L,null,''late-bad-2'',5)', pg_temp.id(4), a, s, pg_temp.one(x, 1)), 'PT404', null, 'another business');
+  -- Too few: waits, nothing changes, sending again gives the same answer.
+  v := pg_temp.late(3, pg_temp.one(x, 3), 'late-sale-02'); perform pg_temp.is(v -> 'saleId', 'null'::jsonb, 'not recorded'); perform pg_temp.is(pg_temp.n(11, 'L1'), '2/0', 'nothing taken'); perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 3), 'late-sale-02', 4000), v, 'sent twice, waits once');
+  delete from partners.request_log where request_key = 'late-sale-02'; perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 3), 'late-sale-02', 9 * 86400) ->> 'lateId', v ->> 'lateId', 'also much later');
+  w := pg_temp.waiting(v ->> 'lateId'); perform pg_temp.is(w -> 'lines' -> 0 ->> 'missing', '1', '1 is missing'); perform pg_temp.is(w ->> 'total', '300', 'its total'); perform pg_temp.is(w -> 'lines' -> 0 ? 'cost', false, 'no cost');
+  perform pg_temp.is(partners.home_tiles(staff, a, s) ->> 'late', '1', 'Home counts it'); perform pg_temp.is(partners.home_tiles(staff, a, pg_temp.id(12)) ->> 'late', '0', 'not in the other shop'); perform pg_temp.is(partners.home_tiles(staff, a, null) ->> 'late', '1', 'in all shops');
+  -- Record sale: a manager; the missing one is added first, then all are sold.
+  perform pg_temp.refused(format('select partners.record_late_sale(%L,%L,%L,''late-rec-0'')', staff, a, v ->> 'lateId'), 'PT403', 'not_allowed', 'staff can''t'); perform pg_temp.refused(format('select partners.record_late_sale(%L,%L,%L,''late-rec-0'')', pg_temp.id(4), pg_temp.id(20), v ->> 'lateId'), 'PT404', null, 'another business can''t');
+  w := partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-1'); perform pg_temp.is(pg_temp.n(11, 'L1'), '0/0', 'none left'); perform pg_temp.is(partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-1'), w, 'pressed twice');
+  select * into m from partners.stock_move where late_sale_id = (w ->> 'saleId')::uuid; perform pg_temp.is(m.qty_change || m.reason, '1Missing from the count', 'one added'); perform pg_temp.is(m.created_by, mgr, 'by the manager'); perform pg_temp.is(m.created_at, now() - interval '1 hour', 'at the time of the sale');
+  perform pg_temp.is((select created_by = staff and created_at = now() - interval '1 hour' from partners.sale where id = (w ->> 'saleId')::uuid), true, 'sold by staff, an hour ago'); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId'), null::jsonb, 'off the list');
+  perform pg_temp.refused(format('select partners.record_late_sale(%L,%L,%L,''late-rec-2'')', mgr, a, v ->> 'lateId'), 'PT409', 'late_done', 'already recorded'); perform pg_temp.refused(format('select partners.remove_late_sale(%L,%L,%L,''x'',''late-rem-2'')', mgr, a, v ->> 'lateId'), 'PT409', 'late_done', 'nor removed');
+  delete from partners.request_log where request_key = 'late-sale-02'; perform pg_temp.is(pg_temp.late(3, pg_temp.one(x, 3), 'late-sale-02', 9 * 86400) ->> 'saleId', w ->> 'saleId', 'the device hears it is recorded');
+  -- Undo: the correction can't go alone; with the sale both go and the count is what it was.
+  perform pg_temp.refused(format('select partners.undo_move(%L,%L,%L,''x'',''late-und-0'')', mgr, a, m.id), 'PT409', 'with_sale', 'the correction alone');
+  perform partners.undo_sale(mgr, a, (w ->> 'saleId')::uuid, 'Mistake', 'late-und-1'); perform pg_temp.is(pg_temp.n(11, 'L1'), '2/0', 'as before the sale'); perform pg_temp.is((select count(*) from partners.stock_move u join partners.stock_move o on o.id = u.undoes_move_id where o.sale_id = (w ->> 'saleId')::uuid or o.late_sale_id = (w ->> 'saleId')::uuid), 2::bigint, 'both undone');
+  perform pg_temp.refused(format('select partners.undo_sale(%L,%L,%L,''x'',''late-und-2'')', mgr, a, w ->> 'saleId'), 'PT409', 'already_undone', 'once');
+  v := pg_temp.late(3, pg_temp.one(x, 4), 'late-sale-03'); w := partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-3'); perform pg_temp.is(pg_temp.n(11, 'L1'), '0/0', '2 added, 4 sold');
+  perform partners.undo_move(mgr, a, (select id from partners.stock_move where sale_id = (w ->> 'saleId')::uuid), 'x', 'late-und-3'); perform pg_temp.is(pg_temp.n(11, 'L1'), '2/0', 'undone from the move: both too');
+  -- Delivered meanwhile: nothing to add.
+  v := pg_temp.late(3, pg_temp.one(x, 5), 'late-sale-04'); perform partners.record_move(mgr, a, x, 'received', 10, 'late-del-1'); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId') -> 'lines' -> 0 ->> 'missing', '0', 'nothing missing now');
+  w := partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-4'); perform pg_temp.is(pg_temp.n(11, 'L1'), '7/0', '12 - 5'); perform pg_temp.is(exists (select 1 from partners.stock_move where late_sale_id = (w ->> 'saleId')::uuid), false, 'nothing added');
+  -- Not a sale.
+  v := pg_temp.late(3, pg_temp.one(x, 50), 'late-sale-05'); perform pg_temp.refused(format('select partners.remove_late_sale(%L,%L,%L,'' '',''late-rem-0'')', mgr, a, v ->> 'lateId'), 'PT422', 'reason', 'needs a reason'); perform pg_temp.refused(format('select partners.remove_late_sale(%L,%L,%L,''x'',''late-rem-0'')', staff, a, v ->> 'lateId'), 'PT403', 'not_allowed', 'staff can''t remove');
+  perform partners.remove_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'Typed 50 by mistake', 'late-rem-1'); perform pg_temp.is(pg_temp.n(11, 'L1'), '7/0', 'nothing changed'); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId'), null::jsonb, 'off the list'); perform pg_temp.refused(format('select partners.record_late_sale(%L,%L,%L,''late-rec-5'')', mgr, a, v ->> 'lateId'), 'PT409', 'late_done', 'can''t be recorded now');
+  -- Held for a customer: waits; recording it leaves the hold short, never a count below 0.
+  x := pg_temp.part('L2', 2); h := (partners.save_hold(staff, a, null, jsonb_build_object('itemId', x, 'qty', 2, 'name', 'Kim', 'hours', 5), 'late-hold-1') ->> 'holdId')::uuid;
+  v := pg_temp.late(3, pg_temp.one(x, 1), 'late-sale-06'); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId') -> 'lines' -> 0 ->> 'held', '2', 'both are held'); perform partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-6'); perform pg_temp.is(pg_temp.n(11, 'L2'), '1/0', 'sold'); perform pg_temp.is(partners.home_tiles(staff, a, s) -> 'holds' ->> 'missing', '1', 'the hold shows as missing');
+  -- Sold from a hold: with the hold still there it's used, with one that ended the sale still counts.
+  v := pg_temp.late(3, jsonb_build_array(jsonb_build_object('itemId', x, 'qty', 1, 'price', 90, 'holdId', h)), 'late-sale-07'); perform pg_temp.is(v ->> 'saleId' is not null, true, 'from its hold'); perform pg_temp.is((select status || (customer_name is null) from partners.hold where id = h), 'soldtrue', 'the hold is over');
+  perform partners.record_move(mgr, a, x, 'received', 1, 'late-del-2'); perform pg_temp.is(pg_temp.late(3, jsonb_build_array(jsonb_build_object('itemId', x, 'qty', 1, 'price', 90, 'holdId', h)), 'late-sale-08') ->> 'saleId' is not null, true, 'its hold had ended');
+  -- Archived meanwhile: recorded and stays archived at 0; two parts, one of them fine.
+  y := pg_temp.part('L3', 4); perform partners.archive_item(mgr, a, x, true, 'late-arc-1'); v := pg_temp.late(3, pg_temp.one(x, 1) || pg_temp.one(y, 1), 'late-sale-09'); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId') -> 'lines' -> 0 ->> 'archived', 'true', 'one is archived'); perform pg_temp.is(pg_temp.n(11, 'L3'), '4/0', 'all or nothing');
+  perform partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-9'); perform pg_temp.is((select on_hand || '/' || (archived_at is not null) from partners.stock_item where id = x), '0/true', 'still archived, still 0'); perform pg_temp.is(pg_temp.n(11, 'L3'), '3/0', 'the other sold');
+  -- Counted after the sale: the count already misses it.
+  x := pg_temp.part('L4', 10); perform partners.record_move(mgr, a, x, 'correction', 9, 'late-cor-1', p_reason => 'One gone', p_expected => 10); v := pg_temp.late(3, pg_temp.one(x, 1), 'late-sale-10', 60); perform pg_temp.is(pg_temp.n(11, 'L4'), '9/0', 'corrected by hand: stays 9'); select * into m from partners.stock_move where late_sale_id = (v ->> 'saleId')::uuid; perform pg_temp.is(m.reason, 'Counted after this sale', 'and says why');
+  perform partners.undo_sale(mgr, a, (v ->> 'saleId')::uuid, 'x', 'late-und-4'); perform pg_temp.is(pg_temp.n(11, 'L4'), '9/0', 'undone: still as counted');
+  perform partners.undo_move(mgr, a, (select id from partners.stock_move where stock_item_id = x and kind = 'correction' and late_sale_id is null), 'x', 'late-und-5'); perform pg_temp.late(3, pg_temp.one(x, 1), 'late-sale-11', 60); perform pg_temp.is(pg_temp.n(11, 'L4'), '9/0', 'that correction was undone: the sale takes one');
+  -- A count still running: 9 on the shelf, the app says 10, the sale from before arrives. And one sold after its number was typed.
+  x := pg_temp.part('L5', 10); y := pg_temp.part('L6', 1); c := (partners.start_count(mgr, a, s, 'late-cnt-1') ->> 'countId')::uuid;
+  perform partners.save_count(staff, a, c, x, 9, null, null, 'late-cnt-2', 0); perform partners.save_count(staff, a, c, y, 0, null, null, 'late-cnt-3', 0);
+  perform pg_temp.late(3, pg_temp.one(x, 1), 'late-sale-12', 60); perform pg_temp.is(pg_temp.n(11, 'L5'), '9/0', 'sold'); perform pg_temp.is((select will_be || '/' || diff || '/' || again || coalesce(since::text, '') from partners.count_rows(c) where item_id = x), '9/0/false', 'the count agrees, nothing sold since');
+  perform partners.record_sale(staff, a, s, pg_temp.one(y, 1), null, 'late-live-2'); v := pg_temp.late(3, pg_temp.one(y, 1), 'late-sale-13', 60); perform pg_temp.is(v ->> 'lateId' is not null, true, 'the 1 there was sold twice: waits'); perform partners.record_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'late-rec-13'); perform pg_temp.is(pg_temp.n(11, 'L6'), '0/0', 'never below 0');
+  -- The app had 0, the shelf had 0, 5 came in: a sale from before that count takes none of the 5.
+  y := pg_temp.part('L9', 0); perform partners.save_count(staff, a, c, y, 0, null, null, 'late-cnt-7', 0); perform partners.record_move(mgr, a, y, 'received', 5, 'late-del-3'); perform pg_temp.late(3, pg_temp.one(y, 1), 'late-sale-20', 60); perform pg_temp.is(pg_temp.n(11, 'L9'), '5/0', 'the 5 are still there');
+  perform partners.finish_count(mgr, a, c, partners.count_stamp(c), 'late-cnt-4'); perform pg_temp.is(pg_temp.n(11, 'L5'), '9/0', 'finished: 9');
+  perform pg_temp.late(3, pg_temp.one(x, 2), 'late-sale-14', 60); perform pg_temp.is(pg_temp.n(11, 'L5'), '9/0', 'another from before that count: stays 9'); update partners.stock_count_line set counted_at = now() - interval '30 seconds' where count_id = c; perform pg_temp.late(3, pg_temp.one(x, 2), 'late-sale-15', 0); perform pg_temp.is(pg_temp.n(11, 'L5'), '7/0', 'one from after it: taken out');
+  -- A number counted offline before the sale was made is older than the sale, whenever it's sent.
+  x := pg_temp.part('L7', 10); c := (partners.start_count(mgr, a, s, 'late-cnt-5') ->> 'countId')::uuid; insert into partners.stock_count_line (count_id, stock_item_id, location_id, business_id, qty, expected, after_seq, counted_by, counted_at) values (c, x, s, a, 10, 10, (select max(seq) from partners.stock_move where stock_item_id = x), staff, now() - interval '2 hours');
+  perform pg_temp.late(3, pg_temp.one(x, 1), 'late-sale-16', 3600); perform pg_temp.is((select will_be || '/' || expected from partners.count_rows(c) where item_id = x), '9/10', 'counted 10, sold 1 later: 9');
+  perform partners.throw_away_count(mgr, a, c, 'late-cnt-6');
+  -- The device's list: nothing private, changes only, 1,000 at a time.
+  v := partners.kept_parts(staff, a, null, null); perform pg_temp.is(jsonb_array_length(v -> 'parts'), 1000, '1,000 at a time'); y := (v ->> 'next')::uuid; w := v -> 'parts';
+  while y is not null loop v := partners.kept_parts(staff, a, null, y); w := w || (v -> 'parts'); y := (v ->> 'next')::uuid; end loop; v := jsonb_build_object('parts', w);
+  perform pg_temp.is((select count(distinct e ->> 'id') from jsonb_array_elements(w) e), (select count(*) from partners.stock_item i join partners.location o on o.id = i.location_id and o.status = 'open' where i.business_id = a and i.archived_at is null), 'every part once'); select e into w from jsonb_array_elements(v -> 'parts') e where e ->> 'id' = x::text;
+  perform pg_temp.is((select string_agg(q, ',' order by q) from jsonb_object_keys(w) q), 'barcode,brand,condition,held,id,name,onHand,partNumber,price,shelfSpot,shopId,sku', 'only what selling needs'); perform pg_temp.is((select count(*) from jsonb_array_elements(v -> 'parts') e where e ? 'gone'), 0::bigint, 'archived ones aren''t in the first list');
+  perform pg_temp.is(jsonb_array_length(partners.kept_parts(staff, a, now() + interval '10 minutes', null) -> 'parts'), 0, 'nothing changed: nothing sent'); perform pg_temp.is((select string_agg(q, ',' order by q) from jsonb_array_elements(partners.kept_parts(staff, a, now(), (select max(i.id::text)::uuid from partners.stock_item i where i.id < pg_temp.item(11, 'L2'))) -> 'parts') e, jsonb_object_keys(e) q where e ->> 'id' = pg_temp.item(11, 'L2')::text), 'gone,id', 'archived: gone');
+  perform pg_temp.refused(format('select partners.kept_parts(%L,%L,null,null)', pg_temp.id(4), a), 'PT404', null, 'not another business');
+  -- A shop with one can't close; one that arrives for a closed shop can only be taken off.
+  insert into partners.location (id, business_id, name, parish, created_by) values (pg_temp.id(13), a, 'Three', 'Kingston', own); insert into partners.stock_item (business_id, location_id, created_by, name, sku) values (a, pg_temp.id(13), own, 'Last', 'L8') returning id into x;
+  v := partners.record_sale(staff, a, pg_temp.id(13), pg_temp.one(x, 1), null, 'late-sale-17', 60); perform pg_temp.refused(format('select partners.close_shop(%L,%L,%L,''late-cls-1'')', own, a, pg_temp.id(13)), 'PT409', 'late_sales', 'one is waiting');
+  perform partners.remove_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'x', 'late-rem-3'); perform partners.close_shop(own, a, pg_temp.id(13), 'late-cls-2'); v := partners.record_sale(staff, a, pg_temp.id(13), pg_temp.one(x, 1), null, 'late-sale-18', 60); perform pg_temp.is(pg_temp.waiting(v ->> 'lateId') ->> 'shopClosed', 'true', 'the shop had closed');
+  perform pg_temp.refused(format('select partners.record_late_sale(%L,%L,%L,''late-rec-18'')', mgr, a, v ->> 'lateId'), 'PT409', 'location_closed', 'can''t be recorded'); perform partners.remove_late_sale(mgr, a, (v ->> 'lateId')::uuid, 'x', 'late-rem-4');
+  -- Suspended: refused, so it stays on the device.
+  update partners.business set status = 'suspended', status_reason = 'Check' where id = a; perform pg_temp.refused(format('select pg_temp.late(3,%L,''late-sale-19'')', pg_temp.one(y, 1)), 'PT423', 'suspended', 'suspended'); update partners.business set status = 'approved', status_reason = null where id = a;
+  select count(*) into n from partners.stock_item i where i.on_hand <> (select coalesce(sum(q.qty_change), 0) from partners.stock_move q where q.stock_item_id = i.id and q.bucket = 'for_sale') and i.business_id = a; perform pg_temp.is(n, 0::bigint, 'every count equals its moves');
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

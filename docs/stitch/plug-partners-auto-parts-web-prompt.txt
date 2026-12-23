@@ -685,6 +685,15 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
   - "Rear lamp cover" · "Depo · 212-19" · soft dash · "18 Dec" · amber badge "Number not found" · a round ⋯ button
 
 
+SCREEN 67 — Offline sales
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Home selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Home" button with a back arrow, then the page title "Offline sales".
+- One smoked glass table card titled "Needs attention" with a small red badge "2". Columns "Sale", "Problem", "Sold by", "When", "Total" and an empty last column. Two rows, each starting with a part icon tile:
+  - "Oil filter" · red badge "1 sold, 0 in stock" · "Marlon" · "Today, 10:12 am" · "J$1,500" · an outlined button "Not a sale" and a solid cyan button "Record sale"
+  - "Brake pads and 2 more" · amber badge "Held for a customer" · "Keisha" · "Today, 9:40 am" · "J$14,200" · the same two buttons
+- A second smoked glass table card titled "To send" with a soft "2". Columns "Sale", "When", "Total". Two rows: "Fan belt" with "2 × J$2,300" soft under it · "11:05 am" · "J$4,600"; "Spark plug" with "4 × J$800" soft · "11:20 am" · "J$3,200". A soft line under the rows: "These send by themselves when you're connected."
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
@@ -693,6 +702,7 @@ Screen → page:
 1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12) · 63 H1 Hold a part · 64 H2 Holds (plan §16.14).
 Slice 7 (plan §16.16): 65 F1 Part page with photos. F2 is built from phone Screen 69 and the drawn dialog.
 Slice 9 (plan §16.18): 66 K2 Asked Roam. K1 is built from phone Screen 70 and the drawn dialog.
+Slice 8 (plan §16.20): 67 Q2 Offline sales. Q1 and Q3 are built from phone Screens 72 and 74.
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 

@@ -208,6 +208,9 @@ export const query = {
   priceChange: z.object({ after: z.coerce.number().int().min(0).max(5000).optional() }).strict(),
   priceHistory: z.object({ before: z.string().regex(/^\d{1,18}$/).optional() }).strict(),
   counts: z.object({ shop: id, afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  /** Seconds since it was sold: only for a sale that waited on the device. Not in the body, as with a count. */
+  sale: z.object({ ago: z.coerce.number().min(0).max(31_536_000).optional() }).strict(),
+  keptParts: z.object({ since: stamp, after: id.optional() }).strict(),
   /** Seconds since it was counted. Not in the body: a second try is the same request, only later. */
   saveCount: z.object({ ago: z.coerce.number().min(0).max(31_536_000).default(0) }).strict(),
   countParts: z.object({ shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, left: flag, item: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional() }).strict()

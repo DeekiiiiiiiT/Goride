@@ -11,7 +11,7 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 71 of 71 drawn, desktop 66 of 66 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **Drawings (checked 22 Dec 2026).** Phone 74 of 74 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -27,7 +27,7 @@
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
   2. Slice 2 goes live on the owner's yes, in the order in §16.7.
-  3. Slices 3 to 7 and 9 are built too and go live the same way: orders in §16.9, §16.11, §16.13, §16.15, §16.17 and §16.18. Left to build: 8 Offline sales, 10 Android app and push, 11 Swaps and cleanup.
+  3. Slices 3 to 9 are built too and go live the same way: orders in §16.9, §16.11, §16.13, §16.15, §16.17, §16.18 and §16.20. Left to build: 10 Android app and push, 11 Swaps and cleanup.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -778,12 +778,12 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first. Full spec: §16.12 | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up. Full spec: §16.14 | 2 + 2 |
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
-| 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
+| 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. Full spec: §16.20 | "Sold at" time, longer-lived sale keys, a "needs attention" list | 3 + 1 |
 | 9 | **Ask Roam to add this part** | Send a missing part to Roam | Built before slice 8: Offline sales is safer once real shops have proved the counts. Full spec: §16.18 | Own request table; a nameless copy for Dominion | 3 + 2 |
 | 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
 | 11 | **Swaps and 12-month cleanup** | "This one fits too"; old closed stores are cleaned up | Swaps wait for checked groups in Dominion; the first cleanup can't be due before December 2027 | Checked mark on groups, cleanup job | 1 + 1 |
 
-**Drawings for the whole round: 43** (24 phone, 19 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
+**Drawings for the whole round: 45** (26 phone, 19 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
 
 **Facts each later slice must keep:**
 - **2:** a sold part with no saved cost is never counted as free: the report says "Cost missing on 6 parts" and leaves them out of profit. Undone sales count as nothing. Returns lower sales and profit. Staff never see cost or profit. The stock download uses the upload's column names, so it can be loaded again. Only owners and managers can download. Text starting with `=`, `+`, `-` or `@` is made safe for Excel. Full spec: §16.6.
@@ -2479,3 +2479,149 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Found and fixed:** a part number like 150-2009 was refused as a phone number; long words pushed the tablet table off its card.
 - **Not run:** saving a new part all the way from a request through Dominion's one-part steps. The checks open those steps with the maker and number filled in, and add the part straight to the list instead.
 - The packed Dominion server file isn't in git. A test copy that already has one needs `node scripts/build-edge-bundle.mjs fleet-core` after a change to those calls; the live deploy builds its own.
+
+### 16.20 Slice 8: Offline sales (built 23 Dec 2026, results in §16.21)
+
+**Goal:** a shop keeps selling when the internet drops, and no sale is lost, doubled or guessed.
+
+**How we know it worked:**
+- With the connection off, a person finds or scans a part and sells it as fast as with it on.
+- Every sale made offline ends up either in the books at the time it was made, or on a list a manager can clear in one tap. Never nowhere.
+- A count never goes below 0.
+
+**In this slice:** opening the app without a connection, finding and scanning parts from a list kept on the device, selling, the receipt, sending by itself, "Needs attention".
+
+**Not in this slice:** any other change while offline (deliveries, corrections, holds, prices), selling from a hold offline, other pages offline, photos offline. A shelf count already keeps its numbers (§16.10).
+
+**Who can use it:** everyone who can sell, staff included. Only owners and managers clear "Needs attention". Suspended: no selling, as when connected.
+
+#### Rules
+
+- **P1-89. A sale made offline is saved on the device first,** and leaves it only when the server has it. Nobody can delete a waiting one. A mistake is undone afterwards, like any sale.
+- **P1-90. The device keeps a list of the open shops' parts:** name, maker, number, code, price, shelf spot, count and how many are held. Never a cost, a supplier, a customer or a photo. It refreshes on opening, when the connection is back, after a save and every 5 minutes, and asks only for what changed.
+- **P1-91. A kept list works for 7 days.** Older than that, the app asks to connect first.
+- **P1-92. A sale is dated when it was made,** not when it was sent. Reports, moves, reorder and the receipt use that time. The sale also says when it was sent. The device sends how long ago it was, so a wrong clock doesn't matter.
+- **P1-93. The same sale never counts twice,** however many times it's sent and however long after: its key is kept with the sale, not in the 7-day log. A sale whose answer was lost is kept and sent the same way.
+- **P1-94. A sale that doesn't fit is never dropped and never makes a count go below 0.** It waits under "Needs attention": too few in stock, held for a customer, archived, or the shop closed.
+- **P1-95. "Record sale" clears it in one tap** (manager+). What the count was missing is added first, as a correction tied to the sale, and then the sale is recorded. If a delivery was recorded meanwhile, nothing needs adding. "Not a sale" takes it off the list with a reason.
+- **P1-96. A part counted after the sale was made already misses it.** The sale is recorded and the count stays as counted. A count still running is corrected the same way.
+- **P1-97. Undoing the sale undoes its correction too.** The correction can't be undone alone.
+- **P1-98. The phone's count is a guide, not a gate.** Offline, a part that shows 0 can still be sold: it's in the person's hand.
+- **P1-99. Signing out keeps waiting sales on the device** and says so. They're sent when that person signs in again there. The parts list goes at once on signing out or losing access.
+- **P1-100. A shop can't close while a sale in it needs attention.**
+
+#### Data
+
+One new migration, `partners_offline_sales`.
+
+| Change | Detail |
+|---|---|
+| `sale` | `sent_at` (empty = sold with a connection) and `request_key`, unique per person |
+| `stock_move` | `late_sale_id`: the offline sale a correction belongs to. A move can now be given the time it happened |
+| **New table `late_sale`** | A sale waiting for a manager: shop, lines, note, when it was made, sent and by whom, how it ended |
+| `record_sale` | One more optional value: how many seconds ago it was made. The live server's calls keep working |
+| `undo_sale`, `undo_move`, `count_rows`, `home_tiles`, `close_shop`, `get_sale`, `move_json` | Know about it |
+
+The new table is closed to everyone; functions only, for the server role only.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /b/:business/sales?ago=` | staff+ | As today; with `ago` it answers `{ saleId }` or `{ lateId }` |
+| `GET /b/:business/kept-parts?since=&after=` | staff+ | The list for the device, 1,000 at a time, or what changed since |
+| `GET /b/:business/late-sales` | staff+ | What needs attention, as things are now |
+| `POST /b/:business/late-sales/:id/record` | manager+ | Records it. 409 `location_closed`, `late_done` |
+| `POST /b/:business/late-sales/:id/remove` | manager+ | `{ reason }` |
+
+**On the device:** a small file (`sw.js`) keeps the app itself, its letters and icons and the code reader. It never keeps an answer from the server. Pages still come from the internet first, so a new version is never held back.
+
+#### Screens
+
+| Screen | Layout |
+|---|---|
+| **Home offline** | "You're offline", "You can still sell.", the search box, **Sell**, and how many sales are waiting. Search results sell at once |
+| **Sell (changed)** | The same sheet. Offline, "Save sale" keeps it on the device; the message has **Receipt** |
+| **Offline sales (new page `/offline-sales`)** | From Home when there are any. "Needs attention" first, then "To send". Phone: cards. Desktop: a table |
+| **Needs attention (sheet)** | The parts sold against what's in stock, who and when, what recording will do in one line, **Not a sale** and **Record sale** |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Offline, no kept list yet, or older than 7 days | "You're offline. Connect to sell." Sell is off |
+| Connected but nothing answers | After 12 seconds the sale is kept on the device, as offline. A phone on Wi-Fi with no internet behind it counts as offline: a small call checks, then again every 5 seconds |
+| The device has no room | "This device is full. The sale wasn't saved." The list stays |
+| Sent | "3 sales sent". With a problem: "2 sent, 1 needs attention" and **Look** |
+| Refused for another reason | Stays under "To send" with the reason and **Try again** |
+| Suspended | Waiting sales stay, and go when the business is open again |
+| Nothing there | "Nothing is waiting" |
+| Cleared by someone else meanwhile | "Someone already sorted this out." |
+
+#### Drawings (4)
+
+| Screen | Phone | Desktop |
+|---|---|---|
+| Q1 Home offline | 72 ✔ `d711f1d39fe0488c84625f591530ece8` | built from the phone drawing |
+| Q2 Offline sales | 73 ✔ `3af76dedfcd04a3985cb0fc575a98400` | 67 ✔ `125ec56e0d514514bdcbda8e7d40b37a` |
+| Q3 Needs attention sheet | 74 ✔ `6c42b01a9efc4f138b1c4cd8111cd209` | built from the phone drawing and the drawn dialog |
+
+#### Scenario list
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Sell offline by typing, then connect: sent by itself, dated when it was made, count right | P T D A |
+| 2 | Scan the code offline; a code that isn't known | P D |
+| 3 | Open the app with no connection, sell, close it, open it again: still there | P T D |
+| 4 | Several parts, own price, a note; receipt offline, then the real one | P D A |
+| 5 | A page reload, a business switch and signing out all keep waiting sales | P D |
+| 6 | Connection lost while saving: saved once | P T D A |
+| 7 | The same sale sent twice, at once and 8 days later: one sale | A |
+| 8 | Two phones sell the last one: the second needs attention, count 0 | P T D A |
+| 9 | Record sale: the missing one is added and sold, count 0 | P T D A |
+| 10 | Deliver first, then Record sale: nothing is added | P D A |
+| 11 | Not a sale: needs a reason, leaves the list, nothing changes | P T D A |
+| 12 | Held for a customer: needs attention; recording it shows the hold as missing | P D A |
+| 13 | Archived meanwhile: recorded, stays archived with 0 | D A |
+| 14 | The shop closed meanwhile: only Not a sale; a shop with one can't close | P D A |
+| 15 | Counted after the sale (finished count, corrected by hand, count still running): the count stays right | P D A |
+| 16 | Undo an offline sale: its correction goes too; the correction alone can't be undone | P D A |
+| 17 | Sales report, moves and receipt show the day it was made | D A |
+| 18 | Staff see the list without the buttons; another business gets nothing | P D A |
+| 19 | Suspended or removed meanwhile: the sale stays on the device | P D A |
+| 20 | No kept list, a list 8 days old, a full device | P D |
+| 21 | The kept list has no cost, supplier or customer; only changes are asked for; gone after signing out | D A |
+| 22 | Two sales of the last part at the same moment; record against remove | A |
+| 23 | Empty, couldn't load, long words, light and dark | P T D |
+| 24 | A new version of the app reaches a device that has the old one kept | D |
+
+#### Done tests
+
+1. On a phone, open the app, switch the connection off, reopen the app and sell the last oil filter. On a computer sell the same one. Switch the phone's connection on: the computer's Home says 1 needs attention. Record it. The count is 0 and both sales are in the report on the right day.
+2. Scenarios 1–24 pass, and all earlier partners checks still pass.
+3. The migration replays from empty.
+4. When live: once each on a real Android phone and a real iPhone in flight mode.
+
+**Go-live order:** 1) the database file, after slices 2 to 7's and 9's, with its logbook line only in the pasted SQL; 2) the `partners` server function; 3) the Partners app.
+
+### 16.21 Slice 8 results (23 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file. Database and two-at-once checks: all pass. Server checks: 1,023 of 1,023. Server unit tests: 24 of 24. App unit tests: 62 of 62, 13 of them new.
+- Partners screen checks at three sizes: 432 of 433 in the full run. The 1 that failed was a slip in the check itself (it took the newest sale to be first, which isn't so just after midnight). It was corrected and passes, and the report and offline files were then run again in full with one new check: 66 of 66.
+- Dominion parts checks: 88 of 88.
+- All 24 scenarios in §16.20 are covered by these checks.
+- Compared with the four drawings at phone, tablet and desktop size.
+- **Found and fixed:** the app could go on saying "You're offline" for up to 10 seconds after the connection was back; the icon letters weren't kept for opening offline; a saved sale could stay stuck when an earlier try with other parts had been saved.
+- **Older checks changed on purpose:** a sale whose answer is lost is now kept and sent by itself, so those checks expect that instead of "Roam didn't answer".
+- **Not run:** a real phone in flight mode, Android and iPhone (done test 4, when live). The checks switch off the browser's connection instead.
+
+### 16.22 Where we stopped (23 Dec 2026)
+
+- **State:** slices 1 to 9 are built, tested and saved on branch `claude/vigorous-kapitsa-55c4c6`, in the worktree `C:\Roam\Goride\.claude\worktrees\vigorous-kapitsa-55c4c6`. Nothing from this round is pushed or live. The live app is still the first version (P0).
+- **Next, whichever the owner picks:**
+  1. **Go live with slices 1 to 9**, only when the owner says so. Bring the branch up to date with main, review it, then follow the go-live orders in §16.9, §16.11, §16.13, §16.15, §16.17, §16.18 and §16.20: database files in date order first, then the `partners` server function (and Dominion's for slice 9), then the apps.
+  2. **Slice 10, Android app and push:** write its full plan here first (rules, data, screens, drawings, scenarios), then build.
+  3. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
+- **To test:** free slot B or claim another (`pnpm testcopy:slots`), then `pnpm testcopy --slot=b --built --only=partners`. Dominion's checks also need `admin` in that list.

@@ -5,6 +5,7 @@ import { useActions } from '../lib/actions';
 import { usePhone } from '../lib/device';
 import { carYears, conditionName, count, date, isoDay, money, partTypeName } from '../lib/format';
 import { freeOf } from '../lib/holds';
+import { useCanSell } from '../lib/offline';
 import { pages, useFits, useItem, useMoves } from '../lib/queries';
 import { letGoPhotos } from '../lib/photos';
 import { useBusiness, useSave } from '../lib/session';
@@ -21,7 +22,7 @@ import { Timeline } from '../ui/moves';
 
 export function ItemPage() {
   const { id } = useParams(); const phone = usePhone(); const nav = useNavigate(); const toast = useToast(); const { open } = useActions();
-  const { isManager, canSave, openShops, shopName, path, pickShop } = useBusiness();
+  const { isManager, canSave, openShops, shopName, path, pickShop } = useBusiness(); const canSell = useCanSell();
   const item = useItem(id); const i = item.data; const moves = useMoves({ item: id, limit: 20 }, !!i);
   const restore = useSave<void>((_a, key) => api(path(`/stock/${id}/restore`), { method: 'POST', body: {}, key }), () => toast('Back in your stock list'));
   // Here and not in the photo box: turning the phone swaps the box, and what's waiting must still go.
@@ -40,7 +41,7 @@ export function ItemPage() {
     isManager && !i.archived && { label: 'Archive item', icon: 'delete', danger: true, disabled: !canSave, onPick: () => open({ do: 'archive', item: i.id }) },
   ]} />;
   const main = i.archived ? (isManager ? <Button look="primary" icon="refresh" busy={restore.busy} disabled={!canSave} onClick={() => void restore.run()}>Restore</Button> : null)
-    : <><Button look="primary" icon="shopping_cart" disabled={!canSave || i.onHand === 0} onClick={() => open({ do: 'sell', item: i.id })}>Sell</Button><Button icon="move_to_inbox" disabled={!canSave} onClick={() => open({ do: 'receive', item: i.id })}>Receive</Button>{phone ? null : <Button icon="bookmark" disabled={hold.disabled} onClick={hold.open}>Hold</Button>}</>;
+    : <><Button look="primary" icon="shopping_cart" disabled={!canSell || i.onHand === 0} onClick={() => open({ do: 'sell', item: i.id })}>Sell</Button><Button icon="move_to_inbox" disabled={!canSave} onClick={() => open({ do: 'receive', item: i.id })}>Receive</Button>{phone ? null : <Button icon="bookmark" disabled={hold.disabled} onClick={hold.open}>Hold</Button>}</>;
   const colour = i.onHand === 0 ? 'out' : isLow(i) ? 'low' : 'ok';
   const list = pages(moves.data, (p) => p.moves);
   return (

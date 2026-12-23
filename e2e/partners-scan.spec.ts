@@ -58,7 +58,7 @@ test("Sell: a slow answer doesn't count the same look twice (4)", async ({ page 
 });
 
 test("Sell: held in view through a failed search or no connection, it still counts once (4, 18, 19)", async ({ page, context }) => {
-  only("phone"); const s = await store(); await s.item({ name: "Spark plug", barcode: A }); await fakeCamera(page); await open(page, s.owner); await sell(page); let fail = true;
+  only("phone"); const s = await store(); await s.item({ name: "Spark plug", barcode: A }); await fakeCamera(page); /* no list kept: see partners-offline */ await page.route("**/kept-parts*", (r) => r.abort()); await open(page, s.owner); await sell(page); let fail = true;
   await page.route(/\/stock\?q=/, (r) => (fail ? r.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ message: "Slow down." }) }) : r.continue()));
   await start(page); await hold(page, A); await expect(layer(page).getByText("Slow down.")).toBeVisible(); await page.waitForTimeout(3000); fail = false; await sBtn(page, "Try again").click(); await expect(layer(page).getByText("1 in this sale")).toBeVisible(); await page.waitForTimeout(1500); await expect(qty(page, "Spark plug")).toHaveValue("1");
   await context.setOffline(true); await expect(layer(page).getByText("You're offline")).toBeVisible(); await page.waitForTimeout(3000); await context.setOffline(false); await ready(page); await page.waitForTimeout(1500); await expect(qty(page, "Spark plug")).toHaveValue("1");
@@ -154,7 +154,7 @@ test("the reader doesn't load: Try again works (17)", async ({ page }) => {
 });
 
 test("offline before and during a scan; the Barcode box still works (18)", async ({ page, context }) => {
-  only("phone"); const s = await store(); const id = await s.item({ name: "Spark plug", barcode: A }); await fakeCamera(page); await open(page, s.owner); await expect(pic(page)).toBeVisible(); await context.setOffline(true);
+  only("phone"); const s = await store(); const id = await s.item({ name: "Spark plug", barcode: A }); await fakeCamera(page); /* no list kept: see partners-offline */ await page.route("**/kept-parts*", (r) => r.abort()); await open(page, s.owner); await expect(pic(page)).toBeVisible(); await context.setOffline(true);
   await pic(page).click(); await expect(layer(page).getByText("You're offline")).toBeVisible(); await look(page, "scan-offline"); await context.setOffline(false); await ready(page);
   await context.setOffline(true); await expect(layer(page).getByText("You're offline")).toBeVisible(); await hold(page, A); await page.waitForTimeout(600); await expect(page).toHaveURL(/\/$/); await context.setOffline(false); await expect(page).toHaveURL(new RegExp(`/stock/${id}$`));
   await btn(page, "More actions").first().click(); await page.getByRole("menuitem", { name: "Edit" }).click(); await hold(page); await page.getByLabel("Barcode", { exact: true }).fill(""); await context.setOffline(true); await start(page); await hold(page, B); await expect(page.getByLabel("Barcode", { exact: true })).toHaveValue(B);

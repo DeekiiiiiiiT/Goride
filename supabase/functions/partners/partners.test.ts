@@ -106,6 +106,19 @@ Deno.test("a good sale reaches the database with the person from the sign-in", a
   assertEquals(/^key-12345678\|[0-9a-f]{32}$/.test(String(calls[0].args.p_key)), true);
 });
 
+Deno.test("an offline sale: how long ago is in the address, so sending it again is the same request", async () => {
+  const { req, calls } = setup({ record_sale: { saleId: null, lateId: "l" }, kept_parts: { parts: [] }, take_token: null });
+  const sale = { shopId: I, lines: [{ itemId: I, qty: 1, price: 100 }], note: null };
+  for (const ago of ["60", "7200.5"]) assertEquals((await req("POST", `/b/${B}/sales?ago=${ago}`, sale)).status, 201);
+  const sales = calls.filter((c) => c.fn === "record_sale");
+  assertEquals(sales.map((c) => c.args.p_ago), [60, 7200.5]);
+  assertEquals(sales[0].args.p_key, sales[1].args.p_key);
+  for (const bad of ["ago=-1", "ago=x", "ago=99999999", "when=1"]) assertEquals((await req("POST", `/b/${B}/sales?${bad}`, sale)).status, 422);
+  assertEquals((await req("GET", `/b/${B}/kept-parts?since=2026-12-23T10:00:00Z&after=${I}`)).status, 200);
+  assertEquals(calls.at(-1), { fn: "kept_parts", args: { p_actor: "u1", p_business: B, p_since: "2026-12-23T10:00:00Z", p_after: I } });
+  assertEquals((await req("POST", `/b/${B}/late-sales/${I}/remove`, { reason: "" })).status, 422);
+});
+
 Deno.test("database refusals keep their status and details; anything else says nothing about the inside", async () => {
   const of = async (e: RpcError) => {
     const r = await setup({}, { get_item: e }).req("GET", `/b/${B}/stock/${I}`);

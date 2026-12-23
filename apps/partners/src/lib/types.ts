@@ -38,9 +38,12 @@ export type MoveKind = 'received' | 'sold' | 'returned' | 'transfer_out' | 'tran
 export type Move = {
   id: string; at: string; kind: MoveKind; bucket: 'for_sale' | 'faulty'; qty: number; price: number | null; cost?: number | null; reason: string | null; note: string | null;
   shopId: string; who: string; item: { id: string; name: string; sku: string; partNumber: string | null }; otherShopId: string | null;
-  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null; supplier?: SupplierRef | null; countId?: string | null;
+  saleId: string | null; saleParts: number | null; returned: number | null; undoneAt: string | null; undoes: { id: string; kind: MoveKind; at: string } | null; supplier?: SupplierRef | null; countId?: string | null; /** A correction that belongs to a sale made offline: it goes with that sale. */ lateSaleId?: string | null;
 };
-export type Sale = { id: string; at: string; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
+/** A sale made offline that didn't fit when it arrived. The counts are as they are now. */
+export type LateLine = { itemId: string; name: string; brand: string | null; partNumber: string | null; qty: number; price: number; onHand: number; held: number; archived: boolean; /** What recording it adds to the count first. */ missing: number };
+export type LateSale = { id: string; shopId: string; shopClosed: boolean; at: string; sentAt: string; who: string; note: string | null; total: number; lines: LateLine[] };
+export type Sale = { id: string; at: string; /** Only when it was made offline. */ sentAt?: string | null; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
 export type Hours = Record<string, [string, string] | null>;
 export type Shop = ShopRef & { address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
 export type Business = { id: string; name: string; phone: string; email: string; parish: string; status: BusinessStatus; statusReason: string | null; people: { userId: string; name: string }[] };

@@ -9,6 +9,7 @@ export type Action =
   | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'receipt'; sale: string } | { do: 'undo-sale'; sale: string }
   | { do: 'photos'; item: string; at?: number } | { do: 'add-photo'; item: string; /** Opened from the photos: they come back after picking. */ back?: boolean }
   | { do: 'hold'; item?: string } | { do: 'hold-open'; id: string } | { do: 'hold-edit'; id: string } | { do: 'let-go'; id: string }
+  | { do: 'late'; id: string } | { do: 'late-remove'; id: string }
   | { do: 'businesses' } | { do: 'invite' } | { do: 'role'; member: Member } | { do: 'remove'; member: Member } | { do: 'revoke'; id: string; email: string }
   | { do: 'close-business' } | { do: 'close-shop'; id: string; name: string }
   | { do: 'send-list'; supplier: string } | { do: 'supplier'; id?: string; /** Opened from another sheet: that one comes back after saving. */ then?: Action } | { do: 'pick-supplier'; item?: string } | { do: 'morning-email' }

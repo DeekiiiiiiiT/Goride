@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { roamSupabaseDevProxy } from '@roam/api-client/viteDevProxy';
+import { offlineApp } from './offlineApp';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +18,7 @@ export default defineConfig(({ mode }) => {
   );
   return {
     base: '/',
-    plugins: [react(), tailwindcss(), roamSupabaseDevProxy()],
+    plugins: [react(), tailwindcss(), roamSupabaseDevProxy(), offlineApp()],
     define,
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
     // terser like Driver/Fleet: esbuild's minify leaves a locked temp file on Windows ("Access is denied").
