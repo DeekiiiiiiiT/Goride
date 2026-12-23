@@ -6,7 +6,7 @@
  * Data: fleet-ops /expense-hub/* (expenseHubService). Permissions + expense_hub_v1 flag kept.
  */
 import React from 'react';
-import { CalendarDays, ChevronDown, Info, PieChart, Plus, ReceiptText, RefreshCw } from 'lucide-react';
+import { CalendarDays, ChevronDown, Info, PieChart, Plus, ReceiptText, RefreshCw, MoreHorizontal } from 'lucide-react';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import { useExpenseHubFlag } from '../../../../hooks/useExpenseHub';
 import { HubDenied } from '../../expense-hub/HubStates';
@@ -24,6 +24,7 @@ import { ApprovalsTab } from './ApprovalsTab';
 import { RenewalForm, RenewalsTab } from './RenewalsTab';
 import { ExpenseDetailPanel } from './ExpenseDetailPanel';
 import { NewExpenseWizard } from './NewExpenseWizard';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFixed, usePhoneFrame } from '../../../phone/PhoneFrame';
 
 export type HubTab = 'expenses' | 'approvals' | 'recurring';
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
@@ -78,6 +79,7 @@ export function ExpenseHub({
   initialEnd?: string;
 }) {
   const { can, role } = usePermissions();
+  const onPhone = usePhoneFrame() !== null;
   const flag = useExpenseHubFlag();
   const hubEnabled = flag.data?.enabled === true;
   const refreshHub = useRefreshHub();
@@ -132,10 +134,11 @@ export function ExpenseHub({
 
   return (
     <div className={hubPage}>
-      <main className="relative mx-auto max-w-[1200px] space-y-5 px-4 pb-44 pt-4 sm:px-8 lg:space-y-6 lg:py-8">
+      <main className="relative mx-auto max-w-[1200px] space-y-5 max-md:space-y-4 max-md:!p-0 px-4 pb-44 pt-4 sm:px-8 lg:space-y-6 lg:py-8">
         <BusinessFinanceStrip current="expense-hub" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
 
-        <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
+          <NotOnPhone>
           <div className="flex items-start gap-3.5">
             <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300">
               <ReceiptText className="h-6 w-6" />
@@ -147,10 +150,13 @@ export function ExpenseHub({
               <p className="mt-0.5 text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">Add, approve and pay your business bills.</p>
             </div>
           </div>
+          </NotOnPhone>
 
           {/* Phone + tablet: period button and ⋯ (Stitch screen 8). */}
+          <PhoneFixed className="lg:hidden">
           <div className="flex items-center gap-3 lg:hidden">
-            {tab !== 'recurring' ? (
+            {/* Approvals show every waiting bill, whatever its date, so a phone leaves the dates out there. */}
+            {tab !== 'recurring' && !(onPhone && tab === 'approvals') ? (
               <button
                 type="button"
                 onClick={() => setPeriodOpen(true)}
@@ -164,10 +170,11 @@ export function ExpenseHub({
                 <ChevronDown className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
               </button>
             ) : (
-              <span className="flex-1" />
+              <span className="flex-1 max-md:hidden" />
             )}
-            <IconBtn kind="more" label="More Expense Hub actions" onClick={openMore} />
+            <NotOnPhone><IconBtn kind="more" label="More Expense Hub actions" onClick={openMore} /></NotOnPhone>
           </div>
+          </PhoneFixed>
 
           {/* Desktop: period picker, Refresh and the one primary button. */}
           <div className="hidden flex-col items-end gap-2 lg:flex">
@@ -191,15 +198,18 @@ export function ExpenseHub({
         </section>
 
         {!flag.isLoading && !hubEnabled ? (
+          <PhoneAlert id="expense-hub-off" tone="warning" title="Adding, approving and paying bills is switched off for your company." body="You can still look at everything here.">
           <p className="flex items-start gap-2 rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e] dark:bg-amber-950/40 dark:text-amber-200">
             <Info className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
             Adding, approving and paying bills is switched off for your company. You can still look at everything here.
           </p>
+          </PhoneAlert>
         ) : null}
 
-        <nav aria-label="Expense Hub sections">
+        <nav aria-label="Expense Hub sections" className="max-md:hidden">
           {/* Phone + tablet: segmented tabs (Stitch screen 8) */}
-          <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#eceefb] p-1 lg:hidden dark:bg-slate-800">
+          <PhoneFixed>
+          <div role="group" aria-label="Expense Hub sections" className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#eceefb] p-1 lg:hidden dark:bg-slate-800">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
@@ -218,6 +228,7 @@ export function ExpenseHub({
               </button>
             ))}
           </div>
+          </PhoneFixed>
           {/* Desktop: text tabs with a gradient underline */}
           <div className="hidden items-end gap-8 border-b border-[#e9ecf5] lg:flex dark:border-slate-800">
             {tabs.map(([id, label]) => (
@@ -281,6 +292,9 @@ export function ExpenseHub({
         </div>
       </MoneyPopup>
 
+      <PhoneActions key={tab} order={6}>
+        <BarIcon label="More Expense Hub actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={openMore} />
+      </PhoneActions>
       <MoneyPopup
         open={moreOpen}
         onOpenChange={setMoreOpen}

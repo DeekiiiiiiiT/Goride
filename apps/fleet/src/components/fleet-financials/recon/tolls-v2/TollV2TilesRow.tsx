@@ -1,7 +1,11 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Banknote, Car, CircleDollarSign, Sparkles, Tag, User } from 'lucide-react';
 import type { TollV2TileSet, TollV2TileSubcounts } from './tollV2Tiles';
 import { fmtTollMinor } from './tollV2Format';
+import { usePhoneFrame } from '../../../phone/PhoneFrame';
+import { PhoneStats } from '../../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard } from '../../../business-finance/PhoneRow';
 
 export function TollV2TilesRow({
   tiles,
@@ -9,6 +13,7 @@ export function TollV2TilesRow({
   subcounts,
   locked,
   rebatesMinor = 0,
+  numbersTarget,
 }: {
   tiles: TollV2TileSet;
   tilesAddUp: boolean;
@@ -16,7 +21,10 @@ export function TollV2TilesRow({
   locked?: boolean;
   /** Fleet rebates T-Tag put back on the tag this week; shown under Fleet pays, never added to the tiles. */
   rebatesMinor?: number;
+  /** Phone: where the week's "All numbers" screen takes the full list. */
+  numbersTarget?: HTMLElement | null;
 }) {
+  const onPhone = usePhoneFrame() !== null;
   const items: Array<{
     label: string;
     value: number;
@@ -65,6 +73,33 @@ export function TollV2TilesRow({
       highlight: true,
     },
   ];
+  if (onPhone) {
+    return (
+      <div className="empty:hidden" data-testid="toll-v2-tiles">
+        <PhoneStats
+          items={[
+            { label: 'Toll spend', value: fmtTollMinor(tiles.spendMinor) },
+            { label: `Still to decide · ${subcounts.itemsRemainingCount}`, value: fmtTollMinor(tiles.stillToDecideMinor), tone: tiles.stillToDecideMinor > 0 ? 'warn' : undefined },
+          ]}
+        />
+        {!tilesAddUp ? (
+          <p className="mb-3 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-[14px] font-semibold text-[#be123c]" data-testid="toll-v2-tiles-mismatch">
+            The toll numbers do not add up to toll spend. Please report this.
+          </p>
+        ) : null}
+        {numbersTarget
+          ? createPortal(
+              <PhoneRowCard>
+                {items.map((it) => (
+                  <PhoneRow key={it.label} testId={it.testId} title={it.label} sub={it.sub} value={fmtTollMinor(it.value)} valueClass={it.highlight ? 'text-[#4f46e5]' : undefined} />
+                ))}
+              </PhoneRowCard>,
+              numbersTarget,
+            )
+          : null}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2" data-testid="toll-v2-tiles">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

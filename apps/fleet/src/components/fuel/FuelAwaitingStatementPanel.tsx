@@ -32,6 +32,10 @@ import {
   FUEL_REVIEW_QUEUE_TX_PAGE_SIZE,
   FUEL_REVIEW_QUEUE_TX_MAX_PAGES,
 } from '../../utils/fuelReviewQueueLookback';
+import { PhoneAlert, PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { btn } from '../money/moneyLook';
+import { PhoneRows } from '../trips/analytics/phoneAnalytics';
 import { SplitCashResolveDialog, type SplitCashResolveChoice } from './SplitCashResolveDialog';
 
 export type ResolveSplitCashFn = (args: {
@@ -134,6 +138,8 @@ export function FuelAwaitingStatementPanel({
   getVehicleName: (id?: string) => string;
 }) {
   const { can } = usePermissions();
+  const phone = usePhoneFrame() !== null;
+  const [pickedList, setPickedList] = useState<'mismatch' | 'card' | 'cash' | null>(null);
   const query = useAwaitingStatement();
   const rows = useMemo(() => query.data?.rows ?? [], [query.data]);
   const cardFills = query.data?.cardFills ?? [];
@@ -185,6 +191,8 @@ export function FuelAwaitingStatementPanel({
     }
   };
 
+  if (phone && loading && rows.length === 0) return <ListSkeleton rows={5} itemClassName="h-20 rounded-[20px]" className="space-y-2.5" />;
+
   if (loading && rows.length === 0) {
     // First load: keep the intro line, placeholder rows where the waiting fills go.
     return (
@@ -199,10 +207,103 @@ export function FuelAwaitingStatementPanel({
     return (
       <div className="flex flex-col items-center gap-3 p-10 text-center">
         <p className="text-[15px] text-[#ba1a1a]">{error}</p>
-        <button type="button" onClick={() => void load()} className={actionBtn}>
+        <button type="button" onClick={() => void load()} className={phone ? btn.secondary : actionBtn}>
           Try again
         </button>
       </div>
+    );
+  }
+
+  if (phone) {
+    const list = pickedList ?? (mismatches.length ? 'mismatch' : cardFills.length || !awaiting.length ? 'card' : 'cash');
+    const dayText = (n: number | null) => (n == null ? undefined : `${n} day${n === 1 ? '' : 's'}`);
+    const words = {
+      mismatch: 'The gas card charge is more than the pump total, so the cash part can’t be worked out. Decide what to pay.',
+      card: 'The amount and litres come from the gas card statement. They fill in by themselves when it is uploaded.',
+      cash: 'The cash part is worked out when the card statement is uploaded. There is nothing to do unless a fill has waited 14 days or more.',
+    };
+    const txWhen = (tx: FinancialTransaction) => fillWhenYmd(tx.date, (tx as { time?: string }).time);
+    const listRows =
+      list === 'mismatch'
+        ? mismatches.map((tx) => {
+            const m = (tx.metadata || {}) as Meta;
+            const pump = Number(m.splitPumpTotal) || 0;
+            const statement = Number(m.splitStatementAmount);
+            const derived = Number(m.splitDerivedCashAmount);
+            const delta = Number(m.splitVarianceDelta);
+            const open = can('fuel.approve') && onResolveSplitCash ? () => setResolveTx(tx) : undefined;
+            return {
+              id: tx.id,
+              title: driverLabel(tx),
+              sub: [
+                txWhen(tx),
+                tx.vehicleId ? getVehicleName(tx.vehicleId) : '',
+                tx.vendor,
+                Number.isFinite(derived) ? `Cash ${formatFuelMoney(derived)}` : '',
+                `Allowed difference ${formatFuelMoney(splitReconTolerance(pump))}`,
+                m.splitPumpPriceOutlier === true ? 'Price looks unusual' : '',
+                describeSplitCashRehome(m),
+                describeSplitCashRehomeBlocked(m),
+              ].filter(Boolean).join(' · '),
+              value: `Pump ${formatFuelMoney(pump)}`,
+              valueSub: `Card ${Number.isFinite(statement) ? formatFuelMoney(statement) : '—'}`,
+              chip: { text: Number.isFinite(delta) ? `${formatFuelMoney(Math.abs(delta))} difference` : 'Amounts don’t match', tone: 'bad' as const },
+              onOpen: open,
+              openLabel: open ? `Decide pay: ${driverLabel(tx)}, ${txWhen(tx)}` : undefined,
+            };
+          })
+        : list === 'card'
+          ? cardFills.map((e) => {
+              const days = daysSince(e.date);
+              return {
+                id: e.id,
+                title: e.driverId ? getDriverName(e.driverId) : 'Driver not known',
+                sub: [fillWhenYmd(e.date, e.time), e.vehicleId ? getVehicleName(e.vehicleId) : '', e.vendor || e.location, e.odometer ? `${Number(e.odometer).toLocaleString('en-US')} km` : ''].filter(Boolean).join(' · '),
+                value: dayText(days),
+                valueSub: 'waiting',
+                chip: (days ?? 0) >= STALE_DAYS ? { text: 'Check the statement was uploaded', tone: 'warn' as const } : undefined,
+              };
+            })
+          : awaiting.map((tx) => {
+              const m = (tx.metadata || {}) as Meta;
+              const blocked = describeSplitCashRehomeBlocked(m);
+              const escalate = awaitingStatementRowAction(tx, can('fuel.split_cash_override')) === 'escalate' && onResolveSplitCash;
+              return {
+                id: tx.id,
+                title: driverLabel(tx),
+                sub: [
+                  txWhen(tx),
+                  tx.vehicleId ? getVehicleName(tx.vehicleId) : '',
+                  `Pump ${formatFuelMoney(Number(m.splitPumpTotal) || 0)}`,
+                  m.splitPumpPriceOutlier === true ? 'Price looks unusual' : '',
+                  describeSplitCashRehome(m),
+                  blocked,
+                ].filter(Boolean).join(' · '),
+                value: dayText(daysAwaitingCash(tx)),
+                valueSub: 'waiting',
+                chip: escalate
+                  ? { text: 'Escalate', tone: 'warn' as const }
+                  : blocked ? { text: 'No open week for it', tone: 'warn' as const } : isStaleAwaitingCash(tx) ? { text: 'Waiting too long', tone: 'warn' as const } : undefined,
+                onOpen: escalate ? () => setResolveTx(tx) : undefined,
+                openLabel: escalate ? `Escalate: ${driverLabel(tx)}, ${txWhen(tx)}` : undefined,
+              };
+            });
+    return (
+      <>
+        <PhoneHelp text={`${words[list]} Every fill still waiting is here, from any week.`} />
+        {staleCount > 0 ? <PhoneAlert id="fuel-cash-stale" tone="warning" title={`${staleCount} fill${staleCount === 1 ? ' has' : 's have'} waited 14 days or more`} body="A fleet owner can escalate." /> : null}
+        {blockedCount > 0 ? <PhoneAlert id="fuel-cash-blocked" tone="warning" title={`${blockedCount} fill${blockedCount === 1 ? '' : 's'} can’t go into an open week`} body="Reopen or create a later fuel period, or fix the missing driver." /> : null}
+        <PhoneStats
+          label="Waiting for the statement"
+          items={[
+            { label: 'Don’t agree', value: mismatches.length, tone: mismatches.length ? 'bad' : undefined, active: list === 'mismatch', onClick: () => setPickedList('mismatch') },
+            { label: 'Card charge', value: cardFills.length, active: list === 'card', onClick: () => setPickedList('card') },
+            { label: 'Cash part', value: awaiting.length, active: list === 'cash', onClick: () => setPickedList('cash') },
+          ]}
+        />
+        <PhoneRows label="Fills waiting" empty="Nothing waiting." rows={listRows} />
+        <SplitCashResolveDialog open={!!resolveTx} tx={resolveTx} busy={resolving} onOpenChange={(open) => !open && setResolveTx(null)} onResolve={confirmResolve} />
+      </>
     );
   }
 

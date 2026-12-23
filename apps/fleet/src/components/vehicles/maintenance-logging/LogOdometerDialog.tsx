@@ -79,11 +79,11 @@ export function LogOdometerDialog({
           </button>
         </div>
 
-        <div className="mx-6 mb-5 flex items-center justify-between gap-3 rounded-[16px] bg-[#f5f6fe] p-3 dark:bg-slate-800/60">
+        <div className="mx-6 mb-5 flex items-center justify-between gap-3 rounded-[16px] bg-[#f5f6fe] p-3 max-md:flex-wrap max-md:gap-2 dark:bg-slate-800/60">
           <div className="flex min-w-0 items-center gap-2.5">
             {licensePlate ? <PlateBox plate={licensePlate} /> : null}
             <div className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{vehicleLabel}</span>
+              <span className="block truncate text-[15px] font-semibold text-[#0b1026] max-md:whitespace-normal dark:text-slate-100">{vehicleLabel}</span>
               {vin ? <span className="block truncate text-[12px] text-[#64748b]">Chassis #{vin}</span> : null}
             </div>
           </div>

@@ -19,7 +19,13 @@ import {
   TableRow,
 } from '../ui/table';
 import { AtSign, Check, Copy, Loader2, Pencil, X } from 'lucide-react';
+import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { Chip, MoneyPopup, btn, helpCls, inputCls, labelCls } from '../money/moneyLook';
+import { PhoneFacts, PhoneRowList, PhoneSheetRow } from '../drivers/look/PhoneRows';
+import { PhoneFooter, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneMore } from '../phone/PhoneMore';
+import { cn } from '../ui/utils';
 import { Skeleton } from '../ui/skeleton';
 import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { api } from '../../services/api';
@@ -53,6 +59,8 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
 
   const [requests, setRequests] = useState<JoinRequestRow[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
+  const phone = usePhoneFrame() !== null;
+  const [tagOpen, setTagOpen] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
 
   const loadTag = async () => {
@@ -143,6 +151,118 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
     }
   };
 
+  if (phone) {
+    const tagWords = tag ? 'Fleet Tag' : 'Set Fleet Tag';
+    const openTag = () => {
+      setEditing(!tag && canEditTag);
+      setTagOpen(true);
+    };
+    return (
+      <>
+        {mode === 'tag' ? null : requestsLoading ? (
+          <ListSkeleton rows={3} itemClassName="h-[72px] rounded-[20px]" />
+        ) : requests.length === 0 ? (
+          <div className="rounded-[20px] border border-[#eef0f6] bg-white px-5 py-8 text-center shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]">
+            <AtSign className="mx-auto h-7 w-7 text-indigo-600" aria-hidden />
+            <p className="mt-2 text-[16px] font-semibold text-[#0b1026]">No join requests</p>
+            <p className="mt-1 text-[14px] text-[#64748b]">Drivers ask to join with your Fleet Tag.</p>
+          </div>
+        ) : (
+          <PhoneMore rows={requests} step={8}>{(rows) => (
+            <PhoneRowList label="Join requests">
+              {rows.map((r) => {
+                const waiting = canApprove && r.status === 'pending';
+                const busy = actingId === r.id;
+                const name = r.requester_name || 'Unknown';
+                return (
+                  <PhoneSheetRow
+                    key={r.id}
+                    title={name}
+                    sub={`${r.service_line === 'rush_delivery' ? 'Courier' : 'Driver'} · asked ${format(new Date(r.created_at), 'd MMM yyyy')}`}
+                    chip={<Chip tone={r.status === 'pending' ? 'amber' : r.status === 'approved' ? 'emerald' : 'neutral'}>{r.status === 'pending' ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)}</Chip>}
+                    sheetTitle={name}
+                    footer={
+                      waiting ? (
+                        <>
+                          <button type="button" className={btn.primary} disabled={busy} onClick={() => void handleApprove(r.id)}>
+                            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                            Approve
+                          </button>
+                          <button type="button" className={btn.secondary} disabled={busy} onClick={() => void handleDeny(r.id)}>Deny</button>
+                        </>
+                      ) : undefined
+                    }
+                  >
+                    <PhoneFacts
+                      items={[
+                        { label: 'Email', value: r.requester_email || 'Unknown' },
+                        { label: 'Roam check', value: r.verification === 'approved' ? 'Verified' : 'Not finished yet', tone: r.verification === 'approved' ? 'good' : 'warn' },
+                        r.holdsVehicle && { label: 'Vehicle', value: 'Has a vehicle' },
+                      ]}
+                    />
+                  </PhoneSheetRow>
+                );
+              })}
+            </PhoneRowList>
+          )}</PhoneMore>
+        )}
+        {tag || canEditTag ? (
+          <PhoneFooter>
+            <button type="button" className={`${btn.primary} w-full`} disabled={loading} onClick={openTag}>
+              <AtSign className="h-4 w-4" aria-hidden />
+              {tagWords}
+            </button>
+          </PhoneFooter>
+        ) : null}
+        <MoneyPopup
+          open={tagOpen}
+          onOpenChange={setTagOpen}
+          title={tagWords}
+          description={orgName || undefined}
+          footer={
+            tag && !editing ? (
+              <button type="button" className={btn.primary} onClick={handleCopy}>
+                {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            ) : (
+              <button type="button" className={btn.primary} onClick={() => void handleSave()} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                Save
+              </button>
+            )
+          }
+        >
+          {tag && !editing ? (
+            <>
+              <p className="rounded-[16px] bg-[#f5f6fe] px-4 py-4 text-center text-[22px] font-bold text-[#0b1026]">{formatFleetTagDisplay(tag)}</p>
+              <p className="mt-3 text-[14px] leading-5 text-[#64748b]">Share this tag so drivers can ask to join.</p>
+            </>
+          ) : (
+            <div>
+              <label htmlFor="fleet-tag-phone" className={labelCls}>Your Fleet Tag</label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#64748b]" aria-hidden>@</span>
+                <input
+                  id="fleet-tag-phone"
+                  className={cn(inputCls, 'pl-9')}
+                  value={draft}
+                  onChange={(e) => setDraft(normalizeFleetTagName(e.target.value))}
+                  placeholder="e.g. acmefleet"
+                  maxLength={24}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  disabled={saving}
+                />
+              </div>
+              <p className={helpCls}>3 to 24 letters, numbers or underscores. You can only set it once.</p>
+            </div>
+          )}
+        </MoneyPopup>
+      </>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {mode !== 'requests' && (
@@ -184,7 +304,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
                 <p className="text-xs text-slate-500">3–24 characters: letters, numbers, underscores.</p>
               </div>
               <div className="flex gap-2">
-                <Button type="button" onClick={() => void handleSave()} disabled={saving}>
+                <Button type="button" className="max-md:min-h-12" onClick={() => void handleSave()} disabled={saving}>
                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Save
                 </Button>
@@ -211,7 +331,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
                   >
                     {formatFleetTagDisplay(tag)}
                   </Badge>
-                  <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
+                  <Button type="button" variant="outline" size="sm" className="max-md:min-h-12" onClick={handleCopy}>
                     {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
                     {copied ? 'Copied' : 'Copy'}
                   </Button>
@@ -222,7 +342,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
                     No Fleet Tag yet. Choose carefully — you can only set it once.
                   </p>
                   {canEditTag && (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                    <Button type="button" variant="secondary" size="sm" className="max-md:min-h-12" onClick={() => setEditing(true)}>
                       <Pencil className="mr-1.5 h-4 w-4" />
                       Set Fleet Tag
                     </Button>
@@ -249,7 +369,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
           ) : requests.length === 0 ? (
             <p className="text-sm text-slate-500">No pending join requests.</p>
           ) : (
-            <Table>
+            <Table className="phone-cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Requester</TableHead>
@@ -286,7 +406,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
                           <div className="flex justify-end gap-2">
                             <Button
                               type="button"
-                              size="sm"
+                              size="sm" className="max-md:min-h-12"
                               disabled={busy}
                               onClick={() => void handleApprove(r.id)}
                             >
@@ -295,7 +415,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
                             </Button>
                             <Button
                               type="button"
-                              size="sm"
+                              size="sm" className="max-md:min-h-12"
                               variant="outline"
                               disabled={busy}
                               onClick={() => void handleDeny(r.id)}

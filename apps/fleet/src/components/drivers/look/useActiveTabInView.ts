@@ -27,7 +27,13 @@ export function useActiveTabInView<T extends HTMLElement = HTMLDivElement>() {
     reveal();
     const observer = new MutationObserver(reveal);
     observer.observe(list, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
-    return () => observer.disconnect();
+    // The tabs get wider when the app's own letters arrive.
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    for (const tab of list.children) sizes?.observe(tab);
+    return () => {
+      observer.disconnect();
+      sizes?.disconnect();
+    };
   }, []);
 
   return ref;

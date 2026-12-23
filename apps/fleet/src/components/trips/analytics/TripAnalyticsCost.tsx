@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { NumberRows } from './phoneAnalytics';
 import { formatJMD } from '../../../utils/formatJMD';
 import { fuelService } from '../../../services/fuelService';
 import { filterFuelOpsLogEntries, fuelOpsSpendAmount } from '../../../utils/fuelOpsEligibility';
@@ -11,12 +13,15 @@ export function TripAnalyticsCost({
   km,
   fee,
   vehicles,
+  booksNet,
 }: {
   from: string;
   to: string;
   km: number | null;
   fee: number | null;
   vehicles: Vehicle[];
+  /** Phone: shown beside the trip cost. */
+  booksNet?: string;
 }) {
   const fuel = useQuery({
     queryKey: ['trip-analytics-fuel-cost', from, to, vehicles.length],
@@ -33,6 +38,24 @@ export function TripAnalyticsCost({
   const costPerKm = fuel.data;
   const estimate = costPerKm != null && km != null ? costPerKm * km + (fee || 0) : null;
   const missing = fuel.isError || fuel.isSuccess && costPerKm == null;
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    return (
+      <>
+        <PhoneHelp text="Trip cost is the fuel cost per km from your fuel log, times the km driven, plus the platform fee. Books net is what your ledger shows, not the platform fare." />
+        <NumberRows
+          rows={[
+            {
+              label: 'Trip cost',
+              value: fuel.isLoading ? '…' : missing || estimate == null ? '—' : formatJMD(estimate, 2),
+              note: costPerKm == null ? (fuel.isLoading ? undefined : 'No fuel cost per km in this period') : `Fuel ${formatJMD(costPerKm, 2)} a km`,
+            },
+            { label: 'Books net', value: booksNet ?? '…' },
+          ]}
+        />
+      </>
+    );
+  }
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <h3 className="text-lg font-semibold text-slate-900">Cost per trip</h3>

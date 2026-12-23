@@ -45,6 +45,8 @@ import {
 import { formatEverydayCarLabel } from "./everydayCarLabel";
 import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { popularChips, requestStatusLabel } from "./everydayLabels";
+import { Heading, NotOnPhone, PhoneFooter, PhoneTitle } from '../../../phone/PhoneFrame';
+import { PhoneSheetButton } from '../../look/PhoneSheetButton';
 type Props = {
   cars: FleetCar[];
   capture: CaptureState | null;
@@ -453,38 +455,41 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
     const shownCars = displayCars(cars, fleetRows);
     return (
       <EverydayShell>
-        <SPageTitle title="Which car is it for?" subtitle="Pick one of your cars." />
+        <NotOnPhone><SPageTitle title="Which car is it for?" subtitle="Pick one of your cars." /></NotOnPhone>
+        <PhoneFooter className="md:hidden">
+          <SBtn kind="secondary" icon="assignment" className="w-full" onClick={() => setStep("requests")}>{requestItems.length ? "Your requests" : "Ask for a part"}</SBtn>
+        </PhoneFooter>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="flex flex-col gap-8 lg:col-span-8">
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-md:hidden">
                 <p className={`text-[20px] font-bold ${TXT}`}>Your cars</p>
                 <span className={`rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155] dark:bg-[#3a3a3d]`}>
                   {shownCars.length} {shownCars.length === 1 ? "car" : "cars"}
                 </span>
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 max-md:gap-2.5 sm:grid-cols-3">
                 {shownCars.map((row) => (
                   <button
                     key={row.vehicleId}
                     type="button"
                     onClick={() => pickFleetCar(row)}
-                    className={`${CARD} group flex flex-col gap-3 p-5 text-left transition-all hover:-translate-y-0.5 md:gap-4 md:p-6`}
+                    className={`${CARD} group flex flex-col gap-3 p-5 text-left transition-all hover:-translate-y-0.5 max-md:!rounded-[20px] max-md:min-h-[72px] max-md:flex-row max-md:items-center max-md:justify-between max-md:px-4 max-md:py-3 md:gap-4 md:p-6`}
                   >
-                    <div className="flex items-center gap-3 md:flex-col md:items-start">
+                    <div className="flex min-w-0 items-center gap-3 md:flex-col md:items-start">
                       <MakerLogo make={row.make || "Car"} size={48} />
                       <div className="flex min-w-0 flex-col">
                         <p className={`text-[17px] font-bold md:text-[20px] ${TXT}`}>{row.make} {row.model}</p>
                         <p className={`text-[13px] md:text-[15px] ${MUTED}`}>{row.year}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-col max-md:items-end max-md:gap-1">
                       <SPlate plate={row.licensePlate || "PLATE"} />
                       {row.verified === false ? (
                         <SStatusPill tone="gray">Not verified yet</SStatusPill>
                       ) : null}
                     </div>
-                    <span className="inline-flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-[#0b1026] transition-colors group-hover:bg-[#f5f6fe] md:min-h-[44px] md:w-fit dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]">
+                    <span className="hidden min-h-[44px] w-fit items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-[#0b1026] transition-colors group-hover:bg-[#f5f6fe] md:inline-flex dark:border-[#3a3a3d] dark:bg-[#1c1c1e] dark:text-[#fafafa]">
                       Select car <Icon name="arrow_forward" className="text-[16px]" />
                     </span>
                   </button>
@@ -492,7 +497,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
               </div>
             </div>
           </div>
-          <aside className="lg:col-span-4">{requestsCard()}</aside>
+          <NotOnPhone><aside className="lg:col-span-4">{requestsCard()}</aside></NotOnPhone>
         </div>
         {toast}
       </EverydayShell>
@@ -515,6 +520,11 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
     });
     return (
       <EverydayShell>
+        <PhoneTitle title="Your requests" onBack={() => setStep("car")} level={2} />
+        <PhoneFooter className="md:hidden">
+          <SBtn kind="primary" icon="add" className="w-full" onClick={openRequest}>Request another part</SBtn>
+        </PhoneFooter>
+        <NotOnPhone>
         <div className="mb-4">
           <SBtn kind="secondary" icon="arrow_back" onClick={() => setStep("car")}>Back</SBtn>
         </div>
@@ -523,9 +533,10 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           subtitle="Parts our team is finding for your cars."
           right={<SBtn kind="primary" size="lg" icon="add" onClick={openRequest}>Request another part</SBtn>}
         />
+        </NotOnPhone>
         {activityQ.isLoading ? (
           <>
-            <div className="mb-6 flex flex-wrap gap-2">
+            <div className="mb-6 flex flex-wrap gap-2 max-md:-mx-4 max-md:mb-3 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
               <SChip selected={requestFilter === "all"} onClick={() => setRequestFilter("all")}>All requests</SChip>
               <SChip selected={requestFilter === "looking"} onClick={() => setRequestFilter("looking")}>We&apos;re looking</SChip>
               <SChip selected={requestFilter === "added"} onClick={() => setRequestFilter("added")}>Added</SChip>
@@ -535,24 +546,24 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           </>
         ) : requestItems.length ? (
           <>
-            <div className="mb-6 flex flex-wrap gap-2">
+            <div className="mb-6 flex flex-wrap gap-2 max-md:-mx-4 max-md:mb-3 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
               <SChip selected={requestFilter === "all"} count={counts.all} onClick={() => setRequestFilter("all")}>All requests</SChip>
               <SChip selected={requestFilter === "looking"} count={counts.looking} onClick={() => setRequestFilter("looking")}>We&apos;re looking</SChip>
               <SChip selected={requestFilter === "added"} count={counts.added} onClick={() => setRequestFilter("added")}>Added</SChip>
               <SChip selected={requestFilter === "cant_find"} count={counts.cant_find} onClick={() => setRequestFilter("cant_find")}>We couldn&apos;t find it</SChip>
             </div>
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-4 max-md:gap-2.5">
               {visible.map((row) => {
                 const st = requestStatusLabel(String(row.status || "looking"));
                 const name = String(row.need_text || "Part");
                 return (
-                  <li key={String(row.id)} className={`${CARD} flex flex-col gap-4 p-6 sm:flex-row sm:items-center`}>
-                    <div className={`${TILE} flex h-16 w-16 shrink-0 items-center justify-center`}>
+                  <li key={String(row.id)} className={`${CARD} flex flex-col gap-4 p-6 max-md:gap-2 max-md:p-4 sm:flex-row sm:items-center`}>
+                    <div className={`${TILE} max-md:!hidden flex h-16 w-16 shrink-0 items-center justify-center`}>
                       <Icon name={st.tone === "gray" ? "extension_off" : partIcon(name)} className={`text-[30px] ${TXT}`} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className={`text-[20px] font-semibold ${TXT}`}>{name}</p>
+                        <p className={`text-[20px] max-md:text-[16px] font-semibold ${TXT}`}>{name}</p>
                         <span className={`inline-flex items-center gap-1.5 rounded-lg bg-[#f5f6fe] px-2.5 py-1 text-[13px] font-semibold dark:bg-[#1c1c1e] ${TXT}`}>
                           <Icon name="directions_car" className="text-[15px]" />
                           {String(row.vehicle_label || displayCarLabel)}{row.plate ? ` · ${String(row.plate)}` : ""}
@@ -601,9 +612,10 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   if (step === "request") {
     return (
       <EverydayShell>
-        {carStrip(() => setStep(vehicleId ? requestFrom : "home"), "Back")}
+        <PhoneTitle title="Ask for a part" onBack={() => setStep(vehicleId ? requestFrom : "home")} level={2} />
+        <NotOnPhone>{carStrip(() => setStep(vehicleId ? requestFrom : "home"), "Back")}</NotOnPhone>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className={`${CARD} flex flex-col items-center gap-5 px-6 py-12 text-center lg:col-span-7`}>
+          <div className={`${CARD} flex flex-col items-center gap-5 px-6 py-12 max-md:gap-3 max-md:py-6 text-center lg:col-span-7`}>
             {requestSent ? (
               <>
                 <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#ecfdf5] dark:bg-[#064e3b]">
@@ -631,7 +643,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
               </>
             )}
           </div>
-          <aside className="lg:col-span-5">{requestsCard()}</aside>
+          <NotOnPhone><aside className="lg:col-span-5">{requestsCard()}</aside></NotOnPhone>
         </div>
         {toast}
       </EverydayShell>
@@ -641,7 +653,8 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   if (step === "search") {
     return (
       <EverydayShell>
-        <div className={`${CARD} mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
+        <PhoneTitle title={[displayCarLabel || "Your car", plate].filter(Boolean).join(" · ")} onBack={() => setStep("home")} level={2} />
+        <div className={`${CARD} max-md:hidden mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
           <div className="flex items-center gap-4">
             <SIconBtn icon="arrow_back" label="Back" onClick={() => setStep("home")} />
             <div className="flex flex-col gap-1">
@@ -662,24 +675,24 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
         </div>
         {termHits.length ? (
           <>
-            <p className={`mb-5 px-1 text-[15px] ${MUTED}`}>
+            <p className={`max-md:hidden mb-5 px-1 text-[15px] ${MUTED}`}>
               Showing matches for <b className={TXT}>&quot;{searchQuery}&quot;</b> on {displayCarLabel || "your car"}
             </p>
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-4 max-md:gap-2.5">
               {termHits.map((hit) => {
                 const id = String(hit.componentId || "");
                 const name = String(hit.plainName || hit.number || "");
                 return (
-                  <li key={String(hit.kind || "") + String(hit.id || id)} className={`${CARD} flex flex-col gap-5 p-6 sm:flex-row sm:items-center`}>
-                    <div className={`${TILE} flex h-24 w-24 shrink-0 items-center justify-center`}>
-                      <Icon name={partIcon(id + name)} className={`text-[40px] ${TXT}`} />
+                  <li key={String(hit.kind || "") + String(hit.id || id)} className={`${CARD} flex flex-col gap-5 p-6 max-md:flex-row max-md:items-center max-md:gap-3 max-md:p-4 sm:flex-row sm:items-center`}>
+                    <div className={`${TILE} flex h-24 w-24 max-md:h-12 max-md:w-12 shrink-0 items-center justify-center`}>
+                      <Icon name={partIcon(id + name)} className={`text-[40px] max-md:!text-[24px] ${TXT}`} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className={`text-[22px] font-semibold ${TXT}`}>{name}</p>
+                        <p className={`text-[22px] max-md:text-[16px] font-semibold ${TXT}`}>{name}</p>
                         <TrustBadge trust={mapTrustLabel(String(hit.trust || "Confirmed"))} />
                       </div>
-                      {hit.number ? <p className={`${MONO} text-[24px] ${TXT}`}>{String(hit.number)}</p> : null}
+                      {hit.number ? <p className={`${MONO} text-[24px] max-md:text-[16px] ${TXT}`}>{String(hit.number)}</p> : null}
                       {hit.hint ? (
                         <p className={`inline-flex items-start gap-2 rounded-[14px] bg-[#f5f6fe] px-4 py-3 text-[15px] dark:bg-[#1c1c1e] ${TXT}`}>
                           <Icon name="info" className="mt-0.5 text-[18px] text-[#ea580c]" /> {String(hit.hint)}
@@ -727,15 +740,16 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
       .filter((s) => s.g?.types?.length);
     return (
       <EverydayShell>
-        <div className="mb-6">
+        <PhoneTitle title="Brakes" onBack={() => setStep("home")} level={2} />
+        <div className="mb-6 max-md:hidden">
           <SBtn kind="secondary" icon="arrow_back" onClick={() => setStep("home")}>Back to {model || "car"} parts</SBtn>
         </div>
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mb-8 max-md:hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className={`${CARD} flex flex-col justify-between gap-6 p-7 lg:col-span-7`}>
             <div className="flex items-start gap-4">
               <IconBox name="disc_full" className="!bg-[#fff7ed] !text-[#ea580c] dark:!bg-[#431407]" />
               <div>
-                <h1 className={`text-[32px] font-semibold tracking-tight ${TXT}`}>Brakes</h1>
+                <Heading className={`text-[32px] max-md:text-[20px] font-semibold tracking-tight ${TXT}`}>Brakes</Heading>
                 <p className={`text-[15px] ${MUTED}`}>Every brake part for your car, by where it goes.</p>
               </div>
             </div>
@@ -755,18 +769,18 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 max-md:gap-3">
           {sections.map(({ key, g }) => {
             const title = key === "front" ? "Front wheels" : key === "rear" ? "Rear wheels" : "Whole car";
             const icon = key === "front" ? "adjust" : key === "rear" ? "album" : "opacity";
             const onFile = g!.types.filter((t) => t.onFile).length;
             const total = g!.types.length;
             return (
-              <section key={key} className={`${CARD} p-6 sm:p-7`}>
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#eef2ff] pb-4 dark:border-[#3a3a3d]">
+              <section key={key} className={`${CARD} p-6 max-md:p-3 sm:p-7`}>
+                <div className="mb-4 max-md:mb-1 max-md:pb-2 flex items-center justify-between gap-3 border-b border-[#eef2ff] pb-4 dark:border-[#3a3a3d]">
                   <div className="flex items-center gap-3">
                     <IconBox name={icon} size="sm" />
-                    <p className={`text-[20px] font-semibold ${TXT}`}>{title}</p>
+                    <p className={`text-[20px] max-md:text-[16px] font-semibold ${TXT}`}>{title}</p>
                   </div>
                   <SStatusPill tone={onFile === total ? "green" : "gray"} icon="check_circle">{onFile} of {total} Verified</SStatusPill>
                 </div>
@@ -874,8 +888,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   ];
   return (
     <EverydayShell className="everyday-home">
-      <div className="flex flex-col gap-6">
-        <div className={`${CARD} flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7`}>
+      <PhoneTitle title={[displayCarLabel || [make, model].filter(Boolean).join(" "), plate].filter(Boolean).join(" · ") || "Find parts"} onBack={() => setStep("car")} level={2} />
+      <div className="flex flex-col gap-6 max-md:gap-3">
+        <div className={`${CARD} max-md:hidden flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7`}>
           <div className="flex items-center gap-5">
             <div className={`${TILE} flex h-[72px] w-[72px] items-center justify-center`}>
               <MakerLogo make={make || String(seed?.make || "Car")} size={52} />
@@ -893,7 +908,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           <SBtn kind="secondary" icon="sync_alt" onClick={() => setStep("car")}>Change car</SBtn>
         </div>
 
-        <div className={`${CARD} flex flex-col gap-4 p-6 sm:p-7`}>
+        <div className={`${CARD} flex flex-col gap-4 p-6 max-md:gap-3 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none sm:p-7`}>
           <SSearch
             big
             placeholder="What part do you need? — e.g. brake pads, oil filter, wiper"
@@ -902,8 +917,8 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
               setStep("search");
             }}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`mr-1 inline-flex items-center gap-1 text-[15px] ${MUTED}`}>
+          <div className="flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
+            <span className={`mr-1 inline-flex shrink-0 items-center gap-1 text-[15px] ${MUTED}`}>
               <Icon name="local_fire_department" className="text-[18px]" /> Popular:
             </span>
             {popularChips().map((chip) => (
@@ -927,21 +942,21 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 max-md:gap-3 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-8">
-            <div>
+            <div className="max-md:hidden">
               <p className={`text-[22px] font-semibold ${TXT}`}>By area</p>
               <p className={`text-[15px] ${MUTED}`}>Pick where on the car the part goes.</p>
             </div>
             {areas.length ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 max-md:gap-2.5 sm:grid-cols-3">
                 {areas.map((area) => {
                   const label = area.plainName || area.name;
                   return (
                     <button
                       key={area.id}
                       type="button"
-                      className={`${CARD} group relative flex min-h-[170px] flex-col justify-between overflow-hidden p-5 text-left transition-all hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]`}
+                      className={`${CARD} group relative flex min-h-[170px] max-md:min-h-[104px] flex-col justify-between overflow-hidden p-5 max-md:!rounded-[20px] max-md:p-3 text-left transition-all hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]`}
                       onClick={() => {
                         if (/brake/i.test(label)) setStep("brakes");
                         else {
@@ -953,11 +968,11 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                     >
                       <div className="flex items-start justify-between">
                         <IconBox name={areaIcon(label)} className="transition-colors group-hover:!bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] group-hover:!text-white" />
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] text-[#475569] transition-colors group-hover:bg-[#eef2ff] group-hover:text-[#4f46e5] dark:border-[#3a3a3d] dark:text-[#a1a1aa]">
+                        <span className="inline-flex max-md:hidden h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] text-[#475569] transition-colors group-hover:bg-[#eef2ff] group-hover:text-[#4f46e5] dark:border-[#3a3a3d] dark:text-[#a1a1aa]">
                           <Icon name="arrow_forward" className="text-[16px]" />
                         </span>
                       </div>
-                      <div className="mt-6">
+                      <div className="mt-6 max-md:mt-2">
                         <p className={`text-[16px] font-semibold ${TXT}`}>{label}</p>
                         <p className={`text-sm ${MUTED}`}>{area.count ? `${area.count} ${area.count === 1 ? "part" : "parts"} on file` : "Not on file yet"}</p>
                       </div>
@@ -978,8 +993,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           </div>
 
           <aside className="lg:col-span-4">
-            <div className={`${CARD} flex flex-col gap-5 p-6`}>
-              <div className="flex items-start gap-3">
+            <PhoneSheetButton label={`What your ${model || "car"} needs`}>
+            <div className={`${CARD} flex flex-col gap-5 p-6 max-md:border-0 max-md:p-0 max-md:shadow-none`}>
+              <div className="flex items-start gap-3 max-md:hidden">
                 <IconBox name="fact_check" size="sm" />
                 <div>
                   <p className={`text-[20px] font-semibold ${TXT}`}>Your {model || "car"} needs</p>
@@ -1007,6 +1023,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                 <p className={`${TILE} p-4 text-sm ${MUTED}`}>Not on file yet.</p>
               )}
             </div>
+            </PhoneSheetButton>
           </aside>
         </div>
       </div>

@@ -1,5 +1,5 @@
 /** Statements → Projections (Stitch Screens 7, 8 and 9). An estimate, worked out on the page from the server's averages. */
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, Car, Minus, Plus, TrendingUp, Wallet } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { buildProjection, dayLabel, type CarPurchase, type WhatIf } from '@roam/finance-core';
@@ -7,6 +7,10 @@ import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
 import { useIsCompact, useIsMobile } from '../../ui/use-mobile';
 import { Dialog, fieldClass, Sheet } from './stLook';
 import { useProjectionBase } from './statementsApi';
+import { NotOnPhone, PhoneAlert, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneRowCard, PhoneRowGroup } from '../PhoneRow';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthName = (ym: string, year = true) => `${MONTHS[Number(ym.slice(5, 7)) - 1]}${year ? ` ${ym.slice(0, 4)}` : ''}`;
@@ -159,6 +163,12 @@ export function ProjectionsTab() {
   const [purchase, setPurchase] = useState<CarPurchase | null>(null);
   const [dialog, setDialog] = useState(false);
   const phone = useIsCompact();
+  const onPhone = usePhoneFrame() !== null;
+  const parts = usePhoneSections('Projection parts', [
+    { id: 'months', label: 'Months' },
+    { id: 'chart', label: 'Chart' },
+    { id: 'what-if', label: 'What if' },
+  ]);
 
   const base = q.data;
   const carsNow = base?.carsNow ?? 0;
@@ -197,7 +207,8 @@ export function ProjectionsTab() {
 
   return (
     <section className="space-y-5" data-testid="statements-projections">
-      <div>
+      {parts.strip}
+      <PhoneHelp><div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={r.h2}>Cash Flow Projection</h2>
           <Chip tone="indigo">Estimate</Chip>
@@ -205,9 +216,15 @@ export function ProjectionsTab() {
         <p className={cx(r.body, r.muted)}>
           What your cash could look like month by month if the next year is like the last 12 weeks ({dayLabel(base.weeks.from)} – {dayLabel(base.weeks.to)}).
         </p>
-      </div>
+      </div></PhoneHelp>
 
       {proj.belowZero ? (
+        <PhoneAlert
+          id="proj-below-zero"
+          tone="danger"
+          title={`Cash goes below zero in ${monthName(proj.belowZero.from)}${proj.belowZero.to !== proj.belowZero.from ? ` to ${monthName(proj.belowZero.to)}` : ''}`}
+          body={`${proj.backAboveZero ? `Back above zero in ${monthName(proj.backAboveZero)}. ` : ''}Lowest: ${signed(proj.lowest.endCash)}.`}
+        >
         <div className="rounded-2xl bg-[#fff1f2] px-4 py-3 dark:bg-rose-950/40" data-testid="proj-below-zero">
           <p className={cx(r.body, r.red, 'flex items-center gap-2')}>
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -218,13 +235,22 @@ export function ProjectionsTab() {
             </span>
           </p>
         </div>
+        </PhoneAlert>
       ) : null}
       {!base.startCashKnown ? (
-        <p className={cx(r.small, r.amber)}>No bank statement yet, so the projection starts from J$0. Upload one in Bank &amp; Cards.</p>
+        <PhoneAlert id="proj-no-cash" tone="warning" title="The projection starts from J$0" body="No bank statement yet. Upload one in Bank & Cards.">
+          <p className={cx(r.small, r.amber)}>No bank statement yet, so the projection starts from J$0. Upload one in Bank &amp; Cards.</p>
+        </PhoneAlert>
       ) : base.cashCoveredTo && base.cashCoveredTo < base.today ? (
-        <p className={cx(r.small, r.muted)}>Cash today is your last bank statement balance ({dayLabel(base.cashCoveredTo)} {base.cashCoveredTo.slice(0, 4)}).</p>
+        <PhoneHelp><p className={cx(r.small, r.muted)}>Cash today is your last bank statement balance ({dayLabel(base.cashCoveredTo)} {base.cashCoveredTo.slice(0, 4)}).</p></PhoneHelp>
       ) : null}
 
+      <PhoneStats
+        items={[
+          { label: 'Cash today', value: signed(base.startCash) },
+          { label: `Cash in ${monthName(last.month)}`, value: signed(proj.endCash), tone: proj.endCash < 0 ? 'bad' : 'good' },
+        ]}
+      >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card label="Cash today" value={signed(base.startCash)} sub={`${dayLabel(base.today)} ${base.today.slice(0, 4)}`} icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#cbd5e1" />
         <Card label="Money in · 12 months" value={jmd(proj.totalIn)} sub={`About ${jmd(proj.totalIn / 12)} a month`} icon={<ArrowDown className="w-4 h-4" />} tone="green" accent="#059669" />
@@ -239,9 +265,10 @@ export function ProjectionsTab() {
           valueTone={proj.endCash < 0 ? 'red' : 'green'}
         />
       </div>
+      </PhoneStats>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <section className={cx(r.card, 'p-5 lg:col-span-2')}>
+      <div className={cx('grid grid-cols-1 lg:grid-cols-3 gap-4', parts.show('months') && onPhone && 'hidden')}>
+        {parts.show('chart') ? <section className={cx(r.card, 'p-5 lg:col-span-2')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={r.h3}>Cash at the end of each month</h3>
             <div className={cx(r.xs, r.muted, 'flex flex-wrap items-center gap-3')}>
@@ -266,10 +293,10 @@ export function ProjectionsTab() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </section>
+        </section> : null}
 
-        <section className={cx(r.card, 'p-5 space-y-5')} data-testid="proj-what-if">
-          <h3 className={r.h3}>What if</h3>
+        {parts.show('what-if') ? <section className={cx(r.card, 'p-5 space-y-5')} data-testid="proj-what-if">
+          <NotOnPhone><h3 className={r.h3}>What if</h3></NotOnPhone>
           <div>
             <p className={r.label}>Cars working</p>
             <div className="mt-2 inline-flex items-center gap-3">
@@ -305,9 +332,41 @@ export function ProjectionsTab() {
             <button type="button" className={cx(r.btn, 'w-full')} onClick={() => setDialog(true)}>Add a car purchase</button>
           )}
           <button type="button" className={cx(r.btn, 'w-full')} disabled={!changed} onClick={() => { setCars(null); setTrips(0); setPurchase(null); }}>Reset</button>
-        </section>
+        </section> : null}
       </div>
 
+      {onPhone ? (
+        <>
+          <PhoneHelp>
+            Money out includes driver pay, fuel, tolls and running costs at the average of the last 12 weeks
+            {loansNote.length ? `, and loan payments: ${loansNote.join('; ')}` : ''}. {base.bills?.length ? 'Insurance, registration, fitness and other bills from Business Finance land on the month they are due.' : 'Add your bills in Business Finance to see renewals on the month they are due.'}
+          </PhoneHelp>
+          {parts.show('months') ? (
+            <PhoneRowCard data-testid="proj-month-cards">
+              {[
+                { key: 'total', title: 'All 12 months', notes: [] as string[], moneyIn: proj.totalIn, moneyOut: proj.totalOut, change: proj.totalIn - proj.totalOut, endCash: null },
+                ...proj.months.map((m) => ({ key: m.month, title: monthName(m.month), notes: m.notes, moneyIn: m.moneyIn, moneyOut: m.moneyOut, change: m.change, endCash: m.endCash })),
+              ].map((m) => (
+                <React.Fragment key={m.key}>
+                <div className={cx('px-4 py-2.5', (m.endCash ?? 0) < 0 && 'bg-[#fff1f2]')} data-testid={m.endCash == null ? undefined : `proj-month-${m.key}`}>
+                  <p className="flex items-baseline justify-between gap-2 text-[15px] font-bold text-[#0b1026]">
+                    <span className="mr-auto">{m.title}</span>
+                    <span className={cx('tabular-nums', m.endCash != null && 'text-[13px] font-semibold', m.change >= 0 ? r.green : r.red)}>{signed(m.change, true)}</span>
+                    {m.endCash == null ? null : <span className={cx('tabular-nums', m.endCash < 0 && r.red)}>{signed(m.endCash)}</span>}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap justify-between gap-x-3 text-[13px] leading-[18px] tabular-nums text-[#64748b]">
+                    <span>In {jmd(m.moneyIn)}</span>
+                    <span>Out {jmd(m.moneyOut)}</span>
+                  </p>
+                  {m.notes.map((n, i) => <p key={`${i}-${n}`} className={cx(r.small, r.amber)}>{n}</p>)}
+                </div>
+                {m.endCash == null ? <PhoneRowGroup right={<span>Change · Cash at the end</span>}>Month</PhoneRowGroup> : null}
+                </React.Fragment>
+              ))}
+            </PhoneRowCard>
+          ) : null}
+        </>
+      ) : (
       <section className={cx(r.card, 'overflow-hidden')}>
         <h3 className={cx(r.h3, 'px-5 sm:px-6 py-4')}>Month by month</h3>
         {phone ? (
@@ -373,6 +432,7 @@ export function ProjectionsTab() {
           {loansNote.length ? `, and loan payments: ${loansNote.join('; ')}` : ''}. {base.bills?.length ? 'Insurance, registration, fitness and other bills from Business Finance land on the month they are due.' : 'Add your bills in Business Finance to see renewals on the month they are due.'}
         </p>
       </section>
+      )}
 
       {dialog ? (
         <PurchaseDialog

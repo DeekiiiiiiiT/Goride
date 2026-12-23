@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
 import { api } from '../../services/api';
 import { toast } from 'sonner';
+import { PhoneAlertSheet } from '../phone/PhoneAlertSheet';
 
 export function StaffInviteBanner({
   onAccepted,
@@ -25,10 +26,12 @@ export function StaffInviteBanner({
   const roleLabel = invite.role.replace(/_/g, ' ');
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-950 sm:flex-row sm:items-center sm:justify-between">
+    <PhoneAlertSheet id="staff-invite" tone="info" title={`${invite.organizationName} invited you to the dashboard`}>
+    <div className="flex flex-col gap-2 max-md:gap-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-950 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-[15px] sm:flex-row sm:items-center sm:justify-between">
       <p>{invite.organizationName} invited you to the dashboard as {roleLabel}. Your Roam login stays the same.</p>
       <Button
         size="sm"
+        className="max-md:h-12 max-md:rounded-[14px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:text-[15px]"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -45,5 +48,6 @@ export function StaffInviteBanner({
         Accept
       </Button>
     </div>
+    </PhoneAlertSheet>
   );
 }

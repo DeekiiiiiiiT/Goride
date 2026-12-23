@@ -6,6 +6,8 @@
 import React from 'react';
 import { AlertTriangle, ArrowRight, CircleAlert, RotateCcw, ShieldAlert } from 'lucide-react';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStillOpen } from './FuelStepPhone';
 import { PART_TITLE, type FinalizePartId, type StillOpenRow } from '../../../utils/fuelFinalizeModel';
 
 export function FuelFinalizeStillOpen({
@@ -15,7 +17,18 @@ export function FuelFinalizeStillOpen({
   rows: StillOpenRow[];
   onGo: (part: FinalizePartId) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   if (!rows.length) return null;
+  if (phone) {
+    return (
+      <PhoneStillOpen
+        rows={rows.map((r) => {
+          const part = r.part;
+          return { id: r.key, title: r.title, text: [r.plate, r.detail].filter(Boolean).join(' · '), tone: r.tone === 'red' ? 'bad' : 'warn', onOpen: part ? () => onGo(part) : undefined };
+        })}
+      />
+    );
+  }
   return (
     <section className="space-y-3" data-testid="recon-fuel-still-open">
       <div className="flex flex-wrap items-start justify-between gap-2">

@@ -61,7 +61,7 @@ export function PlanJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !busy && onCancel()}>
-      <DialogContent hideCloseButton className="sm:max-w-[480px] p-7 gap-5 max-md:p-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="plan-job-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[480px] p-7 gap-5 max-md:p-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]" data-testid="plan-job-dialog">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-12 h-12 shrink-0 rounded-full bg-[#e0e7ff] dark:bg-[#3323cc]/40 flex items-center justify-center text-[#4f46e5] dark:text-[#c3c0ff]">

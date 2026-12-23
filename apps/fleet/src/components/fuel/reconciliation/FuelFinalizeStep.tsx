@@ -12,6 +12,8 @@ import type {
   FuelUnapprovedTxBlocker,
 } from '../../../utils/fuelFinalizeGating';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneAcceptFills, PhoneFinalizeFacts } from './FuelStepPhone';
 
 export type ImplausibleFillStop = {
   date: string;
@@ -108,6 +110,7 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
     onOpenIntegrityStopToStop,
     provenance,
   } = props;
+  const phone = usePhoneFrame() !== null && desk;
   const [implausibleNote, setImplausibleNote] = useState('');
   const [implausibleBusy, setImplausibleBusy] = useState(false);
   const serviceOnly = dualApprovalUiMode === 'service_only';
@@ -129,7 +132,16 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
     (implausibleFills.length > 0 || hasImplausibleBlock);
   const fixStopToStop = onFixStopToStop || onOpenStopToStopGapDetail;
 
-  const implausibleAcceptNode = showImplausibleAccept ? (
+  const acceptImplausible = () => {
+    if (!onAcceptImplausibleFills) return;
+    setImplausibleBusy(true);
+    void onAcceptImplausibleFills(implausibleNote.trim())
+      .then(() => setImplausibleNote(''))
+      .finally(() => setImplausibleBusy(false));
+  };
+  const implausibleAcceptNode = !showImplausibleAccept ? null : phone ? (
+    <PhoneAcceptFills fills={implausibleFills} note={implausibleNote} onNote={setImplausibleNote} busy={implausibleBusy} locked={periodLocked} onAccept={acceptImplausible} />
+  ) : (
             <div className="mt-3 space-y-2 rounded-md border border-rose-300 bg-white px-3 py-3 text-slate-900">
               <p className="font-semibold">Accept unusual fills</p>
               {implausibleFills.length > 0 ? (
@@ -172,18 +184,23 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
                   implausibleNote.trim().length < 8 ||
                   !onAcceptImplausibleFills
                 }
-                onClick={() => {
-                  if (!onAcceptImplausibleFills) return;
-                  setImplausibleBusy(true);
-                  void onAcceptImplausibleFills(implausibleNote.trim())
-                    .then(() => setImplausibleNote(''))
-                    .finally(() => setImplausibleBusy(false));
-                }}
+                onClick={acceptImplausible}
               >
                 {implausibleBusy ? 'Saving…' : 'Accept unusual fills'}
               </Button>
             </div>
-  ) : null;
+  );
+  const used = provenance
+    ? [
+        {
+          label: 'Trips',
+          state: provenance.tripsTimedOut ? 'failed' : provenance.tripCount ? `${provenance.tripCount} loaded` : 'loading',
+        },
+        { label: 'Distances', state: provenance.deadheadTimedOut ? 'failed' : 'loaded' },
+        { label: 'Allowance', state: provenance.personalAllowanceTimedOut ? 'failed' : 'loaded' },
+        { label: 'Cards', state: provenance.fuelCardsMissing ? 'failed' : 'loaded' },
+      ]
+    : [];
 
   return (
     <div className="space-y-3">
@@ -231,19 +248,12 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
         </div>
       )}
       {desk ? implausibleAcceptNode : null}
-      {provenance && (
+      {phone ? <PhoneFinalizeFacts used={used} cars={settlementRows} /> : null}
+      {provenance && !phone && (
         <div className="space-y-2" role="status" aria-live="polite">
           <p className="text-[12px] font-semibold text-[#475569]">What this week used</p>
           <ul className="flex flex-wrap gap-2 text-[13px]">
-            {[
-              {
-                label: 'Trips',
-                state: provenance.tripsTimedOut ? 'failed' : provenance.tripCount ? `${provenance.tripCount} loaded` : 'loading',
-              },
-              { label: 'Distances', state: provenance.deadheadTimedOut ? 'failed' : 'loaded' },
-              { label: 'Allowance', state: provenance.personalAllowanceTimedOut ? 'failed' : 'loaded' },
-              { label: 'Cards', state: provenance.fuelCardsMissing ? 'failed' : 'loaded' },
-            ].map((item) => (
+            {used.map((item) => (
               <li
                 key={item.label}
                 className={`rounded-full px-3 py-1 ${
@@ -313,7 +323,7 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
           </div>
         )
       ) : null}
-      {settlementRows.length > 0 && desk ? (
+      {phone ? null : settlementRows.length > 0 && desk ? (
         <ul className="space-y-2" data-testid="fuel-finalize-cars">
           {settlementRows.map((r) => (
             <li key={r.id} className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f5f6fe] px-4 py-3 md:grid-cols-4 md:items-center">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Textarea } from '../../ui/textarea';
+import { PhoneDriver, methodLabel } from './MovementHistoryList';
 import { cn } from '../../ui/utils';
 import {
   KindPill,
@@ -90,8 +91,8 @@ export function ApprovalQueue({
 
   return (
     <>
-      <MCard className="!p-5 md:!p-6" data-testid="approval-queue">
-        <div className="flex items-start justify-between gap-3">
+      <MCard className="!p-5 max-md:!border-0 max-md:!bg-transparent max-md:!p-0 max-md:!shadow-none md:!p-6" data-testid="approval-queue">
+        <div className="flex items-start justify-between gap-3 max-md:hidden">
           <div className="min-w-0 md:flex md:items-baseline md:gap-4">
             <h3 className="text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
               Approval queue
@@ -114,26 +115,22 @@ export function ApprovalQueue({
         ) : (
           <>
             {/* Phone */}
-            <ul className="mt-4 space-y-3 md:hidden">
+            <ul className="space-y-3 md:hidden">
               {pending.map((m) => (
-                <li key={m.id} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      {driverBtn(m, 44)}
-                      <p className="mt-1 text-[14px] leading-5 text-[#475569] dark:text-slate-400">
-                        {movementWeekLabel(m)} · {movementKindLabel(m.kind)}
-                        {m.method ? ` · ${m.method}` : ''}
-                      </p>
+                <li key={m.id} className="rounded-[20px] border border-[#e9ecf5] bg-white p-3 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <PhoneDriver row={m} onOpenDriver={onOpenDriver} sub={`${movementWeekLabel(m)} · ${movementKindLabel(m.kind)}${m.method ? ` · ${methodLabel(m.method)}` : ''}`} />
                     </div>
-                    <span className="shrink-0 text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                    <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">
                       {jd(m.amount)}
                     </span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <button type="button" className={cn(rowBtn.secondary, 'w-full')} onClick={() => open(m, 'approve')}>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    <button type="button" className={cn(rowBtn.soft, '!h-12 w-full')} onClick={() => open(m, 'approve')}>
                       Approve
                     </button>
-                    <button type="button" className={cn(rowBtn.danger, 'w-full')} onClick={() => open(m, 'reject')}>
+                    <button type="button" className={cn(rowBtn.danger, '!h-12 w-full')} onClick={() => open(m, 'reject')}>
                       Reject
                     </button>
                   </div>

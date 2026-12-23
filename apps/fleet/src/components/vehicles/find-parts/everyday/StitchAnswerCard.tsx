@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../../ui/tooltip";
 import { TrustBadge, mapTrustLabel } from "./EverydayShared";
 import { PartPictureTile, type FleetPartPicture } from "./PartPictureTile";
+import { Heading } from '../../../phone/PhoneFrame';
 
 /** Small (i) next to a heading; hover or tap shows the plain explanation. */
 function InfoTip({ label, text }: { label: string; text: string }) {
@@ -137,7 +138,7 @@ export function StitchAnswerHeader({
         <span>{backLabel}</span>
       </button>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-[28px] font-semibold leading-9 tracking-tight text-[#0b1026] dark:text-[#fafafa]">{title}</h1>
+        <Heading className="text-[28px] max-md:text-[20px] font-semibold leading-9 tracking-tight text-[#0b1026] dark:text-[#fafafa]">{title}</Heading>
         <span className="hidden text-sm text-[#475569] dark:text-[#a1a1aa] sm:inline">·</span>
         <span className="text-sm text-[#475569] dark:text-[#a1a1aa]">for your {carLabel}</span>
         {plate ? (

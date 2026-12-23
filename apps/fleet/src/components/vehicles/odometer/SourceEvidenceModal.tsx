@@ -23,6 +23,8 @@ import {
 import { format } from 'date-fns';
 import { cn } from "../../ui/utils";
 
+import { MoneyPopup, jd } from '../../money/moneyLook';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
 import { EvidenceMediaPanel } from '../../evidence/EvidenceMediaPanel';
 import realOdometerScan from "figma:asset/d634a1f92df5341866fd1b5612457b3002467263.png";
 
@@ -47,6 +49,7 @@ interface SourceEvidenceModalProps {
 }
 
 export function SourceEvidenceModal({ isOpen, onClose, evidence }: SourceEvidenceModalProps) {
+    const phone = usePhoneFrame() !== null;
     if (!evidence) return null;
 
     const getSourceIcon = (source: string) => {
@@ -90,6 +93,46 @@ export function SourceEvidenceModal({ isOpen, onClose, evidence }: SourceEvidenc
         };
         return labels[key] || key;
     };
+
+    // Phone: the plain facts and the photos, in the same kind of sheet as every other pop-up.
+    if (phone) {
+        const m = evidence.metadata ?? {};
+        const enteredBy = m.entrySource === 'admin-manual' ? 'Typed in the office' : m.entrySource === 'admin-edit' ? 'Sent by the driver, then changed in the office' : m.entrySource === 'bulk-import' ? 'Imported from a file' : null;
+        const facts: Array<[string, React.ReactNode]> = [
+            ['Date', format(new Date(evidence.date), 'd MMM yyyy, h:mm a')],
+            ['Status', evidence.isVerified ? 'Checked' : 'Needs a check'],
+            ...(enteredBy ? [['Entered', enteredBy] as [string, React.ReactNode]] : []),
+            ...(typeof m.deltaKm === 'number' ? [['Since the reading before', `${m.deltaKm.toLocaleString()} km`] as [string, React.ReactNode]] : []),
+            ...(Number(m.liters) > 0 ? [['Fuel', `${Number(m.liters).toFixed(1)} L`] as [string, React.ReactNode]] : []),
+            ...(Number(m.totalCost) > 0 ? [['Paid', jd(Number(m.totalCost))] as [string, React.ReactNode]] : []),
+            ...(evidence.notes ? [['Note', evidence.notes] as [string, React.ReactNode]] : []),
+        ];
+        const photo = (url: string) => (
+            <EvidenceMediaPanel
+                imageUrl={url}
+                evidenceExpired={m.evidenceExpired}
+                evidenceDeleteAfter={m.evidenceDeleteAfter}
+                parentStatus={evidence.isVerified ? 'Approved' : 'Pending'}
+                maxHeightClass="max-h-[400px]"
+            />
+        );
+        return (
+            <MoneyPopup open={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={`${evidence.value.toLocaleString()} km`} description={evidence.source}>
+                <dl className="divide-y divide-[#eef0f6]">
+                    {facts.map(([label, value]) => (
+                        <div key={label} className="flex justify-between gap-4 py-2.5">
+                            <dt className="shrink-0 text-[14px] text-[#64748b]">{label}</dt>
+                            <dd className="min-w-0 break-words text-right text-[15px] font-semibold text-[#0b1026]">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <div className="mt-3 space-y-3">
+                    {displayImage ? photo(displayImage) : <p className="rounded-2xl bg-[#f8f9ff] px-4 py-6 text-center text-[14px] text-[#64748b]">No photo with this reading.</p>}
+                    {secondaryImage ? photo(secondaryImage) : null}
+                </div>
+            </MoneyPopup>
+        );
+    }
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>

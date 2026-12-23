@@ -4,6 +4,8 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { OverviewMetricsGrid } from '../OverviewMetricsGrid';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneAlertSheet } from '../../phone/PhoneAlertSheet';
 import { DistanceByPlatform } from '../DistanceByPlatform';
 import type { LedgerDriverOverview } from '../../../types/data';
 
@@ -45,10 +47,18 @@ export function DriverOverviewTab({
   walletRange,
   platformFilterAllPlatforms,
 }: DriverOverviewTabProps) {
+  const phone = usePhoneFrame() !== null;
+  const distance = <DistanceByPlatform perPlatformDistance={metrics.perPlatformDistance} loading={!serverTripsLoaded} bare={phone} />;
+  const missing = ledgerOverview?.completeness?.missingCount;
   return (
     <div className="space-y-6">
       {/* The inactive note now sits once, under the driver header (no second pulsing banner here). */}
       {ledgerOverview?.completeness && !ledgerOverview.completeness.isComplete && (
+        <PhoneAlertSheet
+          id="driver-missing-money"
+          tone="warning"
+          title={missing === 1 ? '1 completed trip has no money recorded' : `${missing} completed trips have no money recorded`}
+        >
         <div className="rfd" role="status">
           <div className="flex flex-col gap-4 rounded-[24px] border border-violet-200 bg-[#f3f0ff] p-5 md:flex-row md:items-center md:gap-4 md:px-6 md:py-4 dark:border-violet-900 dark:bg-violet-950/30">
             <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center">
@@ -107,6 +117,7 @@ export function DriverOverviewTab({
             </div>
           </div>
         </div>
+        </PhoneAlertSheet>
       )}
 
       <OverviewMetricsGrid
@@ -120,12 +131,10 @@ export function DriverOverviewTab({
         driverId={driverId}
         walletRange={walletRange}
         platformFilterAllPlatforms={platformFilterAllPlatforms}
+        distance={distance}
       />
 
-      <DistanceByPlatform
-        perPlatformDistance={metrics.perPlatformDistance}
-        loading={!serverTripsLoaded}
-      />
+      {phone ? null : distance}
     </div>
   );
 }

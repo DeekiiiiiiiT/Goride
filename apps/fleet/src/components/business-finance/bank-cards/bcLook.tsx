@@ -14,8 +14,8 @@ export { btn, headingFont, inputCls, labelCls, helpCls };
 
 /** Text, card and line colours shared by every Bank & Cards screen. */
 export const bc = {
-  page: 'min-h-full bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50',
-  main: 'mx-auto w-full max-w-[1200px] space-y-6 px-4 py-5 sm:px-8 sm:py-8',
+  page: 'min-h-full max-md:!bg-transparent bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50',
+  main: 'mx-auto w-full max-w-[1200px] space-y-6 max-md:space-y-4 max-md:!p-0 px-4 py-5 sm:px-8 sm:py-8',
   ink: 'text-[#0b1026] dark:text-slate-50',
   body: 'text-[#475569] dark:text-slate-300',
   muted: 'text-[#64748b] dark:text-slate-400',
@@ -216,7 +216,7 @@ export function BcStep({
           phone && '!inset-0 !left-0 !top-0 !h-[100dvh] !max-h-[100dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 !rounded-none',
         )}
       >
-        <div className={cn('shrink-0 px-5 pt-4 md:px-7 md:pt-7', phone && 'pt-[max(16px,env(safe-area-inset-top,0px))]')}>
+        <div className={cn('shrink-0 px-5 pt-4 md:px-7 md:pt-7', phone && 'pt-[max(16px,var(--safe-t))]')}>
           <div className="flex items-start gap-3">
             {phone ? (
               <button type="button" onClick={close} disabled={locked} className={cn(btn.secondary, '!h-11 shrink-0 !px-4')}>
@@ -259,7 +259,7 @@ export function StepFooter({ children, fixed = false }: { children: React.ReactN
   return (
     <div
       className={cn(
-        'z-10 border-t border-[#eef0f6] bg-white py-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] dark:border-slate-800 dark:bg-slate-900',
+        'z-10 border-t border-[#eef0f6] bg-white py-4 pb-[max(16px,var(--safe-b))] dark:border-slate-800 dark:bg-slate-900',
         fixed ? 'shrink-0 px-5 md:px-7' : 'sticky bottom-0 -mx-5 mt-6 px-5 md:-mx-7 md:px-7',
       )}
     >

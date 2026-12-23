@@ -4,7 +4,7 @@
  * Hand-overs and kit checks saved on drivers' phones that the server could not post as they were.
  * Fleet picks one choice for each; "Don't add" needs a reason; nothing is deleted. Hidden when empty.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '../ui/responsive-dialog';
+import { PhoneAlert, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 
 const CARD = 'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-zinc-900';
 
@@ -96,11 +97,11 @@ function TypeKmRow({ row, driverName, onDone }: { row: WeeklyCheckInRow; driverN
     }
   };
   return (
-    <li className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
+    <li className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 gap-3">
         {row.photoUrl ? (
           <a href={row.photoUrl} target="_blank" rel="noreferrer" className="shrink-0" aria-label="Open the odometer photo">
-            <img src={row.photoUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
+            <img src={row.photoUrl} alt="" className="h-14 w-14 rounded-xl object-cover max-md:bg-indigo-50" />
           </a>
         ) : null}
         <div className="min-w-0">
@@ -118,13 +119,13 @@ function TypeKmRow({ row, driverName, onDone }: { row: WeeklyCheckInRow; driverN
           value={km}
           onChange={(e) => setKm(e.target.value)}
           placeholder="km"
-          className="h-11 w-32 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          className="h-11 w-32 max-md:h-12 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
         />
         <button
           type="button"
           disabled={isReviewing || !(Number(km) > 0)}
           onClick={() => void save()}
-          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40 max-md:h-12 max-md:rounded-[14px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:flex-1"
         >
           {isReviewing ? 'Saving…' : 'Save km'}
         </button>
@@ -183,7 +184,7 @@ function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; d
     }
   };
   return (
-    <li data-testid="expense-needs-amount" className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
+    <li data-testid="expense-needs-amount" className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0">
         <p className="text-[15px] font-semibold text-[#0b1c30] dark:text-zinc-50">{tx.category} · {driverName}</p>
         <p className="text-sm text-[#47464c] dark:text-zinc-400">
@@ -201,13 +202,13 @@ function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; d
           value={text}
           onChange={(e) => setText(e.target.value.replace(/[^0-9.,]/g, ''))}
           placeholder="J$ e.g. 4500"
-          className="h-11 w-36 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          className="h-11 w-36 max-md:h-12 rounded-xl border border-[#cbd5e1] bg-white px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
         />
         <button
           type="button"
           disabled={busy || !ok}
           onClick={() => void save()}
-          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40 max-md:h-12 max-md:rounded-[14px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:flex-1"
         >
           {busy ? 'Saving…' : 'Save amount'}
         </button>
@@ -216,7 +217,8 @@ function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; d
   );
 }
 
-export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) => string | null | undefined } = {}) {
+/** Tablet and desktop: a card above the drivers. Phone: a notice behind the bell that opens its own screen (`reviewing`). */
+export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { nameFor?: (driverId: string) => string | null | undefined; reviewing?: boolean; onReview?: (open: boolean) => void } = {}) {
   const qc = useQueryClient();
   const kmQuery = useQuery({
     queryKey: ['handovers-needing-km'],
@@ -241,6 +243,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
   const [open, setOpen] = useState<HeldDriverWork | null>(null);
   const [notAdding, setNotAdding] = useState<{ item: HeldDriverWork; action: string } | null>(null);
   const [reason, setReason] = useState('');
+  const phone = usePhoneFrame() !== null;
   const [keys] = useState(() => new Map<string, string>());
   const keyFor = (id: string, action: string) => {
     const k = `${id}:${action}`;
@@ -267,8 +270,17 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
     },
   });
 
+  const items = query.data ?? [];
+  const nothing = !query.isLoading && !query.isError && items.length + kmRows.length + amountRows.length === 0;
+  // The last one is done, or the list can't be read: go back to the drivers.
+  const leave = nothing || query.isError;
+  useEffect(() => {
+    if (leave && reviewing) onReview?.(false);
+  }, [leave, reviewing, onReview]);
+
   if (query.isError) {
     return (
+      <PhoneAlert id="driver-work" title="Couldn't load driver work needing review" tone="warning" count={false} actionLabel="Try again" onAction={() => void query.refetch()}>
       <section className={`${CARD} p-5`} data-testid="held-driver-work">
         <p className="text-sm text-[#47464c]">Couldn&apos;t load driver work needing review.</p>
         <button
@@ -279,10 +291,14 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
           Try again
         </button>
       </section>
+      </PhoneAlert>
     );
   }
-  const items = query.data ?? [];
-  if (query.isLoading || items.length + kmRows.length + amountRows.length === 0) return null;
+  if (query.isLoading || nothing) return null;
+
+  const total = items.length + kmRows.length + amountRows.length;
+  if (phone && !reviewing)
+    return <PhoneAlert id="driver-work" title={`Driver work needing review (${total})`} body="Saved on drivers' phones. Pick what to do with each one." tone="warning" actionLabel="Review" onAction={() => onReview?.(true)} />;
 
   const actionButtons = (w: HeldDriverWork) => (
     <div className="flex flex-wrap gap-2">
@@ -294,7 +310,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
             type="button"
             disabled={decide.isPending || (a === 'add_to_captured_car' && !w.vehicleInCompany)}
             onClick={() => decide.mutate({ item: w, action: a, why: null })}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-sm font-semibold text-white hover:bg-[#4338ca] disabled:opacity-40 max-md:h-12 max-md:rounded-[14px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:flex-1"
           >
             {decide.isPending && decide.variables?.item.id === w.id && decide.variables.action === a ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -313,7 +329,7 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
               setNotAdding({ item: w, action: a });
               setReason('');
             }}
-            className="h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#ba1a1a] ring-1 ring-[#ffdad6] disabled:opacity-40 dark:bg-zinc-900"
+            className="h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#ba1a1a] ring-1 ring-[#ffdad6] max-md:h-12 max-md:flex-1 disabled:opacity-40 dark:bg-zinc-900"
           >
             {ACTION_TEXT[a] || a}
           </button>
@@ -322,8 +338,9 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
   );
 
   return (
-    <section className={`${CARD} p-5 sm:p-6`} data-testid="held-driver-work">
-      <div className="mb-4 flex items-center gap-3">
+    <section className={`${CARD} p-5 sm:p-6 max-md:!border-0 max-md:!bg-transparent max-md:!p-0 max-md:!shadow-none max-md:!ring-0`} data-testid="held-driver-work">
+      {phone ? <PhoneTitle title={`Driver work (${total})`} onBack={() => onReview?.(false)} level={1} /> : null}
+      <div className="mb-4 flex items-center gap-3 max-md:hidden">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-700">
           <ClipboardCheck className="h-5 w-5" aria-hidden />
         </span>
@@ -350,9 +367,9 @@ export function HeldDriverWorkCard({ nameFor }: { nameFor?: (driverId: string) =
           />
         ))}
         {items.map((w) => (
-          <li key={w.id} className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
+          <li key={w.id} className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
             <button type="button" onClick={() => setOpen(w)} className="flex min-w-0 gap-3 text-left" aria-label={`Open ${TITLE[w.workType] || 'item'} details`}>
-              {w.summary?.photoUrl ? <img src={w.summary.photoUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" /> : null}
+              {w.summary?.photoUrl ? <img src={w.summary.photoUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover max-md:bg-indigo-50" /> : null}
               <span className="min-w-0">
                 <span className="block text-[15px] font-semibold text-[#0b1c30] dark:text-zinc-50">
                   {TITLE[w.workType] || 'Driver work'} · {w.driverName || 'Driver'}

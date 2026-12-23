@@ -35,7 +35,7 @@ export function MmWhySchedulePopover({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`max-w-md ${MM_DIALOG_LAYER} rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-why-schedule">
+      <DialogContent className={`max-w-md ${MM_DIALOG_LAYER} rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-why-schedule">
         <DialogHeader className="gap-3">
           <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
             <span className="material-symbols-outlined text-[24px]">calendar_month</span>

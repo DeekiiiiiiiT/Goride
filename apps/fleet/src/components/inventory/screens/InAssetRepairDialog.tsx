@@ -1,9 +1,11 @@
 /** Stitch asset pop-up (desktop + phone). */
+import { useIsMobile } from '../../ui/use-mobile';
 import { GapSubmitError } from '../gap/GapLoadState';
 import { useInAssetRepairForm } from './hooks/useInAssetRepairForm';
 
 export function InAssetRepairDialog() {
   const form = useInAssetRepairForm();
+  const phone = useIsMobile();
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root w-full max-w-lg mx-auto">
       <GapSubmitError message={form.submit.error} />
@@ -12,7 +14,8 @@ export function InAssetRepairDialog() {
           <div>
             <h2 className="font-headline-md text-headline-md text-on-surface">Send to repair</h2>
             <p className="text-[15px] text-on-surface-variant mt-1">
-              Log repair work for {form.assetLabel}. Status returns to installed when complete.
+              <span className="max-md:hidden">Log repair work for {form.assetLabel}. Status returns to installed when complete.</span>
+              <span className="md:hidden">{form.assetLabel}</span>
             </p>
           </div>
           <button
@@ -28,14 +31,14 @@ export function InAssetRepairDialog() {
           <div className="flex flex-col gap-2">
             <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-repair-1">Description</label>
             <textarea id="asset-repair-1"
-              className="w-full min-h-[112px] px-4 py-3 rounded-[14px] text-[15px] resize-none"
+              className="w-full min-h-[112px] max-md:min-h-[80px] px-4 py-3 rounded-[14px] text-[15px] resize-none"
               value={form.description}
               onChange={(e) => form.setDescription(e.target.value)}
               placeholder="Fault, who repaired it, ticket reference…"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-repair-2">Cost (JMD, optional)</label>
+            <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-repair-2">{phone ? 'Cost in J$ (optional)' : 'Cost (JMD, optional)'}</label>
             <input id="asset-repair-2"
               className="w-full h-12 px-4 rounded-[14px] text-[15px]"
               value={form.cost}
@@ -49,7 +52,7 @@ export function InAssetRepairDialog() {
               className="w-full h-12 px-4 rounded-[14px] text-[15px]"
               value={form.photoPath}
               onChange={(e) => form.setPhotoPath(e.target.value)}
-              placeholder="storage://…"
+              placeholder={phone ? 'Paste a link' : 'storage://…'}
             />
           </div>
         </div>

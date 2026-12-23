@@ -428,8 +428,8 @@ export function LogCashQuickActionHost({
                 className="h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold"
                 onClick={() => { setAdding(true); setSearch(''); }}
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Add another driver
+                <Plus className="mr-2 h-4 w-4 max-md:mr-0" />
+                Add <span className="max-md:hidden">another </span>driver
               </Button>
             ) : null}
             <Button type="button" variant="outline" className="h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold" onClick={closePicker}>

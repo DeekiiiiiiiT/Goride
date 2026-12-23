@@ -20,12 +20,93 @@ import {
   QueryBody,
   r,
 } from '../reportsUi';
+import { btn } from '../../money/moneyLook';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFacts, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
+
+function payStatus(x: ReturnType<typeof driverRows>[number]) {
+  if (x.stillOwed > 0.005) return <Chip tone="amber">Owes cash</Chip>;
+  if (x.weeks > 0 && x.weeksSettled >= x.weeks) return <Chip tone="green">Settled</Chip>;
+  return <Chip tone="amber">{x.weeksSettled} of {x.weeks} weeks settled</Chip>;
+}
 
 export function DriversTab({ ctx }: { ctx: ReportCtx }) {
   const q = useOpsReport(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
+  const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
+
+  if (phone) {
+    const t = q.data ? driverTotals(q.data.current) : null;
+    const p = q.data ? driverTotals(q.data.compare) : null;
+    const numbers: ReportNumber[] = t && p ? [
+      { label: 'Trips', value: num(t.trips), current: t.trips, previous: p.trips, before: num(p.trips) },
+      { label: 'Money brought in', value: jmd(t.moneyIn), tone: 'good', current: t.moneyIn, previous: p.moneyIn, before: jmd(p.moneyIn) },
+      { label: "Drivers' share", value: jmd(t.driverShare), tone: 'brand', current: t.driverShare, previous: p.driverShare, before: jmd(p.driverShare) },
+      { label: 'Cash still with drivers', value: jmd(t.stillOwed), tone: t.stillOwed > 0 ? 'warn' : undefined, note: `${t.owingDrivers} of ${plural(t.drivers, 'driver')}` },
+    ] : [];
+    const d = q.data;
+    const weeks = d ? [...new Set(d.current.driverWeeks.map((w) => w.weekStart))].sort().reverse() : [];
+    return (
+      <div className="space-y-3">
+        {numbers.length ? <ReportNumbers items={numbers} /> : null}
+        <ReportList q={q} title="Drivers" rows={d && driverRows({ current: d.current, compare: d.compare })} empty="No driver worked in this period.">
+          {(x) => (
+            <PhoneSheetRow
+              key={x.id}
+              title={x.name}
+              sub={[plural(x.trips, 'trip'), x.plate].filter(Boolean).join(' · ')}
+              value={jmd(x.moneyIn)}
+              chip={payStatus(x)}
+              sheetTitle={x.name}
+              footer={
+                <button type="button" className={btn.primary} onClick={() => ctx.onNavigate('driver-settlements')}>
+                  Open settlement
+                </button>
+              }
+            >
+              <div className="mb-2">{payStatus(x)}</div>
+              <PhoneFacts
+                items={[
+                  { label: 'Money brought in', value: <span className="inline-flex items-center gap-2">{ctx.showCompare ? <ChangeChip change={x.moneyInChange} higherIsBetter /> : null}{jmd(x.moneyIn)}</span> },
+                  { label: 'Trips', value: num(x.trips) },
+                  { label: "Drivers' share", value: jmd(x.driverShare) },
+                  { label: 'Fuel used', value: jmd(x.fuel) },
+                  { label: 'Tolls', value: jmd(x.tolls) },
+                  { label: 'Cash handed in', value: jmd(x.cashHandedIn) },
+                  { label: 'Still owed', value: jmd(x.stillOwed), tone: x.stillOwed > 0 ? 'warn' : undefined, strong: true },
+                ]}
+              />
+            </PhoneSheetRow>
+          )}
+        </ReportList>
+        <ReportMore>
+          <AllNumbersRow items={numbers} ctx={ctx} />
+          {d && weeks.length ? (
+            <PhoneSheetRow title="Money brought in by week" sub={plural(weeks.length, 'week')} sheetTitle="Money brought in by week">
+              <div className="space-y-4">
+                {weeks.map((wk) => (
+                  <div key={wk}>
+                    <p className={cx(r.label, 'flex items-center gap-2')}>
+                      Week of {dayLabel(wk)}
+                      {d.status.openWeeks.includes(wk) ? <Chip tone="amber">Not closed</Chip> : null}
+                    </p>
+                    <PhoneFacts
+                      items={d.current.driverWeeks
+                        .filter((w) => w.weekStart === wk)
+                        .map((w) => ({ label: d.current.drivers.find((x) => x.id === w.driverId)?.name || 'Driver', value: jmd(w.moneyIn) }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            </PhoneSheetRow>
+          ) : null}
+        </ReportMore>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -158,15 +239,7 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
                         <td className={cx(r.td, 'text-right')}>{jmd(x.cashHandedIn)}</td>
                         <td className={cx(r.td, 'text-right font-semibold', x.stillOwed > 0 && r.amber)}>{jmd(x.stillOwed)}</td>
                         <td className={r.td}>
-                          {x.stillOwed > 0.005 ? (
-                            <Chip tone="amber">Owes cash</Chip>
-                          ) : x.weeks > 0 && x.weeksSettled >= x.weeks ? (
-                            <Chip tone="green">Settled</Chip>
-                          ) : (
-                            <Chip tone="amber">
-                              {x.weeksSettled} of {x.weeks} weeks settled
-                            </Chip>
-                          )}
+                          {payStatus(x)}
                         </td>
                         <td className={cx(r.td, 'text-right')}>
                           <button type="button" className={r.btn} onClick={() => ctx.onNavigate('driver-settlements')}>

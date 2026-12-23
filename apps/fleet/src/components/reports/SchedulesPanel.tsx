@@ -100,7 +100,7 @@ export function SchedulesPanel({ onClose }: { onClose: () => void }) {
                       );
                     }}
                     className={cx(
-                      'relative shrink-0 w-12 h-7 rounded-full transition-colors mt-1',
+                      'relative shrink-0 w-12 h-7 rounded-full transition-colors mt-1 max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-2.5',
                       s.paused ? 'bg-[#c7c4d8] dark:bg-[#2a2a35]' : 'bg-[#4f46e5]',
                     )}
                   >
@@ -151,7 +151,7 @@ export function SchedulesPanel({ onClose }: { onClose: () => void }) {
               </button>
               <button
                 type="button"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ba1a1a] text-white text-[14px] font-semibold hover:bg-[#93000a] disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] max-md:min-h-12 px-4 rounded-xl bg-[#ba1a1a] text-white text-[14px] font-semibold hover:bg-[#93000a] disabled:opacity-50"
                 disabled={remove.isPending}
                 onClick={() =>
                   remove.mutate(deleting.id, {

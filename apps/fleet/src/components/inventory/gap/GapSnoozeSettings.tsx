@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import { GapLoadState, GapSubmitError } from './GapLoadState';
 import { GapModalShell } from './GapModalShell';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
 import { useGapSnoozeSettingsForm } from './useGapSnoozeSettingsForm';
 import { useInventoryShell } from '../InventoryShellContext';
 
@@ -45,6 +47,7 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
   const shell = useInventoryShell();
   const form = useGapSnoozeSettingsForm(p.onClose);
   const readOnly = shell.readOnly;
+  const phone = usePhoneFrame() !== null;
   const rows = form.rules.filter((rule) => String(rule.alert_type ?? '') !== 'reorder');
   const lockedCount = rows.filter((r) => LOCKED.has(String(r.alert_type)) || r.can_snooze === false).length;
   const allowed = rows.length - lockedCount;
@@ -103,15 +106,15 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
         <div className="fleet-inventory-stitch inventory-stitch-root">
-          <div className="w-full px-1 md:px-2 py-2 flex flex-col gap-6">
+          <div className="w-full px-1 md:px-2 py-2 max-md:pt-0 flex flex-col gap-6 max-md:gap-4">
             <div className="flex flex-col md:flex-row md:items-start gap-4 md:pr-14">
-              <button type="button" onClick={() => (shell.returnTo ? shell.openModal(shell.returnTo) : p.onClose?.())} className="self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0">
+              <button type="button" onClick={() => (shell.returnTo ? shell.openModal(shell.returnTo) : p.onClose?.())} className={`${shell.returnTo ? '' : 'max-md:hidden'} self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0`}>
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>
                 <span>Back</span>
               </button>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 max-md:pr-14">
                 <h1 className="font-headline-lg text-headline-lg text-on-surface">Alerts &amp; escalation</h1>
-                <p className="text-[15px] text-on-surface-variant mt-1">Control snooze times and who is told. Safety items can&apos;t be snoozed.</p>
+                <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Control snooze times and who is told. Safety items can&apos;t be snoozed.</p>
               </div>
               {!readOnly ? (
                 <button
@@ -125,13 +128,24 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
                 </button>
               ) : null}
             </div>
-            <div className="border-t border-[#eef0f6]" />
+            <div className="max-md:hidden border-t border-[#eef0f6]" />
 
+            {phone ? (
+              <PhoneStats
+                still={false}
+                items={[
+                  { label: 'Can be snoozed', value: `${allowed} of ${rows.length}` },
+                  { label: 'Never snoozed', value: lockedCount },
+                  { label: 'Longest snooze', value: `${longest} day${longest === 1 ? '' : 's'}` },
+                ]}
+              />
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {stat('Can be snoozed', `${allowed} of ${rows.length} types`, 'Changed here by you', 'notifications_paused', 'bg-[rgba(226,223,255,0.7)] text-[#4f46e5]')}
               {stat('Never snoozed', `${lockedCount} type${lockedCount === 1 ? '' : 's'}`, `${safetyCount} safety type${safetyCount === 1 ? ' is' : 's are'} locked`, 'lock', 'bg-[#ffe4e6] text-[#e11d48]')}
               {stat('Longest snooze', `${longest} day${longest === 1 ? '' : 's'}`, 'Then the alert comes back', 'schedule', 'bg-[#e0f2fe] text-[#0284c7]')}
             </div>
+            )}
 
             {rows.length === 0 ? (
               <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">No alert rules yet. Close this and open it again to add the standard rules.</div>
@@ -168,7 +182,7 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
                   {rows.map((rule) => {
                     const r = ruleCells(rule);
                     return (
-                      <div key={r.alertType} className={`rounded-[20px] border p-4 flex flex-col gap-3 ${r.locked ? 'border-[#fecdd3] bg-[#fff8f8]' : 'border-[#e6e8f0] bg-white'}`}>
+                      <div key={r.alertType} className={`rounded-[20px] border p-4 max-md:py-3 flex flex-col gap-3 max-md:gap-1 ${r.locked ? 'border-[#fecdd3] bg-[#fff8f8]' : 'border-[#e6e8f0] bg-white'}`}>
                         <div>
                           <p className="text-[16px] font-semibold text-on-surface">{r.name}</p>
                           <p className="text-[13px] text-on-surface-variant">{r.appliesTo} · Told: {r.who}</p>
@@ -183,7 +197,7 @@ export function GapSnoozeSettings(p: { alertId?: string | null; onClose?: () => 
                 </div>
               </>
             )}
-            <p className="text-[13px] text-on-surface-variant">Changes apply when you press Save alert rules. To snooze one alert, use Snooze on it in Alerts.</p>
+            <p className="text-[13px] text-on-surface-variant"><span className="max-md:hidden">Changes apply when you press Save alert rules. </span>To snooze one alert, use Snooze on it in Alerts.</p>
             {!readOnly ? (
               <button
                 type="button"

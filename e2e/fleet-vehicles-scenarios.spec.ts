@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   CAR,
   carAction,
+  menuItem,
   closeDialog,
   expectGoodLook,
   isPhone,
@@ -11,6 +12,7 @@ import {
   openDialog,
   openVehicles,
 } from "./fleetVehiclesCheckHelpers";
+import { expectNoSignalSign, searchBox, topBarBack } from "./fleetPhoneFrame";
 
 /**
  * Vehicles scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -43,14 +45,14 @@ test.describe("Vehicles list", () => {
 
   test("3. Search finds a car", async ({ page }) => {
     await openVehicles(page);
-    await page.getByRole("textbox", { name: "Search vehicles" }).fill("Roomy");
+    await (await searchBox(page, "Search vehicles")).fill("Roomy");
     await page.waitForTimeout(700);
     await expect(page.getByText(CAR).first()).toBeVisible();
   });
 
   test("4. Search with no match says so, and Clear search brings the cars back", async ({ page }, ti) => {
     await openVehicles(page);
-    await page.getByRole("textbox", { name: "Search vehicles" }).fill("zzzz-no-such-car");
+    await (await searchBox(page, "Search vehicles")).fill("zzzz-no-such-car");
     await page.waitForTimeout(700);
     await expect(page.getByText(/No vehicles match/).first()).toBeVisible();
     await expectGoodLook(page, ti, "no-match");
@@ -90,10 +92,10 @@ test.describe("Vehicles list", () => {
     await openVehicles(page);
     await openCarMenu(page);
     for (const name of ["View details", /Assign (driver|courier)/, "Log service", "Log fuel", "Delete vehicle"]) {
-      await expect(page.getByRole("menuitem", { name }).first()).toBeVisible();
+      await expect(menuItem(page, name)).toBeVisible();
     }
     // The old Send alert item only showed a fake "sent" message; it is gone until drivers can really get alerts.
-    await expect(page.getByRole("menuitem", { name: /Send alert/ })).toHaveCount(0);
+    await expect(page.getByText(/Send alert/)).toHaveCount(0);
     await expectGoodLook(page, ti, "car-menu");
     await page.keyboard.press("Escape");
   });
@@ -148,11 +150,15 @@ test.describe("Vehicles list", () => {
     for (let i = 0; i < n && !found; i++) {
       await menus.nth(i).scrollIntoViewIfNeeded();
       await menus.nth(i).click();
-      const item = page.getByRole("menuitem", { name: "Mark handed over" });
+      await page.waitForTimeout(500);
+      const item = menuItem(page, "Mark handed over");
       if (await item.isVisible().catch(() => false)) {
         await item.click();
         found = true;
-      } else await page.keyboard.press("Escape");
+      } else {
+        await page.keyboard.press("Escape");
+        await expect(openDialog(page)).toHaveCount(0);
+      }
       await page.waitForTimeout(300);
     }
     test.skip(!found, "no car on the test copy is waiting for a hand-over");
@@ -235,14 +241,14 @@ test.describe("A car's own page", () => {
   test("23. The car page's ⋯ menu works (no View details there)", async ({ page }) => {
     await openCarPage(page);
     await openCarMenu(page);
-    await expect(page.getByRole("menuitem", { name: "Log service" }).first()).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "View details" })).toHaveCount(0);
+    await expect(menuItem(page, "Log service")).toBeVisible();
+    await expect(menuItem(page, "View details")).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
 
   test("24. Back to Vehicles returns to the list", async ({ page }) => {
     await openCarPage(page);
-    await page.getByRole("button", { name: /Back to Vehicles/ }).first().click();
+    await (isPhone(page) ? topBarBack(page) : page.getByRole("button", { name: /Back to Vehicles/ }).first()).click();
     await expect(page.getByRole("button", { name: /Add vehicle/ }).first()).toBeVisible();
     await expect(page.getByText(CAR).first()).toBeVisible();
   });
@@ -260,7 +266,7 @@ test.describe("Coming back", () => {
     await openVehicles(page);
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await expect(page.getByText(/offline|no internet|connection/i).first()).toBeVisible({ timeout: 15_000 });
+    await expectNoSignalSign(page);
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect(page.getByText(CAR).first()).toBeVisible();

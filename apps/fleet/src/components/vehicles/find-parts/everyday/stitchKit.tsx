@@ -4,6 +4,7 @@
  * Rule G5: every action is a visible, bordered button.
  */
 import type { ReactNode } from "react";
+import { usePhoneFrame } from '../../../phone/PhoneFrame';
 
 export const TXT = "text-[#0b1026] dark:text-[#fafafa]";
 export const MUTED = "text-[#475569] dark:text-[#a1a1aa]";
@@ -159,10 +160,12 @@ export function SStatusPill({ tone, children, icon }: { tone: "amber" | "green" 
 }
 
 export function SPageTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+  // Phone: the one main heading is the name in the top bar.
+  const H = usePhoneFrame() ? "h2" : "h1";
   return (
-    <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+    <div className="mb-8 max-md:mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-end">
       <div className="flex flex-col gap-1.5">
-        <h1 className={`text-[28px] font-extrabold leading-9 tracking-tight sm:text-[32px] ${TXT}`} style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>{title}</h1>
+        <H className={`text-[28px] max-md:text-[20px] max-md:leading-7 font-extrabold leading-9 tracking-tight sm:text-[32px] ${TXT}`} style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>{title}</H>
         {subtitle ? <p className={`text-base ${MUTED}`}>{subtitle}</p> : null}
       </div>
       {right}

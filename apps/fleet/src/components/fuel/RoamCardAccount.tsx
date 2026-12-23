@@ -8,6 +8,10 @@ import { ChevronDown, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api';
 import type { FleetCardAccount, FleetCardStat } from '../../types/fuelCardAccount';
 import { Button } from '../ui/button';
+import { BarIcon, PhoneActions, PhoneAlert, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { SCard } from '../money/moneyLook';
+import { NumberRows } from '../trips/analytics/phoneAnalytics';
 
 export function jmd(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -49,6 +53,7 @@ export function RoamCardAccount({ children }: { children: (cardStats: CardStatsB
   const [error, setError] = useState<string | null>(null);
   const [account, setAccount] = useState<FleetCardAccount | null>(null);
   const [openMonth, setOpenMonth] = useState<string | null>(null);
+  const phone = usePhoneFrame() !== null;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,6 +81,80 @@ export function RoamCardAccount({ children }: { children: (cardStats: CardStatsB
   // Self-serve companies (their own provider card) don't prepay Roam: no account boxes.
   const show = loading || error || account?.hasRoamCards;
   const tm = account?.thisMonth;
+
+  if (phone) {
+    return (
+      <>
+        {show ? (
+          <PhoneActions>
+            <BarIcon label="Refresh" icon={RefreshCw} disabled={loading} onClick={() => void load()} />
+          </PhoneActions>
+        ) : null}
+        {error && !account ? (
+          <PhoneAlert id="fuel-card-money" tone="danger" title="Couldn’t load your fuel money" body={error} actionLabel="Try again" onAction={() => void load()} />
+        ) : null}
+        {account?.hasRoamCards && tm ? (
+          <PhoneStats
+            label="Roam Fuels account"
+            items={[
+              account.balance < 0
+                ? { label: 'You owe Roam', value: jmd(Math.abs(account.balance)), tone: 'bad' }
+                : { label: 'Fuel money left', value: jmd(account.balance), tone: 'good' },
+              { label: 'Used this month', value: jmd(tm.fuel) },
+            ]}
+            moreTitle="Account and months"
+            more={
+              <>
+                <NumberRows
+                  title={monthName(tm.month)}
+                  rows={[
+                    { label: 'Fills', value: String(tm.fills), note: `${tm.litres.toFixed(1)} L` },
+                    { label: 'Card charges', value: jmd(tm.cardCharges), note: `${tm.cards} card${tm.cards === 1 ? '' : 's'} × ${jmd(account.cardPrice)}` },
+                    { label: 'Last top-up', value: account.lastTopup ? jmd(account.lastTopup.amount) : '—', note: account.lastTopup ? shortDate(account.lastTopup.date) : 'None yet' },
+                  ]}
+                />
+                {account.statements.map((s) => {
+                  const open = openMonth === s.month;
+                  return (
+                    <SCard key={s.month} className="px-4 py-1">
+                      <button type="button" aria-expanded={open} onClick={() => setOpenMonth(open ? null : s.month)} className="flex min-h-14 w-full items-center gap-3 text-left">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold text-slate-900">{monthName(s.month)}</span>
+                          <span className="block text-[13px] text-slate-600">{s.final ? 'Final' : 'So far'}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className={`block text-[15px] font-bold tabular-nums ${s.end < 0 ? 'text-rose-700' : 'text-slate-900'}`}>{jmd(s.end)}</span>
+                          <span className="block text-[13px] text-slate-600">left at the end</span>
+                        </span>
+                        {open ? <ChevronDown className="h-5 w-5 text-slate-500" aria-hidden /> : <ChevronRight className="h-5 w-5 text-slate-500" aria-hidden />}
+                      </button>
+                      {open ? (
+                        <dl className="divide-y divide-[#eef0f6] border-t border-[#eef0f6] pb-1 text-[14px]">
+                          {[
+                            ['Start', jmd(s.start)],
+                            ['Top-ups', s.topups ? jmd(s.topups) : '—'],
+                            ['Fuel used', jmd(s.fuel)],
+                            ['Card charges', jmd(s.cardCharges)],
+                            ...s.cards.map((c) => [`Card ${c.cardCode} · ${c.fills} fill${c.fills === 1 ? '' : 's'} · ${c.litres.toFixed(1)} L`, jmd(c.fuel)]),
+                          ].map(([label, value]) => (
+                            <div key={label} className="flex items-center justify-between gap-3 py-2.5">
+                              <dt className="min-w-0 text-slate-600">{label}</dt>
+                              <dd className="shrink-0 font-semibold tabular-nums text-slate-900">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : null}
+                    </SCard>
+                  );
+                })}
+              </>
+            }
+          />
+        ) : null}
+        {children(cardStats)}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">

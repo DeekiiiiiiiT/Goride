@@ -10,6 +10,7 @@ import { useIsMobile } from "../../ui/use-mobile";
 import { cn } from "../../ui/utils";
 import { btn, headingFont, MCard, StateEmpty, StateError, StateLoading } from "./maintLook";
 import { MmDueStatusChip, mmFormatDueLine, type MmDueRow } from "./maintenanceMasterFleetUi";
+import { PhoneFixed, PhoneFooter, PhoneHelp } from "../../phone/PhoneFrame";
 
 type ScheduleCar = { vehicleId: string; licensePlate?: string; make?: string; model?: string; year?: string };
 
@@ -121,8 +122,8 @@ export function MaintenanceScheduleTab({
   );
 
   const carSelect = (
-    <label className="block space-y-1.5">
-      <span className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Car</span>
+    <label className="block space-y-1.5 max-md:space-y-0">
+      <span className="block max-md:sr-only text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Car</span>
       <select
         className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-3 text-[15px] text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12 md:w-[360px]"
         value={vehicleId}
@@ -178,15 +179,11 @@ export function MaintenanceScheduleTab({
     <div className="space-y-5 md:space-y-6" data-testid="maintenance-schedule">
       {phone ? (
         <>
-          <p className="text-[15px] text-[#475569] dark:text-slate-400">What is due on one car, in the car maker&apos;s order.</p>
-          {carSelect}
-          <div className="space-y-2">
-            {canEdit ? createBtn : null}
-            <p className="text-[13px] text-[#64748b]" role="status">
-              {helper}
-            </p>
-          </div>
-          {sourceNote}
+          <PhoneFixed>{carSelect}</PhoneFixed>
+          {canEdit ? <PhoneFooter>{createBtn}</PhoneFooter> : null}
+          <PhoneHelp>
+            Tick the overdue jobs, then create a work order. Service schedules come from the car maker&apos;s manual, or from Roam&apos;s standard schedule when no manual page is on file yet.
+          </PhoneHelp>
         </>
       ) : (
         <MCard className="flex flex-wrap items-end justify-between gap-4">
@@ -213,12 +210,12 @@ export function MaintenanceScheduleTab({
       ) : !rows.length ? (
         <StateEmpty icon="event_available" title="Nothing scheduled for this car yet" message="Due jobs show here once the car has a service schedule." />
       ) : phone ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-2">
           {list.map(({ cid, status, name, due, on }) => (
             <li
               key={cid}
               className={cn(
-                "flex min-h-[72px] items-center gap-2 rounded-[20px] border p-3 pr-4",
+                "flex min-h-[64px] items-center gap-2 rounded-[20px] border px-3 py-2 pr-4",
                 on ? "border-[#c7d2fe] bg-[#eef2ff] dark:bg-indigo-950/30" : "border-[#eef0f6] bg-white dark:border-slate-800 dark:bg-slate-900",
               )}
             >
@@ -260,7 +257,7 @@ export function MaintenanceScheduleTab({
         </MCard>
       )}
 
-      {!loading && !error && rows.length ? (
+      {!phone && !loading && !error && rows.length ? (
         <p className="text-[13px] text-[#64748b]">
           {selected.size
             ? `The work order goes to ${car ? carLabel(car) : "this car"}.`

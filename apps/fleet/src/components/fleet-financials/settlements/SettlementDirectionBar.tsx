@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { cn } from '../../ui/utils';
-import { btn, DeskModeSwitch, DirectionSwitch, Hint, type DeskMode } from './settlementsLook';
+import { useChosenTabInView } from '../../business-finance/PhoneRow';
+import { btn, DeskModeSwitch, DirectionSwitch, Hint, type DeskMode, type StatusTab } from './settlementsLook';
 
 export type SettlementDeskMode = DeskMode;
 
@@ -34,6 +35,49 @@ export function SettlementDirectionBar({ deskMode, onDeskModeChange, onLogCash, 
         ) : null}
       </div>
       <Hint>{HINT[deskMode]}</Hint>
+    </div>
+  );
+}
+
+/** Phone: Outstanding, Awaiting clear, Cash logged (or Paid out), and Approvals when a payment waits for one. */
+export function SettlementPhoneTabs({
+  value,
+  onChange,
+  direction,
+  approvals,
+}: {
+  value: StatusTab | 'approvals';
+  onChange: (t: StatusTab | 'approvals') => void;
+  direction: 'collect' | 'pay';
+  approvals: number;
+}) {
+  const row = useChosenTabInView(value);
+  const items: { id: StatusTab | 'approvals'; label: string }[] = [
+    ...(approvals > 0 ? [{ id: 'approvals' as const, label: `Approvals · ${approvals}` }] : []),
+    { id: 'outstanding', label: 'Outstanding' },
+    { id: 'awaiting', label: 'Awaiting clear' },
+    { id: 'done', label: direction === 'pay' ? 'Paid out' : 'Cash logged' },
+  ];
+  return (
+    <div ref={row} className="overflow-x-auto rounded-[18px] bg-[#eceefb] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="tablist" aria-label="Status" className="flex w-max min-w-full p-1">
+        {items.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={t.id === value}
+            data-testid={`status-${t.id}`}
+            onClick={() => onChange(t.id)}
+            className={cn(
+              'min-h-12 flex-auto whitespace-nowrap rounded-[14px] px-3 text-[14px] font-semibold',
+              t.id === value ? 'bg-white text-[#4338ca] shadow-[0_6px_16px_-10px_rgba(79,70,229,0.6)]' : 'text-[#475569]',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

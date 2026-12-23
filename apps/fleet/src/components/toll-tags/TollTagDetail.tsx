@@ -16,6 +16,10 @@ import {
   whoPaysCounts, type TagRange, type TagTx, type TxKindFilter, type WhoPaysFilter,
 } from './tagDetail/tagActivityModel';
 import { DriverMark, KindCircle, TxAmount, TxChip, TxDetail, txSubline, txTitle } from './tagDetail/TagTxParts';
+import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, PhoneTitle } from '../phone/PhoneFrame';
+import { usePhoneSections } from '../phone/PhoneSections';
+import { PhoneStats } from '../phone/PhoneStats';
+import { PhoneRow } from '../settings/PhoneRow';
 
 /**
  * One toll tag, like a small prepaid wallet: its T-Tag balance, what went on and off it in the chosen dates
@@ -134,6 +138,11 @@ export function TollTagDetail({
   tag, onBack, onRequestAssign, onUnassign, onEdit, onRetire, pulled, pull, onOpenWeek, now,
 }: TollTagDetailProps) {
   const phone = useIsMobile();
+  const parts = usePhoneSections('Tag', [
+    { id: 'transactions', label: 'Transactions' },
+    { id: 'cars', label: 'Car history' },
+    { id: 'about', label: 'About' },
+  ] as const);
   const today = useMemo(() => now ?? new Date(), [now]);
   const [range, setRange] = useState<TagRange>('last_week');
   const [custom, setCustom] = useState<{ from: string; to: string } | undefined>(undefined);
@@ -214,7 +223,7 @@ export function TollTagDetail({
         <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e9ecf5] bg-white px-3 text-[14px] text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           <Car className="h-4 w-4 text-[#475569]" aria-hidden />
           {plate ? <strong className="font-bold">{plate}</strong> : null}
-          {!phone && car ? <span className="text-[#475569] dark:text-slate-300">{car}</span> : null}
+          {car ? <span className="text-[#475569] dark:text-slate-300">{car}</span> : null}
           {!plate && !car ? 'Linked car' : null}
         </span>
       ) : (
@@ -245,7 +254,7 @@ export function TollTagDetail({
   ) : null;
 
   const pulledPill = ttag && pulled?.pulledUpTo ? (
-    <span className={cn('inline-flex items-center gap-2 rounded-full bg-white/15 font-semibold', phone ? 'mt-4 h-9 px-3 text-[13px]' : 'h-12 px-4 text-[14px]')}>
+    <span className="inline-flex h-12 items-center gap-2 rounded-full bg-white/15 px-4 text-[14px] font-semibold">
       <RefreshCw className="h-4 w-4" aria-hidden />
       Pulled up to {pulledDayLabel(pulled.pulledUpTo)}
     </span>
@@ -267,27 +276,22 @@ export function TollTagDetail({
             <p className="mt-2 text-[22px] font-bold" style={headingFont}>{ttag ? 'Not pulled yet' : 'Not known yet'}</p>
           )}
         </div>
-        {!phone ? (
-          <div className="flex items-start gap-3">
-            {pulledPill}
-            {pullButton}
-          </div>
-        ) : null}
-      </div>
-      {phone ? pulledPill : null}
-      {!phone ? (
-        <div className="mt-6 flex flex-wrap gap-x-8 gap-y-1 border-t border-white/20 pt-4 text-[13px] text-white/90">
-          {tag.dateAdded ? <span>Added {shortDate(tag.dateAdded)}</span> : null}
-          <span>Provider {tag.provider}</span>
-          {current ? <span>In {splitCarName(current.vehicleName).plate || current.vehicleName} since {shortDate(current.assignedAt)}</span> : null}
+        <div className="flex items-start gap-3">
+          {pulledPill}
+          {pullButton}
         </div>
-      ) : null}
+      </div>
+      <div className="mt-6 flex flex-wrap gap-x-8 gap-y-1 border-t border-white/20 pt-4 text-[13px] text-white/90">
+        {tag.dateAdded ? <span>Added {shortDate(tag.dateAdded)}</span> : null}
+        <span>Provider {tag.provider}</span>
+        {current ? <span>In {splitCarName(current.vehicleName).plate || current.vehicleName} since {shortDate(current.assignedAt)}</span> : null}
+      </div>
     </section>
   );
 
   const rangeRow = (
-    <div className={cn('flex gap-3', phone ? 'flex-col' : 'flex-wrap items-center gap-6')}>
-      <div role="tablist" aria-label="Dates" className={cn('flex items-center gap-1 rounded-full bg-[#eef0fb] p-1 dark:bg-slate-800', phone ? 'overflow-x-auto' : 'w-fit')}>
+    <div className={cn(!phone && 'flex flex-wrap items-center gap-6')}>
+      <div role="tablist" aria-label="Dates" className={cn('flex items-center gap-1 rounded-full bg-[#eef0fb] p-1 dark:bg-slate-800', !phone && 'w-fit')}>
         {RANGES.map((r) => (
           <button
             key={r.key}
@@ -296,7 +300,7 @@ export function TollTagDetail({
             aria-selected={range === r.key}
             onClick={() => pickRange(r.key)}
             className={cn(
-              'shrink-0 whitespace-nowrap rounded-full px-4 text-[14px]', phone ? 'h-12' : 'h-11',
+              'whitespace-nowrap rounded-full', phone ? 'h-12 flex-1 px-1 text-[13px]' : 'h-11 shrink-0 px-4 text-[14px]',
               ' font-semibold text-[#475569] dark:text-slate-300',
               range === r.key && 'bg-white font-bold text-[#0b1026] shadow-[0_6px_16px_-8px_rgba(15,23,42,0.35)] dark:bg-slate-900 dark:text-slate-50',
             )}
@@ -305,7 +309,7 @@ export function TollTagDetail({
           </button>
         ))}
       </div>
-      <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{rangeLabel(dates.from, dates.to)}</p>
+      {!phone ? <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{rangeLabel(dates.from, dates.to)}</p> : null}
     </div>
   );
 
@@ -336,7 +340,7 @@ export function TollTagDetail({
           accent
           icon={<Circle tone="indigo"><ReceiptText className="h-[18px] w-[18px]" /></Circle>}
           value={jmdMinor(Math.max(0, totals.tollsMinor - totals.rebatesMinor))}
-          label={phone ? 'Cost after rebates' : 'Toll cost after rebates'}
+          label="Toll cost after rebates"
           helper="What the tolls really cost"
         />
       ) : null}
@@ -403,12 +407,12 @@ export function TollTagDetail({
           </ul>
         </div>
       ))}
-      <p className="mt-4 border-t border-[#eef0f6] pt-4 text-[13px] text-[#64748b] dark:border-slate-800 dark:text-slate-400">{shown.length} of {all.length}</p>
+      {!phone ? <p className="mt-4 border-t border-[#eef0f6] pt-4 text-[13px] text-[#64748b] dark:border-slate-800 dark:text-slate-400">{shown.length} of {all.length}</p> : null}
     </div>
   );
 
   const searchBox = (
-    <label className={cn('relative block', !phone && 'w-[280px]')}>
+    <label className="relative block w-[280px]">
       <span className="sr-only">Search plaza or driver</span>
       <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" aria-hidden />
       <input
@@ -428,54 +432,39 @@ export function TollTagDetail({
           <h2 className="text-[17px] font-bold text-[#0b1026] md:text-[22px] dark:text-slate-50" style={headingFont}>Transactions</h2>
           {activity.data ? <span className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155] dark:bg-slate-800 dark:text-slate-200">{all.length}</span> : null}
         </div>
-        {phone ? (
-          <button
-            type="button"
-            aria-label="Filter transactions"
-            onClick={() => { setDraftKind(kind); setDraftWho(who); setFilterOpen(true); }}
-            className="relative inline-flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <SlidersHorizontal className="h-5 w-5" aria-hidden />
-            {filtersOn ? <span aria-hidden className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
-          </button>
-        ) : null}
       </div>
-      {phone ? (
-        <div className="mt-4">{searchBox}</div>
-      ) : (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {kindChips.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                aria-pressed={kind === c.key}
-                onClick={() => setKind(c.key)}
-                className={cn(
-                  'h-11 rounded-full px-4 text-[14px] font-semibold',
-                  kind === c.key ? 'bg-gradient-to-r from-[#4f46e5] to-[#6366f1] text-white' : 'bg-[#f1f3fd] text-[#334155] hover:bg-[#e8ebfb] dark:bg-slate-800 dark:text-slate-200',
-                )}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-3">
-            {searchBox}
-            <button type="button" className={btn.secondary} onClick={exportCsv} disabled={!shown.length}>
-              <Download className="h-4 w-4" aria-hidden />
-              Export CSV
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {kindChips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={kind === c.key}
+              onClick={() => setKind(c.key)}
+              className={cn(
+                'h-11 rounded-full px-4 text-[14px] font-semibold',
+                kind === c.key ? 'bg-gradient-to-r from-[#4f46e5] to-[#6366f1] text-white' : 'bg-[#f1f3fd] text-[#334155] hover:bg-[#e8ebfb] dark:bg-slate-800 dark:text-slate-200',
+              )}
+            >
+              {c.label}
             </button>
-          </div>
+          ))}
         </div>
-      )}
+        <div className="flex items-center gap-3">
+          {searchBox}
+          <button type="button" className={btn.secondary} onClick={exportCsv} disabled={!shown.length}>
+            <Download className="h-4 w-4" aria-hidden />
+            Export CSV
+          </button>
+        </div>
+      </div>
       <div className="mt-4">{listBody}</div>
     </SCard>
   );
 
   const carHistory = (
     <SCard>
-      <h2 className="mb-4 text-[17px] font-bold text-[#0b1026] md:text-[22px] dark:text-slate-50" style={headingFont}>Car history</h2>
+      {!phone ? <h2 className="mb-4 text-[17px] font-bold text-[#0b1026] md:text-[22px] dark:text-slate-50" style={headingFont}>Car history</h2> : null}
       {history.length > 0 ? (
         <ol className="relative space-y-6 pl-9">
           <span aria-hidden className="absolute bottom-2 left-[9px] top-2 w-px bg-[#e9ecf5] dark:bg-slate-700" />
@@ -531,23 +520,72 @@ export function TollTagDetail({
     ...(onRetire ? [{ key: 'retire', label: 'Retire tag', icon: <Ban className="h-5 w-5" />, danger: true, groupStart: true as const, onSelect: onRetire }] : []),
   ];
 
-  return (
-    <div className="space-y-6">
-      {phone ? (
+  const moneyOr = (minor: number | undefined, sign: (n: number) => string = () => '') => (minor == null ? '—' : jmdMinor(minor, sign(minor) as '' | '+' | '-'));
+  const phonePage = (
+    <>
+      {/* The same words as the heading on wider screens: provider and the last 4 digits. */}
+      <PhoneTitle title={`${tag.provider} •••• ${tag.tagNumber.slice(-4)}`} onBack={onBack} level={1} />
+      {parts.strip}
+      {parts.show('transactions') ? (
         <>
-          <div className="flex items-center gap-3">
-            {backButton}
-            <div className="min-w-0 flex-1">{title}</div>
-            {phoneActions.length ? (
-              <button type="button" aria-label="More tag actions" onClick={() => setMenuOpen(true)} className="inline-flex h-12 w-12 items-center justify-center rounded-full text-[#0b1026] hover:bg-white dark:text-slate-100">
-                <MoreHorizontal className="h-5 w-5" aria-hidden />
-              </button>
-            ) : null}
-          </div>
-          {headerChips}
-          {pull?.show && ttag && !pull.canPull && pull.reason ? <p className="text-[13px] text-[#64748b] dark:text-slate-400">{pull.reason}</p> : null}
+          <PhoneSearch value={search} onChange={setSearch} label="Search plaza or driver" />
+          <PhoneActions order={5}>
+            <BarIcon
+              label="Filter transactions"
+              icon={SlidersHorizontal}
+              dot={filtersOn}
+              aria-haspopup="dialog"
+              onClick={() => { setDraftKind(kind); setDraftWho(who); setFilterOpen(true); }}
+            />
+          </PhoneActions>
+          <PhoneFixed order={7}>{rangeRow}</PhoneFixed>
+          <PhoneStats
+            label="Tag money"
+            items={[
+              { label: 'Balance', value: balance != null ? jmdMinor(Math.round(balance * 100)) : '—' },
+              { label: 'Tolls', value: moneyOr(totals?.tollsMinor, (n) => (n ? '-' : '')) },
+              ttag
+                ? { label: 'After rebates', value: totals ? jmdMinor(Math.max(0, totals.tollsMinor - totals.rebatesMinor)) : '—', tone: 'brand' }
+                : { label: 'Top-ups', value: moneyOr(totals?.topupsMinor, (n) => (n ? '+' : '')), tone: totals?.topupsMinor ? 'good' : undefined },
+            ]}
+          />
+          <p className="mb-2 text-[13px] font-semibold text-[#475569]">
+            {rangeLabel(dates.from, dates.to)}
+            {all.length ? ` · ${shown.length} of ${all.length}` : ''}
+          </p>
+          {listBody}
         </>
-      ) : (
+      ) : null}
+      {phoneActions.length ? (
+        <PhoneActions order={6}>
+          <BarIcon label="More tag actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMenuOpen(true)} />
+        </PhoneActions>
+      ) : null}
+      {parts.show('cars') ? carHistory : null}
+      {parts.show('about') ? (
+        <div className="space-y-2.5">
+          <PhoneRow title="Status" value={<Chip tone={statusTone[tag.status] ?? 'neutral'}>{tag.status}</Chip>} />
+          <PhoneRow title="Car" sub={current ? `Since ${shortDate(current.assignedAt)}` : undefined} value={plate || car || (tag.assignedVehicleId ? 'Linked car' : 'No car')} />
+          {currentDriver ? <PhoneRow title="Driver" value={currentDriver} /> : null}
+          <PhoneRow
+            title={ttag ? 'T-Tag balance' : `${tag.provider} balance`}
+            sub={balance != null && balanceAt ? `As of ${when(balanceAt)}` : undefined}
+            value={balance != null ? jmdMinor(Math.round(balance * 100)) : ttag ? 'Not pulled yet' : 'Not known yet'}
+          />
+          {ttag ? <PhoneRow title="Rebates" sub={rangeLabel(dates.from, dates.to)} value={moneyOr(totals?.rebatesMinor, (n) => (n ? '+' : ''))} /> : null}
+          <PhoneRow title="Top-ups" sub={rangeLabel(dates.from, dates.to)} value={moneyOr(totals?.topupsMinor, (n) => (n ? '+' : ''))} />
+          {ttag && pulled?.pulledUpTo ? <PhoneRow title="Pulled up to" value={pulledDayLabel(pulled.pulledUpTo)} /> : null}
+          {showPull && pull && !pull.canPull && pull.reason ? <PhoneRow title="Pull from T-Tag" sub={pull.reason} /> : null}
+          {tag.dateAdded ? <PhoneRow title="Added" value={shortDate(tag.dateAdded)} /> : null}
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className="space-y-6 max-md:space-y-0 max-md:pb-2">
+      {phone ? phonePage : (
+        <>
         <header className="flex items-start gap-4">
           {backButton}
           <div className="min-w-0 flex-1 space-y-3">
@@ -575,13 +613,13 @@ export function TollTagDetail({
             ) : null}
           </div>
         </header>
+        {wallet}
+        {rangeRow}
+        {numbers}
+        {transactions}
+        {carHistory}
+        </>
       )}
-
-      {wallet}
-      {rangeRow}
-      {numbers}
-      {transactions}
-      {carHistory}
 
       <TxDetail
         tx={openTx}

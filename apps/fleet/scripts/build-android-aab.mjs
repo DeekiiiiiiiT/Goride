@@ -25,6 +25,11 @@ function findJavaHome() {
   return null;
 }
 
+if (existsSync(join(androidDir, 'app', 'src', 'main', 'assets', 'public', 'roam-testcopy-build.txt'))) {
+  console.error('The Android project holds the TEST web files (scripts/driver-phone-build.mjs --app=fleet). Run `pnpm cap:sync` first, then build again.');
+  process.exit(1);
+}
+
 const javaHome = findJavaHome();
 if (!javaHome) {
   console.error('JAVA_HOME not found. Open Android Studio once, or set JAVA_HOME to its jbr folder.');

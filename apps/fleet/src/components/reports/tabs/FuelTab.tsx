@@ -6,6 +6,7 @@ import type { ReportCtx } from '../reportsContext';
 import {
   Card,
   CardError,
+  Chip,
   cx,
   Donut,
   EmptyLine,
@@ -20,13 +21,107 @@ import {
   QueryBody,
   r,
 } from '../reportsUi';
+import { btn } from '../../money/moneyLook';
+import { PhoneAlertSheet } from '../../phone/PhoneAlertSheet';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFacts, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
+
+/** What needs a look in this period's fuel. */
+function fuelToLookAt(current: Parameters<typeof fuelTotals>[0]): string[] {
+  const t = fuelTotals(current);
+  const rows = fuelCarRows(current).filter((x) => x.kmPerLitre !== null);
+  const low = t.kmPerLitre ? rows.filter((x) => (x.kmPerLitre || 0) < t.kmPerLitre! * 0.85) : [];
+  const openWeeks = Math.max(0, t.weeks - t.checkedWeeks);
+  const items = low.map((x) => `${x.plate} gets ${x.kmPerLitre} km per litre, below the fleet's ${t.kmPerLitre}.`);
+  if (openWeeks) items.push(`${openWeeks} fuel ${openWeeks === 1 ? 'week is' : 'weeks are'} not closed yet.`);
+  return items;
+}
 
 export function FuelTab({ ctx }: { ctx: ReportCtx }) {
   const q = useOpsReport(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
   const biz = useBusinessReport(ctx.period, ctx.compare);
+  const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
+
+  const howPaid = (
+    <QueryBody q={q} title="How fuel was paid" lines={3}>
+      {(d) => {
+        const t = fuelTotals(d.current);
+        const parts = [
+          { name: 'Gas card', amount: t.gasCard, colour: '#4f46e5' },
+          { name: 'Cash from earnings', amount: t.cash, colour: '#006a61' },
+          { name: 'Paid by driver', amount: t.driverPaid, colour: '#c3c0ff' },
+        ].filter((x) => x.amount > 0.005);
+        if (!parts.length) return <EmptyLine>No fuel logged in this period.</EmptyLine>;
+        return (
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            <Donut parts={parts} centreLabel="Fuel" centreValue={jmd(t.spend)} />
+            <Legend parts={parts} total={t.spend} />
+          </div>
+        );
+      }}
+    </QueryBody>
+  );
+  if (phone) {
+    const t = q.data ? fuelTotals(q.data.current) : null;
+    const p = q.data ? fuelTotals(q.data.compare) : null;
+    const out = biz.data?.current.moneyOut;
+    const look = q.data ? fuelToLookAt(q.data.current) : [];
+    const numbers: ReportNumber[] = t && p ? [
+      { label: 'Fuel logged', value: jmd(t.spend), current: t.spend, previous: p.spend, before: jmd(p.spend), higherIsBetter: false, note: 'every fill, whoever paid' },
+      { label: 'Litres', value: `${num(t.litres)} L`, current: t.litres, previous: p.litres, before: `${num(p.litres)} L`, higherIsBetter: false, note: t.pricePerLitre ? `${jmd(t.pricePerLitre, true)} a litre` : undefined },
+      { label: 'Km per litre', value: t.kmPerLitre === null ? '—' : `${t.kmPerLitre} km/L`, current: t.kmPerLitre ?? undefined, previous: p.kmPerLitre ?? undefined, before: p.kmPerLitre === null ? undefined : `${p.kmPerLitre} km/L` },
+      { label: 'Share of money out', value: out && out.total > 0 ? `${sharePct(out.fuel, out.total)}%` : '—', note: out ? `${jmd(out.fuel)} fuel in the business money out` : undefined },
+    ] : [];
+    return (
+      <div className="space-y-3">
+        {numbers.length ? <ReportNumbers items={numbers} /> : null}
+        {look.length ? (
+          <PhoneAlertSheet id="report-fuel" title="Fuel to look at" tone="warning" body={look.length === 1 ? look[0] : `${look.length} things to check`}>
+            <ul className="m-0 mb-5 list-none space-y-2 p-0">
+              {look.map((s) => <li key={s} className="text-[15px] leading-[22px] text-[#0b1026]">{s}</li>)}
+            </ul>
+            <div className="flex flex-col gap-3">
+              <button type="button" className={btn.primary} onClick={() => ctx.onNavigate('fuel-reimbursements')}>Open Review Queue</button>
+              <button type="button" className={btn.secondary} onClick={() => ctx.onNavigate('fuel-analytics')}>Open Fuel Analytics</button>
+            </div>
+          </PhoneAlertSheet>
+        ) : null}
+        <ReportList q={q} title="Fuel by car" rows={q.data && fuelCarRows(q.data.current)} empty="No fuel logged in this period.">
+          {(x) => (
+            <PhoneSheetRow
+              key={x.id}
+              title={x.plate}
+              sub={[x.name, `${num(x.litres)} L`].filter(Boolean).join(' · ')}
+              value={jmd(x.spend)}
+              chip={<Chip tone={x.kmPerLitre !== null && t?.kmPerLitre && x.kmPerLitre < t.kmPerLitre * 0.85 ? 'amber' : 'grey'}>{x.kmPerLitre === null ? 'No km yet' : `${x.kmPerLitre} km/L`}</Chip>}
+              sheetTitle={x.plate}
+            >
+              <PhoneFacts
+                items={[
+                  x.name ? { label: 'Car', value: x.name } : null,
+                  { label: 'Spend', value: jmd(x.spend) },
+                  { label: 'Litres', value: `${num(x.litres)} L` },
+                  { label: 'Km', value: num(x.km) },
+                  { label: 'Km per litre', value: x.kmPerLitre ?? '—' },
+                  { label: 'Fuel cost per km', value: x.costPerKm === null ? '—' : jmd(x.costPerKm, true) },
+                ]}
+              />
+            </PhoneSheetRow>
+          )}
+        </ReportList>
+        <ReportMore>
+          <AllNumbersRow items={numbers} ctx={ctx} />
+          <PhoneSheetRow title="How fuel was paid" sub="Gas card, cash or the driver" sheetTitle="How fuel was paid">
+            {howPaid}
+          </PhoneSheetRow>
+        </ReportMore>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -125,23 +220,7 @@ export function FuelTab({ ctx }: { ctx: ReportCtx }) {
           </QueryBody>
         </Card>
         <Card title="How fuel was paid">
-          <QueryBody q={q} title="How fuel was paid" lines={3}>
-            {(d) => {
-              const t = fuelTotals(d.current);
-              const parts = [
-                { name: 'Gas card', amount: t.gasCard, colour: '#4f46e5' },
-                { name: 'Cash from earnings', amount: t.cash, colour: '#006a61' },
-                { name: 'Paid by driver', amount: t.driverPaid, colour: '#c3c0ff' },
-              ].filter((x) => x.amount > 0.005);
-              if (!parts.length) return <EmptyLine>No fuel logged in this period.</EmptyLine>;
-              return (
-                <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-                  <Donut parts={parts} centreLabel="Fuel" centreValue={jmd(t.spend)} />
-                  <Legend parts={parts} total={t.spend} />
-                </div>
-              );
-            }}
-          </QueryBody>
+          {howPaid}
         </Card>
       </section>
 
@@ -188,13 +267,7 @@ export function FuelTab({ ctx }: { ctx: ReportCtx }) {
 
       {q.data
         ? (() => {
-            const t = fuelTotals(q.data.current);
-            const rows = fuelCarRows(q.data.current).filter((x) => x.kmPerLitre !== null);
-            const low = t.kmPerLitre ? rows.filter((x) => (x.kmPerLitre || 0) < t.kmPerLitre! * 0.85) : [];
-            const openWeeks = Math.max(0, t.weeks - t.checkedWeeks);
-            const items: string[] = [];
-            for (const x of low) items.push(`${x.plate} gets ${x.kmPerLitre} km per litre, below the fleet's ${t.kmPerLitre}.`);
-            if (openWeeks) items.push(`${openWeeks} fuel ${openWeeks === 1 ? 'week is' : 'weeks are'} not closed yet.`);
+            const items = fuelToLookAt(q.data.current);
             if (!items.length) return null;
             return (
               <section className="rounded-[20px] bg-[#fffbeb] border border-[#fde68a] p-5 sm:p-6 dark:bg-[#2a1f06] dark:border-[#5c4210]">

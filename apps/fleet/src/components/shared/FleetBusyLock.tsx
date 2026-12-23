@@ -88,6 +88,7 @@ export function FleetBusyProvider({ children }: { children: React.ReactNode }) {
           <div
             className="fixed inset-0 z-[200] flex items-start justify-center bg-white/55 backdrop-blur-[1px] pt-[20vh]"
             role="status"
+            data-busy-cover=""
             aria-live="polite"
             aria-label={message || 'Working'}
             onClick={(e) => e.stopPropagation()}

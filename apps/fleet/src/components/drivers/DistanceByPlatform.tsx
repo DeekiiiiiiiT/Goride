@@ -17,6 +17,8 @@ interface PlatformDistanceData {
 interface DistanceByPlatformProps {
   perPlatformDistance: Record<string, PlatformDistanceData> | undefined;
   loading?: boolean;
+  /** Inside a phone sheet: no card and no heading of its own. */
+  bare?: boolean;
 }
 
 // --- Constants ---
@@ -102,7 +104,7 @@ function PlatformBar({ row, loading }: { row: PlatformRow; loading?: boolean }) 
 
 // --- Main Component ---
 
-export function DistanceByPlatform({ perPlatformDistance, loading }: DistanceByPlatformProps) {
+export function DistanceByPlatform({ perPlatformDistance, loading, bare = false }: DistanceByPlatformProps) {
   const [view, setView] = useState<'chart' | 'table'>('chart');
 
   const rows: PlatformRow[] = useMemo(() => {
@@ -118,8 +120,8 @@ export function DistanceByPlatform({ perPlatformDistance, loading }: DistanceByP
   const totalKm = rows.reduce((s, r) => s + (Number(r.data?.total) || 0), 0);
 
   return (
-    <section className="rfd rfd-card p-6 md:p-8" aria-label="Distance by platform">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className={cn('rfd', !bare && 'rfd-card p-6 md:p-8')} aria-label="Distance by platform">
+      <div className={cn('flex flex-wrap items-center justify-between gap-3', bare && 'hidden')}>
         <h3 className="text-[15px] font-semibold text-[var(--rfd-ink)] md:text-[17px] md:font-bold md:[font-family:var(--rfd-heading)]">
           Distance by platform
         </h3>
@@ -187,7 +189,7 @@ export function DistanceByPlatform({ perPlatformDistance, loading }: DistanceByP
           </table>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
+        <div className={cn('grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6', !bare && 'mt-6')}>
           {rows.map((r) => (
             <PlatformBar key={r.key} row={r} loading={loading} />
           ))}

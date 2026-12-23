@@ -102,7 +102,7 @@ export function InventoryActionSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full bg-white rounded-t-[28px] px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
+        className="relative w-full max-h-[90dvh] overflow-y-auto bg-white rounded-t-[28px] border-b-[length:var(--phone-b)] border-white px-5 pt-3 pb-5 shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-[#d7dbe8] mx-auto mb-4 md:hidden" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function InventoryActionSheet({
             <h2 className="font-headline-md text-headline-md text-on-surface truncate">{title}</h2>
             {subtitle ? <p className="text-[15px] text-on-surface-variant mt-0.5">{subtitle}</p> : null}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-[#f2f3f7]">
+          <button type="button" onClick={onClose} aria-label="Close" className="max-md:hidden w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-[#f2f3f7]">
             <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
           </button>
         </div>
@@ -125,7 +125,7 @@ export function InventoryActionSheet({
                 onClose();
                 r.onClick();
               }}
-              className="w-full min-h-[60px] py-2 flex items-center gap-4 text-left disabled:opacity-50"
+              className="w-full min-h-[60px] max-md:min-h-[56px] max-md:py-1 py-2 flex items-center gap-4 text-left disabled:opacity-50"
             >
               <span className={`w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 ${r.danger ? 'bg-[#ffe4e6] text-[#e11d48]' : 'bg-[rgba(226,223,255,0.6)] text-[#3525cd]'}`}>
                 <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{r.icon}</span>
@@ -174,7 +174,7 @@ export function InventorySheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full md:max-w-lg max-h-[90vh] flex flex-col bg-white rounded-t-[28px] md:rounded-[28px] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
+        className="relative w-full md:max-w-lg max-h-[90vh] flex flex-col [--safe-b:0px] bg-white rounded-t-[28px] md:rounded-[28px] shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 pt-3">
@@ -188,8 +188,9 @@ export function InventorySheet({
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">{children}</div>
         {footer ? (
-          <div className="px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-[#eef0f6] flex gap-3">{footer}</div>
+          <div className="px-5 pt-3 pb-[max(20px,var(--safe-b))] border-t border-[#eef0f6] flex gap-3">{footer}</div>
         ) : null}
+        <div aria-hidden className="h-[var(--phone-b)] shrink-0 md:hidden" />
       </div>
     </div>,
     document.body,

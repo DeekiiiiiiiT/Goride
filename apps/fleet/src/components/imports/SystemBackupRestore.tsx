@@ -10,6 +10,7 @@ import {
   HardDrive, Download, Upload, ArrowLeft, CheckCircle, AlertCircle,
   AlertTriangle, Loader2, FileArchive, Shield, ShieldAlert, Info,
 } from 'lucide-react';
+import { PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 import { toast } from 'sonner';
 import { generateFullBackup, parseBackupZip, BackupManifest, BACKUP_CATEGORIES } from '../../services/data-export';
 import { restoreFullBackup, FullRestoreResult } from '../../services/data-import-executor';
@@ -46,7 +47,8 @@ export function SystemBackupRestore({ onBack }: Props) {
     <FleetBusyProvider>
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <PhoneTitle title="Backup and restore" level={2} onBack={mode === 'menu' ? onBack : () => setMode('menu')} />
+      <div className="flex items-center gap-3 max-md:hidden">
         <Button
           variant="ghost"
           size="sm"
@@ -193,7 +195,7 @@ function BackupView() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            <div className="max-md:hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
               {BACKUP_CATEGORIES.map(cat => (
                 <div key={cat.key} className="px-2 py-1.5 rounded bg-slate-50 border text-xs text-slate-600 truncate">
                   {cat.key}
@@ -283,6 +285,7 @@ function BackupView() {
 function RestoreView() {
   const { runExclusive, setMessage } = useFleetBusy();
   const [step, setStep] = useState<RestoreStep>('upload');
+  const phone = usePhoneFrame() !== null;
   const [fileName, setFileName] = useState('');
   const [manifest, setManifest] = useState<BackupManifest | null>(null);
   const [fileList, setFileList] = useState<{ name: string }[]>([]);
@@ -400,7 +403,7 @@ function RestoreView() {
                 <input {...getInputProps()} />
                 <FileArchive className="h-10 w-10 mx-auto text-slate-400 mb-3" />
                 <p className="text-sm text-slate-600 font-medium">
-                  {isDragActive ? 'Drop the ZIP file here...' : 'Drag & drop a backup ZIP, or click to select'}
+                  {isDragActive ? 'Drop the ZIP file here...' : phone ? 'Choose a backup ZIP' : 'Drag & drop a backup ZIP, or click to select'}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">Only .zip files from Roam Fleet backup are accepted</p>
               </div>

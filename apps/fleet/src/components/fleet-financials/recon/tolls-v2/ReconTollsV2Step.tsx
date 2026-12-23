@@ -118,7 +118,10 @@ export function ReconTollsV2Step({
   }, [desk]);
   const goToPart = useCallback((p: TollV2PartNo) => {
     setPart(p);
-    document.getElementById('toll-v2-parts-top')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    const top = document.getElementById('toll-v2-parts-top');
+    const phoneList = top?.closest('[data-frame="scroll"]');
+    if (phoneList) phoneList.scrollTo({ top: 0 });
+    else top?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, []);
   const tiles = useMemo(
     () => (desk ? computeTiles(desk.result, desk.charges, desk.earlierResults) : null),
@@ -511,7 +514,7 @@ export function ReconTollsV2Step({
   }
 
   return (
-    <div className="overflow-x-hidden pb-24 sm:pb-0" data-testid="recon-tolls-v2-step">
+    <div className={partsLayout ? 'overflow-x-hidden' : 'overflow-x-hidden pb-24 sm:pb-0'} data-testid="recon-tolls-v2-step">
       {desk.matcherBusy && !desk.sealed ? <TollV2MatcherBanner /> : null}
       {versionConflict ? <TollV2VersionChangedCard onDismiss={clearVersionConflict} /> : null}
       {desk.sealed ? <TollV2SealedRibbon onReopen={() => setReopenOpen(true)} /> : null}
@@ -524,7 +527,7 @@ export function ReconTollsV2Step({
         )
       ) : null}
 
-      <TollV2TilesRow tiles={tiles} tilesAddUp={tiles.tilesAddUp} subcounts={subcounts} locked={desk.sealed} rebatesMinor={desk.result?.bearers?.rebatesMinor ?? 0} />
+      <TollV2TilesRow tiles={tiles} tilesAddUp={tiles.tilesAddUp} subcounts={subcounts} locked={desk.sealed} rebatesMinor={desk.result?.bearers?.rebatesMinor ?? 0} numbersTarget={summaryTarget} />
 
       {/* Stitch "sealed week with late items": late items come right after the tiles. */}
       {desk.sealed && (desk.late?.length ?? 0) > 0 ? (
@@ -540,7 +543,7 @@ export function ReconTollsV2Step({
       ) : null}
 
       {partsLayout && part !== null ? (
-        <div className="mt-4" id="toll-v2-parts-top" data-testid="toll-v2-parts-layout">
+        <div className="mt-4 max-md:mt-0" id="toll-v2-parts-top" data-testid="toll-v2-parts-layout">
           <TollV2PartsRow desk={desk} current={part} onGo={goToPart} />
           <TollV2PartCard desk={desk} part={part} onGo={goToPart}>
             {part === 1 ? (

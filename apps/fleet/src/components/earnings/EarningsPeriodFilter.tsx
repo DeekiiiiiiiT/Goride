@@ -53,6 +53,30 @@ export function generateEarningsSettlementWindows(count = SETTLEMENT_WINDOW_COUN
 const WINDOW_NOTE = 'Each window opens Monday at 4:00 AM and closes the next Monday at 4:00 AM.';
 const CUSTOM_NOTE = 'Pick a start and end date for the custom period.';
 
+/** Phone: full-width calendar with days big enough for a finger. */
+const PHONE_CALENDAR = {
+  months: 'w-full',
+  month: 'w-full space-y-3',
+  caption: 'relative flex h-12 items-center justify-center',
+  caption_label: 'text-[17px] font-bold text-[#0b1026]',
+  nav: 'absolute inset-x-0 top-0 flex h-12 items-center justify-between',
+  nav_button_previous: 'static',
+  nav_button_next: 'static',
+  nav_button: 'inline-flex h-12 w-12 items-center justify-center rounded-full text-[#0b1026] hover:bg-[#f5f6fe]',
+  table: 'w-full border-collapse',
+  head_row: 'flex w-full',
+  head_cell: 'flex-1 text-center text-[13px] font-semibold text-[#475569]',
+  row: 'mt-1 flex w-full',
+  cell: 'h-12 flex-1 p-0 text-center [&:has([aria-selected])]:bg-[#e0e7ff] first:rounded-l-2xl last:rounded-r-2xl [&:has(.day-range-start)]:rounded-l-2xl [&:has(.day-range-end)]:rounded-r-2xl',
+  day: 'h-12 w-full rounded-2xl p-0 text-[15px] text-[#0b1026]',
+  day_selected: '',
+  day_today: 'font-bold !text-[#4f46e5]',
+  day_outside: 'day-outside text-[#64748b]',
+  day_range_start: 'day-range-start !bg-gradient-to-r !from-[#4f46e5] !to-[#0ea5e9] !text-white',
+  day_range_end: 'day-range-end !bg-gradient-to-r !from-[#4f46e5] !to-[#0ea5e9] !text-white',
+  day_range_middle: 'font-semibold',
+};
+
 /**
  * The picker itself (two tabs: settlement windows, custom range). Used in the desktop pop-over,
  * the phone "Choose period" sheet and the Earnings phone filter sheet.
@@ -147,7 +171,7 @@ export function PeriodPickerBody({
               })}
             </ul>
           ) : null}
-          <p className="mt-3 text-[13px] leading-5 text-[#475569] dark:text-slate-400">{WINDOW_NOTE}</p>
+          <p className="mt-3 text-[13px] leading-5 text-[#475569] dark:text-slate-400">{phone ? 'Weeks run Monday 4:00 AM to Monday 4:00 AM.' : WINDOW_NOTE}</p>
           {phone && onClose ? (
             <button type="button" onClick={onClose} className={cn(btn.secondary, 'mt-5 w-full')}>
               Close
@@ -163,7 +187,8 @@ export function PeriodPickerBody({
             defaultMonth={draft?.from ?? (value.startDate ? ymdToLocalDate(value.startDate) : new Date())}
             selected={draft}
             onSelect={setDraft}
-            className="mx-auto"
+            className={phone ? 'p-0' : 'mx-auto'}
+            classNames={phone ? PHONE_CALENDAR : undefined}
           />
           <p id="custom-range-note" className="mt-2 text-[13px] leading-5 text-[#475569] dark:text-slate-400">
             {CUSTOM_NOTE}

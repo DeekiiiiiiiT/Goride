@@ -1,6 +1,10 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { pressPhoneBack } from './components/phone/pressPhoneBack';
 import { handleFleetAuthCallbackUrl } from './utils/fleetAuthCallback';
 import { isFleetAuthCallbackUrl } from './utils/fleetAuthSignup';
+
+/** android/.../PhoneBarsPlugin.java */
+const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void> }>('PhoneBars');
 
 async function finishNativeAuthFromUrl(url: string): Promise<void> {
   if (!isFleetAuthCallbackUrl(url)) return;
@@ -30,10 +34,19 @@ export async function initFleetNative(): Promise<void> {
       void finishNativeAuthFromUrl(url);
     });
 
+    // Android only: iPhones have no Back button. On the Dashboard it leaves the app but keeps it running.
+    if (Capacitor.getPlatform() === 'android') {
+      await App.addListener('backButton', () => {
+        if (!pressPhoneBack()) void App.minimizeApp();
+      });
+    }
+
+    // The white top bar runs behind the phone's clock and battery: dark signs on it, and on the phone's own buttons.
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     await StatusBar.setStyle({ style: Style.Light });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: '#030213' });
+      await StatusBar.setBackgroundColor({ color: '#ffffff' });
+      await PhoneBars.setButtons({ lightPage: true });
     }
 
     const { SplashScreen } = await import('@capacitor/splash-screen');

@@ -15,7 +15,7 @@ export async function openVehicles(page: Page) {
   await page.waitForTimeout(500);
 }
 
-/** Open a car's ⋯ menu on the list (or on its own page). */
+/** Open a car's ⋯ menu on the list (or on its own page): a dropdown on a computer, a sheet on a phone. */
 export async function openCarMenu(page: Page, car: RegExp = CAR) {
   const more = page.getByRole("button", { name: new RegExp(`More actions for .*${car.source}`) }).first();
   await more.scrollIntoViewIfNeeded();
@@ -23,10 +23,14 @@ export async function openCarMenu(page: Page, car: RegExp = CAR) {
   await page.waitForTimeout(500);
 }
 
+/** One item of the open ⋯ menu: a dropdown on a computer, a sheet on a phone. */
+export const menuItem = (page: Page, name: string | RegExp) =>
+  page.getByRole("menuitem", { name }).or(openDialog(page).getByRole("button", { name })).first();
+
 /** Pick an item from the car's ⋯ menu: View details, Assign driver, Log service, Log fuel, Send alert to driver, Delete vehicle. */
 export async function carAction(page: Page, name: string | RegExp, car: RegExp = CAR) {
   await openCarMenu(page, car);
-  await page.getByRole("menuitem", { name }).first().click();
+  await menuItem(page, name).click();
   await page.waitForTimeout(900);
 }
 

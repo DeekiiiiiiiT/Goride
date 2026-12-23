@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { openScreenName } from "./fleetPhoneFrame";
 
 export { expectGoodLook, isPhone } from "./fleetMaintenanceCheckHelpers";
 export { closeTop, press, top } from "./fleetMoneyCheckHelpers";
@@ -32,8 +33,8 @@ export async function openBf(page: Page, which: BfPage, query = "") {
   await expect(page.locator("main").first()).toBeVisible();
 }
 
-/** The phone page strip, with the current page marked. */
-export const strip = (page: Page) => page.getByTestId("bf-page-strip").filter({ visible: true }).first();
+/** The Business Finance pages on a phone: they open from the screen's name. */
+export const pagesSheet = openScreenName;
 
 /** A tab by its name: pill tab, text tab or tab button. */
 export function tab(page: Page, name: string) {
@@ -44,7 +45,7 @@ export function tab(page: Page, name: string) {
 
 /** No page crashed into its "Something went wrong" box, and no raw error text. */
 export async function expectNoCrash(page: Page) {
-  await expect(page.getByText(/Something went wrong|Unexpected Application Error|TypeError|undefined is not/i).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText(/Something went wrong|Component Integrity Failure|Unexpected Application Error|TypeError|undefined is not/i).filter({ visible: true })).toHaveCount(0);
 }
 
 /** No bare "$" amounts and no whole-dollar J$ amounts (every amount reads J$x.00). */

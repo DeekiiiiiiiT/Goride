@@ -13,12 +13,17 @@ interface ImportOdometerModalProps {
     vehicleId: string;
     onImportComplete: () => void;
     triggerClassName?: string;
+    /** Given: the page opens it itself and no button is drawn. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }
 
 type ImportStep = 'upload' | 'analyzing' | 'review' | 'importing' | 'complete';
 
-export function ImportOdometerModal({ vehicleId, onImportComplete, triggerClassName }: ImportOdometerModalProps) {
-    const [isOpen, setIsOpen] = useState(false);
+export function ImportOdometerModal({ vehicleId, onImportComplete, triggerClassName, open: openFromPage, onOpenChange }: ImportOdometerModalProps) {
+    const [ownOpen, setOwnOpen] = useState(false);
+    const isOpen = openFromPage ?? ownOpen;
+    const setIsOpen = onOpenChange ?? setOwnOpen;
     const [step, setStep] = useState<ImportStep>('upload');
     const [file, setFile] = useState<File | null>(null);
     const [analysis, setAnalysis] = useState<ImportAnalysisResult | null>(null);
@@ -220,12 +225,14 @@ export function ImportOdometerModal({ vehicleId, onImportComplete, triggerClassN
             setIsOpen(open);
             if (!open) setTimeout(resetState, 300);
         }}>
+            {openFromPage === undefined ? (
             <DialogTrigger asChild>
                 <Button variant="outline" className={`gap-2 ${triggerClassName || ''}`}>
                     <Upload className="h-4 w-4" /> 
                     <span className="hidden sm:inline">Import</span>
                 </Button>
             </DialogTrigger>
+            ) : null}
             <DialogContent className="rvd sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>Import Odometer History</DialogTitle>

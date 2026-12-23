@@ -17,6 +17,9 @@ import {
   decisionUndoPayload,
 } from './tollV2Format';
 import { TollV2DangerOutlineButton, TollV2PrimaryButton, TollV2SecondaryButton } from './TollV2Buttons';
+import { PhoneTollRow, phoneRowBtn, phoneSoftBtn } from './PhoneTollRow';
+import { usePhoneFrame } from '../../../phone/PhoneFrame';
+import { cn } from '../../../ui/utils';
 
 export type TollV2RowActions = {
   onConfirm?: (c: TollV2Charge) => void;
@@ -74,11 +77,86 @@ function ChargeMeta({ charge }: { charge: TollV2Charge }) {
 }
 
 export function TollV2ChargeRow({ charge, actions }: { charge: TollV2Charge; actions: TollV2RowActions }) {
+  const onPhone = usePhoneFrame() !== null;
   const sealed = actions.readOnly;
   const conf = confidenceLabel(charge.confidence);
   const topSug =
     charge.suggestions?.find((x) => x.top !== false && x.kind !== 'rider_pays_driver') ??
     charge.suggestions?.find((x) => x.kind !== 'rider_pays_driver');
+
+  if (onPhone) {
+    const pickTrip = actions.onCompareTimeline ?? actions.onPickTrip;
+    const decided = charge.section === 'decided';
+    const kind = charge.decision?.kind;
+    const trip = charge.decision?.trip ?? topSug?.trip;
+    const canPay = !sealed && (charge.section === 'no_trip' || charge.section === 'part_paid');
+    return (
+      <PhoneTollRow
+        charge={charge}
+        chip={decided ? (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-semibold ${decisionChipClass(kind)}`}>{decisionKindLabel(kind)}</span>
+        ) : undefined}
+        lines={decided ? [
+          trip ? `Uber trip ${formatTimeJm(trip.requestAt)}–${formatTimeJm(trip.dropoffAt || trip.pickupAt)}` : null,
+          kind === 'duplicate' && !charge.decision?.at && !charge.decision?.by ? 'Found automatically' : formatDecidedAt(charge.decision?.at, charge.decision?.by),
+        ] : [
+          charge.offlineFlag ? (
+            <span className="font-semibold text-[#be123c]" data-testid="toll-v2-offline-flag">Driver offline at {formatTimeJm(charge.occurredAt)} · likely personal</span>
+          ) : charge.section === 'no_trip' && charge.driverStatus === 'online' ? (
+            <span data-testid="toll-v2-status-online">Driver was online on Uber, waiting or driving to a pickup</span>
+          ) : charge.section === 'no_trip' && charge.driverStatus === 'no_timeline' ? (
+            <span data-testid="toll-v2-status-no-timeline">No activity timeline for this day</span>
+          ) : null,
+          charge.section === 'part_paid' || (charge.openMinor > 0 && charge.openMinor < charge.amountMinor) ? (
+            <span data-testid="toll-v2-part-paid-line">
+              Paid back {fmtTollMinor(charge.allocatedMinor ?? charge.amountMinor - charge.openMinor)} ·{' '}
+              <span className="font-semibold text-[#0b1026]">{fmtTollMinor(charge.openMinor)} left</span>
+            </span>
+          ) : null,
+          charge.section === 'awaiting_cash' ? <span className="font-medium text-[#92400e]">Waiting for the rider&apos;s cash</span> : null,
+          topSug && (charge.section === 'suggested' || charge.section === 'no_trip') ? `Uber trip ${tripPill(topSug.trip, topSug.paidBackMinor)}` : null,
+          kind === 'receipt_rejected' && charge.decision?.reasonCode ? rejectReasonLabel(charge.decision.reasonCode) : null,
+        ]}
+        buttons={sealed ? null : (
+          <>
+            {charge.section === 'pick' ? (
+              <>
+                {(charge.suggestions ?? []).map((s) => (
+                  <TollV2SecondaryButton key={s.suggestionId} type="button" className={cn(phoneSoftBtn, 'basis-full')} onClick={() => actions.onPickSuggestion?.(charge, s)}>
+                    {formatTripChoiceLabel(s.trip)}
+                  </TollV2SecondaryButton>
+                ))}
+                {pickTrip ? (
+                  <TollV2SecondaryButton type="button" className={cn(phoneRowBtn, 'basis-full')} onClick={() => pickTrip(charge)}>Compare on a timeline</TollV2SecondaryButton>
+                ) : null}
+              </>
+            ) : null}
+            {charge.section === 'suggested' && actions.onConfirm ? (
+              <>
+                <TollV2SecondaryButton type="button" className={phoneSoftBtn} onClick={() => actions.onConfirm!(charge)}>Confirm</TollV2SecondaryButton>
+                {pickTrip ? <TollV2SecondaryButton type="button" className={phoneRowBtn} onClick={() => pickTrip(charge)}>Pick another trip</TollV2SecondaryButton> : null}
+              </>
+            ) : null}
+            {canPay && actions.onDriverPays ? (
+              <TollV2SecondaryButton type="button" className={charge.offlineFlag ? phoneSoftBtn : phoneRowBtn} onClick={() => actions.onDriverPays!(charge)}>Driver pays</TollV2SecondaryButton>
+            ) : null}
+            {canPay && actions.onFleetPays ? (
+              <TollV2SecondaryButton type="button" className={phoneRowBtn} onClick={() => actions.onFleetPays!(charge)}>Fleet pays</TollV2SecondaryButton>
+            ) : null}
+            {charge.section === 'receipts' && actions.onCheckReceipt ? (
+              <TollV2SecondaryButton type="button" className={phoneSoftBtn} onClick={() => actions.onCheckReceipt!(charge)}>Check receipt</TollV2SecondaryButton>
+            ) : null}
+            {charge.section === 'duplicates' && actions.onReviewDuplicate ? (
+              <TollV2SecondaryButton type="button" className={phoneSoftBtn} onClick={() => actions.onReviewDuplicate!(charge)}>Review</TollV2SecondaryButton>
+            ) : null}
+            {decided && decisionUndoPayload(charge.decision) && actions.onUndo ? (
+              <TollV2DangerOutlineButton type="button" className={phoneRowBtn} onClick={() => actions.onUndo!(charge)}>Undo</TollV2DangerOutlineButton>
+            ) : null}
+          </>
+        )}
+      />
+    );
+  }
 
   if (charge.section === 'pick') {
     const whenLine = (

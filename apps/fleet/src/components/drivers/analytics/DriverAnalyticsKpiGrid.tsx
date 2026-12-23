@@ -3,6 +3,9 @@ import { Star } from 'lucide-react';
 import { Badge } from '../../ui/badge';
 import { Card, CardContent } from '../../ui/card';
 import { Sparkline, formatJMD } from '../../vehicles/analytics/AnalyticsKpiGrid';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { NumberRows, WithChange, change } from '../../trips/analytics/phoneAnalytics';
 import type { DriverKpis } from '../../../utils/driverAnalyticsAggregates';
 
 /** Higher-is-better delta (revenue, active, util, accept, rating). */
@@ -26,6 +29,28 @@ function GoodUpBadge({ delta }: { delta: number | null }) {
 }
 
 export function DriverAnalyticsKpiGrid({ kpis }: { kpis: DriverKpis }) {
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    const pct = (n: number | null) => (n != null ? `${n.toFixed(0)}%` : '—');
+    return (
+      <>
+        <PhoneStats
+          items={[
+            { label: 'Money in', value: <WithChange value={formatJMD(kpis.grossRevenue)} change={change(kpis.revenueDeltaPct)} /> },
+            { label: 'Active drivers', value: <WithChange value={`${kpis.activeDrivers} of ${kpis.totalDrivers}`} change={change(kpis.activeDeltaPct)} /> },
+          ]}
+        />
+        <NumberRows
+          rows={[
+            { label: 'Average per driver', value: kpis.avgEarnings != null ? formatJMD(kpis.avgEarnings) : '—', change: change(kpis.avgEarningsDeltaPct) },
+            { label: 'Time on trips', value: pct(kpis.utilizationPct), change: change(kpis.utilizationDeltaPct) },
+            { label: 'Trips accepted', value: pct(kpis.acceptancePct), change: change(kpis.acceptanceDeltaPct) },
+            { label: 'Average rating', value: kpis.avgRating != null ? `★ ${kpis.avgRating.toFixed(2)}` : '—', change: change(kpis.ratingDeltaPct) },
+          ]}
+        />
+      </>
+    );
+  }
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
       <Card>

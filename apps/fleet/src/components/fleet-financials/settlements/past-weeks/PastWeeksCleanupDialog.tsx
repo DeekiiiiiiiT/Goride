@@ -400,7 +400,7 @@ function CleanupShell({
       <div
         className={cn(
           'flex shrink-0 gap-3 border-t border-[#eef0f6] bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 md:px-7',
-          phone ? 'flex-row pb-[max(16px,env(safe-area-inset-bottom,0px))]' : 'justify-end',
+          phone ? 'flex-row pb-[max(16px,var(--safe-b))]' : 'justify-end',
         )}
       >
         <button

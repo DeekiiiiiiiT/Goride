@@ -25,6 +25,8 @@ import { SafeResponsiveContainer as ResponsiveContainer } from '../ui/SafeRespon
 import { cn } from '../ui/utils';
 import { Tooltip as UiTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
+import { PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
 import './look/driversLook.css';
 
 // ── Shared constants (exported for use by DriverDetail.tsx) ──
@@ -625,6 +627,8 @@ interface OverviewMetricsGridProps {
   walletRange?: IndriveWalletDateRange | null;
   /** When false, driver-overview may omit platforms — InDrive wallet GET uses all InDrive rows for the same dates. */
   platformFilterAllPlatforms?: boolean;
+  /** Phone: what the Km driven row opens. */
+  distance?: React.ReactNode;
 }
 
 // ── The Grid Component ──
@@ -640,7 +644,9 @@ export function OverviewMetricsGrid({
   driverId,
   walletRange,
   platformFilterAllPlatforms = true,
+  distance,
 }: OverviewMetricsGridProps) {
+  const phone = usePhoneFrame() !== null;
   const [periodEarningsOpen, setPeriodEarningsOpen] = useState(false);
   const [cashCollectedOpen, setCashCollectedOpen] = useState(false);
   const [platformFeesExpanded, setPlatformFeesExpanded] = useState(false);
@@ -842,7 +848,7 @@ export function OverviewMetricsGrid({
         }}
       >
         <DialogContent
-          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE}`}
+          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE} max-md:!pb-0`}
         >
           <DialogHeader className="pr-10 text-left">
             <DialogTitle className="!text-[22px] md:!text-[24px]">
@@ -1206,7 +1212,7 @@ export function OverviewMetricsGrid({
             )}
           </div>
 
-          <div className="mt-6 flex justify-end border-t border-[var(--rfd-line)] pt-5">
+          <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pt-3 max-md:pb-[calc(12px+var(--phone-b))] mt-6 flex justify-end border-t border-[var(--rfd-line)] pt-5">
             <DialogClose asChild>
               <button type="button" className="rfd-btn rfd-btn-secondary max-sm:w-full">
                 Close
@@ -1218,7 +1224,7 @@ export function OverviewMetricsGrid({
 
       <Dialog open={cashCollectedOpen} onOpenChange={setCashCollectedOpen}>
         <DialogContent
-          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE}`}
+          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE} max-md:!pb-0`}
         >
           <DialogHeader className="pr-10 text-left">
             <DialogTitle className="!text-[22px] md:!text-[24px]">Cash collected — detail</DialogTitle>
@@ -1318,7 +1324,7 @@ export function OverviewMetricsGrid({
             </p>
           </div>
 
-          <div className="mt-6 flex justify-end">
+          <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pt-3 max-md:pb-[calc(12px+var(--phone-b))] mt-6 flex justify-end">
             <DialogClose asChild>
               <button type="button" className="rfd-btn rfd-btn-secondary max-sm:w-full">
                 Close
@@ -1329,6 +1335,49 @@ export function OverviewMetricsGrid({
       </Dialog>
 
       {/* Stitch tablet: earnings full width, cash + km side by side, time and tolls full width; 12-col only from xl. */}
+      {phone ? (
+        <div className="rfd">
+        <PhoneHelp>
+          <p>Period earnings is the fare from completed trips in the dates you picked; the saved pay week on Financials can differ. Cash collected is passenger cash on the saved pay week, the same number as Settlement.</p>
+        </PhoneHelp>
+        <PhoneRowList label="This period">
+          <PhoneRow
+            title={isToday ? "Today's earnings" : 'Period earnings'}
+            sub={resolvedFinancials.dataIncomplete === true ? periodEarningsSentence(resolvedFinancials) : undefined}
+            value={earningsBusy ? '…' : showFinancialValues ? formatJMD(resolvedFinancials.periodEarnings, 2) : '—'}
+            chip={(() => {
+              const trend = showFinancialValues && !earningsBusy ? trendLabel(resolvedFinancials.trendPercent, resolvedFinancials.trendUp) : undefined;
+              return trend ? <span className={cn('rfd-chip', resolvedFinancials.trendUp ? 'rfd-chip-info' : 'rfd-chip-bad')}>{trend.replace(' vs the period before', '')}</span> : null;
+            })()}
+            label={`Open breakdown of ${isToday ? "today's" : 'period'} earnings`}
+            onClick={() => setPeriodEarningsOpen(true)}
+          />
+          <PhoneRow
+            title="Cash collected"
+            value={earningsBusy ? '…' : showFinancialValues ? formatJMD(resolvedFinancials.cashCollected, 2) : '—'}
+            label="Open cash detail"
+            onClick={() => setCashCollectedOpen(true)}
+          />
+          <PhoneSheetRow title="Km driven" value={tripsBusy ? '…' : `${metrics.totalDistance.toFixed(1)} km`} sheetTitle="Distance by platform">
+            {distance}
+          </PhoneSheetRow>
+          <PhoneSheetRow title="Hours online" value={tripsBusy ? '…' : `${metrics.tripRatio.totalOnline.toFixed(2)} h`} sheetTitle="Hours online">
+            <PhoneFacts items={TIME_SEGMENTS.map((s) => ({ label: s.label, note: s.help, value: `${metrics.tripRatio[s.key].toFixed(2)} h` }))} />
+          </PhoneSheetRow>
+          <PhoneSheetRow
+            title="Tolls"
+            sub={weekPeriod ? 'Charged to the driver' : 'Refunds the driver may owe back'}
+            value={tollsBusy ? '…' : showFinancialValues ? (weekPeriod ? fmtMoney(Number(weekPeriod.tollChargedToDriver) || 0) : formatJMD(resolvedFinancials.disputeRefunds || 0, 2)) : '—'}
+            sheetTitle="Tolls"
+          >
+            <PhoneFacts items={showFinancialValues ? tollsBreakdown.map((t) => ({ label: t.label, value: t.value })) : []} />
+            <p className="mt-3 text-[14px] leading-5 text-[#64748b]">
+              Tag spend against what Uber credited, cash plaza tolls and washes, and personal tolls billed to the driver. Uber and support refunds are only a cash risk here.
+            </p>
+          </PhoneSheetRow>
+        </PhoneRowList>
+        </div>
+      ) : (
       <div className="rfd grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-12">
         {/* Card 1: Period Earnings — date-range trip/overview roll-up (≠ week Ledger Gross) */}
         <OverviewCard
@@ -1470,6 +1519,7 @@ export function OverviewMetricsGrid({
           quietRows
         />
       </div>
+      )}
     </>
   );
 }

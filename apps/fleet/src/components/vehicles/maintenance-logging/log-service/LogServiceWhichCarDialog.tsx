@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { btn, headingFont, PlateBox } from "../maintLook";
+import { btn, headingFont, PlateBox, sheetOnPhone } from "../maintLook";
+import { cn } from "../../../ui/utils";
 import {
   Dialog,
   DialogContent,
@@ -78,18 +79,18 @@ export function LogServiceWhichCarDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideCloseButton className="rvd sm:max-w-[620px] p-0 gap-0 overflow-hidden">
-        <div className="px-6 pt-6 pb-3 flex items-start justify-between">
+      <DialogContent hideCloseButton className={cn("rvd sm:max-w-[620px] p-0 gap-0 overflow-hidden", sheetOnPhone, "max-md:flex max-md:flex-col max-md:!overflow-hidden max-md:!pb-0")}>
+        <div className="px-6 max-md:px-5 pt-6 pb-3 flex items-start justify-between">
           <div>
             <h1 className="text-[22px] font-bold text-[#0b1026]" style={headingFont}>{LOG_SERVICE_COPY.whichCarTitle}</h1>
-            <p className="text-sm text-[#64748b] mt-0.5">{LOG_SERVICE_COPY.whichCarSubtitle}</p>
+            <p className="max-md:hidden text-sm text-[#64748b] mt-0.5">{LOG_SERVICE_COPY.whichCarSubtitle}</p>
           </div>
           <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="px-6 pb-4">
+        <div className="px-6 max-md:px-5 pb-4">
           <div className="relative flex items-center">
             <span className="material-symbols-outlined absolute left-3 text-[#64748b] text-[20px] pointer-events-none">
               search
@@ -103,7 +104,7 @@ export function LogServiceWhichCarDialog({
           </div>
         </div>
 
-        <div className="px-6 space-y-3 max-h-[380px] overflow-y-auto pb-4">
+        <div className="px-6 max-md:px-5 space-y-3 max-md:space-y-2 max-h-[380px] max-md:max-h-none max-md:min-h-0 max-md:flex-1 overflow-y-auto pb-4">
           {filtered.length === 0 ? (
             <p className="text-sm text-[#64748b] py-6 text-center">No vehicles match your search.</p>
           ) : (
@@ -114,7 +115,7 @@ export function LogServiceWhichCarDialog({
               return (
                 <label
                   key={row.vehicleId}
-                  className={`relative flex cursor-pointer items-center justify-between gap-3 rounded-[16px] border-[1.5px] p-4 transition-colors ${
+                  className={`relative flex cursor-pointer items-center justify-between gap-3 rounded-[16px] border-[1.5px] p-4 max-md:py-2.5 transition-colors ${
                     selected ? "border-[#4f46e5] bg-[#eef2ff]" : "border-[#d7dbe8] bg-white hover:bg-[#f5f6fe]"
                   }`}
                 >
@@ -134,7 +135,7 @@ export function LogServiceWhichCarDialog({
                   </div>
                   <div className="text-right shrink-0 pl-2">
                     <div className="text-[14px] font-bold tabular-nums text-[#0b1026]">
-                      {odo > 0 ? `${odo.toLocaleString()} km` : "—"}
+                      {odo > 0 ? `${odo.toLocaleString()} km` : <span className="max-md:hidden">—</span>}
                     </div>
                     {row.odometerMeta?.sourceLabel ? (
                       <div className="text-[12px] text-[#64748b]">{row.odometerMeta.sourceLabel}</div>
@@ -154,7 +155,7 @@ export function LogServiceWhichCarDialog({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-t border-[#eef0f6] bg-white px-6 py-4 sm:flex sm:justify-end">
+        <div className="grid grid-cols-2 gap-3 border-t border-[#eef0f6] bg-white px-6 py-4 max-md:px-5 max-md:pb-[max(16px,var(--safe-b))] sm:flex sm:justify-end">
           <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
             Cancel
           </button>

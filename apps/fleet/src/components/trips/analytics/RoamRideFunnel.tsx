@@ -1,3 +1,6 @@
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarRows } from './phoneAnalytics';
+
 function formatStageMinutes(value: unknown): string | null {
   if (value == null || value === '') return null;
   const n = Number(value);
@@ -28,6 +31,7 @@ export function RoamRideFunnel({
     };
   };
 }) {
+  const phone = usePhoneFrame() !== null;
   if (!funnel || funnel.hidden) return null;
   const minutes = funnel.stageMinutes;
   const stages = [
@@ -45,6 +49,10 @@ export function RoamRideFunnel({
         <p className="mt-2 text-sm text-slate-500">Roam rider app requests will appear here. Uber and InDrive don't share request or matching data.</p>
       </section>
     );
+  }
+  if (phone) {
+    const most = Math.max(1, Number(funnel.requested || 0));
+    return <BarRows title="From request to done" rows={stages.map(([label, count, min]) => ({ label, share: (Number(count || 0) / most) * 100, value: Number(count || 0).toLocaleString(), note: min ?? undefined }))} />;
   }
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">

@@ -23,12 +23,144 @@ import {
   QueryBody,
   r,
 } from '../reportsUi';
+import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRowList, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
   const q = useBusinessReport(ctx.period, ctx.compare);
   const ops = useCarOps(ctx.period, ctx.compare);
   const b = q.data;
+  const phone = usePhoneFrame() !== null;
   const vs = (v: number) => `vs ${jmd(v)} in ${ctx.vsLabel}`;
+
+  const profitTrend = (
+    <QueryBody q={q} title="Profit over time" tall>
+      {(d) => (
+        <LineChart
+          labels={d.trend.map((t) => t.label)}
+          series={[{ name: 'Profit', colour: '#4f46e5', values: d.trend.map((t) => t.profit) }]}
+        />
+      )}
+    </QueryBody>
+  );
+  const cameFrom = (
+    <QueryBody q={q} title="Where the money came from" lines={4}>
+      {(d) => {
+        const parts = moneyInParts(d.current).map((p, i) => ({ ...p, colour: CHART[i % CHART.length] }));
+        return parts.length ? (
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            <Donut parts={parts} centreLabel="Total in" centreValue={jmd(d.current.moneyIn.total)} />
+            <Legend parts={parts} total={d.current.moneyIn.total} />
+          </div>
+        ) : (
+          <p className={cx(r.body, r.muted)}>No money came in during this period.</p>
+        );
+      }}
+    </QueryBody>
+  );
+  const went = (
+    <QueryBody q={q} title="Where the money went" lines={4}>
+      {(d) => {
+        const parts = moneyOutParts(d.current).map((p) => ({ ...p, colour: COST_COLOURS[p.key] || '#c7c4d8' }));
+        return parts.length ? (
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            <Donut parts={parts} centreLabel="Total out" centreValue={jmd(d.current.moneyOut.total)} />
+            <Legend parts={parts} total={d.current.moneyOut.total} />
+          </div>
+        ) : (
+          <p className={cx(r.body, r.muted)}>No money went out during this period.</p>
+        );
+      }}
+    </QueryBody>
+  );
+  const whoEarned = (
+    <QueryBody q={q} title="Who earned the profit" lines={1}>
+      {(d) => {
+        const fleet = d.current.profit.fleetProfit;
+        const drivers = d.current.profit.driverPay;
+        const whole = Math.max(0, fleet) + Math.max(0, drivers);
+        const fp = whole ? sharePct(Math.max(0, fleet), whole) : 50;
+        return (
+          <>
+            <div className="w-full min-h-14 rounded-2xl sm:rounded-full overflow-hidden flex flex-col sm:flex-row">
+              <div
+                className="bg-[#4f46e5] text-white flex items-center px-6 py-3 sm:py-0 min-h-14 font-medium tabular-nums"
+                style={{ flexBasis: `${Math.max(fp, 25)}%` }}
+              >
+                Fleet {jmd(fleet)} ({whole ? `${fp}%` : '—'})
+              </div>
+              <div
+                className="bg-[#2563eb] text-white flex items-center sm:justify-end px-6 py-3 sm:py-0 min-h-14 font-medium tabular-nums sm:border-l-2 border-white"
+                style={{ flexBasis: `${Math.max(100 - fp, 25)}%` }}
+              >
+                Drivers {jmd(drivers)} ({whole ? `${100 - fp}%` : '—'})
+              </div>
+            </div>
+            <p className={cx(r.small, r.muted, 'mt-3')}>Profit before driver pay, split between the fleet and the drivers' share.</p>
+          </>
+        );
+      }}
+    </QueryBody>
+  );
+  const bestWorst = (leave?: () => void) => (
+    ops.isLoading ? (
+      <CardSkeleton lines={3} />
+    ) : ops.isError || !ops.data ? (
+      <CardError title="The cars" error={ops.error} onRetry={() => void ops.refetch()} />
+    ) : (
+      (() => {
+        const rows = carRows(ops.data).filter((c) => c.trips > 0 || c.moneyIn > 0);
+        if (!rows.length) return <p className={cx(r.body, r.muted)}>No car worked in this period.</p>;
+        const best = rows[0];
+        const worst = rows.length > 1 ? rows[rows.length - 1] : null;
+        return (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6">
+              <CarBox kind="best" car={best} showCompare={ctx.showCompare} onOpen={() => { leave?.(); ctx.openCar(best.id); }} />
+              {worst ? <CarBox kind="worst" car={worst} showCompare={ctx.showCompare} onOpen={() => { leave?.(); ctx.openCar(worst.id); }} /> : null}
+            </div>
+            <div className="flex justify-end">
+              <button type="button" className={cx(r.btn, 'w-full sm:w-auto')} onClick={() => ctx.openTab('cars')}>
+                Open Cars report
+              </button>
+            </div>
+          </>
+        );
+      })()
+    )
+  );
+  if (phone) {
+    const c = b?.current;
+    const p = b?.compare;
+    const numbers: ReportNumber[] = c && p ? [
+      { label: 'Money in', value: jmd(c.moneyIn.total), tone: 'good', current: c.moneyIn.total, previous: p.moneyIn.total, before: jmd(p.moneyIn.total) },
+      { label: 'Money out', value: jmd(c.moneyOut.total), tone: 'bad', current: c.moneyOut.total, previous: p.moneyOut.total, before: jmd(p.moneyOut.total), higherIsBetter: false },
+      { label: 'Profit', value: jmd(c.profit.fleetProfit), tone: c.profit.fleetProfit >= 0 ? 'good' : 'bad', current: c.profit.fleetProfit, previous: p.profit.fleetProfit, before: jmd(p.profit.fleetProfit), note: c.profit.marginPercent !== null ? `${c.profit.marginPercent}% margin` : undefined },
+      { label: 'Cash still with drivers', value: jmd(c.driverCash.stillHeld), tone: 'brand', note: plural(c.driverCash.drivers, 'driver') },
+    ] : [];
+    const cars = ops.data ? carRows(ops.data).filter((x) => x.trips > 0 || x.moneyIn > 0) : [];
+    const biggest = (parts: Array<{ name: string; amount: number }>) => [...parts].sort((x, y) => y.amount - x.amount)[0];
+    const topIn = c && biggest(moneyInParts(c));
+    const topOut = c && biggest(moneyOutParts(c));
+    if (!b) return <Card>{q.isLoading ? <CardSkeleton lines={4} /> : <CardError title="The business numbers" error={q.error} onRetry={() => void q.refetch()} />}</Card>;
+    return (
+      <div className="space-y-3">
+        <ReportNumbers items={numbers} />
+        {b.attention.map((x) => (
+          <PhoneAlert key={x.key} id={`report-${x.key}`} title={x.text} tone={x.tone === 'blue' ? 'info' : 'warning'} actionLabel={x.button} onAction={() => ctx.onNavigate(x.page)} />
+        ))}
+        <PhoneRowList label="Business report">
+          <PhoneSheetRow title="Where the money went" sub={topOut ? `Most on ${topOut.name}` : undefined} value={topOut ? jmd(topOut.amount) : undefined} sheetTitle="Where the money went" testId="reports-money-went">{went}</PhoneSheetRow>
+          <PhoneSheetRow title="Where the money came from" sub={topIn ? `Most from ${topIn.name}` : undefined} value={topIn ? jmd(topIn.amount) : undefined} sheetTitle="Where the money came from">{cameFrom}</PhoneSheetRow>
+          <PhoneSheetRow title="Who earned the profit" sub={`Drivers ${jmd(b.current.profit.driverPay)}`} value={jmd(b.current.profit.fleetProfit)} chip={<span className={cx(r.xs, r.muted)}>fleet</span>} sheetTitle="Who earned the profit">{whoEarned}</PhoneSheetRow>
+          <PhoneSheetRow title="Best and worst car" sub={cars[0] ? `${cars[0].plate} made the most` : undefined} value={cars[0] ? jmd(cars[0].profit) : undefined} sheetTitle="Best and worst car">{(close) => bestWorst(close)}</PhoneSheetRow>
+          <PhoneSheetRow title="Profit over time" sub={b.trend.length ? `${b.trend[0].label} to ${b.trend[b.trend.length - 1].label}` : undefined} sheetTitle="Profit over time" testId="reports-profit-trend">{profitTrend}</PhoneSheetRow>
+          <AllNumbersRow items={numbers} ctx={ctx} />
+        </PhoneRowList>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -121,105 +253,24 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
         right={b && b.trend.length ? <span className={cx(r.small, r.muted)}>{b.trend[0].label} – {b.trend[b.trend.length - 1].label}</span> : null}
         testId="reports-profit-trend"
       >
-        <QueryBody q={q} title="Profit over time" tall>
-          {(d) => (
-            <LineChart
-              labels={d.trend.map((t) => t.label)}
-              series={[{ name: 'Profit', colour: '#4f46e5', values: d.trend.map((t) => t.profit) }]}
-            />
-          )}
-        </QueryBody>
+        {profitTrend}
       </Card>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <Card title="Where the money came from">
-          <QueryBody q={q} title="Where the money came from" lines={4}>
-            {(d) => {
-              const parts = moneyInParts(d.current).map((p, i) => ({ ...p, colour: CHART[i % CHART.length] }));
-              return parts.length ? (
-                <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-                  <Donut parts={parts} centreLabel="Total in" centreValue={jmd(d.current.moneyIn.total)} />
-                  <Legend parts={parts} total={d.current.moneyIn.total} />
-                </div>
-              ) : (
-                <p className={cx(r.body, r.muted)}>No money came in during this period.</p>
-              );
-            }}
-          </QueryBody>
+          {cameFrom}
         </Card>
         <Card title="Where the money went" testId="reports-money-went">
-          <QueryBody q={q} title="Where the money went" lines={4}>
-            {(d) => {
-              const parts = moneyOutParts(d.current).map((p) => ({ ...p, colour: COST_COLOURS[p.key] || '#c7c4d8' }));
-              return parts.length ? (
-                <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-                  <Donut parts={parts} centreLabel="Total out" centreValue={jmd(d.current.moneyOut.total)} />
-                  <Legend parts={parts} total={d.current.moneyOut.total} />
-                </div>
-              ) : (
-                <p className={cx(r.body, r.muted)}>No money went out during this period.</p>
-              );
-            }}
-          </QueryBody>
+          {went}
         </Card>
       </section>
 
       <Card title="Who earned the profit">
-        <QueryBody q={q} title="Who earned the profit" lines={1}>
-          {(d) => {
-            const fleet = d.current.profit.fleetProfit;
-            const drivers = d.current.profit.driverPay;
-            const whole = Math.max(0, fleet) + Math.max(0, drivers);
-            const fp = whole ? sharePct(Math.max(0, fleet), whole) : 50;
-            return (
-              <>
-                <div className="w-full min-h-14 rounded-2xl sm:rounded-full overflow-hidden flex flex-col sm:flex-row">
-                  <div
-                    className="bg-[#4f46e5] text-white flex items-center px-6 py-3 sm:py-0 min-h-14 font-medium tabular-nums"
-                    style={{ flexBasis: `${Math.max(fp, 25)}%` }}
-                  >
-                    Fleet {jmd(fleet)} ({whole ? `${fp}%` : '—'})
-                  </div>
-                  <div
-                    className="bg-[#2563eb] text-white flex items-center sm:justify-end px-6 py-3 sm:py-0 min-h-14 font-medium tabular-nums sm:border-l-2 border-white"
-                    style={{ flexBasis: `${Math.max(100 - fp, 25)}%` }}
-                  >
-                    Drivers {jmd(drivers)} ({whole ? `${100 - fp}%` : '—'})
-                  </div>
-                </div>
-                <p className={cx(r.small, r.muted, 'mt-3')}>Profit before driver pay, split between the fleet and the drivers' share.</p>
-              </>
-            );
-          }}
-        </QueryBody>
+        {whoEarned}
       </Card>
 
       <Card title={`Best and worst car this ${ctx.period.kind === 'custom' ? 'period' : ctx.period.kind}`}>
-        {ops.isLoading ? (
-          <CardSkeleton lines={3} />
-        ) : ops.isError || !ops.data ? (
-          <CardError title="The cars" error={ops.error} onRetry={() => void ops.refetch()} />
-        ) : (
-          (() => {
-            const rows = carRows(ops.data).filter((c) => c.trips > 0 || c.moneyIn > 0);
-            if (!rows.length) return <p className={cx(r.body, r.muted)}>No car worked in this period.</p>;
-            const best = rows[0];
-            const worst = rows.length > 1 ? rows[rows.length - 1] : null;
-            return (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6">
-                  <CarBox kind="best" car={best} showCompare={ctx.showCompare} onOpen={() => ctx.openCar(best.id)} />
-                  {worst ? <CarBox kind="worst" car={worst} showCompare={ctx.showCompare} onOpen={() => ctx.openCar(worst.id)} /> : null}
-                </div>
-                <div className="flex justify-end">
-                  <button type="button" className={cx(r.btn, 'w-full sm:w-auto')} onClick={() => ctx.openTab('cars')}>
-                    Open Cars report
-                  </button>
-                </div>
-              </>
-            );
-          })()
-        )}
+        {bestWorst()}
       </Card>
     </div>
   );

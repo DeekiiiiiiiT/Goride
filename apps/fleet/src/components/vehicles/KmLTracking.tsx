@@ -69,6 +69,9 @@ import {
 import { DatePickerWithRange } from '../ui/date-range-picker';
 import { PeriodWeekDropdown } from '../ui/PeriodWeekDropdown';
 import { generateWeekOptionsForDateRange, ENTIRE_PERIOD_OPTION_ID } from '../../utils/periodWeekOptions';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../phone/PhoneStats';
+import { PhoneMore } from '../phone/PhoneMore';
 
 const API_BASE = `${getSupabaseFunctionsBaseUrl()}/fleet-core`;
 
@@ -122,7 +125,22 @@ interface CycleData {
 
 type PeriodPreset = 'all' | '7d' | '30d' | '90d' | '12m' | 'custom';
 
+function EfficiencyRow({ date, kmL, facts, note, status }: { date?: string; kmL: number; facts: string; note?: string | null; status: 'Flagged' | 'Watch' | 'Normal' }) {
+  const tone = status === 'Flagged' ? 'bg-rose-50 text-rose-700' : status === 'Watch' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+  return (
+    <li className="rounded-[20px] border border-[#eef0f6] bg-white px-4 py-3 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[17px] font-bold tabular-nums text-[#0b1026]">{kmL > 0 ? `${kmL.toFixed(2)} km/L` : 'No km/L yet'}</p>
+        <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${tone}`}>{status}</span>
+      </div>
+      <p className="text-[13px] text-[#475569]">{date ? `${format(new Date(date), 'd MMM yyyy')} · ` : ''}{facts}</p>
+      {note ? <p className="text-[13px] text-[#64748b]">{note}</p> : null}
+    </li>
+  );
+}
+
 export function KmLTracking({ vehicle }: KmLTrackingProps) {
+  const phone = usePhoneFrame() !== null;
   const [entries, setEntries] = useState<FuelEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -500,40 +518,8 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
   const periodFilterLocked = selectedWeekKey !== null;
   const weekFilterLocked = periodPreset !== 'all';
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-900">Km/L Efficiency Tracking</h3>
-          <p className="text-sm text-slate-500">
-            {loading ? (
-              <span data-slot="skeleton" aria-hidden className="mt-1 inline-block h-4 w-72 max-w-full animate-pulse rounded-md bg-accent" />
-            ) : periodPreset === 'all' && !selectedWeekLabel ? (
-              <>
-                Rolling average computed from {entries.length} fuel entries using the fill-up method
-              </>
-            ) : (
-              <>
-                {periodPreset !== 'all' && (
-                  <span className="text-slate-700 font-medium">{periodLabel}</span>
-                )}
-                {periodPreset !== 'all' && selectedWeekLabel && ' · '}
-                {selectedWeekLabel && (
-                  <span className="text-slate-700 font-medium">Week {selectedWeekLabel}</span>
-                )}
-                {(periodPreset !== 'all' || selectedWeekLabel) && (
-                  <>
-                    {' · '}
-                    Rolling average from {scopedEntries.length} fuel entries in scope ({entries.length}{' '}
-                    loaded)
-                  </>
-                )}
-              </>
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+  const controls = (
+        <div className="flex flex-wrap items-center gap-2 shrink-0 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:[&_[data-slot=select-trigger]]:!h-12 max-md:[&_[data-slot=select-trigger]]:w-full max-md:[&_button]:min-h-12 max-md:[&_button]:max-w-none">
           <div className="flex items-center gap-2">
             <CalendarRange className="h-4 w-4 text-slate-400 hidden sm:block" aria-hidden />
             <Select
@@ -604,43 +590,8 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
           </Button>
         </div>
-      </div>
-
-      {loading ? (
-        <TabLoadingSkeleton />
-      ) : noEntriesInPeriod ? (
-        <Card>
-          <CardContent className="py-10 text-center">
-            <Fuel className="h-8 w-8 text-slate-400 mx-auto mb-3" />
-            <p className="text-slate-600 font-medium">No fuel entries in this period</p>
-            <p className="text-sm text-slate-500 mt-1">Try a wider range or switch to all time.</p>
-            <Button
-              variant="outline"
-              className="mt-4"
-              onClick={() => {
-                setPeriodPreset('all');
-              }}
-            >
-              Show all time
-            </Button>
-          </CardContent>
-        </Card>
-      ) : noEntriesInWeek ? (
-        <Card>
-          <CardContent className="py-10 text-center">
-            <Fuel className="h-8 w-8 text-slate-400 mx-auto mb-3" />
-            <p className="text-slate-600 font-medium">No fuel entries in this week</p>
-            <p className="text-sm text-slate-500 mt-1">
-              Choose another week or use &quot;Entire selected period&quot; in the week menu.
-            </p>
-            <Button variant="outline" className="mt-4" onClick={() => setSelectedWeekKey(null)}>
-              Clear week filter
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-      {/* Summary Cards */}
+  );
+  const summaryCards = (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Rolling Average */}
         <Card className="border-l-4 border-l-indigo-500">
@@ -745,8 +696,8 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
           </CardContent>
         </Card>
       </div>
-
-      {/* How it works explainer */}
+  );
+  const explainer = (
       <Card className="bg-slate-50 border-slate-200">
         <CardContent className="py-4">
           <div className="flex items-start gap-3">
@@ -782,9 +733,9 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
           </div>
         </CardContent>
       </Card>
+  );
+  const chart = chartData.length >= 1 ? (
 
-      {/* Efficiency Chart */}
-      {chartData.length >= 1 && (
         <Card>
           <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between space-y-0">
             <div>
@@ -858,7 +809,181 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
             </SafeResponsiveContainer>
           </CardContent>
         </Card>
-      )}
+      
+  ) : null;
+
+  // Phone: the numbers in one slim card, then one card a fill-up. The dates and the full fuel list are behind the filter icon.
+  if (phone) {
+    return (
+      <>
+        <PhoneFilters
+          title="Dates and list"
+          active={periodPreset !== 'all' || selectedWeekKey !== null || showAllEntries}
+          onClear={() => { setPeriodPreset('all'); setSelectedWeekKey(null); setShowAllEntries(false); }}
+        >
+          {controls}
+          <div role="radiogroup" aria-label="Show" className="grid grid-cols-2 gap-2">
+            {([[false, 'Fill-ups'], [true, 'All fuel entries']] as const).map(([all, label]) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={showAllEntries === all}
+                onClick={() => setShowAllEntries(all)}
+                className={`min-h-12 rounded-[14px] border-[1.5px] px-3 text-[15px] font-semibold ${showAllEntries === all ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-[#d7dbe8] bg-white text-slate-700'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </PhoneFilters>
+        {loading ? (
+          <TabLoadingSkeleton />
+        ) : (
+          <>
+            <PhoneStats
+              items={[
+                { label: 'Average', value: rollingAverage ? `${rollingAverage.avgKmPerLiter} km/L` : '—' },
+                { label: 'Driven', value: rollingAverage ? `${rollingAverage.totalDistance.toLocaleString()} km` : '—' },
+                { label: 'Fill-ups', value: cycles.length },
+                { label: 'Flagged', value: stats.flaggedCycles, tone: stats.flaggedCycles ? 'bad' : undefined },
+              ]}
+              moreTitle="Chart and all numbers"
+              more={<>{chart}{summaryCards}{explainer}</>}
+            />
+            {(showAllEntries ? allEntriesData.length : cycles.length) === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-[20px] bg-white px-6 py-10 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Fuel className="h-6 w-6" aria-hidden /></span>
+                <p className="text-[17px] font-bold text-[#0b1026]">
+                  {noEntriesInWeek ? 'No fuel entries in this week' : noEntriesInPeriod ? 'No fuel entries in this period' : 'No complete fill-ups yet'}
+                </p>
+                {periodPreset !== 'all' || selectedWeekKey !== null ? (
+                  <Button variant="outline" className="min-h-12" onClick={() => { setPeriodPreset('all'); setSelectedWeekKey(null); }}>Show all time</Button>
+                ) : (
+                  <p className="text-[14px] text-[#475569]">It needs two full tanks.</p>
+                )}
+              </div>
+            ) : showAllEntries ? (
+              <PhoneMore rows={allEntriesData}>
+                {(rows) => (
+                  <ul className="space-y-2.5">
+                    {rows.map((entry) => {
+                      const m = entry.metadata || {};
+                      const kmL = Number(m.actualKmPerLiter) || 0;
+                      const status = m.auditStatus || entry.auditStatus || 'Clean';
+                      return (
+                        <EfficiencyRow
+                          key={entry.id}
+                          date={entry.date}
+                          kmL={kmL}
+                          facts={`${(Number(entry.liters) || 0).toFixed(1)} L · at ${(Number(entry.odometer) || 0).toLocaleString()} km`}
+                          note={status === 'Flagged' ? m.anomalyReason || entry.anomalyReason : null}
+                          status={status === 'Flagged' ? 'Flagged' : status === 'Observing' ? 'Watch' : 'Normal'}
+                        />
+                      );
+                    })}
+                  </ul>
+                )}
+              </PhoneMore>
+            ) : (
+              <PhoneMore rows={[...cycles].reverse()}>
+                {(rows) => (
+                  <ul className="space-y-2.5">
+                    {rows.map((cycle) => (
+                      <EfficiencyRow
+                        key={`${cycle.startOdo}-${cycle.endOdo}`}
+                        date={cycle.date}
+                        kmL={cycle.actualKmL}
+                        facts={`${cycle.distance.toLocaleString()} km · ${cycle.fuelConsumed} L · ${cycle.entryCount} fill${cycle.entryCount === 1 ? '' : 's'}`}
+                        note={`${Math.abs(cycle.variance * 100).toFixed(0)}% ${cycle.variance > 0 ? 'worse' : 'better'} than average · ${cycle.startOdo.toLocaleString()} to ${cycle.endOdo.toLocaleString()} km`}
+                        status={cycle.variance > 0.3 ? 'Flagged' : cycle.variance > 0.15 ? 'Watch' : 'Normal'}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </PhoneMore>
+            )}
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">Km/L Efficiency Tracking</h3>
+          <p className="text-sm text-slate-500">
+            {loading ? (
+              <span data-slot="skeleton" aria-hidden className="mt-1 inline-block h-4 w-72 max-w-full animate-pulse rounded-md bg-accent" />
+            ) : periodPreset === 'all' && !selectedWeekLabel ? (
+              <>
+                Rolling average computed from {entries.length} fuel entries using the fill-up method
+              </>
+            ) : (
+              <>
+                {periodPreset !== 'all' && (
+                  <span className="text-slate-700 font-medium">{periodLabel}</span>
+                )}
+                {periodPreset !== 'all' && selectedWeekLabel && ' · '}
+                {selectedWeekLabel && (
+                  <span className="text-slate-700 font-medium">Week {selectedWeekLabel}</span>
+                )}
+                {(periodPreset !== 'all' || selectedWeekLabel) && (
+                  <>
+                    {' · '}
+                    Rolling average from {scopedEntries.length} fuel entries in scope ({entries.length}{' '}
+                    loaded)
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+        {controls}
+      </div>
+
+      {loading ? (
+        <TabLoadingSkeleton />
+      ) : noEntriesInPeriod ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <Fuel className="h-8 w-8 text-slate-400 mx-auto mb-3" />
+            <p className="text-slate-600 font-medium">No fuel entries in this period</p>
+            <p className="text-sm text-slate-500 mt-1">Try a wider range or switch to all time.</p>
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => {
+                setPeriodPreset('all');
+              }}
+            >
+              Show all time
+            </Button>
+          </CardContent>
+        </Card>
+      ) : noEntriesInWeek ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <Fuel className="h-8 w-8 text-slate-400 mx-auto mb-3" />
+            <p className="text-slate-600 font-medium">No fuel entries in this week</p>
+            <p className="text-sm text-slate-500 mt-1">
+              Choose another week or use &quot;Entire selected period&quot; in the week menu.
+            </p>
+            <Button variant="outline" className="mt-4" onClick={() => setSelectedWeekKey(null)}>
+              Clear week filter
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+      {summaryCards}
+
+      {explainer}
+
+      {chart}
 
       {/* Fill-Up Cycle Table */}
       <Card>

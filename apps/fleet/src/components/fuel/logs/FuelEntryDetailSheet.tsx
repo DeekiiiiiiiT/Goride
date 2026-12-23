@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from '../../ui/dialog';
 import { cn } from '../../ui/utils';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
 import { resolveFuelEntrySource } from '../../../utils/fuelEntrySource';
 import type { FuelEntry } from '../../../types/fuel';
@@ -148,20 +149,40 @@ export function FuelEntryDetailSheet({
   const pumpTotal = splitBreakdown ? splitBreakdown.pumpTotal : amount;
 
   const close = () => onOpenChange(false);
+  const phone = usePhoneFrame() !== null;
   const secondaryBtn =
     'min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-100';
   const bigLabel = 'text-[12px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400';
   const bigValue = 'text-[24px] font-bold leading-tight tabular-nums text-slate-900 dark:text-zinc-50';
+
+  const notes = (
+    <>
+          {editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly' ? (
+            <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">{editGate.reason}</div>
+          ) : null}
+          {editGate.kind === 'resolve_split_cash' ? (
+            <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
+              The cash part waits for the gas card statement. Use Decide pay to set it — changes here would not apply.
+            </div>
+          ) : null}
+          {lockMessage ? (
+            <div className="flex items-center gap-2 text-[13px] text-slate-500 dark:text-zinc-400">
+              <span className="material-symbols-outlined text-[18px]">lock</span>
+              {lockMessage}
+            </div>
+          ) : null}
+    </>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
         aria-describedby="fuel-entry-detail-desc"
-        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-[24px] dark:bg-slate-900 rfu max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[92dvh] max-md:max-w-full max-md:rounded-t-[28px]"
+        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-[24px] dark:bg-slate-900 rfu fuel-form max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[92dvh] max-md:max-w-full max-md:rounded-t-[28px]"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-6 pt-6">
+        <div className="flex items-start justify-between gap-3 px-6 pt-6 max-md:px-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <DialogTitle className="text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{title}</DialogTitle>
@@ -184,13 +205,14 @@ export function FuelEntryDetailSheet({
             type="button"
             onClick={close}
             aria-label="Close"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-900 hover:bg-slate-50 dark:bg-zinc-800 dark:text-zinc-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl max-md:rounded-full bg-slate-50 text-slate-900 hover:bg-slate-50 dark:bg-zinc-800 dark:text-zinc-100"
           >
             <span aria-hidden className="material-symbols-outlined text-[20px] leading-none">close</span>
           </button>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 max-md:min-h-0 max-md:space-y-3 max-md:px-5 max-md:py-4">
+          {phone ? notes : null}
           {/* Big numbers */}
           <div className="rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
             <div className="grid grid-cols-3 gap-3">
@@ -231,7 +253,7 @@ export function FuelEntryDetailSheet({
               </div>
             ) : null}
             {awaitingCard ? (
-              <p className="mt-3 inline-flex rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309]">
+              <p className="mt-3 inline-flex max-md:hidden rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309]">
                 Amount and litres come from the gas card statement
               </p>
             ) : null}
@@ -349,21 +371,8 @@ export function FuelEntryDetailSheet({
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-white px-6 py-4 dark:border-zinc-800 dark:bg-slate-900">
-          {editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly' ? (
-            <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">{editGate.reason}</div>
-          ) : null}
-          {editGate.kind === 'resolve_split_cash' ? (
-            <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
-              The cash part waits for the gas card statement. Use Decide pay to set it — changes here would not apply.
-            </div>
-          ) : null}
-          {lockMessage ? (
-            <div className="flex items-center gap-2 text-[13px] text-slate-500 dark:text-zinc-400">
-              <span className="material-symbols-outlined text-[18px]">lock</span>
-              {lockMessage}
-            </div>
-          ) : null}
+        <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-white px-6 py-4 max-md:shrink-0 max-md:px-5 max-md:pb-[calc(16px+var(--phone-b))] max-md:pt-3 max-md:[&_button]:min-h-12 max-md:[&_button]:flex-1 max-md:[&_button]:justify-center max-md:[&_button]:rounded-2xl max-md:[&_button]:text-[15px] dark:border-zinc-800 dark:bg-slate-900">
+          {phone ? null : notes}
           <div className="flex items-center justify-between gap-3">
             {canEdit && editGate.kind === 'resolve_split_cash' && onResolveSplitCash ? (
               <button

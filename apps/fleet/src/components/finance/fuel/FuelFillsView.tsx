@@ -29,6 +29,7 @@ import { ErrorBox, Paging, Person, SelectBox, Shimmer, StatCard, dayLabel, type 
 import {
   FilterSheet,
   PhonePager,
+  phoneListCls,
   PhoneRowCard,
   PhoneSearchRow,
   PhoneSelect,
@@ -333,7 +334,7 @@ export function FuelFillsView({
       />
 
       {/* Phone (Stitch file 13 screen 73): search + filter sheet, three number cards. */}
-      <div className="space-y-4 lg:hidden">
+      <div className="space-y-4 max-md:hidden lg:hidden">
         <PhoneSearchRow
           value={searchText}
           onChange={setSearchText}
@@ -348,11 +349,13 @@ export function FuelFillsView({
               value: sv(num(t?.fills ?? 0)),
               sub: t ? `${num(t.fullTanks)} full · ${num(t.topUps)} top-${t.topUps === 1 ? 'up' : 'ups'}` : undefined,
             },
-            { label: 'Spent on fuel', value: sv(jmd(t?.amount ?? 0)), sub: t ? spentSplit : undefined },
+            { label: 'Spent on fuel', short: 'Spent', value: sv(jmd(t?.amount ?? 0)), sub: t ? spentSplit : undefined },
+            { label: 'Litres', value: sv(litres(t?.liters ?? 0)), slimOnly: true },
             {
-              label: 'Needs a look',
+              label: 'Needs a look', short: 'To check',
               value: sv(num(t?.needsLook ?? 0)),
               valueClass: t?.needsLook ? 'text-[#b45309] dark:text-[#fcd34d]' : undefined,
+              tone: t?.needsLook ? 'warn' : undefined,
               sub: t ? (t.needsLook ? 'Open it to see why' : 'All clear') : undefined,
             },
           ]}
@@ -597,7 +600,7 @@ export function FuelFillsView({
           </div>
 
           {/* Phones: cards */}
-          <ul className={cx('lg:hidden space-y-4', rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fill-ups">
+          <ul className={cx('lg:hidden space-y-4', phoneListCls, rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fill-ups">
             {entries.map((e) => {
               const w = fillWhen(e);
               const s = stationLines(e);
@@ -633,6 +636,8 @@ export function FuelFillsView({
                       </>
                     ) : null
                   }
+                  slimLine={[litres(e.liters), s.name].filter(Boolean).join(" · ")}
+                  slimChips={c ? <SoftChip tone={softTone(c.tone)}>{c.label}</SoftChip> : p ? <SoftChip tone={softTone(p.tone)}>{p.label}</SoftChip> : null}
                   action="View fill-up"
                   onOpen={() => setOpen(e)}
                 />

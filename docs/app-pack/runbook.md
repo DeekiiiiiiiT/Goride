@@ -56,6 +56,7 @@ The exact commands and places for this repository. The factory playbook says **w
 - **Test app:** "Roam Driver TEST" (`co.roamenterprise.driver.testcopy`, debug, sign-in link `co.roamenterprise.driver.testcopy://login`).
   - Build and install: `node scripts/driver-phone-build.mjs` (install only: `--install`). It also links USB with `adb reverse tcp:54398`; re-run after a phone restart.
   - The APK is at `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk`.
+- **Roam Fleet too:** add `--app=fleet` for "Roam Fleet TEST" (`co.roamenterprise.fleet.testcopy`), same relay. Checklist: `docs/fleet-screens-phone-checklist.md`.
 - **Relay:** `node scripts/driver-phone-relay.mjs` (port 54398 → test copy 54321). "No signal": `curl "http://127.0.0.1:54398/__ctl?signal=off"` (`on` to undo). `?loseReplies=N` fakes lost replies.
 - **Switch:** `-ProamTestcopy` in `apps/driver/android/app/build.gradle` plus `CAP_TESTCOPY=1` in `apps/driver/capacitor.config.ts`. `apps/driver/scripts/build-android-aab.mjs` refuses to bundle while test-copy web files are in the Android project.
 - **Owner's part:** plug in by USB, turn on Developer options and USB debugging, tap Allow, and sign in with `testfleet-driver` on the phone.

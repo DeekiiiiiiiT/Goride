@@ -185,7 +185,7 @@ export function ServiceChangedDialog({
 }) {
   return (
     <ResponsiveDialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <ResponsiveDialogContent className="sm:max-w-[460px] rounded-2xl rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="service-changed-dialog">
+      <ResponsiveDialogContent className="sm:max-w-[460px] rounded-2xl rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]" data-testid="service-changed-dialog">
         <div aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: AMBER.pill, color: AMBER.text }}>
           <span className="material-symbols-outlined text-[26px]">sync_problem</span>
         </div>

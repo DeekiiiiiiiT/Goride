@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
-import { btn, CardHead, Panel, SCard } from './settingsLook';
+import { btn, Panel, SCard } from './settingsLook';
+import { SettingsHead } from './SettingsHead';
 import { cn } from '../ui/utils';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
+import { OnPhone } from '../phone/PhoneFrame';
 
 const STORAGE_KEY = 'roam_fleet_setup_checklist';
 
@@ -72,10 +74,13 @@ export function FleetSetupChecklistCard() {
 
   return (
     <SCard className={highlight ? 'ring-2 ring-[#818cf8] ring-offset-2' : undefined}>
-      <CardHead title="Setup checklist">
+      <SettingsHead title="Setup checklist">
         Day-one steps for your {shape === 'both' ? 'rideshare + delivery' : shape === 'rush_delivery' ? 'delivery' : 'rideshare'} fleet.
         {completed > 0 ? ` ${completed}/${visible.length} done.` : ''}
-      </CardHead>
+      </SettingsHead>
+      <OnPhone>
+        <p className="mb-3 text-[15px] font-semibold text-[#0b1026]">{completed}/{visible.length} done</p>
+      </OnPhone>
       <Panel className="divide-y divide-[#e9ecf5] overflow-hidden dark:divide-slate-700">
         {visible.map((item) => {
           const isDone = done.has(item.id);

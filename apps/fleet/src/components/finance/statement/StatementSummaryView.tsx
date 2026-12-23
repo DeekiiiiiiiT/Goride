@@ -15,6 +15,12 @@ import { formatUpdatedHhMm } from '../../../utils/ledgerCursor';
 import { Chip, cx, num, r, type Tone } from '../../reports/reportsUi';
 import { ErrorBox, PillSwitch, Person, SelectBox, dayLabel, jmd } from '../ledgerUi';
 import { Initials, PhoneSelect, SoftChip, deskCard, phoneCard, softPanel, useLedgerMore } from '../ledgerPhone';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters } from '../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard } from '../../business-finance/PhoneRow';
+
+/** Phone: one half of the page at a time, picked in the page's row of tabs. */
+export type StatementPart = 'apps' | 'drivers';
 
 type OpenTollReconOpts = { startYmd: string; endYmd: string };
 type Tab = StatementPlatform | 'all';
@@ -166,7 +172,7 @@ function Group({
 }) {
   return (
     <div className="border-t border-[#c7c4d8]/60 dark:border-[#2a2a35] first:border-t-0 py-2">
-      <button type="button" className="w-full flex items-center justify-between gap-3 min-h-[44px]" onClick={onToggle} aria-expanded={open}>
+      <button type="button" className="w-full flex items-center justify-between gap-3 min-h-[44px] max-md:min-h-12" onClick={onToggle} aria-expanded={open}>
         <span className="inline-flex items-center gap-2 font-semibold">
           {open ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
           {title}
@@ -189,7 +195,8 @@ function PlatformCard({
   compact: boolean;
   onToll: () => void;
 }) {
-  const [openG, setOpenG] = useState<Record<string, boolean>>(() => ({ fares: !compact, tips: !compact, refunds: !compact, payout: !compact }));
+  const start = !compact && !usePhoneFrame();
+  const [openG, setOpenG] = useState<Record<string, boolean>>(() => ({ fares: start, tips: start, refunds: start, payout: start }));
   const toggle = (k: string) => setOpenG((o) => ({ ...o, [k]: !o[k] }));
   const p = s.platform;
   const net = netOf(s);
@@ -228,10 +235,10 @@ function PlatformCard({
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3 py-5 my-4 border-y border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+      <div className="grid gap-4 max-md:my-3 max-md:grid-cols-3 max-md:gap-2 max-md:py-3 sm:grid-cols-3 py-5 my-4 border-y border-[#c7c4d8]/60 dark:border-[#2a2a35]">
         <div>
           <p className={cx(r.small, r.muted)}>{p === 'Uber' ? 'Total earnings' : 'Fares'}</p>
-          <p className="text-[28px] leading-9 font-semibold tabular-nums">{jmd(s.totalEarnings)}</p>
+          <p className="text-[28px] leading-9 max-md:text-[15px] max-md:leading-6 font-semibold tabular-nums">{jmd(s.totalEarnings)}</p>
           {d ? (
             <p className="flex flex-wrap gap-x-2">
               <Delta n={d.earnings} what="" />
@@ -241,11 +248,11 @@ function PlatformCard({
         </div>
         <div>
           <p className={cx(r.small, r.muted)}>Cash drivers kept</p>
-          <p className="text-[28px] leading-9 font-semibold tabular-nums text-[#4f46e5] dark:text-[#a5b4fc]">{jmd(s.cashCollected)}</p>
+          <p className="text-[28px] leading-9 max-md:text-[15px] max-md:leading-6 font-semibold tabular-nums text-[#4f46e5] dark:text-[#a5b4fc]">{jmd(s.cashCollected)}</p>
         </div>
         <div>
           <p className={cx(r.small, r.muted)}>{p === 'Uber' ? 'Paid to bank' : p === 'Roam' ? 'Net to fleet' : 'Net income'}</p>
-          <p className="text-[28px] leading-9 font-semibold tabular-nums">{noFee ? '—' : jmd(net)}</p>
+          <p className="text-[28px] leading-9 max-md:text-[15px] max-md:leading-6 font-semibold tabular-nums">{noFee ? '—' : jmd(net)}</p>
           {noFee ? <p className={cx(r.small, r.muted)}>{p === 'InDrive' ? 'Service fee not recorded' : 'No commission recorded'}</p> : d ? <Delta n={d.net} what="" /> : null}
           {s.bankSource === 'computed' && !noFee ? <p className={cx(r.small, r.muted)}>Worked out from driver payments</p> : null}
         </div>
@@ -313,7 +320,11 @@ function PlatformCard({
   );
 }
 
-export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (opts: OpenTollReconOpts) => void } = {}) {
+export function StatementSummaryView({
+  onOpenTollRecon,
+  phonePart = 'apps',
+}: { onOpenTollRecon?: (opts: OpenTollReconOpts) => void; phonePart?: StatementPart } = {}) {
+  const onPhone = usePhoneFrame() !== null;
   const { period } = useLedgerPeriod();
   const [tab, setTab] = useState<Tab>('Uber');
   const [scope, setScope] = useState<'fleet' | 'driver'>('fleet');
@@ -367,6 +378,7 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
   const quiet = visible.filter((row) => !hasActivity(row));
   const byDriver = driverRows.filter((row) => (tab === 'all' || row.platform === tab) && hasActivity(row));
   const anyActivity = summaries.some(hasActivity);
+  const showDrivers = byDriver.length > 0 && scope === 'fleet' && !statementQuery.isLoading && !statementQuery.isError;
   const toll = () => startDate && endDate && onOpenTollRecon?.({ startYmd: startDate, endYmd: endDate });
 
   function downloadCsv() {
@@ -410,21 +422,22 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
 
   return (
     <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="statement-summary">
-      <div className="flex flex-wrap items-start justify-between gap-4 lg:px-8 lg:pt-8 lg:pb-6 lg:border-b border-[#c7c4d8]/60 dark:border-[#2a2a35]">
+      {updated && !statementQuery.isLoading ? <PhoneHelp text={`What the platforms paid this week, and what reached the bank. Updated ${updated}.`}>{null}</PhoneHelp> : null}
+      <div className="flex flex-wrap items-start justify-between gap-4 max-md:hidden lg:px-8 lg:pt-8 lg:pb-6 lg:border-b border-[#c7c4d8]/60 dark:border-[#2a2a35]">
         <div className="flex items-start gap-3 lg:gap-4 min-w-0">
-          <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#e2dfff] text-[#4f46e5] shrink-0 dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
+          <span className="inline-flex max-md:hidden items-center justify-center w-12 h-12 rounded-2xl bg-[#e2dfff] text-[#4f46e5] shrink-0 dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
             <FileText className="w-6 h-6" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className={cx(r.h2, 'max-lg:text-[22px] max-lg:leading-7 max-lg:font-bold')}>Statement summary</h2>
+              <h2 className={cx(r.h2, 'max-md:hidden max-lg:text-[22px] max-lg:leading-7 max-lg:font-bold')}>Statement summary</h2>
               <span className="inline-flex flex-wrap gap-1.5 lg:hidden">
                 {imported ? <SoftChip>Imported</SoftChip> : null}
                 {reconciled ? <SoftChip tone="green">Reconciled</SoftChip> : null}
                 {weekClosed ? <SoftChip tone="amber">Closed week</SoftChip> : null}
               </span>
             </div>
-            <p className={cx(r.body, r.muted, 'mt-1')}>What the platforms paid this week, and what reached the bank.</p>
+            <p className={cx(r.body, r.muted, 'mt-1 max-md:hidden')}>What the platforms paid this week, and what reached the bank.</p>
           </div>
         </div>
         <div className="hidden lg:flex flex-wrap items-center gap-2 w-auto print:hidden">
@@ -444,7 +457,23 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-8 lg:pt-6 print:hidden">
+      {onPhone && (imported || reconciled || weekClosed) ? (
+        <div className="flex flex-wrap gap-1.5 print:hidden">
+          {imported ? <SoftChip>Imported</SoftChip> : null}
+          {reconciled ? <SoftChip tone="green">Reconciled</SoftChip> : null}
+          {weekClosed ? <SoftChip tone="amber">Closed week</SoftChip> : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-3 max-md:hidden lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-8 lg:pt-6 print:hidden">
+        <PhoneFilters
+          active={tab !== 'Uber' || scope !== 'fleet'}
+          onClear={() => {
+            setTab('Uber');
+            setScope('fleet');
+          }}
+          doneLabel="Show statement"
+        >
         <PillSwitch<Tab>
           label="Statement platform"
           value={tab}
@@ -492,11 +521,12 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
               </div>
             </>
           ) : null}
-          {updated && !statementQuery.isLoading ? <span className={cx(r.small, r.muted)}>Updated {updated}</span> : null}
+          {updated && !statementQuery.isLoading ? <span className={cx(r.small, r.muted, 'max-md:hidden')}>Updated {updated}</span> : null}
         </div>
+        </PhoneFilters>
       </div>
 
-      <div className="lg:px-8 lg:py-6 space-y-4">
+      <div hidden={onPhone && phonePart === 'drivers' && showDrivers} className="lg:px-8 lg:py-6 space-y-4">
         {!startDate || !endDate ? (
           <p className={cx(r.body, r.muted)}>Choose a pay week to see the statement.</p>
         ) : statementQuery.isError ? (
@@ -550,9 +580,9 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
         )}
       </div>
 
-      {byDriver.length > 0 && scope === 'fleet' && !statementQuery.isLoading && !statementQuery.isError ? (
+      {showDrivers && (!onPhone || phonePart === 'drivers') ? (
         <div className="lg:px-8 lg:pb-8">
-          <h3 className={cx(r.h3, 'mb-3')}>By driver</h3>
+          <h3 className={cx(r.h3, 'mb-3 max-md:hidden')}>By driver</h3>
           <div className="hidden lg:block overflow-x-auto rounded-2xl border border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             <table className="w-full min-w-[760px]">
               <thead className="bg-[#f2f3ff] dark:bg-[#1f1f2a]">
@@ -585,6 +615,30 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
               </tbody>
             </table>
           </div>
+          {onPhone ? (
+            <PhoneRowCard aria-label="By driver">
+              {byDriver.map((row) => {
+                const who = row.driverName || nameById.get(row.driverId ?? '') || 'Unknown driver';
+                return (
+                  <PhoneRow
+                    key={`${row.driverId}-${row.platform}`}
+                    testId="statement-driver-card"
+                    lead={<Initials name={who} />}
+                    title={who}
+                    sub={
+                      <>
+                        {row.platform} · cash kept {jmd(row.cashCollected)}
+                        <br />
+                        {row.platform === 'InDrive' ? 'Net income' : 'To bank'} {jmd(netOf(row))}
+                      </>
+                    }
+                    value={jmd(row.totalEarnings)}
+                    under={<TieChip s={row} />}
+                  />
+                );
+              })}
+            </PhoneRowCard>
+          ) : (
           <ul className="lg:hidden space-y-3" aria-label="By driver">
             {byDriver.map((row) => {
               const who = row.driverName || nameById.get(row.driverId ?? '') || row.driverId || 'Unknown driver';
@@ -618,6 +672,7 @@ export function StatementSummaryView({ onOpenTollRecon }: { onOpenTollRecon?: (o
               );
             })}
           </ul>
+          )}
         </div>
       ) : null}
     </section>

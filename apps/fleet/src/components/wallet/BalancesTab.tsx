@@ -7,6 +7,8 @@ import type { FleetWalletSnapshot } from '../../types/fleetWallet';
 import { cn } from '../ui/utils';
 import { useIsMobile } from '../ui/use-mobile';
 import { MoneyPopup, Panel, StateError, btn, headingFont, jd } from '../money/moneyLook';
+import { PhoneFixed, PhoneFooter } from '../phone/PhoneFrame';
+import { PhoneRow } from '../settings/PhoneRow';
 
 type Props = {
   period: EarningsPeriodValue;
@@ -40,6 +42,7 @@ type Tone = keyof typeof edge;
 export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, tabs }: Props) {
   const phone = useIsMobile();
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const [driversOpen, setDriversOpen] = useState<'cash' | 'debt' | null>(null);
   const { startDate, endDate } = period;
 
   const walletQuery = useQuery({
@@ -72,7 +75,12 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
 
   const periodButton = <EarningsPeriodFilter value={period} onChange={onPeriodChange} className="w-full md:w-auto md:min-w-[320px]" />;
 
-  const header = (
+  const header = phone ? (
+    <>
+      {tabs}
+      <PhoneFixed order={6}>{periodButton}</PhoneFixed>
+    </>
+  ) : (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       {tabs}
       {periodButton}
@@ -102,17 +110,6 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
         </p>
       ) : null}
       {!loading ? (
-        phone ? (
-          <button
-            type="button"
-            className={cn(btn.secondary, 'mt-4 w-full justify-between')}
-            onClick={() => setBreakdownOpen(true)}
-            data-testid="wallet-bank-breakdown-button"
-          >
-            See bank breakdown
-            <ChevronRight className="h-4 w-4" aria-hidden />
-          </button>
-        ) : (
           <>
             <Panel className="mt-4 p-4">
               <p className="text-[13px] text-[#475569] dark:text-slate-400">{'Expected by platform (Bank & Cards)'}</p>
@@ -120,26 +117,11 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
             </Panel>
             <p className="mt-4 text-[13px] text-[#475569] dark:text-slate-400">Money coming in to the bank for this period.</p>
           </>
-        )
       ) : null}
     </Tile>
   );
 
-  const roamCashTile = phone ? (
-    <section className="rounded-[24px] border border-[#eef0f6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900" data-testid="wallet-roam-cash">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f1f5f9] text-[#4f46e5]">
-          <Wallet className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-[#0F172A] dark:text-slate-100">Roam Cash</p>
-          <p className="text-[13px] text-[#64748B]">Coming soon</p>
-        </div>
-        <span className="text-[20px] font-bold text-[#0F172A] dark:text-slate-100" aria-label="No amount yet">—</span>
-      </div>
-      <p className="mt-2 text-[13px] text-[#475569] dark:text-slate-400">Roam Cash isn&apos;t switched on yet.</p>
-    </section>
-  ) : (
+  const roamCashTile = (
     <Tile tone="indigo" label="Roam Cash" icon={<Wallet className="h-5 w-5" />} noEdge testId="wallet-roam-cash">
       <p className="text-[36px] font-extrabold leading-[44px] text-[#0F172A] dark:text-slate-100" aria-label="No amount yet">—</p>
       <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">Coming soon</p>
@@ -148,8 +130,8 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
   );
 
   const cashTile = (
-    <Tile tone={phone ? 'emerald' : 'sky'} label="Cash in Hand" icon={<Banknote className="h-5 w-5" />} testId="wallet-cash">
-      <Amount tone={phone ? 'emerald' : 'sky'} loading={loading} value={jd(snapshot?.cashInHand.amount ?? 0)} />
+    <Tile tone="sky" label="Cash in Hand" icon={<Banknote className="h-5 w-5" />} testId="wallet-cash">
+      <Amount tone="sky" loading={loading} value={jd(snapshot?.cashInHand.amount ?? 0)} />
       <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">
         Cash drivers are holding
         {!loading && (snapshot?.cashInHand.driverCount ?? 0) > 0
@@ -192,16 +174,66 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
     </Tile>
   );
 
+  const people = (n: number | undefined) => ((n ?? 0) > 0 ? ` · ${n} driver${n === 1 ? '' : 's'}` : '');
+  const icon = (tone: Tone, child: ReactNode) => (
+    <span aria-hidden className={cn('inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full', iconTone[tone])}>{child}</span>
+  );
+  const amount = (tone: Tone, value: number) => (loading ? <Shimmer w="w-20" /> : <span className={amountTone[tone]}>{jd(value)}</span>);
+  const phoneRows = (
+    <div className="space-y-2.5">
+      <PhoneRow
+        testId="wallet-balance"
+        lead={icon('indigo', <Landmark className="h-5 w-5" />)}
+        title="Balance"
+        sub={loading ? <Shimmer w="w-32" /> : balanceLine}
+        value={amount('indigo', outstanding)}
+        onClick={() => setBreakdownOpen(true)}
+        disabled={loading}
+      />
+      <PhoneRow
+        testId="wallet-cash"
+        lead={icon('emerald', <Banknote className="h-5 w-5" />)}
+        title="Cash in Hand"
+        sub={`Cash drivers are holding${loading ? '' : people(snapshot?.cashInHand.driverCount)}`}
+        value={amount('emerald', snapshot?.cashInHand.amount ?? 0)}
+        onClick={() => setDriversOpen('cash')}
+        disabled={loading}
+      />
+      <PhoneRow
+        testId="wallet-debt"
+        lead={icon('rose', <CreditCard className="h-5 w-5" />)}
+        title="Debt"
+        sub={debtFailed ? "Couldn't load debt. Tap to try again." : `Roam rider change debt${loading ? '' : people(snapshot?.debt.driverCount)}`}
+        value={debtFailed ? '—' : amount('rose', snapshot?.debt.amount ?? 0)}
+        onClick={() => (debtFailed ? void walletQuery.refetch() : setDriversOpen('debt'))}
+        disabled={loading}
+      />
+      <PhoneRow testId="wallet-roam-cash" lead={icon('indigo', <Wallet className="h-5 w-5" />)} title="Roam Cash" sub="Coming soon" value={<span aria-label="No amount yet">—</span>} />
+      {onNavigate ? (
+        <PhoneFooter>
+          <button type="button" className={cn(btn.primary, 'w-full')} onClick={() => onNavigate('driver-settlements')} data-testid="wallet-collect-cash">
+            <Banknote className="h-4 w-4" aria-hidden />
+            Collect cash
+          </button>
+        </PhoneFooter>
+      ) : null}
+      <MoneyPopup open={driversOpen !== null} onOpenChange={(o) => !o && setDriversOpen(null)} title={driversOpen === 'debt' ? 'Debt by driver' : 'Cash by driver'}>
+        <div data-testid="wallet-drivers">
+          {driversOpen === 'debt' ? (
+            <DriverRows rows={debtRows} loading={loading} empty="No rider change debt this period." />
+          ) : (
+            <DriverRows rows={cashRows} loading={loading} onRowClick={onOpenDriver} empty="No cash with drivers this period." />
+          )}
+        </div>
+      </MoneyPopup>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-5" data-testid="wallet-balances">
+    <div className="flex flex-col gap-5 max-md:gap-0" data-testid="wallet-balances">
       {header}
       {phone ? (
-        <div className="flex flex-col gap-4">
-          {balanceTile}
-          {cashTile}
-          {debtTile}
-          {roamCashTile}
-        </div>
+        phoneRows
       ) : (
         <div className="grid grid-cols-2 items-start gap-6">
           {balanceTile}

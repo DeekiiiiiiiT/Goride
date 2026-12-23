@@ -46,6 +46,10 @@ import { expectedClaimServiceLine, type ClaimServiceLine } from '../../utils/fue
 import { Checkbox } from '../ui/checkbox';
 import { toast } from 'sonner';
 import { ViewablePhoto } from './phone-fills/FuelPhotoViewer';
+import { ListChecks, MoreHorizontal } from 'lucide-react';
+import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, usePhoneFrame } from '../phone/PhoneFrame';
+import { MoneyPopup, btn as kitBtn } from '../money/moneyLook';
+import { EmptyNote, PhoneRows } from '../trips/analytics/phoneAnalytics';
 import { when as fillWhen, type VehicleLite } from './phone-fills/FuelNeedsLookPanel';
 
 const BULK_SET_SERVICE_LINE_MAX = 200;
@@ -159,6 +163,9 @@ export function FuelReimbursementTable({
     onNumbersSaved,
 }: FuelReimbursementTableProps) {
     const { can } = usePermissions();
+    const phone = usePhoneFrame() !== null;
+    // Phone: ticking several fills to set their service line.
+    const [picking, setPicking] = useState(false);
     const [fixingId, setFixingId] = useState<string | null>(null);
     const [phoneMenu, setPhoneMenu] = useState<{ title: string; actions: PhoneSheetAction[] } | null>(null);
     const [selectedTx, setSelectedTx] = useState<FinancialTransaction | null>(null);
@@ -375,8 +382,102 @@ export function FuelReimbursementTable({
         return `${tx.category || 'Fuel'} — station not known`;
     };
 
+    /** What a fill shows and what can be done with it. */
+    const fillFacts = (tx: FinancialTransaction) => {
+        const m = (tx.metadata || {}) as Record<string, unknown>;
+        const held = isStationGateHeld(tx);
+        const rowActions = !held;
+        // Rejecting would end Roam's station check, so Reject comes back with Approve once Roam has answered.
+        const canRejectRow = tx.status === 'Pending' && !isRoamCheckingStation(tx) && can('fuel.reject');
+        const amount = Math.abs(Number(tx.amount) || Number(m.totalCost) || 0);
+        const vol = computeResolvedFuelLiters(tx);
+        const ppl = Number(m.pricePerLiter) || (vol && amount ? amount / vol : 0);
+        const odo = Number(tx.odometer) || 0;
+        const vehicle = tx.vehicleId ? vehicles[tx.vehicleId] : undefined;
+        const plate = vehicle?.plate || (typeof m.vehiclePlate === 'string' ? m.vehiclePlate : '');
+        const isCard = String(tx.paymentMethod || m.paymentSource || '').toLowerCase().includes('card');
+        const source = String(m.source || '');
+        const typedInFleet = source === 'Manual' || source === 'Bulk Manual' || m.entrySource === 'admin-manual' || m.entrySource === 'bulk-import';
+        const fromPhoto = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as string[]) : [];
+        const odoMethod = String(m.odometerMethod || '');
+        const odoRead = fromPhoto.includes('odometer') || odoMethod === 'ai_verified' || odoMethod === 'photo_read';
+        const pumpRead = fromPhoto.includes('amount');
+        const linkedLog = logs.find((l) => l.transactionId === tx.id || l.id === m.sourceId);
+        const line = linkedLog
+            ? String((linkedLog as { serviceLine?: string }).serviceLine || '')
+            : tx.status === 'Pending'
+              ? claimLineOf(tx).line || ''
+              : '';
+        // The phone's station wins; the fixed word "Fuel" is not a station.
+        const listPhoneStation = phoneStationOf(tx);
+        const station = listPhoneStation?.name || resolveDescription(tx).replace(/^Fuel$/, '');
+        const rehome = describeSplitCashRehome(m);
+        // Owner rule (6 Dec): driver app fills are never edited or deleted — reject instead.
+        const phoneFill = isDriverPhoneFill(tx);
+        const canEditRow =
+            Boolean(onEdit) && rowActions && !phoneFill && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
+        const canDeleteRow = Boolean(onDelete) && rowActions && !phoneFill && tx.status === 'Pending' && (source === 'Manual' || !source);
+        // The one change allowed on a phone fill: correct a misread total / litres (12 Dec owner).
+        const canFixNumbers =
+            Boolean(onNumbersSaved) && rowActions && can('fuel.edit_entry') && tx.status === 'Pending' &&
+            typeof m.captureId === 'string' && m.photoReadStatus === 'read';
+        const entryId = bulkSelectEnabled ? resolveFuelEntryIdForTx(tx, logs) : null;
+        const selected = selectedTxIds.has(tx.id);
+        const open = (a: 'approve' | 'reject' | null) => {
+            setSelectedTx(tx);
+            setIsDetailsOpen(true);
+            setAction(a);
+        };
+        return { m, held, rowActions, canRejectRow, amount, vol, ppl, odo, vehicle, plate, isCard, typedInFleet, odoRead, pumpRead, line, station, rehome, canEditRow, canDeleteRow, canFixNumbers, entryId, selected, open };
+    };
+    const openFillMenu = (tx: FinancialTransaction) => {
+        const { canFixNumbers, canEditRow, canRejectRow, canDeleteRow, open } = fillFacts(tx);
+        const acts: PhoneSheetAction[] = [
+            { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => open(null) },
+        ];
+        if (canFixNumbers) acts.push({ key: 'fix', label: 'Fix numbers', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => setFixingId(tx.id) });
+        if (canEditRow && onEdit) acts.push({ key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onEdit(tx) });
+        if (canRejectRow) acts.push({ key: 'reject', label: 'Reject', icon: <X className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => open('reject') });
+        if (canDeleteRow && onDelete) acts.push({ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => onDelete(tx.id) });
+        setPhoneMenu({ title: tx.driverName || 'Fill', actions: acts });
+    };
+
+    const phoneRows = (data: FinancialTransaction[]) => (
+        <PhoneRows
+            label="Fills ready to approve"
+            empty="Nothing to approve."
+            rows={data.map((tx) => {
+                const f = fillFacts(tx);
+                return {
+                    id: tx.id,
+                    title: tx.driverName || 'Driver not known',
+                    sub: [fillWhen(tx), f.plate, f.isCard ? 'Gas Card' : 'Cash'].filter(Boolean).join(' · '),
+                    value: f.amount ? formatFuelMoney(f.amount) : '—',
+                    valueSub: f.vol != null ? `${f.vol} L` : undefined,
+                    chip: f.held
+                        ? { text: 'Waiting for station check', tone: 'flat' as const }
+                        : isUnresolvedSplitVariance(tx)
+                          ? { text: 'Card and pump don’t agree', tone: 'bad' as const }
+                          : f.typedInFleet ? { text: 'Typed in Fleet', tone: 'warn' as const } : undefined,
+                    onOpen: () => f.open(null),
+                    openLabel: `Check fill: ${tx.driverName || 'driver not known'}, ${fillWhen(tx)}`,
+                    aside: picking ? (
+                        <span className="flex w-12 shrink-0 justify-center">
+                            <Checkbox className="fuel-pick" checked={f.selected} disabled={!f.entryId} onCheckedChange={(v) => toggleSelectTx(tx.id, v === true)} aria-label={`Select ${tx.driverName || 'fill'}`} />
+                        </span>
+                    ) : (
+                        <button type="button" aria-label={`More actions for ${tx.driverName || 'this fill'}`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-600" onClick={() => openFillMenu(tx)}>
+                            <MoreHorizontal className="h-5 w-5" aria-hidden />
+                        </button>
+                    ),
+                };
+            })}
+        />
+    );
+
     // Stitch: docs/stitch/fuel-review-and-logs-fleet/review_queue_* — one card per fill, same family as Needs a look.
     const renderReadyCards = (data: FinancialTransaction[]) => {
+        if (phone) return phoneRows(data);
         const chip = 'rounded-full px-3 py-1 bg-slate-100 text-slate-600 text-[12px] font-semibold dark:bg-zinc-800 dark:text-zinc-300';
         const label = 'text-[12px] font-semibold text-slate-500 dark:text-zinc-400 mb-0.5';
         const btn = 'hidden md:inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[13px] font-semibold shadow-sm ring-1 ring-slate-200 transition-colors dark:bg-zinc-900';
@@ -388,50 +489,7 @@ export function FuelReimbursementTable({
         return (
             <div className="flex flex-col gap-4">
                 {data.map((tx) => {
-                    const m = (tx.metadata || {}) as Record<string, unknown>;
-                    const held = isStationGateHeld(tx);
-                    const rowActions = !held;
-                    // Rejecting would end Roam's station check, so Reject comes back with Approve once Roam has answered.
-                    const canRejectRow = tx.status === 'Pending' && !isRoamCheckingStation(tx) && can('fuel.reject');
-                    const amount = Math.abs(Number(tx.amount) || Number(m.totalCost) || 0);
-                    const vol = computeResolvedFuelLiters(tx);
-                    const ppl = Number(m.pricePerLiter) || (vol && amount ? amount / vol : 0);
-                    const odo = Number(tx.odometer) || 0;
-                    const vehicle = tx.vehicleId ? vehicles[tx.vehicleId] : undefined;
-                    const plate = vehicle?.plate || (typeof m.vehiclePlate === 'string' ? m.vehiclePlate : '');
-                    const isCard = String(tx.paymentMethod || m.paymentSource || '').toLowerCase().includes('card');
-                    const source = String(m.source || '');
-                    const typedInFleet = source === 'Manual' || source === 'Bulk Manual' || m.entrySource === 'admin-manual' || m.entrySource === 'bulk-import';
-                    const fromPhoto = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as string[]) : [];
-                    const odoMethod = String(m.odometerMethod || '');
-                    const odoRead = fromPhoto.includes('odometer') || odoMethod === 'ai_verified' || odoMethod === 'photo_read';
-                    const pumpRead = fromPhoto.includes('amount');
-                    const linkedLog = logs.find((l) => l.transactionId === tx.id || l.id === m.sourceId);
-                    const line = linkedLog
-                        ? String((linkedLog as { serviceLine?: string }).serviceLine || '')
-                        : tx.status === 'Pending'
-                          ? claimLineOf(tx).line || ''
-                          : '';
-                    // The phone's station wins; the fixed word "Fuel" is not a station.
-                    const listPhoneStation = phoneStationOf(tx);
-                    const station = listPhoneStation?.name || resolveDescription(tx).replace(/^Fuel$/, '');
-                    const rehome = describeSplitCashRehome(m);
-                    // Owner rule (6 Dec): driver app fills are never edited or deleted — reject instead.
-                    const phoneFill = isDriverPhoneFill(tx);
-                    const canEditRow =
-                        Boolean(onEdit) && rowActions && !phoneFill && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
-                    const canDeleteRow = Boolean(onDelete) && rowActions && !phoneFill && tx.status === 'Pending' && (source === 'Manual' || !source);
-                    // The one change allowed on a phone fill: correct a misread total / litres (12 Dec owner).
-                    const canFixNumbers =
-                        Boolean(onNumbersSaved) && rowActions && can('fuel.edit_entry') && tx.status === 'Pending' &&
-                        typeof m.captureId === 'string' && m.photoReadStatus === 'read';
-                    const entryId = bulkSelectEnabled ? resolveFuelEntryIdForTx(tx, logs) : null;
-                    const selected = selectedTxIds.has(tx.id);
-                    const open = (a: 'approve' | 'reject' | null) => {
-                        setSelectedTx(tx);
-                        setIsDetailsOpen(true);
-                        setAction(a);
-                    };
+                    const { m, held, rowActions, canRejectRow, amount, vol, ppl, odo, vehicle, plate, isCard, typedInFleet, odoRead, pumpRead, line, station, rehome, canEditRow, canDeleteRow, canFixNumbers, entryId, selected, open } = fillFacts(tx);
                     return (
                         <div
                             key={tx.id}
@@ -473,14 +531,7 @@ export function FuelReimbursementTable({
                                     aria-label={`More actions for ${tx.driverName || 'this fill'}`}
                                     className="md:hidden ml-auto -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50"
                                     onClick={() => {
-                                        const acts: PhoneSheetAction[] = [
-                                            { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => open(null) },
-                                        ];
-                                        if (canFixNumbers) acts.push({ key: 'fix', label: 'Fix numbers', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => setFixingId(tx.id) });
-                                        if (canEditRow && onEdit) acts.push({ key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onEdit(tx) });
-                                        if (canRejectRow) acts.push({ key: 'reject', label: 'Reject', icon: <X className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => open('reject') });
-                                        if (canDeleteRow && onDelete) acts.push({ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => onDelete(tx.id) });
-                                        setPhoneMenu({ title: tx.driverName || 'Fill', actions: acts });
+                                        openFillMenu(tx);
                                     }}
                                 >
                                     <span className="material-symbols-outlined text-[22px]">more_horiz</span>
@@ -629,14 +680,36 @@ export function FuelReimbursementTable({
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 max-md:space-y-0">
             <PhoneActionSheet
                 open={Boolean(phoneMenu)}
                 onOpenChange={(o) => { if (!o) setPhoneMenu(null); }}
                 title={phoneMenu?.title || ''}
                 actions={(phoneMenu?.actions || []).map((a) => ({ ...a, onSelect: () => { setPhoneMenu(null); a.onSelect(); } }))}
             />
-            {bulkSelectEnabled && selectedTxIds.size > 0 ? (
+            {phone && bulkSelectEnabled && pendingReadyForReview.length + stationHeldRows.length > 0 ? (
+                <PhoneActions order={4}>
+                    <BarIcon label={picking ? 'Stop selecting' : 'Select'} icon={picking ? X : ListChecks} active={picking} onClick={() => { setSelectedTxIds(new Set()); setPicking(!picking); }} />
+                </PhoneActions>
+            ) : null}
+            {phone && selectedTxIds.size > 0 ? (
+                <PhoneFooter className="rfu">
+                    <p className="mb-2 text-center text-[14px] font-semibold text-slate-700">{selectedTxIds.size} selected{selectedTxIds.size > BULK_SET_SERVICE_LINE_MAX ? ` (max ${BULK_SET_SERVICE_LINE_MAX})` : ''}</p>
+                    <div className="grid grid-cols-2 gap-3">
+                        {(['rideshare', 'rush_delivery'] as const).map((l) => (
+                            <button key={l} type="button" className={kitBtn.primary} disabled={bulkSetBusy || selectedTxIds.size > BULK_SET_SERVICE_LINE_MAX} onClick={() => void runBulkSetServiceLine(l)}>Set {fuelServiceLineUiLabel(l)}</button>
+                        ))}
+                    </div>
+                </PhoneFooter>
+            ) : null}
+            {phone && onNumbersSaved ? (
+                <MoneyPopup open={fixingId != null} onOpenChange={(o) => !o && setFixingId(null)} title="Fix numbers">
+                    {transactions.filter((t) => t.id === fixingId).map((t) => (
+                        <FixNumbersForm key={t.id} t={t} onCancel={() => setFixingId(null)} onSaved={(updated) => { setFixingId(null); onNumbersSaved(updated); }} />
+                    ))}
+                </MoneyPopup>
+            ) : null}
+            {!phone && bulkSelectEnabled && selectedTxIds.size > 0 ? (
               <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white shadow-lg">
                 <span className="flex items-center gap-2 text-[17px] font-semibold">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#82f5c1] text-[12px] font-bold text-[#00714e]">{selectedTxIds.size}</span>
@@ -674,6 +747,14 @@ export function FuelReimbursementTable({
             ) : null}
                 {/* Split mismatches + 14-day waits moved to Transaction Logs › Awaiting statement — keep them visible here. */}
                 {(splitMismatchTxs.length > 0 || staleAwaitingCount > 0) && onOpenAwaitingStatement ? (
+                    <PhoneAlert
+                        id="fuel-awaiting-decision"
+                        tone="danger"
+                        title={splitMismatchTxs.length > 0 ? `${splitMismatchTxs.length} card and pump mismatch${splitMismatchTxs.length === 1 ? '' : 'es'} need${splitMismatchTxs.length === 1 ? 's' : ''} a pay decision` : 'Fills waiting too long for the statement'}
+                        body={staleAwaitingCount > 0 ? `${staleAwaitingCount} fill${staleAwaitingCount === 1 ? ' has' : 's have'} waited 14 days or more for the statement.` : undefined}
+                        actionLabel="Open Awaiting statement"
+                        onAction={onOpenAwaitingStatement}
+                    >
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#ffdad6] px-5 py-4 dark:bg-[#450a0a]">
                         <p className="flex items-center gap-3 text-[17px] font-medium text-[#ba1a1a] dark:text-[#f87171]">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white"><span className="material-symbols-outlined text-[18px] leading-none">credit_card_off</span></span>
@@ -696,12 +777,13 @@ export function FuelReimbursementTable({
                             Open Awaiting statement
                         </button>
                     </div>
+                    </PhoneAlert>
                 ) : null}
 
             {/* The tile above already says when nothing is ready — the list only shows when it has fills. */}
             {pendingReadyForReview.length > 0 || stationHeldRows.length > 0 ? (
             <section className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-end justify-between gap-3 max-md:sr-only">
                     <div>
                         <h2 className="text-[17px] font-semibold leading-6 tracking-tight text-slate-900 dark:text-zinc-50">
                             Ready to approve ({pendingReadyForReview.length})
@@ -752,11 +834,11 @@ export function FuelReimbursementTable({
                     renderReadyCards([...pendingReadyForReview, ...stationHeldRows])
                 )}
             </section>
-            ) : null}
+            ) : phone ? <EmptyNote>Nothing to approve.</EmptyNote> : null}
 
             {/* Fill window — Stitch docs/stitch/fuel-review-and-logs-fleet/check_a_fill_* (approve, reject, station check). */}
             <Dialog open={isDetailsOpen} onOpenChange={(open) => { if(!open) { setIsDetailsOpen(false); setAction(null); } }}>
-                <DialogContent hideCloseButton className="rfu sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-[#e9ecf5] p-0 gap-0 bg-white dark:border-slate-800 dark:bg-slate-900 max-md:top-auto max-md:bottom-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[env(safe-area-inset-bottom,0px)]">
+                <DialogContent hideCloseButton className="rfu fuel-form sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-[#e9ecf5] p-0 gap-0 bg-white dark:border-slate-800 dark:bg-slate-900 max-md:top-auto max-md:bottom-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-[28px]">
                     {selectedTx && (() => {
                         const tx = selectedTx;
                         const m = (tx.metadata || {}) as Record<string, unknown>;
@@ -807,9 +889,9 @@ export function FuelReimbursementTable({
                         return (
                             <>
                                 {/* Header */}
-                                <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-8">
+                                <div className="flex items-start justify-between gap-4 px-6 pt-6 max-md:shrink-0 max-md:px-5 max-md:pt-7 sm:px-8 sm:pt-8">
                                     <div>
-                                        <DialogTitle className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
+                                        <DialogTitle className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-slate-900 max-md:!text-[19px] max-md:!leading-[26px] dark:text-zinc-50">
                                             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', held ? 'bg-sky-500' : action === 'reject' ? 'bg-[#ba1a1a]' : 'bg-[#069669]')} />
                                             {fillWhen(tx)} · {tx.driverName || 'Unknown driver'}
                                         </DialogTitle>
@@ -823,12 +905,12 @@ export function FuelReimbursementTable({
                                                     : 'Check the photos and numbers, then approve.'}
                                         </DialogDescription>
                                     </div>
-                                    <button type="button" className={`${secondaryBtn} flex items-center gap-1.5`} onClick={() => { setIsDetailsOpen(false); setAction(null); }}>
-                                        Close <span className="material-symbols-outlined text-[18px]">close</span>
+                                    <button type="button" aria-label="Close" className={`${secondaryBtn} flex shrink-0 items-center gap-1.5 max-md:h-12 max-md:w-12 max-md:justify-center max-md:!rounded-full max-md:!px-0`} onClick={() => { setIsDetailsOpen(false); setAction(null); }}>
+                                        <span className="max-md:hidden">Close</span> <span className="material-symbols-outlined text-[18px]">close</span>
                                     </button>
                                 </div>
 
-                                <div className="flex flex-col gap-5 px-6 py-6 sm:px-8">
+                                <div className="flex flex-col gap-5 px-6 py-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:px-5 max-md:py-4 sm:px-8">
                                     {held ? (
                                         <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
                                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
@@ -981,7 +1063,7 @@ export function FuelReimbursementTable({
                                 </div>
 
                                 {/* Bottom bar */}
-                                <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-[#f8f9ff] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-zinc-800 dark:bg-zinc-900/60">
+                                <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-[#f8f9ff] px-6 py-4 max-md:shrink-0 max-md:bg-white max-md:px-5 max-md:pb-[calc(16px+var(--phone-b))] max-md:pt-3 max-md:[&_button]:min-h-12 max-md:[&_button]:flex-1 max-md:[&_button]:justify-center max-md:[&_button]:rounded-2xl max-md:[&_button]:text-[15px] sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-zinc-800 dark:bg-zinc-900/60">
                                     {held && action !== 'reject' ? (
                                         <>
                                             <span className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">

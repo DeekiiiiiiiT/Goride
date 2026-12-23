@@ -170,7 +170,7 @@ export function BatchDeleteModal({ isOpen, batchId, onClose, onSuccess }: BatchD
   return (
     <Dialog open={isOpen} onOpenChange={lockedOpenChange}>
       <DialogContent
-        className="max-w-lg max-h-[85vh] overflow-y-auto"
+        className="dc-sheet max-w-lg max-h-[85vh] overflow-y-auto"
         hideCloseButton={deleting}
         {...lockedContentProps}
       >
@@ -227,7 +227,7 @@ export function BatchDeleteModal({ isOpen, batchId, onClose, onSuccess }: BatchD
               <StatRow icon={<Car className="h-3.5 w-3.5" />} label="Vehicle metrics deleted" value={result.deletedVehicleMetrics} />
               <StatRow icon={<Car className="h-3.5 w-3.5" />} label="Vehicle metrics kept" value={result.skippedVehicleMetrics} color="text-emerald-600" />
             </div>
-            <div className="flex justify-end pt-2">
+            <div className="dc-foot flex justify-end pt-2">
               <Button variant="outline" size="sm" onClick={onClose}>Done</Button>
             </div>
           </div>
@@ -249,7 +249,7 @@ export function BatchDeleteModal({ isOpen, batchId, onClose, onSuccess }: BatchD
               </div>
               <div className="flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
                 <span>Imported {new Date(preview.batch.uploadDate).toLocaleDateString()}</span>
-                <span>{preview.batch.recordCount.toLocaleString()} records</span>
+                <span>{preview.batch.recordCount != null ? `${preview.batch.recordCount.toLocaleString()} records` : '—'}</span>
               </div>
               <p className="text-[11px] text-slate-700 font-medium mt-1">
                 {preview.batch.dataPeriodStart && preview.batch.dataPeriodEnd
@@ -357,7 +357,7 @@ export function BatchDeleteModal({ isOpen, batchId, onClose, onSuccess }: BatchD
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="dc-foot flex items-center justify-end gap-2 pt-1">
               <Button variant="outline" size="sm" onClick={onClose} disabled={deleting}>
                 Cancel
               </Button>

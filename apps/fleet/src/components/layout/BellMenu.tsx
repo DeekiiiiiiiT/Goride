@@ -136,6 +136,9 @@ export function BellSeparator() {
   return <div className="my-2 h-px bg-[#e9ecf5]" />;
 }
 
+/** True in the phone/tablet sheet. */
+export const useBellCompact = () => useContext(BellCtx).compact;
+
 /** Closes the sheet/menu from inside (for plain buttons such as Open week). */
 export function useBellClose() {
   const { setOpen } = useContext(BellCtx);

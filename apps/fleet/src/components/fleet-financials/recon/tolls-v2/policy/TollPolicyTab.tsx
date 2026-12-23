@@ -14,6 +14,7 @@ import {
   type TollPolicyDraft,
   type TollSettingsRead,
 } from './tollPolicyLogic';
+import { PhoneFooter } from '../../../../phone/PhoneFrame';
 
 export const TOLL_SETTINGS_KEY = ['toll-v2-settings'] as const;
 
@@ -109,7 +110,8 @@ export function TollPolicyTab() {
         </p>
       </section>
 
-      <div className="sticky bottom-4 z-20 rounded-2xl border border-[#eef0f6] bg-white/95 px-4 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:px-6">
+      <PhoneFooter>
+      <div className="md:sticky md:bottom-4 md:z-20 md:rounded-2xl md:border md:border-[#eef0f6] md:bg-white/95 md:px-6 md:py-3 md:shadow-[0_8px_24px_rgba(15,23,42,0.08)] md:backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[15px] text-[#475569]" data-testid="toll-policy-change-count">
             {nChanges === 0 ? 'No changes' : `${nChanges} change${nChanges === 1 ? '' : 's'}`}
@@ -124,6 +126,7 @@ export function TollPolicyTab() {
           </div>
         </div>
       </div>
+      </PhoneFooter>
 
       <TollV2ApprovalReasonDialog
         intent={approvalAsk?.intent ?? null}
@@ -156,7 +159,7 @@ function BearerQuestion({
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(b)}
-            className={`min-h-[44px] rounded-xl text-[15px] font-semibold transition ${value === b ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.6)]' : 'text-[#475569] hover:bg-white dark:text-slate-300'}`}
+            className={`min-h-[44px] max-md:!min-h-[48px] rounded-xl text-[15px] font-semibold transition ${value === b ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.6)]' : 'text-[#475569] hover:bg-white dark:text-slate-300'}`}
           >
             {b === 'fleet' ? 'The fleet' : 'The driver'}
           </button>

@@ -60,9 +60,9 @@ export function InKitAssignPanel() {
   const without = cars.filter((c) => !c.template_id).length;
 
   return (
-    <section className="inv-card p-5 md:p-6 flex flex-col gap-5" data-testid="kit-assign-panel">
+    <section className="inv-card p-5 md:p-6 flex flex-col gap-5 max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!rounded-none max-md:!p-0 max-md:gap-2.5" data-testid="kit-assign-panel">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 max-md:hidden">
           <h2 className="font-headline-md text-headline-md text-on-surface">Which kit each car carries</h2>
           <p className="text-[14px] text-on-surface-variant">
             New cars join your main kit by themselves. Pick a kit here to change it.
@@ -86,7 +86,7 @@ export function InKitAssignPanel() {
       ) : error && cars.length === 0 ? null : cars.length === 0 ? (
         <p className="text-[14px] text-on-surface-variant">No cars yet. Add a car under Fleet first.</p>
       ) : kits.length === 0 ? (
-        <p className="text-[14px] text-on-surface-variant">No kits yet. Press Create kit above, then pick it for each car here.</p>
+        <p className="text-[14px] text-on-surface-variant">No kits yet. Press Create kit <span className="max-md:hidden">above</span><span className="md:hidden">under Kits</span>, then pick it for each car here.</p>
       ) : (
         <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {cars.map((car) => (

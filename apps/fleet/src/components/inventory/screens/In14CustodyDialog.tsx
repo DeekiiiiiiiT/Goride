@@ -53,9 +53,9 @@ export function In14CustodyDialog() {
         <div className="px-5 md:px-9 pt-6 md:pt-9 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-[14px] font-semibold text-on-surface-variant">Stock change</p>
+              <p className="max-md:hidden text-[14px] font-semibold text-on-surface-variant">Stock change</p>
               <h2 className="font-headline-lg text-headline-lg text-on-surface mt-1" data-stitch-data-stitch-id="modal-title">{mode.title}</h2>
-              <p className="text-[15px] text-on-surface-variant mt-1" data-stitch-data-stitch-id="modal-subtitle">{mode.sub}</p>
+              <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1" data-stitch-data-stitch-id="modal-subtitle">{mode.sub}</p>
             </div>
             <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
               <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
@@ -79,7 +79,7 @@ export function In14CustodyDialog() {
           </div>
         </div>
 
-        <div className="px-5 md:px-9 py-6 flex flex-col gap-5">
+        <div className="px-5 md:px-9 py-6 max-md:py-4 flex flex-col gap-5">
           <div className="grid grid-cols-12 gap-x-5 gap-y-4">
             <div className="col-span-12 sm:col-span-8 flex flex-col gap-2">
               <label className={LABEL} htmlFor="custody-item">Item</label>
@@ -147,7 +147,7 @@ export function In14CustodyDialog() {
 
             <div className="col-span-12 flex flex-col gap-2">
               <label className={LABEL} htmlFor="custody-memo">Note</label>
-              <textarea id="custody-memo" className="w-full p-4 rounded-[14px] text-[15px] resize-none" rows={2} value={form.memo} onChange={(e) => form.setMemo(e.target.value)} />
+              <textarea id="custody-memo" className="w-full p-4 max-md:h-[72px] max-md:py-3 rounded-[14px] text-[15px] resize-none" rows={2} value={form.memo} onChange={(e) => form.setMemo(e.target.value)} />
             </div>
           </div>
 

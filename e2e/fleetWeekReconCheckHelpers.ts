@@ -47,7 +47,7 @@ export async function openWeek(page: Page, week: string, step?: Step) {
 
 /** No step crashed into its "Something went wrong" box. */
 export async function expectNoCrash(page: Page) {
-  await expect(page.getByText(/Something went wrong|could not show this step/i).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText(/Something went wrong|Component Integrity Failure|could not show this step/i).filter({ visible: true })).toHaveCount(0);
 }
 
 /** No bare "$" amounts (every amount reads J$x.00). */

@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../auth/AuthContext';
 import { cn } from '../ui/utils';
-import { btn, CardHead, SCard } from './settingsLook';
+import { btn, SCard } from './settingsLook';
+import { SettingsHead } from './SettingsHead';
 
 type StaffOption = { id: string; name: string; role: string; status: string; isOwner: boolean };
 
@@ -70,9 +71,9 @@ export function OwnerSecurityCard() {
 
   return (
     <SCard>
-      <CardHead title="Ownership">
+      <SettingsHead title="Ownership">
         Hand the fleet to someone who is already on the team. They must accept before anything changes.
-      </CardHead>
+      </SettingsHead>
       <div className="space-y-3">
         <label htmlFor="transfer-user" className="block text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">
           New owner

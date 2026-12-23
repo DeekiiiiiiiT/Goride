@@ -202,7 +202,7 @@ export function OdometerHistoryDrawer({
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom,0px))] md:px-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-[max(24px,var(--safe-b))] md:px-6">
           <div className="rounded-[20px] border border-[#eef0f6] bg-white p-5 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[14px] font-semibold text-[#475569] dark:text-slate-300">Current odometer</span>

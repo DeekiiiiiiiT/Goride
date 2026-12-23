@@ -1,13 +1,16 @@
 /** Vehicle kits (Stitch desktop matrix/cards + phone Cars/Kits/Assign). Grid is built from v_inv_kit_compliance (IV-08). */
 import { useIn6VehicleKitsForm } from './hooks/useIn6VehicleKitsForm';
 import { useState } from 'react';
-import { InventoryDesktopHeader, InventoryTabsRow } from '../InventoryHeader';
-import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
-import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
+import { InventoryActionSheet, InventoryDesktopHeader, InventoryTabsRow } from '../InventoryHeader';
+import { InventoryPhoneBar, InventoryPhoneMainButton, InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
 import { InKitAssignPanel } from './InKitAssignPanel';
 import { InKitListPanel } from './InKitListPanel';
 import { ListSkeleton, PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import type { KitCell, KitColumn } from '../inventoryData';
+import { PhoneFixed } from '../../phone/PhoneFrame';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow } from '../../settings/PhoneRow';
 
 /** Icon for a kit column, picked from its name (look only). */
 function columnIcon(col: KitColumn): string {
@@ -83,9 +86,8 @@ export function In6VehicleKits() {
   const readOnly = shell.readOnly;
   const { isPhone } = useInventoryPhone();
   const [phoneView, setPhoneView] = useState<'cars' | 'kits' | 'assign'>('cars');
-  const [phonePage, setPhonePage] = useState(0);
+  const [menuFor, setMenuFor] = useState<KitVehicle | null>(null);
   const loadingFirst = form.loadingData && live.kitVehicles.length === 0;
-  const needCars = live.kitVehicles.filter((v) => v.missingLabels.length > 0).length;
 
   const stats = (
     <>
@@ -94,14 +96,12 @@ export function In6VehicleKits() {
         <p className="font-stat-lg text-[28px] leading-9 tabular-nums" data-testid="kits-missing-total">
           {loadingFirst ? <ValueSkeleton className="h-7 w-10" /> : live.missingRequiredTotal}
         </p>
-        {isPhone ? <p className="text-[13px] text-on-surface-variant">{live.missingRequiredTotal} required line{live.missingRequiredTotal === 1 ? '' : 's'} across {needCars} car{needCars === 1 ? '' : 's'}</p> : null}
       </div>
       <div className="inv-card px-5 py-4 min-w-[150px]">
         <p className="text-[13px] font-medium text-on-surface">Cars with a full kit</p>
         <p className="font-stat-lg text-[28px] leading-9 tabular-nums">
           {loadingFirst ? <ValueSkeleton className="h-7 w-16" /> : <>{live.kitFullCount} of {live.kitVehicles.length}</>}
         </p>
-        {isPhone ? <p className="text-[13px] text-on-surface-variant">{needCars} car{needCars === 1 ? ' needs' : 's need'} items</p> : null}
       </div>
     </>
   );
@@ -146,30 +146,17 @@ export function In6VehicleKits() {
   };
 
   if (isPhone) {
-    const per = 4;
-    const pages = Math.max(1, Math.ceil(live.kitVehicles.length / per));
-    const page = Math.min(phonePage, pages - 1);
-    const shown = live.kitVehicles.slice(page * per, page * per + per);
     return (
-      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
-        <InventoryPhoneSectionHeader title="Vehicle kits" subtitle="The kit each car should carry, and what it is missing." />
-        <div className="flex items-center gap-3">
-          {!readOnly ? (
-            <button type="button" onClick={() => form.issueAllMissing()} className="flex-1 h-12 rounded-[14px] bg-primary text-on-primary text-[16px] font-semibold flex items-center justify-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inventory</span>
-              Issue missing
-            </button>
-          ) : (
-            <div className="flex-1" />
-          )}
-          <InventoryOverflowMenu
-            title="More actions"
-            items={[
-              { label: 'Export matrix', icon: 'download', onClick: () => void form.exportMatrix().catch(() => undefined) },
-              { label: 'Open Stock', icon: 'inventory_2', onClick: () => form.openCentralStore() },
-            ]}
-          />
-        </div>
+      <div className="fleet-inventory-stitch inventory-stitch-root flex flex-col gap-2.5">
+        <InventoryPhoneSectionHeader title="Vehicle kits" />
+        <InventoryPhoneBar
+          menu={[
+            { label: 'Export matrix', icon: 'download', onClick: () => void form.exportMatrix().catch(() => undefined) },
+            { label: 'Open Stock', icon: 'inventory_2', onClick: () => form.openCentralStore() },
+          ]}
+        />
+        {!readOnly && phoneView === 'cars' ? <InventoryPhoneMainButton icon="inventory" label="Issue missing" onClick={() => form.issueAllMissing()} /> : null}
+        <PhoneFixed className="fleet-inventory-stitch">
         <div className="inv-tabs !grid !w-full grid-cols-3" role="tablist" aria-label="Vehicle kits view">
           {(['cars', 'kits', 'assign'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={phoneView === v} className="justify-center" onClick={() => setPhoneView(v)}>
@@ -177,30 +164,53 @@ export function In6VehicleKits() {
             </button>
           ))}
         </div>
+        </PhoneFixed>
         {phoneView === 'kits' ? <InKitListPanel /> : null}
         {phoneView === 'assign' ? <InKitAssignPanel /> : null}
         {phoneView === 'cars' ? (
           <>
-            <div className="grid grid-cols-2 gap-3">{stats}</div>
+            <PhoneStats
+              items={[
+                { label: 'Missing items', value: loadingFirst ? '…' : live.missingRequiredTotal, tone: live.missingRequiredTotal ? 'bad' : undefined, testId: 'kits-missing-total' },
+                { label: 'Cars with a full kit', value: loadingFirst ? '…' : `${live.kitFullCount} of ${live.kitVehicles.length}` },
+              ]}
+            />
             {loadingFirst ? (
-              <ListSkeleton rows={2} itemClassName="h-48 rounded-[24px]" />
+              <ListSkeleton rows={4} itemClassName="h-[84px] rounded-[20px]" />
             ) : live.kitVehicles.length === 0 ? (
               <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">No cars are on a kit yet. Open Assign to pick a kit for each car.</div>
             ) : (
-              shown.map(carCard)
+              <PhoneMore rows={live.kitVehicles} step={12}>
+                {(some) => some.map((v) => (
+                  <PhoneRow
+                    key={v.vehicleId}
+                    testId="kit-car-card"
+                    title={v.plate}
+                    value={`${v.okLines} of ${v.requiredLines}`}
+                    note="in the car"
+                    sub={
+                      <>
+                        <span className={`inv-bar mb-1 mt-1 !block ${v.pct <= 0 ? 'is-empty' : ''}`}><span className="block" style={{ width: `${Math.max(v.pct, 3)}%` }} /></span>
+                        {v.missingLabels.length ? <span className="line-clamp-2">Missing {v.missingLabels.join(', ')}</span> : 'Kit complete'}
+                      </>
+                    }
+                    label={`Kit report for ${v.plate}`}
+                    onClick={() => form.openKitCard(v.vehicleId)}
+                    onMore={!readOnly && v.missingLabels.length ? () => setMenuFor(v) : undefined}
+                    moreLabel={`More for ${v.plate}`}
+                  />
+                ))}
+              </PhoneMore>
             )}
-            {live.kitVehicles.length > per ? (
-              <>
-                <div className="flex items-center justify-between text-[14px] text-on-surface-variant">
-                  <span>Showing {page * per + 1}–{Math.min(live.kitVehicles.length, page * per + per)} of {live.kitVehicles.length} cars</span>
-                  <span>Page {page + 1} of {pages}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <button type="button" className="h-12 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold disabled:opacity-40" disabled={page <= 0} onClick={() => setPhonePage(page - 1)}>Previous</button>
-                  <button type="button" className="h-12 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold disabled:opacity-40" disabled={page >= pages - 1} onClick={() => setPhonePage(page + 1)}>Next</button>
-                </div>
-              </>
-            ) : null}
+            <InventoryActionSheet
+              open={menuFor != null}
+              title={menuFor?.plate ?? ''}
+              onClose={() => setMenuFor(null)}
+              rows={menuFor ? [
+                { label: 'Issue missing', icon: 'inventory', onClick: () => form.issueMissingForCar(menuFor.vehicleId) },
+                { label: 'Report', icon: 'description', onClick: () => form.openKitCard(menuFor.vehicleId) },
+              ] : []}
+            />
           </>
         ) : null}
       </div>

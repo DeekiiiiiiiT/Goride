@@ -242,7 +242,7 @@ export function MmFillHistoryDialog({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 border-t border-[#f0f2f8] bg-white px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] md:flex-row md:items-center md:justify-between md:px-8">
+        <div className="flex shrink-0 flex-col gap-3 border-t border-[#f0f2f8] bg-white px-5 pt-4 pb-[max(16px,var(--safe-b))] md:flex-row md:items-center md:justify-between md:px-8">
           <p className="text-[13px] text-[#64748b]" aria-live="polite">
             {data ? unknownLine : ""}
           </p>

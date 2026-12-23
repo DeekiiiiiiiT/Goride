@@ -28,7 +28,7 @@ export function FuelAnalyticsTrends({ daily, efficiencyTrend, targetKmL }: Props
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
       <Card className="overflow-hidden min-h-[360px] flex flex-col">
-        <CardHeader className="border-b border-slate-100 dark:border-slate-800 py-4">
+        <CardHeader className="border-b border-slate-100 dark:border-slate-800 py-4 max-md:gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">Consumption vs Distance</CardTitle>
             <div className="flex gap-4 text-xs text-slate-500">

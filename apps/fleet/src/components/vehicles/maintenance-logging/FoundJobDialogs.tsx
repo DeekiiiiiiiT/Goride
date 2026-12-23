@@ -576,7 +576,7 @@ export function DoneJobDialog({
     };
     return (
       <Dialog open onOpenChange={(o) => !o && finishFollow([])}>
-        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="found-done-followup">
+        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]" data-testid="found-done-followup">
           <DialogTitle className="text-[20px] font-semibold text-[#0b1026] dark:text-[#e4e1ec]">
             {followUp.kind === "warranty" ? FOUND_JOB_COPY.warrantyTitle : FOUND_JOB_COPY.fitTitle}
           </DialogTitle>

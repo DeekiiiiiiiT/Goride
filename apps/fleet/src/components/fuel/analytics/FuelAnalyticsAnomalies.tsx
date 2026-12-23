@@ -10,15 +10,20 @@ import type {
   FuelCompositionSlice,
   PricePoint,
 } from '../../../utils/fuelAnalyticsAggregates';
-import { FuelFlagGlossaryPopover } from './FuelFlagGlossaryPopover';
+import { FuelFlagGlossaryPopover, FuelFlagGuide } from './FuelFlagGlossaryPopover';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarRows, PhoneRows, inJ } from '../../trips/analytics/phoneAnalytics';
 
 type Props = {
   flagged: FlaggedEvent[];
   composition: FuelCompositionSlice[];
   priceSeries: PricePoint[];
+  /** Phone: the alerts, or what was paid. Both on tablet and desktop. */
+  part?: 'alerts' | 'prices';
 };
 
-export function FuelAnalyticsAnomalies({ flagged, composition, priceSeries }: Props) {
+export function FuelAnalyticsAnomalies({ flagged, composition, priceSeries, part = 'alerts' }: Props) {
+  const phone = usePhoneFrame() !== null;
   const hasPrice = priceSeries.some((p) => p.avgPrice != null);
   const marketAvg =
     priceSeries.filter((p) => p.avgPrice != null).reduce((s, p, _, arr) => s + (p.avgPrice || 0) / arr.length, 0) ||
@@ -28,6 +33,60 @@ export function FuelAnalyticsAnomalies({ flagged, composition, priceSeries }: Pr
     ...p,
     market: marketAvg,
   }));
+
+  const priceCard = (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-lg">Fuel Price Tracking</CardTitle>
+        <Droplets className="h-4 w-4 text-indigo-500" />
+      </CardHeader>
+      <CardContent className="min-h-[220px]">
+        {!hasPrice ? (
+          <p className="text-sm text-slate-400 py-12 text-center">No price/litre data in period.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={priceChart}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+              <Tooltip
+                contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                formatter={(v: number, name: string) => [formatJMD(v, 2), name === 'avgPrice' ? 'Avg Paid' : 'Period Avg']}
+              />
+              <Line type="monotone" dataKey="market" name="Period Avg" stroke="#10b981" strokeDasharray="4 4" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="avgPrice" name="Avg Paid" stroke="#4f46e5" strokeWidth={3} connectNulls dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  if (phone && part === 'alerts') {
+    return (
+      <>
+      <PhoneHelp text={<div className="space-y-5"><FuelFlagGuide /></div>} />
+      <PhoneRows
+        label="Fuel alerts"
+        empty="No alerts in this period."
+        rows={flagged.map((ev) => ({
+          id: ev.id,
+          title: ev.title,
+          sub: `${inJ(ev.detail)} · ${ev.date}`,
+          chip: ev.severity === 'critical' ? { text: 'Urgent', tone: 'bad' as const } : undefined,
+        }))}
+      />
+      </>
+    );
+  }
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        <BarRows title="Fuel types" empty="No fuel bought in this period." rows={composition.map((s) => ({ label: s.name, share: s.pct, value: `${s.pct}%`, note: formatJMD(s.value, 2), color: s.color }))} />
+        {priceCard}
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
@@ -116,31 +175,7 @@ export function FuelAnalyticsAnomalies({ flagged, composition, priceSeries }: Pr
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-lg">Fuel Price Tracking</CardTitle>
-          <Droplets className="h-4 w-4 text-indigo-500" />
-        </CardHeader>
-        <CardContent className="min-h-[220px]">
-          {!hasPrice ? (
-            <p className="text-sm text-slate-400 py-12 text-center">No price/litre data in period.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={priceChart}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  formatter={(v: number, name: string) => [formatJMD(v, 2), name === 'avgPrice' ? 'Avg Paid' : 'Period Avg']}
-                />
-                <Line type="monotone" dataKey="market" name="Period Avg" stroke="#10b981" strokeDasharray="4 4" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="avgPrice" name="Avg Paid" stroke="#4f46e5" strokeWidth={3} connectNulls dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
+      {priceCard}
     </div>
   );
 }

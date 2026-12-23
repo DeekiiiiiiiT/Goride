@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { closeTop, expectGoodLook, isPhone, openAccountMenu, openDialog, openSettings, pickAccount, press } from "./fleetSettingsCheckHelpers";
+import { closeTop, expectGoodLook, isPhone, openAccountMenu, openDialog, openPart, openSettings, pickAccount, press } from "./fleetSettingsCheckHelpers";
 
 /**
  * Settings scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -25,7 +25,7 @@ test.describe("Settings home and tabs", () => {
     for (const [tab, h] of [["general", /^General$/], ["integrations", /^Integrations$/], ["help", /^Help & Training$/]] as const) {
       await openSettings(page, tab);
       await expect(heading(page, h)).toBeVisible();
-      await press(page, "Back to Settings");
+      await press(page, "Back");
       await expect(page).not.toHaveURL(/tab=/);
       await expect(page.getByRole("button", { name: /^Integrations/ }).filter({ visible: true }).first()).toBeVisible();
     }
@@ -47,21 +47,32 @@ test.describe("Settings home and tabs", () => {
     await page.reload();
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
     await expect(page).toHaveURL(/tab=integrations/);
-    await expect(heading(page, /^Platform integrations$/)).toBeVisible();
+    await expect(heading(page, isPhone(page) ? /^Integrations$/ : /^Platform integrations$/)).toBeVisible();
   });
 });
 
 test.describe("General", () => {
   test("5. General shows driving, checklist, platforms and ownership", async ({ page }, ti) => {
     await openSettings(page, "general");
-    for (const h of [/^Drive with Roam Driver$/, /^Setup checklist$/, /^Your platforms$/, /^Ownership$/]) await expect(heading(page, h)).toBeVisible();
+    const parts = [/^Drive with Roam Driver/, /^Setup checklist/, /^Your platforms/, /^Ownership/];
+    for (const h of parts) await expect(isPhone(page) ? page.getByRole("button", { name: h }) : heading(page, h)).toBeVisible();
+    if (isPhone(page)) {
+      await expectGoodLook(page, ti, "general-list");
+      for (const [i, h] of parts.entries()) {
+        await press(page, h);
+        await expect(heading(page, h)).toBeVisible();
+        await expectGoodLook(page, ti, `general-part-${i}`);
+        await press(page, "Back");
+      }
+      await press(page, parts[0]);
+    }
     await expect(page.getByRole("button", { name: "Enable my driver account" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Get the Roam Driver app" }).filter({ visible: true })).toHaveAttribute("href", /play\.google\.com.*co\.roamenterprise\.driver/);
     await expectGoodLook(page, ti, "general");
   });
 
   test("6. Ticking a checklist step crosses it out; Reset checklist clears it", async ({ page }) => {
-    await openSettings(page, "general");
+    await openPart(page, /^Setup checklist/);
     const step = page.getByRole("checkbox", { name: /Add or invite drivers/ }).filter({ visible: true }).first();
     await step.scrollIntoViewIfNeeded();
     if ((await step.getAttribute("aria-checked")) === "true") await step.click();
@@ -73,7 +84,7 @@ test.describe("General", () => {
   });
 
   test("7. Checklist ticks stay after a reload", async ({ page }) => {
-    await openSettings(page, "general");
+    await openPart(page, /^Setup checklist/);
     const step = page.getByRole("checkbox", { name: /Configure earnings policy/ }).filter({ visible: true }).first();
     await step.scrollIntoViewIfNeeded();
     if ((await step.getAttribute("aria-checked")) !== "true") await step.click();
@@ -90,17 +101,21 @@ test.describe("General", () => {
       await expect(page).toHaveURL(/tab=preferences/);
       await expect(heading(page, /^Preferences$/)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Save changes" }).filter({ visible: true })).toBeVisible();
-    await expect(page.getByRole("switch", { name: /Dark mode/ }).or(page.getByRole("button", { name: /^Dark mode/ })).filter({ visible: true }).first()).toBeVisible();
+    // Nothing on it can be changed on a phone, so there is nothing to save.
+    await expect(page.getByRole("button", { name: "Save changes" }).filter({ visible: true })).toHaveCount(isPhone(page) ? 0 : 1);
+    const dark = page.getByRole("switch", { name: /Dark mode/ }).or(page.getByRole("button", { name: /^Dark mode/ })).filter({ visible: true });
+    // Fleet is light only on phones: no dark switch there.
+    if (isPhone(page)) await expect(dark).toHaveCount(0);
+    else await expect(dark.first()).toBeVisible();
     await expectGoodLook(page, ti, "preferences");
     if (isPhone(page)) {
-      await press(page, "Back to General");
+      await press(page, "Back");
       await expect(page).toHaveURL(/tab=general/);
     }
   });
 
   test("9. Ownership: Start transfer waits until a team member is chosen", async ({ page }) => {
-    await openSettings(page, "general");
+    await openPart(page, /^Ownership/);
     const start = page.getByRole("button", { name: "Start ownership transfer" }).filter({ visible: true }).first();
     await start.scrollIntoViewIfNeeded();
     await expect(start).toBeDisabled();
@@ -129,8 +144,8 @@ test.describe("Integrations and Help", () => {
 
   test("12. Help: guides, install help and a working Contact support email", async ({ page }, ti) => {
     await openSettings(page, "help");
-    await expect(heading(page, /^Documentation & training$/)).toBeVisible();
-    await expect(heading(page, /^Install on desktop$/)).toBeVisible();
+    if (isPhone(page)) await expect(page.getByText(/^Install (on desktop|Roam Fleet)$/)).toBeVisible();
+    else for (const h of [/^Documentation & training$/, /^Install on desktop$/]) await expect(heading(page, h)).toBeVisible();
     const contact = page.locator('a[href^="mailto:"]').filter({ hasText: /Contact support/ }).first();
     await expect(contact).toBeVisible();
     await expectGoodLook(page, ti, "help");
@@ -170,10 +185,10 @@ test.describe("Account", () => {
   });
 
   test("16. Offline: the page says so instead of going blank", async ({ page, context }) => {
-    await openSettings(page, "general");
+    await openPart(page, /^Setup checklist/);
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await expect(page.getByText(/offline/i).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(isPhone(page) ? page.getByRole("button", { name: /no signal/ }) : page.getByText(/offline/i).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(heading(page, /^Setup checklist$/)).toBeVisible();
     await context.setOffline(false);
   });

@@ -18,6 +18,8 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '../../ui/responsive-dialog';
+import { PhoneAlert } from '../../phone/PhoneFrame';
+import { PhoneAlertSheet } from '../../phone/PhoneAlertSheet';
 
 const CARD = 'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-zinc-900';
 
@@ -101,6 +103,7 @@ export function HeldDriverTollsCard() {
 
   if (query.isError) {
     return (
+      <PhoneAlert id="held-tolls" tone="warning" title="Couldn't load driver cash tolls needing review." actionLabel="Try again" onAction={() => void query.refetch()}>
       <section className={`${CARD} p-5`} data-testid="held-driver-tolls">
         <p className="text-sm text-[#47464c]">Couldn&apos;t load driver cash tolls needing review.</p>
         <button
@@ -111,14 +114,16 @@ export function HeldDriverTollsCard() {
           Try again
         </button>
       </section>
+      </PhoneAlert>
     );
   }
   const items = query.data ?? [];
   if (query.isLoading || items.length === 0) return null;
 
   return (
-    <section className={`${CARD} p-5 sm:p-6`} data-testid="held-driver-tolls">
-      <div className="mb-4 flex items-center gap-3">
+    <PhoneAlertSheet id="held-tolls" tone="warning" title={`Driver cash tolls needing review (${items.length})`}>
+    <section className={`${CARD} p-5 max-md:border-0 max-md:p-0 max-md:shadow-none max-md:ring-0 sm:p-6`} data-testid="held-driver-tolls">
+      <div className="mb-4 flex items-center gap-3 max-md:hidden">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-700">
           <ReceiptText className="h-5 w-5" aria-hidden />
         </span>
@@ -233,5 +238,6 @@ export function HeldDriverTollsCard() {
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </section>
+    </PhoneAlertSheet>
   );
 }

@@ -21,13 +21,79 @@ import {
   QueryBody,
   r,
 } from '../reportsUi';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRow, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 export function CarsTab({ ctx }: { ctx: ReportCtx }) {
   const q = useCarOps(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
   const biz = useBusinessReport(ctx.period, ctx.compare);
+  const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
+
+  const costPerKm = (
+    <QueryBody q={trend} title="Cost per km" tall>
+      {(d) => {
+        const ids = [...new Set(d.points.flatMap((p) => p.cars.filter((c) => c.costPerKm !== null).map((c) => c.id)))];
+        if (!ids.length) return <EmptyLine>No km logged yet, so cost per km can't be worked out.</EmptyLine>;
+        return (
+          <LineChart
+            labels={d.points.map((p) => p.label)}
+            format={(v) => jmd(v, true)}
+            series={ids.map((id, i) => ({
+              name: d.points.flatMap((p) => p.cars).find((c) => c.id === id)?.plate || id,
+              colour: CHART[i % CHART.length],
+              values: d.points.map((p) => p.cars.find((c) => c.id === id)?.costPerKm ?? null),
+            }))}
+          />
+        );
+      }}
+    </QueryBody>
+  );
+  if (phone) {
+    const t = q.data ? carTotals(q.data.current) : null;
+    const p = q.data ? carTotals(q.data.compare) : null;
+    const numbers: ReportNumber[] = t && p ? [
+      { label: 'Profit per car', value: jmd(t.profitPerCar), tone: t.profitPerCar >= 0 ? 'good' : 'bad', current: t.profitPerCar, previous: p.profitPerCar, before: jmd(p.profitPerCar), note: `average of ${plural(t.activeCars, 'car')}` },
+      { label: 'Cost per km', value: t.costPerKm === null ? '—' : jmd(t.costPerKm, true), current: t.costPerKm ?? undefined, previous: p.costPerKm ?? undefined, before: p.costPerKm === null ? undefined : jmd(p.costPerKm, true), higherIsBetter: false },
+      { label: 'Km driven', value: `${num(t.km)} km`, current: t.km, previous: p.km, before: `${num(p.km)} km` },
+      { label: 'Days off the road', value: num(t.offRoadDays), tone: t.offRoadDays ? 'bad' : undefined, current: t.offRoadDays, previous: p.offRoadDays, before: num(p.offRoadDays), higherIsBetter: false },
+    ] : [];
+    const out = biz.data?.current.moneyOut;
+    const notTied = out ? Math.round(out.fixed + out.other) : 0;
+    return (
+      <div className="space-y-3">
+        {numbers.length ? <ReportNumbers items={numbers} /> : null}
+        <PhoneHelp>
+          <p>
+            Profit here is money in minus the car's own fuel, tolls and maintenance, before driver pay. Fuel is the fuel the business paid, shared by what each car logged.
+            {notTied > 0 ? ` ${jmd(notTied)} of costs are not tied to a car (fixed costs, bank fees and other).` : ''}
+          </p>
+        </PhoneHelp>
+        <ReportList q={q} title="Every car" rows={q.data && carRows(q.data)} empty="No cars in this period.">
+          {(c) => (
+            <PhoneRow
+              key={c.id}
+              title={c.plate}
+              sub={`${c.driverName || 'No driver'} · ${num(c.km)} km`}
+              value={jmd(c.profit)}
+              valueTone={c.profit >= 0 ? 'good' : 'bad'}
+              chip={c.offRoadDays > 0 ? <Chip tone="red">Off the road {c.offRoadDays}d</Chip> : <span className={cx(r.xs, r.muted)}>profit</span>}
+              onClick={() => ctx.openCar(c.id)}
+            />
+          )}
+        </ReportList>
+        <ReportMore>
+          <AllNumbersRow items={numbers} ctx={ctx} />
+          <PhoneSheetRow title="Cost per km over time" sub="A line for each car" sheetTitle="Cost per km over time">
+            {costPerKm}
+          </PhoneSheetRow>
+        </ReportMore>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -184,23 +250,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
       </Card>
 
       <Card title={`Cost per km by car, last ${trend.data?.points.length || 6} ${ctx.period.kind === 'custom' ? 'periods' : `${ctx.period.kind}s`}`}>
-        <QueryBody q={trend} title="Cost per km" tall>
-          {(d) => {
-            const ids = [...new Set(d.points.flatMap((p) => p.cars.filter((c) => c.costPerKm !== null).map((c) => c.id)))];
-            if (!ids.length) return <EmptyLine>No km logged yet, so cost per km can't be worked out.</EmptyLine>;
-            return (
-              <LineChart
-                labels={d.points.map((p) => p.label)}
-                format={(v) => jmd(v, true)}
-                series={ids.map((id, i) => ({
-                  name: d.points.flatMap((p) => p.cars).find((c) => c.id === id)?.plate || id,
-                  colour: CHART[i % CHART.length],
-                  values: d.points.map((p) => p.cars.find((c) => c.id === id)?.costPerKm ?? null),
-                }))}
-              />
-            );
-          }}
-        </QueryBody>
+        {costPerKm}
       </Card>
     </div>
   );

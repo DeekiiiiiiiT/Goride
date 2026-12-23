@@ -31,10 +31,10 @@ export function GapImportItems(p: { onClose?: () => void }) {
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
         <div className="fleet-inventory-stitch inventory-stitch-root">
-          <div className="w-full px-1 md:px-2 py-2 flex flex-col gap-6">
+          <div className="w-full px-1 md:px-2 py-2 max-md:pt-0 flex flex-col gap-6 max-md:gap-4">
             <div className="md:pr-14">
               <h2 className="font-headline-lg text-headline-lg text-on-surface">Import items</h2>
-              <p className="text-[15px] text-on-surface-variant mt-1">Adds items to your list. Quantities stay at 0 until you use Opening balances or Receive.</p>
+              <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Adds items to your list. Quantities stay at 0 until you use Opening balances or Receive.</p>
             </div>
 
             <p className="text-[14px] font-semibold text-on-surface">Step {step} of 3 · {stepText}</p>

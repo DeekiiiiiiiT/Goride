@@ -8,6 +8,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Check, ChevronLeft, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cx } from '../reports/reportsUi';
 import { btn, headingFont } from '../settings/settingsLook';
+import { BarIcon, PhoneActions, PhoneSearch, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats as SlimStats } from '../phone/PhoneStats';
+import { PhoneRow } from '../business-finance/PhoneRow';
 
 export { btn, headingFont };
 
@@ -136,7 +139,7 @@ function Title({ children }: { children: React.ReactNode }) {
 
 /** Footer buttons: full width 52px on phones, a row on desktop. */
 const footerCls =
-  'shrink-0 border-t border-[#eef0f6] bg-white px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] dark:border-slate-800 dark:bg-slate-900 lg:pb-4 max-lg:[&_button]:min-h-[52px]';
+  'shrink-0 border-t border-[#eef0f6] bg-white px-5 pt-4 pb-[max(16px,var(--safe-b))] dark:border-slate-800 dark:bg-slate-900 lg:pb-4 max-lg:[&_button]:min-h-[52px]';
 
 /**
  * Phone-only bottom sheet (week picker, ⋯ actions, filters, columns). Drag handle, 44px close,
@@ -193,7 +196,7 @@ export function LedgerSheet({
           <CloseX onClick={onClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
-        {footer ? <div className={footerCls}>{footer}</div> : null}
+        {footer ? <div className={footerCls}>{footer}</div> : <div aria-hidden className="h-[var(--phone-b)] shrink-0" />}
       </div>
     </div>
   );
@@ -302,7 +305,7 @@ export function LedgerStep({
         )}
         style={{ maxWidth: `min(100%, ${width}px)` }}
       >
-        <div className="flex shrink-0 items-start gap-3 px-5 pt-[max(16px,env(safe-area-inset-top,0px))] pb-4 lg:px-7 lg:pt-7">
+        <div className="flex shrink-0 items-start gap-3 px-5 pt-[max(16px,var(--safe-t))] pb-4 lg:px-7 lg:pt-7">
           <button type="button" onClick={close} disabled={locked} className={cx(btn.secondary, '!h-11 !px-3 shrink-0 lg:hidden')}>
             <ChevronLeft className="h-4 w-4" aria-hidden />
             Back
@@ -481,6 +484,25 @@ export function PhoneSearchRow({
   filterCount?: number;
   onFilter?: () => void;
 }) {
+  // Phone: two icons in the top bar. Tablet: the box and the button, as before.
+  if (usePhoneFrame()) {
+    return (
+      <>
+        <PhoneSearch value={value} onChange={onChange} label={placeholder} />
+        {onFilter ? (
+          <PhoneActions>
+            <BarIcon
+              label={filterCount ? `Filters (${filterCount} on)` : 'Filters'}
+              icon={SlidersHorizontal}
+              dot={filterCount > 0}
+              aria-haspopup="dialog"
+              onClick={onFilter}
+            />
+          </PhoneActions>
+        ) : null}
+      </>
+    );
+  }
   return (
     <div className="flex items-center gap-3">
       <label className="relative min-w-0 flex-1">
@@ -513,15 +535,27 @@ export function PhoneSearchRow({
   );
 }
 
-/** Three number cards in a row (the rest live in the ⋯ sheet). */
+/** The numbers above a ledger list: one slim card on a phone, three cards on a tablet (the rest live in the ⋯ sheet). */
 export function PhoneStats({
   items,
 }: {
-  items: Array<{ label: string; value: React.ReactNode; sub?: React.ReactNode; valueClass?: string; testId?: string }>;
+  items: Array<{
+    label: string;
+    value: React.ReactNode;
+    sub?: React.ReactNode;
+    valueClass?: string;
+    testId?: string;
+    /** The slim card's name for it, when shorter. */
+    short?: string;
+    tone?: 'good' | 'bad' | 'warn' | 'brand';
+    /** In the slim card only. */
+    slimOnly?: boolean;
+  }>;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {items.map((s) => (
+    <SlimStats items={items.map((s) => ({ label: s.short ?? s.label, value: s.value, tone: s.tone, testId: s.testId }))}>
+    <div className="fit-3 grid grid-cols-3 gap-2">
+      {items.filter((s) => !s.slimOnly).map((s) => (
         <div key={s.label} className="min-w-0 rounded-[18px] border border-[#eef0f6] bg-white p-3 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.35)] dark:border-slate-800 dark:bg-slate-900" data-testid={s.testId}>
           <p className={cx('text-[13px] font-medium leading-4', slate)}>{s.label}</p>
           <p className={cx('mt-2 break-words text-[17px] font-bold leading-6 tabular-nums', s.valueClass || ink)}>{s.value}</p>
@@ -529,10 +563,13 @@ export function PhoneStats({
         </div>
       ))}
     </div>
+    </SlimStats>
   );
 }
 
+/** On a phone the pager under the list already says this. */
 export function QuietLine({ children }: { children: React.ReactNode }) {
+  if (usePhoneFrame()) return null;
   return <p className={cx('text-[13px] leading-5', slate)}>{children}</p>;
 }
 
@@ -591,7 +628,11 @@ export function Initials({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
-/** One row in a phone list: when + money, who + car, lines, chips, one secondary button. */
+/** Turns a list of cards into one white card with thin lines between compact rows on a phone. */
+export const phoneListCls =
+  'max-md:space-y-0 max-md:divide-y max-md:divide-[#f0f2f8] max-md:overflow-hidden max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]';
+
+/** One row in a phone list. Phone: compact, tap to open. Tablet: when + money, who + car, lines, chips, one secondary button. */
 export function PhoneRowCard({
   when,
   amount,
@@ -604,7 +645,12 @@ export function PhoneRowCard({
   onOpen,
   highlight,
   testId,
+  slimLine,
+  slimChips,
 }: {
+  /** Phone: the second line under the name, and the chips under the money. */
+  slimLine?: React.ReactNode;
+  slimChips?: React.ReactNode;
   when: React.ReactNode;
   amount: React.ReactNode;
   name?: string;
@@ -617,6 +663,26 @@ export function PhoneRowCard({
   highlight?: boolean;
   testId?: string;
 }) {
+  if (usePhoneFrame()) {
+    return (
+      <li className={highlight ? 'bg-[#eef2ff]' : undefined} data-testid={testId}>
+        <PhoneRow
+          title={name || plate || when}
+          sub={
+            <>
+              {name || plate ? when : null}
+              {name && plate ? ` · ${plate}` : null}
+              {slimLine ? <span className="block">{slimLine}</span> : null}
+            </>
+          }
+          value={amount}
+          under={slimChips ? <span className="flex flex-wrap justify-end gap-1">{slimChips}</span> : null}
+          openLabel={action}
+          onOpen={onOpen}
+        />
+      </li>
+    );
+  }
   return (
     <li className={cx(phoneCard, 'space-y-3', highlight && 'ring-2 ring-[#c3c0ff]')} data-testid={testId}>
       <div className="flex items-start justify-between gap-3">

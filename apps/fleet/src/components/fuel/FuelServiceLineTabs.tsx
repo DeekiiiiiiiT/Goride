@@ -3,6 +3,7 @@ import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { cn } from '../ui/utils';
 import { useFuelServiceLine } from '../../contexts/FuelServiceLineContext';
 import { fuelLineTabLabel, type FuelLineTab } from '../../utils/fuelServiceLineFilter';
+import { PhoneFixed } from '../phone/PhoneFrame';
 
 type CountMap = Partial<Record<FuelLineTab, number>>;
 
@@ -23,6 +24,7 @@ export function FuelServiceLineTabs({ counts, className }: Props) {
   const tabs: FuelLineTab[] = ['all', 'rideshare', 'delivery'];
 
   return (
+    <PhoneFixed className="rfu">
     <Tabs
       value={line}
       onValueChange={(v) => {
@@ -50,5 +52,6 @@ export function FuelServiceLineTabs({ counts, className }: Props) {
         })}
       </TabsList>
     </Tabs>
+    </PhoneFixed>
   );
 }

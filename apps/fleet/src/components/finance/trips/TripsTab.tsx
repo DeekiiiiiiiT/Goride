@@ -39,6 +39,7 @@ import { jmd } from '../ledgerUi';
 import {
   FilterSheet,
   PhonePager,
+  phoneListCls,
   PhoneRowCard,
   PhoneSearchRow,
   PhoneSelect,
@@ -71,6 +72,7 @@ import {
   whenParts,
   type TripColumn,
 } from './tripsTabModel';
+import { PhoneFooter } from '../../phone/PhoneFrame';
 
 type Entry = '' | 'platform' | 'manual';
 
@@ -472,6 +474,8 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
       { id: 'export', label: 'Export', icon: <Download />, onClick: () => setShowExport(true), disabled: total === 0 },
     ],
     numbers: [
+      { label: 'Completed', value: num(s?.completed ?? 0) },
+      { label: 'Cancelled', value: num(s?.cancelled ?? 0) },
       { label: 'Average trip', value: s?.completed ? jmd(s.avgAmount) : '—', sub: 'Completed trips' },
       { label: 'Average distance', value: s?.avgDistance ? kmLabel(s.avgDistance) : '—', sub: 'Trips with distance' },
     ],
@@ -480,7 +484,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
   return (
     <section className={cx(deskCard, 'lg:overflow-hidden space-y-4 lg:space-y-0', r.text)} data-testid="trips-tab">
       {/* Phone (Stitch screen 72): search + filter sheet, Log trips, three number cards. */}
-      <div className="space-y-4 lg:hidden">
+      <div className="space-y-4 max-md:hidden lg:hidden">
         <PhoneSearchRow
           value={searchText}
           onChange={setSearchText}
@@ -489,9 +493,11 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
           onFilter={() => setShowFilters(true)}
         />
         {canLog ? (
+          <PhoneFooter>
           <button type="button" className={phoneBtn.primary} onClick={onLogTrips} data-testid="log-trips-open-phone">
             <Plus className="w-5 h-5" /> Log trips
           </button>
+          </PhoneFooter>
         ) : null}
         <PhoneStats
           items={[
@@ -506,7 +512,9 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
               value: statVal(jmd(s?.totalCashCollected ?? 0)),
               sub: 'Held until settled',
               valueClass: 'text-[#3525cd] dark:text-[#a5b4fc]',
+              tone: 'brand',
             },
+            { label: 'Average trip', value: statVal(s?.completed ? jmd(s.avgAmount) : '—'), slimOnly: true },
           ]}
         />
         {total > 0 && !rowsQuery.isLoading ? (
@@ -796,7 +804,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
           </div>
 
           {/* Phones: cards */}
-          <ul className={cx('lg:hidden space-y-4', rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Trips">
+          <ul className={cx('lg:hidden space-y-4', phoneListCls, rowsQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Trips">
             {trips.map((trip) => {
               const w = whenParts(trip.requestTime || trip.date);
               const plate = plateFor(trip);
@@ -839,6 +847,15 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                         {trip.paymentMethod || '—'} · Cash collected {jmd(Number(trip.cashCollected) || 0)} · Statement check {check}
                       </p>
                     </div>
+                  }
+                  slimLine={[trip.paymentMethod, `collected ${jmd(Number(trip.cashCollected) || 0)}`].filter(Boolean).join(' · ')}
+                  slimChips={
+                    <>
+                      {fresh ? <SoftChip tone="indigo">Just added</SoftChip> : null}
+                      {check === 'Check' ? <SoftChip tone="amber">Check statement</SoftChip> : null}
+                      {String(trip.status).toLowerCase() === 'completed' ? null : <SoftChip tone={cancelled ? 'red' : 'grey'}>{statusLabel(trip)}</SoftChip>}
+                      <SoftChip tone={platform === 'InDrive' ? 'teal' : platform === 'Roam' ? 'indigo' : 'ink'}>{platform}</SoftChip>
+                    </>
                   }
                   action="View trip"
                   onOpen={() => onOpenTrip(trip)}

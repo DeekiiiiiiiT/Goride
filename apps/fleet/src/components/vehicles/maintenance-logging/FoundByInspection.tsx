@@ -126,7 +126,7 @@ export function NotNeededDialog({
 }) {
   return (
     <Dialog open={Boolean(item)} onOpenChange={(o) => !o && !busy && onCancel()}>
-      <DialogContent hideCloseButton className="sm:max-w-[520px] rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="found-not-needed-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[520px] rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]" data-testid="found-not-needed-dialog">
         {item ? (
           <>
             <div className="flex items-start gap-4">

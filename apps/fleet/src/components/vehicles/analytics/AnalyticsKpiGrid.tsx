@@ -5,6 +5,9 @@ import { CarFront, Gauge, Route } from 'lucide-react';
 import type { AnalyticsKpis } from '../../../hooks/useVehicleAnalytics';
 import { formatJMD } from '../../../utils/formatJMD';
 import { Sparkline } from '../../ui/Sparkline';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { NumberRows, WithChange, change } from '../../trips/analytics/phoneAnalytics';
 
 export { formatJMD, Sparkline };
 
@@ -26,6 +29,44 @@ export function DeltaBadge({ delta }: { delta: number | null }) {
 }
 
 export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    return (
+      <>
+        <PhoneStats
+          items={[
+            { label: 'Money in', value: <WithChange value={formatJMD(kpis.grossRevenue)} change={change(kpis.revenueDeltaPct)} /> },
+            { label: 'Cars that drove', value: `${kpis.activeVehicles} of ${kpis.totalVehicles}` },
+          ]}
+        />
+        <NumberRows
+          rows={[
+            { label: 'Trips', value: kpis.completedTrips.toLocaleString(), change: change(kpis.tripsDeltaPct), spark: kpis.tripsSpark },
+            { label: 'Cancelled', value: kpis.cancellationRatePct != null ? `${kpis.cancelledTrips} · ${kpis.cancellationRatePct.toFixed(1)}%` : '—' },
+            { label: 'Distance', value: `${Math.round(kpis.fleetDistanceKm).toLocaleString()} km`, change: change(kpis.distanceDeltaPct), spark: kpis.distanceSpark },
+            { label: 'Money per trip', value: kpis.revenuePerTrip != null ? formatJMD(kpis.revenuePerTrip) : '—' },
+            { label: 'Money per km', value: kpis.revenuePerKm != null ? formatJMD(kpis.revenuePerKm, 2) : '—' },
+            {
+              label: 'Profit per car',
+              value: kpis.netProfitPerVehicle != null ? formatJMD(kpis.netProfitPerVehicle) : '—',
+              note: kpis.netProfitPerVehicle == null ? 'No costs linked to a car yet' : kpis.costCoveragePct != null ? `${kpis.costCoveragePct.toFixed(0)}% of costs linked to a car` : undefined,
+              change: change(kpis.netProfitDeltaPct),
+            },
+            ...(kpis.avgUtilizationPct != null ? [{ label: 'Time on trips', value: `${kpis.avgUtilizationPct.toFixed(0)}%` }] : []),
+            ...(kpis.fleetOperatingProfit != null
+              ? [
+                  {
+                    label: 'Fleet profit',
+                    value: formatJMD(kpis.fleetOperatingProfit),
+                    note: kpis.unattributedCostTotal > 0.005 ? `${formatJMD(kpis.unattributedCostTotal)} of costs not linked to a car` : undefined,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

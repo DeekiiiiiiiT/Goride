@@ -22,6 +22,7 @@ import { useBusinessReport, useYearReport, type CompareMode } from './reportsApi
 import { TABS, type ReportCtx, type ReportTabKey } from './reportsContext';
 import { Chip, cx, r } from './reportsUi';
 import { PeriodPicker } from './PeriodPicker';
+import { phoneRangeLabel } from './PeriodButton';
 import { ExportDialog } from './ExportDialog';
 import { SchedulesPanel } from './SchedulesPanel';
 import { CarPanel } from './CarPanel';
@@ -32,6 +33,8 @@ import { FuelTab } from './tabs/FuelTab';
 import { TollsTab } from './tabs/TollsTab';
 import { MaintenanceTab } from './tabs/MaintenanceTab';
 import { YearTab } from './tabs/YearTab';
+import { NotOnPhone, OnPhone, PhoneAlert, PhoneFixed, PhoneFooter } from '../phone/PhoneFrame';
+import { useCurrentInView } from '../phone/useCurrentInView';
 
 const STORE = 'roam.reports.view.v1';
 
@@ -60,6 +63,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
   const [exporting, setExporting] = useState(false);
   const [schedules, setSchedules] = useState(false);
   const [carId, setCarId] = useState<string | null>(null);
+  const tabRow = useCurrentInView(state.tab, TABS.length);
   const { can } = usePermissions();
   const { serviceLineParam } = useServiceLineScopeParam();
   const canExport = can('reports.export');
@@ -113,11 +117,11 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
   const step = (dir: -1 | 1) => setState((s) => ({ ...s, period: shiftPeriod(period, dir, today) }));
 
   return (
-    <div className={r.page} data-testid="reports-page">
-      <main className={cx(r.main, 'pb-28 sm:pb-8')}>
-        <section className="space-y-5">
+    <div className={cx(r.page, 'max-md:!bg-transparent')} data-testid="reports-page">
+      <main className={cx(r.main, 'pb-28 max-md:!p-0 max-md:!space-y-0 sm:pb-8')}>
+        <section className="space-y-5 max-md:!space-y-0">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+            <NotOnPhone><div className="flex items-center gap-4">
               <span className={cx('w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
                 <BarChart3 className="w-6 h-6" />
               </span>
@@ -125,19 +129,20 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
                 <h1 className={r.h1}>Reports</h1>
                 <p className={cx(r.body, r.muted)}>Your business, checked and summed up.</p>
               </div>
-            </div>
+            </div></NotOnPhone>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <PhoneFixed>
+            <div className="flex flex-wrap items-center gap-2.5 max-md:flex-nowrap">
               <button
                 type="button"
                 onClick={() => setPicker(true)}
                 data-testid="reports-period-button"
-                className="min-h-[48px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] flex items-center gap-3 hover:bg-[#f2f3ff] transition-colors text-left dark:bg-[#16161f] dark:border-[#2a2a35]"
+                className="min-h-[48px] max-md:min-w-0 max-md:flex-1 px-4 rounded-xl max-md:rounded-[14px] bg-[#ffffff] border border-[#c7c4d8] flex items-center gap-3 hover:bg-[#f2f3ff] transition-colors text-left dark:bg-[#16161f] dark:border-[#2a2a35]"
               >
-                <CalendarDays className={cx('w-5 h-5', r.muted)} />
-                <span>
-                  <span className={cx(r.label, 'block leading-tight')}>{periodTitle(period)}</span>
-                  <span className={cx(r.xs, r.muted, 'block leading-tight font-normal')}>{rangeLabel(period.from, period.to)}</span>
+                <CalendarDays className={cx('w-5 h-5 max-md:hidden', r.muted)} />
+                <span className="max-md:min-w-0 max-md:flex-1">
+                  <span className={cx(r.label, 'block leading-tight max-md:truncate')}>{periodTitle(period)}</span>
+                  <span className={cx(r.xs, r.muted, 'block leading-tight font-normal max-md:truncate')}><NotOnPhone>{rangeLabel(period.from, period.to)}</NotOnPhone><OnPhone>{phoneRangeLabel(period.from, period.to, today)}{status?.state === 'draft' ? ' · Draft' : status?.state === 'in_progress' ? ' · In progress' : status?.state === 'checked' ? ' · Checked' : ''}</OnPhone></span>
                 </span>
                 <ChevronDown className={cx('w-4 h-4 ml-1', r.muted)} />
               </button>
@@ -148,7 +153,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
                 <ChevronRight className="w-4 h-4" />
               </button>
               {canExport ? (
-                <div className="hidden sm:flex items-center gap-2.5">
+                <div className="hidden md:flex items-center gap-2.5">
                   <button type="button" className={r.btn} onClick={() => setSchedules(true)}>
                     <Mail className="w-4 h-4" /> Schedule emails
                   </button>
@@ -158,9 +163,10 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
                 </div>
               ) : null}
             </div>
+            </PhoneFixed>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 min-h-[24px]">
+          <NotOnPhone><div className="flex flex-wrap items-center gap-3 min-h-[24px]">
             {compare !== 'none' ? <span className={cx(r.small, r.muted)}>Compared with {periodTitle(cmpPeriod).replace(' so far', '')}{compare === 'last_year' && period.kind !== 'year' && period.kind !== 'month' ? ` ${cmpPeriod.from.slice(0, 4)}` : ''}</span> : null}
             {status?.state === 'draft' ? (
               <Chip tone="amber">
@@ -171,9 +177,21 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
             ) : status?.state === 'checked' ? (
               <Chip tone="green">✓ Every week checked</Chip>
             ) : null}
-          </div>
+          </div></NotOnPhone>
+          {status?.state === 'draft' ? (
+            <OnPhone>
+              <PhoneAlert
+                id="report-draft"
+                title={`Draft: ${status.openWeeks.length === 1 ? '1 week is' : `${status.openWeeks.length} weeks are`} not closed yet`}
+                tone="warning"
+                actionLabel="Open Week Reconciliation"
+                onAction={() => onNavigate?.('week-reconciliation')}
+              />
+            </OnPhone>
+          ) : null}
 
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+          <PhoneFixed order={1}>
+          <div ref={tabRow} className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto [scrollbar-width:none]">
             <div role="tablist" className="inline-flex items-center p-1 rounded-full bg-[#eaedff] border border-[#c7c4d8]/60 gap-1 dark:bg-[#1f1f2a] dark:border-[#2a2a35]">
               {TABS.map((t) => (
                 <button
@@ -181,9 +199,10 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
                   type="button"
                   role="tab"
                   aria-selected={tab === t.key}
+                  aria-current={tab === t.key ? 'page' : undefined}
                   onClick={() => setState((s) => ({ ...s, tab: t.key }))}
                   className={cx(
-                    'min-h-[44px] px-4 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors',
+                    'min-h-[44px] max-md:min-h-[48px] px-4 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors',
                     tab === t.key
                       ? 'bg-[#ffffff] text-[#131b2e] shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:bg-[#16161f] dark:text-[#f8fafc]'
                       : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc]',
@@ -194,6 +213,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
               ))}
             </div>
           </div>
+          </PhoneFixed>
         </section>
 
         {isEmpty ? (
@@ -233,7 +253,8 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
       </main>
 
       {canExport ? (
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#ffffff]/95 backdrop-blur border-t border-[#c7c4d8] px-4 py-3 grid grid-cols-2 gap-3 dark:bg-[#16161f]/95 dark:border-[#2a2a35]">
+        <OnPhone><PhoneFooter>
+        <div className="grid grid-cols-2 gap-3">
           <button type="button" className={r.btn} onClick={() => setSchedules(true)}>
             <Mail className="w-4 h-4" /> Schedule
           </button>
@@ -241,6 +262,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
             <Download className="w-4 h-4" /> Export
           </button>
         </div>
+        </PhoneFooter></OnPhone>
       ) : null}
 
       {picker ? (

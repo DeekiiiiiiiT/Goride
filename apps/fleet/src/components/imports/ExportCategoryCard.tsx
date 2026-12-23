@@ -3,6 +3,9 @@ import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Download, CheckCircle, Loader2, FileJson, FileSpreadsheet } from "lucide-react";
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneSheetRow } from '../drivers/look/PhoneRows';
+import { btn } from '../money/moneyLook';
 
 export type ExportFormat = 'csv' | 'json';
 
@@ -36,6 +39,7 @@ export function ExportCategoryCard({
 }: ExportCategoryCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const phone = usePhoneFrame() !== null;
   const [isExpanded, setIsExpanded] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('csv');
 
@@ -61,6 +65,43 @@ export function ExportCategoryCard({
 
   const effectiveDisabled = isDisabled || !onExport;
   const formatLabel = format === 'json' ? 'JSON' : 'CSV';
+
+  if (phone) {
+    return (
+      <PhoneSheetRow
+        lead={<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">{icon}</span>}
+        title={title}
+        sub={recordCount !== null ? `${recordCount.toLocaleString()} records` : '—'}
+        sheetTitle={title}
+        footer={
+          <button type="button" className={btn.primary} disabled={effectiveDisabled || isLoading} onClick={handleExport}>
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : showSuccess ? <CheckCircle className="h-4 w-4" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
+            {isLoading ? 'Exporting...' : showSuccess ? 'Done' : `Download ${formatLabel}`}
+          </button>
+        }
+      >
+        <div className="dc-sheet-body space-y-4">
+          <p className="text-[14px] leading-5 text-[#64748b]">{description}</p>
+          {showFormatToggle ? (
+            <div role="group" aria-label="File type" className="flex gap-2">
+              {(['csv', 'json'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={format === f}
+                  onClick={() => setFormat(f)}
+                  className={`min-h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold ${format === f ? 'border-[#4f46e5] bg-[#eef2ff] text-[#4338ca]' : 'border-[#d7dbe8] bg-white text-[#0b1026]'}`}
+                >
+                  {f.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {children}
+        </div>
+      </PhoneSheetRow>
+    );
+  }
 
   return (
     <Card

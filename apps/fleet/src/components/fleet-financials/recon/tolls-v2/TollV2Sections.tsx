@@ -19,6 +19,7 @@ import type { TollV2Charge, TollV2KeptPayback, TollV2Payback } from './types';
 import { TollV2ChargeRow, type TollV2RowActions } from './TollV2ChargeRow';
 import { TollV2DangerOutlineButton, TollV2PrimaryButton, TollV2SecondaryButton } from './TollV2Buttons';
 import { fmtTollMinor, formatDecidedAt, paybackLine } from './tollV2Format';
+import { PhoneHelp, usePhoneFrame } from '../../../phone/PhoneFrame';
 
 const SECTION_ICONS: Record<string, React.ReactNode> = {
   suggested: <Sparkles className="h-5 w-5 text-[#475569]" aria-hidden />,
@@ -58,6 +59,7 @@ export function TollV2Sections({
   /** Inside a part card whose title already names the group: no title or explanation line. */
   bare?: boolean;
 }) {
+  const onPhone = usePhoneFrame() !== null;
   const keys = only ?? TODAY_KEYS;
   const dupCount = chargesInSection(charges, 'duplicates').length;
   const pbCount = paybacks.length + kept.length;
@@ -74,6 +76,8 @@ export function TollV2Sections({
       </div>
     ) : null;
 
+  const someRows = keys.some((k) => sectionRowCount(charges, k as (typeof SECTION_ORDER)[number]['key'], paybacks, kept) > 0);
+
   return (
     <div className="space-y-4">
       {SECTION_ORDER.filter((sec) => keys.includes(sec.key)).map((sec) => {
@@ -86,6 +90,8 @@ export function TollV2Sections({
             : sectionTotalMinor(charges, sec.key);
 
         const empty = count === 0;
+        // Phone: only the groups with something in them, unless every group is empty.
+        if (onPhone && only && empty && someRows) return null;
         // Today's layout shows empty duplicates / paybacks as compact cards; a part shows the green empty row.
         if (!only && (sec.key === 'duplicates' || sec.key === 'paybacks') && empty) return null;
         if (HIDE_WHEN_EMPTY.has(sec.key) && empty) return null;
@@ -94,8 +100,8 @@ export function TollV2Sections({
         if (sealed && empty) return null;
 
         const sectionBlock = (
-          <section key={sec.key} id={sec.id} className="overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white dark:border-slate-700 dark:bg-slate-900">
-            <header className="border-b border-[#eef0f6] bg-[#f8f9fe] px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <section key={sec.key} id={sec.id} className="overflow-hidden rounded-[20px] border border-[#e9ecf5] bg-white max-md:!overflow-visible max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent dark:border-slate-700 dark:bg-slate-900">
+            <header className="max-md:!border-0 max-md:!bg-transparent max-md:!px-1 max-md:!pb-2 max-md:!pt-0 border-b border-[#eef0f6] bg-[#f8f9fe] px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
               <div className="flex flex-wrap items-center gap-2">
                 {bare ? null : SECTION_ICONS[sec.key]}
                 {bare ? null : <h4 className="text-[15px] font-semibold text-[#0b1026]">{sec.title}</h4>}
@@ -106,7 +112,8 @@ export function TollV2Sections({
                   {fmtTollMinor(totalMinor)}
                 </span>
               </div>
-              {bare ? null : <p className="mt-1 text-[15px] text-[#475569]">{sec.explanation}</p>}
+              {bare ? null : <p className="mt-1 text-[15px] text-[#475569] max-md:hidden">{sec.explanation}</p>}
+              {bare || empty ? null : <PhoneHelp text={`${sec.title}: ${sec.explanation}`} />}
               {sec.key === 'no_trip' ? <OfflineCrossingsLine rows={rows} /> : null}
             </header>
             {sec.key === 'suggested' && !sealed && sureCount > 0 && onConfirmAllSure ? (
@@ -117,12 +124,12 @@ export function TollV2Sections({
               </div>
             ) : null}
             {empty ? (
-              <p className="flex items-center gap-2 px-4 py-4 text-[15px] text-[#475569]" data-testid={`toll-v2-empty-${sec.key}`}>
+              <p className="flex items-center gap-2 px-4 py-4 max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white text-[15px] text-[#475569]" data-testid={`toll-v2-empty-${sec.key}`}>
                 <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
                 {sec.emptyCopy}
               </p>
             ) : sec.key === 'paybacks' ? (
-              <ul className="divide-y divide-[#f5f6fe]">
+              <ul className="divide-y divide-[#f5f6fe] max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white">
                 {paybacks.map((p) => (
                   <PaybackRow key={p.id} payback={p} rowActions={rowActions} readOnly={!!rowActions.readOnly} />
                 ))}
@@ -131,7 +138,7 @@ export function TollV2Sections({
                 ))}
               </ul>
             ) : (
-              <ul>
+              <ul className="max-md:space-y-2">
                 {rows.map((c) => (
                   <TollV2ChargeRow key={c.id} charge={c} actions={rowActions} />
                 ))}
@@ -214,7 +221,7 @@ function PaybackRow({
         <p className="text-[13px] text-[#475569]">Open {fmtTollMinor(payback.openMinor)}</p>
       </div>
       {!readOnly ? (
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-md:w-full max-md:[&>button]:h-12 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-2 max-md:[&>button]:text-[14px]">
           <TollV2SecondaryButton type="button" onClick={() => rowActions.onLeaveUnlinked?.(payback)}>
             Keep with no toll
           </TollV2SecondaryButton>

@@ -22,6 +22,8 @@ import {
 import { cn } from '../../../ui/utils';
 import { btn, Notice } from '../settlementsLook';
 import { PastWeeksCleanupDialog } from './PastWeeksCleanupDialog';
+import { PhoneAlert } from '../../../phone/PhoneFrame';
+import { PhoneAlertSheet } from '../../../phone/PhoneAlertSheet';
 
 type StepId = 1 | 2 | 3 | 4;
 
@@ -153,11 +155,22 @@ export function PastWeeksBanner({
   }
 
   if (!open && (undeployed || (status && !serverLive))) {
-    return <Notice tone="amber">{PAST_WEEKS_NOT_LIVE}</Notice>;
+    return (
+      <PhoneAlert id="past-weeks" tone="warning" title="Past-week clean-up" body={PAST_WEEKS_NOT_LIVE}>
+        <Notice tone="amber">{PAST_WEEKS_NOT_LIVE}</Notice>
+      </PhoneAlert>
+    );
   }
 
   if (!open && statusQuery.isError && !undeployed) {
     return (
+      <PhoneAlert
+        id="past-weeks"
+        tone="warning"
+        title="Past-week clean-up couldn't load."
+        actionLabel="Try again"
+        onAction={() => void statusQuery.refetch()}
+      >
       <Notice
         tone="amber"
         action={
@@ -168,6 +181,7 @@ export function PastWeeksBanner({
       >
         Past-week clean-up couldn't load.
       </Notice>
+      </PhoneAlert>
     );
   }
 
@@ -176,6 +190,7 @@ export function PastWeeksBanner({
   return (
     <>
       {repair ? (
+        <PhoneAlertSheet id="past-weeks-halves" tone="warning" title="Two half weeks need a decision">
         <div className="space-y-3 rounded-[24px] border border-[#fde68a] bg-[#fffbeb] p-5 text-[15px] leading-[22px] text-[#78350f] dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <p>{keptRepairCopy(driverName, repair.weeks, repair.net)}</p>
           {repair.reason ? <p>{repair.reason}</p> : null}
@@ -198,17 +213,30 @@ export function PastWeeksBanner({
             </button>
           </div>
         </div>
+        </PhoneAlertSheet>
       ) : null}
       {showCarried && carriedPreview ? (
-        <CarriedBalanceRepairBox
-          driverName={driverName}
-          preview={carriedPreview}
-          busy={carriedBusy}
-          applyError={carriedApplyError}
-          onApply={() => void runCarriedApply()}
-        />
+        <PhoneAlertSheet id="past-weeks-carried" tone="warning" title={`Carried balance to fix for ${driverName}`}>
+          <CarriedBalanceRepairBox
+            driverName={driverName}
+            preview={carriedPreview}
+            busy={carriedBusy}
+            applyError={carriedApplyError}
+            onApply={() => void runCarriedApply()}
+          />
+        </PhoneAlertSheet>
       ) : null}
       {showCleanup && status?.complete ? (
+        <PhoneAlert
+          id="past-weeks-cleanup"
+          count={false}
+          title="Clean-up complete"
+          actionLabel="Dismiss clean-up"
+          onAction={() => {
+            ackPastWeeks(status.driverId);
+            setHidden(true);
+          }}
+        >
         <div className="flex items-center justify-between gap-3 rounded-[24px] border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-3 text-[15px] text-[#065f46] dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           <p className="flex items-center gap-2 font-semibold">
             <Check className="h-5 w-5" aria-hidden />
@@ -226,7 +254,16 @@ export function PastWeeksBanner({
             <X className="h-4 w-4" />
           </button>
         </div>
+        </PhoneAlert>
       ) : showCleanup ? (
+        <PhoneAlert
+          id="past-weeks-cleanup"
+          tone="warning"
+          title={`Past-week clean-up for ${driverName}`}
+          body={`${step ? `Step ${step} of 4: ${PAST_WEEK_STEP_TITLES[step]}. ` : ''}Old balances from before the system still need a decision. Continue to finish the clean-up.`}
+          actionLabel={serverLive ? 'Continue' : undefined}
+          onAction={serverLive ? () => openOn(step || 1) : undefined}
+        >
         <div
           className="flex flex-col gap-4 rounded-[24px] border border-[#fecdd3] bg-[#fff1f2] p-5 shadow-[0_20px_40px_-24px_rgba(225,29,72,0.35)] md:flex-row md:items-center md:justify-between md:border-[#fde68a] md:bg-[#fffbeb] md:shadow-none dark:border-amber-900 dark:bg-amber-950/40"
           data-testid="past-weeks-banner"
@@ -262,6 +299,7 @@ export function PastWeeksBanner({
             Continue
           </button>
         </div>
+        </PhoneAlert>
       ) : null}
       <PastWeeksCleanupDialog
         open={open}

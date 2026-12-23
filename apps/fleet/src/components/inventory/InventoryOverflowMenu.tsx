@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
 
 export type OverflowMenuItem = {
   label: string;
@@ -13,6 +14,8 @@ type Props = {
   icon?: 'more_horiz' | 'more_vert';
   className?: string;
   title?: string;
+  /** In the phone's top bar: an icon only, no box round it. */
+  plain?: boolean;
 };
 
 export function InventoryOverflowMenu({
@@ -20,19 +23,20 @@ export function InventoryOverflowMenu({
   icon = 'more_horiz',
   className = '',
   title = 'More actions',
+  plain = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || plain) return;
     const onDoc = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+  }, [open, plain]);
 
   return (
     <div ref={rootRef} className={`relative inline-flex ${className}`}>
@@ -41,14 +45,28 @@ export function InventoryOverflowMenu({
         title={title}
         aria-label={title}
         aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls={menuId}
-        className="w-11 h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white flex items-center justify-center text-on-surface hover:bg-[#f2f3f7] transition-colors"
+        aria-haspopup={plain ? 'dialog' : 'menu'}
+        aria-controls={plain ? undefined : menuId}
+        className={`${plain ? 'w-12 h-12 rounded-full' : 'w-11 h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white'} flex items-center justify-center text-on-surface hover:bg-[#f2f3f7] transition-colors`}
         onClick={() => setOpen((v) => !v)}
       >
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{icon}</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{plain ? 'more_vert' : icon}</span>
       </button>
-      {open ? (
+      {plain ? (
+        <PhoneActionSheet
+          open={open}
+          onOpenChange={setOpen}
+          title={title}
+          actions={items.map((item) => ({
+            key: item.label,
+            label: item.label,
+            icon: <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{item.icon ?? 'chevron_right'}</span>,
+            tint: 'bg-indigo-100 text-indigo-600',
+            disabled: item.disabled,
+            onSelect: item.onClick,
+          }))}
+        />
+      ) : open ? (
         <div
           id={menuId}
           role="menu"

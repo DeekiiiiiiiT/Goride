@@ -10,6 +10,8 @@ import {
 } from '../../ui/select';
 import { DatesPeriodButton } from '../../reports/PeriodButton';
 import type { PeriodPreset, BusinessFinancePeriod } from '../../business-finance/types';
+import { PhoneFilters } from '../../phone/PhoneStats';
+import { BarIcon, NotOnPhone, OnPhone, PhoneActions, PhoneFixed } from '../../phone/PhoneFrame';
 
 type Props = {
   period: BusinessFinancePeriod;
@@ -20,6 +22,8 @@ type Props = {
   onTierFilter: (v: string) => void;
   tierOptions: string[];
   onExport: () => void;
+  /** Phone: more choices for the same filter sheet. */
+  phoneFilters?: { active: boolean; onClear: () => void; children: React.ReactNode };
 };
 
 export function DriverAnalyticsToolbar({
@@ -31,11 +35,13 @@ export function DriverAnalyticsToolbar({
   onTierFilter,
   tierOptions,
   onExport,
+  phoneFilters,
 }: Props) {
   return (
-    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900 max-md:contents">
+      <PhoneFixed>
       <div className="space-y-0.5 w-full sm:w-auto">
-        <label className="text-[11px] text-slate-500">Period</label>
+        <label className="max-md:sr-only text-[11px] text-slate-500">Period</label>
         <DatesPeriodButton
           start={period.startYmd}
           end={period.endYmd}
@@ -47,8 +53,18 @@ export function DriverAnalyticsToolbar({
           }}
         />
       </div>
+      </PhoneFixed>
+      <PhoneFilters
+        active={tierFilter !== 'all' || phoneFilters?.active}
+        onClear={() => {
+          onTierFilter('all');
+          phoneFilters?.onClear();
+        }}
+      >
+      <div className="pan-fields">
+      <OnPhone>{phoneFilters?.children}</OnPhone>
       <div className="space-y-0.5 w-full sm:w-auto">
-        <label className="text-[11px] text-slate-500">Tier (from imports)</label>
+        <label className="text-[11px] text-slate-500">Tier<span className="max-md:hidden"> (from imports)</span></label>
         <Select value={tierFilter} onValueChange={onTierFilter}>
           <SelectTrigger className="min-h-11 w-full sm:w-[200px]">
             <SelectValue placeholder="All tiers" />
@@ -63,14 +79,17 @@ export function DriverAnalyticsToolbar({
           </SelectContent>
         </Select>
       </div>
-      <Button
+      </div>
+      </PhoneFilters>
+      <PhoneActions><BarIcon label="Export Data" icon={Download} onClick={onExport} /></PhoneActions>
+      <NotOnPhone><Button
         type="button"
         className="min-h-11 w-full sm:w-auto sm:ml-auto bg-indigo-600 hover:bg-indigo-600"
         onClick={onExport}
       >
         <Download className="h-4 w-4 mr-2" />
         Export Data
-      </Button>
+      </Button></NotOnPhone>
     </div>
   );
 }

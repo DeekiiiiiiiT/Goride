@@ -95,11 +95,11 @@ export function WeekCashLine({ cash, className }: { cash: WeekCashSummary; class
       <span className="text-[#475569] dark:text-slate-300">
         Passenger <span className="font-semibold text-[#0b1026] dark:text-slate-100">{jd(cash.passenger)}</span>
       </span>
-      <span aria-hidden className="text-[#cbd5e1]">
+      <span aria-hidden className="text-[#cbd5e1] max-md:hidden">
         ·
       </span>
       <span className={cn('font-medium', moneyTone.good)}>Returned {jd(cash.returned)}</span>
-      <span aria-hidden className="text-[#cbd5e1]">
+      <span aria-hidden className="text-[#cbd5e1] max-md:hidden">
         ·
       </span>
       <span className={cn('font-medium', moneyTone.held)}>Still held {jd(cash.stillHeld)}</span>

@@ -23,7 +23,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
-import type { FuelScenario, FuelScenarioVersion } from '../../types/fuel';
+import { NumberRows } from '../trips/analytics/phoneAnalytics';
+import type { FuelRule, FuelScenario, FuelScenarioVersion } from '../../types/fuel';
 import {
   firstOpenMonday,
   fuelRuleOf,
@@ -91,6 +92,16 @@ export function PolicySplitRows({ rows }: { rows: SplitRow[] }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/** Phone: the same split, one line per kind of driving. */
+export function PhoneSplitRows({ rule }: { rule: FuelRule | undefined }) {
+  return (
+    <NumberRows
+      title="Company / driver"
+      rows={splitRows(rule).map((r) => ({ label: r.label, note: r.note || undefined, value: r.companyPct != null ? `${pct(r.companyPct)} / ${pct(100 - r.companyPct)}` : '—' }))}
+    />
   );
 }
 
@@ -254,13 +265,14 @@ export function AddFuelVersionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-[640px] overflow-y-auto bg-white p-8 max-md:p-5 rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0" data-testid="add-fuel-version">
+      <DialogContent className="max-h-[90vh] max-w-[640px] overflow-y-auto bg-white p-8 rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0 max-md:content-start max-md:pt-[max(20px,var(--safe-t))] max-md:pb-0" data-testid="add-fuel-version">
         <DialogHeader className="space-y-1 text-left">
           <DialogTitle className="text-[22px] font-semibold text-slate-900">Add a version of {scenario.name}</DialogTitle>
           <DialogDescription className="text-[14px] text-slate-500">
             Set what the company pays for each kind of driving, and the week it starts.
           </DialogDescription>
         </DialogHeader>
+        <div className="fuel-body">
 
         {!editable ? (
           <p className="rounded-xl bg-slate-50 px-4 py-3 text-[14px] text-slate-600">
@@ -332,11 +344,12 @@ export function AddFuelVersionDialog({
           </div>
         )}
 
-        <div className="flex justify-end gap-3 pt-2">
+        </div>
+        <div className="flex justify-end gap-3 pt-2 max-md:shrink-0 max-md:border-t max-md:border-[#eef0f6] max-md:px-5 max-md:pb-[calc(16px+var(--phone-b))] max-md:pt-3">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-12 rounded-xl border border-slate-200 px-5 text-[15px] font-medium text-slate-900 hover:bg-slate-50"
+            className="max-md:flex-1 max-md:rounded-2xl h-12 rounded-xl border border-slate-200 px-5 text-[15px] font-medium text-slate-900 hover:bg-slate-50"
           >
             Cancel
           </button>
@@ -355,7 +368,7 @@ export function AddFuelVersionDialog({
                 setSaving(false);
               }
             }}
-            className="flex h-12 items-center gap-2 rounded-xl bg-[#030213] px-5 text-[15px] font-semibold text-white hover:bg-[#213145] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+            className="max-md:flex-1 max-md:justify-center max-md:rounded-2xl max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] flex h-12 items-center gap-2 rounded-xl bg-[#030213] px-5 text-[15px] font-semibold text-white hover:bg-[#213145] disabled:cursor-not-allowed md:disabled:bg-slate-200 md:disabled:text-slate-500 max-md:disabled:opacity-50"
           >
             <History className="h-4 w-4" /> Add version
           </button>

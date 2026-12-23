@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { api, getLastFleetCoreLatencyMs } from "../../services/api";
-import { CarFront, LayoutGrid, MoreHorizontal, Users } from "lucide-react";
-import { useSidebar } from "../ui/sidebar";
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -91,55 +89,5 @@ export function FleetFooter() {
       <span>STATUS: {status}</span>
       <span>© {new Date().getFullYear()} Roam Fleet</span>
     </footer>
-  );
-}
-
-const PHONE = [
-  { id: "dashboard", label: "Dashboard", Icon: LayoutGrid },
-  { id: "drivers", label: "Drivers", Icon: Users },
-  { id: "vehicles", label: "Vehicles", Icon: CarFront },
-] as const;
-
-/** Phone bottom bar: a floating card with three main places and More (opens the full menu). */
-export function FleetPhoneNav({
-  currentPage,
-  onNavigate,
-}: {
-  currentPage?: string;
-  onNavigate?: (page: string) => void;
-}) {
-  const { openMobile, setOpenMobile } = useSidebar();
-  const item = (on: boolean) =>
-    `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-semibold transition-colors ${
-      on ? "bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-    }`;
-  return (
-    <div className="shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 md:mx-auto md:w-full md:max-w-[560px]">
-      <nav
-        className="flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_6px_24px_rgba(55,60,90,0.14)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800"
-        aria-label="Main"
-        data-fleet-bottom-bar=""
-      >
-        {PHONE.map(({ id, label, Icon }) => {
-          const on = currentPage === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              className={item(on)}
-              aria-current={on ? "page" : undefined}
-              onClick={() => onNavigate?.(id)}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              {label}
-            </button>
-          );
-        })}
-        <button type="button" className={item(openMobile)} aria-haspopup="menu" onClick={() => setOpenMobile(true)}>
-          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-          More
-        </button>
-      </nav>
-    </div>
   );
 }

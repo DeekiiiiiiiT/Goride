@@ -22,6 +22,12 @@ import { Progress } from '../ui/progress';
 import { FACTORY_RESET_PREFIXES } from '../../constants/factoryResetPrefixes';
 import { PermissionGate } from '../auth/PermissionGate';
 import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { OnPhone, PhoneFooter, PhoneHelp, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneFilters } from '../phone/PhoneStats';
+import { PhoneMore } from '../phone/PhoneMore';
+import { Chip, btn, inputCls } from '../money/moneyLook';
+import { PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from '../drivers/look/PhoneRows';
+import { format } from 'date-fns';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Record count interface
@@ -644,6 +650,17 @@ function DeleteCenterInner() {
     results: Array<{ batchId: string; fileName: string; success: boolean; trips?: number; error?: string }>;
   } | null>(null);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const phone = usePhoneFrame() !== null;
+  const [picking, setPicking] = useState(false);
+  /** Leaving a list drops what was ticked in it, so a later delete can't take it along. */
+  const leaveDeleteGroup = () => {
+    setPicking(false);
+    setSelectedBatchIds(new Set());
+    setDeleteGroup(null);
+    setSearchQuery('');
+    setBatchDateFrom('');
+    setBatchDateTo('');
+  };
 
   // ─── Load record counts on mount ──────────────────────────────────────
   useEffect(() => {
@@ -911,7 +928,7 @@ function DeleteCenterInner() {
     }
 
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div role={phone ? 'list' : undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-md:list-none max-md:gap-2.5">
         {filtered.map(card => (
           <DeleteCategoryCard
             key={card.key}
@@ -1097,6 +1114,117 @@ function DeleteCenterInner() {
         clearDateFilters();
       };
 
+      if (phone) {
+        const day = (raw?: string | null) => (raw ? format(new Date(raw.length === 10 ? `${raw}T00:00:00` : raw), 'd MMM yyyy') : '—');
+        const toggle = (id: string) =>
+          setSelectedBatchIds((prev) => {
+            const next = new Set(prev);
+            if (!next.delete(id)) next.add(id);
+            return next;
+          });
+        const allPicked = filteredBatches.length > 0 && filteredBatches.every((b) => selectedBatchIds.has(b.id));
+        const dateBox = (label: string, value: string, set: (v: string) => void) => (
+          <label className="block min-w-0 flex-1 text-[14px] font-semibold text-[#0b1026]">
+            {label}
+            <input type="date" value={value} onChange={(e) => set(e.target.value)} className={`${inputCls} mt-2 !px-3`} />
+          </label>
+        );
+        return (
+          <>
+            <PhoneFilters title="Filters" active={hasDateFilters} onClear={clearDateFilters}>
+              <div className="flex gap-3">{dateBox('Uploaded from', batchDateFrom, setBatchDateFrom)}{dateBox('To', batchDateTo, setBatchDateTo)}</div>
+              <div className="flex gap-3">{dateBox('Trips from', periodDateFrom, setPeriodDateFrom)}{dateBox('To', periodDateTo, setPeriodDateTo)}</div>
+            </PhoneFilters>
+            {filteredBatches.length === 0 ? (
+              <div className="rounded-[20px] border border-[#eef0f6] bg-white px-5 py-8 text-center">
+                <p className="text-[16px] font-semibold text-[#0b1026]">No uploads match</p>
+                <button type="button" className={`${btn.secondary} mt-4`} onClick={clearAllFilters}>Clear all filters</button>
+              </div>
+            ) : (
+              <PhoneMore rows={filteredBatches} step={10}>{(rows) => (
+                <PhoneRowList label="Uploads">
+                  {rows.map((batch) => {
+                    const picked = selectedBatchIds.has(batch.id);
+                    const name = batch.fileName || formatType(batch.type);
+                    const from = batch.dataPeriodStart || batch.periodStart || (batch as any).dataStart;
+                    const to = batch.dataPeriodEnd || batch.periodEnd || (batch as any).dataEnd;
+                    const words = [(batch as any).platform, batch.fileName ? formatType(batch.type) : from && to && `${day(from)} – ${day(to)}`, batch.recordCount != null && `${batch.recordCount.toLocaleString()} record${batch.recordCount !== 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+                    const chip = batch.status === 'error' ? <Chip tone="rose">Error</Chip> : undefined;
+                    if (picking)
+                      return (
+                        <PhoneRow
+                          key={batch.id}
+                          lead={picked ? <CheckSquare className="h-6 w-6 shrink-0 text-indigo-600" aria-hidden /> : <Square className="h-6 w-6 shrink-0 text-slate-300" aria-hidden />}
+                          title={<span className="break-all">{name}</span>}
+                          sub={words}
+                          chip={chip}
+                          label={`${picked ? 'Unselect' : 'Select'} ${name}`}
+                          onClick={() => toggle(batch.id)}
+                        />
+                      );
+                    return (
+                      <PhoneSheetRow
+                        key={batch.id}
+                        title={<span className="break-all">{name}</span>}
+                        sub={words}
+                        chip={chip}
+                        sheetTitle="Upload"
+                        footer={
+                          <button type="button" className={btn.danger} onClick={() => { setSelectedBatchId(batch.id); setActiveModal('deleteBatch'); }}>
+                            <Trash2 className="h-4 w-4" aria-hidden />
+                            Delete this upload
+                          </button>
+                        }
+                      >
+                        <p className="break-all text-[15px] font-semibold text-[#0b1026]">{name}</p>
+                        <PhoneFacts
+                          items={[
+                            { label: 'Uploaded', value: day(batch.uploadDate) },
+                            { label: 'Trip dates', value: from && to ? `${day(from)} – ${day(to)}` : 'Not recorded' },
+                            batch.recordCount != null && { label: 'Records', value: batch.recordCount.toLocaleString() },
+                            (batch.canonicalEventsFailed ?? 0) > 0 && { label: 'Records that failed', value: batch.canonicalEventsFailed, tone: 'bad' },
+                          ]}
+                        />
+                      </PhoneSheetRow>
+                    );
+                  })}
+                </PhoneRowList>
+              )}</PhoneMore>
+            )}
+            <PhoneFooter>
+              {picking ? (
+                <>
+                  <div className="mb-2 flex items-center justify-between">
+                    <button
+                      type="button"
+                      className="min-h-12 px-2 text-[15px] font-semibold text-indigo-600"
+                      onClick={() => setSelectedBatchIds(allPicked ? new Set() : new Set(filteredBatches.map((b) => b.id)))}
+                    >
+                      {allPicked ? 'Clear all' : 'Select all'}
+                    </button>
+                    <button type="button" className="min-h-12 px-2 text-[15px] font-semibold text-[#0b1026]" onClick={() => { setPicking(false); setSelectedBatchIds(new Set()); }}>Done</button>
+                  </div>
+                  <button
+                    type="button"
+                    className={`${btn.danger} w-full`}
+                    disabled={selectedBatchIds.size === 0}
+                    onClick={() => { setBulkDeleteConfirmText(''); setBulkDeleteProgress(null); setShowBulkDeleteModal(true); }}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    Delete selected ({selectedBatchIds.size})
+                  </button>
+                </>
+              ) : (
+                <button type="button" className={`${btn.secondary} w-full`} onClick={() => setPicking(true)}>
+                  <CheckSquare className="h-4 w-4" aria-hidden />
+                  Select
+                </button>
+              )}
+            </PhoneFooter>
+          </>
+        );
+      }
+
       // Keep filter inputs mounted even when 0 results — otherwise the native
       // date picker unmounts mid-selection (e.g. after picking Period "from").
       return (
@@ -1227,7 +1355,7 @@ function DeleteCenterInner() {
                   )}
                 </div>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div role={phone ? 'list' : undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-md:list-none max-md:gap-2.5">
                 {filteredBatches.map(batch => {
                   const isSelected = selectedBatchIds.has(batch.id);
                   return (
@@ -1290,7 +1418,7 @@ function DeleteCenterInner() {
                           </span>
                           <span className="flex items-center gap-1">
                             <HardDrive className="h-3 w-3" />
-                            {batch.recordCount.toLocaleString()} record{batch.recordCount !== 1 ? 's' : ''}
+                            {batch.recordCount != null ? `${batch.recordCount.toLocaleString()} record${batch.recordCount !== 1 ? 's' : ''}` : '—'}
                           </span>
                         </div>
                         <p
@@ -1362,7 +1490,7 @@ function DeleteCenterInner() {
         );
       }
       return (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div role={phone ? 'list' : undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-md:list-none max-md:gap-2.5">
           <DeleteCategoryCard
             key="factoryReset"
             title="Factory Reset"
@@ -1383,9 +1511,10 @@ function DeleteCenterInner() {
   // ─── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-0">
+      <OnPhone><PhoneHelp>Deleted data can't be brought back.</PhoneHelp></OnPhone>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="max-md:hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">Delete Center</h3>
           <p className="text-sm text-slate-500">
@@ -1395,6 +1524,7 @@ function DeleteCenterInner() {
       </div>
 
       {/* Search bar */}
+      <PhoneSearch value={searchQuery} onChange={setSearchQuery} label="Search deletions">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <Input
@@ -1410,11 +1540,12 @@ function DeleteCenterInner() {
           </button>
         )}
       </div>
+      </PhoneSearch>
 
       {!deleteGroup ? (
         <>
           {filteredDeleteGroups.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div role={phone ? 'list' : undefined} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-md:list-none max-md:gap-2.5">
               {filteredDeleteGroups.map(group => (
                 <CategoryGroupCard key={group.id} group={group} onClick={(id) => { setDeleteGroup(id); setSearchQuery(''); }} />
               ))}
@@ -1429,13 +1560,14 @@ function DeleteCenterInner() {
         </>
       ) : (
         <>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => { setDeleteGroup(null); setSearchQuery(''); setBatchDateFrom(''); setBatchDateTo(''); }} className="text-slate-500 hover:text-slate-700">
+          <div className="flex items-center gap-3 max-md:hidden">
+            <PhoneTitle title={activeDeleteGroupMeta?.title} level={1} onBack={leaveDeleteGroup} />
+            <Button variant="ghost" size="sm" onClick={leaveDeleteGroup} className="max-md:hidden text-slate-500 hover:text-slate-700">
               <ArrowLeft className="h-4 w-4 mr-1" /> Back
             </Button>
             <div>
               <p className="text-xs text-slate-400 mb-0.5">Delete Center &rsaquo; {activeDeleteGroupMeta?.title}</p>
-              <h3 className="text-lg font-medium text-slate-900 leading-tight">{activeDeleteGroupMeta?.title}</h3>
+              <h3 className="text-lg font-medium text-slate-900 leading-tight max-md:hidden">{activeDeleteGroupMeta?.title}</h3>
               <p className="text-sm text-slate-500">{activeDeleteGroupMeta?.description}</p>
             </div>
           </div>
@@ -1596,7 +1728,7 @@ function DeleteCenterInner() {
         }
       }}>
         <DialogContent
-          className="max-w-2xl w-[90vw]"
+          className="dc-sheet max-w-2xl w-[90vw]"
           hideCloseButton={bulkDeleting}
           onInteractOutside={(e) => { if (bulkDeleting) e.preventDefault(); }}
           onEscapeKeyDown={(e) => { if (bulkDeleting) e.preventDefault(); }}
@@ -1620,12 +1752,14 @@ function DeleteCenterInner() {
                   <div key={b.id} className="flex items-start gap-2 px-3 py-2 text-xs">
                     <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
-                      <span className="font-medium text-slate-700 break-all block">{b.fileName}</span>
+                      <span className="font-medium text-slate-700 break-all block">{b.fileName || b.type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</span>
                       <span className="text-[10px] text-slate-500">
                         {b.dataPeriodStart && b.dataPeriodEnd
                           ? `Data: ${b.dataPeriodStart} → ${b.dataPeriodEnd}`
                           : b.periodStart && b.periodEnd
                           ? `Period: ${b.periodStart} → ${b.periodEnd}`
+                          : (b as any).dataStart && (b as any).dataEnd
+                          ? `Data: ${(b as any).dataStart} → ${(b as any).dataEnd}`
                           : 'Data period: not recorded'}
                       </span>
                     </div>
@@ -1639,7 +1773,7 @@ function DeleteCenterInner() {
                         {(b as any).platform}
                       </Badge>
                     )}
-                    <span className="text-slate-400 shrink-0 whitespace-nowrap">{b.recordCount.toLocaleString()} records</span>
+                    <span className="text-slate-400 shrink-0 whitespace-nowrap">{b.recordCount != null ? `${b.recordCount.toLocaleString()} records` : '—'}</span>
                   </div>
                 ))}
               </div>
@@ -1651,7 +1785,9 @@ function DeleteCenterInner() {
                     <p className="font-semibold">This action is irreversible.</p>
                     <p className="mt-1">
                       Total records across all batches: <strong>
-                        {batches.filter(b => selectedBatchIds.has(b.id)).reduce((sum, b) => sum + b.recordCount, 0).toLocaleString()}
+                        {batches.some(b => selectedBatchIds.has(b.id) && b.recordCount == null)
+                          ? 'not recorded for every batch'
+                          : batches.filter(b => selectedBatchIds.has(b.id)).reduce((sum, b) => sum + b.recordCount, 0).toLocaleString()}
                       </strong>
                     </p>
                   </div>
@@ -1670,7 +1806,7 @@ function DeleteCenterInner() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2">
+              <div className="dc-foot flex justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={() => setShowBulkDeleteModal(false)}>
                   Cancel
                 </Button>
