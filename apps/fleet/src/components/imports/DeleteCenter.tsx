@@ -652,6 +652,15 @@ function DeleteCenterInner() {
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const phone = usePhoneFrame() !== null;
   const [picking, setPicking] = useState(false);
+  /** Leaving a list drops what was ticked in it, so a later delete can't take it along. */
+  const leaveDeleteGroup = () => {
+    setPicking(false);
+    setSelectedBatchIds(new Set());
+    setDeleteGroup(null);
+    setSearchQuery('');
+    setBatchDateFrom('');
+    setBatchDateTo('');
+  };
 
   // ─── Load record counts on mount ──────────────────────────────────────
   useEffect(() => {
@@ -1552,8 +1561,8 @@ function DeleteCenterInner() {
       ) : (
         <>
           <div className="flex items-center gap-3 max-md:hidden">
-            <PhoneTitle title={activeDeleteGroupMeta?.title} level={1} onBack={() => { setPicking(false); setDeleteGroup(null); setSearchQuery(''); setBatchDateFrom(''); setBatchDateTo(''); }} />
-            <Button variant="ghost" size="sm" onClick={() => { setDeleteGroup(null); setSearchQuery(''); setBatchDateFrom(''); setBatchDateTo(''); }} className="max-md:hidden text-slate-500 hover:text-slate-700">
+            <PhoneTitle title={activeDeleteGroupMeta?.title} level={1} onBack={leaveDeleteGroup} />
+            <Button variant="ghost" size="sm" onClick={leaveDeleteGroup} className="max-md:hidden text-slate-500 hover:text-slate-700">
               <ArrowLeft className="h-4 w-4 mr-1" /> Back
             </Button>
             <div>

@@ -41,7 +41,7 @@ function timeAgo(iso: string): string {
 }
 
 /** Maintenance alerts and "part on file" messages, for the desktop bell and the phone's one bell. */
-export function useMaintenanceBell(onOpenVehicle?: (vehicleId: string) => void) {
+export function useMaintenanceBell(onOpen?: () => void) {
   const [tab, setTab] = useState<"open" | "closed">("open");
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -90,12 +90,12 @@ export function useMaintenanceBell(onOpenVehicle?: (vehicleId: string) => void) 
     setMenuOpen(open);
     if (!open) setShownIds(new Set());
   };
-  return { tab, setTab, isLoading, items, openCount, shown, badgeCount, onOpenChange, onOpenVehicle, hasAny: openCount + shown.length + badgeCount > 0 };
+  return { tab, setTab, isLoading, items, openCount, shown, badgeCount, onOpenChange, onOpen, hasAny: openCount + shown.length + badgeCount > 0 };
 }
 
 /** Desktop top bar. Phones and tablets have one bell (PhoneTopBar). */
-export function FleetMaintenanceAlertsMenu({ onOpenVehicle }: { onOpenVehicle?: (vehicleId: string) => void }) {
-  const bell = useMaintenanceBell(onOpenVehicle);
+export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) {
+  const bell = useMaintenanceBell(onOpen);
   const { badgeCount } = bell;
   return (
     <BellMenu onOpenChange={bell.onOpenChange}>
@@ -117,7 +117,7 @@ export function FleetMaintenanceAlertsMenu({ onOpenVehicle }: { onOpenVehicle?: 
 }
 
 export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaintenanceBell> }) {
-  const { tab, setTab, isLoading, items, openCount, shown, onOpenVehicle } = bell;
+  const { tab, setTab, isLoading, items, openCount, shown, onOpen } = bell;
   return (
     <>
         {shown.length ? (
@@ -182,9 +182,7 @@ export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaint
               <BellItem
                 key={String(row.id ?? row.alert_key ?? vehicleId + label)}
                 data-testid="mm-alert-row"
-                onClick={() => {
-                  if (vehicleId && onOpenVehicle) onOpenVehicle(vehicleId);
-                }}
+                onClick={() => onOpen?.()}
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="font-mono text-xs max-md:font-sans max-md:font-semibold">{String(row.license_plate ?? vehicleId.slice(0, 8))}</span>
@@ -199,7 +197,7 @@ export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaint
           })
         )}
         <BellSeparator />
-        <BellItem onClick={() => window.dispatchEvent(new CustomEvent("fleet-navigate", { detail: "maintenance" }))}>
+        <BellItem onClick={() => onOpen?.()}>
           Open Maintenance
         </BellItem>
     </>

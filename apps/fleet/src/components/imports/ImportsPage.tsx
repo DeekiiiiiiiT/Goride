@@ -137,6 +137,7 @@ import { FleetBusyProvider, useFleetBusy } from '../shared/FleetBusyLock';
 import { DesktopRecommendedBanner } from '../layout/DesktopRecommendedBanner';
 import { runBackgroundJobToast } from '../shared/runBackgroundJobToast';
 import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { ConfirmPopup } from '../money/moneyLook';
 import { PhoneRow } from '../drivers/look/PhoneRows';
 import './dataCenter.css';
 
@@ -1321,6 +1322,14 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
   };
 
 
+  /** Phone Back on the check steps: one step at a time, and never drops the files without asking. */
+  const [askDropFiles, setAskDropFiles] = useState(false);
+  const backFromCheck = () => {
+      if (isParsing || isUploading) return;
+      if (step === 'preview_merged' && uploadedFiles.length > 0) setStep('review_files');
+      else setAskDropFiles(true);
+  };
+
   // --- Field Management Handlers (Simplified for this view) ---
   const [fieldNameInput, setFieldNameInput] = useState('');
   const [fieldTypeInput, setFieldTypeInput] = useState<FieldType>('text');
@@ -1913,8 +1922,20 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
 
       {/* STEP 2: REVIEW FILES */}
       {activeTab === 'import' && step !== 'select_platform' && step !== 'upload' && step !== 'success' && (
-        <PhoneTitle title={step === 'review_files' ? 'Check files' : 'Check import'} level={2} onBack={reset} />
+        <PhoneTitle title={step === 'review_files' ? 'Check files' : 'Check import'} level={2} onBack={backFromCheck} />
       )}
+      <ConfirmPopup
+        open={askDropFiles}
+        onOpenChange={setAskDropFiles}
+        title="Remove these files?"
+        confirmLabel="Remove files"
+        cancelLabel="Keep files"
+        danger
+        onConfirm={() => { setAskDropFiles(false); reset(); }}
+        testId="import-drop-files"
+      >
+        <p>Nothing has been imported yet.</p>
+      </ConfirmPopup>
 
       {step === 'review_files' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

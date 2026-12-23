@@ -1821,8 +1821,10 @@ export function DriverSettlementsPage({
       : []),
   ];
 
+  const showApprovals = onPhone && phoneApprovals && pendingApprovalRows.length > 0;
+
   const phoneMenuActions: PhoneSheetAction[] = [
-    ...(deskMode !== 'reconciled' && deskTab === 'outstanding' && !mobileSelectMode && outstandingQueueRows.length > 0
+    ...(deskMode !== 'reconciled' && deskTab === 'outstanding' && !showApprovals && !mobileSelectMode && outstandingQueueRows.length > 0
       ? [{ key: 'select', label: 'Select', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-[#eef2ff] text-[#4f46e5]', onSelect: () => setMobileSelectMode(true) }]
       : []),
     { key: 'filters', label: allOpen ? 'Filters (all open weeks)' : 'Filters', icon: <SlidersHorizontal className="h-5 w-5" />, tint: 'bg-[#eef2ff] text-[#4f46e5]', onSelect: () => setMobileFiltersOpen(true) },
@@ -1857,8 +1859,6 @@ export function DriverSettlementsPage({
         ]
       : []),
   ];
-
-  const showApprovals = onPhone && phoneApprovals && pendingApprovalRows.length > 0;
 
   const outstandingView = (
     <>
@@ -2084,6 +2084,11 @@ export function DriverSettlementsPage({
                   onChange={(t) => {
                     setPhoneApprovals(t === 'approvals');
                     if (t !== 'approvals') setDeskTab(t);
+                    else {
+                      // The picked weeks are not on this tab, so nothing stays picked behind it.
+                      setMobileSelectMode(false);
+                      setSelected(new Set());
+                    }
                   }}
                   direction={direction}
                   approvals={pendingApprovalRows.length}
@@ -2280,7 +2285,7 @@ export function DriverSettlementsPage({
             </div>
           )}
 
-          {mobileSelectMode && lanesActive && deskTab === 'outstanding' ? (
+          {mobileSelectMode && lanesActive && deskTab === 'outstanding' && !showApprovals ? (
             <SelectBar
               label={
                 selectedRows.length > 0

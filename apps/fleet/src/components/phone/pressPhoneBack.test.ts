@@ -58,6 +58,16 @@ describe('the phone Back button', () => {
     expect(saving).toEqual([]);
   });
 
+  it('does nothing while the "Working…" cover is on top, but still closes a question above it', () => {
+    const cover = '<div style="position:fixed;z-index:200" data-busy-cover=""></div>';
+    const saving = page(`<button id="page" aria-label="Back"></button><div role="dialog" style="z-index:50"><button id="x" aria-label="Close"></button></div>${cover}${nav('trips')}`);
+    expect(pressPhoneBack()).toBe(true);
+    expect(saving).toEqual([]);
+    const asked = page(`<button id="page" aria-label="Back"></button>${cover}<div role="dialog" style="z-index:250"><button id="x" aria-label="Close"></button></div>`);
+    expect(pressPhoneBack()).toBe(true);
+    expect(asked).toEqual(['x']);
+  });
+
   it('ignores a sheet that is hidden or closing, and a Back arrow that is off', () => {
     const taps = page(`<div role="dialog" data-state="closed"></div><div role="dialog" hidden></div><button id="back" aria-label="Back" disabled></button>${nav('trips')}`);
     expect(pressPhoneBack()).toBe(true);

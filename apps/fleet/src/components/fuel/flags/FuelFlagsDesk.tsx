@@ -101,7 +101,7 @@ export function FuelFlagsDesk({
   const [bulkBusy, setBulkBusy] = useState(false);
   const phone = usePhoneFrame() !== null;
   // Phone: picking several fills at once, and the sheet that deals with them.
-  const [picking, setPicking] = useState(false);
+  const [pickMode, setPicking] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
 
   useEffect(() => {
@@ -111,7 +111,13 @@ export function FuelFlagsDesk({
   useEffect(() => {
     setSelectedIds(new Set());
     setBulkNote('');
+    setPicking(false);
   }, [selectedWeekStart, statusFilter]);
+
+  // Nothing picked: the phone sheet is closed for good, so the next tick doesn't open it again.
+  useEffect(() => {
+    if (selectedIds.size === 0) setBulkOpen(false);
+  }, [selectedIds]);
 
   const overlayLegend = FUEL_FLAG_CATEGORY_LEGEND.find((i) => i.id === overlayLegendId) || null;
 
@@ -126,6 +132,8 @@ export function FuelFlagsDesk({
     () => filtered.filter((r) => r.status === 'open' && r.reasons.some((rr) => !rr.resolved)),
     [filtered],
   );
+  // Only while there is something to pick, so Select mode can never be left without a way out.
+  const picking = pickMode && !!canDisposition && selectableRows.length > 0;
   const selectableIdSet = useMemo(
     () => new Set(selectableRows.map((r) => r.entryId)),
     [selectableRows],
@@ -231,6 +239,7 @@ export function FuelFlagsDesk({
       if (failed === 0) {
         setSelectedIds(new Set());
         setBulkNote('');
+        setPicking(false);
       } else {
         setSelectedIds(failedEntryIds);
         // Keep bulkNote so the operator can retry without retyping.

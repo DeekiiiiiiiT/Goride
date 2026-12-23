@@ -241,6 +241,66 @@ test.describe("Phone", () => {
   });
 });
 
+const alertRow = { id: "zz-al", vehicle_id: "zz-v", license_plate: "1234ZZ", category_name: "Engine oil", severity: "overdue" };
+for (const [n, name, what] of [[28, "a maintenance alert", /Engine oil/], [29, "Open Maintenance", /^Open Maintenance$/]] as const) {
+  test(`${n}. The bell: ${name} opens Maintenance, on every size`, async ({ page }) => {
+    await page.route(/\/maintenance-alerts(\?|$)/, (r) => answer(r, { items: [alertRow] }));
+    await go(page, "/drivers");
+    const desktop = page.getByRole("button", { name: "Maintenance alerts" }).filter({ visible: true });
+    await ((await desktop.count()) ? desktop.first() : bell(page)).click();
+    await page.waitForTimeout(500);
+    await page.locator('[role="menuitem"]:visible, button:visible').filter({ hasText: what }).first().click();
+    await expect(page.getByRole("heading", { name: /^(Maintenance|Home)$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(/maintenance/);
+  });
+}
+
+test.describe("Phone Back on the import and delete pages", () => {
+  test.beforeEach(({ page }) => test.skip(!isPhone(page), "phone only"));
+
+  test("30. Check import goes back to the files; from there it asks before dropping them", async ({ page }) => {
+    await page.route(/\/analyze-fleet$/, (r) => answer(r, { success: true, data: { drivers: [], vehicles: [], financials: null, insights: { alerts: [], trends: [], recommendations: [] } } }));
+    await page.route(/\/ai\/map-csv$/, (r) => answer(r, { success: true, mapping: {} }));
+    await go(page, "/imports");
+    await press(page, /^Platform Imports/);
+    await press(page, /Upload Uber Trip Activity/);
+    const csv = ["Trip UUID,Driver UUID,Driver first name,Driver surname,Vehicle UUID,Number plate,Service type,Trip request time,Trip drop off time,Trip status", "zz-1,zz-d,Andre,Campbell,zz-v,1234ZZ,UberX,2026-12-14 10:00:00,2026-12-14 10:20:00,completed"].join("\n");
+    await page.locator('input[type="file"]').first().setInputFiles({ name: "trip_activity_zz.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    const files = page.getByRole("heading", { level: 1, name: "Check files" });
+    await expect(files).toBeVisible();
+    await press(page, /Analyze Fleet with AI/);
+    await expect(page.getByRole("heading", { level: 1, name: "Check import" })).toBeVisible({ timeout: 30_000 });
+    await phoneBack(page);
+    await expect(files).toBeVisible();
+    await expect(page.getByText("trip_activity_zz.csv").first()).toBeVisible();
+    await phoneBack(page);
+    const ask = page.getByTestId("import-drop-files");
+    await expect(ask).toBeVisible();
+    await press(page, "Keep files");
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByText("trip_activity_zz.csv").first()).toBeVisible();
+    await topBarBack(page).click();
+    await page.getByTestId("import-drop-files-confirm").click();
+    await expect(files).toHaveCount(0);
+  });
+
+  test("31. Uploads ticked for deletion are forgotten when you go Back", async ({ page }) => {
+    const batch = (n: number) => ({ id: `zz-${n}`, fileName: `zz-file-${n}.csv`, type: "uber_trip", status: "completed", recordCount: 3, uploadDate: "2026-12-14T10:00:00Z" });
+    await page.route(/\/batches$/, (r) => (r.request().method() === "GET" ? answer(r, [batch(1), batch(2)]) : r.abort()));
+    await go(page, "/imports");
+    await press(page, /^Delete/);
+    const open = () => press(page, /^Import History/);
+    await open();
+    await press(page, /^Select/);
+    await press(page, /^Select zz-file-1/);
+    await expect(page.getByRole("button", { name: "Delete selected (1)" })).toBeVisible();
+    await phoneBack(page);
+    await open();
+    await press(page, /^Select/);
+    await expect(page.getByRole("button", { name: "Delete selected (0)" })).toBeDisabled();
+  });
+});
+
 test("19. Dark mode saved earlier: light on phones, still dark on bigger screens", async ({ page }) => {
   await page.route(/settings\/preferences/, (r) => (r.request().method() === "GET" ? answer(r, { darkMode: true }) : r.abort()));
   await page.addInitScript(() => localStorage.setItem("preference_dark_mode", "true"));

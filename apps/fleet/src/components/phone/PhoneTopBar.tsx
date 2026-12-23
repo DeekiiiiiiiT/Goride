@@ -107,7 +107,7 @@ function WithRecon({ onNavigate }: { onNavigate?: (page: string) => void }) {
 
 /** The one alerts icon (rule 24): notices from Roam, this page's notices, week reconciliation and maintenance. */
 function OneBell({ onNavigate, recon }: { onNavigate?: (page: string) => void; recon?: ReturnType<typeof useReconBell> }) {
-  const maintenance = useMaintenanceBell((vehicleId) => vehicleId && onNavigate?.('maintenance'));
+  const maintenance = useMaintenanceBell(() => onNavigate?.('maintenance-hub'));
   const { announcement, dismiss } = useAnnouncement();
   const { alerts } = usePhoneShell();
   const { isOnline } = useOffline();

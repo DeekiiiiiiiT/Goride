@@ -4,19 +4,21 @@ The screens follow the six phone screen rules (factory `core/design-rules.md`, 2
 
 ## Where we stopped (23 Dec 2026)
 
-**State:** built and checked, **not committed, not pushed, not live**. Everything is in the folder `C:/Roam/goride-fleet-phone-rules` (branch `fleet-phone-rules`, from main ad96a3831, about 445 changed files). Keep using this folder and slot a: no second copy. Never stash or reset it.
+**State:** built, checked, reviewed and saved in local commits on branch `fleet-phone-rules` (folder `C:/Roam/goride-fleet-phone-rules`, from main ad96a3831). **Not pushed, not live, no Play release.** Keep using this folder and slot a: no second copy. Never stash or reset it.
 
 **Last checks (23 Dec, after the second look):** screens 292 of 294 (all 147 at 393 × 852; the two left are 360 × 640 only: Bank & Cards Deposits starts its list 206px down, and picking drivers has tall rows). Section checks 520 pass, 0 fail, 38 can't run on the test copy or on that size. Frame checks: phone 50, tablet 18, desktop 3. Tag checks: all 41 have passed, over several runs. Unit tests 2,699 pass. Types: 194, the same as before the job.
 
-**On the phone (23 Dec):** Roam Fleet TEST is this build; 18 of 18 pages pass there. The owner has not yet said they are happy with it.
+**On the phone (23 Dec):** the owner used Roam Fleet TEST and is happy with it. That build is from before the 7 review fixes below.
+
+**Code review (23 Dec): 7 found, 7 fixed.** Settlements: opening Approvals drops the picked weeks. Data Center: Back forgets uploads ticked for deletion, and Check import goes back one step and asks before dropping the files. The phone's Back does nothing while something is saving. Maintenance alerts open Maintenance. Fuel Integrity: Select mode ends after accepting or when the week or filter changes. Checks after the fixes: Settlements 34, Settings 29, Fuel 70, Maintenance 60, frame 79, screens 292 of 294 (the same two), unit 2,702; types 194 as before.
 
 **Next, in this order:**
 1. Start again: `pnpm testcopy:slots` (slot a must be free), then `pnpm testcopy --slot=a --built --only=fleet`. Link: http://localhost:5181
 2. Phone: owner plugs it in and unlocks it. Run `node scripts/driver-phone-relay.mjs` in the background, then `node scripts/driver-phone-build.mjs --app=fleet --release-like`. "Roam Fleet TEST" (fake data) sits beside the real Play app, which must not be touched.
-3. Ask the owner if the bottom bar and the still number cards feel right. Fix what they find.
+3. Done 23 Dec: the owner is happy with the phone build.
 4. Fixed 23 Dec: the row of page buttons in Business Finance opened with the current page off to the side (InDrive Wallet, 220px). The row now places itself when it appears (`useCurrentInView`); Money and Fuel use it too. Frame checks 25 to 27 cover it: phone 50, tablet 18, desktop 3 pass.
-   The "Second look" list below is fixed (23 Dec). Nothing is committed or released until the owner is happy with it.
-5. On the owner's yes: run `eol.mjs`, commit. Code review of what changed since the last review (`PhoneTotals`, `fit-2`/`fit-3`, `--test-bar`, `useCurrentInView`, Android files) before anything goes live.
+   The "Second look" list below is fixed (23 Dec).
+5. Done 23 Dec: saved and code reviewed.
 6. Each needs its own clear yes: push + PR, merge/live, then a Play release (number 9 or higher; run `cap:sync` first; the .aab goes only in `C:/Roam/Goride/apps/fleet/android/app/release/`).
 7. After live: free the slot, then ask before removing the folder and branch, or the test app on the phone.
 

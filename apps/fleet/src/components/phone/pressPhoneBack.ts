@@ -5,6 +5,7 @@
  *  - everything opened on top has role="dialog", "alertdialog" or "menu", and a Back or Close button, or closes on Escape;
  *  - the screen's Back arrow is a button named "Back" (PhoneTitle does this);
  *  - Dashboard in the bottom bar has data-home, and aria-current="page" while open.
+ * While the "Working…" cover (data-busy-cover) is on top, Back does nothing: leaving would look like a cancel.
  */
 const BACK = 'button[aria-label="Back"]:not([disabled])';
 const CLOSE = ['[aria-label="Close"]', '[aria-label="Close dialog"]', '[aria-label="Close drawer"]', '[aria-label="Close kit editor"]', '[data-close]']
@@ -26,6 +27,8 @@ export function pressPhoneBack(doc: Document = document): boolean {
   const top = [...doc.querySelectorAll(ON_TOP)]
     .filter(shown)
     .reduce<Element | null>((best, el) => (!best || layerOf(el) >= layerOf(best) ? el : best), null);
+  const cover = [...doc.querySelectorAll('[data-busy-cover]')].find(shown);
+  if (cover && (!top || layerOf(cover) >= layerOf(top))) return true;
   if (top) {
     const out = last(top, BACK) ?? last(top, CLOSE);
     if (out) out.click();

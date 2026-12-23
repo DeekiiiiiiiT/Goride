@@ -189,6 +189,29 @@ test.describe("Cash desk", () => {
     }
   });
 
+  test("10b. Phone: opening Approvals drops the picked weeks and their button", async ({ page }) => {
+    test.skip(!isPhone(page), "phone only");
+    const row = { id: "zz-mv", kind: "collect", driverId: "zz", driverName: "Andre Campbell", amount: 1000, status: "pending", approvalState: "pending", method: "Cash", date: "2026-12-14", periodAnchor: "2026-12-14" };
+    await page.route(/approvalState=pending/, (r) =>
+      r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify({ success: true, rows: [row], total: 1 }) }));
+    await openSettlements(page);
+    const menu = page.getByTestId("settlements-more").filter({ visible: true }).first();
+    const select = page.getByRole("button", { name: "Select", exact: true });
+    await menu.click();
+    await select.first().click();
+    await page.waitForTimeout(600);
+    await page.getByRole("checkbox").filter({ visible: true }).first().click();
+    await expect(page.getByTestId("select-bar")).toBeVisible();
+    await page.getByTestId("status-approvals").click();
+    await expect(page.getByTestId("select-bar")).toHaveCount(0);
+    await menu.click();
+    await page.waitForTimeout(600);
+    await expect(select).toHaveCount(0);
+    await closeTop(page);
+    await page.getByTestId("status-outstanding").click();
+    await expect(page.getByTestId("select-bar")).toHaveCount(0);
+  });
+
   test("10. Selecting weeks opens the batch sheet with each week listed", async ({ page }, ti) => {
     await openSettlements(page);
     if (isPhone(page)) {
