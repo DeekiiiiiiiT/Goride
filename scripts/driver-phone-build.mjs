@@ -85,7 +85,7 @@ if (process.argv.includes('--install')) {
 
 // 1. The web app, built for the test copy but pointed at the relay.
 const env = { ...process.env, VITE_SUPABASE_URL: RELAY };
-run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist', '--emptyOutDir'], { cwd: app, env });
+run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist', '--emptyOutDir', '--base', './'], { cwd: app, env });
 writeFileSync(join(app, 'dist', 'roam-testcopy-build.txt'), 'Roam Driver TEST (local test copy). Never ship this.\n');
 
 // 2. Copy it into the Android project with the test-copy settings (http to the relay).

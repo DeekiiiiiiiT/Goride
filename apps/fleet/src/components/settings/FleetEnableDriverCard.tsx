@@ -37,7 +37,7 @@ export function FleetEnableDriverCard() {
       await refreshSession();
       await supabase.auth.refreshSession();
       setCanDrive(true);
-      toast.success('Driver access enabled. You can sign in at roamdriver.co with this account.');
+      toast.success('Driver access is on. Sign in to the Roam Driver app with this account.');
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Could not enable driver access.');
     } finally {
@@ -77,9 +77,9 @@ export function FleetEnableDriverCard() {
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Car className="h-4 w-4" aria-hidden />}
           {loading ? 'Turning on…' : 'Enable my driver account'}
         </button>
-        <a href="https://roamdriver.co" target="_blank" rel="noopener noreferrer" className={btn.secondary}>
+        <a href="https://play.google.com/store/apps/details?id=co.roamenterprise.driver" target="_blank" rel="noopener noreferrer" className={btn.secondary}>
           <ExternalLink className="h-4 w-4" aria-hidden />
-          Open Roam Driver
+          Get the Roam Driver app
         </a>
       </div>
     </SCard>

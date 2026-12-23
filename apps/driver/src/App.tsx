@@ -15,6 +15,8 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthRecoveryGate, TestCopyBar, isPasswordRecoveryUrl } from '@roam/auth-client';
 import { DriverAdminPortal } from './admin/DriverAdminPortal';
 import { DriverLoadingScreen, NoConnectionScreen, OpenOnceWithSignalScreen } from './components/opening/OpeningStatusScreens';
+import { DriverWebsiteGate } from './components/opening/GetAppPage';
+import { wantsGetAppPage } from './utils/driverWebHost';
 import { SignInAgainScreen } from './components/offline/SignInAgain';
 import { Toaster } from 'sonner';
 import { AccountDeletedNotice } from '@roam/ui';
@@ -119,6 +121,26 @@ function DriverTestCopyBar() {
   );
 }
 
+function DriverApp() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <NavigationPreferenceProvider>
+          <AuthProvider>
+            <OfflineProvider>
+              <AppErrorBoundary>
+                <AppContent />
+                <Toaster position="top-center" className="ck-toaster" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
+                <AccountDeletedNotice />
+              </AppErrorBoundary>
+            </OfflineProvider>
+          </AuthProvider>
+        </NavigationPreferenceProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
+
 export default function App() {
   const isAdmin = window.location.pathname.startsWith('/admin');
 
@@ -129,6 +151,19 @@ export default function App() {
         <DriverTestCopyBar />
         <ThemeProvider>
           <DriverPasswordRecoveryPage />
+        </ThemeProvider>
+      </>
+    );
+  }
+
+  if (!isAdmin && wantsGetAppPage()) {
+    return (
+      <>
+        <DriverTestCopyBar />
+        <ThemeProvider>
+          <DriverWebsiteGate>
+            <DriverApp />
+          </DriverWebsiteGate>
         </ThemeProvider>
       </>
     );
@@ -147,21 +182,7 @@ export default function App() {
           <DriverAdminPortal />
         </BrowserRouter>
       ) : (
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <NavigationPreferenceProvider>
-              <AuthProvider>
-                <OfflineProvider>
-                  <AppErrorBoundary>
-                    <AppContent />
-                    <Toaster position="top-center" className="ck-toaster" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
-                    <AccountDeletedNotice />
-                  </AppErrorBoundary>
-                </OfflineProvider>
-              </AuthProvider>
-            </NavigationPreferenceProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
+        <DriverApp />
       )}
     </AuthRecoveryGate>
     </>

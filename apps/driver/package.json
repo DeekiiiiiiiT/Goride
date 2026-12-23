@@ -8,7 +8,7 @@
     "dev:testcopy": "vite --mode testcopy --host 127.0.0.1 --port 5182 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
-    "build:mobile": "node ../../scripts/assert-vite-supabase-env.mjs && vite build",
+    "build:mobile": "node ../../scripts/assert-vite-supabase-env.mjs && vite build --base ./",
     "cap:sync": "pnpm run build:mobile && cap sync android",
     "cap:release": "node scripts/bump-android-version.mjs && pnpm run cap:sync",
     "cap:aab": "node scripts/build-android-aab.mjs",
