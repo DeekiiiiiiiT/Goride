@@ -38,7 +38,7 @@ export function InAssetRepairDialog() {
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-repair-2">{phone ? 'Cost (J$, optional)' : 'Cost (JMD, optional)'}</label>
+            <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-repair-2">{phone ? 'Cost in J$ (optional)' : 'Cost (JMD, optional)'}</label>
             <input id="asset-repair-2"
               className="w-full h-12 px-4 rounded-[14px] text-[15px]"
               value={form.cost}
