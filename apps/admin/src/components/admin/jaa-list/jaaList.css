@@ -1,0 +1,76 @@
+/* The JAA list. Look: the owner's Stitch "Roam Dominion JAA list". Builds on fuel-kit/fuelKit.css; only what that doesn't cover lives here. */
+.fd .jl-tiles { display: grid; grid-template-columns: repeat(var(--jl-n, 4), minmax(0, 1fr)); gap: 18px; }
+.fd .jl-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; border-radius: 18px; padding: 16px 18px; color: #e6f1f4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); transition: background 150ms ease-out; }
+.fd .jl-tile:hover { background: rgba(255, 255, 255, 0.1); }
+.fd .jl-tile[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); border-color: rgba(251, 191, 36, 0.8); }
+.fd .jl-tile:focus-visible { outline: 2px solid #fdba74; outline-offset: 2px; }
+.fd .jl-tile .jl-n { font-size: 38px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fd .jl-tile .jl-bar { height: 4px; border-radius: 9999px; margin-top: 8px; }
+.fd .jl-status { font-size: 14px; color: rgba(204, 230, 234, 0.8); }
+.fd .jl-status[data-warn] { color: #fcd34d; font-weight: 600; }
+.fd .jl-word { white-space: nowrap; }
+
+.fd .jl-row { min-height: 84px; }
+.fd .jl-row[aria-current="true"] { border-color: var(--fd-primary); }
+.fd .jl-icon { flex: none; display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: 9999px; background: var(--fd-raised); color: var(--fd-muted); }
+.fd .jl-icon[data-b="yours"] { background: #b5f1e8; color: #115e59; }
+.fd .jl-icon[data-b="maybe"] { background: #fef3c7; color: #9a3412; }
+.fd .jl-icon[data-b="new"] { background: #e0f2fe; color: #075985; }
+.dark .fd .jl-icon { background: rgba(255, 255, 255, 0.08); color: var(--fd-text); }
+.dark .fd .jl-icon[data-b="yours"] { background: rgba(45, 212, 191, 0.16); color: #5eead4; }
+.dark .fd .jl-icon[data-b="maybe"] { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+.dark .fd .jl-icon[data-b="new"] { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.fd .jl-badge[data-b="yours"], .fd-sheet .jl-badge[data-b="yours"], .fd .jl-badge[data-b="filling"], .fd .jl-badge[data-b="have"], .fd-sheet .jl-badge[data-b="have"] { background: #b5f1e8; color: #115e59; }
+.fd .jl-badge[data-b="real"], .fd .jl-badge[data-b="added"], .fd-sheet .jl-badge[data-b="added"] { background: #d1fae5; color: #065f46; }
+.fd .jl-badge[data-b="maybe"], .fd-sheet .jl-badge[data-b="maybe"], .fd .jl-badge[data-b="check"] { background: #fef3c7; color: #78350f; }
+.fd .jl-badge[data-b="new"], .fd-sheet .jl-badge[data-b="new"] { background: #e0f2fe; color: #075985; }
+.fd .jl-badge, .fd-sheet .jl-badge { background: var(--fd-raised); color: var(--fd-text); }
+.dark :is(.fd, .fd-sheet) .fd-pill.jl-badge:is([data-b="yours"], [data-b="have"], [data-b="filling"]) { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
+.dark :is(.fd, .fd-sheet) .fd-pill.jl-badge:is([data-b="real"], [data-b="added"]) { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+.dark :is(.fd, .fd-sheet) .fd-pill.jl-badge:is([data-b="maybe"], [data-b="check"]) { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+.dark :is(.fd, .fd-sheet) .fd-pill.jl-badge[data-b="new"] { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+.fd .jl-badge[data-b="not_linked"] { background: transparent; border: 1px solid var(--fd-control); }
+.fd .jl-fuel, .fd-sheet .jl-fuel { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
+.fd .jl-fuel i, .fd-sheet .jl-fuel i { width: 9px; height: 9px; border-radius: 9999px; flex: none; }
+
+.fd .jl-ptable { border-radius: 24px; padding: 18px; }
+.fd .jl-phead, .fd .jl-prow { display: grid; grid-template-columns: minmax(180px, 2.4fr) minmax(130px, 1.4fr) 1fr 0.9fr minmax(170px, 1.5fr) minmax(150px, 1.2fr); gap: 16px; align-items: center; }
+.fd .jl-phead { padding: 0 20px 10px 24px; font-size: 14px; font-weight: 600; color: var(--fd-muted); }
+.fd .jl-prow { width: 100%; text-align: left; min-height: 76px; padding: 10px 20px; border-radius: 16px; border: 1px solid var(--fd-border); border-left: 6px solid; background: rgba(255, 255, 255, 0.72); transition: background 150ms ease-out; }
+.fd .jl-prow:hover { background: #fff; }
+.dark .fd .jl-prow { background: rgba(18, 48, 59, 0.55); }
+.dark .fd .jl-prow:hover { background: rgba(18, 48, 59, 0.9); }
+.fd .jl-prow:focus-visible, .fd .jl-row:focus-visible { outline: 2px solid var(--fd-focus); outline-offset: 2px; }
+
+.fd-sheet .jl-prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.fd-sheet .jl-price { border-radius: 14px; border: 1px solid var(--fd-border); border-left: 6px solid; padding: 10px 12px; }
+.fd-sheet .jl-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--fd-border); }
+.fd-sheet .jl-facts > div:last-child { border-bottom: 0; }
+.fd-sheet .jl-facts dt { color: var(--fd-muted); }
+.fd-sheet .jl-facts dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.fd-sheet .jl-answer { border-radius: 22px; padding: 18px 20px; background: #ccf3ec; color: #0d1f26; }
+.dark .fd-sheet .jl-answer { background: rgba(45, 212, 191, 0.14); color: var(--fd-text); }
+.fd-sheet .jl-match { width: 100%; text-align: left; border-radius: 22px; padding: 16px 18px; background: #fff; border: 1.5px solid var(--fd-border); display: block; }
+.dark .fd-sheet .jl-match { background: var(--fd-raised); }
+.fd-sheet .jl-why { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--fd-accent); }
+.fd-sheet .jl-note { border-radius: 18px; padding: 12px 16px; background: #fef3c7; color: #78350f; font-weight: 500; }
+.dark .fd-sheet .jl-note { background: rgba(251, 191, 36, 0.14); color: #fcd34d; }
+
+/* Phone: the name, search and filter sit in one bar that stays at the top; only the list scrolls. */
+.fd .jl-bar-top { display: none; }
+@media (max-width: 767px) {
+  .fd.fd-canvas:has(.jl-bar-top) { overflow: clip; }
+  .fd .jl-bar-top { display: flex; align-items: center; gap: 8px; position: sticky; top: 64px; z-index: 15; margin: -16px -16px 0; padding: 8px 16px; min-height: 64px; background: var(--fd-canvas); border-bottom: 1px solid var(--fd-border); }
+  .fd .jl-bar-top h1 { font-size: 22px; font-weight: 800; }
+  .fd .jl-bar-top .fd-search { flex: 1; min-width: 0; min-height: 48px; }
+  .fd .jl-tiles { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -2px; padding: 2px; }
+  .fd .jl-tiles::-webkit-scrollbar { display: none; }
+  .fd .jl-tile { flex: 1 0 74px; padding: 10px; border-radius: 14px; }
+  .fd .jl-tiles[data-five] .jl-tile { flex-basis: 92px; }
+  .fd .jl-tile .jl-n { font-size: 24px; }
+  .fd .jl-tile .jl-l { font-size: 12px; line-height: 1.2; }
+  .fd .jl-status { font-size: 12px; padding-top: 6px; }
+  .fd .jl-row { min-height: 88px; align-items: center; }
+  .fd .jl-pcard { display: flex; width: 100%; min-height: 76px; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; border-radius: 20px; border: 1px solid var(--fd-border); border-left: 6px solid; background: var(--fd-surface); }
+}
+@media (min-width: 768px) and (max-width: 1180px) { .fd .jl-phead, .fd .jl-prow { grid-template-columns: minmax(140px, 2fr) minmax(90px, 1.1fr) 0.9fr 0.9fr minmax(120px, 1.1fr) minmax(130px, 1.2fr); gap: 10px; } .fd .jl-prow { padding: 10px 12px; } .fd .jl-phead { padding: 0 12px 10px 18px; } }

@@ -34,6 +34,7 @@ const GctKnowledgeBasePage = lazyNamed(() => import('./gct/GctKnowledgeBasePage'
 import { ErrorBoundary } from '@roam/roam-shared';
 const StationsPage = lazyNamed(() => import('./station-database/StationsPage'), 'StationsPage');
 const PlacesPage = lazyNamed(() => import('./places/PlacesPage'), 'PlacesPage');
+const JaaListPage = lazyNamed(() => import('./jaa-list/JaaListPage'), 'JaaListPage');
 const StationChecksPage = lazyNamed(() => import('./station-checks/StationChecksPage'), 'StationChecksPage');
 const StationAnalyticsPage = lazyNamed(() => import('./station-analytics/StationAnalyticsPage'), 'StationAnalyticsPage');
 import { API_ENDPOINTS } from '../../services/apiConfig';
@@ -108,6 +109,7 @@ export function AdminPortal() {
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
       'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'queue', 'station', 'sheet'],
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
+      'fuel-jaa': ['view', 'status', 'q', 'parish', 'company', 'match', 'sort', 'p', 'site', 'fuel', 'state'],
       'fuel-price-engine': ['tab', 'source', 'reason', 'grade', 'parish', 'q', 'p', 'report', 'conf', 'outdated'],
       'pending-motor-vehicles': ['tab'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
@@ -248,6 +250,7 @@ export function AdminPortal() {
       {currentPage === 'fuel-stations' && (
         <StationsPage role={role} onNavigate={setCurrentPage} />
       )}
+      {currentPage === 'fuel-jaa' && <JaaListPage role={role} onNavigate={setCurrentPage} />}
       {currentPage === 'fuel-station-checks' && <StationChecksPage onNavigate={setCurrentPage} />}
       {currentPage === 'plug-places' && <PlacesPage mode="review" chip="plug" />}
       {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} />}

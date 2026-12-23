@@ -1,0 +1,172 @@
+ROAM DOMINION — JAA LIST FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "Web".
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens sometimes, so count the drawings: 7 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - JAA list (desktop):
+
+Dominion is Roam's console for master data. Its Fuel section is styled as the control room of a bulk fuel terminal. This new page is the arrivals dock: the Jamaica Automobile Association (JAA) publishes a list of gas stations and their pump prices, and Roam staff go through it one station at a time, deciding "add it", "I already have it" or "skip". A JAA price can also stand in for a station that has no fresh price of its own, and it is always marked JAA. The page opens with a deep petrol-teal control board with bright counters; below it, white glass panels hold the work. It should feel futuristic, modern and calm, like a premium energy-company operations app: generous spacing, soft elevation, rounded glass, bold numbers, consumer-grade polish. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Fuel Depot)
+- Canvas: a soft gradient from pale steel #f5f7f8 (top left) through #f1f7f6 to warm sand #fff3e3 (bottom right), with three large blurred glows behind the content: amber #f59e0b at 12%, teal #14b8a6 at 10%, flame #f97316 at 8%.
+- Control board: every page starts with a full-width band, 24 px rounded, filled with a deep petrol-teal gradient #0b1f2a → #0f2e38 → #123a3f, with a faint thin grid pattern and a soft amber glow in one corner. Text on the board is #e6f1f4, soft text #a3bcc4. The board holds the breadcrumb, the page title and the page's gauges or counters.
+- Gauges (on the board): a 270° arc ring, 120 px, with a dim track rgba(255,255,255,0.12) and a glowing coloured arc (amber #f59e0b, teal #2dd4bf, emerald #34d399 or rose #fb7185), the big number in the middle (32 px extra bold white) and a small label under the ring. Counters: a big white number with a small soft label and a thin coloured bar under it.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.86) with a 20 px background blur and a thin white border; raised (inputs, chips) #eef3f4; quiet border #d5e0e3; control border #5f7b84; text #0d1f26; soft text #3f5761; primary burnt orange #c2410c with white text (hover #9a3412, pressed #7c2d12); accent teal #0f766e; success #047857; warning #a16207; danger #be123c (danger border #e11d48); info #0369a1; focus ring #c2410c; dimmed background behind dialogs rgba(7,20,25,0.5).
+- Dark colours (for dark mode, same parts): canvas #071419 with the same glows at half strength; surface rgba(14,34,42,0.84); raised #12303b; border #21434f; control border #6f97a3; text #e6f1f4; soft text #a3bcc4; primary #fb923c with ink text #1c0a02; accent #2dd4bf; success #34d399; warning #fbbf24; danger #fb7185; info #7dd3fc.
+- Fuel grade colours (a 6 px stripe on the left of a row, a small round dot, or a chip): "Gasolene 87" emerald #059669 → #34d399; "Gasolene 90" rose #be123c → #fb7185; "Auto diesel" gold #a16207 → #facc15; "ULSD" blue #1d4ed8 → #60a5fa.
+- Status lights (a 10 px glowing dot before a status word): Verified emerald #047857; Pending amber #a16207; Duplicate slate #475569; Closed slate #475569; Not a station rose #be123c; Open check amber pulse; Closed check emerald.
+- Type: headings "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Prices and counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24–32 px padding, soft shadow 0 20px 40px -14px rgba(11,31,42,0.18). Dialogs 32 px rounded, centred, over the dimmed page. Side sheets slide in from the right, 600 px wide, 32 px rounded on the left, white glass.
+- Dispatch rows (lists): 76 px tall glass rows, 16 px rounded, a status light and a round icon on the left, bold title, one soft line, chips, and a button or chevron on the right. Rows are separated by 8 px of air, not lines.
+- Chips: fully rounded pills, 12 px semibold. Counts: "3 fills" in a teal #0f766e on #ccfbf1 chip; warnings amber #a16207 on #fef3c7; problems rose #be123c on #ffe4e6; quiet slate #475569 on #f1f5f9.
+- Buttons, 48 px tall, 16 px rounded: primary = burnt-orange gradient #c2410c → #ea580c with white text and a soft orange glow; secondary = white glass with #0d1f26 text and a 1.5 px #5f7b84 border; danger = white with #be123c text and a #e11d48 border (the final confirm in a dialog is solid #be123c with white text). Every action is a visible button, never a text link. One primary button per screen or dialog. Round 44 px icon buttons for ⋯, close and filters.
+- Ticket forms: forms look like loading tickets: a slim step strip at the top (numbered circles joined by a line, the current step in burnt orange), fields in white glass boxes with labels above, a dashed tear line before the button area.
+- Maps: map spots are a soft stylised street map in pale steel and teal tones (no real map tiles, no logos), with round pins: a burnt-orange pulsing pin for the fill spot, emerald pins for verified stations, amber pins for pending stations, and a dashed teal circle for a station's fence.
+- Icons: Material Symbols Rounded, filled, often inside small round tinted circles.
+- Pictures: never generate photos or illustrations of people, hands, cars, fuel brands or logos. Every picture spot (a pump photo) is a plain pale steel #eef3f4 rounded box with a thin outline camera icon in the middle.
+- Dominion frame: a dark slate sidebar on the left, 260 px, #0f1f27, with rounded item pills in soft white text. Top: a small orange gradient logo tile and "Dominion" with "Roam Admin Console" under it. Groups in small caps soft text: MASTER DATA (Overview, Vehicles, Places and Maps, Fuel — selected: burnt-orange pill with white text —, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar on white glass: a rounded search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Fuel tabs: under the control board, a white glass pill bar of tabs: "Home", "Stations", "Station checks", "JAA list" (with a small amber count "168"), "Prices", "Refineries", "Analytics", "Gas-card programs". The selected tab is a burnt-orange pill with white text.
+- Sample data (use these exact values):
+  - Today is Wed 23 Dec 2026, 10:40 AM. The owner is Deeki T. Money is always written J$ (J$211.40), prices are per litre.
+  - JAA is the Jamaica Automobile Association. It lists 231 stations: 168 to answer, 34 already have, 24 added, 5 skipped. JAA uploaded on Mon 21 Dec; its newest price is Fri 18 Dec; last checked today at 6:20 AM.
+  - Badges on a JAA station: "Looks like yours" (teal #0f766e on #ccfbf1), "Maybe yours" (amber #a16207 on #fef3c7), "New" (blue #0369a1 on #e0f2fe), "Shared address" (slate #475569 on #f1f5f9).
+  - Price states: "Filling the gap" (teal #0f766e on #ccfbf1), "Real price used" (emerald #047857 on #d1fae5), "Old" (slate #475569 on #f1f5f9), "Check" (amber #a16207 on #fef3c7), "Not linked" (white with a slate border).
+  - Gasolene 87 prices from JAA, 225 in all: 31 filling a gap, 9 real price used, 14 old, 3 to check, 168 not linked.
+
+DESIGN PRINCIPLES
+- One station, one answer: the list says what is waiting, the side sheet is where it is answered.
+- Always clear whose information it is: what JAA says and what Roam has are shown in separate cards, never mixed.
+- Plain words only. No system words, codes or version badges.
+- Little text: titles, labels and values. No explaining sentences under titles; a small round (i) button holds any explanation.
+- One clear primary button per screen; everything else is a visible secondary button.
+- 8 px spacing grid, touch targets at least 44 px, lots of air.
+- No pictures of people, cars or brand logos, and no JAA logo.
+
+
+SCREEN 1 — JAA list: Stations
+Dominion frame as described above. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "JAA list" in soft text; title "JAA list" (40 px extra bold white) with a small round (i) button; on the right a glass secondary button with a refresh icon "Check JAA now". Four large clickable counters: "168" "To answer" (amber bar, selected with a soft glowing outline); "34" "Already have" (teal bar); "24" "Added" (emerald bar); "5" "Skipped" (slate bar). A slim soft line at the bottom of the board: "JAA uploaded Mon 21 Dec · Newest price Fri 18 Dec · Checked today 6:20 AM".
+- Fuel tabs with "JAA list" selected; under them a small two-pill switch "Stations" (selected) / "Prices".
+- Search and filters row on white glass: a wide search "Search name, brand or address"; select pills "Parish: All", "Brand: All"; on the right a sort select "Looks like yours first".
+- Seven dispatch rows, 84 px tall. Left: a round tinted gas-pump icon. Middle: bold station name, a soft line with brand, address and parish. Then small round fuel dots with labels for the fuels sold. Right: a badge and a chevron button.
+  1. "BOBRON TRADING" / "Total · 77 Old Harbour Road · St. Catherine" / dots 87, 90, Diesel / teal badge "Looks like yours"
+  2. "TOTAL JAMAICA HALF WAY TREE" / "Total · Half Way Tree Road · Kingston & St. Andrew" / 87, 90, ULSD / amber "Maybe yours"
+  3. "318 TRADING TOTAL KEW ROAD" / "Total · 22-24 Kew Road · Kingston & St. Andrew" / 87, 90, Diesel / slate "Shared address"
+  4. "TOTALENERGIES KEW ROAD" / "Total · 22-24 Kew Road · Kingston & St. Andrew" / 87, 90, ULSD / slate "Shared address"
+  5. "TEXACO HIGHGATE" / "Texaco · Main Street, Highgate · St. Mary" / 87, 90, Diesel, ULSD / blue "New"
+  6. "HABER SERVICE STATION" / "Independent · Main Street, Highgate · St. Mary" / 87, 90 / blue "New"
+  7. "JOHNSON'S PETROLEUM" / "Johnsons Petroleum · 34 Beechwood Avenue · Kingston & St. Andrew" / 87, 90, Diesel / blue "New"
+- Under the list: soft "Showing 1–50 of 168" and page buttons "Previous" and "Next".
+
+
+SCREEN 2 — JAA station open: looks like one of yours
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the JAA list of stations, dimmed.
+- A white glass side sheet from the right, 600 px wide. Top row: soft text "1 of 168", round previous and next arrow buttons, and a round close ✕. Title "BOBRON TRADING" (28 px extra bold), teal badge "Looks like yours".
+- Card "What JAA says" with a small round (i) button: label and value rows "Brand" "Total"; "Address" "77 Old Harbour Road"; "Parish" "St. Catherine". Under them three price tiles side by side, each with its fuel grade colour stripe: "Gasolene 87" "J$212.00"; "Gasolene 90" "J$219.40"; "Auto diesel" "J$225.10"; soft line under the tiles "Prices dated Fri 18 Dec".
+- Card "Might be one of yours": one large card with an emerald status light, bold "TotalEnergies, Featherbed Lane", soft "TotalEnergies · 77a Old Harbour Rd · Saint Catherine", emerald chip "Verified", and a teal line with a check icon "Same street number, street and parish".
+- A secondary full-width button with a magnifier icon "Find another station".
+- A dashed tear line, then the button area: secondary "Skip", secondary "Add this station", primary "I already have it".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — JAA station open: already answered
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the JAA list of stations, dimmed.
+- A white glass side sheet from the right, 600 px wide. Top row: round previous and next arrow buttons and a round close ✕. Title "TOTAL JAMAICA GILMOUR DRIVE" (28 px extra bold), teal badge "Already have".
+- A teal-tinted answer card with a round link icon: soft label "Linked to", bold "TotalEnergies Gilmour Drive", emerald chip "Verified", soft line "Deeki T · Tue 22 Dec, 3:15 PM", and a secondary button "Open station".
+- Card "What JAA says": "Brand" "Total"; "Address" "60 Gilmour Drive, Kingston 20"; "Parish" "Kingston & St. Andrew". Three price tiles with grade stripes: "Gasolene 87" "J$211.40"; "Gasolene 90" "J$218.60"; "Auto diesel" "J$224.30"; soft line "Prices dated Fri 18 Dec".
+- A dashed tear line, then one secondary button with an undo icon "Undo".
+
+
+SCREEN 4 — Add this station: step 1, Where
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the JAA list of stations, dimmed.
+- A white glass side sheet from the right, 600 px wide. Title "Add station" (28 px extra bold), round close ✕.
+- Step strip: "Where" (current, burnt orange), "What", "Check".
+- A slim card with a round list icon: soft label "From JAA", bold "TEXACO HIGHGATE", soft "Main Street, Highgate · St. Mary".
+- An amber-tinted note row with a pin icon: "JAA gives no exact address. Put the pin on the pumps."
+- Map panel (360 px tall, 24 px rounded): soft stylised street map of a small town with a burnt-orange pin in the middle and a floating white pill "Drag the pin to move it".
+- Two inputs, each with a secondary button: "Plus code" empty with placeholder "Paste a plus code" and "Move pin"; "Address" "Main Street, Highgate" and "Find".
+- A large checkbox row, not ticked: "The pin is on the pumps".
+- A teal note row with a check icon: "No station within 150 m".
+- A dashed tear line, then on the right: secondary "Cancel" and primary "Next".
+
+
+SCREEN 5 — Skip this station
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the JAA list of stations, dimmed.
+- A centred white glass dialog, 560 px wide, 32 px rounded. Title "Skip this station?" (28 px extra bold), soft line "318 TRADING TOTAL KEW ROAD".
+- "Why" — four radio cards, each with a round icon: selected (burnt-orange border, light orange tint) "Same station listed twice"; "Closed down"; "Not a gas station"; "Other".
+- A dashed tear line, then on the right: secondary "Cancel" and primary "Skip station".
+
+
+SCREEN 6 — JAA list: Prices
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Control board: breadcrumb "Fuel" › "JAA list"; title "JAA list" (40 px extra bold white) with a small round (i) button; on the right a glass secondary button "Check JAA now". Five clickable counters: "31" "Filling a gap" (teal bar); "9" "Real price used" (emerald bar); "14" "Old" (slate bar); "3" "Check" (amber bar); "168" "Not linked" (white bar). A slim soft line: "JAA uploaded Mon 21 Dec · Newest price Fri 18 Dec · Checked today 6:20 AM".
+- Fuel tabs with "JAA list" selected; under them the two-pill switch "Stations" / "Prices" (selected).
+- A row of fuel pills, each with its grade colour dot: "Gasolene 87" (selected, burnt orange), "Gasolene 90", "Auto diesel", "ULSD", "Octane 93" (slate dot). On the right: search "Search stations", select pill "Parish: All", secondary button with a download icon "Export".
+- Product-board table on white glass. Column labels in 12 px semibold soft text: Station · Parish · JAA price · Price date · Our price · State. Seven rows, 72 px tall, with an emerald stripe on the left; the price in use is bold, the other one is soft:
+  - "TotalEnergies Gilmour Drive" · "Kingston & St. Andrew" · soft "J$211.40" · "Fri 18 Dec" · bold "J$207.80" with a small emerald "Live" chip · "Real price used"
+  - "FESCO Beechwood Avenue" · "Kingston & St. Andrew" · bold "J$209.90" · "Fri 18 Dec" · soft "J$206.40" with a small amber "Outdated" chip · "Filling the gap"
+  - "Texaco Portmore Mall" · "St. Catherine" · bold "J$212.80" · "Fri 18 Dec" · soft "None" · "Filling the gap"
+  - "RUBIS Old Harbour Road" · "St. Catherine" · soft "J$213.20" · "Fri 18 Dec" · bold "J$205.90" "Live" · "Real price used"
+  - "Cool Oasis Washington Boulevard" · "Kingston & St. Andrew" · soft "J$226.00" · "Fri 18 Dec" · soft "None" · "Check" with a small round (i) button
+  - "Petcom Spanish Town Road" · "Kingston & St. Andrew" · soft "J$215.80" · "Thu 5 Nov" · soft "None" · "Old"
+  - "BOBRON TRADING" · "St. Catherine" · soft "J$212.00" · "Fri 18 Dec" · soft "None" · "Not linked"
+- Under the table: soft "Showing 1–50 of 225" and page buttons "Previous" and "Next".
+
+
+SCREEN 7 — Station sheet: Prices with JAA
+Same Roam Dominion frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the Stations list, dimmed.
+- A white glass side sheet from the right, 600 px wide. Header: an emerald status light, title "TotalEnergies Gilmour Drive" (28 px extra bold), chips "Verified", "TotalEnergies", "Saint Andrew"; a round ⋯ button and a round close ✕.
+- Tab pills: "Details", "Location", "Prices" (selected, burnt orange), "Fills", "History".
+- Four product cards, each with its grade colour stripe on the left. The big number is the price in use; under it a thin divider and one small soft line:
+  - "Gasolene 87" / big "J$207.80" / emerald chip "Live", slate chip "High confidence", soft "4 reports" / small line "JAA J$211.40 · Fri 18 Dec"
+  - "Gasolene 90" / big "J$218.60" / slate chip "JAA · Fri 18 Dec", teal chip "Filling the gap" / small line "Our last price J$213.90" with an amber chip "Outdated"
+  - "Auto diesel" / big "J$224.30" / slate chip "JAA · Fri 18 Dec", teal chip "Filling the gap" / small line "No price of our own yet"
+  - "ULSD" / soft "No price yet" / small line "JAA J$231.10 · Thu 5 Nov" with a slate chip "Old"
+- Bottom: secondary button "Open in Prices" and secondary button "See in JAA list".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/dominion-jaa.md. The plan decides facts and behaviour; the drawing decides the look.
+
+SAMPLE DATA
+- Names and prices here are examples. On 23 Dec 2026 JAA's real newest price was 10 Nov, so the live page will show no "Filling the gap" at first.
+
+NOT DRAWN, BUILD FROM EXISTING PARTS
+- Station with no match: no "Might be one of yours" card, primary "Add this station". Several possible matches: each card has its own secondary "I already have it", primary stays "Add this station".
+- Add station steps 2 and 3: the existing form, filled in from JAA, with only "Save and verify" (no "Save as pending").
+- "Find another station": the station search already used in Station checks.
+- Skip with "Other": a note box opens, needed before saving.
+- "Added", "Skipped" and "No longer listed" stations: the answered layout of Screen 3 with their own badge. "Was: …" shows a secondary "Same station".
+- Viewer without rights: no answer buttons, no Check JAA now.
+- Loading, empty, couldn't load, no match, offline: the Fuel section's shared states. Empty: "Every JAA station is answered."; never read: "JAA hasn't been read yet." with Check JAA now.
+- Last check failed: the line on the control board turns amber, "Couldn't read JAA on 24 Dec". It never pushes the page down.
+- Dark mode uses the dark colours in the brand block. Tablet uses the desktop layout.
+
+INTERACTIONS
+- Counters filter the list; tapping the selected one again shows all. Filters stay in the page address.
+- Check JAA now: button shows "Checking JAA…", then a toast "Nothing new since 21 Dec" or "New upload: 4 new stations".
+- After an answer the next station opens, with a toast and the number left.
+- Nothing is linked without a tap.
+
+SCREEN → APP
+1 → JAA list, Stations view (?page=fuel-jaa)
+2 → JAA station sheet, one strong match
+3 → JAA station sheet, answered
+4 → AddStation.tsx step 1, opened from JAA
+5 → Skip pop-up
+6 → JAA list, Prices view
+7 → StationSheetTabs.tsx SheetPrices
