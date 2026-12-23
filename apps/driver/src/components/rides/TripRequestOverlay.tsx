@@ -50,6 +50,16 @@ export function TripRequestOverlay({ offer, queueHint, onAccept, onDecline, onDi
   }, [offer.expires_at, offer.id]);
 
   const expired = secondsLeft <= 0;
+
+  // The phone's Back (sent as Escape): only a request that has run out can be left this way.
+  useEffect(() => {
+    if (!expired || !onDismiss) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expired, onDismiss]);
   const ride = offer.ride;
   const fare = ride != null ? tripMoney(ride.fare_estimate_minor, ride.currency) : '—';
   // The offer feed carries no map points and no payment method: the route words and the fare only.

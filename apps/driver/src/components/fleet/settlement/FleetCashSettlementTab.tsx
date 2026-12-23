@@ -153,10 +153,10 @@ function CashHeroCard({ week, onDetails }: { week: WeekCardModel; onDetails: (we
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
         <StatusChip status={week.statusLabel} />
       </div>
-      <div className="mt-1 flex items-end justify-between gap-3">
+      <div className="mt-1 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
           <p className="text-[13px] ck-muted">{word}</p>
-          <p className="ck-num truncate text-[28px] font-extrabold leading-tight ck-text">{amount}</p>
+          <p className="ck-num whitespace-nowrap text-[28px] font-extrabold leading-tight ck-text">{amount}</p>
         </div>
         {week.statusLabel === 'Cleared' ? null : <p className="shrink-0 text-[14px] font-medium ck-accent">{Math.round(pct)}% cleared</p>}
       </div>
@@ -191,9 +191,9 @@ function CashWeekCard({ week, onDetails }: { week: WeekCardModel; onDetails: (we
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
         <StatusChip status={week.statusLabel} />
       </div>
-      <div className="mt-2 flex items-center justify-between gap-3">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="ck-num truncate text-[26px] font-bold ck-text">{jmd(headlineAmount(week))}</p>
+          <p className="ck-num whitespace-nowrap text-[26px] font-bold ck-text">{jmd(headlineAmount(week))}</p>
           {moved ? <p className="text-[13px] ck-muted">{moved}</p> : null}
         </div>
         <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary shrink-0 !min-h-12 px-5">
@@ -255,12 +255,12 @@ function CashBreakdownSheet({ week, onClose }: { week: WeekCardModel | null; onC
             <p className="min-w-0 text-[14px] ck-muted">{weekRange(w.row.periodStart, w.row.periodEnd)}</p>
             <StatusChip status={w.statusLabel} />
           </div>
-          <div className="flex items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
               <p className="text-[13px] ck-muted">{bigLabel(w)}</p>
-              <p className="ck-num truncate text-[32px] font-extrabold leading-tight ck-accent">{jmd(headlineAmount(w))}</p>
+              <p className="ck-num whitespace-nowrap text-[32px] font-extrabold leading-tight ck-accent">{jmd(headlineAmount(w))}</p>
             </div>
-            <div className="shrink-0 text-right">
+            <div className="ml-auto shrink-0 text-right">
               <p className="text-[13px] ck-muted">Paid to you</p>
               <p className="ck-num text-[18px] font-bold ck-text">{jmd(b.settlementPaid)}</p>
             </div>
@@ -281,7 +281,7 @@ function CashBreakdownSheet({ week, onClose }: { week: WeekCardModel | null; onC
             )}
             <BreakdownRow label="Paid to you" value={jmd(b.settlementPaid)} />
             <BreakdownRow label="Driver share applied" value={jmd(b.netPayoutApplied)} />
-            <li className="flex min-h-14 items-center justify-between gap-3 py-2">
+            <li className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 py-2">
               <span>
                 <span className="flex items-center gap-1 font-bold ck-text">
                   Outstanding

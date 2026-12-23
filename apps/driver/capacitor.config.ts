@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
     androidScheme: testcopy ? 'http' : 'https',
     iosScheme: 'https',
   },
+  // Lets the checks look inside the test app's page, also in its release-like build.
+  ...(testcopy ? { android: { webContentsDebuggingEnabled: true } } : {}),
   plugins: {
     SplashScreen: {
       launchAutoHide: false,

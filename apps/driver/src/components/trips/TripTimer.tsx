@@ -365,7 +365,9 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
     setIsStarting(false);
     setIsStopping(false);
     toast.info('Trip cancelled');
-  }, [stopTracking, resetRoute]);
+    // Back to Home: the Start Trip sheet left open is one tap from a new trip by mistake.
+    onClose?.();
+  }, [stopTracking, resetRoute, onClose]);
 
   const stopTrip = async () => {
     if (!startTime || isStopping) return;

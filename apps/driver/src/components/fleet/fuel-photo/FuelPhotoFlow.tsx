@@ -2,7 +2,10 @@
  * Log fuel, photos first (docs/fuel-log-offline-first-audit.md, section 5 + round 2 section 9).
  * Stitch: Downloads/logging fuel/stitch_roam_driver_fuel_logging (screens 2–7, 11, 13).
  *
- * Odometer photo → How did you pay? → Pump or receipt photo → Save.
+ * Odometer photo → How did you pay? → Pump or receipt photo → Fuel grade and Save.
+ * - One thing on each screen (owner, 22 Dec 2026): a photo or a payment tap opens the next screen by
+ *   itself. Back returns to a step, with its photo, what was read from it, and Retake.
+ * - A Gas Card fill has no pump photo, so it has three steps.
  * - Each photo is stored on the phone the moment it is taken (FO-01); a screen kill loses nothing.
  * - Photos come from the camera already shrunk (FO-02); previews are file links, not text copies.
  * - Location is read again and again while the flow is open and never blocks (FO-03); each photo keeps
@@ -19,6 +22,7 @@ import {
   Banknote,
   Camera,
   Check,
+  ChevronRight,
   CheckCircle2,
   CloudOff,
   CreditCard,
@@ -44,6 +48,8 @@ import { findActiveFuelCardForSession } from '../../../utils/fuelCardMatch';
 import { collectDriverAliasIds, resolveCanonicalDriverIdentity } from '@roam/types/driverIdentity';
 import {
   buildFuelPhotoQueueAction,
+  currentStep,
+  fuelSteps,
   canLeaveOdometerStep,
   canSave,
   newFuelPhotoDraft,
@@ -166,6 +172,8 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const [pumpReadFailed, setPumpReadFailed] = useState(false);
   /** Which pump photo was last sent to the reader, so a photo is read once per signal. */
   const pumpReadFor = useRef<Blob | null>(null);
+  /** The odometer photo being read: an answer for a photo that was retaken is dropped. */
+  const odoReadFor = useRef<Blob | null>(null);
   /** Gas Card: the card found for this driver's car (saved on the phone for no-signal fills). */
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -184,8 +192,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   useEffect(() => {
     let live = true;
     (async () => {
-      const saved = await loadFuelPhotoDraft();
+      const stored = await loadFuelPhotoDraft();
       if (!live) return;
+      const saved = stored && { ...stored, step: currentStep(stored) };
       if (saved) {
         setResumable(saved);
         setShowResume(true);
@@ -235,7 +244,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     if (!loaded) return;
     void consumeRestoredPhoto('fuel').then((file) => {
       if (!file) return;
-      const kind = draftRef.current.hasOdometerPhoto ? 'pump' : 'odometer';
+      const kind = draftRef.current.step === 'pump' ? 'pump' : 'odometer';
       const now = Date.now();
       void attachPhoto(kind, file, { opened: now, taken: now });
     });
@@ -347,22 +356,28 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     stopGpsIn(kind === 'pump' ? PHOTO_WINDOW_MS + 1_000 : GPS_IDLE_MS);
     if (kind === 'odometer') {
       setOdoPhoto(file);
-      update({ hasOdometerPhoto: true });
+      // Numbers belong to the photo they were read from: a new photo starts without any.
+      setKmText('');
+      update({ hasOdometerPhoto: true, step: 'pay', odometerKm: undefined, odometerSource: undefined });
       void readOdometer(file);
     } else {
       setPumpPhoto(file);
-      update({ hasPumpPhoto: true });
+      setTotalText('');
+      setLitersText('');
+      update({ hasPumpPhoto: true, step: 'grade', total: undefined, liters: undefined, totalSource: undefined });
       void readPump(file);
     }
   };
 
   const readOdometer = async (file: Blob) => {
+    odoReadFor.current = file;
     try {
       const res: any = await withTimeout(
         api.scanOdometerWithAI(file instanceof File ? file : new File([file], 'odometer.jpg', { type: 'image/jpeg' })),
         READ_LIMIT_MS,
         'Odometer reading',
       );
+      if (odoReadFor.current !== file) return;
       const reading = Number(res?.data?.reading);
       if (Number.isFinite(reading) && reading > 0) {
         setKmText(formatKm(reading));
@@ -382,6 +397,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         PUMP_READ_LIMIT_MS,
         'Pump reading',
       );
+      if (pumpReadFor.current !== file) return;
       const patch: Partial<FuelPhotoDraft> = {};
       if (res.amount && res.amount > 0) {
         patch.total = res.amount;
@@ -394,6 +410,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       if (Object.keys(patch).length) update({ ...patch, totalSource: 'photo' });
       if (!patch.total || !patch.liters) setPumpReadFailed(true);
     } catch (e) {
+      if (pumpReadFor.current !== file) return;
       setPumpReadFailed(true);
       // No signal: let the read run again once signal is back.
       if (typeof navigator !== 'undefined' && !navigator.onLine) pumpReadFor.current = null;
@@ -453,6 +470,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     photoTimesRef.current = {};
     setGpsOn(true);
     setGpsRun((n) => n + 1);
+    odoReadFor.current = null;
+    pumpReadFor.current = null;
+    setPumpReadFailed(false);
     setOdoPhoto(null);
     setPumpPhoto(null);
     setKmText('');
@@ -461,17 +481,15 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     setShowResume(false);
   };
 
-  const choosePayment = (payment: FuelPhotoPayment) =>
+  /** One tap: the way of paying is kept and the next screen opens. */
+  const choosePayment = (payment: FuelPhotoPayment) => {
+    // A Gas Card fill has no more photos.
+    if (payment === 'gas_card') stopGpsIn(PHOTO_WINDOW_MS + 1_000);
     update({
       payment,
+      step: payment === 'gas_card' ? 'grade' : 'pump',
       ...(payment === 'gas_card_and_cash' && !draft.splitCardEntryId ? { splitCardEntryId: crypto.randomUUID() } : {}),
     });
-
-  const goNextFromPay = () => {
-    if (!draft.payment) return;
-    // A Gas Card fill has no more photos.
-    if (draft.payment === 'gas_card') stopGpsIn(PHOTO_WINDOW_MS + 1_000);
-    update({ step: draft.payment === 'gas_card' ? 'gascard' : 'pump' });
   };
 
   const save = async () => {
@@ -570,53 +588,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     <div className="ck-glass flex min-h-[64px] items-center justify-between gap-3 px-5 py-3">
       <span className="text-[14px] ck-muted">{label}</span>
       <span className="flex min-w-0 items-center gap-1">
-        <span className={`truncate ${value ? 'ck-num text-[20px] font-bold ck-text' : 'text-[17px] ck-text'}`}>{value || fallback}</span>
+        <span className={`text-right ${value ? 'ck-num text-[20px] font-bold ck-text' : 'text-[17px] ck-text'}`}>{value || fallback}</span>
         {tip ? <InfoTip label={`About ${label.toLowerCase()}`} text={tip} /> : null}
       </span>
-    </div>
-  );
-
-  /** "200,412 km · From photo · Retake": one slim line at the top of steps 2–3. */
-  const odometerSummary = (
-    <div className="ck-glass mb-3 flex items-center gap-3 py-1.5 pl-3 pr-1.5">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--ck-raised-border)] bg-[var(--ck-raised)] ck-accent">
-        {odoUrl ? <img src={odoUrl} alt="Odometer" className="h-full w-full object-cover" /> : <Gauge className="h-5 w-5" aria-hidden />}
-      </span>
-      <p className="min-w-0 flex-1 truncate">
-        <span className="ck-num text-[17px] font-bold ck-text">
-          {draft.odometerKm && draft.odometerSource === 'photo' ? `${formatKm(draft.odometerKm)} km` : 'Odometer'}
-        </span>{' '}
-        <span className="text-[13px] ck-accent">{draft.odometerKm && draft.odometerSource === 'photo' ? 'From photo' : 'Saved'}</span>
-      </p>
-      <button type="button" onClick={() => void takePhoto('odometer')} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
-        Retake
-      </button>
-    </div>
-  );
-
-  /** One tap: what went in the tank. */
-  const gradePicker = (
-    <div className="mt-3">
-      <p id="fuel-grade-label" className="mb-2 px-1 text-[14px] ck-muted">
-        Fuel grade
-      </p>
-      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby="fuel-grade-label">
-        {FUEL_GRADES.map((g) => {
-          const on = draft.grade === g.id;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => update({ grade: g.id })}
-              className={`ck-glass flex min-h-14 min-w-0 items-center justify-center px-1 text-[17px] font-semibold ck-text ${on ? '!border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'hover:bg-[var(--ck-raised)]'}`}
-            >
-              {g.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 
@@ -626,18 +600,19 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     canSave(draft) && !saving,
   );
 
-  const stepNumber = (step: FuelPhotoDraft['step']) => (step === 'odometer' ? 1 : step === 'pay' ? 2 : 3);
+  const steps = fuelSteps(draft.payment);
+  const stepNumber = steps.indexOf(draft.step) + 1;
+  const stepLabel = `Step ${stepNumber} of ${steps.length}`;
 
   // Reading the saved draft from the phone (no network): a blank page for a moment, never a spinner.
-  if (!loaded) return <Screen title="Fuel" step="Step 1 of 3" onBack={onBack} />;
+  if (!loaded) return <Screen title="Fuel" step={stepLabel} onBack={onBack} />;
 
     // Pick up where you left off
     if (showResume && resumable) {
-      const n = resumable.hasOdometerPhoto ? stepNumber(resumable.step) : 1;
       return (
         <Screen
           title="Finish your fill"
-          step={`Step ${n} of 3`}
+          step={stepLabel}
           onBack={onBack}
           more={[{ label: 'Cancel this fill', onClick: () => void startFresh(), danger: true }]}
           footer={primary('Continue', () => setShowResume(false), true)}
@@ -665,9 +640,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
                 ) : null}
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--ck-glass-border)] pt-5" aria-label={`Step ${n} of 3`} role="img">
-              {[1, 2, 3].map((i) => (
-                <span key={i} className={`h-1.5 rounded-full ${i <= n ? 'bg-[var(--ck-mint)]' : 'bg-[var(--ck-track)]'}`} />
+            <div className="mt-5 grid auto-cols-fr grid-flow-col gap-2 border-t border-[var(--ck-glass-border)] pt-5" aria-label={stepLabel} role="img">
+              {steps.map((id, i) => (
+                <span key={id} className={`h-1.5 rounded-full ${i < stepNumber ? 'bg-[var(--ck-mint)]' : 'bg-[var(--ck-track)]'}`} />
               ))}
             </div>
           </div>
@@ -681,7 +656,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       return (
         <Screen
           title="Odometer"
-          step="Step 1 of 3"
+          step={stepLabel}
           onBack={onBack}
           more={more}
           footer={
@@ -737,21 +712,18 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       return (
         <Screen
           title="How did you pay?"
-          step="Step 2 of 3"
+          step={stepLabel}
           onBack={() => update({ step: 'odometer' })}
           more={more}
-          footer={primary('Next', goNextFromPay, !!draft.payment)}
         >
-          {odometerSummary}
-          <div className="space-y-3" role="radiogroup" aria-label="How did you pay?">
+          <div className="space-y-3">
             {options.map((o) => {
               const on = draft.payment === o.id;
               return (
                 <button
                   key={o.id}
                   type="button"
-                  role="radio"
-                  aria-checked={on}
+                  aria-current={on || undefined}
                   onClick={() => choosePayment(o.id)}
                   className={`ck-glass flex min-h-[72px] w-full items-center gap-4 px-4 py-3 text-left ${on ? '!border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'hover:bg-[var(--ck-raised)]'}`}
                 >
@@ -766,7 +738,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
                       <Check className="h-4 w-4" aria-hidden />
                     </span>
                   ) : (
-                    <span className="h-7 w-7 shrink-0 rounded-full border-2 border-[var(--ck-raised-border)]" aria-hidden />
+                    <ChevronRight className="h-6 w-6 shrink-0 ck-muted" aria-hidden />
                   )}
                 </button>
               );
@@ -789,31 +761,49 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       );
     }
 
-    // Step 3 — Gas Card, ready to save
-    if (draft.step === 'gascard') {
+    // Last step — the fuel grade: one tap, then Save
+    if (draft.step === 'grade') {
       return (
-        <Screen title="Gas Card fill" step="Step 3 of 3" onBack={() => update({ step: 'pay' })} more={more} footer={saveButton}>
-          {odometerSummary}
-          <div className="ck-glass p-4">
-            <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--ck-mint)_45%,transparent)] bg-[var(--ck-chip-active-bg)] ck-accent">
-                <CreditCard className="h-6 w-6" aria-hidden />
-              </span>
-              <p className="flex flex-1 items-center gap-1 text-[18px] font-semibold ck-text">
-                Paid with Gas Card
-                <InfoTip label="About Gas Card fills" text="No pump photo needed. The amount and litres come from the card statement." />
-              </p>
-            </div>
-            <div className="mt-4 space-y-3">
-              {['Amount', 'Litres'].map((l) => (
-                <div key={l} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[var(--ck-raised-border)] px-4">
-                  <span className="text-[15px] ck-muted">{l}</span>
-                  <span className="text-[16px] ck-text">From statement</span>
-                </div>
-              ))}
-            </div>
+        <Screen
+          title="Fuel grade"
+          step={stepLabel}
+          onBack={() => update({ step: draft.payment === 'gas_card' ? 'pay' : 'pump' })}
+          more={more}
+          footer={saveButton}
+        >
+          <div className="space-y-3" role="radiogroup" aria-label="Fuel grade">
+            {FUEL_GRADES.map((g) => {
+              const on = draft.grade === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => update({ grade: g.id })}
+                  className={`ck-glass flex min-h-[72px] w-full items-center gap-4 px-5 py-3 text-left ${on ? '!border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)]' : 'hover:bg-[var(--ck-raised)]'}`}
+                >
+                  <span className="flex-1 text-[20px] font-semibold ck-text">{g.label}</span>
+                  {on ? (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ck-mint)] text-[var(--ck-on-primary)]">
+                      <Check className="h-4 w-4" aria-hidden />
+                    </span>
+                  ) : (
+                    <span className="h-7 w-7 shrink-0 rounded-full border-2 border-[var(--ck-raised-border)]" aria-hidden />
+                  )}
+                </button>
+              );
+            })}
           </div>
-          {gradePicker}
+          {/* The answer comes after this screen opened: say it while the driver is still at the pump. */}
+          {draft.payment !== 'gas_card' && draft.hasPumpPhoto && pumpReadFailed && isOnline ? (
+            <div className="ck-glass mt-3 flex flex-wrap items-center justify-between gap-3 px-5 py-3" role="status">
+              <p className="min-w-0 flex-1 basis-40 text-[14px] ck-text">We couldn't read the pump photo. Retake it if it's blurry.</p>
+              <button type="button" onClick={() => void takePhoto('pump')} className="ck-btn ck-btn-secondary !min-h-12 shrink-0 px-4">
+                <RefreshCw className="h-4 w-4" aria-hidden /> Retake
+              </button>
+            </div>
+          ) : null}
         </Screen>
       );
     }
@@ -825,12 +815,12 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     return (
       <Screen
         title="Pump or receipt"
-        step="Step 3 of 3"
+        step={stepLabel}
         onBack={() => update({ step: 'pay' })}
         more={more}
         footer={
           draft.hasPumpPhoto
-            ? saveButton
+            ? primary('Next', () => update({ step: 'grade' }), true)
             : primary(
                 <>
                   <Camera className="h-5 w-5" aria-hidden /> Take photo
@@ -840,8 +830,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
               )
         }
       >
-        {odometerSummary}
-        {photoBox('pump', pumpUrl, draft.hasPumpPhoto, 'Pump photo', false)}
+        {photoBox('pump', pumpUrl, draft.hasPumpPhoto, 'Pump photo', true)}
         <div className="mt-3 grid grid-cols-2 gap-3">
           {[
             { label: 'Total (J$)', value: readFromPhoto && totalText ? `J$${totalText}` : '' },
@@ -858,7 +847,6 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
             </div>
           ))}
         </div>
-        {draft.hasPumpPhoto ? gradePicker : null}
         {isSplit ? <div className="mt-3">{readRow('Cash part', '', 'From statement')}</div> : null}
         {price ? (
           <p className="ck-num mt-3 inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--ck-raised-border)] px-3.5 text-[14px] ck-muted">

@@ -13,23 +13,26 @@ export async function openLogExpenses(page: Page) {
 
 export type FuelPay = 'Cash' | 'Gas Card' | 'Gas Card + Cash';
 
+/** The payment screen opens by itself after the odometer photo; one tap opens the next screen. */
+export async function choosePay(page: Page, how: FuelPay) {
+  await expect(page.getByRole('heading', { name: 'How did you pay?' })).toBeVisible();
+  await expect(page.getByText('Retake')).toHaveCount(0); // nothing from the odometer step
+  await page.getByRole('button', { name: how, exact: true }).click();
+}
 
-/** Fuel: odometer photo → how paid → pump/receipt photo → Save. Returns at the expenses page. */
+
+/** Fuel: odometer photo → how paid → pump/receipt photo → grade and Save, one screen each. Returns at the expenses page. */
 export async function logFuel(page: Page, how: FuelPay, opts: { saveTwice?: boolean } = {}) {
   await openLogExpenses(page);
   await page.getByText('Fuel', { exact: true }).click();
-  await expect(page.getByText(/Step 1 of 3/)).toBeVisible();
+  await expect(page.getByText(/Step 1 of 4/)).toBeVisible();
   await button(page, /Take odometer photo/).click();
-  await expect(page.getByText(/Retake/).first()).toBeVisible().catch(() => undefined);
-  await button(page, /^Next/).click();
-  await page.getByRole('radio', { name: how, exact: true }).click();
-  await button(page, /^Next/).click();
-  await expect(page.getByText(/Step 3 of 3/)).toBeVisible();
-  const photoButton = page.getByRole('button', { name: /^Take photo$/ }).filter({ visible: true });
-  if (await photoButton.count()) {
-    await photoButton.first().click();
-    await page.waitForTimeout(800);
+  await choosePay(page, how);
+  if (how !== 'Gas Card') {
+    await expect(page.getByRole('heading', { name: 'Pump or receipt' })).toBeVisible();
+    await button(page, /^Take photo$/).click();
   }
+  await expect(page.getByRole('heading', { name: 'Fuel grade' })).toBeVisible();
   // The driver taps the grade; nothing ever asks which station it was.
   await expect(button(page, 'Pick the fuel grade')).toBeDisabled();
   await page.getByRole('radio', { name: '87', exact: true }).click();
