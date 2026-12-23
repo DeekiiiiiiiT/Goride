@@ -111,6 +111,13 @@ test("a14: sold without a connection, closed, reopened, connected: sent once", a
   await page.context().setOffline(false); await expect.poll(() => s.count(id), { timeout: 20_000 }).toBe(3); expect(Number(sql(`select count(*) from partners.sale where business_id = ${lit(s.id)}`))).toBe(1);
 });
 
+test("a14: the phone died right after Saved: the sale comes back and is sent once", async ({ page }) => {
+  const s = await store(); const id = await s.item({ name: "Oil filter" }); await phoneApp(page); await open(page, s.owner); await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("partners-kept:"))), { timeout: 20_000 }).toBe(true);
+  await page.context().setOffline(true); await expect(page.getByText("You're offline. You can still sell.")).toBeVisible(); await page.getByRole("searchbox", { name: "Scan a barcode or search parts" }).first().fill("oil"); await btn(page, "Sell Oil filter").click(); await sBtn(page, "Save sale").click(); await toast(page, /Saved on this/);
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("partners-sales:")) localStorage.removeItem(k); }); await page.reload(); if (isPhone(page)) await expect(page.getByRole("link", { name: /Offline sales/ })).toContainText("1 to send");
+  await page.context().setOffline(false); await expect.poll(() => s.count(id), { timeout: 20_000 }).toBe(3); await page.reload(); await expect(page.getByLabel("Stock at a glance")).toBeVisible(); await page.waitForTimeout(1500); expect(Number(sql(`select count(*) from partners.sale where business_id = ${lit(s.id)}`))).toBe(1);
+});
+
 test("a15, a17: explained once on Reorder, then turned on", async ({ page }) => {
   const s = await store(); await low(s); const phone = await phoneApp(page); await open(page, s.owner, "/reorder"); await expect(sheet(page).getByRole("heading", { name: "Alerts on your phone" })).toBeVisible(); await expect(sheet(page).getByText("At 7:00 am, only when there's something new.")).toBeVisible(); await look(page, "app-alerts-ask"); expect(phone.of("PushNotifications", "requestPermissions").length).toBe(0);
   await sBtn(page, "Turn on").click(); await toast(page, "Phone alerts are on"); await expect(sheet(page)).toHaveCount(0); expect([push(s, s.owner), phones(s.owner), phone.of("PushNotifications", "createChannel")[0].id]).toEqual([true, 1, "reorder"]); expect(phone.of("PushNotifications", "removeAllDeliveredNotifications").length).toBeGreaterThan(0);

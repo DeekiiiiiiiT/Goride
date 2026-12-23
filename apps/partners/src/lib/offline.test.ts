@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isGood, joinPages, KEPT_FOR, searchKept, type KeptList, type KeptPage, type KeptPart } from './kept';
 import { problemOf, recordDoes, saleName } from './lateSales';
-import { agoOf, askedFor, keptReceipt, parseWaiting, soldHere, type WaitingSale } from './waitingSales';
+import { agoOf, askedFor, bothCopies, keptReceipt, parseWaiting, soldHere, type WaitingSale } from './waitingSales';
 import type { LateLine } from './types';
 
 // Only the plain parts are tested here: no server, no storage.
@@ -58,4 +58,10 @@ describe('sales that need attention', () => {
     expect(at(false, line({ archived: true }))[0]).toBe('Archived'); expect(at(false, line({ onHand: 5, missing: 0 }))).toEqual(['Fits now', "There's enough in stock now. Recording it takes the parts off the count."]); expect(at(true, line())[0]).toBe('Shop closed');
   });
   it('names a sale by its first part', () => { expect(saleName([line()])).toBe('Belt'); expect(saleName([line(), line(), line()])).toBe('Belt and 2 more'); });
+});
+
+it('both copies: nothing lost, nothing twice, oldest first, the safe one wins', () => {
+  const s = (key: string, at: number, total = 1) => ({ key, at, total }) as WaitingSale;
+  expect(bothCopies([s('b', 2), s('c', 3)], [s('a', 1), s('b', 2, 9)]).map((x) => [x.key, x.total])).toEqual([['a', 1], ['b', 9], ['c', 1]]);
+  expect(bothCopies([], [])).toEqual([]);
 });

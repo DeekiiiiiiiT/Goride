@@ -3,12 +3,14 @@ import type { Receipt } from './receipt';
 import { makeReceipt } from './receipt';
 import type { Shop } from './types';
 import { isOnline } from './link';
+import { safeAll, safePut } from './safeCopy';
 
 /** Sales made without a connection. They leave this device only when the server has them (plan §16.20, P1-89). */
 export type WaitingLine = { itemId: string; qty: number; price: number; name: string; partNumber: string | null };
 export type WaitingSale = { key: string; business: string; shopId: string; lines: WaitingLine[]; note: string | null; /** When it was sold, by this device's clock. */ at: number; total: number; /** Refused for a reason that waiting won't fix. */ problem?: string };
 
 const PRE = 'partners-sales:'; const CHANGED = 'partners-sales';
+const safe = (user: string) => safePut(user, () => localStorage.getItem(PRE + user));
 export const waitingRaw = (user: string) => localStorage.getItem(PRE + user) ?? '';
 export function parseWaiting(raw: string): WaitingSale[] { try { const v = JSON.parse(raw || '[]') as unknown; return Array.isArray(v) ? (v as WaitingSale[]) : []; } catch { return []; } }
 export const readWaiting = (user: string) => parseWaiting(waitingRaw(user));
@@ -17,7 +19,7 @@ function write(user: string, list: WaitingSale[]): boolean {
   const text = JSON.stringify(list);
   try { if (list.length) localStorage.setItem(PRE + user, text); else localStorage.removeItem(PRE + user); } catch { return false; }
   if (list.length && localStorage.getItem(PRE + user) !== text) return false;
-  window.dispatchEvent(new CustomEvent(CHANGED)); return true;
+  void safe(user); window.dispatchEvent(new CustomEvent(CHANGED)); return true;
 }
 export function onWaiting(f: () => void) {
   const other = (e: StorageEvent) => { if (!e.key || e.key.startsWith(PRE)) f(); }; // another tab
@@ -25,7 +27,19 @@ export function onWaiting(f: () => void) {
   return () => { window.removeEventListener(CHANGED, f); window.removeEventListener('storage', other); };
 }
 /** The same key is the same sale, so it's only ever here once. */
-export const addWaiting = (user: string, s: WaitingSale) => write(user, [...readWaiting(user).filter((x) => x.key !== s.key), s]);
+export async function addWaiting(user: string, s: WaitingSale): Promise<boolean> {
+  if (!write(user, [...readWaiting(user).filter((x) => x.key !== s.key), s])) return false;
+  await safe(user); return true; // only now may the screen say "Saved"
+}
+/** Both copies together. One that was sent already may come back: it goes out with the same key, and the server answers with the sale it has. */
+export const bothCopies = (here: WaitingSale[], kept: WaitingSale[]) => [...kept, ...here.filter((h) => !kept.some((k) => k.key === h.key))].sort((a, b) => a.at - b.at);
+/** On opening: sales this device lost from its first copy. */
+export async function bringBack(): Promise<void> {
+  for (const [user, text] of await safeAll()) {
+    const here = readWaiting(user); const kept = parseWaiting(text);
+    if (kept.some((k) => !here.some((h) => h.key === k.key))) write(user, bothCopies(here, kept));
+  }
+}
 const change = (user: string, key: string, f: (s: WaitingSale) => WaitingSale | null) => write(user, readWaiting(user).flatMap((s) => (s.key === key ? f(s) ?? [] : s)));
 export const tryAgain = (user: string, key: string) => change(user, key, ({ problem: _gone, ...s }) => s);
 /** The person deleted their account: there is nobody left to send them as. */

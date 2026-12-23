@@ -72,16 +72,16 @@ function SellList({ shopId, first, hold, onClose }: P & { shopId: string; first?
   const total = d.lines.reduce((s, l) => s + Math.round((toMoney(l.price) ?? 0) * 100) * l.qty, 0) / 100;
   type Body = { shopId: string; lines: { itemId: string; qty: number; price: number | null; holdId?: string }[]; note: string | null };
   /** On this device until the server has it. */
-  const keep = (body: Body, k: string): Kept | null => {
+  const keep = async (body: Body, k: string): Promise<Kept | null> => {
     const kept = body.lines.map((l) => { const d = lines.current.find((x) => x.id === l.itemId); return { itemId: l.itemId, qty: l.qty, price: l.price ?? 0, name: d?.name ?? '', partNumber: d?.number ?? null }; });
     const sum = kept.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0) / 100;
     keepStorage();
-    return addWaiting(me.id, { key: k, business: business.id, shopId: body.shopId, lines: kept, note: body.note, at: Date.now(), total: sum }) ? { kept: k, total: sum } : null;
+    return await addWaiting(me.id, { key: k, business: business.id, shopId: body.shopId, lines: kept, note: body.note, at: Date.now(), total: sum }) ? { kept: k, total: sum } : null;
   };
   const save = useSave<Body, { saleId: string; total: number; items: Moved[] } | Kept>(async (body, k) => {
     const held = body.lines.some((l) => l.holdId); // a customer's part is only sold with a connection
-    if (!isOnline() && !held) { const r = keep(body, k); if (!r) throw new ApiError(507, 'device_full', "This device is full. The sale wasn't saved."); return r; }
-    try { return await api(path('/sales'), { method: 'POST', body, key: k, ...(held ? {} : { wait: 12000 }) }); } catch (e) { const r = !held && e instanceof ApiError && e.noAnswer ? keep(body, k) : null; if (r) return r; throw e; }
+    if (!isOnline() && !held) { const r = await keep(body, k); if (!r) throw new ApiError(507, 'device_full', "This device is full. The sale wasn't saved."); return r; }
+    try { return await api(path('/sales'), { method: 'POST', body, key: k, ...(held ? {} : { wait: 12000 }) }); } catch (e) { const r = !held && e instanceof ApiError && e.noAnswer ? await keep(body, k) : null; if (r) return r; throw e; }
   }, (r, body) => {
     clear(); onClose();
     if ('kept' in r) toast(`Saved on this ${phone ? 'phone' : 'device'} · ${money(r.total)}`, false, { label: 'Receipt', icon: 'receipt_long', onPick: () => open({ do: 'receipt', sale: `kept:${r.kept}` }) });
