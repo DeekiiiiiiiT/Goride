@@ -9,12 +9,13 @@ import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
 import { ChangeHoldSheet, HoldSheet, LetGoSheet, OpenHoldSheet } from './holds';
 import { SaleSheet, UndoSheet } from './moves';
+import { AddPhotoSheet, PhotosSheet } from './photos';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
 import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
+const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -22,6 +23,8 @@ export function ActionHost() {
   if (!a || (MANAGER.has(a.do) && !isManager) || (OWNER.has(a.do) && !isOwner)) return null;
   switch (a.do) {
     case 'sell': return <SellSheet item={a.item} hold={a.hold} onClose={close} />;
+    case 'photos': return <PhotosSheet item={a.item} at={a.at} onClose={close} />;
+    case 'add-photo': return <AddPhotoSheet item={a.item} back={a.back} onClose={close} />;
     case 'hold': return <HoldSheet item={a.item} onClose={close} />;
     case 'hold-open': return <OpenHoldSheet id={a.id} onClose={close} />;
     case 'hold-edit': return <ChangeHoldSheet id={a.id} onClose={close} />;

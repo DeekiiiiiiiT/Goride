@@ -12,6 +12,7 @@ import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
+import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
 import { inviteMail, type Mail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
@@ -23,6 +24,8 @@ export type Deps = {
   /** One database function in the `partners` schema. */
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
   sendMail: (mail: Mail) => Promise<Sent>;
+  /** Where photos of parts are kept. Throws when it isn't set up. */
+  files: () => PhotoFiles;
   /** Is this the database's own timer? */
   isTimer: (req: Request) => boolean;
   /** Between two emails of one run, so the mail service isn't rushed. */
@@ -59,8 +62,8 @@ export function refusal(fn: string, e: RpcError): Refused {
   return new Refused(500, { code: "server_error", message: OOPS });
 }
 
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+async function sha256(s: string | Uint8Array): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", typeof s === "string" ? new TextEncoder().encode(s) : s as BufferSource);
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function newToken(): string {
@@ -149,6 +152,27 @@ export function createApp(deps: Deps) {
     return c.json({ ...done, held });
   });
 
+  /** Once a night, when there's something to do: files of photos no part uses. One that fails is tried the next night. */
+  app.post("/jobs/photo-clean-up", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    let deleted = 0, failed = 0;
+    for (let round = 0; round < 5; round++) {
+      const list = await call<{ id: string; keys: string[] }[]>("take_unused_photos", { p_max: 200 });
+      if (!list.length) break;
+      const files = deps.files();
+      const gone: string[] = [];
+      for (let at = 0; at < list.length; at += 10) {
+        const some = list.slice(at, at + 10);
+        const r = await Promise.allSettled(some.map((p) => files.remove(p.keys)));
+        r.forEach((x, i) => x.status === "fulfilled" ? gone.push(some[i].id) : failed++);
+      }
+      if (gone.length) deleted += await call<number>("drop_photos", { p_ids: gone });
+      if (list.length < 200) break;
+    }
+    console[failed ? "warn" : "log"]("[partners] photo clean-up", JSON.stringify({ deleted, failed }));
+    return c.json({ deleted, failed });
+  });
+
   // Everything below needs a sign-in.
   app.use("*", async (c, next) => {
     const auth = c.req.header("Authorization") ?? "";
@@ -166,7 +190,9 @@ export function createApp(deps: Deps) {
     c.set("auth", auth);
     // What this request asks for. The database refuses a repeated key that asks for something else.
     if (c.req.header("Idempotency-Key") && Number(c.req.header("content-length") ?? 0) <= MAX_UPLOAD_BODY) {
-      c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${await c.req.text()}`)).slice(0, 32));
+      // A photo is bytes: as text, two different pictures could look the same.
+      const asked = c.req.header("Content-Type") === "application/octet-stream" ? await sha256(new Uint8Array(await c.req.arrayBuffer())) : await c.req.text();
+      c.set("print", (await sha256(`${c.req.method} ${c.req.path}\n${asked}`)).slice(0, 32));
     }
     if (c.req.method !== "GET") await limit(`write:${me.id}`, 120, 60, "You're going very fast. Wait a minute.");
     await next();
@@ -249,6 +275,34 @@ export function createApp(deps: Deps) {
   });
   app.get("/b/:business/stock/:id", async (c) => c.json(await call("get_item", { ...who(c), p_item: param(c, "id") })));
   app.get("/b/:business/stock/:id/fits", async (c) => c.json(await call("item_fits", { ...who(c), p_item: param(c, "id") })));
+  // Photos. The database gives the names, the files are stored, then the database puts the photo on the part.
+  app.post("/b/:business/stock/:item/photos", async (c) => {
+    const item = { ...who(c), p_item: param(c, "item") };
+    const p_key = key(c);
+    const tooBig = new Refused(413, { code: "photo_too_big", message: BAD_PHOTO.photo_too_big });
+    if (Number(c.req.header("content-length") ?? 0) > MAX_UPLOAD_BODY) throw tooBig;
+    await limit(`photo:${item.p_actor}`, 60, 600, "That's a lot of photos. Wait a few minutes.");
+    const sent = new Uint8Array(await c.req.arrayBuffer());
+    if (sent.length > MAX_UPLOAD_BODY) throw tooBig;
+    const photo = readPhoto(sent);
+    if ("bad" in photo) throw photo.bad === "photo_too_big" ? tooBig : new Refused(422, { code: photo.bad, message: BAD_PHOTO[photo.bad] });
+    const { big, small } = photo;
+    const p = { big: big.ext, small: small.ext, width: big.width, height: big.height, bytes: sent.length - 4 };
+    const start = await call<{ done: boolean; photoId: string; big: string; small: string; photos?: unknown }>("start_photo", { ...item, p, p_key });
+    if (start.done) return c.json({ photos: start.photos }, 201);
+    try {
+      const files = deps.files();
+      await Promise.all([files.put(start.big, big.bytes, big.type), files.put(start.small, small.bytes, small.type)]);
+    } catch (e) {
+      console.error("[partners] photo not stored", start.photoId, sent.length, e instanceof Error ? e.message : "unknown");
+      throw new Refused(503, { code: "photos_down", message: "Photos can't be saved right now. Try again." });
+    }
+    return c.json(await call("finish_photo", { ...item, p_photo: start.photoId }), 201);
+  });
+  app.patch("/b/:business/stock/:item/photos", async (c) =>
+    c.json(await call("order_photos", { ...who(c), p_item: param(c, "item"), p_photos: (await readBody(c, body.photoOrder)).order, p_key: key(c) })));
+  app.delete("/b/:business/stock/:item/photos/:photo", async (c) =>
+    c.json(await call("delete_photo", { ...who(c), p_item: param(c, "item"), p_photo: param(c, "photo"), p_key: key(c) })));
   app.patch("/b/:business/stock/:id", async (c) =>
     c.json(await call("edit_item", { ...who(c), p_item: param(c, "id"), d: await readBody(c, body.editItem), p_key: key(c) })));
   for (const what of ["archive", "restore"] as const) {

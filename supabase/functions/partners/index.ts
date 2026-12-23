@@ -4,6 +4,7 @@ import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { createApp } from "./app.ts";
 import { sendMail } from "./email.ts";
+import { photoFiles } from "./photos.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", requireServiceKey(), {
   db: { schema: "partners" },
@@ -21,6 +22,7 @@ const app = createApp({
   // deno-lint-ignore no-explicit-any
   rpc: async (fn, args) => await (db as any).rpc(fn, args),
   sendMail,
+  files: () => photoFiles(),
   isTimer: (req) => requireInternalSecret(req, { envKeys: ["FLEET_CRON_SECRET"], headerNames: ["X-Fleet-Cron-Secret"] }) === null,
   appUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(),
 });

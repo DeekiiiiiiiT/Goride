@@ -30,8 +30,8 @@ export function CountBox({ value, onChange, label }: { value: number | null; onC
     </div>
   );
 }
-const Head = ({ p, shelf }: { p: Pick<CountPart, 'name' | 'brand' | 'partNumber' | 'faulty' | 'shelf'>; shelf?: string }) => (
-  <div className="card flex items-center gap-3 p-3"><PartTile name={p.name} /><span className="min-w-0 flex-1"><span className="block font-semibold">{p.name}</span><span className="block text-[13px] text-muted">{subline(p)}</span>
+const Head = ({ p, shelf }: { p: Pick<CountPart, 'name' | 'photo' | 'brand' | 'partNumber' | 'faulty' | 'shelf'>; shelf?: string }) => (
+  <div className="card flex items-center gap-3 p-3"><PartTile name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold">{p.name}</span><span className="block text-[13px] text-muted">{subline(p)}</span>
     {p.shelf && (shelf === undefined || shelfKey(shelf) !== shelfKey(p.shelf)) ? <span className="flex items-center gap-1 text-[13px] text-muted"><Icon name="location_on" size={15} className="text-primary" />Kept on {p.shelf}</span> : null}
     {p.faulty > 0 ? <span className="block text-[13px] text-warning">{n(p.faulty)} faulty. Don't count {p.faulty === 1 ? 'it' : 'them'}.</span> : null}</span></div>
 );

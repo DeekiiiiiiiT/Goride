@@ -9,9 +9,9 @@
 - **P1 slice 4, Labels and shelf count: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.11. It adds one database file (`20261223004755_partners_labels_count.sql`) and changes the `partners` server function.
 - **P1 slice 5, Bulk price change: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.13. It adds one database file (`20261223014354_partners_bulk_prices.sql`) and changes the `partners` server function.
 - **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
-- **P1 slice 7, Item photos: planned in full 22 Dec 2026 (§16.16), not built.** Its 3 drawings are made at the start of the build; the prompts are written.
+- **P1 slice 7, Item photos: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 67 of 67 drawn, desktop 64 of 64 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **Drawings (checked 22 Dec 2026).** Phone 69 of 69 drawn, desktop 65 of 65 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -777,7 +777,7 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 4 | **Labels and shelf count** | Print labels for parts without a barcode; count the shop shelf by shelf. Full spec: §16.10 | Uses slice 1's camera to count | 2 count tables, count and label functions | 4 + 4 |
 | 5 | **Bulk price change** | Raise or lower many prices together, seeing old and new first. Full spec: §16.12 | Needed when costs rise; less often than the jobs above | Price history table, 1 all-or-nothing function | 2 + 2 |
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up. Full spec: §16.14 | 2 + 2 |
-| 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, storage purpose, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
+| 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
 | 9 | **Ask Roam to add this part** | Send a missing part to Roam | Helps Roam's catalogue more than the shop's day | Own request table; a nameless copy for Dominion | 1 + 1 |
 | 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
@@ -2214,7 +2214,7 @@ One new migration.
 - **Through our server, not straight to storage.** After P1-71 the pair is about 0.3 MB, so one request can check, store and attach it. Sending straight to storage would need three requests and a new address on the live storage settings. The other purposes' direct path stays as it is.
 - **Order of work:** 1) the database checks the person, part and room, and writes the `photo` row under an id made from the request key; 2) the server stores both files under names built from that id; 3) the database marks it stored and puts it on the part, with the part locked. A repeat finds the same id and gets the same answer. Two people adding the 4th photo: one gets 409.
 - **The request fingerprint** in `app.ts` reads every body as text. This call must use the raw bytes instead, and has its own 2 MB limit; the 64 KB limit stays for all others.
-- **File rules:** a new `partner-parts` row in `_shared/objectStorage/purposes.ts` (public, JPG/PNG/WebP). Names: `partner-parts/<business>/<photo>.webp` and `<photo>-s.webp`. Kept in caches for 1 day, not a year, because these can be deleted.
+- **File rules:** in `partners/photos.ts` (JPG/PNG/WebP, looked at from the inside). No row in the shared `purposes.ts`: that list is for files sent straight to storage. Names: `partner-parts/<business>/<photo>.webp` and `<photo>-s.webp`. Kept in caches for 1 day, not a year, because these can be deleted.
 - **Limits:** 60 photos per person in 10 minutes. That's quicker than a person can take them, and stops a script.
 - **Storage not answering:** 503 "Photos can't be saved right now." Everything else keeps working. Storage keys missing: the same.
 - **Clean-up:** once a night. It takes photos with no part, older than 24 hours, 200 at a time, deletes both files, then the row. A file that fails is tried again the next night.
@@ -2279,14 +2279,14 @@ A small bottom sheet on a phone: **Take photo**, **Choose photos**, and the line
 
 | Screen | Phone (project 11502744826090261108) | Desktop (project 9179282005204682940) |
 |---|---|---|
-| F1 The part's page with photos | 68 | 65 (with the small squares) |
-| F2 Photos | 69 | not drawn: built from F2 phone and the drawn dialog |
+| F1 The part's page with photos | 68 ✔ `c8ccd2e82ce943a293d423f298df3390` | 65 (with the small squares) ✔ `33179d517890438988a28a9304ce37b5` |
+| F2 Photos | 69 ✔ `1225050736b74afe805f03e73151ef8d` | not drawn: built from F2 phone and the drawn dialog |
 
 The prompts are in the two files in `docs/stitch/`. Drawings use a plain grey picture box, never a made-up photo.
 
 #### Test copy
 
-- The live storage keys stay off in the test copy, so it needs somewhere of its own to keep files. A small file server is started with the test copy, on this computer only, and speaks the few storage calls we use (store, look, delete, show). `r2Client.ts` takes its address from a new setting, `R2_ENDPOINT`, accepted only for a local address. On live the setting doesn't exist, so nothing changes there.
+- The live storage keys stay off in the test copy, so it needs somewhere of its own to keep files. A small file server is started with the test copy, on this computer only, and speaks the few storage calls we use (store, look, delete, show). As built, the setting is `PARTNERS_LOCAL_FILES` and only the `partners` function reads it; it's accepted only for this computer. The shared storage code wasn't touched, so no other app's server changes. On live the setting doesn't exist.
 - This touches `scripts/testcopy.mjs`, which every session uses: the change is only added to, and slots without the setting work as before.
 
 #### Scenario list
@@ -2328,3 +2328,23 @@ The prompts are in the two files in `docs/stitch/`. Drawings use a plain grey pi
 4. After go-live: the owner adds and deletes one photo on a real phone. This is the only proof of the real storage, because the test copy never uses it.
 
 **Go-live order:** 1) the database file; 2) the `partners` server function; 3) the app. No new keys: the live server functions already have the storage keys. Slices 2 to 6's database files go first.
+
+### 16.17 Slice 7 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file; the database, server and race checks ran on that fresh copy. Database and race checks: all pass. Server checks: 912 of 912. Server unit tests: 22 of 22. App unit tests: 46 of 46.
+- Screen checks at three sizes: 36 new ones and 342 older ones pass.
+- All 26 scenarios in §16.16 are covered by these checks. Done test 1 (the storage holds none of the 4 files afterwards) ran on the test copy's own storage.
+- Speed with 10,000 parts and 9,000 photos: Stock and the No photo filter 40 ms each on the server.
+- Compared with the three drawings at phone and desktop size.
+- **Found and fixed in the review:** turning the phone sideways dropped photos still waiting to be sent; a message at the top could cover ✕ for 8 seconds (a tap now puts any message away); a part in a closed shop could still get photos; after a lost answer the page didn't look again. From slice 5: on Change prices, ⋯ shut by itself when opened while the prices were loading.
+- **Not run:** a real phone's camera, an iPhone, and the real storage.
+
+**Decided while building:**
+- Both sizes travel in one request as plain bytes, so a repeat of the same request is recognised.
+- iPhones write a small note block in every JPG they make. The app removes it before sending; the server refuses a file that still has one.
+- A file over 2 MB is refused without being read. The app never sends one.
+- The test copy now starts a small file store for each slot (ports 5189, 5199, 5209).
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function (the live storage keys are already there); 3) the app. Slices 2 to 6's database files go first. Then the owner adds and deletes one photo on a real phone.

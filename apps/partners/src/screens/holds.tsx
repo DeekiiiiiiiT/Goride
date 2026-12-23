@@ -39,7 +39,7 @@ function PhoneRow({ h, where }: { h: Hold; where: string | null }) {
   const { open } = useActions();
   return (
     <li><button type="button" onClick={() => open({ do: 'hold-open', id: h.id })} className={cx('card flex w-full items-center gap-3 p-3 text-left active:border-primary', isMissing(h) && '!border-danger-line')}>
-      <PartTile name={h.name} /><span className={cx('min-w-0 flex-1', h.ranOut && 'text-muted')}><span className="block font-medium">{h.name}</span><span className="block break-words text-[13px] text-muted">{count(h.qty)} for {h.customer}</span>{where ? <span className="block text-[13px] text-muted">{where}</span> : null}{isMissing(h) ? <span className="mt-1 block"><Short h={h} /></span> : null}</span>
+      <PartTile name={h.name} photo={h.photo} /><span className={cx('min-w-0 flex-1', h.ranOut && 'text-muted')}><span className="block font-medium">{h.name}</span><span className="block break-words text-[13px] text-muted">{count(h.qty)} for {h.customer}</span>{where ? <span className="block text-[13px] text-muted">{where}</span> : null}{isMissing(h) ? <span className="mt-1 block"><Short h={h} /></span> : null}</span>
       <span className="flex max-w-[40%] shrink-0 items-center gap-1 text-[13px]"><End h={h} /><Icon name="chevron_right" className="text-muted" /></span>
     </button></li>
   );
@@ -54,7 +54,7 @@ function Table({ groups, where }: { groups: HoldGroup[]; where: (h: Hold) => str
         <tr className={cx('border-b border-line', g.name === 'Missing' ? 'bg-danger/15' : 'bg-raised/40')}><th colSpan={7} scope="colgroup" className="px-5 py-2 text-left"><GroupName g={g} /></th></tr>
         {g.holds.map((h) => (
           <tr key={h.id} onClick={() => open({ do: 'hold-open', id: h.id })} className={cx('cursor-pointer border-b border-line hover:bg-raised', h.ranOut && 'text-muted')}>
-            <td className={td}><button type="button" onClick={(e) => { e.stopPropagation(); open({ do: 'hold-open', id: h.id }); }} className="flex min-h-11 items-center gap-3 text-left"><PartTile name={h.name} /><span className="min-w-0"><span className="block font-medium">{h.name}</span><span className="block text-[13px] text-muted">{[h.brand, where(h)].filter(Boolean).join(' · ')}</span></span></button></td>
+            <td className={td}><button type="button" onClick={(e) => { e.stopPropagation(); open({ do: 'hold-open', id: h.id }); }} className="flex min-h-11 items-center gap-3 text-left"><PartTile name={h.name} photo={h.photo} /><span className="min-w-0"><span className="block font-medium">{h.name}</span><span className="block text-[13px] text-muted">{[h.brand, where(h)].filter(Boolean).join(' · ')}</span></span></button></td>
             <td className={td}><span className="break-words">{h.customer}</span>{h.phone ? <span className="num block whitespace-nowrap text-[13px] text-muted min-[1100px]:hidden">{h.phone}</span> : null}</td><td className={cx(td, wide, 'num whitespace-nowrap text-muted')}>{h.phone ?? '—'}</td>
             <td className={cx(td, 'num text-right font-medium')}>{count(h.qty)}</td><td className={cx(td, wide, 'num whitespace-nowrap text-right font-medium')}>{money(h.price)}</td>
             <td className={td}><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><End h={h} /><Short h={h} /></span></td>

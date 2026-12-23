@@ -21,7 +21,7 @@ type Moved = Counts & { moveId?: string };
 export function ItemHead({ i, onChange, extra }: { i: Item; onChange?: () => void; extra?: ReactNode }) {
   const { shop, shopName } = useBusiness();
   return (
-    <div className="card flex items-center gap-3 p-3"><PartTile name={i.name} />
+    <div className="card flex items-center gap-3 p-3"><PartTile name={i.name} photo={i.photo} />
       <span className="min-w-0 flex-1"><span className="block font-semibold">{i.name}</span><span className="block text-[13px] text-muted">{i.held ? subline(i) : [subline(i), `${count(i.onHand)} in stock`].filter(Boolean).join(' · ')}</span>{i.held ? <span className="block text-[13px] text-muted">{count(i.onHand)} in stock · {count(i.held)} held · <span className="font-medium text-primary">{count(freeOf(i))} free</span></span> : null}
         {i.shelfSpot || i.shopId !== shop?.id ? <span className="flex items-center gap-1 text-[13px] text-muted"><Icon name="location_on" size={15} className="text-primary" />{[i.shopId !== shop?.id ? shopName(i.shopId) : null, i.shelfSpot].filter(Boolean).join(' · ')}</span> : null}{extra}</span>
       {onChange ? <Button className="!px-4" onClick={onChange}>Change</Button> : null}</div>
@@ -90,7 +90,7 @@ function Line({ l, short, from, put, remove }: { l: SellLine; short?: Short[stri
   const problem = i?.archived || (q.isError && (q.error as { status?: number }).status === 404) ? 'No longer in your stock. Remove it.' : gone ? 'Pick who it\'s for.' : l.hold && !h ? null : most !== undefined && l.qty > most ? (most < left! ? `${count(most)} free to sell. ${count(others)} held.` : `Only ${count(left!)} in stock`) : null;
   return (
     <li className={cx('card flex flex-col gap-3 p-3', problem && '!border-danger-line')}>
-      <div className="flex items-center gap-3"><PartTile name={l.name} /><span className="min-w-0 flex-1"><span className="block font-semibold">{i?.name ?? l.name}</span><span className="block text-[13px] text-muted">{i ? [subline(i), `${count(left ?? i.onHand)} in stock`, i.held ? `${count(i.held)} held` : null, i.shelfSpot].filter(Boolean).join(' · ') : ' '}</span></span>
+      <div className="flex items-center gap-3"><PartTile name={l.name} photo={i?.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold">{i?.name ?? l.name}</span><span className="block text-[13px] text-muted">{i ? [subline(i), `${count(left ?? i.onHand)} in stock`, i.held ? `${count(i.held)} held` : null, i.shelfSpot].filter(Boolean).join(' · ') : ' '}</span></span>
         <button type="button" aria-label={`Remove ${l.name}`} title="Remove" onClick={remove} className="btn btn-secondary btn-round shrink-0"><Icon name="delete" /></button></div>
       {i && (mine.length || gone) ? <SelectField label="Take from" value={gone ? 'gone' : l.hold ?? ''} onChange={(e) => { const to = mine.find((x) => x.id === e.target.value); put(to ? from(to, i) : { hold: undefined, qty: 1, price: fromMoney(i.price) }); }}>{gone ? <option value="gone" disabled>This hold has ended</option> : null}<option value="">Free ({count(freeOf(i))})</option>{mine.map((x) => <option key={x.id} value={x.id}>{x.customer} · {count(x.qty)}</option>)}</SelectField> : null}
       <div className="grid grid-cols-[auto_1fr] items-end gap-3"><Field label="How many">{() => <Stepper value={l.qty} onChange={(qty) => put({ qty })} label={`How many ${l.name}`} />}</Field><MoneyField label="Price each" value={l.price} onValue={(price) => put({ price })} error={toMoney(l.price) === null ? 'Enter a price.' : null} /></div>

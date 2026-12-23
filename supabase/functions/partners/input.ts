@@ -122,10 +122,12 @@ export const body = {
   countNone: z.object({ items: z.array(id).min(1, "Pick a part first").max(200, "Pick 200 parts at a time") }).strict(),
   finishCount: z.object({ asOf: z.string().regex(/^[0-9a-f]{32}$/) }).strict(),
   /** Picked one by one, or everything Stock shows for these filters. */
+  /** The whole list, main one first. */
+  photoOrder: z.object({ order: z.array(id).min(1).max(4) }).strict(),
   priceParts: z.object({
     ids: z.array(id).min(1, "Pick a part first").max(5000, "Pick 5,000 parts at a time").optional(),
     filter: z.object({
-      shop: id.optional(), q: z.string().trim().max(100).optional(), low: z.boolean().optional(), out: z.boolean().optional(), notLinked: z.boolean().optional(), faulty: z.boolean().optional(),
+      shop: id.optional(), q: z.string().trim().max(100).optional(), low: z.boolean().optional(), out: z.boolean().optional(), notLinked: z.boolean().optional(), noPhoto: z.boolean().optional(), faulty: z.boolean().optional(),
       condition: condition.optional(), partType: partType.optional(), supplier: id.optional(),
     }).strict().optional(),
   }).strict().refine((v) => (v.ids === undefined) !== (v.filter === undefined), "Pick which parts."),
@@ -177,7 +179,7 @@ export const query = {
   cars: z.object({ make: z.string().trim().min(1).max(80).optional(), model: z.string().trim().min(1).max(80).optional() }).strict().refine(cursorTogether("make", "model")),
   parts: z.object({ q, car: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional() }).strict(),
   stock: z.object({
-    shop: id.optional(), q, low: flag, out: flag, notLinked: flag, faulty: flag, archived: flag,
+    shop: id.optional(), q, low: flag, out: flag, notLinked: flag, noPhoto: flag, faulty: flag, archived: flag,
     condition: condition.optional(), partType: partType.optional(), supplier: id.optional(), /** Not the parts of closed shops. */ openOnly: flag,
     sort: z.enum(["name", "count", "recent"]).optional(), afterKey: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterKey", "afterId")).refine((v) =>

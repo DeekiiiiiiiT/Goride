@@ -21,7 +21,7 @@ const isWin = process.platform === 'win32';
 const take = process.argv.includes('--take');
 const stateFile = join(SLOT.dir, 'pids.json');
 // Only this slot's own app ports. The owner's normal apps (3000, 3001, 5173, …) are never touched.
-const WATCH_PORTS = APP_LINKS.map((a) => a.port);
+const WATCH_PORTS = [...APP_LINKS.map((a) => a.port), SLOT.filesPort];
 
 guardSlot(SLOT, root, `stop slot ${SLOT.label}`, { take });
 
@@ -73,4 +73,4 @@ if (busy.length) {
   console.error(`Slot ${SLOT.label} stopped, but ports still listening: ${busy.join(', ')}`);
   process.exit(1);
 }
-console.log(`Test copy slot ${SLOT.label} stopped (fake data kept) and freed. Ports ${WATCH_PORTS[0]}–${WATCH_PORTS[WATCH_PORTS.length - 1]} are free.`);
+console.log(`Test copy slot ${SLOT.label} stopped (fake data kept) and freed. Ports ${WATCH_PORTS.join(', ')} are free.`);

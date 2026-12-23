@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useActions } from '../lib/actions';
@@ -5,12 +6,14 @@ import { usePhone } from '../lib/device';
 import { carYears, conditionName, count, date, isoDay, money, partTypeName } from '../lib/format';
 import { freeOf } from '../lib/holds';
 import { pages, useFits, useItem, useMoves } from '../lib/queries';
+import { letGoPhotos } from '../lib/photos';
 import { useBusiness, useSave } from '../lib/session';
 import type { Car, Item } from '../lib/types';
 import { Page } from '../shell/frame';
 import { PartHolds } from '../sheets/holds';
-import { Badge, Button, Icon, IconTile, Notice, PartTile, Ring, Row, Tip } from '../ui/kit';
+import { Badge, Button, Icon, IconTile, Notice, Ring, Row, Tip } from '../ui/kit';
 import { Menu, useToast } from '../ui/overlay';
+import { PartPhotos } from '../ui/photos';
 import { isLow, subline } from '../ui/search';
 import { LoadFailed, Loading, LoadMore } from '../ui/states';
 import { Timeline } from '../ui/moves';
@@ -20,6 +23,8 @@ export function ItemPage() {
   const { isManager, canSave, openShops, shopName, path, pickShop } = useBusiness();
   const item = useItem(id); const i = item.data; const moves = useMoves({ item: id, limit: 20 }, !!i);
   const restore = useSave<void>((_a, key) => api(path(`/stock/${id}/restore`), { method: 'POST', body: {}, key }), () => toast('Back in your stock list'));
+  // Here and not in the photo box: turning the phone swaps the box, and what's waiting must still go.
+  useEffect(() => () => { if (id) letGoPhotos(id); }, [id]);
   const back = { to: '/stock', label: 'Stock' };
   if (!i) return <Page title="Part" back={back} hideTitle>{item.isError ? <LoadFailed what="this part" error={item.error} retry={() => void item.refetch()} /> : <Loading rows={4} />}</Page>;
   const hold = { disabled: !canSave || freeOf(i) === 0, open: () => open({ do: 'hold', item: i.id }) };
@@ -40,14 +45,14 @@ export function ItemPage() {
   return (
     <Page title={i.name} back={back} menu={phone && !i.archived ? menu : null} hideTitle bottom={phone && main ? main : null}>
       {restore.error ? <Notice look="out">{restore.error.message}</Notice> : null}
-      <section className="card card-hero flex flex-col items-center gap-4 p-4 text-center md:flex-row md:gap-6 md:p-6 md:text-left">
-        <div className="flex shrink-0 flex-col items-center gap-2"><Ring value={i.onHand} under="in stock" size={phone ? 116 : 124} colour={colour} share={i.onHand === 0 ? 0 : i.lowStockAt ? Math.min(1, i.onHand / (i.lowStockAt * 4)) : 1} />{i.held ? <span className="text-[13px] font-medium text-primary">{count(i.held)} held</span> : null}{i.lowStockAt !== null ? <span className="text-[12px] text-muted">Low at {count(i.lowStockAt)}</span> : null}</div>
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-2.5 md:items-start">
-          <div className="flex flex-col items-center gap-3 md:flex-row"><PartTile name={i.name} /><div><h1 className="!text-[22px]">{i.name}</h1>{subline(i) ? <p className="text-[14px] text-muted">{subline(i)}</p> : null}</div></div>
+      <section className="card card-hero flex flex-col items-center gap-4 p-4 text-center md:flex-row md:flex-wrap md:gap-6 md:p-6 md:text-left min-[75rem]:flex-nowrap">
+        <div className="flex shrink-0 items-start justify-center gap-7 md:items-center md:gap-6">{phone ? null : <PartPhotos key={i.id} i={i} />}<div className="flex shrink-0 flex-col items-center gap-2"><Ring value={i.onHand} under="in stock" size={phone ? 116 : 124} colour={colour} share={i.onHand === 0 ? 0 : i.lowStockAt ? Math.min(1, i.onHand / (i.lowStockAt * 4)) : 1} />{i.held ? <span className="text-[13px] font-medium text-primary">{count(i.held)} held</span> : null}{i.lowStockAt !== null ? <span className="text-[12px] text-muted">Low at {count(i.lowStockAt)}</span> : null}</div>{phone ? <div className="pt-3.5"><PartPhotos key={i.id} i={i} /></div> : null}</div>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-2.5 md:min-w-[220px] md:items-start">
+          <div><h1 className="!text-[22px]">{i.name}</h1>{subline(i) ? <p className="text-[14px] text-muted">{subline(i)}</p> : null}</div>
           <div className="flex flex-wrap justify-center gap-2 md:justify-start">{i.archived ? <Badge>Archived</Badge> : null}<Badge look="cyan">{conditionName[i.condition]}</Badge>{i.partType ? <Badge>{partTypeName[i.partType]}</Badge> : null}<Badge icon="storefront">{shopName(i.shopId)}</Badge>{i.shelfSpot ? <Badge icon="location_on">{i.shelfSpot}</Badge> : null}</div>
           <p className="num text-[24px] font-bold">{money(i.price)}</p>
         </div>
-        {phone ? null : <div className="flex shrink-0 flex-wrap items-center gap-3">{main}{i.archived ? null : menu}</div>}
+        {phone ? null : <div className="flex flex-wrap items-center gap-3 md:basis-full min-[75rem]:shrink-0 min-[75rem]:basis-auto">{main}{i.archived ? null : menu}</div>}
       </section>
       {i.faulty > 0 ? <div className="badge-out flex items-center gap-3 rounded-card border px-4 py-3"><Icon name="error" /><span className="flex-1 font-semibold text-ink">{count(i.faulty)} faulty</span>{isManager ? <Button disabled={!canSave} onClick={() => open({ do: 'faulty', item: i.id })}>Sort out</Button> : null}</div> : null}
       <PartHolds i={i} />

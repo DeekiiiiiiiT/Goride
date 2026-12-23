@@ -99,7 +99,7 @@ function Restock({ shopId, none }: { shopId: string; none: boolean }) {
       {none ? <p className="py-4 text-[14px] text-muted">Nothing is low</p> : out.isPending || low.isPending ? <Loading rows={3} /> : (
         <ul>{items.map((i) => (
           <li key={i.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-            <Link to={`/stock/${i.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
+            <Link to={`/stock/${i.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 hover:text-primary"><PartTile name={i.name} photo={i.photo} /><span className="min-w-0"><span className="block font-medium">{i.name}</span><span className="block text-[13px] text-muted">{i.brand}</span></span></Link>
             <StockBadge item={i} /><span className="num w-8 text-right font-bold">{count(i.onHand)}</span>
             <Button className="!px-4" disabled={!canSave} aria-label={`Receive ${i.name}`} onClick={() => open({ do: 'receive', item: i.id })}>Receive</Button>
           </li>))}</ul>

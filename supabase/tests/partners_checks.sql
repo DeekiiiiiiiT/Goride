@@ -411,6 +411,50 @@ begin
   perform pg_temp.is((select count(*) from partners.request_log where result::text ~ 'Andre|Paul Reid|555 0142'), 0::bigint, 'no customer in a saved answer');
 end $$;
 
+-- 12f. Photos: on a part only when stored, 4 at most, shared by a move, and the unused ones cleaned up --------------
+do $$
+declare a uuid := pg_temp.id(10); own uuid := pg_temp.id(1); s uuid := pg_temp.id(11); x uuid; y uuid; z uuid; c uuid; g uuid; pm uuid := gen_random_uuid(); v jsonb; ph uuid[] := '{}'; o text; t timestamptz;
+begin
+  x := (partners.create_item(own, a, s, '{"name": "Photo check", "sku": "PHO-X", "price": 100}', 3, 'check-photo-0') ->> 'itemId')::uuid;
+  select updated_at into t from partners.stock_item where id = x;
+  for n in 1..4 loop
+    v := partners.start_photo(own, a, x, '{"big": "webp", "small": "jpg", "width": 1600, "height": 1200, "bytes": 1000}', 'check-photo-a' || n || '|p' || n);
+    perform pg_temp.is(v ->> 'done', 'false', 'a new one'); perform pg_temp.is(jsonb_array_length(partners.photos_json(x)), n - 1, 'not on the part before the files are in');
+    perform pg_temp.is(v ->> 'small', format('partner-parts/%s/%s-s.jpg', a, v ->> 'photoId'), 'its name');
+    ph := ph || (v ->> 'photoId')::uuid; v := partners.finish_photo(own, a, x, ph[n]); perform pg_temp.is(jsonb_array_length(v -> 'photos'), n, 'then it is');
+    perform partners.finish_photo(own, a, x, ph[n]); perform pg_temp.is(jsonb_array_length(partners.photos_json(x)), n, 'once');
+  end loop;
+  perform pg_temp.is(partners.start_photo(own, a, x, '{}', 'check-photo-a4|p4') ->> 'done', 'true', 'the same tap again');
+  perform pg_temp.refused(format('select partners.start_photo(%L,%L,%L,''{}'',''check-photo-a4|other'')', own, a, x), 'PT409', 'request_key_reused', 'the same tap, another picture');
+  perform pg_temp.refused(format('select partners.start_photo(%L,%L,%L,''{}'',''check-photo-a5|p5'')', own, a, x), 'PT409', 'too_many_photos', 'a fifth');
+  perform pg_temp.refused(format('select partners.finish_photo(%L,%L,%L,%L)', own, a, x, gen_random_uuid()), 'PT404', 'not_found', 'a made-up one');
+  v := partners.order_photos(own, a, x, array[ph[3], ph[1], ph[2], ph[4]], 'check-photo-o1'); perform pg_temp.is(v -> 'photos' -> 0 ->> 'id', ph[3]::text, 'the main one'); set constraints all immediate; set constraints all deferred;
+  perform pg_temp.is(partners.item_picture(x, null) ->> 'key', format('partner-parts/%s/%s-s.jpg', a, ph[3]), 'is the one in lists');
+  perform pg_temp.refused(format('select partners.order_photos(%L,%L,%L,%L,''check-photo-o2'')', own, a, x, array[ph[1], ph[2], ph[3]]), 'PT409', 'photos_changed', 'one left out');
+  perform pg_temp.refused(format('select partners.order_photos(%L,%L,%L,%L,''check-photo-o3'')', own, a, x, array[ph[1], ph[2], ph[3], ph[3]]), 'PT409', 'photos_changed', 'one twice');
+  v := partners.delete_photo(own, a, x, ph[3], 'check-photo-d1'); perform pg_temp.is((v -> 'photos' -> 0 ->> 'id') || jsonb_array_length(v -> 'photos'), ph[1] || '3', 'the next one is the main one'); perform pg_temp.is((select string_agg(place::text, '' order by place) from partners.item_photo where stock_item_id = x), '123', 'no gaps');
+  perform pg_temp.refused(format('select partners.delete_photo(%L,%L,%L,%L,''check-photo-d2'')', own, a, x, ph[3]), 'PT409', 'photos_changed', 'deleted twice');
+  perform pg_temp.is((select updated_at from partners.stock_item where id = x), t, 'photos don''t change the order in Stock'); perform pg_temp.is((select count(*) from partners.stock_move where stock_item_id = x), 1::bigint, 'nor the moves');
+  -- Moving some to another shop takes the photos along, unless the part there has its own.
+  y := (partners.transfer(own, a, x, pg_temp.id(12), 1, 'check-photo-t1') -> 'to' ->> 'itemId')::uuid; perform pg_temp.is(partners.photos_json(y), partners.photos_json(x), 'the same photos there');
+  perform partners.delete_photo(own, a, y, ph[1], 'check-photo-d3'); perform partners.transfer(own, a, x, pg_temp.id(12), 1, 'check-photo-t2'); perform pg_temp.is(jsonb_array_length(partners.photos_json(y)), 2, 'its own stay'); perform pg_temp.is(jsonb_array_length(partners.photos_json(x)), 3, 'deleted there only');
+  -- Catalogue picture: only a ready one, only when the shop has none.
+  insert into public.part_interchange_group (code, label, fit_scope) values ('partners-check', 'Partners check', 'chassis') returning id into g; insert into public.part_category (slug, label) values ('partners-check-photo', 'x') returning id into c;
+  insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision, interchange_group_id) values (pm, c, 'Chk', 'CHK-P', 'Chk', 'https://example.test/x', 'confirmed', g);
+  insert into public.part_picture (interchange_group_id, manufacturer, part_number, part_name, status, r2_key, made_at) values (g, 'Chk', 'CHK-P', 'Chk', 'ready', 'part-pictures/check.webp', now());
+  perform pg_temp.is(partners.item_picture(gen_random_uuid(), pm), '{"key": "part-pictures/check.webp", "example": true}'::jsonb, 'Roam''s picture'); perform pg_temp.is(partners.item_picture(x, pm) ->> 'example', 'false', 'its own first');
+  foreach o in array array['hidden', 'failed', 'queued', 'making'] loop update public.part_picture set status = o where interchange_group_id = g; perform pg_temp.is(partners.item_picture(gen_random_uuid(), pm), null::jsonb, o || ' never shows'); end loop;
+  -- Clean-up: a day old, on no part.
+  perform pg_temp.is(partners.take_unused_photos(200), '[]'::jsonb, 'too new'); update partners.photo set created_at = now() - interval '25 hours' where business_id = a;
+  v := partners.take_unused_photos(200); perform pg_temp.is(v, jsonb_build_array(jsonb_build_object('id', ph[3], 'keys', (select jsonb_build_array(big_key, small_key) from partners.photo where id = ph[3]))), 'only the one no part uses');
+  perform pg_temp.is(partners.take_unused_photos(200), '[]'::jsonb, 'not twice in a night'); update partners.photo set clean_tried_at = now() - interval '23 hours' where id = ph[3]; perform pg_temp.is(jsonb_array_length(partners.take_unused_photos(200)), 1, 'tried again the next night');
+  perform pg_temp.is(partners.drop_photos(ph), 1, 'a used one is never dropped'); perform pg_temp.is((select count(*) from partners.photo where business_id = a), 3::bigint, 'three left');
+  -- Archived: they stay, no new ones.
+  z := (partners.create_item(own, a, s, '{"name": "Photo old", "sku": "PHO-Z", "price": 100}', 0, 'check-photo-z') ->> 'itemId')::uuid; v := partners.start_photo(own, a, z, '{"big": "png", "small": "png", "width": 1, "height": 1, "bytes": 10}', 'check-photo-z1|p'); update partners.stock_item set archived_at = now() where id = z;
+  perform pg_temp.refused(format('select partners.finish_photo(%L,%L,%L,%L)', own, a, z, v ->> 'photoId'), 'PT409', null, 'archived while it was sent');
+  perform pg_temp.is((select count(*) from cron.job where jobname = 'partners-photo-clean-up' and schedule = '20 8 * * *'), 1::bigint, 'the timer');
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

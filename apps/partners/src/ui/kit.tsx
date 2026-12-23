@@ -2,6 +2,8 @@ import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLA
 import * as Popover from '@radix-ui/react-popover';
 import { count, initials } from '../lib/format';
 import { partIcon } from '../lib/partIcon';
+import { photoUrl } from '../lib/photoUrl';
+import type { Picture } from '../lib/types';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -135,7 +137,13 @@ export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How m
 
 export const Badge = ({ look = 'plain', children, icon }: { look?: 'ok' | 'low' | 'out' | 'link' | 'cyan' | 'plain'; children: ReactNode; icon?: string }) => <span className={`badge badge-${look}`}>{icon ? <Icon name={icon} size={14} /> : null}{children}</span>;
 export const IconTile = ({ name, className, size = 22 }: { name: string; className?: string; size?: number }) => <span className={cx('tile grid h-11 w-11 shrink-0 place-items-center text-primary', className)}><Icon name={name} size={size} /></span>;
-export const PartTile = ({ name, className }: { name: string; className?: string }) => <IconTile name={partIcon(name)} className={className} />;
+/** A part's picture, or its icon when there is none or it doesn't load. The same size either way, so lists never jump. */
+export const PartTile = ({ name, photo, className, size }: { name: string; photo?: Picture | null; className?: string; size?: number }) => (photo ? <PartPicture key={photo.key} name={name} src={photoUrl(photo.key)} className={className} size={size} /> : <IconTile name={partIcon(name)} className={className} size={size} />);
+function PartPicture({ name, src, className, size }: { name: string; src: string; className?: string; size?: number }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <IconTile name={partIcon(name)} className={className} size={size} />;
+  return <span className={cx('tile block h-11 w-11 shrink-0 overflow-hidden', className)}><img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} className="h-full w-full object-cover" /></span>;
+}
 export const Avatar = ({ name, size = 44 }: { name: string; size?: number }) => <span aria-hidden="true" className="accent-fill num grid shrink-0 place-items-center rounded-full font-bold" style={{ width: size, height: size, fontSize: size * 0.36 }}>{initials(name)}</span>;
 
 const COLOURS = { ok: 'var(--app-success)', low: 'var(--app-warning)', out: 'var(--app-danger)', link: 'var(--app-accent)', cyan: 'var(--app-primary)' };

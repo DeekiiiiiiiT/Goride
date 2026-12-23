@@ -63,8 +63,8 @@ export function ChangePrices() {
 
   const back = { to: PICK, label: 'Pick parts' };
   const menu = <Menu items={[{ label: 'Past changes', icon: 'history', onPick: () => nav('/prices/changes') }, d.ids.length > 0 && { label: 'Clear the list', icon: 'delete', danger: true, disabled: save.busy, onPick: wipe }]} />;
-  if (!d.ids.length) return <Page title="Change prices" back={{ to: '/stock', label: 'Stock', straight: true }} menu={menu}>{gone ? <Notice>{gone === 1 ? '1 part is no longer in stock.' : `${count(gone)} parts are no longer in stock.`}</Notice> : null}<StateCard icon="sell" title="Pick the parts first"><Button look="primary" icon="done_all" onClick={() => nav(PICK)}>Pick parts</Button></StateCard></Page>;
-  if (!q.data) return <Page title="Change prices" back={back} menu={menu}>{q.isError ? <LoadFailed what="these parts" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={6} />}</Page>;
+  if (!d.ids.length) return <Page key={business.id} title="Change prices" back={{ to: '/stock', label: 'Stock', straight: true }} menu={menu}>{gone ? <Notice>{gone === 1 ? '1 part is no longer in stock.' : `${count(gone)} parts are no longer in stock.`}</Notice> : null}<StateCard icon="sell" title="Pick the parts first"><Button look="primary" icon="done_all" onClick={() => nav(PICK)}>Pick parts</Button></StateCard></Page>;
+  if (!q.data) return <Page key={business.id} title="Change prices" back={back} menu={menu}>{q.isError ? <LoadFailed what="these parts" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={6} />}</Page>;
 
   const go = <Button look="primary" icon="check" busy={save.busy} disabled={!canSave || !going.length || (!!problem && !isBlank(rule.by))} onClick={() => void save.run()}>{going.length ? `Change ${plural(going.length, 'price')}` : 'Change prices'}</Button>;
   const how = (

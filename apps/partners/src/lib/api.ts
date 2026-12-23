@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 export const newKey = () => crypto.randomUUID();
 
-type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signedOut?: boolean; signal?: AbortSignal };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; /** A photo, sent as it is. */ bytes?: Uint8Array; key?: string; signedOut?: boolean; signal?: AbortSignal };
 
 /** The one way to talk to the server. */
 export async function api<T>(path: string, o: Options = {}): Promise<T> {
@@ -18,7 +18,7 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
   const token = data.session?.access_token;
   if (!o.signedOut && !token) throw new ApiError(401, 'signed_out', 'Sign in again.');
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 30000);
+  const timer = setTimeout(() => stop.abort(), o.bytes ? 90000 : 30000);
   o.signal?.addEventListener('abort', () => stop.abort(), { once: true });
   let res: Response;
   try {
@@ -26,10 +26,10 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
       method: o.method ?? 'GET',
       headers: {
         apikey: publicAnonKey, Authorization: `Bearer ${token ?? publicAnonKey}`,
-        ...(o.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(o.body !== undefined ? { 'Content-Type': 'application/json' } : o.bytes ? { 'Content-Type': 'application/octet-stream' } : {}),
         ...(o.key ? { 'Idempotency-Key': o.key } : {}),
       },
-      body: o.body === undefined ? undefined : JSON.stringify(o.body), signal: stop.signal,
+      body: o.bytes ? o.bytes as BodyInit : o.body === undefined ? undefined : JSON.stringify(o.body), signal: stop.signal,
     });
   } catch (e) {
     if (o.signal?.aborted) throw e;

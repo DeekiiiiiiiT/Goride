@@ -16,7 +16,7 @@ export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'home', shop], queryFn: ({ signal }) => api<StockTotals>(path(`/home${qs({ shop })}`), { signal }), enabled: business.status !== 'closed' });
 }
-export type StockFilters = { shop?: string | null; q?: string; low?: boolean; out?: boolean; notLinked?: boolean; faulty?: boolean; archived?: boolean; condition?: string; partType?: string; supplier?: string; /** Not the parts of closed shops. */ openOnly?: boolean; sort?: string; limit?: number };
+export type StockFilters = { shop?: string | null; q?: string; low?: boolean; out?: boolean; notLinked?: boolean; noPhoto?: boolean; faulty?: boolean; archived?: boolean; condition?: string; partType?: string; supplier?: string; /** Not the parts of closed shops. */ openOnly?: boolean; sort?: string; limit?: number };
 type StockPage = { items: Item[]; next: { afterKey: string; afterId: string } | null; exactId: string | null };
 export function useStock(f: StockFilters, enabled = true) {
   const { business, path } = useBusiness();

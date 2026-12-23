@@ -4,6 +4,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createApp, type Deps, type RpcError } from "./app.ts";
 import { inviteMail, type Mail, type Morning, morningMail, type Sent } from "./email.ts";
 import { phoneNumber } from "./input.ts";
+import { MAX_BYTES, photoFiles, readPhoto } from "./photos.ts";
 import { cleanRow } from "./stockList.ts";
 
 const B = "9a27e000-0000-4000-8000-000000000001";
@@ -13,6 +14,7 @@ type Call = { fn: string; args: Record<string, unknown> };
 function setup(answers: Record<string, unknown> = {}, errors: Record<string, RpcError> = {}, mail: Sent | Sent[] = "sent") {
   const calls: Call[] = [];
   const mails: Mail[] = [];
+  const store = { broken: "", put: [] as [string, string, number][], removed: [] as string[] };
   const deps: Deps = {
     getPerson: (t) => t === "down" ? Promise.reject(new Error("auth 503")) : Promise.resolve(t.startsWith("good") || t.includes(".") ? { id: "u1", email: "a@local.test" } : null),
     rpc: (fn, args) => {
@@ -20,6 +22,10 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       if (errors[fn]) return Promise.resolve({ data: null, error: errors[fn] });
       return Promise.resolve({ data: fn in answers ? answers[fn] : fn === "take_token" ? null : { ok: true }, error: null });
     },
+    files: () => ({
+      put: (k, b, t) => { if (store.broken && k.includes(store.broken)) return Promise.reject(new Error("R2 500")); store.put.push([k, t, b.length]); return Promise.resolve(); },
+      remove: (ks) => { if (store.broken && ks[0].includes(store.broken)) return Promise.reject(new Error("R2 500")); store.removed.push(...ks); return Promise.resolve(); },
+    }),
     sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
     isTimer: (r) => r.headers.get("X-Fleet-Cron-Secret") === "timer",
     mailGapMs: 0,
@@ -29,9 +35,9 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
     app.request(`/partners${path}`, {
       method,
       headers: { Authorization: "Bearer good", "Content-Type": "application/json", "Idempotency-Key": "key-12345678", ...headers },
-      body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : typeof body === "string" ? body : body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body),
     });
-  return { req, calls, mails };
+  return { req, calls, mails, store };
 }
 const aal = (level: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ aal: level }))}.y` });
 
@@ -299,4 +305,67 @@ Deno.test("holds: only what the page may send gets through, and no customer in a
   assertEquals((await req("POST", `/b/${B}/holds`, { ...good, name: " Andre Brown ", hours: 2 })).status, 201);
   assertEquals([calls[0].fn, calls[0].args.p_hold, calls[0].args.d], ["save_hold", null, { ...good, hours: 2 }]);
   assert(!String(calls[0].args.p_key).includes("Andre"));
+});
+
+// ─── Photos ──────────────────────────────────────────────────────────────────
+const bytes = (...x: (number[] | string | Uint8Array)[]) => new Uint8Array(x.flatMap((p) => typeof p === "string" ? [...p].map((c) => c.charCodeAt(0)) : [...p]));
+const n32 = (n: number) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+const n16 = (n: number) => [n >> 8, n & 255];
+const chunk = (kind: string, data: number[] = []) => bytes(n32(data.length), kind, data, [0, 0, 0, 0]);
+const png = (w: number, h: number, ...extra: Uint8Array[]) => bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], chunk("IHDR", [...n32(w), ...n32(h), 8, 2, 0, 0, 0]), ...extra, chunk("IDAT", [1, 2, 3]), chunk("IEND"));
+const part = (kind: number, data: Uint8Array) => bytes([0xff, kind], n16(data.length + 2), data);
+const jpg = (w: number, h: number, ...extra: Uint8Array[]) => bytes([0xff, 0xd8], part(0xe0, bytes("JFIF", [0, 1, 1])), ...extra, part(0xc0, bytes([8], n16(h), n16(w), [3])), part(0xda, bytes([1, 2, 3])), [7, 7, 0xff, 0xd9]);
+const riff = (...chunks: Uint8Array[]) => { const b = bytes("WEBP", ...chunks); return bytes("RIFF", n32(b.length).reverse(), b); };
+const wchunk = (kind: string, d: number[]) => bytes(kind, n32(d.length).reverse(), d, d.length % 2 ? [0] : []);
+const vp8x = (w: number, h: number) => wchunk("VP8X", [0, 0, 0, 0, ...n32(w - 1).reverse().slice(0, 3), ...n32(h - 1).reverse().slice(0, 3)]);
+const vp8 = (w: number, h: number) => wchunk("VP8 ", [0, 0, 0, 0x9d, 1, 0x2a, w & 255, w >> 8, h & 255, h >> 8]);
+const vp8l = (w: number, h: number) => { const n = (w - 1) + (h - 1) * 16384; return wchunk("VP8L", [0x2f, n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24, 0]); };
+const pair = (big: Uint8Array, small: Uint8Array = png(320, 320)) => bytes(n32(big.length), big, small);
+const verdict = (b: Uint8Array) => { const r = readPhoto(b); return "bad" in r ? r.bad : `${r.big.ext} ${r.big.width}x${r.big.height} + ${r.small.ext} ${r.small.width}`; };
+
+Deno.test("photos: what a file is and how big, from its insides", () => {
+  assertEquals(verdict(pair(jpg(1600, 900))), "jpg 1600x900 + png 320");
+  assertEquals(verdict(pair(riff(vp8(1200, 1600)), jpg(300, 300))), "webp 1200x1600 + jpg 300");
+  assertEquals(verdict(pair(riff(vp8l(1600, 1599)))), "webp 1600x1599 + png 320");
+  assertEquals(verdict(pair(riff(vp8x(1024, 7), vp8(1024, 7)))), "webp 1024x7 + png 320");
+  assertEquals(verdict(pair(png(5, 6), png(5, 5))), "png 5x6 + png 5");
+  for (const big of [jpg(1601, 9), png(9, 1601), riff(vp8(1601, 9)), riff(vp8l(9, 1601)), riff(vp8x(1601, 1), vp8(1, 1))]) assertEquals(verdict(pair(big)), "photo_too_big");
+  assertEquals(verdict(pair(jpg(9, 9), jpg(321, 10))), "photo_too_big");
+  assertEquals(verdict(pair(bytes(png(9, 9).subarray(0, 33), chunk("IDAT", Array(MAX_BYTES).fill(0)).subarray(0), chunk("IEND")))), "photo_too_big");
+});
+Deno.test("photos: anything that says where it was taken is refused", () => {
+  const exif = bytes("Exif", [0, 0], "GPS 18.01,-76.79");
+  for (
+    const big of [
+      jpg(9, 9, part(0xe1, exif)), jpg(9, 9, part(0xed, exif)), jpg(9, 9, part(0xfe, bytes("Kingston"))), jpg(9, 9, part(0xe2, bytes("MPF", [0], "x".repeat(9)))),
+      png(9, 9, chunk("eXIf", [1])), png(9, 9, chunk("tEXt", [1])), png(9, 9, chunk("iTXt", [1])), bytes(png(9, 9), "Kingston"),
+      riff(vp8x(9, 9), vp8(9, 9), wchunk("EXIF", [1, 2])), riff(vp8x(9, 9), vp8(9, 9), wchunk("XMP ", [1, 2])), bytes(riff(vp8(9, 9)), "Kingston"),
+    ]
+  ) assertEquals(verdict(pair(big)), "photo_has_notes");
+  assertEquals(verdict(pair(png(9, 9), jpg(9, 9, part(0xe1, exif)))), "photo_has_notes");
+  assertEquals(verdict(pair(jpg(9, 9, part(0xe2, bytes("ICC_PROFILE", [0, 1, 1]))))), "jpg 9x9 + png 320");
+});
+Deno.test("photos: words, other files and cut-off ones are refused, never a crash", () => {
+  const ok = pair(jpg(400, 300));
+  for (const b of [new Uint8Array(), bytes([0, 0]), bytes(n32(0), jpg(9, 9)), bytes([255, 255, 255, 255], jpg(9, 9)), pair(bytes("not a picture, sorry")), pair(bytes("GIF89a", Array(20).fill(0))), pair(bytes("<svg xmlns=...>")), pair(bytes([0, 0, 0, 24], "ftypheic", Array(9).fill(0))), pair(png(0, 9)), pair(riff())]) assertEquals(verdict(b), "not_a_picture");
+  for (const whole of [ok, pair(png(9, 9)), pair(riff(vp8x(9, 9), vp8(9, 9)))]) for (let n = 0; n < whole.length; n++) { const v = verdict(whole.subarray(0, n)); assert(v === "not_a_picture", `${n}: ${v}`); }
+});
+Deno.test("adding a photo: names from the database, files stored, then on the part; storage down is said", async () => {
+  const P = `/b/${B}/stock/${I}/photos`; const oct = { "Content-Type": "application/octet-stream" }; const start = { done: false, photoId: "p1", big: "partner-parts/x/p1.jpg", small: "partner-parts/x/p1-s.png" };
+  const one = setup({ start_photo: start, finish_photo: { photos: [1] } }); const r = await one.req("POST", P, pair(jpg(400, 300)), oct); assertEquals([r.status, await r.json()], [201, { photos: [1] }]);
+  assertEquals(one.calls.map((c) => c.fn), ["start_photo", "finish_photo"]); assertEquals(one.store.put.map((p) => p.slice(0, 2)).sort(), [[start.small, "image/png"], [start.big, "image/jpeg"]]);
+  assertEquals(one.calls[0].args.p, { big: "jpg", small: "png", width: 400, height: 300, bytes: pair(jpg(400, 300)).length - 4 });
+  await one.req("POST", P, pair(jpg(400, 300)), oct); await one.req("POST", P, pair(jpg(400, 301)), oct); const keys = one.calls.filter((c) => c.fn === "start_photo").map((c) => c.args.p_key); assert(keys[0] === keys[1] && keys[1] !== keys[2], "the same bytes, the same print");
+  const again = setup({ start_photo: { done: true, photos: [2] } }); assertEquals(await (await again.req("POST", P, pair(jpg(9, 9)), oct)).json(), { photos: [2] }); assertEquals(again.store.put, []);
+  const down = setup({ start_photo: start }); down.store.broken = "p1"; const d = await down.req("POST", P, pair(jpg(9, 9)), oct); assertEquals([d.status, (await d.json()).code], [503, "photos_down"]); assertEquals(down.calls.map((c) => c.fn), ["start_photo"]);
+  const bad = setup(); assertEquals([(await bad.req("POST", P, bytes("hello, not a picture"), oct)).status, (await bad.req("POST", P, new Uint8Array(2.1 * 1024 * 1024), oct)).status], [422, 413]); assertEquals(bad.calls, []);
+});
+Deno.test("photo clean-up: the timer only, and a file that fails keeps its row", async () => {
+  assertEquals((await setup().req("POST", "/jobs/photo-clean-up")).status, 403);
+  const s = setup({ take_unused_photos: [{ id: "a", keys: ["1.jpg", "1-s.jpg"] }, { id: "b", keys: ["2.jpg", "2-s.jpg"] }], drop_photos: 1 }); s.store.broken = "2"; const r = await s.req("POST", "/jobs/photo-clean-up", undefined, { "X-Fleet-Cron-Secret": "timer" });
+  assertEquals(await r.json(), { deleted: 1, failed: 1 }); assertEquals(s.store.removed, ["1.jpg", "1-s.jpg"]); assertEquals(s.calls.find((c) => c.fn === "drop_photos")?.args, { p_ids: ["a"] });
+});
+Deno.test("the test copy's file store is only ever this computer", () => {
+  for (const bad of ["https://localhost", "http://example.com", "http://127.0.0.1.example.com"]) { let threw = false; try { photoFiles((n) => n === "PARTNERS_LOCAL_FILES" ? bad : "x"); } catch { threw = true; } assert(threw, bad); }
+  let threw = false; try { photoFiles(() => undefined); } catch { threw = true; } assert(threw, "no storage settings");
 });

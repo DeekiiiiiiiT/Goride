@@ -69,7 +69,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(12px,env(safe-area-inset-top))] z-[90] flex justify-center px-4 md:bottom-8 md:top-auto">
-        {msg ? <div key={msg.id} data-toast className={cx('fade-in pointer-events-auto flex max-w-[480px] items-center gap-3 rounded-card border bg-raised px-4 py-3 text-[14px] font-medium shadow-[var(--app-shadow-raised)]', msg.bad ? 'border-danger-line' : 'border-success')}><Icon name={msg.bad ? 'error' : 'check_circle'} className={msg.bad ? 'text-danger' : 'text-success'} /><span className="min-w-0 flex-1">{msg.text}</span>{msg.action ? <Button icon={msg.action.icon} className="shrink-0" onClick={() => { setMsg(null); msg.action!.onPick(); }}>{msg.action.label}</Button> : null}</div> : null}
+        {msg ? <div key={msg.id} data-toast /* A tap puts it away: on a phone it can cover the top buttons. */ onClick={() => setMsg(null)} className={cx('fade-in pointer-events-auto flex max-w-[480px] items-center gap-3 rounded-card border bg-raised px-4 py-3 text-[14px] font-medium shadow-[var(--app-shadow-raised)]', msg.bad ? 'border-danger-line' : 'border-success')}><Icon name={msg.bad ? 'error' : 'check_circle'} className={msg.bad ? 'text-danger' : 'text-success'} /><span className="min-w-0 flex-1">{msg.text}</span>{msg.action ? <Button icon={msg.action.icon} className="shrink-0" onClick={() => { setMsg(null); msg.action!.onPick(); }}>{msg.action.label}</Button> : null}</div> : null}
       </div>
     </ToastContext.Provider>
   );

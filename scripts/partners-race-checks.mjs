@@ -166,6 +166,17 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   const c = newItem(SHOP1, 3); const id = JSON.parse(localSql(hold(c, 2))).holdId; const r3 = await together(from(c, id, 2), from(c, id, 2), letGo(id)); const st = localSql(`select status from partners.hold where id = ${q(id)}`);
   check('sell a hold twice and let it go at once: it ends once', oks(r3) === 1 && held(c) === 0 && onHand(c) === (st === 'sold' ? 1 : 3) && clean(r3), `${show(r3)} ${st}`);
 }
+{
+  // Photos: two people adding the last one, a repeat of the same tap, and delete against make main (plan §16.16, scenario 14).
+  const p = JSON.stringify({ big: 'webp', small: 'webp', width: 100, height: 100, bytes: 10 }); const start = (by, i, k) => JSON.parse(localSql(`select partners.start_photo(${q(by)}, ${q(BIZ)}, ${q(i)}, ${q(p)}, ${q(k)})`)).photoId; const finish = (by, i, id) => `select partners.finish_photo(${q(by)}, ${q(BIZ)}, ${q(i)}, ${q(id)})`;
+  const add = (i) => { const id = start(OWNER, i, `${randomUUID()}|p`); localSql(finish(OWNER, i, id)); return id; }; const places = (i) => localSql(`select string_agg(place::text, '' order by place) from partners.item_photo where stock_item_id = ${q(i)}`);
+  const a = newItem(SHOP1, 1); const ids = [add(a), add(a), add(a)]; const [x, y] = [start(OWNER, a, `${randomUUID()}|p`), start(MANAGER, a, `${randomUUID()}|p`)];
+  const rs = await together(finish(OWNER, a, x), finish(MANAGER, a, y)); check('two people add the 4th photo: one is added, the other is told', oks(rs) === 1 && rs.some((r) => /4 photos at most/.test(r.out)) && places(a) === '1234' && clean(rs), `${show(rs)} ${places(a)}`);
+  const b = newItem(SHOP1, 1); const k = `${randomUUID()}|p`; const same = `select partners.start_photo(${q(OWNER)}, ${q(BIZ)}, ${q(b)}, ${q(p)}, ${q(k)})`; const r2 = await together(same, same); const id = start(OWNER, b, k); const r3 = await together(finish(OWNER, b, id), finish(OWNER, b, id)); check('the same tap twice at once: one photo', oks(r2) === 2 && oks(r3) === 2 && places(b) === '1' && localSql(`select count(*) from partners.photo where request_key = ${q(k.split('|')[0])}`) === '1', `${show(r2)} ${show(r3)}`);
+  const now = localSql(`select string_agg(photo_id::text, ',' order by place) from partners.item_photo where stock_item_id = ${q(a)}`).split(','); const del = `select partners.delete_photo(${q(OWNER)}, ${q(BIZ)}, ${q(a)}, ${q(ids[1])}, ${key()})`; const main = `select partners.order_photos(${q(MANAGER)}, ${q(BIZ)}, ${q(a)}, ${q(`{${[now[1], now[0], now[2], now[3]].join()}}`)}, ${key()})`;
+  const r4 = await together(del, main); check('delete and make main at once: never half', r4[0].ok && (r4[1].ok || /photos changed just now/.test(r4[1].out)) && places(a) === '123' && clean(r4), `${show(r4)} ${places(a)}`);
+  const c = newItem(SHOP1, 5); add(c); const r5 = await together(`select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(c)}, ${q(SHOP2)}, 1, ${key()})`, `select partners.transfer(${q(OWNER)}, ${q(BIZ)}, ${q(c)}, ${q(SHOP2)}, 1, ${key()})`); check('two moves of a part with a photo at once: one photo there', oks(r5) === 2 && clean(r5), show(r5));
+}
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

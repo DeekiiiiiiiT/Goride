@@ -9,7 +9,7 @@ import { useToast } from '../ui/overlay';
 import { useOnline } from './device';
 
 const REFUSED = 'partners-refused';
-const tellRefused = (error: unknown, businessId?: string) => {
+export const tellRefused = (error: unknown, businessId?: string) => {
   if (error instanceof ApiError && [401, 403, 423].includes(error.status)) window.dispatchEvent(new CustomEvent(REFUSED, { detail: { error, businessId } }));
 };
 export const makeQueryClient = () => new QueryClient({
