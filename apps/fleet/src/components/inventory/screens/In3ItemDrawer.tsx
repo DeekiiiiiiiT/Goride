@@ -30,13 +30,7 @@ export function In3ItemDrawer() {
         role="dialog"
         className="fixed top-0 right-0 bottom-0 z-[110] w-full md:max-w-[560px] bg-[#f8f9fd] md:bg-white md:rounded-l-[28px] shadow-2xl flex flex-col overflow-hidden text-on-surface"
       >
-        <div className="px-4 md:px-6 pt-4 md:pt-6 pb-4 flex flex-col gap-3 shrink-0">
-          <div className="flex items-center justify-between gap-3 md:hidden">
-            <button type="button" className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2" onClick={() => form.close()}>
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
-              Close
-            </button>
-          </div>
+        <div className="px-4 md:px-6 pt-[calc(12px+var(--safe-t))] md:pt-6 pb-4 max-md:pb-3 flex flex-col gap-3 max-md:gap-2 shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-on-surface-variant max-md:hidden">Item detail</p>
@@ -45,13 +39,13 @@ export function In3ItemDrawer() {
                   {form.drawerRow?.name ?? 'Select an item'}
                 </h2>
                 {!readOnly && form.itemId ? (
-                  <button type="button" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center max-md:ml-auto" title="Edit item" aria-label="Edit item" onClick={() => form.openEditItem()}>
+                  <button type="button" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center" title="Edit item" aria-label="Edit item" onClick={() => form.openEditItem()}>
                     <span aria-hidden="true" className="material-symbols-outlined text-[20px]">edit</span>
                   </button>
                 ) : null}
               </div>
             </div>
-            <button type="button" className="w-11 h-11 shrink-0 rounded-full bg-[#f2f3f7] flex items-center justify-center max-md:hidden" title="Close" aria-label="Close drawer" onClick={() => form.close()}>
+            <button type="button" className="w-11 h-11 shrink-0 rounded-full bg-[#f2f3f7] flex items-center justify-center" title="Close" aria-label="Close drawer" onClick={() => form.close()}>
               <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
             </button>
           </div>
@@ -73,16 +67,16 @@ export function In3ItemDrawer() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-6 flex flex-col gap-6">
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-6 flex flex-col gap-6 max-md:gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4">
+            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4 max-md:py-2.5">
               <p className="text-[13px] font-medium text-on-surface">On hand (all places)</p>
-              <p className="font-stat-lg text-stat-lg tabular-nums my-1">{form.totals.onHand}</p>
+              <p className="font-stat-lg text-stat-lg max-md:!text-[20px] max-md:!leading-7 tabular-nums my-1 max-md:my-0">{form.totals.onHand}</p>
               <p className="text-[13px] text-on-surface-variant">{form.totals.inStore} in store · {form.totals.onCars} on cars</p>
             </div>
-            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4">
+            <div className="inv-card md:!bg-[#f8f9fd] md:!shadow-none md:border md:border-[#eef0f6] p-4 max-md:py-2.5">
               <p className="text-[13px] font-medium text-on-surface">Total value</p>
-              <p className="font-stat-lg text-[22px] md:text-stat-lg tabular-nums my-1">{form.formatJmd(form.totals.value)}</p>
+              <p className="font-stat-lg text-[20px] max-md:!leading-7 md:text-stat-lg tabular-nums my-1 max-md:my-0">{form.formatJmd(form.totals.value)}</p>
               <p className="text-[13px] text-on-surface-variant">Average {form.formatJmd(avg)} each</p>
             </div>
           </div>
@@ -130,7 +124,7 @@ export function In3ItemDrawer() {
               </h3>
               <div className="md:rounded-[20px] md:border md:border-[#eef0f6] overflow-hidden">
                 {form.kitCells.map((c) => (
-                  <div key={c.vehicleId} className="flex items-center justify-between gap-3 px-0 md:px-4 py-3 border-t border-[#eef0f6] first:border-t-0">
+                  <div key={c.vehicleId} className="flex items-center justify-between gap-3 px-0 md:px-4 py-3 max-md:py-1.5 max-md:min-h-14 border-t border-[#eef0f6] first:border-t-0">
                     <span className="flex flex-wrap items-center gap-2 md:gap-3">
                       <span className="inv-plate">{c.plate}</span>
                       <span className={`text-[13px] font-semibold ${c.status === 'ok' ? 'text-[#0369a1]' : 'text-[#e11d48]'}`}>
@@ -175,14 +169,14 @@ export function In3ItemDrawer() {
             )}
             {form.itemId ? (
               <button type="button" className="h-12 w-full rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center justify-center gap-2" onClick={() => form.shell.openMovementsForItem(form.itemId)}>
-                View full history in Movements
+                <span className="max-md:hidden">View full history in Movements</span><span className="md:hidden">All history</span>
               </button>
             ) : null}
           </section>
         </div>
 
         {!readOnly ? (
-          <div className="px-4 md:px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-white border-t border-[#eef0f6] grid grid-cols-3 gap-3 shrink-0">
+          <div className="px-4 md:px-6 pt-3 pb-[max(16px,var(--safe-b))] bg-white border-t border-[#eef0f6] grid grid-cols-3 gap-3 shrink-0">
             <button type="button" className={`${FOOT_BTN} bg-surface-container-lowest`} onClick={() => form.openReceive()}>
               <span aria-hidden="true" className="material-symbols-outlined text-[20px] max-md:!hidden">inbox</span>
               Receive

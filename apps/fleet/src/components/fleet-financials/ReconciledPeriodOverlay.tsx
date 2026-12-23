@@ -186,7 +186,7 @@ export function ReconciledPeriodOverlay({
         className={cn(
           'gap-0 overflow-y-auto border-0 bg-white p-0 dark:bg-slate-900',
           phone
-            ? 'h-[94dvh] max-h-[94dvh] rounded-t-[28px] !pb-[max(24px,env(safe-area-inset-bottom,0px))]'
+            ? 'h-[94dvh] max-h-[94dvh] rounded-t-[28px] !pb-[max(24px,var(--safe-b))]'
             : 'w-full sm:!max-w-[520px] shadow-[-30px_0_60px_-20px_rgba(15,23,42,0.35)]',
         )}
       >

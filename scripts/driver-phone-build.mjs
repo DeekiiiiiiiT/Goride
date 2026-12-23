@@ -9,6 +9,9 @@
  *                                                  on this one before a Play release (Driver build 33 broke only there)
  *   node scripts/driver-phone-build.mjs --install  install the last APK + link the phone (no rebuild)
  *
+ *   add --app=fleet for "Roam Fleet TEST" (co.roamenterprise.fleet.testcopy), the same for Roam Fleet:
+ *                                                  docs/fleet-screens-phone-checklist.md
+ *
  * Needs: the test copy running (pnpm testcopy --built --only=fleet,driver), Android Studio installed.
  * Never a Play build: it is signed with the debug key, and the Play bundle script refuses web files made here.
  */
@@ -19,10 +22,13 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const app = join(root, 'apps', 'driver');
+const fleet = process.argv.includes('--app=fleet');
+const testName = fleet ? 'Roam Fleet TEST' : 'Roam Driver TEST';
+const webDir = fleet ? 'build' : 'dist';
+const app = join(root, 'apps', fleet ? 'fleet' : 'driver');
 const androidDir = join(app, 'android');
 const outDir = join(homedir(), '.roam-testcopy');
-const apkOut = join(outDir, 'roam-driver-test.apk');
+const apkOut = join(outDir, fleet ? 'roam-fleet-test.apk' : 'roam-driver-test.apk');
 const RELAY = 'http://127.0.0.1:54398';
 const win = process.platform === 'win32';
 
@@ -74,7 +80,7 @@ function installAndLink() {
   }
   run(`"${adb}"`, ['install', '-r', `"${apkOut}"`]);
   run(`"${adb}"`, ['reverse', 'tcp:54398', 'tcp:54398']);
-  console.log('\nInstalled "Roam Driver TEST" and linked the phone to the relay (USB).');
+  console.log(`\nInstalled "${testName}" and linked the phone to the relay (USB).`);
   console.log('Start the relay if it is not running: node scripts/driver-phone-relay.mjs');
 }
 
@@ -85,8 +91,8 @@ if (process.argv.includes('--install')) {
 
 // 1. The web app, built for the test copy but pointed at the relay.
 const env = { ...process.env, VITE_SUPABASE_URL: RELAY };
-run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist', '--emptyOutDir', '--base', './'], { cwd: app, env });
-writeFileSync(join(app, 'dist', 'roam-testcopy-build.txt'), 'Roam Driver TEST (local test copy). Never ship this.\n');
+run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', webDir, '--emptyOutDir', ...(fleet ? [] : ['--base', './'])], { cwd: app, env });
+writeFileSync(join(app, webDir, 'roam-testcopy-build.txt'), `${testName} (local test copy). Never ship this.\n`);
 
 // 2. Copy it into the Android project with the test-copy settings (http to the relay).
 run('pnpm', ['exec', 'cap', 'sync', 'android'], { cwd: app, env: { ...process.env, CAP_TESTCOPY: '1' } });

@@ -65,7 +65,7 @@ export function VehicleGpsTrackerRow({
               )}
             </p>
           )}
-          <p className="mt-0.5 text-[11px] text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-400 max-md:hidden">
             Roam Tracking uses it to check fuel against the kilometres really driven.
           </p>
         </div>

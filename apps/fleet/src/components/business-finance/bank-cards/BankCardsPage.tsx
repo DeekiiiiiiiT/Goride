@@ -21,6 +21,7 @@ import { AccountDialog, AccountsTab } from './AccountsTab';
 import { LinePanel } from './LinePanel';
 import { UploadWizard } from './UploadWizard';
 import { BcSheet, bc, btn, headingFont } from './bcLook';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
 
 type Tab = 'transactions' | 'deposits' | 'statements' | 'accounts';
 
@@ -37,6 +38,7 @@ export function BankCardsPage({
   onNavigate?: (page: string) => void;
 }) {
   const { can } = usePermissions();
+  const onPhone = usePhoneFrame() !== null;
   const canEdit = can('transactions.edit');
   const canRecord = can('expenses.create');
   const hubFlag = useExpenseHubFlag();
@@ -112,7 +114,8 @@ export function BankCardsPage({
       <main className={cn(bc.main, 'pb-40 lg:pb-8')}>
         <BusinessFinanceStrip current="fleet-financials" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
 
-        <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
+          <NotOnPhone>
           <div className="flex items-start gap-4">
             <span
               aria-hidden
@@ -130,9 +133,11 @@ export function BankCardsPage({
               <p className={cn(bc.text, bc.body, 'mt-0.5')}>Every payment in and out of your bank account and business cards.</p>
             </div>
           </div>
+          </NotOnPhone>
           <div className="flex items-start gap-3 lg:flex-wrap">
             {tab === 'transactions' && !firstVisit ? (
               // Same week/period picker as the rest of Roam Fleet; Custom range picks a whole month.
+              <PhoneFixed>
               <div className="min-w-0 flex-1 lg:flex-none">
                 <PeriodWeekDropdown
                   selectedStart={period.from}
@@ -145,9 +150,11 @@ export function BankCardsPage({
                   buttonClassName="h-[52px] min-h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[15px] font-semibold text-[#0b1026] lg:h-12 lg:min-h-12 lg:w-auto dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
+              </PhoneFixed>
             ) : (
               <div className="flex-1 lg:hidden" />
             )}
+            <NotOnPhone>
             <button
               type="button"
               aria-label="More Bank & Cards actions"
@@ -156,6 +163,7 @@ export function BankCardsPage({
             >
               <MoreHorizontal className="h-5 w-5" aria-hidden />
             </button>
+            </NotOnPhone>
             <button type="button" className={cn(btn.secondary, 'hidden lg:inline-flex')} onClick={refresh}>
               <RefreshCw className={cn('h-[18px] w-[18px]', accountsQ.isFetching && 'animate-spin')} aria-hidden />
               <span>Refresh</span>
@@ -169,8 +177,10 @@ export function BankCardsPage({
           </div>
         </section>
 
-        <nav aria-label="Bank & Cards sections">
-          <div className="grid grid-cols-4 gap-1 rounded-[16px] bg-[#eef0f6] p-1 lg:hidden dark:bg-slate-800">
+
+        <nav aria-label="Bank & Cards sections" className="max-md:hidden">
+          <PhoneFixed>
+          <div role="group" aria-label="Bank & Cards sections" className="grid grid-cols-4 gap-1 rounded-[16px] bg-[#eef0f6] p-1 lg:hidden dark:bg-slate-800">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
@@ -189,6 +199,7 @@ export function BankCardsPage({
               </button>
             ))}
           </div>
+          </PhoneFixed>
           <div className={cn('hidden items-end gap-8 border-b lg:flex', bc.line)}>
             {tabs.map(([id, label]) => (
               <button
@@ -230,13 +241,13 @@ export function BankCardsPage({
         ) : null}
         {/* Kept mounted so the waiting-weeks bubble on the tab stays right. */}
         <div hidden={tab !== 'deposits'}>
-          <DepositsTab
+          <PhonePartsOff off={tab !== 'deposits'}><DepositsTab
             canEdit={canEdit}
             initialWeekFrom={weekHint.from}
             initialWeekTo={weekHint.to}
             focusWeek={focusWeek}
             onWaitingCount={setWaitingWeeks}
-          />
+          /></PhonePartsOff>
         </div>
         {tab === 'statements' ? <StatementsTab accounts={accounts} canEdit={canEdit} onUpload={() => openUpload()} /> : null}
         {tab === 'accounts' ? (
@@ -254,17 +265,22 @@ export function BankCardsPage({
       </main>
 
       {showPill ? (
+        <PhoneFooter>
         <button
           type="button"
-          onClick={() => openUpload()}
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }}
-          className="fixed right-4 z-40 inline-flex min-h-[56px] items-center gap-2 rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
+          onClick={() => (onPhone && tab === 'accounts' ? setAccountDialog({ editing: null }) : openUpload())}
+          style={{ bottom: 'calc(var(--safe-b) + 92px)' }}
+          className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full max-md:min-h-[52px] max-md:w-full max-md:rounded-2xl md:fixed md:right-4 md:z-40 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
         >
           <Plus className="h-5 w-5" aria-hidden />
-          Upload
+          {!onPhone ? 'Upload' : tab === 'accounts' ? 'Add account' : 'Upload statement'}
         </button>
+        </PhoneFooter>
       ) : null}
 
+      <PhoneActions key={tab} order={6}>
+        <BarIcon label="More Bank & Cards actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+      </PhoneActions>
       {moreOpen ? (
         <BcSheet onClose={() => setMoreOpen(false)} title="More actions" testId="bc-more-sheet">
           <div className="flex flex-col gap-3">
@@ -358,9 +374,10 @@ function WaitBubble({ n }: { n: number }) {
 }
 
 function FirstVisit({ canEdit, onAdd, onUpload }: { canEdit: boolean; onAdd: () => void; onUpload: () => void }) {
+  const onPhone = usePhoneFrame() !== null;
   const steps = ['Add your accounts', 'Upload a statement', 'Review what Roam found'];
   return (
-    <section className={cn(bc.card, 'px-6 py-12 text-center')}>
+    <section className={cn(bc.card, 'px-6 py-12 text-center max-md:py-8')}>
       <span
         aria-hidden
         className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#e0e7ff] to-[#e0f2fe] text-[#4f46e5]"
@@ -371,7 +388,7 @@ function FirstVisit({ canEdit, onAdd, onUpload }: { canEdit: boolean; onAdd: () 
         See every payment in one place
       </h2>
       <p className={cn('mx-auto mt-2 max-w-[460px]', bc.text, bc.body)}>
-        Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.
+        {onPhone ? 'Roam sorts every payment for you.' : 'Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.'}
       </p>
       {canEdit ? (
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

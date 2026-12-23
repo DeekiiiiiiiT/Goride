@@ -24,6 +24,7 @@ import {
   Info,
   Loader2,
   MoreHorizontal,
+  MoreVertical,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -73,6 +74,9 @@ import {
   wj,
 } from './indrive-wallet/walletUi';
 import { personMatchesServiceLine } from '../../utils/vehicleServiceLines';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneFooter, PhoneHelp, PhoneSearch, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard } from '../business-finance/PhoneRow';
 
 /**
  * Business Finance page strip (phone only). Loaded on demand: its module pulls the app navigation,
@@ -306,6 +310,7 @@ export function IndriveWalletCenterPage({
   const { can } = usePermissions();
   /** Phone and tablet (under 1024px) use the phone parts; desktop keeps its layout. */
   const compact = useIsCompact();
+  const onPhone = usePhoneFrame() !== null;
   const canEdit = can('transactions.edit');
   const queryClient = useQueryClient();
 
@@ -1108,7 +1113,7 @@ export function IndriveWalletCenterPage({
     const menuRow = cardMenu ? sortedRows.find((x) => x.driverId === cardMenu) ?? null : null;
     const noAccess = canEdit ? undefined : 'Ask the owner for access';
     return (
-      <div className={cx(w.ink, 'space-y-5 pb-28')} data-testid="indrive-wallet-page">
+      <div className={cx(w.ink, 'space-y-5 pb-28 max-md:space-y-4 max-md:pb-0')} data-testid="indrive-wallet-page">
         {dialogs}
 
         {onNavigate ? (
@@ -1118,7 +1123,8 @@ export function IndriveWalletCenterPage({
         ) : null}
 
         {/* Period row, quick top-up, search */}
-        <section className="space-y-3">
+        <section className="space-y-3 max-md:hidden">
+          <PhoneFixed>
           <div className="flex items-center gap-2">
             <button type="button" className={w.round} aria-label={monthView ? 'Previous month' : 'Previous week'} disabled={!rangeReady} onClick={() => shiftWeek(-1)}>
               <ChevronLeft className="h-5 w-5" />
@@ -1129,23 +1135,29 @@ export function IndriveWalletCenterPage({
               data-testid="indrive-wallet-week-picker"
               onClick={openPicker}
             >
-              <CalendarDays className={cx('h-[18px] w-[18px] shrink-0', w.indigo)} />
               <span className="truncate">{rangeReady ? rangeLabel(dateFrom, dateTo) : 'Pick the dates'}</span>
             </button>
             <button type="button" className={w.round} aria-label={monthView ? 'Next month' : 'Next week'} disabled={!rangeReady} onClick={() => shiftWeek(1)}>
               <ChevronRight className="h-5 w-5" />
             </button>
-            <button type="button" className={w.square} aria-label="More actions" onClick={() => setMoreOpen(true)}>
+            <NotOnPhone><button type="button" className={w.square} aria-label="More actions" onClick={() => setMoreOpen(true)}>
               <MoreHorizontal className="h-5 w-5" />
-            </button>
+            </button></NotOnPhone>
           </div>
-          <WChip tone="grey">{periodTag}</WChip>
+          <NotOnPhone><WChip tone="grey">{periodTag}</WChip></NotOnPhone>
+          </PhoneFixed>
+          <PhoneActions order={5}>
+            <BarIcon label="More actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+          </PhoneActions>
           {canEdit ? (
+            <PhoneFooter>
             <button type="button" className={cx(w.btnPrimary, 'w-full')} onClick={() => setQuickOpen(true)} data-testid="indrive-wallet-quick-open">
               <Plus className="h-5 w-5" />
               Quick top-up
             </button>
+            </PhoneFooter>
           ) : null}
+          <PhoneSearch value={search} onChange={setSearch} label="Search driver">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className={cx('pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2', w.quiet)} aria-hidden />
@@ -1162,14 +1174,27 @@ export function IndriveWalletCenterPage({
               <SlidersHorizontal className="h-5 w-5" />
             </button>
           </div>
+          </PhoneSearch>
         </section>
 
         {balancesError}
 
         {/* Three number cards (Bonuses sits in the ⋯ sheet) */}
         {!totalsBlocked ? (
-          <section className="space-y-2.5" aria-label="Totals">
-            <div className="grid grid-cols-3 gap-2.5">
+          <section className="space-y-2.5 max-md:hidden" aria-label="Totals">
+            <PhoneStats
+              items={[
+                { label: 'Top-ups', value: summariesFirstLoad ? '…' : wj(fleetTotals.topUps) },
+                { label: 'InDrive fees', value: summariesFirstLoad ? '…' : wj(fleetTotals.fees) },
+                { label: 'Bonuses', value: summariesFirstLoad ? '…' : wj(fleetTotals.bonuses) },
+                {
+                  label: 'Short',
+                  value: summariesFirstLoad ? '…' : `${fleetTotals.shortCount} of ${sortedRows.length}`,
+                  tone: fleetTotals.shortCount > 0 ? 'bad' : undefined,
+                },
+              ]}
+            >
+            <div className="fit-3 grid grid-cols-3 gap-2.5">
               {summariesFirstLoad ? (
                 Array.from({ length: 3 }).map((_, i) => <div key={i} className={cx(w.card, 'h-[104px] animate-pulse !rounded-2xl')} />)
               ) : (
@@ -1186,10 +1211,13 @@ export function IndriveWalletCenterPage({
                 </>
               )}
             </div>
+            </PhoneStats>
             {!summariesFirstLoad && sortedRows.length > 0 ? (
+              <PhoneHelp>
               <p className={cx('text-[14px] leading-5', w.slate)}>
                 {`${plural(sortedRows.length, 'driver')}. Lowest total first. Check balance to match what each driver's InDrive app shows.`}
               </p>
+              </PhoneHelp>
             ) : null}
           </section>
         ) : null}
@@ -1201,6 +1229,33 @@ export function IndriveWalletCenterPage({
               <div className={cx(w.card, 'p-2')}>
                 <StateNoMatch message={`No driver matches "${search.trim()}".`} onClear={() => setSearch('')} />
               </div>
+            ) : onPhone ? (
+              <PhoneRowCard>
+                {shownRows.map((row) => {
+                  const total = (row.summary ?? EMPTY_SUMMARY).estimatedBalance;
+                  const short = isShort(total);
+                  const day = row.summary?.lastCheck?.day;
+                  return (
+                    <PhoneRow
+                      key={row.driverId}
+                      testId="indrive-wallet-driver-card"
+                      lead={<Avatar name={row.name} short={short} size={40} />}
+                      title={row.name}
+                      sub={day ? `Checked ${wDay(day)}` : 'Never checked'}
+                      value={<span data-testid="indrive-wallet-total">{wj(total)}</span>}
+                      valueClass={short ? w.rose : undefined}
+                      under={<StatusChip total={total} />}
+                      openLabel={`Open ${row.name}`}
+                      onOpen={() => setPanelDriverId(row.driverId)}
+                      trail={
+                        <button type="button" className="flex h-12 w-12 shrink-0 items-center justify-center text-[#475569]" aria-label={`More actions for ${row.name}`} aria-haspopup="dialog" onClick={() => setCardMenu(row.driverId)}>
+                          <MoreVertical className="h-5 w-5" aria-hidden />
+                        </button>
+                      }
+                    />
+                  );
+                })}
+              </PhoneRowCard>
             ) : (
               shownRows.map((row) => {
                 const s = row.summary ?? EMPTY_SUMMARY;
@@ -1253,24 +1308,6 @@ export function IndriveWalletCenterPage({
                 disabled={!rangeReady || loadingSummaries || loadingRecent}
                 onClick={() => {
                   handleRefresh();
-                  setMoreOpen(false);
-                }}
-              />
-              <SheetAction
-                icon={<ChevronLeft className="h-4 w-4" />}
-                label={monthView ? 'Previous month' : 'Previous week'}
-                disabled={!rangeReady}
-                onClick={() => {
-                  shiftWeek(-1);
-                  setMoreOpen(false);
-                }}
-              />
-              <SheetAction
-                icon={<ChevronRight className="h-4 w-4" />}
-                label={monthView ? 'Next month' : 'Next week'}
-                disabled={!rangeReady}
-                onClick={() => {
-                  shiftWeek(1);
                   setMoreOpen(false);
                 }}
               />
@@ -1330,6 +1367,19 @@ export function IndriveWalletCenterPage({
         {menuRow ? (
           <WalletDialog title={menuRow.name} onClose={() => setCardMenu(null)} testId="indrive-wallet-driver-actions">
             <div className="space-y-2">
+              {onPhone ? (
+                <SheetAction
+                  icon={<WalletCards className="h-4 w-4" />}
+                  label="Top up"
+                  tone="indigo"
+                  hint={noAccess}
+                  disabled={!canEdit}
+                  onClick={() => {
+                    setCardMenu(null);
+                    openCreditDialog(menuRow, 'load');
+                  }}
+                />
+              ) : null}
               <SheetAction
                 icon={<Eye className="h-4 w-4" />}
                 label="View transactions"

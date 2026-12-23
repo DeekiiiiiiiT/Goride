@@ -60,7 +60,7 @@ const SHOTS: Shot[] = [
   { key: "kits", title: "Vehicle kits", stitch: { phone: "vehicle_kits_phone_cars_loaded", desktop: W("vehicle_kits") }, go: (p) => openInventory(p, "vehicle-kits") },
   { key: "assets", title: "Assets", stitch: { phone: "assets_phone_loaded", desktop: W("assets") }, go: (p) => openInventory(p, "assets") },
   { key: "asset-sheet", title: "Assets · ⋯", stitch: { phone: "assets_phone_card_sheet" }, go: (p) => assetMore(p) },
-  { key: "asset-page", title: "Asset page", stitch: { phone: "asset_page_phone_loaded", desktop: W("asset_page") }, go: async (p) => { if (isPhone(p)) { await openInventory(p, "assets"); await p.getByTestId("asset-card").first().click(); } else await assetMore(p, "Open"); await p.waitForTimeout(1200); } },
+  { key: "asset-page", title: "Asset page", stitch: { phone: "asset_page_phone_loaded", desktop: W("asset_page") }, go: async (p) => { if (isPhone(p)) { await openInventory(p, "assets"); await p.getByRole("button", { name: "Open asset" }).first().click(); } else await assetMore(p, "Open"); await p.waitForTimeout(1200); } },
   { key: "asset-move", title: "Asset · move", stitch: { phone: "asset_move_phone_loaded", desktop: W("asset_move") }, go: (p) => assetMore(p, "Move") },
   { key: "asset-repair", title: "Asset · repair", stitch: { phone: "asset_repair_phone_loaded", desktop: W("asset_repair") }, go: (p) => assetMore(p, "Send to repair") },
   { key: "asset-condition", title: "Asset · condition", stitch: { phone: "asset_condition_phone_loaded", desktop: W("asset_condition") }, go: (p) => assetMore(p, "Mark faulty") },
@@ -71,7 +71,7 @@ const SHOTS: Shot[] = [
   { key: "history", title: "History", stitch: { phone: "movements_phone_loaded" }, go: (p) => openInventory(p, "movements") },
   {
     key: "reverse", title: "Reverse movement", stitch: { phone: "reverse_movement_phone_loaded", desktop: W("reverse_movement") },
-    go: async (p) => { await openInventory(p, "movements"); await press(p, /^Reverse$/); },
+    go: async (p) => { await openInventory(p, "movements"); if (isPhone(p)) { await press(p, /^More for /); await pickMenu(p, "Reverse"); } else await press(p, /^Reverse$/); },
   },
   { key: "alerts", title: "Alerts", stitch: { phone: "alerts_phone_loaded", desktop: W("alerts") }, go: (p) => openInventory(p, "alerts") },
   {

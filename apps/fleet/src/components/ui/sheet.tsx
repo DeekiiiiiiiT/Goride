@@ -50,7 +50,13 @@ const SheetContent = React.forwardRef<
     side?: "top" | "right" | "bottom" | "left";
     hideCloseButton?: boolean;
   }
->(({ side = "right", className, children, hideCloseButton, ...props }, ref) => (
+>(({ side = "right", className: asked, children, hideCloseButton, ...props }, ref) => {
+  // A sheet from the bottom: its inside scrolls and its last strip is solid room for the phone's own buttons
+  // (--phone-b in globals.css). So the spacing and scrolling asked for go on the inside, the rest on the sheet.
+  const words = side === "bottom" ? (asked ?? "").split(/\s+/) : [];
+  const forInside = (w: string) => /^!?(p[xytbrl]?-|gap-|overflow-y-)/.test(w);
+  const className = side === "bottom" ? cn(words.filter((w) => !forInside(w)), "!gap-0 !p-0 [--safe-b:0px]") : asked;
+  return (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
@@ -70,7 +76,14 @@ const SheetContent = React.forwardRef<
       )}
       {...props}
     >
-      {children}
+      {side === "bottom" ? (
+        <>
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain", words.filter(forInside))}>{children}</div>
+          <div aria-hidden className="h-[var(--phone-b)] shrink-0" />
+        </>
+      ) : (
+        children
+      )}
       {!hideCloseButton ? (
         <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
           <XIcon className="size-4" />
@@ -79,7 +92,8 @@ const SheetContent = React.forwardRef<
       ) : null}
     </SheetPrimitive.Content>
   </SheetPortal>
-));
+  );
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 const SheetHeader = React.forwardRef<

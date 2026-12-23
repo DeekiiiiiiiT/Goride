@@ -23,11 +23,12 @@ export function GapDrawerShell({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? 'Inventory'}
-        className="relative z-10 flex h-full w-full md:max-w-[580px] min-h-0 flex-col bg-white md:rounded-l-[28px] overflow-hidden shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]"
+        className="relative z-10 flex h-full max-md:pt-[var(--safe-t)] max-md:[--safe-b:0px] w-full md:max-w-[580px] min-h-0 flex-col bg-white md:rounded-l-[28px] overflow-hidden shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
         {children}
+        <div aria-hidden className="h-[var(--phone-b)] shrink-0 bg-white md:hidden" />
       </div>
     </div>,
     document.body,

@@ -11,7 +11,9 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '../../ui/utils';
 import { useIsMobile } from '../../ui/use-mobile';
-import { btn, headingFont, jd, Money, StatusBox, tableCls } from './reconLook';
+import { btn, headingFont, jd, Money, rowBtn, StatusBox, tableCls } from './reconLook';
+import { PhoneHelp } from '../../phone/PhoneFrame';
+import { usePhoneSections } from '../../phone/PhoneSections';
 import { TRIPS_EARNINGS_BLOCKER_CODES } from '@roam/finance-core';
 import {
   fetchWeekActivityAndTimeline,
@@ -33,6 +35,11 @@ import { ReconActivityTimelineCard } from './ReconActivityTimelineCard';
 
 const TRIPS_EARNINGS_CODES = new Set<string>(TRIPS_EARNINGS_BLOCKER_CODES);
 const EARNINGS_SEAL_CODES = new Set(['EARNINGS_STATEMENT_MISSING', 'EARNINGS_STATEMENT_UNVERIFIED', 'EARNINGS_ENGINE_DRIFT']);
+
+const TRIP_PARTS = [
+  { id: 'cash', label: 'Cash check' },
+  { id: 'activity', label: 'Activity vs trips' },
+] as const;
 
 const MONEY = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : jd(n));
 
@@ -100,7 +107,7 @@ function ActivityVsTrips({
   const quiet = 'rounded-2xl bg-[#f5f6fe] px-4 py-3 text-[15px] text-[#475569] dark:bg-slate-800/60 dark:text-slate-300';
   return (
     <section className="space-y-3" data-testid="recon-activity-vs-trips">
-      <div>
+      <div className="max-md:hidden">
         <h3 style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Activity vs trips</h3>
         <p className="mt-0.5 text-[14px] leading-5 text-[#475569] dark:text-slate-300">
           {timeline?.status === 'ok'
@@ -132,7 +139,7 @@ function ActivityVsTrips({
           {rows.map((r) => (
             <div
               key={r.driverId}
-              className="rounded-[20px] border border-[#eef0f6] bg-white p-4 text-[14px] dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-[20px] border border-[#eef0f6] bg-white p-4 text-[14px] max-md:p-3 dark:border-slate-800 dark:bg-slate-900"
               data-testid="recon-activity-row"
             >
               <p className="text-[16px] font-semibold text-[#0b1026] dark:text-slate-50">{r.name}</p>
@@ -170,6 +177,7 @@ export function ReconTripsEarningsStep({
   const closed = run.run.state === 'closed';
   const approvals = useReconApprovals();
   const isMobile = useIsMobile();
+  const parts = usePhoneSections('Trips and earnings', TRIP_PARTS);
   const [uberOpen, setUberOpen] = useState(false);
   const [sealing, setSealing] = useState(false);
   const [cashTarget, setCashTarget] = useState<ReconCashMismatch | null>(null);
@@ -239,7 +247,15 @@ export function ReconTripsEarningsStep({
   const otherItems = state.items.filter((b) => !EARNINGS_SEAL_CODES.has(String(b.code).toUpperCase()));
 
   return (
-    <div className="space-y-6" data-testid="recon-trips-step">
+    <div className="space-y-6 max-md:space-y-3" data-testid="recon-trips-step">
+      {parts.strip}
+      {parts.show('cash') ? (
+        <PhoneHelp text="Cash on the platform statement against the cash on each driver's trips." />
+      ) : (
+        <PhoneHelp text="Uber hours online against hours on a trip, from this week's Uber upload. For a look only: it never stops Close. InDrive has no activity export." />
+      )}
+      {parts.show('cash') ? (
+      <>
       {state.waiting ? (
         <p className="flex items-center gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 text-[15px] text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200">
           <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> Waiting for the calculator to check this week.
@@ -251,7 +267,8 @@ export function ReconTripsEarningsStep({
       ) : (
         <div
           className={cn(
-            'flex flex-col gap-3 rounded-[20px] border p-4 sm:flex-row sm:items-center sm:justify-between md:px-5',
+            'flex flex-col gap-3 rounded-[20px] border p-4 max-md:p-3 sm:flex-row sm:items-center sm:justify-between md:px-5',
+            !state.needsSeal && 'max-md:flex-row max-md:items-center max-md:justify-between',
             state.needsSeal
               ? 'border-[#fde68a] bg-[#fffbeb] dark:border-amber-900 dark:bg-amber-950/30'
               : 'border-[#a7f3d0] bg-[#ecfdf5] dark:border-emerald-900 dark:bg-emerald-950/30',
@@ -272,7 +289,7 @@ export function ReconTripsEarningsStep({
               onClick={() => void doSeal()}
               disabled={sealing}
               data-testid="recon-seal-earnings"
-              className={cn(state.needsSeal ? btn.primary : btn.secondary, 'w-full shrink-0 sm:w-auto')}
+              className={cn(state.needsSeal ? btn.primary : btn.secondary, 'w-full shrink-0 sm:w-auto', !state.needsSeal && 'max-md:!w-auto max-md:!px-4')}
             >
               {sealing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
               {state.needsSeal ? 'Seal earnings' : 'Reseal'}
@@ -300,8 +317,8 @@ export function ReconTripsEarningsStep({
 
       <section className="space-y-3" data-testid="recon-cash-check">
         <div>
-          <h3 style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Statement cash vs trip cash</h3>
-          <p className="mt-0.5 text-[14px] text-[#475569] dark:text-slate-300">Cash on the platform statement against the cash on each driver&apos;s trips.</p>
+          <h3 style={headingFont} className={cn('text-[18px] font-bold text-[#0b1026] max-md:text-[16px] dark:text-slate-50')}>Statement cash vs trip cash</h3>
+          <p className="max-md:hidden mt-0.5 text-[14px] text-[#475569] dark:text-slate-300">Cash on the platform statement against the cash on each driver&apos;s trips.</p>
         </div>
         {moneyQuery.isLoading ? (
           <div className="space-y-3" aria-busy="true">
@@ -330,19 +347,19 @@ export function ReconTripsEarningsStep({
             {openCash.map((m) => (
               <li
                 key={m.driverId}
-                className="rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-[20px] border border-[#eef0f6] bg-white p-3 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-[16px] font-semibold text-[#0b1026] dark:text-slate-50">{driverName(m)}</p>
                   <span className="shrink-0 rounded-full bg-[#ffe4e6] px-2.5 py-0.5 text-[13px] font-semibold text-[#be123c]">Cash mismatch</span>
                 </div>
-                <dl className="mt-3 divide-y divide-[#e9ecf5] rounded-2xl bg-[#f5f6fe] px-4 text-[15px] dark:divide-slate-700 dark:bg-slate-800/60">
-                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Statement</dt><dd className="font-semibold"><Money n={m.uberCash} /></dd></div>
-                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Trips</dt><dd className="font-semibold"><Money n={m.uberTripCash} /></dd></div>
-                  <div className="flex justify-between py-2.5"><dt className="text-[#475569] dark:text-slate-300">Difference</dt><dd className="font-semibold"><Money n={m.mismatch} tone="owes" /></dd></div>
+                <dl className="mt-1 grid grid-cols-3 gap-2 text-[14px] [&_dt]:text-[13px]">
+                  <div><dt className="text-[#475569] dark:text-slate-300">Statement</dt><dd className="font-semibold"><Money n={m.uberCash} /></dd></div>
+                  <div><dt className="text-[#475569] dark:text-slate-300">Trips</dt><dd className="font-semibold"><Money n={m.uberTripCash} /></dd></div>
+                  <div><dt className="text-[#475569] dark:text-slate-300">Difference</dt><dd className="font-semibold"><Money n={m.mismatch} tone="owes" /></dd></div>
                 </dl>
                 {!closed ? (
-                  <button type="button" onClick={() => setCashTarget(m)} className={cn(btn.primary, 'mt-3 w-full')}>
+                  <button type="button" onClick={() => setCashTarget(m)} className={cn(rowBtn.soft, 'mt-2 !h-12 w-full')}>
                     Accept statement cash
                   </button>
                 ) : null}
@@ -387,7 +404,10 @@ export function ReconTripsEarningsStep({
         )}
       </section>
 
-      <ActivityVsTrips line={line} weekKey={weekKey} roamNames={nameById} />
+      </>
+      ) : null}
+
+      {parts.show('activity') ? <ActivityVsTrips line={line} weekKey={weekKey} roamNames={nameById} /> : null}
 
       {!closed ? (
         <button type="button" onClick={() => setUberOpen(true)} className={cn(btn.secondary, 'w-full sm:w-auto')}>

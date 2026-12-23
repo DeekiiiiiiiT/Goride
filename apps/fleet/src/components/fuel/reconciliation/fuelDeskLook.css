@@ -49,7 +49,7 @@
     max-height: 92dvh;
     overflow-y: auto;
     border-radius: 28px 28px 0 0;
-    padding: 28px 20px max(20px, env(safe-area-inset-bottom));
+    padding: 28px 20px calc(20px + var(--phone-b));
   }
   [data-slot="dialog-content"].rfu::before,
   [data-slot="sheet-content"].rfu[data-side="bottom"]::before,
@@ -141,4 +141,80 @@
     background: #d7dbe8;
   }
   [data-slot="sheet-content"].rfu.inset-x-0.bottom-0 { border-radius: 28px 28px 0 0; max-height: 92dvh; overflow-y: auto; }
+}
+
+/* Phone: the main buttons of a fuel pop-up stay in view at its end, above the phone's own buttons. */
+@media (max-width: 767px) {
+  [data-slot="dialog-content"].rfu:has([data-slot="dialog-footer"]),
+  [data-slot="sheet-content"].rfu.inset-y-0:has([data-slot="sheet-footer"]) { padding-bottom: 0; }
+  [data-slot="dialog-content"].rfu [data-slot="dialog-footer"],
+  [data-slot="sheet-content"].rfu.inset-y-0 [data-slot="sheet-footer"] {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 -20px;
+    padding: 12px 20px calc(16px + var(--phone-b));
+    border-top: 1px solid #eef0f6;
+    background: #fff;
+  }
+  [data-slot="sheet-content"].rfu.inset-y-0:not(:has([data-slot="sheet-footer"])) { padding-bottom: calc(16px + var(--phone-b)); }
+}
+
+/* Long fuel pop-ups (.fuel-form): on a phone the name and the main buttons stand still and only .fuel-body scrolls. */
+.fuel-body { display: contents; }
+@media (max-width: 767px) {
+  [data-slot="dialog-content"].rfu.fuel-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  .fuel-form > [data-slot="dialog-header"] { flex-shrink: 0; padding: 28px 72px 12px 20px; }
+  .fuel-form > .fuel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 20px 20px;
+  }
+  .fuel-form > .fuel-body > * { flex-shrink: 0; }
+  [data-slot="dialog-content"].rfu.fuel-form [data-slot="dialog-footer"] { position: static; flex-shrink: 0; margin: 0; }
+  .fuel-form [data-slot="dialog-footer"] > button { border-radius: 16px; font-size: 15px; font-weight: 600; }
+  .fuel-form [data-slot="dialog-footer"] > button.bg-indigo-600 { background-image: linear-gradient(to right, #4f46e5, #0ea5e9); }
+  .fuel-form [data-slot="dialog-footer"] > button:not(.bg-primary, .bg-indigo-600, .text-white) { border: 1.5px solid #d7dbe8; }
+
+  /* White boxes to type in, never grey ones. */
+  .rfu:is([data-slot="dialog-content"], [data-slot="sheet-content"], .fuel-fields) :is(input, textarea, [role="combobox"]):not(:disabled, [readonly]) { background-color: #fff; }
+  .fuel-fields :is(input, [role="combobox"]) { min-height: 48px; border: 1px solid #d7dbe8; border-radius: 14px; font-size: 15px; }
+  .fuel-form .fuel-bare { padding: 0; border: 0; background: none; }
+  .fuel-form :is(.bg-slate-50:not(.fuel-bare), .bg-slate-100):is(div, p, section) { background: #fff; border: 1px solid #e9ecf5; border-radius: 20px; }
+  .fuel-form [data-slot="label"] { font-size: 14px; }
+  .fuel-form [role="combobox"] { text-align: left; }
+  .fuel-step-sheet :is(p, li, span, label, summary) { font-size: 15px; line-height: 22px; }
+  .fuel-step-sheet :is(select, textarea) { width: 100%; min-height: 48px; border-radius: 14px; border-color: #d7dbe8; background-color: #fff; font-size: 16px; }
+  .fuel-step-sheet summary { min-height: 48px; }
+  .fuel-step-sheet a { min-height: 48px; padding: 0 14px; border: 1.5px solid #d7dbe8; border-radius: 14px; background: #fff; color: #0b1026; text-decoration: none; }
+  .fuel-step-sheet h3 { font-size: 16px; }
+  .fuel-step-sheet button { width: 100%; border-radius: 16px; font-size: 15px; font-weight: 600; }
+  .fuel-form :is(p, span).text-\[10px\] { font-size: 13px; line-height: 18px; }
+
+  .rfu button[data-slot="radio-group-item"] { min-height: 22px !important; width: 22px; min-width: 22px !important; height: 22px; border: 2px solid #94a3b8; border-radius: 9999px; background: #fff; }
+  .rfu button[data-slot="radio-group-item"][data-state="checked"] { border-color: #4f46e5; color: #4f46e5; }
+  .fuel-form label:has([data-slot="radio-group-item"]) { min-height: 48px; font-size: 15px; }
+
+  /* Several fills at once: one card for each fill. */
+  .fuel-bulk-row { grid-template-columns: 1fr 1fr; padding: 14px; border: 1px solid #e2e8f0; border-radius: 20px; }
+  .fuel-bulk-row > * { grid-column: auto; padding-top: 0; }
+  .fuel-bulk-row > :nth-last-child(-n + 3) { grid-column: 1 / -1; }
+  .fuel-bulk.fuel-bulk { border: 0; overflow: visible; }
+  .fuel-bulk td[data-label] { flex: 1 1 calc(50% - 6px); min-width: 0; }
+  .fuel-bulk td[data-label="Station"], .fuel-bulk td:last-child { flex-basis: 100%; }
+  .fuel-bulk td[data-label]::before { display: block; margin-bottom: 4px; content: attr(data-label); font-weight: 600; }
+  .fuel-bulk td input:not([type="file"]) { width: 100%; }
+  .fuel-bulk td label { display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: 14px; background: #eef2ff; color: #4338ca; }
+  .fuel-bulk td svg { width: 20px; height: 20px; }
 }

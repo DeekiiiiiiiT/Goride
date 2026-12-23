@@ -13,7 +13,7 @@ export function FlagCheckGuideBlock({
     <div className={`space-y-2 text-xs text-slate-700 ${className}`}>
       <p className="leading-relaxed text-slate-600">{guide.summary}</p>
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+        <p className="text-[10px] font-semibold uppercase max-md:normal-case max-md:tracking-normal tracking-wide text-slate-500">
           What to check
         </p>
         <ul className="mt-1 list-disc space-y-1 pl-4 leading-relaxed text-slate-700">

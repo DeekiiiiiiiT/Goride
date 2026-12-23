@@ -5,6 +5,9 @@ import { Button } from '../../ui/button';
 import type { FuelExceptionBlocker } from '../../../utils/fuelFinalizeGating';
 import { FuelExceptionResolveDialog } from './FuelExceptionResolveDialog';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
+import { PhoneGroup } from './FuelStepPhone';
 
 function formatFillDate(ymd: string): string {
   try {
@@ -37,6 +40,7 @@ export function FuelExceptionBlockersPanel({
   onAcceptException: (blocker: FuelExceptionBlocker, note: string) => void | Promise<void>;
   onEditFill?: (blocker: FuelExceptionBlocker) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   const [active, setActive] = useState<FuelExceptionBlocker | null>(null);
 
   if (!blockers.length) return null;
@@ -46,6 +50,24 @@ export function FuelExceptionBlockersPanel({
 
   return (
     <>
+      {phone ? (
+        <div data-testid="fuel-exception-blockers">
+          <PhoneGroup title="Fills to fix" count={blockers.length}>
+            <PhoneRows
+              label="Fills to fix"
+              empty=""
+              rows={blockers.map((b) => ({
+                id: b.id,
+                title: plateFor(b),
+                sub: `${formatFillDate(b.dateYmd)} · ${b.paymentLabel} · ${b.location}`,
+                value: formatFuelMoney(b.amount),
+                chip: { text: sentenceCase(b.reason), tone: 'bad' },
+                onOpen: busyId === b.id ? undefined : () => setActive(b),
+              }))}
+            />
+          </PhoneGroup>
+        </div>
+      ) : (
       <div className="space-y-3" role="alert" data-testid="fuel-exception-blockers">
         <p className="sr-only">
           {blockers.length === 1 ? '1 fill is blocking Finalize' : `${blockers.length} fills are blocking Finalize`}
@@ -82,6 +104,7 @@ export function FuelExceptionBlockersPanel({
           ))}
         </ul>
       </div>
+      )}
 
       <FuelExceptionResolveDialog
         open={!!active}

@@ -8,12 +8,14 @@ import * as React from 'react';
 import { Check, CheckSquare, Download, MoreHorizontal, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../../ui/sheet';
 import type { DriverSavedView } from '../driverSavedViews';
+import { cn } from '../../ui/utils';
+import { BarIcon, OnPhone, PhoneActions as TopBarIcons, PhoneFooter } from '../../phone/PhoneFrame';
 
 type Option = { value: string; label: string };
 
 /** Shared look for a bottom sheet (same as the row menu). */
 export const PHONE_SHEET_CLS =
-  'rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3';
+  'rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,var(--safe-b))] !pt-3';
 
 /** One row in a phone sheet (also passed to the invite buttons so they look the same). */
 export const PHONE_SHEET_ROW =
@@ -23,7 +25,7 @@ function Grabber() {
   return <span className="mx-auto mb-5 block h-1.5 w-10 rounded-full bg-[var(--rfd-border)]" aria-hidden="true" />;
 }
 
-/** Main button + "⋯" (invites, pending invites, export, select). */
+/** Main button (fixed at the bottom) + "⋯" in the top bar (invites, pending invites, export, select). */
 export function PhoneActions({
   onAddDriver,
   fallback,
@@ -32,7 +34,10 @@ export function PhoneActions({
   onExport,
   canSelect,
   onSelect,
+  selecting = false,
 }: {
+  /** Select mode has its own bottom bar. */
+  selecting?: boolean;
   onAddDriver?: () => void;
   /** Shown instead of Add driver when there is no add (e.g. the Couriers tab's invite button). */
   fallback?: React.ReactNode;
@@ -46,26 +51,24 @@ export function PhoneActions({
   const [open, setOpen] = React.useState(false);
   const hasMore = Boolean(more) || canExport || canSelect;
   return (
-    <div className="flex items-center gap-2 md:hidden">
-      {onAddDriver ? (
-        <button type="button" className="rfd-btn rfd-btn-primary flex-1" onClick={onAddDriver}>
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          Add driver
-        </button>
-      ) : (
-        <div className="flex flex-1 [&>*]:w-full [&_button]:w-full">{fallback}</div>
+    <OnPhone>
+      {selecting || !(onAddDriver || fallback) ? null : (
+        <PhoneFooter className="rfd">
+          {onAddDriver ? (
+            <button type="button" className="rfd-btn rfd-btn-primary w-full" onClick={onAddDriver}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Add driver
+            </button>
+          ) : (
+            <div className="flex [&>*]:w-full [&_button]:w-full">{fallback}</div>
+          )}
+        </PhoneFooter>
       )}
       {hasMore ? (
         <>
-          <button
-            type="button"
-            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] text-[var(--rfd-ink)]"
-            aria-label="More drivers actions"
-            aria-haspopup="dialog"
-            onClick={() => setOpen(true)}
-          >
-            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <TopBarIcons order={5}>
+            <BarIcon label="More drivers actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setOpen(true)} />
+          </TopBarIcons>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetContent side="bottom" hideCloseButton className={PHONE_SHEET_CLS} onOpenAutoFocus={(e) => e.preventDefault()}>
               <Grabber />
@@ -111,7 +114,7 @@ export function PhoneActions({
           </Sheet>
         </>
       ) : null}
-    </div>
+    </OnPhone>
   );
 }
 
@@ -137,9 +140,9 @@ function ChipGroup({
               key={o.value}
               type="button"
               aria-pressed={on}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-medium ${
+              className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-medium ${
                 on
-                  ? 'border-transparent bg-[#0b1026] text-white dark:bg-indigo-500'
+                  ? 'border-transparent bg-indigo-600 text-white'
                   : 'border-[var(--rfd-border)] bg-[var(--rfd-card)] text-[var(--rfd-ink)]'
               }`}
               onClick={() => onChange(o.value)}
@@ -207,25 +210,17 @@ export function PhoneFilterSheet({
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <button
-        type="button"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] text-[var(--rfd-ink)] md:hidden"
-        aria-label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-        {activeCount ? (
-          <span
-            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-bold text-white"
-            aria-hidden="true"
-          >
-            {activeCount}
-          </span>
-        ) : null}
-      </button>
+      <TopBarIcons>
+        <BarIcon
+          label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}
+          icon={SlidersHorizontal}
+          dot={activeCount > 0}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        />
+      </TopBarIcons>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" hideCloseButton className={PHONE_SHEET_CLS} onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetContent side="bottom" hideCloseButton className={cn(PHONE_SHEET_CLS, '!pb-0')} onOpenAutoFocus={(e) => e.preventDefault()}>
           <Grabber />
           <div className="flex items-center justify-between">
             <SheetTitle className="!text-[22px]">Filters</SheetTitle>
@@ -315,9 +310,11 @@ export function PhoneFilterSheet({
             </button>
           </div>
 
-          <button type="button" className="rfd-btn rfd-btn-primary mt-6 w-full" onClick={() => setOpen(false)}>
-            Show {resultCount.toLocaleString('en-US')} driver{resultCount === 1 ? '' : 's'}
-          </button>
+          <div className="sticky bottom-0 z-10 mt-3 bg-white pb-[max(16px,var(--safe-b))] pt-3">
+            <button type="button" className="rfd-btn rfd-btn-primary w-full" onClick={() => setOpen(false)}>
+              Show {resultCount.toLocaleString('en-US')} driver{resultCount === 1 ? '' : 's'}
+            </button>
+          </div>
         </SheetContent>
       </Sheet>
     </>
@@ -367,11 +364,8 @@ export function PhoneSelectBar({
 }) {
   const none = count === 0;
   return (
-    <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--rfd-line)] bg-[var(--rfd-card)] px-4 pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-8px_24px_rgba(55,60,90,0.12)] md:hidden"
-      role="region"
-      aria-label="Selected drivers"
-    >
+    <PhoneFooter className="rfd">
+    <div role="region" aria-label="Selected drivers">
       <div className="flex items-center justify-between">
         <span className="text-[16px] font-bold text-indigo-600">{none ? 'Tap drivers to select' : `${count} selected`}</span>
         <button type="button" className="min-h-11 px-2 text-[15px] font-semibold text-[var(--rfd-ink)]" onClick={onDone}>
@@ -401,5 +395,6 @@ export function PhoneSelectBar({
         ) : null}
       </div>
     </div>
+    </PhoneFooter>
   );
 }

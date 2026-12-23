@@ -26,9 +26,15 @@ export async function press(page: Page, name: string | RegExp) {
   await page.waitForTimeout(900);
 }
 
-/** Open the account menu (phone sheet, desktop menu). */
+/** A part of General: a screen of its own on a phone, a card on the page on desktop. */
+export async function openPart(page: Page, name: RegExp) {
+  await openSettings(page, "general");
+  if (isPhone(page)) await press(page, name);
+}
+
+/** Open the account menu (phone: the More menu in the bottom bar; desktop: the account menu). */
 export async function openAccountMenu(page: Page) {
-  await press(page, "Account menu");
+  await press(page, isPhone(page) ? "More" : "Account menu");
 }
 
 /** Pick an item from the open account menu / sheet. */

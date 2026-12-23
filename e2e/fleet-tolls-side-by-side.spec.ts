@@ -116,8 +116,8 @@ const SHOTS: Shot[] = [
   },
   { key: "health", title: "Tolls (Toll health)", stitch: { phone: "tolls_toll_health_phone_loaded", desktop: "tolls_toll_health_desktop_loaded" }, go: (p) => openTolls(p, "health") },
   {
-    key: "more-checks", title: "More toll checks (phone sheet)", stitch: { phone: "tolls_toll_health_phone_pop_up_more_toll_checks_bottom_sheet" },
-    go: async (p) => { await openTolls(p, "health"); if (isPhone(p)) await press(p, /^More toll checks/); },
+    key: "more-checks", title: "All toll checks (phone sheet)", stitch: { phone: "tolls_toll_health_phone_pop_up_more_toll_checks_bottom_sheet" },
+    go: async (p) => { await openTolls(p, "health"); if (isPhone(p)) await press(p, "All toll checks"); },
   },
 ];
 

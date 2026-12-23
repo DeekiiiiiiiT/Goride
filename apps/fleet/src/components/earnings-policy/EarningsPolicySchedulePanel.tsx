@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarRange, Info, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { earningsPolicyService } from '../../services/earningsPolicyService';
 import type { EarningsPolicy, EarningsPolicyDriverAssignment, EarningsPolicyVersion } from '../../types/earningsPolicy';
 import { EarningsPolicyVersionEditor } from './EarningsPolicyVersionEditor';
 import { EarningsPolicyAssignmentEditor } from './EarningsPolicyAssignmentEditor';
-import { EarningsPolicyCardPreview } from './EarningsPolicyCardPreview';
+import { EarningsPolicyCardPreview, policyFactsLine } from './EarningsPolicyCardPreview';
 import {
   assignmentWindowLabel,
   mondayYmdForDate,
@@ -33,6 +33,8 @@ import {
   btn,
   headingFont,
 } from '../money/moneyLook';
+import { PhoneFixed, PhoneFooter } from '../phone/PhoneFrame';
+import { PhoneRow } from '../settings/PhoneRow';
 
 function driverDisplayName(d: any): string {
   return d?.name || [d?.firstName, d?.lastName].filter(Boolean).join(' ') || 'Driver';
@@ -94,6 +96,9 @@ export function EarningsPolicySchedulePanel({
   const [removingAssignment, setRemovingAssignment] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [versionMenu, setVersionMenu] = useState<EarningsPolicyVersion | null>(null);
+  /** Phone: the version whose drivers show; none picked yet = the newest. */
+  const [openVersion, setOpenVersion] = useState<string | null>(null);
+  const policyRow = useRef<HTMLDivElement>(null);
   const [driverMenu, setDriverMenu] = useState<{ version: EarningsPolicyVersion; assignment: EarningsPolicyDriverAssignment; name: string } | null>(null);
 
   const setSelectedId = (id: string) => {
@@ -134,6 +139,10 @@ export function EarningsPolicySchedulePanel({
   useEffect(() => {
     if (initialPolicyId) setSelectedIdState(initialPolicyId);
   }, [initialPolicyId]);
+
+  useEffect(() => {
+    policyRow.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [selectedId, loading]);
 
   const selected = useMemo(() => policies.find((p) => p.id === selectedId) || null, [policies, selectedId]);
   const normalized = useMemo(() => (selected ? normalizePolicyVersions(selected) : null), [selected]);
@@ -222,7 +231,7 @@ export function EarningsPolicySchedulePanel({
     setAssignmentToRemove({ version, assignment });
   };
 
-  const howScheduleWorks = (
+  const howScheduleWorks = phone ? null : (
     <Panel className="flex gap-3 p-4">
       <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
       <div>
@@ -264,7 +273,9 @@ export function EarningsPolicySchedulePanel({
   }
 
   const policyPicker = phone ? (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Policies">
+    policies.length > 1 ? (
+    <PhoneFixed order={5}>
+    <div ref={policyRow} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="tablist" aria-label="Policies">
       {policies.map((p) => (
         <button
           key={p.id}
@@ -273,7 +284,7 @@ export function EarningsPolicySchedulePanel({
           aria-selected={selectedId === p.id}
           onClick={() => setSelectedId(p.id)}
           className={cn(
-            'min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold',
+            'min-h-12 shrink-0 rounded-full px-4 text-[14px] font-semibold',
             selectedId === p.id ? 'bg-indigo-600 text-white' : 'bg-white text-[#334155] ring-1 ring-[#E2E8F0] dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700',
           )}
           data-testid="schedule-policy"
@@ -283,6 +294,8 @@ export function EarningsPolicySchedulePanel({
         </button>
       ))}
     </div>
+    </PhoneFixed>
+    ) : null
   ) : (
     <div className="space-y-2" role="tablist" aria-label="Policies">
       <p className="mb-2 px-1 text-[14px] font-semibold text-[#475569] dark:text-slate-400">Policies</p>
@@ -320,17 +333,17 @@ export function EarningsPolicySchedulePanel({
   );
 
   return (
-    <div className="space-y-4" data-testid="schedule-panel">
+    <div className="space-y-4 max-md:space-y-0 max-md:pb-2" data-testid="schedule-panel">
       {howScheduleWorks}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-4 max-md:block lg:grid-cols-[260px_1fr]">
         {policyPicker}
 
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-4 max-md:space-y-0">
           {selected && normalized ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 max-md:empty:hidden">
+                {!phone ? <div className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
                     <CalendarRange className="h-5 w-5" />
                   </span>
@@ -340,21 +353,73 @@ export function EarningsPolicySchedulePanel({
                     </h3>
                     <p className="text-[14px] text-[#64748B] dark:text-slate-400">Frozen versions · each driver has their own start Monday</p>
                   </div>
-                </div>
+                </div> : null}
+                <PhoneFooter>
                 <button type="button" onClick={openAddVersion} className={cn(btn.primary, phone && 'w-full')} data-testid="add-version">
                   <Plus className="h-4 w-4" aria-hidden />
                   Add version
                 </button>
+                </PhoneFooter>
               </div>
 
               {versionsNewestFirst.length === 0 ? (
                 <StateEmpty icon="layers" title="No versions yet" message="Add a version to freeze the Rules, then assign drivers." />
               ) : (
-                <div className="space-y-4">
-                  {versionsNewestFirst.map((ver) => {
+                <div className="space-y-4 max-md:space-y-2.5">
+                  {versionsNewestFirst.map((ver, at) => {
                     const isCurrent = ver.id === currentVersionId;
                     const assignments = ver.assignments || [];
                     const vName = versionDisplayName(ver);
+                    if (phone) {
+                      const open = openVersion ? openVersion === ver.id : at === 0;
+                      return (
+                        <PhoneRow
+                          key={ver.id}
+                          testId="version-card"
+                          title={vName}
+                          chip={isCurrent ? <MChip tone="emerald">Current</MChip> : null}
+                          sub={
+                            <>
+                              <span className="block">{policyFactsLine({ tiers: ver.tiers, quotas: ver.quotas, personalAllowance: ver.personalAllowance })}</span>
+                              <span className="block">{assignments.length} driver{assignments.length !== 1 ? 's' : ''}</span>
+                            </>
+                          }
+                          expanded={open}
+                          onClick={() => setOpenVersion(open ? 'none' : ver.id)}
+                          moreLabel={`More for ${vName}`}
+                          onMore={() => setVersionMenu(ver)}
+                        >
+                          {open ? (
+                            <div className="px-4 pb-3">
+                              {assignments.length ? (
+                                <ul className="mb-3 divide-y divide-[#eef0f6] border-t border-[#eef0f6]">
+                                  {assignments.map((a) => {
+                                    const d = drivers.find((x) => x.id === a.driverId);
+                                    const name = d ? driverDisplayName(d) : 'Driver no longer in your fleet';
+                                    return (
+                                      <li key={a.driverId} className="flex min-h-[60px] items-center gap-3 py-1.5" data-testid="assignment-row">
+                                        <DriverAvatar id={a.driverId} name={name} size={36} />
+                                        <div className="min-w-0 flex-1">
+                                          <p className="truncate text-[15px] font-semibold text-[#0b1026]">{name}</p>
+                                          <p className="text-[13px] text-[#475569]">{assignmentWindowLabel(a)}</p>
+                                        </div>
+                                        <button type="button" className={cn(iconBtn, '-mr-3 !h-12 !w-12')} aria-label={`More for ${name}`} onClick={() => setDriverMenu({ version: ver, assignment: a, name })}>
+                                          <MoreHorizontal className="h-5 w-5" />
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              ) : null}
+                              <button type="button" className={cn(btn.secondary, 'w-full')} onClick={() => openAssign(ver)} data-testid="assign-driver">
+                                <UserPlus className="h-4 w-4" aria-hidden />
+                                Assign driver
+                              </button>
+                            </div>
+                          ) : null}
+                        </PhoneRow>
+                      );
+                    }
                     return (
                       <MCard key={ver.id} className={cn(isCurrent && 'ring-2 ring-indigo-200 dark:ring-indigo-800')} data-testid="version-card">
                         <div className="flex items-start justify-between gap-2">
@@ -367,11 +432,6 @@ export function EarningsPolicySchedulePanel({
                             </div>
                             <p className="text-[13px] text-[#64748B] dark:text-slate-400">Frozen copy of the Rules. Assign drivers below.</p>
                           </div>
-                          {phone ? (
-                            <button type="button" className={iconBtn} aria-label={`More for ${vName}`} onClick={() => setVersionMenu(ver)}>
-                              <MoreHorizontal className="h-5 w-5" />
-                            </button>
-                          ) : (
                             <div className="flex shrink-0 gap-1">
                               <button type="button" className={iconBtn} aria-label={`Rename ${vName}`} title="Rename version" onClick={() => openRenameVersion(ver)}>
                                 <Pencil className="h-4 w-4" />
@@ -387,7 +447,6 @@ export function EarningsPolicySchedulePanel({
                                 <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
-                          )}
                         </div>
 
                         <div className="mt-4">
@@ -425,18 +484,7 @@ export function EarningsPolicySchedulePanel({
                                       <p className="truncate text-[15px] font-medium text-[#0F172A] dark:text-slate-100">{name}</p>
                                       <p className="text-[13px] text-[#64748B] dark:text-slate-400">{assignmentWindowLabel(a)}</p>
                                     </div>
-                                    {plate && !phone ? <PlateBox plate={plate} /> : null}
-                                    {phone ? (
-                                      <button
-                                        type="button"
-                                        className={iconBtn}
-                                        aria-label={`More for ${name}`}
-                                        onClick={() => setDriverMenu({ version: ver, assignment: a, name })}
-                                      >
-                                        <MoreHorizontal className="h-5 w-5" />
-                                      </button>
-                                    ) : (
-                                      <>
+                                    {plate ? <PlateBox plate={plate} /> : null}
                                         <button type="button" className={iconBtn} aria-label={`Edit period for ${name}`} title="Edit period" onClick={() => openAssign(ver, a)}>
                                           <Pencil className="h-4 w-4" />
                                         </button>
@@ -449,8 +497,6 @@ export function EarningsPolicySchedulePanel({
                                         >
                                           <Trash2 className="h-4 w-4" />
                                         </button>
-                                      </>
-                                    )}
                                   </li>
                                 );
                               })}

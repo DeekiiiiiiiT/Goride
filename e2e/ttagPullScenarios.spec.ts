@@ -16,7 +16,8 @@ import { TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopySlot";
 const BASE = "http://127.0.0.1:5181";
 const FUNCTIONS = "http://127.0.0.1:54321/functions/v1";
 const TAG_PATH = "/toll-management/tag-inventory";
-const EXT_DIR = "C:/Roam/goride-ttag-pull/apps/ttag-extension/dist/dev";
+/** Build it first: node apps/ttag-extension/scripts/build-extension.mjs */
+const EXT_DIR = join(process.cwd(), "apps/ttag-extension/dist/dev");
 const ORG = "a7e50000-0000-4000-8000-000000000001";
 const OWNER = "a7e50001-0000-4000-8000-000000000001";
 const MANAGER = "a7e50001-0000-4000-8000-000000000002";
@@ -172,7 +173,9 @@ async function newSession(opts: {
       headless: true,
       viewport,
       deviceScaleFactor: opts.phone ? 2 : 1,
-      args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`],
+      // The real T-Tag site is blocked: these tests may only ever reach the fake one
+      // (the app must be built with VITE_TTAG_TEST_ORIGIN=http://localhost:5185).
+      args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, "--host-resolver-rules=MAP *.h2k-jio.com ~NOTFOUND"],
     });
     const page = ctx.pages()[0] ?? await ctx.newPage();
     return { page, ctx, close: async () => { await ctx.close(); rmSync(dir, { recursive: true, force: true }); } };
@@ -615,9 +618,9 @@ test("05 disabled reasons: paused, running with name/time, no tags, server-side 
     let variant = 0;
     const variants = [
       statusPayload({ buttonState: { canPull: false, hidden: false, disabledReason: "paused", nextAllowedAt: null, running: null } }),
-      statusPayload({ running: { runId: FAKE_RUN, startedAt: "2026-12-20T15:18:00Z", startedBy: "Marcia" }, buttonState: { canPull: false, hidden: false, disabledReason: "running", nextAllowedAt: null, running: { runId: FAKE_RUN, startedAt: "2026-12-20T15:18:00Z", startedBy: "Marcia" } } }),
+      statusPayload({ running: { runId: FAKE_RUN, startedAt: `${jamaicaToday()}T15:18:00Z`, startedBy: "Marcia" }, buttonState: { canPull: false, hidden: false, disabledReason: "running", nextAllowedAt: null, running: { runId: FAKE_RUN, startedAt: `${jamaicaToday()}T15:18:00Z`, startedBy: "Marcia" } } }),
       statusPayload({ hasTags: false, buttonState: { canPull: false, hidden: false, disabledReason: "no_tags", nextAllowedAt: null, running: null } }),
-      statusPayload({ nextAllowedAt: "2026-12-20T16:40:00Z", buttonState: { canPull: false, hidden: false, disabledReason: "limit", nextAllowedAt: "2026-12-20T16:40:00Z", running: null } }),
+      statusPayload({ nextAllowedAt: `${jamaicaToday()}T16:40:00Z`, buttonState: { canPull: false, hidden: false, disabledReason: "limit", nextAllowedAt: `${jamaicaToday()}T16:40:00Z`, running: null } }),
     ];
     await mockStatus(s.page, () => variants[variant]);
     const expected = ["T-Tag pulls are paused", "Pull running, started by Marcia at 10:18 AM", "Add a T-Tag tag first.", "Next pull available at 11:40 AM"];
@@ -722,7 +725,7 @@ test("09 happy path: start, T-Tag tab, sign in, progress 1→2→3, summary", as
     await expect(dlg.locator("p.font-semibold").filter({ hasText: "Saving to Roam." })).toBeVisible({ timeout: 60_000 });
     await expect(topPopup(page).getByRole("heading", { name: "Pull summary" }).last()).toBeVisible({ timeout: 120_000 });
     const summary = topPopup(page);
-    await expect(summary.getByText(/6 new tolls · 2 top-ups · 0 already in Roam · balance J\$2,179/, { exact: false })).toBeVisible();
+    await expect(summary.getByText(/6 new tolls · 2 top-ups · 2 rebates \(J\$117\) · 0 already in Roam · balance J\$2,179/, { exact: false })).toBeVisible();
     await expect(summary.getByText(/3 new tolls · 1 top-up · 0 already in Roam · balance J\$845/, { exact: false })).toBeVisible();
     await expect(summary.getByText("On your T-Tag account but not in Roam", { exact: true })).toBeVisible();
     await expect(summary.getByRole("button", { name: "Done" })).toBeVisible();
@@ -731,7 +734,9 @@ test("09 happy path: start, T-Tag tab, sign in, progress 1→2→3, summary", as
     await look(page, ti, "09-summary", "09-summary");
     await summary.getByRole("button", { name: "Done" }).click();
     await expect(popupCount(page)).toHaveCount(0);
-    await expect(page.getByText(/T-Tag pulled up to Sat 19 Dec\./)).toBeVisible();
+    // A real pull reads every day up to yesterday.
+    const yesterday = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${addDays(jamaicaToday(), -1)}T12:00:00Z`)).replace(",", "");
+    await expect(page.getByText(new RegExp(`T-Tag pulled up to ${yesterday}\\.`))).toBeVisible();
   } finally { await s.close(); }
 });
 
@@ -1063,18 +1068,27 @@ test("19 phone status card wording and T-Tag card lines", async ({}, ti) => {
       return ready;
     });
     await openTagInventory(page);
-    await expect(page.locator('[aria-label="Loading T-Tag status"]')).toBeVisible();
+    const help = () => page.getByRole("heading", { level: 1 }).getByRole("button", { name: "Tag Inventory" }).click();
+    const shut = () => page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    const bell = page.getByRole("button", { name: /^Alerts/ });
+    await help();
     await expect(page.getByText("Never pulled from T-Tag.", { exact: true })).toBeVisible();
+    await shut();
     await expect(page.getByText(/T-Tag — · not pulled yet/).first()).toBeVisible();
     mode = "error";
     await page.reload();
-    await expect(page.getByText("Couldn't load T-Tag status")).toBeVisible();
+    await bell.click();
+    await expect(page.getByTestId("alerts-list").getByText("Couldn't load T-Tag status")).toBeVisible();
     const retry = page.getByRole("button", { name: "Try again" });
     await expect(retry).toBeVisible();
     mode = "ready";
     await retry.click();
+    if (!(await page.getByTestId("alerts-list").getByText("Last week is ready to pull").isVisible().catch(() => false))) await bell.click();
+    await expect(page.getByTestId("alerts-list").getByText("Last week is ready to pull")).toBeVisible();
     await expect(page.getByText(/T-Tag pulled up to Sat 19 Dec\./).first()).toBeVisible();
-    await expect(page.locator("strong", { hasText: "Last week is ready to pull." })).toBeVisible();
+    await page.waitForTimeout(800); // the sheet is still sliding up
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("alerts-list")).toBeHidden();
     const cardLine = page.getByText(/T-Tag J\$2,179 · pulled up to Sat 19 Dec/).first();
     await cardLine.scrollIntoViewIfNeeded();
     await expect(cardLine).toBeVisible();
@@ -1496,8 +1510,10 @@ test("32 coming back: sign out/in, reopen, already signed in; mid-way run ends v
   try {
     const page = first.page;
     await openTagInventory(page);
+    // The made-up pull ends three days ago.
+    const pulledDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${addDays(jamaicaToday(), -3)}T12:00:00Z`)).replace(",", "");
     const check = async () => {
-      await expect(page.getByText(/T-Tag pulled up to Thu 17 Dec\./).first()).toBeVisible();
+      await expect(page.getByText(new RegExp(`T-Tag pulled up to ${pulledDay}\\.`)).first()).toBeVisible();
       await expect(page.locator("tbody tr")).toHaveCount(2, { timeout: 30_000 });
       await page.getByRole("columnheader", { name: "T-Tag balance" }).scrollIntoViewIfNeeded();
       await expect(page.getByRole("columnheader", { name: "T-Tag balance" })).toBeVisible();
@@ -1508,6 +1524,8 @@ test("32 coming back: sign out/in, reopen, already signed in; mid-way run ends v
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitem", { name: "Log out" }).click();
     await page.locator("#email").waitFor({ timeout: 30_000 });
+    // The sign-in page shows before the server has answered the log out.
+    await page.waitForFunction(() => !Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)));
     await signInFleet(page, logins.accounts.fleetOwner);
     await openTagInventory(page);
     await check();

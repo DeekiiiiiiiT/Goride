@@ -5,6 +5,10 @@
  */
 import React, { useEffect, useState } from 'react';
 import { fuelService } from '../../../services/fuelService';
+import { PhoneTotals, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { MoneyPopup } from '../../money/moneyLook';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
 import type { VehicleLite } from './FuelNeedsLookPanel';
 
 type Row = Awaited<ReturnType<typeof fuelService.getPhoneOutbox>>['drivers'][number];
@@ -76,15 +80,37 @@ export function FuelReviewTiles({
   waitingFills,
   waitingDrivers,
   ready,
+  part,
+  onPart,
+  rows = [],
+  vehicles = {},
+  waitingStation = 0,
 }: {
   needsLook: number;
   waitingFills: number;
   waitingDrivers: number;
   ready: number;
+  /** Fills in the same list that wait for the station check. */
+  waitingStation?: number;
+  /** Phone: which list shows under the numbers. Tapping a number picks it. */
+  part?: 'look' | 'ready';
+  onPart?: (part: 'look' | 'ready') => void;
+  rows?: Row[];
+  vehicles?: Record<string, VehicleLite>;
 }) {
   const fills = (n: number) => (n === 1 ? 'fill' : 'fills');
+  const [waitingOpen, setWaitingOpen] = useState(false);
   return (
-    <div className="mb-6 grid grid-cols-3 gap-2.5 md:gap-5">
+    <>
+    <PhoneStats
+      label="Fills"
+      items={[
+        { label: 'Needs a look', value: needsLook, tone: needsLook ? 'bad' : undefined, active: part === 'look', onClick: () => onPart?.('look') },
+        { label: 'To approve', value: ready + waitingStation, active: part === 'ready', onClick: () => onPart?.('ready') },
+        { label: 'On phones', value: waitingFills, onClick: () => setWaitingOpen(true) },
+      ]}
+    >
+    <PhoneTotals className="grid grid-cols-3 gap-2.5 max-md:[[data-frame=scroll]_&]:mb-6 md:mb-6 md:gap-5">
       <ReviewTile
         label="Needs a look" n={needsLook} unit={fills(needsLook)} icon="warning"
         note={needsLook ? "Photos the app couldn't read" : 'Nothing to check'}
@@ -100,13 +126,29 @@ export function FuelReviewTiles({
         note={ready ? 'In Pending below' : 'Nothing to approve'}
         edge="bg-gradient-to-r from-indigo-600 to-sky-500" iconTone="bg-indigo-50 text-indigo-600"
       />
-    </div>
+    </PhoneTotals>
+    </PhoneStats>
+    <MoneyPopup open={waitingOpen} onOpenChange={setWaitingOpen} title="Fills waiting on drivers’ phones" description="They send by themselves when the phone has signal.">
+      <PhoneRows
+        label="Drivers with fills waiting"
+        empty="Nothing waiting."
+        rows={rows.map((r) => ({
+          id: r.driverId,
+          title: r.driverName || 'Driver',
+          sub: [r.vehicleId ? vehicles[r.vehicleId]?.plate : '', `Phone last seen ${sinceLabel(r.lastSeenAt)}`, r.appVersion ? `App ${r.appVersion}` : ''].filter(Boolean).join(' · '),
+          value: plural(r.pendingCount, 'fill'),
+          valueSub: `Since ${sinceLabel(r.oldestPendingAt)}`,
+        }))}
+      />
+    </MoneyPopup>
+    </>
   );
 }
 
 /** Stitch screen 1 / 7 — the waiting-on-phones card. Hidden when nothing waits. */
 export function FuelPhoneWaitingCard({ rows, vehicles = {} }: { rows: Row[]; vehicles?: Record<string, VehicleLite> }) {
-  if (!rows.length) return null;
+  const phone = usePhoneFrame() !== null;
+  if (phone || !rows.length) return null;
   const total = rows.reduce((s, r) => s + (r.pendingCount || 0), 0);
   return (
     <div className="relative mb-6 overflow-hidden rounded-[24px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] sm:p-6 dark:border-slate-800 dark:bg-slate-900">

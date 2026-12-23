@@ -201,7 +201,7 @@ export function FuelPeriodWizardContinueFooter({
     : continueLabel;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-md shadow-[0_-4px_12px_rgba(15,23,42,0.06)] md:static md:mt-4 md:rounded-xl md:border md:bg-white md:pb-3 md:pt-3 md:shadow-sm md:backdrop-blur-none">
+    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(1.5rem,var(--safe-b))] backdrop-blur-md shadow-[0_-4px_12px_rgba(15,23,42,0.06)] md:static md:mt-4 md:rounded-xl md:border md:bg-white md:pb-3 md:pt-3 md:shadow-sm md:backdrop-blur-none">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0 md:flex-1">
           {primaryDisabled && !finalizing ? (

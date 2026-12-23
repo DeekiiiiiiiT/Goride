@@ -10,11 +10,13 @@ import { goToFleetPath } from '../inventoryNav';
 import { useInventoryShellOptional } from '../InventoryShellContext';
 import { useGapLoad } from '../gap/useGapLoad';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { useIsMobile } from '../../ui/use-mobile';
 import { useFleetTimezone, formatInFleetTz } from '../../../utils/timezoneDisplay';
 
 export function In15VehicleKitCard({ vehicleId }: { vehicleId?: string | null }) {
   const shell = useInventoryShellOptional();
   const timezone = useFleetTimezone();
+  const phone = useIsMobile();
   const standalone = useGapLoad(async () => {
     if (shell || !vehicleId) return { compliance: [] as Record<string, unknown>[], stock: [] as Record<string, unknown>[] };
     const params = new URLSearchParams({ vehicle_id: vehicleId });
@@ -55,6 +57,72 @@ export function In15VehicleKitCard({ vehicleId }: { vehicleId?: string | null })
     .filter((r) => numField(r, 'on_hand', 0) > 0 && !kitItemIds.has(strField(r, 'item_id', '')))
     .map((r) => `${strField(r, 'name', 'Item')} × ${numField(r, 'on_hand', 0)}`);
   const full = vehicle.requiredLines > 0 && vehicle.okLines === vehicle.requiredLines;
+
+  if (phone) {
+    const card = 'rounded-[20px] border border-[#eef0f6] bg-white shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]';
+    const pill = 'shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold';
+    const issuable = missing.filter((c) => c.itemId);
+    return (
+      <div className="fleet-inventory-stitch">
+      <div className={`flex flex-col gap-3 ${shell ? 'bg-[#f6f7fb] p-4 pb-5' : ''}`} data-testid="vehicle-kit-card">
+        {shell ? (
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-headline-lg text-headline-lg text-on-surface">Kit in {vehicle.plate}</h2>
+            <button type="button" aria-label="Close" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" onClick={() => shell.closeModal()}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
+            </button>
+          </div>
+        ) : null}
+        <div className={`${card} flex flex-col gap-2 px-4 py-3`}>
+          <p className="text-[17px] font-bold text-on-surface">{full ? 'Kit complete' : `${vehicle.okLines} of ${vehicle.requiredLines} in the car`}</p>
+          <span className="block h-1.5 overflow-hidden rounded-full bg-[#eceafd]"><span className="block h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9]" style={{ width: `${vehicle.pct}%` }} /></span>
+          <p className="text-[13px] text-on-surface-variant">
+            Last checked {lastChecked ? formatInFleetTz(lastChecked, timezone, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never'}
+            {tollTag ? ` · Toll tag ${tollTag}` : ''}
+          </p>
+        </div>
+        <ul className={`${card} flex flex-col divide-y divide-[#eef0f6] px-4`}>
+          {missing.map((c) => (
+            <li key={c.kitLineId} className="flex min-h-[64px] items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold text-on-surface">{c.label}</span>
+                <span className="block text-[13px] font-semibold text-[#be123c]">{c.status === 'short' ? `Short: ${c.onHandInCar} of ${c.qtyRequired}` : 'Missing'}</span>
+              </span>
+              {!readOnly && c.itemId ? (
+                <button type="button" className="h-12 shrink-0 rounded-[14px] bg-surface-container-lowest px-4 text-[14px] font-semibold" onClick={() => shell!.openIssue({ vehicleId: vehicle.vehicleId, kitLineIds: [c.kitLineId] })}>
+                  Issue
+                </button>
+              ) : null}
+            </li>
+          ))}
+          {present.map((c) => (
+            <li key={c.kitLineId} className="flex min-h-[56px] items-center justify-between gap-3 py-2">
+              <span className="min-w-0 text-[15px] font-semibold text-on-surface">{c.label}</span>
+              <span className={`${pill} bg-emerald-50 text-emerald-700`}>In the car</span>
+            </li>
+          ))}
+          {optionalMissing.map((c) => (
+            <li key={c.kitLineId} className="flex min-h-[56px] items-center justify-between gap-3 py-2">
+              <span className="min-w-0 text-[15px] text-on-surface">{c.label}</span>
+              <span className={`${pill} bg-slate-100 text-slate-600`}>Optional</span>
+            </li>
+          ))}
+        </ul>
+        {alsoOnCar.length ? <p className="px-1 text-[13px] text-on-surface-variant">Also in this car: {alsoOnCar.join(', ')}</p> : null}
+        {shell && !readOnly && issuable.length ? (
+          <button type="button" className="h-[52px] w-full rounded-[14px] bg-primary text-[15px] font-semibold text-on-primary" onClick={() => shell.openIssue({ vehicleId: vehicle.vehicleId, kitLineIds: issuable.map((c) => c.kitLineId) })}>
+            Issue missing ({issuable.length})
+          </button>
+        ) : null}
+        {!shell ? (
+          <button type="button" className="h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[15px] font-semibold" onClick={() => goToFleetPath('/vehicle-operations/inventory?tab=vehicle-kits')}>
+            Open in Inventory
+          </button>
+        ) : null}
+      </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">

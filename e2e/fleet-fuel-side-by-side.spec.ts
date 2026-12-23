@@ -80,11 +80,11 @@ const SHOTS: Shot[] = [
   { key: "integrity", title: "Fuel Integrity · Fill flags", stitch: { phone: "fuel_integrity_fill_flags_tab_phone_loaded", desktop: "fuel_integrity_fill_flags_tab_desktop_loaded" }, go: (p) => openFuel(p, "integrity") },
   {
     key: "flag", title: "Flag detail", stitch: { phone: "fuel_integrity_flag_detail_bottom_sheet_open_flags", desktop: "fuel_integrity_flag_detail_drawer_open_flags" },
-    go: async (p) => { await openFuel(p, "integrity"); await press(p, /J\$[\d,.]+ .+ Open$/i); },
+    go: async (p) => { await openFuel(p, "integrity"); await press(p, /J\$[\d,.]+ (.+ )?Open$/i); },
   },
   {
     key: "legend", title: "Flag legend", stitch: { phone: "fuel_integrity_flag_legend_bottom_sheet_integrity_exception", desktop: "fuel_integrity_flag_legend_detail_integrity_exception" },
-    go: async (p) => { await openFuel(p, "integrity"); await press(p, /^Integrity/); },
+    go: async (p) => { await openFuel(p, "integrity"); if (isPhone(p)) await press(p, /^Fuel Integrity/); await press(p, /^Integrity/); },
   },
   {
     key: "stop", title: "Fuel Integrity · Stop to stop", stitch: { phone: "fuel_integrity_stop_to_stop_tab_phone_loaded", desktop: "fuel_integrity_stop_to_stop_tab_desktop_loaded" },

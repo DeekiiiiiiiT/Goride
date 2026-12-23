@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -67,8 +68,8 @@ function toggleInList<T extends string>(list: T[], value: T, all: readonly T[]):
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
-      <div className="space-y-1">{children}</div>
+      <h3 className="text-[14px] font-semibold text-[#0b1026]">{title}</h3>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </section>
   );
 }
@@ -86,13 +87,14 @@ function OptionRow({
     <button
       type="button"
       className={cn(
-        'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
-        selected ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-800 hover:bg-slate-100',
+        'inline-flex min-h-12 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-left text-[15px] transition-colors',
+        selected ? 'border-transparent bg-indigo-600 text-white' : 'border-[#d7dbe8] bg-white text-[#0b1026]',
       )}
+      aria-pressed={selected}
       onClick={onClick}
     >
+      {selected ? <Check className="h-4 w-4" aria-hidden /> : null}
       <span className="font-medium">{label}</span>
-      {selected ? <span className="text-[11px] opacity-80">Selected</span> : null}
     </button>
   );
 }
@@ -109,11 +111,11 @@ function CheckRow({
   return (
     <button
       type="button"
-      className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm hover:bg-slate-50"
+      className="flex min-h-12 w-full items-center justify-between rounded-[14px] px-1 text-left text-[15px]"
       onClick={onToggle}
     >
       <span className="font-medium text-slate-800">{label}</span>
-      <Checkbox checked={checked} tabIndex={-1} className="pointer-events-none" aria-hidden />
+      <Checkbox checked={checked} tabIndex={-1} className="pointer-events-none h-6 w-6 rounded-[8px] data-[state=checked]:border-indigo-600 data-[state=checked]:bg-indigo-600" aria-hidden />
     </button>
   );
 }
@@ -200,7 +202,7 @@ export function DashboardMobileFiltersDrawer(props: Props) {
           <Button
             type="button"
             variant="outline"
-            className="h-11 rounded-lg"
+            className="h-12 rounded-[14px] border-[1.5px] text-[15px] font-semibold"
             onClick={() => {
               onReset();
             }}
@@ -208,7 +210,7 @@ export function DashboardMobileFiltersDrawer(props: Props) {
             Reset filters
           </Button>
           <DrawerClose asChild>
-            <Button type="button" className="h-11 rounded-lg bg-slate-900 text-white hover:bg-slate-800">
+            <Button type="button" className="h-12 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-[15px] font-semibold text-white">
               Done
             </Button>
           </DrawerClose>

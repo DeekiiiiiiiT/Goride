@@ -136,6 +136,10 @@ import { CategoryGroupCard, CategoryGroup } from './CategoryGroupCard';
 import { FleetBusyProvider, useFleetBusy } from '../shared/FleetBusyLock';
 import { DesktopRecommendedBanner } from '../layout/DesktopRecommendedBanner';
 import { runBackgroundJobToast } from '../shared/runBackgroundJobToast';
+import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { ConfirmPopup } from '../money/moneyLook';
+import { PhoneRow } from '../drivers/look/PhoneRows';
+import './dataCenter.css';
 
 type Step = 'select_platform' | 'upload' | 'review_files' | 'preview_merged' | 'success';
 
@@ -316,6 +320,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
   const [showFullRestore, setShowFullRestore] = useState(false);
   const [importGroup, setImportGroup] = useState<string | null>(null);
   const [importSearch, setImportSearch] = useState('');
+  const phone = usePhoneFrame() !== null;
 
   /** Last merged import: canonical `ledger_event:*` append stats (for success-screen verification). */
   const [importCanonicalSummary, setImportCanonicalSummary] = useState<{
@@ -1317,6 +1322,14 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
   };
 
 
+  /** Phone Back on the check steps: one step at a time, and never drops the files without asking. */
+  const [askDropFiles, setAskDropFiles] = useState(false);
+  const backFromCheck = () => {
+      if (isParsing || isUploading) return;
+      if (step === 'preview_merged' && uploadedFiles.length > 0) setStep('review_files');
+      else setAskDropFiles(true);
+  };
+
   // --- Field Management Handlers (Simplified for this view) ---
   const [fieldNameInput, setFieldNameInput] = useState('');
   const [fieldTypeInput, setFieldTypeInput] = useState<FieldType>('text');
@@ -1510,8 +1523,8 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="dc space-y-6 max-md:space-y-0">
+      <div className="flex flex-col max-md:[&:not(:has(button:not(.max-md\\:hidden)))]:hidden md:flex-row md:items-center justify-between gap-4">
         <div className="hidden md:block">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Data Center</h2>
           <p className="text-slate-500 dark:text-slate-400">
@@ -1521,17 +1534,19 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
         <div className="flex gap-2">
            {activeTab === 'import' && (
            <Dialog open={manageFieldsOpen} onOpenChange={setManageFieldsOpen}>
+                <PhoneActions><BarIcon label="Fields" icon={Settings} aria-haspopup="dialog" onClick={() => setManageFieldsOpen(true)} /></PhoneActions>
                 <DialogTrigger asChild>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" className="max-md:hidden">
                         <Settings className="h-4 w-4 mr-2" />
                         Fields
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-3xl max-h-[80vh]">
+                <DialogContent className="dc-sheet max-w-3xl max-h-[80vh]">
                     <DialogHeader>
-                        <DialogTitle>Manage System Fields</DialogTitle>
+                        <DialogTitle><span className="max-md:hidden">Manage System Fields</span><span className="md:hidden">Columns to use</span></DialogTitle>
                         <DialogDescription>
-                            Select which columns should be parsed for each file. Uncheck columns to ignore them.
+                            <span className="max-md:hidden">Select which columns should be parsed for each file. Uncheck columns to ignore them.</span>
+                            <span className="md:hidden">Untick a column to leave it out.</span>
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4 overflow-y-auto max-h-[60vh]">
@@ -1570,7 +1585,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                             </div>
                         ))}
                         {uploadedFiles.length === 0 && (
-                            <div className="text-center text-slate-500 py-8">
+                            <div className="text-center text-slate-500 py-8 max-md:text-[15px]">
                                 No files uploaded.
                             </div>
                         )}
@@ -1580,19 +1595,20 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
            )}
 
            {activeTab === 'import' && (step !== 'select_platform' && step !== 'upload' && step !== 'success') && (
-               <Button variant="ghost" onClick={reset}>Cancel</Button>
+               <Button variant="ghost" className="max-md:hidden" onClick={reset}>Cancel</Button>
            )}
         </div>
       </div>
 
       {/* Top-Level Tab Switcher */}
-      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+      <PhoneFixed>
+      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit max-md:rounded-[16px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:w-full [&>button]:max-md:rounded-[12px] [&>button]:max-md:text-[15px] [&>button]:max-md:font-semibold [&>button]:max-md:min-h-12 [&>button]:max-md:flex-1">
         {can('data.import') && (
         <button
           onClick={() => setActiveTab('import')}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
             activeTab === 'import'
-              ? 'bg-white text-slate-900 shadow-sm'
+              ? 'bg-white text-slate-900 shadow-sm max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:text-white'
               : 'text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -1604,7 +1620,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
           onClick={() => setActiveTab('export')}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
             activeTab === 'export'
-              ? 'bg-white text-slate-900 shadow-sm'
+              ? 'bg-white text-slate-900 shadow-sm max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:text-white'
               : 'text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -1616,7 +1632,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
           onClick={() => setActiveTab('delete')}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
             activeTab === 'delete'
-              ? 'bg-white text-slate-900 shadow-sm'
+              ? 'bg-white text-slate-900 shadow-sm max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:text-white'
               : 'text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -1624,6 +1640,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
         </button>
         )}
       </div>
+      </PhoneFixed>
 
       {/* ═══ DELETE TAB ═══ */}
       {activeTab === 'delete' && can('data.backfill') && <DeleteCenter />}
@@ -1635,9 +1652,9 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
       {activeTab === 'import' && can('data.import') && (<>
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="max-md:mb-3 max-md:rounded-[20px]">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
+          <AlertTitle className="max-md:hidden">Error</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -1714,6 +1731,15 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
           { id: 'system', title: 'System & Backup', description: 'Export data backups or restore from a previous backup file', icon: <HardDrive className="h-5 w-5" />, iconColor: 'bg-slate-100 text-slate-600', itemCount: allImportCards['system'].length },
         ];
 
+        const pickCard = (card: { id: string; action?: () => void }) => {
+          if (card.action) {
+            card.action();
+          } else {
+            setSelectedPlatform(card.id);
+            setStep('upload');
+          }
+        };
+
         // ── Drilled-in group ──
         const activeGroupCards = importGroup ? allImportCards[importGroup] || [] : [];
         const activeGroupMeta = importGroup ? importGroups.find(g => g.id === importGroup) : null;
@@ -1734,8 +1760,9 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
         const filteredCards = activeGroupCards.filter(c => cardMatchesSearch(c));
 
         return (
-        <div className="space-y-6">
+        <div className="space-y-6 max-md:space-y-0">
           {/* Search bar — visible at both levels */}
+          <PhoneSearch value={importSearch} onChange={setImportSearch} label="Search imports">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
@@ -1751,16 +1778,17 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               </button>
             )}
           </div>
+          </PhoneSearch>
 
           {!importGroup ? (
             <>
               {/* GROUP OVERVIEW */}
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-2 max-md:hidden">
                 <h3 className="text-lg font-medium text-slate-900">Import Data</h3>
                 <p className="text-slate-500">Select a category to see available import options.</p>
               </div>
               {filteredGroups.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div role={phone ? 'list' : undefined} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-md:list-none max-md:gap-2.5">
                   {filteredGroups.map(group => (
                     <CategoryGroupCard key={group.id} group={group} onClick={(id) => { setImportGroup(id); setImportSearch(''); }} />
                   ))}
@@ -1776,29 +1804,31 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
           ) : (
             <>
               {/* DRILLED-IN VIEW */}
-              <div className="flex items-center gap-3">
-                <Button variant="ghost" size="sm" onClick={() => { setImportGroup(null); setImportSearch(''); }} className="text-slate-500 hover:text-slate-700">
+              <div className="flex items-center gap-3 max-md:hidden">
+                <PhoneTitle title={activeGroupMeta?.title} level={1} onBack={() => { setImportGroup(null); setImportSearch(''); }} />
+                <Button variant="ghost" size="sm" onClick={() => { setImportGroup(null); setImportSearch(''); }} className="max-md:hidden text-slate-500 hover:text-slate-700">
                   <ArrowLeft className="h-4 w-4 mr-1" /> Back
                 </Button>
                 <div>
                   <p className="text-xs text-slate-400 mb-0.5">Import Data &rsaquo; {activeGroupMeta?.title}</p>
-                  <h3 className="text-lg font-medium text-slate-900 leading-tight">{activeGroupMeta?.title}</h3>
+                  <h3 className="text-lg font-medium text-slate-900 leading-tight max-md:hidden">{activeGroupMeta?.title}</h3>
                   <p className="text-sm text-slate-500">{activeGroupMeta?.description}</p>
                 </div>
               </div>
             
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {filteredCards.map((card) => (
+              <div role={phone ? 'list' : undefined} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-md:list-none max-md:gap-2.5">
+                {filteredCards.map((card) => phone ? (
+                  <PhoneRow
+                    key={card.id}
+                    lead={<span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px] font-bold [&>svg]:h-5 [&>svg]:w-5 ${card.color}`}>{card.icon}</span>}
+                    title={card.id}
+                    sub={<span className="line-clamp-2">{card.description}</span>}
+                    onClick={() => pickCard(card)}
+                  />
+                ) : (
                   <Card
                     key={card.id}
-                    onClick={() => {
-                      if (card.action) {
-                        card.action();
-                      } else {
-                        setSelectedPlatform(card.id);
-                        setStep('upload');
-                      }
-                    }}
+                    onClick={() => pickCard(card)}
                     className="cursor-pointer transition-all duration-200 hover:border-slate-400 hover:shadow-md"
                   >
                     <CardContent className="flex flex-col items-center justify-center p-6 space-y-4">
@@ -1829,10 +1859,11 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
       {/* STEP 1: UPLOAD */}
       {step === 'upload' && (
         <Card>
+          <PhoneTitle title={`Upload ${selectedPlatform}`} level={2} onBack={isParsing || isUploading ? undefined : () => setStep('select_platform')} />
           <CardHeader>
             <div className="flex justify-between items-center">
                 <div>
-                    <CardTitle>Upload {selectedPlatform} Data</CardTitle>
+                    <CardTitle className="max-md:hidden">Upload {selectedPlatform} Data</CardTitle>
                     <CardDescription>
                         {selectedPlatform === 'Uber' 
                         ? 'Upload "Trip Activity" AND "Payment Orders" files together. Optional activity timeline is below.' 
@@ -1845,7 +1876,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                     <Button variant="outline" size="sm" onClick={() => downloadTemplate(availableFields)} disabled={isParsing || isUploading}>
                         <CloudDownload className="mr-2 h-4 w-4" /> Template
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setStep('select_platform')} disabled={isParsing || isUploading}>
+                    <Button variant="ghost" size="sm" className="max-md:hidden" onClick={() => setStep('select_platform')} disabled={isParsing || isUploading}>
                         Change Platform
                     </Button>
                 </div>
@@ -1856,7 +1887,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               {...getRootProps()} 
               aria-label="Upload CSV or Excel import files"
               className={`
-                border-2 border-dashed rounded-lg p-16 text-center cursor-pointer transition-all duration-200
+                border-2 border-dashed rounded-lg p-16 max-md:rounded-[20px] max-md:p-8 text-center cursor-pointer transition-all duration-200
                 ${isDragActive ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-indigo-400 hover:bg-slate-50'}
                 ${(isParsing || isUploading) ? 'pointer-events-none opacity-60' : ''}
               `}
@@ -1871,10 +1902,10 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                 ) : (
                   <div>
                     <p className="text-xl font-medium text-slate-900">
-                      Drag & Drop CSV or Excel
+                      <span className="max-md:hidden">Drag & Drop CSV or Excel</span><span className="md:hidden">Choose CSV or Excel files</span>
                     </p>
                     <p className="text-slate-500 mt-2">
-                      .csv, .xls, .xlsx — or click to select
+                      .csv, .xls, .xlsx<span className="max-md:hidden"> — or click to select</span>
                     </p>
                   </div>
                 )}
@@ -1890,6 +1921,22 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
       )}
 
       {/* STEP 2: REVIEW FILES */}
+      {activeTab === 'import' && step !== 'select_platform' && step !== 'upload' && step !== 'success' && (
+        <PhoneTitle title={step === 'review_files' ? 'Check files' : 'Check import'} level={2} onBack={backFromCheck} />
+      )}
+      <ConfirmPopup
+        open={askDropFiles}
+        onOpenChange={setAskDropFiles}
+        title="Remove these files?"
+        confirmLabel="Remove files"
+        cancelLabel="Keep files"
+        danger
+        onConfirm={() => { setAskDropFiles(false); reset(); }}
+        testId="import-drop-files"
+      >
+        <p>Nothing has been imported yet.</p>
+      </ConfirmPopup>
+
       {step === 'review_files' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-4">
@@ -2637,7 +2684,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                 </div>
                             </div>
                             <div className="h-[500px] overflow-auto border rounded-md">
-                            <Table>
+                            <Table className="phone-cards">
                                 <TableHeader className="bg-slate-50 sticky top-0">
                                     <TableRow>
                                         <TableHead>Trip ID</TableHead>
@@ -2656,7 +2703,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                             <TableCell className="font-mono text-xs text-slate-500">
                                                 {trip.id.substring(0, 8)}...
                                             </TableCell>
-                                            <TableCell className="text-xs">
+                                            <TableCell data-label="Date & Time" className="text-xs">
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">{new Date(trip.requestTime || trip.date).toLocaleDateString()}</span>
                                                     <span className="text-slate-500">
@@ -2665,9 +2712,9 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                                     </span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-xs">{trip.duration ? `${Math.round(trip.duration)} min` : '-'}</TableCell>
-                                            <TableCell className="text-xs">{trip.distance ? `${trip.distance.toFixed(1)} km` : '-'}</TableCell>
-                                            <TableCell>
+                                            <TableCell data-label="Duration" className="text-xs">{trip.duration ? `${Math.round(trip.duration)} min` : '-'}</TableCell>
+                                            <TableCell data-label="Distance" className="text-xs">{trip.distance ? `${trip.distance.toFixed(1)} km` : '-'}</TableCell>
+                                            <TableCell data-label="Status">
                                                 <Badge variant="outline" className={
                                                     trip.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 
                                                     trip.status === 'Cancelled' ? 'bg-rose-50 text-rose-700 border-rose-200' : ''
@@ -2675,13 +2722,13 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                                     {trip.status}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-xs truncate max-w-[150px]" title={trip.pickupLocation}>
+                                            <TableCell data-label="Pickup" className="text-xs truncate max-w-[150px]" title={trip.pickupLocation}>
                                                 {trip.pickupArea || trip.pickupLocation || '-'}
                                             </TableCell>
-                                            <TableCell className="text-xs truncate max-w-[150px]" title={trip.dropoffLocation}>
+                                            <TableCell data-label="Dropoff" className="text-xs truncate max-w-[150px]" title={trip.dropoffLocation}>
                                                 {trip.dropoffArea || trip.dropoffLocation || '-'}
                                             </TableCell>
-                                            <TableCell className="text-xs">{trip.serviceType || 'UberX'}</TableCell>
+                                            <TableCell data-label="Service" className="text-xs">{trip.serviceType || 'UberX'}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -2956,7 +3003,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                 </div>
                             </div>
                             <div className="h-[500px] overflow-auto border rounded-md">
-                                <Table>
+                                <Table className="phone-cards">
                                     <TableHeader className="bg-slate-50 sticky top-0 z-10">
                                         <TableRow>
                                             <TableHead>Date</TableHead>
@@ -2975,17 +3022,17 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                             return (
                                                 <TableRow key={trip.id || i}>
                                                     <TableCell className="font-medium">{date}</TableCell>
-                                                    <TableCell className="font-mono text-xs text-slate-500">{trip.id ? trip.id.substring(0, 8) : '-'}</TableCell>
-                                                    <TableCell className="text-right font-medium text-blue-700 bg-blue-50">
+                                                    <TableCell data-label="Trip ID" className="font-mono text-xs text-slate-500">{trip.id ? trip.id.substring(0, 8) : '-'}</TableCell>
+                                                    <TableCell data-label="Available (hrs)" className="text-right font-medium text-blue-700 bg-blue-50">
                                                         {(trip.availableHours || 0).toFixed(2)}
                                                     </TableCell>
-                                                    <TableCell className="text-right font-medium text-amber-700 bg-amber-50">
+                                                    <TableCell data-label="To Trip (hrs)" className="text-right font-medium text-amber-700 bg-amber-50">
                                                         {(trip.toTripHours || 0).toFixed(2)}
                                                     </TableCell>
-                                                    <TableCell className="text-right font-medium text-emerald-700 bg-emerald-50">
+                                                    <TableCell data-label="On Trip (hrs)" className="text-right font-medium text-emerald-700 bg-emerald-50">
                                                         {(trip.onTripHours || 0).toFixed(2)}
                                                     </TableCell>
-                                                    <TableCell className="text-right text-slate-500">
+                                                    <TableCell data-label="Total (hrs)" className="text-right text-slate-500">
                                                         {(trip.totalHours || 0).toFixed(2)}
                                                     </TableCell>
                                                 </TableRow>
@@ -3019,7 +3066,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                 </div>
                             </div>
                             <div className="h-[500px] overflow-auto border rounded-md">
-                                <Table>
+                                <Table className="phone-cards">
                                     <TableHeader className="bg-slate-50 sticky top-0">
                                         <TableRow>
                                             <TableHead>Date</TableHead>
@@ -3034,17 +3081,17 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                                         {processedFuelEntries.map(entry => (
                                             <TableRow key={entry.id}>
                                                 <TableCell>{new Date(entry.date).toLocaleDateString()}</TableCell>
-                                                <TableCell>
+                                                <TableCell data-label="Card Status">
                                                     {entry.cardId ? (
                                                         <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Matched</Badge>
                                                     ) : (
                                                         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">Unmatched</Badge>
                                                     )}
                                                 </TableCell>
-                                                <TableCell className="text-xs truncate max-w-[200px]" title={entry.location}>{entry.location || '-'}</TableCell>
-                                                <TableCell className="text-right">{entry.liters?.toFixed(2) || '-'}</TableCell>
-                                                <TableCell className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
-                                                <TableCell><Badge variant="outline" className="font-normal text-slate-500">{entry.type.replace('_', ' ')}</Badge></TableCell>
+                                                <TableCell data-label="Location" className="text-xs truncate max-w-[200px]" title={entry.location}>{entry.location || '-'}</TableCell>
+                                                <TableCell data-label="Volume (L)" className="text-right">{entry.liters?.toFixed(2) || '-'}</TableCell>
+                                                <TableCell data-label="Amount ($)" className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
+                                                <TableCell data-label="Type"><Badge variant="outline" className="font-normal text-slate-500">{entry.type.replace('_', ' ')}</Badge></TableCell>
                                             </TableRow>
                                         ))}
                                         {processedFuelEntries.length === 0 && (

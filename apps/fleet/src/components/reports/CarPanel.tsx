@@ -3,6 +3,8 @@ import { carRows, dayLabel } from '@roam/finance-core';
 import { useCarOps, useOpsTrend } from './reportsApi';
 import type { ReportCtx } from './reportsContext';
 import { SidePanel } from './Overlay';
+import { NotOnPhone, OnPhone } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
 import { CardSkeleton, cx, EmptyLine, jmd, LineChart, num, Plate, r } from './reportsUi';
 
 export function CarPanel({ ctx, vehicleId, onClose }: { ctx: ReportCtx; vehicleId: string; onClose: () => void }) {
@@ -44,7 +46,7 @@ export function CarPanel({ ctx, vehicleId, onClose }: { ctx: ReportCtx; vehicleI
         <EmptyLine>This car has no numbers in this period.</EmptyLine>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-3">
+          <NotOnPhone><div className="grid grid-cols-3 gap-3">
             {[
               { label: 'Profit', value: jmd(car.profit), tone: car.profit >= 0 ? r.green : r.red },
               { label: 'Cost per km', value: car.costPerKm === null ? '—' : jmd(car.costPerKm, true) },
@@ -55,7 +57,19 @@ export function CarPanel({ ctx, vehicleId, onClose }: { ctx: ReportCtx; vehicleI
                 <div className={cx('text-[18px] sm:text-[20px] font-semibold tabular-nums mt-1 truncate', x.tone)}>{x.value}</div>
               </div>
             ))}
-          </div>
+          </div></NotOnPhone>
+          <OnPhone>
+            <PhoneStats
+              still={false}
+              label="This car"
+              items={[
+                { label: 'Profit', value: jmd(car.profit), tone: car.profit >= 0 ? 'good' : 'bad' },
+                { label: 'Cost per km', value: car.costPerKm === null ? '—' : jmd(car.costPerKm, true) },
+                { label: 'Km', value: num(car.km) },
+                { label: 'Days off the road', value: num(car.offRoadDays), tone: car.offRoadDays ? 'bad' : undefined },
+              ]}
+            />
+          </OnPhone>
 
           <div className={cx(r.card, 'p-4')}>
             <h3 className={cx(r.h3, 'mb-2')}>Profit, last {trend.data?.points.length || 6} periods</h3>

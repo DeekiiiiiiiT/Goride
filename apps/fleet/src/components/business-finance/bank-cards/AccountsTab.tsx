@@ -6,7 +6,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { MoreVertical, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { bankCardsService, type MoneyAccount, type StatementRule } from '../../../services/bankCardsService';
 import { useAuth } from '../../auth/AuthContext';
@@ -16,6 +16,16 @@ import { ConfirmPopup, DiscardChangesPopup } from '../bfLook';
 import { useRules } from './bankCardsData';
 import { accountKindLabel, accountLong, errText } from './bcParts';
 import { BcStep, LoadError, SelectBox, SkeletonRows, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneActionSheet } from '../../drivers/look/PhoneActionSheet';
+import { PhoneRow, PhoneRowCard } from '../PhoneRow';
+
+const HELP = {
+  accounts: null,
+  rules: 'Roam learns a rule when you tick "Remember this". It uses rules to suggest, never to record on its own.',
+  ids: "These IDs show which payouts belong to your fleet. Drivers are separate, even if the owner also drives. InDrive has no fleet program yet.",
+} as const;
 
 export function AccountsTab({
   accounts,
@@ -37,6 +47,13 @@ export function AccountsTab({
   onChanged: () => void;
 }) {
   const rules = useRules();
+  const onPhone = usePhoneFrame() !== null;
+  const parts = usePhoneSections('Accounts, rules and company IDs', [
+    { id: 'accounts', label: 'Accounts' },
+    { id: 'rules', label: 'Rules' },
+    { id: 'ids', label: 'Company IDs' },
+  ]);
+  const [menu, setMenu] = React.useState<MoneyAccount | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [deleteRule, setDeleteRule] = React.useState<StatementRule | null>(null);
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -63,10 +80,14 @@ export function AccountsTab({
     return [r.category, r.vendorName, r.vehicleCount ? `${r.vehicleCount} car${r.vehicleCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
   };
 
+  const help = onPhone ? HELP[parts.show('ids') ? 'ids' : parts.show('rules') ? 'rules' : 'accounts'] : null;
+
   return (
     <div className="space-y-6">
-      <section className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
-        <div className={cn('flex items-center justify-between gap-3 lg:border-b lg:px-6 lg:py-4', bc.line)}>
+      {parts.strip}
+      {help ? <PhoneHelp text={help} /> : null}
+      <section hidden={!parts.show('accounts')} className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
+        <div className={cn('flex items-center justify-between gap-3 max-md:hidden lg:border-b lg:px-6 lg:py-4', bc.line)}>
           <h2 className={bc.h2} style={headingFont}>
             Your accounts
           </h2>
@@ -89,6 +110,35 @@ export function AccountsTab({
           <p className={cn(bc.card, 'px-6 py-10 text-center lg:rounded-none lg:border-0 lg:shadow-none', bc.text, bc.body)}>
             No accounts yet. Add your bank account and business cards.
           </p>
+        ) : onPhone ? (
+          <PhoneRowCard>
+            {accounts.map((a) => {
+              const payer = a.paidFromAccountId ? byId.get(a.paidFromAccountId) : null;
+              return (
+                <PhoneRow
+                  key={a.id}
+                  title={a.isActive ? a.nickname : `${a.nickname} (off)`}
+                  sub={
+                    <>
+                      {accountKindLabel(a)}
+                      {a.last4 ? ` ••${a.last4}` : ''} · {a.bankName}
+                      <br />
+                      {payer ? `Paid from ${accountLong(payer)}` : a.statementUpTo ? `Statement up to ${dayLabel(a.statementUpTo)}` : 'No statement yet'}
+                    </>
+                  }
+                  openLabel={`Edit ${a.nickname}`}
+                  onOpen={canEdit ? () => onEdit(a) : undefined}
+                  trail={
+                    canEdit ? (
+                      <button type="button" aria-label={`More actions for ${a.nickname}`} aria-haspopup="dialog" disabled={busyId === a.id} onClick={() => setMenu(a)} className="flex h-12 w-12 shrink-0 items-center justify-center text-[#475569] disabled:opacity-50">
+                        <MoreVertical className="h-5 w-5" aria-hidden />
+                      </button>
+                    ) : null
+                  }
+                />
+              );
+            })}
+          </PhoneRowCard>
         ) : (
           <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
             {accounts.map((a) => {
@@ -132,8 +182,8 @@ export function AccountsTab({
         )}
       </section>
 
-      <section className={cn(bc.card, 'overflow-hidden')}>
-        <div className="px-4 pt-4 sm:px-6">
+      <section hidden={!parts.show('rules')} className={cn(bc.card, 'overflow-hidden')}>
+        <div className="px-4 pt-4 max-md:hidden sm:px-6">
           <h2 className={bc.section} style={headingFont}>
             Rules Roam has learned
           </h2>
@@ -145,6 +195,23 @@ export function AccountsTab({
           <LoadError message={errText(rules.error, "Couldn't load rules.")} onRetry={() => void rules.refetch()} />
         ) : (rules.data || []).length === 0 ? (
           <p className={cn('px-6 py-8 text-center', bc.text, bc.body)}>No rules yet.</p>
+        ) : onPhone ? (
+          <div className="divide-y divide-[#f0f2f8]">
+            {(rules.data || []).map((r) => (
+              <PhoneRow
+                key={r.id}
+                title={`"${r.matchWords}"`}
+                sub={`${ruleText(r)} · used ${r.timesUsed} time${r.timesUsed === 1 ? '' : 's'}`}
+                trail={
+                  canEdit ? (
+                    <button type="button" aria-label={`Delete rule ${r.matchWords}`} onClick={() => setDeleteRule(r)} className="flex h-12 w-12 shrink-0 items-center justify-center text-[#be123c]">
+                      <Trash2 className="h-5 w-5" aria-hidden />
+                    </button>
+                  ) : null
+                }
+              />
+            ))}
+          </div>
         ) : (
           <ul className="space-y-3 p-4 sm:px-6">
             {(rules.data || []).map((r) => (
@@ -164,7 +231,23 @@ export function AccountsTab({
         )}
       </section>
 
-      <CompanyIds canEdit={canEdit} />
+      <div hidden={!parts.show('ids')}>
+        <CompanyIds canEdit={canEdit} phoneOpen={onPhone && parts.show('ids')} />
+      </div>
+
+      <PhoneActionSheet
+        open={menu !== null}
+        onOpenChange={(o) => (o ? undefined : setMenu(null))}
+        title={menu?.nickname || 'Account'}
+        actions={
+          menu
+            ? [
+                { key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onEdit(menu) },
+                { key: 'toggle', label: menu.isActive ? 'Turn off' : 'Turn on', icon: <Power className="h-5 w-5" />, onSelect: () => void toggle(menu) },
+              ]
+            : []
+        }
+      />
 
       {deleteRule ? (
         <DeleteRuleDialog
@@ -212,10 +295,11 @@ function DeleteRuleDialog({ rule, onClose, onDone }: { rule: StatementRule; onCl
 }
 
 /** Uber / Roam company IDs (moved from the old Bank Deposits page, same save). */
-function CompanyIds({ canEdit }: { canEdit: boolean }) {
+function CompanyIds({ canEdit, phoneOpen }: { canEdit: boolean; /** Phone: this is a part of its own, always open. */ phoneOpen: boolean }) {
   const { organizationId } = useAuth();
   const queryClient = useQueryClient();
-  const [open, setOpen] = React.useState(false);
+  const [opened, setOpen] = React.useState(false);
+  const open = opened || phoneOpen;
   const [uber, setUber] = React.useState('');
   const [roam, setRoam] = React.useState('');
   const [saving, setSaving] = React.useState(false);
@@ -251,7 +335,7 @@ function CompanyIds({ canEdit }: { canEdit: boolean }) {
 
   return (
     <section className={cn(bc.card, 'overflow-hidden')}>
-      <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6">
+      <div className="flex items-start justify-between gap-3 px-4 py-4 max-md:hidden sm:px-6">
         <div className="min-w-0">
           <h2 className={bc.section} style={headingFont}>
             Uber and Roam company IDs
@@ -263,8 +347,8 @@ function CompanyIds({ canEdit }: { canEdit: boolean }) {
         </button>
       </div>
       {open ? (
-        <div className={cn('space-y-4 border-t px-4 pb-5 pt-4 sm:px-6', bc.line)}>
-          <p className={cn(bc.small, bc.muted)}>
+        <div className={cn('space-y-4 border-t px-4 pb-5 pt-4 max-md:border-t-0 sm:px-6', bc.line)}>
+          <p className={cn(bc.small, bc.muted, 'max-md:hidden')}>
             These IDs identify the fleet's bank account. Drivers are separate, even if the owner also drives. InDrive has no fleet program yet.
           </p>
           {settings.isError ? <LoadError message="Couldn't load the IDs." onRetry={() => void settings.refetch()} /> : null}

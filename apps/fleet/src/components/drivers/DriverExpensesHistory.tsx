@@ -25,7 +25,12 @@ import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
 import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
-import { Dash, KV, Seg, StateBox } from './look/F';
+import { Dash, Seg, StateBox } from './look/F';
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { PhoneFacts, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
+import { PhoneListOptions } from './look/PhoneMoney';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly';
 
@@ -71,6 +76,7 @@ export function DriverExpensesHistory({
   trips = [],
   financialBundle: bundleProp,
 }: DriverExpensesHistoryProps) {
+  const phone = usePhoneFrame() !== null;
   const [periodType, setPeriodType] = React.useState<PeriodType>('weekly');
   const [expenseView, setExpenseView] = React.useState<ExpenseView>('toll');
   const fleetTz = useFleetTimezone();
@@ -598,6 +604,90 @@ export function DriverExpensesHistory({
     </colgroup>
   );
 
+  if (phone) {
+    const tolls = expenseView === 'toll';
+    return (
+      <div className="space-y-3">
+        <PhoneStats
+          label="Expenses"
+          items={[
+            { label: 'Tolls', value: formatJMD(totals.toll, 2), active: tolls, onClick: () => setExpenseView('toll') },
+            { label: 'Fuel', value: totals.fuel > 0 ? formatJMD(totals.fuel, 2) : '—', active: !tolls, onClick: () => setExpenseView('fuel') },
+          ]}
+        />
+        <PhoneListOptions groupBy={periodType} onGroupBy={handlePeriodChange} groupLabel="Group expenses by" onExport={handleExport} exportLabel="Export expenses" />
+        {periodData.length === 0 ? (
+          <div className="rff-card">
+            {weeklySsotPending ? (
+              <StateBox kind="loading" rows={6} text="Loading expenses" />
+            ) : weeklySsotFailed ? (
+              <StateBox kind="failed" text="Couldn't load weekly expenses" onRetry={() => void sharedPeriodsQuery.refetch()} />
+            ) : (
+              <StateBox kind="empty" text="No expenses found for this driver." />
+            )}
+          </div>
+        ) : (
+          <PhoneMore rows={periodData} step={8}>{(rows) => (
+            <PhoneRowList label={tolls ? 'Toll expenses' : 'Fuel expenses'}>
+              {rows.map((row, idx) => (
+                <PhoneSheetRow
+                  key={`${expenseView}-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
+                  title={formatPeriodLabel(row)}
+                  sub={tolls
+                    ? row.tollCharged > 0.005 ? `${formatJMD(row.tollCharged, 2)} charged to driver` : 'Nothing charged to driver'
+                    : fuelIsEstimate(row) ? 'Estimated until confirmed' : undefined}
+                  value={tolls ? (row.tollExpenses > 0 ? formatJMD(row.tollExpenses, 2) : '—') : fuelCell(row)}
+                  chip={tolls ? tollStatusChip(row) : fuelStatusChip(row)}
+                  sheetTitle={formatPeriodLabel(row)}
+                >
+                  <PhoneFacts
+                    items={tolls ? [
+                      { label: 'Total tolls', value: row.tollExpenses > 0 ? formatJMD(row.tollExpenses, 2) : '—', strong: true },
+                      { label: 'Paid in cash', value: row.tollCashSpent > 0 ? formatJMD(row.tollCashSpent, 2) : '—' },
+                      { label: 'Paid by tag', value: row.tollTagSpent > 0 ? formatJMD(row.tollTagSpent, 2) : '—' },
+                      { label: 'Charged to driver', value: chargedCell(row) },
+                      { label: 'Toll status', value: tollStatusChip(row) },
+                    ] : [
+                      { label: 'Fuel', value: fuelCell(row), strong: true },
+                      { label: 'Fleet fuel share', value: finalMoney(row, row.fuelFleetShare) },
+                      { label: 'Gas card', value: finalMoney(row, row.fuelGasCardSpend) },
+                      { label: 'Paid by driver', value: finalMoney(row, row.fuelDriverSpend) },
+                      { label: 'Driver fuel net', value: fuelNetCell(row) },
+                      { label: 'Fuel status', value: fuelStatusChip(row) },
+                    ]}
+                  />
+                </PhoneSheetRow>
+              ))}
+            </PhoneRowList>
+          )}</PhoneMore>
+        )}
+        <PhoneRowList label="More about expenses">
+          <PhoneSheetRow
+            title="All expenses"
+            sub={totals.txCount > 0 ? `${totals.txCount} entr${totals.txCount !== 1 ? 'ies' : 'y'}` : undefined}
+            value={formatJMD(totals.total, 2)}
+            sheetTitle="All expenses"
+          >
+            <PhoneFacts
+              items={[
+                { label: 'Tolls', value: formatJMD(totals.toll, 2) },
+                totals.tollReconciled > 0 && { label: 'Tolls matched', value: totals.tollReconciled },
+                totals.tollUnreconciled > 0 && { label: 'Tolls not matched', value: totals.tollUnreconciled, tone: 'warn' },
+                totals.tollCharged > 0 && { label: 'Tolls charged to driver', value: formatJMD(totals.tollCharged, 2) },
+                totals.disputeRefundMatched > 0 && { label: 'Disputes matched', value: totals.disputeRefundMatched },
+                totals.disputeRefundUnmatched > 0 && { label: 'Disputes not matched', value: totals.disputeRefundUnmatched, tone: 'warn' },
+                { label: 'Fuel', value: totals.fuel > 0 ? formatJMD(totals.fuel, 2) : '—' },
+                !fuelCoreLoading && !fuelDraftLoading && totals.fuelDraftPending > 0.005 && { label: 'Fuel estimated, still to confirm', value: `+${formatJMD(totals.fuelDraftPending, 2)}`, tone: 'warn' },
+                !fuelCoreLoading && { label: 'Fuel confirmed', value: `${totals.finalizedPeriods} of ${totals.totalPeriods} ${periodLabel}${totals.totalPeriods !== 1 ? 's' : ''}` },
+                { label: 'All expenses', value: formatJMD(totals.total, 2), strong: true },
+              ]}
+            />
+          </PhoneSheetRow>
+        </PhoneRowList>
+      </div>
+    );
+  }
+
   // ────────────────────────────────────────────────────────────
   // Render
   // ────────────────────────────────────────────────────────────
@@ -882,33 +972,6 @@ export function DriverExpensesHistory({
               </div>
             </div>
 
-            {/* Phone: one card per period. */}
-            <ul className="space-y-3 md:hidden">
-              {periodData.map((row, idx) => (
-                <li key={`m-${expenseView}-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`} className="rff-rowcard">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[15px] font-semibold text-[var(--rfd-ink)]">{formatPeriodLabel(row)}</span>
-                    {expenseView === 'toll' ? tollStatusChip(row) : fuelStatusChip(row)}
-                  </div>
-                  {expenseView === 'toll' ? (
-                    <>
-                      <KV label="Total tolls" strong>{row.tollExpenses > 0 ? formatJMD(row.tollExpenses, 2) : '—'}</KV>
-                      <KV label="Paid in cash">{row.tollCashSpent > 0 ? formatJMD(row.tollCashSpent, 2) : '—'}</KV>
-                      <KV label="Paid by tag">{row.tollTagSpent > 0 ? formatJMD(row.tollTagSpent, 2) : '—'}</KV>
-                      <KV label="Charged to driver">{chargedCell(row)}</KV>
-                    </>
-                  ) : (
-                    <>
-                      <KV label="Fuel" strong>{fuelCell(row)}</KV>
-                      <KV label="Fleet fuel share">{finalMoney(row, row.fuelFleetShare)}</KV>
-                      <KV label="Gas card">{finalMoney(row, row.fuelGasCardSpend)}</KV>
-                      <KV label="Paid by driver">{finalMoney(row, row.fuelDriverSpend)}</KV>
-                      <KV label="Driver fuel net">{fuelNetCell(row)}</KV>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
 
             {expenseView === 'fuel' && periodData.some(fuelIsEstimate) && (
               <p className="rff-sub inline-flex items-center gap-2">

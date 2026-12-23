@@ -122,6 +122,7 @@ function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string })
 }
 import { WorkforceInvitePanel, WorkforcePendingInvitesButton } from '../workforce/WorkforceInvitePanel';
 import { HeldDriverWorkCard } from './HeldDriverWorkCard';
+import { PhoneFixed, PhoneFooter, usePhoneFrame } from '../phone/PhoneFrame';
 import { FuelOnPhoneChip, useFuelPhoneOutbox } from '../fuel/phone-fills/FuelPhoneWaitingCard';
 /* Pop-ups on this page (Stitch drivers_list_* dialogs): a centred card on tablet/desktop,
    a sheet from the bottom on a phone (ResponsiveDialog switches by itself). */
@@ -131,7 +132,7 @@ const DIALOG_TITLE_CLS =
   'text-left text-[22px] font-bold leading-tight tracking-[-0.01em] text-[var(--rfd-ink)] md:text-[26px]';
 const DIALOG_TITLE_STYLE: React.CSSProperties = { fontFamily: 'var(--rfd-heading)' };
 const DIALOG_FOOTER_CLS =
-  'mt-8 flex flex-col gap-3 border-[var(--rfd-line)] sm:flex-row sm:items-center sm:justify-between md:border-t md:pt-7';
+  'mt-8 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:mt-5 max-md:bg-white max-md:py-3 flex flex-col gap-3 border-[var(--rfd-line)] sm:flex-row sm:items-center sm:justify-between md:border-t md:pt-7';
 
 // Interface for our View Model
 interface DriverProfile {
@@ -256,6 +257,7 @@ export function DriversPage({
   // Navigation State
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(initialDriverId || null);
   const [detailTab, setDetailTab] = useState<DriverDetailTab>(initialTab || 'overview');
+  const [startNote, setStartNote] = useState(false);
 
   // Sync from App (deep link / popstate / nav back to list)
   useEffect(() => {
@@ -268,8 +270,9 @@ export function DriversPage({
     }
   }, [initialTab]);
 
-  const openDriver = (driverId: string, tab: DriverDetailTab = 'overview') => {
+  const openDriver = (driverId: string, tab: DriverDetailTab = 'overview', addNote = false) => {
     setSelectedDriverId(driverId);
+    setStartNote(addNote);
     setDetailTab(tab);
     onDriverDeepLinkChange?.(driverId, tab);
     if (typeof window !== 'undefined') {
@@ -309,6 +312,9 @@ export function DriversPage({
     staleTime: 60_000,
   });
   const [saveViewOpen, setSaveViewOpen] = useState(false);
+  /** Phone: driver work needing review is open on its own screen. */
+  const [reviewingWork, setReviewingWork] = useState(false);
+  const onPhone = usePhoneFrame() !== null;
   const [saveViewName, setSaveViewName] = useState('');
   const [bulkStatusBusy, setBulkStatusBusy] = useState(false);
   /** "Set N drivers to Inactive?" — asked before the bulk change runs. */
@@ -1206,6 +1212,7 @@ export function DriversPage({
         metrics={driverMetrics}
         metricsLoading={importedMetricsPending && !metricsEnrichError}
         initialTab={detailTab}
+        startNote={startNote}
         onTabChange={(tab) => {
           setDetailTab(tab);
           onDriverDeepLinkChange?.(selectedDriverId, tab);
@@ -1268,7 +1275,7 @@ export function DriversPage({
 
   /** Phone "⋯" sheet: the invite buttons, drawn as sheet rows (same dialogs as the desktop buttons). */
   const phoneInviteRow =
-    'h-auto min-h-[60px] flex-1 justify-start rounded-xl bg-transparent px-0 text-left text-[17px] font-normal text-[var(--rfd-ink)] shadow-none hover:bg-[var(--rfd-hover)] [&>svg]:hidden';
+    'h-auto min-h-[60px] flex-1 justify-start rounded-xl bg-transparent !px-0 text-left text-[17px] font-normal text-[var(--rfd-ink)] shadow-none hover:bg-[var(--rfd-hover)] [&>svg]:hidden';
   const phoneMoreActions =
     workforceTab !== 'couriers' && can('drivers.create') ? (
       <>
@@ -1328,20 +1335,20 @@ export function DriversPage({
       {workforceTab === 'couriers' ? (
         <>
           {/* Same order as the Drivers tab: the switch first, then the main button for couriers. */}
-          {workforceSwitch}
+          <PhoneFixed>{workforceSwitch}</PhoneFixed>
           <div className="rfd flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="hidden md:block">
               <h2 className="rfd-h1">Couriers</h2>
               <p className="mt-1 text-[15px] text-[var(--rfd-body)]">Your delivery couriers for Roam Rush.</p>
             </div>
-            <div>{headerActions}</div>
+            <PhoneFooter className="rfd">{headerActions}</PhoneFooter>
           </div>
           <CouriersPage embedded />
         </>
       ) : (
         <>
-        {can('drivers.view') ? <HeldDriverWorkCard nameFor={(id) => safeRoster.find((d) => d.id === id || (d as { userId?: string }).userId === id)?.name} /> : null}
-        <DriversListView
+        {can('drivers.view') ? <HeldDriverWorkCard reviewing={reviewingWork} onReview={setReviewingWork} nameFor={(id) => safeRoster.find((d) => d.id === id || (d as { userId?: string }).userId === id)?.name} /> : null}
+        {reviewingWork && onPhone ? null : <DriversListView
           headerActions={headerActions}
           onAddDriver={can('drivers.create') ? () => setIsAddModalOpen(true) : undefined}
           phoneMoreActions={phoneMoreActions}
@@ -1424,7 +1431,7 @@ export function DriversPage({
           }}
           onPrev={handlePrevPage}
           onNext={handleNextPage}
-        />
+        />}
         </>
       )}
 

@@ -18,8 +18,11 @@ import {
   type FuelDualApprovalUiMode,
 } from '../../utils/fuelDualApproval';
 import { formatFuelMoney } from '../../utils/formatFuelMoney';
+import { PhoneFooter, PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { SCard, btn, inputCls, labelCls } from '../money/moneyLook';
 
 export function FuelDualApprovalSettingsPanel() {
+  const phone = usePhoneFrame() !== null;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [threshold, setThreshold] = useState(String(FUEL_SECOND_APPROVER_THRESHOLD));
@@ -88,6 +91,57 @@ export function FuelDualApprovalSettingsPanel() {
       </p>
     </div>
   );
+
+  if (phone) {
+    const choice = (name: string, on: boolean, pick: () => void, title: string, sub: string) => (
+      <label className="flex min-h-12 items-center gap-3 py-2.5">
+        <input type="radio" name={name} className="h-5 w-5 shrink-0 accent-indigo-600" checked={on} onChange={pick} />
+        <span className="min-w-0">
+          <span className="block text-[15px] font-semibold text-slate-900">{title}</span>
+          <span className="block text-[13px] leading-[18px] text-slate-600">{sub}</span>
+        </span>
+      </label>
+    );
+    return (
+      <div className="space-y-3" aria-busy={loading}>
+        <PhoneHelp text="A week that costs more than this needs a second person before it can be locked. Put 0 to turn it off." />
+        {loading ? (
+          <>
+            <Skeleton className="h-28 w-full rounded-[20px]" />
+            <Skeleton className="h-40 w-full rounded-[20px]" />
+          </>
+        ) : (
+          <>
+            <SCard className="p-4">
+              <label className={labelCls} htmlFor="fuel-second-threshold">Second approval over (J$)</label>
+              <input id="fuel-second-threshold" className={inputCls} inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
+            </SCard>
+            {Number(threshold) > 0 ? (
+              <>
+                <SCard className="px-4 py-3">
+                  <fieldset className="divide-y divide-[#eef0f6]">
+                    <legend className="text-[15px] font-bold text-slate-900">When a week locks by itself</legend>
+                    {choice('fuel-auto-close', autoCloseMode === 'skip', () => setAutoCloseMode('skip'), 'Skip it', 'It waits for a second person')}
+                    {choice('fuel-auto-close', autoCloseMode === 'service_approve', () => setAutoCloseMode('service_approve'), 'Approve it', 'It is approved and locked')}
+                  </fieldset>
+                </SCard>
+                <SCard className="px-4 py-3">
+                  <fieldset className="divide-y divide-[#eef0f6]">
+                    <legend className="text-[15px] font-bold text-slate-900">When you lock a week</legend>
+                    {choice('fuel-in-app', uiMode === 'human', () => setUiMode('human'), 'Ask a second person', 'Another admin approves first')}
+                    {choice('fuel-in-app', uiMode === 'service_only', () => setUiMode('service_only'), 'I approve alone', 'You still see a warning')}
+                  </fieldset>
+                </SCard>
+              </>
+            ) : null}
+            <PhoneFooter>
+              <button type="button" className={`${btn.primary} w-full`} disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</button>
+            </PhoneFooter>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (loading) {
     // Heading stays; placeholders where the threshold box and options go.

@@ -12,6 +12,7 @@ import {
   STEPS,
   top,
 } from "./fleetWeekReconCheckHelpers";
+import { openScreenName, searchBox, topBarBack } from "./fleetPhoneFrame";
 
 /**
  * Week Reconciliation scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -22,12 +23,13 @@ import {
 test.describe("Week list", () => {
   test("1. Week list shows the three numbers, the tabs and week cards", async ({ page }, ti) => {
     await openWeekList(page);
-    await expect(page.getByTestId("recon-week-list").getByRole("heading", { name: "Week Reconciliation", level: 1 })).toBeVisible();
+    await expect((isPhone(page) ? page : page.getByTestId("recon-week-list")).getByRole("heading", { name: "Week Reconciliation", level: 1 })).toBeVisible();
     for (const k of ["recon-kpi-open", "recon-kpi-missing", "recon-kpi-oldest"]) await expect(page.getByTestId(k)).toBeVisible();
     await expect(page.getByTestId("recon-tab-outstanding")).toHaveAttribute("aria-selected", "true");
     if (isPhone(page)) {
-      await expect(page.getByTestId("bf-page-strip")).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "Search week" })).toBeVisible();
+      await expect((await openScreenName(page)).getByRole("button", { name: "Week Reconciliation", exact: true })).toHaveAttribute("aria-current", "page");
+      await closeTop(page);
+      await searchBox(page, "Search week");
       await expect(page.getByTestId("recon-filters")).toBeVisible();
     } else {
       await expect(page.getByTestId("recon-year-picker")).toBeVisible();
@@ -45,7 +47,7 @@ test.describe("Week list", () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("recon-tab-completed")).toHaveAttribute("aria-selected", "true");
     const cards = page.locator('[data-testid^="recon-open-"]');
-    if (await cards.count()) await expect(cards.first()).toHaveText("View week");
+    if (await cards.count()) await expect(cards.first()).toHaveText(/View week/);
     else await expect(page.getByText("No closed weeks yet.")).toBeVisible();
     await expectGoodLook(page, ti, "reconciled");
   });
@@ -74,9 +76,9 @@ test.describe("Week list", () => {
   test("4. Phone search narrows the list and says when nothing matches", async ({ page }) => {
     test.skip(!isPhone(page), "phone-only search box");
     await openWeekList(page);
-    await page.getByRole("textbox", { name: "Search week" }).fill("zzzz no such week");
+    await (await searchBox(page, "Search week")).fill("zzzz no such week");
     await expect(page.getByText("No week matches that search.")).toBeVisible();
-    await page.getByRole("textbox", { name: "Search week" }).fill("");
+    await (await searchBox(page, "Search week")).fill("");
   });
 });
 
@@ -97,7 +99,7 @@ test.describe("A week", () => {
     await expect(page.getByTestId("recon-summary-sources")).toBeAttached();
     await expectNoCrash(page);
     await expectGoodLook(page, ti, "week-frame");
-    await page.locator('[data-testid^="recon-all-weeks"]').filter({ visible: true }).first().click();
+    await (isPhone(page) ? topBarBack(page) : page.locator('[data-testid^="recon-all-weeks"]').filter({ visible: true }).first()).click();
     await expect(page.getByTestId("recon-week-list")).toBeVisible({ timeout: 20_000 });
   });
 
@@ -154,7 +156,7 @@ test.describe("A week", () => {
     await expectGoodLook(page, ti, "week-result");
   });
 
-  test("9. Phone: See all numbers jumps to the summary", async ({ page }) => {
+  test("9. Phone: See all numbers opens the week's numbers, and Back returns to the step", async ({ page }) => {
     test.skip(!isPhone(page), "phone-only button");
     const week = await pickWeek(page, "open");
     test.skip(!week, "no open week on the test copy");
@@ -162,6 +164,9 @@ test.describe("A week", () => {
     await page.getByRole("button", { name: "See all numbers" }).click();
     await page.waitForTimeout(900);
     await expect(page.getByTestId("recon-summary-sources")).toBeInViewport();
+    await topBarBack(page).click();
+    await expect(page.getByTestId("recon-summary-sources")).toBeHidden();
+    await expect(page.getByTestId("recon-week-desk")).toBeVisible();
   });
 
   test("10. A week that is not on the list still opens from its address", async ({ page }) => {

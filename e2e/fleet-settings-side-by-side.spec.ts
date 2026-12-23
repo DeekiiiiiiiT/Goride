@@ -28,7 +28,7 @@ const SHOTS: Shot[] = [
   { key: "integrations", title: "Integrations", stitch: { phone: "settings_integrations_phone_loaded_connected", desktop: "settings_integrations_desktop_loaded_connected" }, go: (p) => openSettings(p, "integrations") },
   {
     key: "uber", title: "Uber Fleet setup", stitch: { phone: "uber_fleet_setup_phone_full_screen_step", desktop: "settings_uber_fleet_setup_desktop_pop_up" },
-    go: async (p) => { await openSettings(p, "integrations"); await press(p, "Connect"); },
+    go: async (p) => { await openSettings(p, "integrations"); await press(p, "Setup guide"); },
   },
   { key: "help", title: "Help & Training", stitch: { phone: "settings_help_training_phone_loaded", desktop: "settings_help_training_desktop_loaded" }, go: (p) => openSettings(p, "help") },
   {

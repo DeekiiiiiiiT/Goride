@@ -19,8 +19,8 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 const head = "[font-family:'Plus_Jakarta_Sans','Inter',system-ui,sans-serif]";
 
 export const r = {
-  page: 'min-h-full bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50',
-  main: 'max-w-[1240px] mx-auto px-5 sm:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8',
+  page: 'min-h-full max-md:!bg-transparent bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50',
+  main: 'max-w-[1240px] mx-auto max-md:!p-0 px-5 sm:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8',
   card: 'rounded-[24px] bg-white border border-[#eef0f6] shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:bg-slate-900 dark:border-slate-800',
   muted: 'text-[#64748b] dark:text-slate-400',
   faint: 'text-[#94a3b8] dark:text-slate-500',
@@ -111,7 +111,7 @@ export function StatTile({
         {badge}
       </div>
       <p className={cx(r.small, r.muted, 'mt-3')}>{label}</p>
-      <p className={cx(r.cardNumber, 'mt-0.5 break-words', valueClass)}>{value}</p>
+      <p className={cx(r.cardNumber, 'mt-0.5 break-words', value.length > 13 ? 'max-md:!text-[15px]' : value.length > 10 ? 'max-md:!text-[17px]' : null, valueClass)}>{value}</p>
       {sub ? <p className={cx('text-[12px] leading-4 mt-1', r.muted)}>{sub}</p> : null}
     </div>
   );

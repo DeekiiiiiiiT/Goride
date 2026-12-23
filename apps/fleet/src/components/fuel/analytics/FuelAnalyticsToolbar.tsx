@@ -10,6 +10,8 @@ import {
 } from '../../ui/select';
 import { DatesPeriodButton } from '../../reports/PeriodButton';
 import type { PeriodPreset, BusinessFinancePeriod } from '../../business-finance/types';
+import { PhoneFilters } from '../../phone/PhoneStats';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed } from '../../phone/PhoneFrame';
 
 type Props = {
   period: BusinessFinancePeriod;
@@ -39,9 +41,10 @@ export function FuelAnalyticsToolbar({
   onExport,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
-      <div className="space-y-0.5">
-        <label className="text-[11px] text-slate-500">Period</label>
+    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900 max-md:contents">
+      <PhoneFixed>
+      <div className="space-y-0.5 max-md:w-full max-md:min-w-0">
+        <label className="max-md:sr-only text-[11px] text-slate-500">Period</label>
         <DatesPeriodButton
           start={period.startYmd}
           end={period.endYmd}
@@ -53,10 +56,19 @@ export function FuelAnalyticsToolbar({
           }}
         />
       </div>
-      <div className="space-y-0.5">
+      </PhoneFixed>
+      <PhoneFilters
+        active={bodyTypeFilter !== 'all' || fuelTypeFilter !== 'all'}
+        onClear={() => {
+          onBodyType('all');
+          onFuelType('all');
+        }}
+      >
+      <div className="pan-fields">
+      <div className="space-y-0.5 max-md:w-full max-md:min-w-0">
         <label className="text-[11px] text-slate-500">Vehicle Group</label>
         <Select value={bodyTypeFilter} onValueChange={onBodyType}>
-          <SelectTrigger className="min-h-11 w-[200px]">
+          <SelectTrigger className="min-h-11 w-full md:w-[200px]">
             <SelectValue placeholder="All groups" />
           </SelectTrigger>
           <SelectContent>
@@ -69,10 +81,10 @@ export function FuelAnalyticsToolbar({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-0.5">
+      <div className="space-y-0.5 max-md:w-full max-md:min-w-0">
         <label className="text-[11px] text-slate-500">Fuel Type</label>
         <Select value={fuelTypeFilter} onValueChange={onFuelType}>
-          <SelectTrigger className="min-h-11 w-[180px]">
+          <SelectTrigger className="min-h-11 w-full md:w-[180px]">
             <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent>
@@ -85,14 +97,17 @@ export function FuelAnalyticsToolbar({
           </SelectContent>
         </Select>
       </div>
-      <Button
+      </div>
+      </PhoneFilters>
+      <PhoneActions><BarIcon label="Export Data" icon={Download} onClick={onExport} /></PhoneActions>
+      <NotOnPhone><Button
         type="button"
         className="min-h-11 ml-auto bg-indigo-600 hover:bg-indigo-600"
         onClick={onExport}
       >
         <Download className="h-4 w-4 mr-2" />
         Export Data
-      </Button>
+      </Button></NotOnPhone>
     </div>
   );
 }

@@ -61,6 +61,10 @@ import {
   type GapChargeRecommendation,
 } from '@roam/fuel-core';
 import { useAuth } from '../auth/AuthContext';
+import { PhoneHelp, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { MoneyPopup, btn } from '../money/moneyLook';
+import { EmptyNote, NumberRows, PhoneRows, type NumberRow } from '../trips/analytics/phoneAnalytics';
 
 /** Charge Gap on — Recommend then distinct Approve → Pending (Rev 8 / Q-3). */
 export const STOP_TO_STOP_CHARGES_ENABLED = true;
@@ -108,6 +112,8 @@ interface BucketReconciliationViewProps {
     /** When period is Locked, Charge Gap is read-only. */
     periodLocked?: boolean;
     remediation?: BucketRemediationCallbacks;
+    /** Phone: this is the whole page, so its totals stay still above the list. */
+    phonePage?: boolean;
 }
 
 type UnifiedAnchor = {
@@ -128,7 +134,11 @@ export function BucketReconciliationView({
     onRefresh,
     periodLocked = false,
     remediation,
+    phonePage = false,
 }: BucketReconciliationViewProps) {
+    const phone = usePhoneFrame() !== null;
+    const [openBucketId, setOpenBucketId] = React.useState<string | null>(null);
+    const [numbersOpen, setNumbersOpen] = React.useState(false);
     const { organizationId, user } = useAuth();
     const actorId = user?.id || null;
     const [isPosting, setIsPosting] = React.useState<string | null>(null);
@@ -499,6 +509,149 @@ export function BucketReconciliationView({
         if (Math.abs(percent) > 10) return "text-amber-600";
         return "text-emerald-600";
     };
+
+    const timelineSheet = (
+            <Dialog open={!!timelineScope} onOpenChange={(open) => !open && setTimelineScope(null)}>
+                <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-[1100px] w-[95vw] max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <ScanLine className="h-5 w-5 text-indigo-600" />
+                            Gap Timeline — {vehicle.licensePlate || vehicle.id}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {timelineScope?.label}
+                            {timelineScope?.from && timelineScope?.to
+                                ? ` · ${timelineScope.from} → ${timelineScope.to}`
+                                : ''}
+                            . Matching anchors to trips to show how fuel distance was used.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {timelineScope && (
+                        <MasterLogTimeline
+                            vehicleId={vehicle.id}
+                            embedded
+                            initialDateRange={{ from: timelineScope.from, to: timelineScope.to }}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+    );
+
+    if (phone && filteredBuckets.length === 0) {
+        return <EmptyNote>{buckets.length === 0 ? 'This car needs two fills with an odometer reading first.' : 'No fills for this car in this week.'}</EmptyNote>;
+    }
+    if (phone) {
+        const open = filteredBuckets.find((b) => b.id === openBucketId) || null;
+        const signed = (n: number, digits: number) => `${n > 0 ? '+' : ''}${n.toFixed(digits)}`;
+        const notSure = (b: OdometerBucket) => b.confidenceTier === 'indeterminate' || tripsTruncated;
+        const kmOf = (b: OdometerBucket) => b.endOdometer - b.startOdometer;
+        const days = (b: OdometerBucket) =>
+            toEntryYmd(b.startDate) === toEntryYmd(b.endDate) ? formatBucketDay(b.endDate) : `${formatBucketDay(b.startDate)} – ${formatBucketDay(b.endDate)}`;
+        const details = (b: OdometerBucket): NumberRow[] => [
+            { label: 'Driven', value: `${kmOf(b).toLocaleString()} km`, note: `${b.tripsCount} trips` },
+            { label: 'Fuel used', value: `${b.actualFuelLiters.toFixed(1)} L` },
+            { label: 'Fuel expected', value: `${b.expectedFuelLiters.toFixed(1)} L` },
+            { label: 'Difference', value: notSure(b) ? '—' : `${signed(b.varianceLiters, 1)} L`, note: notSure(b) ? b.confidenceReason || 'Not enough to compare' : undefined },
+            { label: 'Trip km', value: `${Number(b.rideShareDistance || 0).toFixed(2)} km` },
+            { label: 'Personal km', value: `${Number(b.personalDistance || 0).toFixed(2)} km` },
+            ...((b.unexplainedDistance || 0) > 0 ? [{ label: 'Km with no reason yet', value: `${b.unexplainedDistance!.toFixed(2)} km` }] : []),
+            ...(b.unaccountedDistance > 0 ? [{ label: 'More trip km than the odometer', value: `${b.unaccountedDistance.toLocaleString()} km` }] : []),
+            ...(b.deductionRecommendation ? [{ label: b.isDeductionPosted ? 'Charge posted' : 'Suggested charge', value: formatCurrency(b.deductionRecommendation) }] : []),
+        ];
+        const rem = open ? classifyStopToStopBucketRemediation(open) : null;
+        const pending = open ? pendingRecs.get(open.id) : undefined;
+        const canCharge = Boolean(open && STOP_TO_STOP_CHARGES_ENABLED && !periodLocked && !open.isDeductionPosted && open.deductionRecommendation && open.confidenceTier === 'exact' && panelReconciled);
+        const fix = (label: string, run: () => void) => (
+            <button key={label} type="button" className={`${btn.secondary} w-full`} disabled={periodLocked} onClick={() => { setOpenBucketId(null); run(); }}>{label}</button>
+        );
+        return (
+            <>
+                <PhoneHelp text="Each row is the driving between two fills. The difference is the fuel used against what the car should use for that distance." />
+                <PhoneStats
+                    still={phonePage}
+                    label="This week"
+                    items={[
+                        { label: 'Driven', value: <>{periodStats.distanceKm.toLocaleString()} km</> },
+                        { label: 'Km per litre', value: String(periodStats.kmL) },
+                        { label: 'All numbers', value: <>{periodStats.liters.toFixed(1)} L</>, tone: 'brand', onClick: () => setNumbersOpen(true) },
+                    ]}
+                />
+                <MoneyPopup open={numbersOpen} onOpenChange={setNumbersOpen} title="This week">
+                        <div className="space-y-3">
+                            <NumberRows
+                                rows={[
+                                    { label: 'Fuel', value: `${periodStats.liters.toFixed(1)} L` },
+                                    { label: 'Fuel cost', value: formatCurrency(periodStats.cost) },
+                                    { label: 'Litres per 100 km', value: String(periodStats.l100km), note: periodStats.source === 'period' ? undefined : 'From the car’s own figure: no fills this week' },
+                                    { label: 'Litres in these rows', value: `${conservation.bucketLiters.toFixed(1)} L`, note: `${signed(conservation.volumeDeltaLiters, 1)} L against all fills this week` },
+                                    { label: 'Km in these rows', value: `${conservation.bucketDistanceKm.toLocaleString()} km` },
+                                    ...(periodPending.length && !periodLocked ? [{ label: 'Charges to approve', value: String(periodPending.length), note: `${periodPending.filter((p) => p.vehicleId === vehicle.id).length} on this car` }] : []),
+                                ]}
+                            />
+                            {weekTimelineRange ? <button type="button" className={`${btn.secondary} w-full`} onClick={() => { setNumbersOpen(false); openWeekTimeline(); }}>See the week’s timeline</button> : null}
+                        </div>
+                </MoneyPopup>
+                <div className={phonePage ? undefined : 'mt-3'}>
+                    <PhoneRows
+                        label="Driving between fills"
+                        empty=""
+                        rows={filteredBuckets.map((b) => ({
+                            id: b.id,
+                            title: days(b),
+                            sub: `${kmOf(b).toLocaleString()} km · ${b.actualFuelLiters.toFixed(1)} L`,
+                            value: notSure(b) ? '—' : <span className={getVarianceColor(b.variancePercent)}>{signed(b.variancePercent, 1)}%</span>,
+                            valueSub: notSure(b) ? undefined : `${signed(b.varianceLiters, 1)} L`,
+                            chip: b.isDeductionPosted
+                                ? { text: 'Charge posted', tone: 'flat' as const }
+                                : pendingRecs.has(b.id)
+                                  ? { text: 'Charge to approve', tone: 'warn' as const }
+                                  : notSure(b)
+                                    ? { text: 'Can’t compare', tone: 'warn' as const }
+                                    : b.status === 'Anomaly'
+                                      ? { text: 'Check this', tone: 'warn' as const }
+                                      : b.status === 'Partial'
+                                        ? { text: 'Top-up', tone: 'flat' as const }
+                                        : undefined,
+                            onOpen: () => setOpenBucketId(b.id),
+                        }))}
+                    />
+                </div>
+                <MoneyPopup
+                    open={!!open}
+                    onOpenChange={(o) => !o && setOpenBucketId(null)}
+                    title={open ? days(open) : 'Driving between fills'}
+                    description={open ? `${open.startOdometer.toLocaleString()} to ${open.endOdometer.toLocaleString()} km` : undefined}
+                    footer={
+                        open && canCharge ? (
+                            <button
+                                type="button"
+                                className={btn.primary}
+                                disabled={isPosting === open.id || isPosting === `approve_${open.id}` || notSure(open)}
+                                onClick={() => (pending ? handleApproveDeduction(open) : handlePostDeduction(open))}
+                            >
+                                {isPosting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                                {pending ? 'Approve charge' : 'Post charge'}
+                            </button>
+                        ) : (
+                            <button type="button" className={btn.secondary} onClick={() => setOpenBucketId(null)}>Close</button>
+                        )
+                    }
+                >
+                    {open && rem ? (
+                        <div className="space-y-3">
+                            <NumberRows rows={details(open)} />
+                            {rem.kind !== 'ok' && remediation?.onOpenRemediation ? fix('Fix this', () => remediation.onOpenRemediation?.(open)) : null}
+                            {rem.suggestedActions.includes('fix_odo') && open.closingEntryId && remediation?.onEditFill ? fix('Fix the odometer', () => remediation.onEditFill?.(open.closingEntryId!)) : null}
+                            {rem.suggestedActions.includes('review_trips') && remediation?.onReviewTrips ? fix('Check the trips', () => remediation.onReviewTrips?.(open)) : null}
+                            {rem.suggestedActions.includes('review_adjustments') && remediation?.onFixAdjustments ? fix('Check the adjustments', () => remediation.onFixAdjustments?.(open)) : null}
+                            <button type="button" className={`${btn.secondary} w-full`} onClick={() => { setOpenBucketId(null); openBucketTimeline(open); }}>See the timeline</button>
+                        </div>
+                    ) : null}
+                </MoneyPopup>
+                {timelineSheet}
+            </>
+        );
+    }
 
     if (buckets.length === 0) {
         return (
@@ -1010,30 +1163,7 @@ export function BucketReconciliationView({
                 </div>
             </div>
 
-            <Dialog open={!!timelineScope} onOpenChange={(open) => !open && setTimelineScope(null)}>
-                <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-[1100px] w-[95vw] max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <ScanLine className="h-5 w-5 text-indigo-600" />
-                            Gap Timeline — {vehicle.licensePlate || vehicle.id}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {timelineScope?.label}
-                            {timelineScope?.from && timelineScope?.to
-                                ? ` · ${timelineScope.from} → ${timelineScope.to}`
-                                : ''}
-                            . Matching anchors to trips to show how fuel distance was used.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {timelineScope && (
-                        <MasterLogTimeline
-                            vehicleId={vehicle.id}
-                            embedded
-                            initialDateRange={{ from: timelineScope.from, to: timelineScope.to }}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            {timelineSheet}
         </div>
     );
 }

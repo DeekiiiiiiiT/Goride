@@ -29,6 +29,10 @@ import { RoamRideFunnel } from './RoamRideFunnel';
 import { TripAnalyticsCost } from './TripAnalyticsCost';
 import { Skeleton } from '../../ui/skeleton';
 import { CardSkeleton } from '../../reports/reportsUi';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { NotOnPhone, usePhoneFrame } from '../../phone/PhoneFrame';
+import { btn } from '../../money/moneyLook';
+import './phoneAnalytics.css';
 
 /** Placeholder for one chart / map / list card while the period's numbers load. */
 function SectionSkeleton() {
@@ -146,9 +150,29 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
   const failedAll = analytics.isError && !analytics.data;
   const empty = !analytics.isLoading && !failedAll && coverage && coverage.total === 0;
 
+  const funnelOn = Boolean(payload.funnel && !payload.funnel.hidden && !payload.funnel.empty && payload.funnel.completed);
+  type Part = 'summary' | 'demand' | 'hours' | 'cancelled' | 'cancelDrivers' | 'money' | 'fares' | 'map' | 'areas' | 'look' | 'trips' | 'roam';
+  const phoneParts = usePhoneSections<Part>('Trip Analytics parts', [
+    { id: 'summary', label: 'Summary' },
+    { id: 'demand', label: 'Demand' },
+    { id: 'hours', label: 'Hours' },
+    { id: 'cancelled', label: 'Cancellations' },
+    { id: 'cancelDrivers', label: 'By driver' },
+    { id: 'money', label: 'Money' },
+    { id: 'fares', label: 'Fares' },
+    { id: 'map', label: 'Map' },
+    { id: 'areas', label: 'Areas' },
+    { id: 'look', label: 'Needs a look' },
+    { id: 'trips', label: 'Trips' },
+    ...(funnelOn ? [{ id: 'roam' as const, label: 'Roam app' }] : []),
+  ]);
+  const phone = usePhoneFrame() !== null;
+  const booksNet = ledger.isLoading ? '…' : ledger.isError || ledger.data?.summary?.netBalance == null ? '—' : formatJMD(Number(ledger.data.summary.netBalance), 0);
+
   return (
-    <div className="space-y-6 pb-16">
-      <div>
+    <div className="pan space-y-6 pb-16 max-md:space-y-3 max-md:pb-0">
+      {!failedAll && !empty ? phoneParts.strip : null}
+      <div className="max-md:hidden">
         <h2 className="text-3xl font-bold tracking-tight text-slate-900">Trip Analytics</h2>
         <p className="text-sm text-slate-500">Platform-reported fares in Jamaica time. A dash means the platform did not send that number.</p>
       </div>
@@ -161,19 +185,20 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
         }))}
         zones={zones}
         onChange={update}
+        showMeasure={phoneParts.show('hours')}
       />
       {failedAll ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
           <p className="font-semibold">Trip Analytics could not load.</p>
-          <p className="mt-1">{analytics.error instanceof Error ? analytics.error.message : 'Try again. This is not a zero result.'}</p>
-          <button type="button" className="mt-3 min-h-11 rounded-lg bg-white px-3" onClick={() => refresh()}>Retry</button>
+          <p className="mt-1">{analytics.error instanceof Error ? analytics.error.message : <>Try again.<span className="max-md:hidden"> This is not a zero result.</span></>}</p>
+          <button type="button" className="mt-3 min-h-11 max-md:min-h-12 rounded-lg bg-white px-3" onClick={() => refresh()}>Retry</button>
         </div>
       ) : null}
       {empty ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
           No trips in this range. Try Last 30 days.
           <div>
-            <button type="button" className="mt-3 min-h-11 rounded-lg bg-indigo-600 px-3 text-white" onClick={() => update(defaultAnalyticsState())}>Last 30 days</button>
+            <button type="button" className="mt-3 min-h-11 max-md:min-h-12 rounded-lg bg-indigo-600 px-3 text-white" onClick={() => update(defaultAnalyticsState())}>Last 30 days</button>
           </div>
         </div>
       ) : null}
@@ -181,21 +206,26 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
         <>
           {analytics.isLoading ? (
             <>
-              <Skeleton className="h-9 w-full max-w-xl rounded-lg" />
+              <Skeleton className="h-9 w-full max-w-xl rounded-lg max-md:hidden" />
               <KpiGridSkeleton />
-              {Array.from({ length: 8 }).map((_, i) => (
+              {Array.from({ length: phone ? 0 : 8 }).map((_, i) => (
                 <SectionSkeleton key={i} />
               ))}
             </>
           ) : (
           <>
+{phoneParts.show('summary') ? <>
           {errors.coverage ?<SectionError title="Coverage" body={errors.coverage} onRetry={() => refresh()} /> : (
             <TripAnalyticsCoverageStrip coverage={coverage} open={coverageOpen} onToggle={() => setCoverageOpen((v) => !v)} />
           )}
           {errors.kpis ? <SectionError title="Summary cards" body={errors.kpis} onRetry={() => refresh()} /> : (
             <TripAnalyticsKpiGrid current={kpis?.current} prior={kpis?.prior} />
           )}
+</> : null}
+{phoneParts.show('demand') ? <>
           {errors.volume ? <SectionError title="Demand" body={errors.volume} onRetry={() => refresh()} /> : <TripAnalyticsVolume volume={payload.volume} />}
+</> : null}
+{phoneParts.show('hours') ? <>
           {errors.heatmap ? <SectionError title="Hour and day" body={errors.heatmap} onRetry={() => refresh()} /> : (
             <TripAnalyticsHeatmap
               heatmap={payload.heatmap}
@@ -204,18 +234,37 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
               onPick={(dow, hour) => update({ ...state, dow, hour })}
             />
           )}
+</> : null}
+{phoneParts.show('cancelled') || phoneParts.show('cancelDrivers') ? <>
           {errors.cancellations ? <SectionError title="Cancellations" body={errors.cancellations} onRetry={() => refresh()} /> : (
             <TripAnalyticsCancellations
               data={payload.cancellations}
-              onDriver={(driverId) => update({ ...state, driverId })}
+              onDriver={(driverId) => {
+                update({ ...state, driverId });
+                if (phone) phoneParts.go('trips');
+              }}
+              part={phoneParts.show('cancelled') ? 'why' : 'drivers'}
             />
           )}
+</> : null}
+{phoneParts.show('money') || phoneParts.show('fares') ? <>
           {errors.economics ? <SectionError title="Trip economics" body={errors.economics} onRetry={() => refresh()} /> : (
-            <TripAnalyticsEconomics data={payload.economics} />
+            <TripAnalyticsEconomics data={payload.economics} part={phoneParts.show('money') ? 'platforms' : 'fares'} />
           )}
+</> : null}
+{phoneParts.show('map') || phoneParts.show('areas') ? <>
           {errors.geo ? <SectionError title="Map" body={errors.geo} onRetry={() => refresh()} /> : (
-            <TripAnalyticsGeo geo={payload.geo} onZone={(zone) => update({ ...state, zone })} />
+            <TripAnalyticsGeo
+              geo={payload.geo}
+              onZone={(zone) => {
+                update({ ...state, zone });
+                if (phone) phoneParts.go('trips');
+              }}
+              part={phoneParts.show('map') ? 'map' : 'areas'}
+            />
           )}
+</> : null}
+{phoneParts.show('look') ? <>
           {errors.anomalies ? <SectionError title="Anomalies" body={errors.anomalies} onRetry={() => refresh()} /> : (
             <>
               <TripAnalyticsAnomalies
@@ -244,18 +293,25 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
               {openError ? <p className="text-sm text-rose-700">{openError}</p> : null}
             </>
           )}
+</> : null}
+{phoneParts.show('money') ? <>
           <TripAnalyticsCost
             from={state.from}
             to={state.to}
             km={kpis?.current?.distanceKm != null ? Number(kpis.current.distanceKm) : null}
             fee={kpis?.current?.platformFee != null ? Number(kpis.current.platformFee) : null}
             vehicles={(vehicles.data || []) as FleetVehicle[]}
+            booksNet={booksNet}
           />
+</> : null}
+{phoneParts.show(phone ? 'roam' : 'summary') ? <>
           {errors.funnel ? <SectionError title="Roam rider app" body={errors.funnel} onRetry={() => refresh()} /> : (
             <RoamRideFunnel funnel={payload.funnel} />
           )}
+</> : null}
           </>
           )}
+{phoneParts.show('trips') ? <>
           <TripAnalyticsTable
             trips={trips}
             total={total}
@@ -269,6 +325,12 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
           />
           {exportNote ? <p className="text-sm text-slate-600">{exportNote}</p> : null}
           {table.isError ? <SectionError title="Trip list" body={table.error instanceof Error ? table.error.message : 'The list failed. The cards above are unchanged.'} onRetry={() => table.refetch()} /> : null}
+</> : null}
+{phoneParts.show('money') ? <>
+          {phone ? (
+            <button type="button" className={`${btn.secondary} w-full`} onClick={() => onNavigate?.('transaction-list')}>Open ledgers</button>
+          ) : null}
+          <NotOnPhone>
           <p className="text-sm text-slate-500">
             Ledger net for this period:{' '}
             {ledger.isLoading ? (
@@ -277,8 +339,10 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
               ? '—'
               : formatJMD(Number(ledger.data.summary.netBalance), 0)}
             . This is the books, not the platform fare.
-            <button type="button" className="ml-2 min-h-11 text-indigo-700" onClick={() => onNavigate?.('transaction-list')}>Open ledgers</button>
+            <button type="button" className="ml-2 min-h-11 rounded-lg border border-indigo-200 bg-white px-3 text-indigo-700 max-md:ml-0 max-md:mt-3 max-md:block max-md:min-h-12 max-md:w-full max-md:font-semibold" onClick={() => onNavigate?.('transaction-list')}>Open ledgers</button>
           </p>
+          </NotOnPhone>
+</> : null}
         </>
       ) : null}
       <TripDetailsDialog
@@ -294,8 +358,8 @@ function SectionError({ title, body, onRetry }: { title: string; body: string; o
   return (
     <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
       <p className="font-semibold">{title} could not load.</p>
-      <p className="mt-1">{body} This is not a zero.</p>
-      <button type="button" className="mt-3 min-h-11 rounded-lg bg-white px-3" onClick={onRetry}>Retry</button>
+      <p className="mt-1">{body}<span className="max-md:hidden"> This is not a zero.</span></p>
+      <button type="button" className="mt-3 min-h-11 max-md:min-h-12 rounded-lg bg-white px-3" onClick={onRetry}>Retry</button>
     </div>
   );
 }

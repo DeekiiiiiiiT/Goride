@@ -13,6 +13,7 @@ import {
   press,
   top,
 } from "./fleetMoneyCheckHelpers";
+import { searchBox } from "./fleetPhoneFrame";
 
 /**
  * Money scenarios on the TEST COPY, phone (393×852) and desktop (1440×900): Earnings, Earnings Policy (Rules +
@@ -29,10 +30,9 @@ test.describe("Earnings", () => {
   test("1. Page shows the summary, platform choice and drivers with J$ amounts", async ({ page }, ti) => {
     await openMoney(page, "earnings");
     await expect(page.getByTestId("earnings-page")).toBeVisible();
-    await expect(page.getByTestId("earnings-summary")).toBeVisible();
+    await expect(isPhone(page) ? page.getByRole("region", { name: "Earnings", exact: true }) : page.getByTestId("earnings-summary")).toBeVisible();
     await expect(page.getByTestId("earnings-end-balance")).toContainText(moneyText);
     if (isPhone(page)) {
-      await expect(page.getByTestId("money-page-strip")).toBeVisible();
       await expect(page.getByTestId("earnings-period-line")).toBeVisible();
       await expect(page.getByTestId("earnings-filter-button")).toBeVisible();
     } else {
@@ -77,13 +77,15 @@ test.describe("Earnings", () => {
 
   test("4. Search with no match says so and can be cleared", async ({ page }) => {
     await openMoney(page, "earnings");
-    const box = page.getByTestId("earnings-search");
+    const box = isPhone(page) ? await searchBox(page, /Search driver/i) : page.getByTestId("earnings-search");
     await box.fill("zz-no-such-driver");
     await page.waitForTimeout(600);
     await expect(page.getByText(/zz-no-such-driver/).first()).toBeVisible();
     await expect(page).toHaveURL(/q=zz-no-such-driver/);
-    await press(page, "Clear search");
-    await expect(box).toHaveValue("");
+    // Phone: closing the search clears it.
+    await press(page, isPhone(page) ? "Close search" : "Clear search");
+    if (isPhone(page)) await expect(page).not.toHaveURL(/q=/);
+    else await expect(box).toHaveValue("");
   });
 
   test("5. A driver's earnings open in their own panel and close again", async ({ page }, ti) => {
@@ -108,7 +110,12 @@ test.describe.serial("Earnings Policy", () => {
   test("6. Rules tab shows the policies and the How policies work note", async ({ page }, ti) => {
     await ensureAPolicy(page);
     await expect(page.getByTestId("earnings-policy-page")).toBeVisible();
-    await expect(page.getByText("How policies work")).toBeVisible();
+    if (isPhone(page)) {
+      // The explanation is behind the screen's name.
+      await press(page, "Earnings Policy");
+      await expect(page.getByTestId("title-sheet")).toContainText("Rules hold the tiers");
+      await closeTop(page);
+    } else await expect(page.getByText("How policies work")).toBeVisible();
     await expect(page.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("policy-card").first()).toBeVisible();
     await expectGoodLook(page, ti, "policy-rules");
@@ -143,7 +150,7 @@ test.describe.serial("Earnings Policy", () => {
     await policyAction(page, name, "Schedule");
     await expect(page).toHaveURL(/tab=schedule/);
     await expect(page.getByTestId("schedule-panel")).toBeVisible();
-    await expect(page.getByText("How schedule works")).toBeVisible();
+    if (!isPhone(page)) await expect(page.getByText("How schedule works")).toBeVisible();
     await page.getByTestId("add-version").click();
     await page.waitForTimeout(700);
     const d = top(page);
@@ -230,7 +237,7 @@ test.describe("Wallet · Balances", () => {
   test("13. Phone: bank breakdown sheet; desktop: platform line on the card", async ({ page }, ti) => {
     await openMoney(page, "wallet");
     if (isPhone(page)) {
-      await page.getByTestId("wallet-bank-breakdown-button").click();
+      await page.getByTestId("wallet-balance").getByRole("button").click();
       await page.waitForTimeout(600);
       await expect(page.getByTestId("wallet-bank-breakdown")).toBeVisible();
       await expectGoodLook(page, ti, "bank-breakdown");
@@ -287,7 +294,10 @@ test.describe.serial("Wallet · Payment methods", () => {
     const tile = page.getByTestId("card-tile").filter({ hasText: `${TEST_TAG} card` });
     await expect(tile).toContainText(`•••• ${last4}`);
     await expect(tile).toContainText(/Exp \d{2}\/\d{4}/);
-    await tile.getByRole("button", { name: `Remove card ending ${last4}` }).click();
+    if (isPhone(page)) {
+      await tile.getByRole("button", { name: `More for card ending ${last4}` }).click();
+      await top(page).getByRole("button", { name: "Remove", exact: true }).click();
+    } else await tile.getByRole("button", { name: `Remove card ending ${last4}` }).click();
     await expect(top(page).getByText("Remove this card?")).toBeVisible();
     await top(page).getByRole("button", { name: "Remove card" }).click();
     await expect(page.getByText("Card removed").first()).toBeVisible();
@@ -322,7 +332,10 @@ test.describe.serial("Wallet · Payout", () => {
     const tile = page.getByTestId("bank-tile").filter({ hasText: `${TEST_TAG} Bank` });
     await expect(tile).toContainText(`••••••••${digits.slice(-4)}`);
     await expect(tile).not.toContainText(digits);
-    await tile.getByRole("button", { name: /^Remove / }).click();
+    if (isPhone(page)) {
+      await tile.getByRole("button", { name: /^More for / }).click();
+      await top(page).getByRole("button", { name: "Remove", exact: true }).click();
+    } else await tile.getByRole("button", { name: /^Remove / }).click();
     await expect(top(page).getByText("Remove this bank account?")).toBeVisible();
     await top(page).getByRole("button", { name: "Remove account" }).click();
     await expect(page.getByText("Bank account removed").first()).toBeVisible();
@@ -335,11 +348,17 @@ test.describe("Owed to drivers", () => {
   test("20. Has its own web address with three tiles and both lists", async ({ page }, ti) => {
     await openMoney(page, "owed");
     await expect(page.getByTestId("owed-to-drivers")).toBeVisible();
-    for (const id of ["owed-tile-owed", "owed-tile-late", "owed-tile-return"]) await expect(page.getByTestId(id)).toBeVisible();
+    for (const id of ["owed-tile-owed", "owed-tile-return"]) await expect(page.getByTestId(id)).toBeVisible();
+    // Phone: one list at a time, and Late only shows when something is late.
+    if (!isPhone(page)) await expect(page.getByTestId("owed-tile-late")).toBeVisible();
     await expect(page.getByTestId("owed-section-owed")).toBeVisible();
+    if (isPhone(page)) await press(page, "To return", "tab");
     await expect(page.getByTestId("owed-section-return")).toBeVisible();
+    if (isPhone(page)) {
+      await press(page, "Paid this month", "tab");
+      await expect(page.getByTestId("owed-section-paid")).toBeVisible();
+    }
     await expect(page.getByTestId("owed-tile-owed")).toContainText(moneyText);
-    if (isPhone(page)) await expect(page.getByTestId("money-page-strip")).toBeVisible();
     await expect(page.getByRole("button", { name: "Back to work orders" })).toHaveCount(0);
     await expectGoodLook(page, ti, "owed");
   });
@@ -348,7 +367,8 @@ test.describe("Owed to drivers", () => {
     await openMoney(page, "owed");
     const row = page.getByTestId("owed-row").first();
     test.skip(!(await row.count()), "Nothing is owed on the test copy.");
-    const primary = row.getByRole("button", { name: /^(Paid on settlement|Take from settlement)$/ });
+    if (isPhone(page)) await row.getByRole("button").click();
+    const primary = (isPhone(page) ? top(page) : row).getByRole("button", { name: /^(Paid on settlement|Take from settlement)$/ });
     await primary.click();
     await page.waitForTimeout(600);
     await expect(top(page).getByText(/^(Pay on settlement\?|Take from settlement\?)$/)).toBeVisible();
@@ -358,12 +378,14 @@ test.describe("Owed to drivers", () => {
     await expect(top(page)).toHaveCount(0);
   });
 
-  test("22. Money pages strip moves between all four pages (phone)", async ({ page }) => {
+  test("22. The screen's name moves between all four Money pages (phone)", async ({ page }) => {
     test.skip(!isPhone(page), "Phone only: desktop uses the top menu.");
     await openMoney(page, "owed");
-    const strip = page.getByTestId("money-page-strip");
+    let now = "Owed to drivers";
     for (const [label, url] of [["Earnings", /\/earnings/], ["Wallet", /\/wallet/], ["Earnings Policy", /\/earnings-policy/]] as const) {
-      await strip.getByRole("button", { name: label, exact: true }).click();
+      await press(page, now);
+      await page.getByTestId("title-sheet").getByRole("button", { name: label, exact: true }).click();
+      now = label;
       await expect(page).toHaveURL(url);
       await page.waitForTimeout(800);
     }

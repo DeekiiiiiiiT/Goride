@@ -43,12 +43,12 @@ export async function closeTop(page: Page) {
 /** The policy card for a name (Rules tab). */
 export const policyCard = (page: Page, name: string) => page.getByTestId("policy-card").filter({ hasText: name });
 
-/** Run a policy card action: desktop buttons, phone ⋯ sheet (Edit is a button on both). */
+/** Run a policy card action: desktop buttons, phone ⋯ sheet (tapping the card edits it). */
 export async function policyAction(page: Page, name: string, action: "Edit" | "Schedule" | "Clone" | "Make default" | "Delete") {
   const card = policyCard(page, name).first();
   await card.scrollIntoViewIfNeeded();
   if (action === "Edit") {
-    await card.getByRole("button", { name: `Edit ${name}` }).click();
+    await card.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
   } else if (isPhone(page)) {
     await card.getByRole("button", { name: `More actions for ${name}` }).click();
     await page.waitForTimeout(600);
@@ -77,7 +77,7 @@ export async function addTestPolicy(page: Page): Promise<string> {
   await ensureAPolicy(page);
   const first = page.getByTestId("policy-card").first();
   await expect(first).toBeVisible();
-  const firstName = (await first.locator("h3").first().innerText()).trim();
+  const firstName = (await first.locator('h3, [data-testid="policy-name"]').first().innerText()).trim();
   await policyAction(page, firstName, "Clone");
   const d = top(page);
   await d.getByLabel("Policy name").fill(name);

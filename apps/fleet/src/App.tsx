@@ -27,6 +27,8 @@ import type { ExpenseHubSubview } from './components/business-finance/expense-hu
 
 import { OfflineProvider } from './components/providers/OfflineProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PhoneAlertSheet } from './components/phone/PhoneAlertSheet';
+import { failReadsWithNoSignal } from './utils/failReadsWithNoSignal';
 import { PlatformConfigProvider as OpsPlatformConfigProvider, PlatformSessionProvider } from '@roam/platform-ops-ui';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { API_ENDPOINTS } from './services/apiConfig';
@@ -154,6 +156,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+failReadsWithNoSignal(queryClient);
 
 function inferClientProductLine(
   meta: Record<string, unknown> | undefined,
@@ -842,6 +846,7 @@ function AppContent() {
   return (
     <AppLayout currentPage={currentPage} onNavigate={handleNavigate} onLogout={signOut}>
       {teamAccess?.pendingTransfer && (
+        <PhoneAlertSheet id="ownership" title="Become the owner?" body={`From ${teamAccess.pendingTransfer.fromName}`} tone="info" actionLabel="Answer">
         <div className="mb-4 flex flex-col gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-950 sm:flex-row sm:items-center sm:justify-between">
           <p>
             {teamAccess.pendingTransfer.fromName} wants you to become the owner of {teamAccess.pendingTransfer.organizationName}.
@@ -877,6 +882,7 @@ function AppContent() {
             </button>
           </div>
         </div>
+        </PhoneAlertSheet>
       )}
       <ErrorBoundary
         key={currentPage}
@@ -1236,7 +1242,7 @@ export default function App() {
   if (!isAdmin && typeof window !== 'undefined' && isPasswordRecoveryUrl()) {
     return (
       <PwaProvider>
-        <TestCopyBar />
+        <div data-test-copy><TestCopyBar /></div>
         <FleetPasswordRecoveryPage
           signInHref="/"
           productName={IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet'}
@@ -1247,7 +1253,7 @@ export default function App() {
 
   return (
     <PwaProvider>
-      <TestCopyBar />
+      {isAdmin ? <TestCopyBar /> : <div data-test-copy><TestCopyBar /></div>}
       <AuthRecoveryGate
         title="Reset password"
         subtitle={isAdmin ? 'Roam Fleet Admin' : IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet'}

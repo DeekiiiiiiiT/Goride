@@ -60,7 +60,7 @@ export function WeekGatePopup({
         className={cn(
           'gap-0 rounded-[28px] border-0 bg-white p-6 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[600px] md:p-10 dark:bg-slate-900',
           phone &&
-            '!bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 overflow-y-auto !rounded-b-none !rounded-t-[28px] !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3',
+            '!bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 overflow-y-auto !rounded-b-none !rounded-t-[28px] !pb-[max(24px,var(--safe-b))] !pt-3',
         )}
       >
         {phone ? <span aria-hidden className="mx-auto mb-5 block h-1.5 w-10 rounded-full bg-[#d7dbe8]" /> : null}

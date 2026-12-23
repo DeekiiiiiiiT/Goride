@@ -3,14 +3,17 @@ import { Info } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { useIsMobile } from '../ui/use-mobile';
 import { BusyLabel, btn } from '../money/moneyLook';
+import { PhoneHelp } from '../phone/PhoneFrame';
 
-/** Soft sky note at the top of Payment methods / Payout. */
+/** Soft sky note at the top of Payment methods / Payout. Phone: behind the screen's name. */
 export function WalletNote({ children }: { children: React.ReactNode }) {
   return (
+    <PhoneHelp text={children}>
     <div className="flex items-start gap-3 rounded-2xl bg-[#e0f2fe] px-4 py-4 text-[15px] leading-[22px] text-[#0c4a6e] dark:bg-sky-950/40 dark:text-sky-100 md:px-6">
       <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
       <p>{children}</p>
     </div>
+    </PhoneHelp>
   );
 }
 
@@ -65,9 +68,9 @@ export function CheckRow({ checked, onChange, children }: { checked: boolean; on
 /** Skeleton for two cards while the list loads. */
 export function CardsLoading({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div role="status" aria-label={label} className="grid grid-cols-1 gap-4 max-md:gap-2.5 md:grid-cols-2">
       {[0, 1].map((i) => (
-        <div key={i} className="h-[220px] animate-pulse rounded-[24px] bg-[#eef0f6] dark:bg-slate-800" />
+        <div key={i} className="h-[220px] animate-pulse rounded-[24px] bg-[#eef0f6] max-md:h-[92px] max-md:rounded-[20px] dark:bg-slate-800" />
       ))}
     </div>
   );

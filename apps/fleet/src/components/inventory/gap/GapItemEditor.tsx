@@ -48,7 +48,7 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         </div>
         ) : null}
 
-        <p className="text-[14px] text-on-surface-variant">Quantities can&apos;t be edited here — use Receive, Issue, Move or Opening balances.</p>
+        <p className="max-md:hidden text-[14px] text-on-surface-variant">Quantities can&apos;t be edited here — use Receive, Issue, Move or Opening balances.</p>
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-8 min-h-0">
@@ -77,7 +77,7 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         <button disabled={readOnly} className={`!min-h-0 h-11 px-4 rounded-[12px] text-[15px] font-semibold transition-all ${form.tracking === 'quantity' ? '!bg-white !border-0 shadow-sm !text-[#4f46e5]' : '!bg-transparent !border-0 text-on-surface'}`} type="button" onClick={() => form.setTracking('quantity')}>Count by quantity</button>
         <button disabled={readOnly} className={`!min-h-0 h-11 px-4 rounded-[12px] text-[15px] font-semibold transition-all ${form.tracking === 'serial' ? '!bg-white !border-0 shadow-sm !text-[#4f46e5]' : '!bg-transparent !border-0 text-on-surface'}`} type="button" onClick={() => form.setTracking('serial')}>Track by serial number</button>
         </div>
-        <p className="text-[14px] text-on-surface-variant">Serial tracking gives each unit its own page under Stock → Serial-numbered.</p>
+        <p className="max-md:hidden text-[14px] text-on-surface-variant">Serial tracking gives each unit its own page under Stock → Serial-numbered.</p>
         <label className={LABEL}>Unit
         <select disabled={readOnly} className={`${inputCls} text-[15px] font-normal cursor-pointer`} value={form.unitOfMeasure} onChange={(e) => form.setUnitOfMeasure(e.target.value)}>
         <option value="each">each</option>
@@ -105,7 +105,7 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         </div>
 
         {!readOnly ? (
-        <footer className="px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] bg-white flex flex-col gap-3 shrink-0 border-t border-[#eef0f6]">
+        <footer className="px-6 pt-4 pb-[max(16px,var(--safe-b))] bg-white flex flex-col gap-3 shrink-0 border-t border-[#eef0f6]">
         <div className="flex items-center justify-between">
         {form.isNew ? <span /> : (
         <button type="button" disabled={form.submit.saving} onClick={() => form.archiveSteps.openConfirm()} className="h-12 px-4 rounded-[14px] !bg-white !border-[1.5px] !border-[#fda4af] !text-[#e11d48] text-[15px] font-semibold flex items-center gap-2 disabled:opacity-60" id="archive-toggle-btn">

@@ -5,6 +5,9 @@ import { dayLabel, type BsLine, type BsReason } from '@roam/finance-core';
 import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
 import { SidePanel } from './stLook';
 import { useBalanceSheet } from './statementsApi';
+import { PhoneAlert, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard, PhoneRowGroup } from '../PhoneRow';
 
 function signed(v: number): string {
   return v < -0.005 ? `−${jmd(Math.abs(v))}` : jmd(v);
@@ -100,6 +103,7 @@ function ReasonsPanel({ reasons, gap, onOpen, onClose }: { reasons: BsReason[]; 
 export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate: (page: string) => void }) {
   const q = useBalanceSheet(asAt);
   const [why, setWhy] = useState(false);
+  const onPhone = usePhoneFrame() !== null;
   if (q.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -118,6 +122,64 @@ export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate
   const shortDay = dayLabel(sheet.asAt).split(' ').slice(0, 3).join(' ');
   const [long, short] = sheet.owns;
   const owesSub = sheet.owes.lines.length ? sheet.owes.lines.map((l) => l.label.split(' · ')[0].toLowerCase()).filter((v, i, a) => a.indexOf(v) === i).join(', ') : 'Nothing owed';
+
+  if (onPhone) {
+    const line = (l: BsLine) => (
+      <PhoneRow
+        key={l.key}
+        testId={`bs-line-${l.key}`}
+        title={l.label}
+        sub={l.note}
+        value={signed(l.amount)}
+        valueClass={l.amount < -0.005 ? r.red : undefined}
+        openLabel={`Open ${l.label}`}
+        onOpen={l.page ? () => onNavigate(l.page as string) : undefined}
+      />
+    );
+    const total = (label: string, amount: number) => <PhoneRow bold title={label} value={signed(amount)} valueClass={amount < -0.005 ? r.red : undefined} />;
+    return (
+      <section data-testid="statements-bs">
+        <PhoneStats
+          items={[
+            { label: 'Owns', value: jmd(sheet.totalOwns) },
+            { label: 'Owes', value: jmd(sheet.totalOwes) },
+            { label: 'Your share', value: signed(sheet.totalShare), tone: sheet.totalShare < 0 ? 'bad' : 'good' },
+            sheet.balanced
+              ? { label: 'Check', value: 'Balanced', tone: 'good', testId: 'bs-balanced' }
+              : { label: 'Not yet explained', value: signed(sheet.gap), tone: 'warn', testId: 'bs-gap' },
+          ]}
+        />
+        <PhoneHelp>
+          {sheet.balanced
+            ? 'What you own equals what you owe plus your share.'
+            : 'An amount not yet explained is usually a missing bank statement, a car with no price, or opening balances not entered.'}
+        </PhoneHelp>
+        {q.data.truncated ? (
+          <PhoneAlert id="bs-truncated" tone="warning" title="Some bank lines are missing" body="Too many bank lines since your start date to read them all; some money in and out may be missing." />
+        ) : null}
+        <PhoneRowCard>
+          <div className="px-4 py-3 text-[15px] font-bold text-[#0b1026]">As at {longDay(sheet.asAt)}</div>
+          {!sheet.balanced ? (
+            <PhoneRow bold title="Not yet explained" sub="See why" value={signed(sheet.gap)} valueClass={r.amber} openLabel="See why" onOpen={() => setWhy(true)} />
+          ) : null}
+          <PhoneRowGroup>What the business owns</PhoneRowGroup>
+          {long.lines.map(line)}
+          {total('Long-term', long.total)}
+          {short.lines.map(line)}
+          {total('Short-term', short.total)}
+          {total('Total owned', sheet.totalOwns)}
+          <PhoneRowGroup>What the business owes</PhoneRowGroup>
+          {sheet.owes.lines.length ? sheet.owes.lines.map(line) : <PhoneRow title="Nothing owed" sub="Add any car loan in Set up." />}
+          {total('Total owed', sheet.totalOwes)}
+          <PhoneRowGroup>Your share</PhoneRowGroup>
+          {sheet.share.lines.map(line)}
+          {total('Your share', sheet.totalShare)}
+          {total('Total owed + your share', sheet.balanced ? sheet.totalOwes + sheet.totalShare : sheet.totalOwes + sheet.totalShare + sheet.gap)}
+        </PhoneRowCard>
+        {why ? <ReasonsPanel reasons={sheet.reasons} gap={sheet.gap} onOpen={onNavigate} onClose={() => setWhy(false)} /> : null}
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-5" data-testid="statements-bs">

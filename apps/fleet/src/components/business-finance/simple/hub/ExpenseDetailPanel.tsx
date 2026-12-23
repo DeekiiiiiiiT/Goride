@@ -383,7 +383,7 @@ export function ExpenseDetailPanel({
         ) : (
           <>
             <div className="flex-1 overflow-y-auto">
-              <header className="border-b border-[#f0f2f8] px-5 pb-6 pt-[max(16px,env(safe-area-inset-top,0px))] md:px-9 md:pt-8 dark:border-slate-800">
+              <header className="border-b border-[#f0f2f8] px-5 pb-6 pt-[max(16px,var(--safe-t))] md:px-9 md:pt-8 dark:border-slate-800">
                 <div className="mb-4 md:hidden">{phoneClose}</div>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex flex-wrap items-center gap-3">
@@ -536,7 +536,7 @@ export function ExpenseDetailPanel({
             </div>
 
             {canPay || canVoid || canSubmit ? (
-              <footer className="flex shrink-0 flex-col gap-3 border-t border-[#f0f2f8] bg-white px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-4 md:flex-row md:px-9 md:py-5 dark:border-slate-800 dark:bg-slate-900">
+              <footer className="flex shrink-0 flex-col gap-3 border-t border-[#f0f2f8] bg-white px-5 pb-[max(16px,var(--safe-b))] pt-4 md:flex-row md:px-9 md:py-5 dark:border-slate-800 dark:bg-slate-900">
                 {canSubmit ? (
                   <button type="button" className={cn(btn.primary, 'w-full md:flex-1')} disabled={submitting} onClick={() => void submitDraft()}>
                     <BusyLabel busy={submitting} busyText="Sending…">

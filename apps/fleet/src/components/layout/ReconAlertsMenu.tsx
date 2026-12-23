@@ -19,7 +19,7 @@ import { approvalErrorMessage, useReconApprovals } from '../fleet-financials/rec
 import { formatWeekRange } from '../fleet-financials/recon/weekListFormat';
 import { Button } from '../ui/button';
 import { usePermissions } from '../../hooks/usePermissions';
-import { BellContent, BellLabel, BellMenu, BellSeparator, BellTrigger, useBellClose } from './BellMenu';
+import { BellContent, BellLabel, BellMenu, BellSeparator, BellTrigger, useBellClose, useBellCompact } from './BellMenu';
 
 export const RECON_ALERTS_KEY = ['recon-alerts'] as const;
 
@@ -41,14 +41,18 @@ export function bellGroup(
   return null;
 }
 
-/** Shown only to people who can see Week Reconciliation. */
-export function ReconAlertsMenu({ onNavigate, compact = false }: { onNavigate?: (page: string) => void; compact?: boolean }) {
+export function useCanSeeReconAlerts(): boolean {
   const { permissions } = usePermissions();
-  const allowed = permissions.some((p) => String(p) === 'recon.view' || String(p) === 'recon.approve' || String(p) === 'recon.prepare');
-  return allowed ? <ReconAlertsMenuInner onNavigate={onNavigate} compact={compact} /> : null;
+  return permissions.some((p) => String(p) === 'recon.view' || String(p) === 'recon.approve' || String(p) === 'recon.prepare');
 }
 
-function ReconAlertsMenuInner({ onNavigate, compact }: { onNavigate?: (page: string) => void; compact: boolean }) {
+/** Desktop top bar. Shown only to people who can see Week Reconciliation. Phones and tablets have one bell (PhoneTopBar). */
+export function ReconAlertsMenu({ onNavigate }: { onNavigate?: (page: string) => void }) {
+  return useCanSeeReconAlerts() ? <ReconAlertsMenuInner onNavigate={onNavigate} /> : null;
+}
+
+/** What waits for this person in Week Reconciliation. Use only when useCanSeeReconAlerts() is true. */
+export function useReconBell(onNavigate?: (page: string) => void) {
   const openWeek = (line: string, weekKey: string) => {
     openWeekUrl(line, weekKey);
     onNavigate?.('week-reconciliation');
@@ -90,10 +94,16 @@ function ReconAlertsMenuInner({ onNavigate, compact }: { onNavigate?: (page: str
         ? `Your ${i.label.toLowerCase()} request is out of date — prepare it again`
         : `Your ${i.label.toLowerCase()} request is waiting for approval`;
 
+  return { approvals, alertsQuery, grouped, alerts, count, busy, act, wordsFor, openWeek, hasAny: grouped.length + alerts.length > 0 };
+}
+
+function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => void }) {
+  const bell = useReconBell(onNavigate);
+  const { count } = bell;
   return (
-    <BellMenu compact={compact}>
+    <BellMenu>
       <BellTrigger>
-        <Button type="button" variant="ghost" size="icon" className={compact ? 'relative h-11 w-11 rounded-full' : 'relative h-9 w-9'} aria-label="Week reconciliation alerts" data-testid="recon-bell">
+        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Week reconciliation alerts" data-testid="recon-bell">
           <ClipboardCheck className="h-5 w-5" />
           {count > 0 ? (
             <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ba1a1a] px-1 text-[10px] font-bold text-white">
@@ -103,10 +113,22 @@ function ReconAlertsMenuInner({ onNavigate, compact }: { onNavigate?: (page: str
         </Button>
       </BellTrigger>
       <BellContent title="Week reconciliation" className="max-h-[70vh] w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-2" data-testid="recon-bell-menu">
+        <ReconBellList bell={bell} />
+      </BellContent>
+    </BellMenu>
+  );
+}
+
+/** The list inside the bell. On a phone it is left out when there is nothing in it. */
+export function ReconBellList({ bell }: { bell: ReturnType<typeof useReconBell> }) {
+  const { approvals, alertsQuery, grouped, alerts, busy, act, wordsFor, openWeek, hasAny } = bell;
+  const close = useBellClose();
+  const compact = useBellCompact();
+  if (compact && !hasAny) return null;
+  return (
+    <>
         <BellLabel>Week reconciliation</BellLabel>
         <BellSeparator />
-        <ReconBellBody render={(close) => (
-          <>
 
         {approvals.loading || alertsQuery.isLoading ? (
           <ListSkeleton rows={3} itemClassName="h-14 rounded-xl" className="space-y-2 px-2 py-2" />
@@ -158,14 +180,6 @@ function ReconAlertsMenuInner({ onNavigate, compact }: { onNavigate?: (page: str
             </li>
           ))}
         </ul>
-          </>
-        )} />
-      </BellContent>
-    </BellMenu>
+    </>
   );
-}
-
-function ReconBellBody({ render }: { render: (close: () => void) => React.ReactNode }) {
-  const close = useBellClose();
-  return <>{render(close)}</>;
 }

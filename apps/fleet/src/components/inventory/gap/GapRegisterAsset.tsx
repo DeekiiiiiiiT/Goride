@@ -17,17 +17,17 @@ export function GapRegisterAsset(p: { onClose?: () => void }) {
     <GapModalShell onClose={p.onClose} ariaLabel="Register asset">
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 max-md:gap-4">
           <div className="pr-14">
-            <p className="text-[14px] font-semibold text-on-surface-variant">Asset registration</p>
-            <h2 className="font-headline-lg text-headline-lg text-on-surface mt-1">Register asset</h2>
-            <p className="text-[15px] text-on-surface-variant mt-1">Track one expensive device by its serial number.</p>
+            <p className="max-md:hidden text-[14px] font-semibold text-on-surface-variant">Asset registration</p>
+            <h2 className="font-headline-lg text-headline-lg text-on-surface md:mt-1">Register asset</h2>
+            <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Track one expensive device by its serial number.</p>
           </div>
 
           <form id="register-asset-form-root" className="grid grid-cols-1 md:grid-cols-2 gap-6" onSubmit={(e) => e.preventDefault()}>
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <label className={LABEL} htmlFor="register-asset-item">Catalog item</label>
+                <label className={LABEL} htmlFor="register-asset-item"><span className="max-md:hidden">Catalog item</span><span className="md:hidden">Item</span></label>
                 <select id="register-asset-item" className={`${FIELD} pr-10`} value={form.itemId} onChange={(e) => form.setItemId(e.target.value)}>
                   <option value="">Pick an item</option>
                   {form.serialItems.map((it) => (
@@ -38,9 +38,9 @@ export function GapRegisterAsset(p: { onClose?: () => void }) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className={LABEL} htmlFor="register-asset-tag">Asset tag</label>
+                <label className={LABEL} htmlFor="register-asset-tag">Asset tag <span className="font-normal md:hidden">(optional)</span></label>
                 <input id="register-asset-tag" className={FIELD} type="text" value={form.assetTag} onChange={(e) => form.setAssetTag(e.target.value)} />
-                <p className={HELP}>Optional. Your own sticker or tag number.</p>
+                <p className={`${HELP} max-md:hidden`}>Optional. Your own sticker or tag number.</p>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -72,9 +72,9 @@ export function GapRegisterAsset(p: { onClose?: () => void }) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className={LABEL} htmlFor="register-asset-next">Next inspection</label>
+                <label className={LABEL} htmlFor="register-asset-next">Next inspection <span className="font-normal md:hidden">(optional)</span></label>
                 <input id="register-asset-next" className={FIELD} type="date" value={form.nextInspectionDue} onChange={(e) => form.setNextInspectionDue(e.target.value)} />
-                <p className={HELP}>Optional schedule</p>
+                <p className={`${HELP} max-md:hidden`}>Optional schedule</p>
               </div>
 
               <div className="rounded-[20px] bg-[rgba(226,223,255,0.45)] border border-[#dcd8ff] p-5 flex flex-col gap-3" data-testid="register-asset-preview">

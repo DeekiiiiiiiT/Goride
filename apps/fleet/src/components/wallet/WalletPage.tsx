@@ -4,6 +4,7 @@ import { MoneyHeader, MoneyPageStrip, PillTabs, readParam, writeParams } from '.
 import { BalancesTab } from './BalancesTab';
 import { PaymentMethodsTab } from './PaymentMethodsTab';
 import { PayoutTab } from './PayoutTab';
+import { PhoneFixed } from '../phone/PhoneFrame';
 
 type DeskTab = 'balances' | 'payment-methods' | 'payout';
 
@@ -45,10 +46,10 @@ export function WalletPage({ onNavigate, onOpenDriver }: Props) {
         ? 'Cards Roam can use later for debt collection and Roam Cash loads (WiPay).'
         : 'Bank account for future Roam period deposits.';
 
-  const tabs = <PillTabs<DeskTab> label="Wallet sections" value={tab} onChange={setTab} items={TABS} className="w-full md:w-auto" />;
+  const tabs = <PhoneFixed><PillTabs<DeskTab> label="Wallet sections" value={tab} onChange={setTab} items={TABS} className="w-full md:w-auto" /></PhoneFixed>;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6" data-testid="wallet-page">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 max-md:gap-0 max-md:pb-2" data-testid="wallet-page">
       <MoneyPageStrip current="wallet" onNavigate={onNavigate} />
       <MoneyHeader title="Wallet" subtitle={subtitle} />
 

@@ -14,6 +14,10 @@ import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
 import { PriceWarning, WhyWaiting } from './FillNumbersCheck';
 import { noStationWords } from '../fuelReviewPhoneStation';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyDialog, btn, inputCls, labelCls } from '../../money/moneyLook';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 type Meta = Record<string, unknown>;
 type ApproveFn = (id: string) => Promise<void> | void;
@@ -107,6 +111,13 @@ function SourceTag({ children }: { children: React.ReactNode }) {
   return <span className="rounded bg-[#e6eeff] px-2 py-0.5 text-[12px] font-semibold text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300">{children}</span>;
 }
 
+/** Why a fill is in this list, in a few words. */
+function reasonOf(t: FinancialTransaction): string {
+  const m = (t.metadata || {}) as Meta;
+  const odoNeeded = isWaitingSplitFill(t) ? !Number((t as { odometer?: number }).odometer) : isOdometerCheckFill(t) || !Number((t as { odometer?: number }).odometer);
+  return m.needsLookReason ? String(m.needsLookReason) : odoNeeded ? String(m.logReviewReason || m.odometerManualReason || '') || 'Odometer not confirmed' : '';
+}
+
 function FillCard({
   t,
   driverName,
@@ -115,10 +126,13 @@ function FillCard({
   onApprove,
   onApproveWithOdometer,
   onReject,
+  onClose,
 }: {
   t: FinancialTransaction;
   driverName?: string;
   vehicle?: VehicleLite;
+  /** Phone: the fill fills the screen, with its buttons at the bottom. */
+  onClose?: () => void;
   onSaved: (t: FinancialTransaction) => void;
   onApprove: ApproveFn;
   onApproveWithOdometer: ApproveWithOdometerFn;
@@ -173,8 +187,7 @@ function FillCard({
     setLiters(vol ? String(vol) : '');
     setEditing(true);
   };
-  const odoReason = String(m.logReviewReason || m.odometerManualReason || '');
-  const reasonChip = m.needsLookReason ? String(m.needsLookReason) : odoNeeded ? odoReason || 'Odometer not confirmed' : '';
+  const reasonChip = reasonOf(t);
 
   const odoNote: PhotoNote = odo
     ? odoOutOfLine
@@ -216,33 +229,7 @@ function FillCard({
     }
   };
 
-  return (
-    <div className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm dark:bg-[#2a2a2d]">
-      {/* Line 1 — date · driver · plate · car */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e6eeff] p-4 sm:p-6 dark:border-zinc-800">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[15px] font-medium text-[#47464c] dark:text-zinc-400">{when(t)}</span>
-          <span className="text-[#c9c5cd]">•</span>
-          <span className="text-[17px] font-semibold leading-6 text-[#0d1c2e] dark:text-zinc-50">{driverName || t.driverName || 'Driver'}</span>
-          {plate ? (
-            <>
-              <span className="text-[#c9c5cd]">•</span>
-              <span className="rounded-md bg-[#e6eeff] px-2.5 py-0.5 text-[13px] font-bold uppercase tracking-wider text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">{plate}</span>
-            </>
-          ) : null}
-          {vehicle?.car ? <span className="text-[15px] text-[#47464c] dark:text-zinc-400">{vehicle.car}</span> : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="flex h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] lg:hidden"
-        >
-          {open ? 'Close' : 'Open'}
-          <span className="material-symbols-outlined text-[18px]">{open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</span>
-        </button>
-      </div>
-
-      {/* Line 2 — values and chips */}
+  const values = (
       <div className="flex flex-wrap items-center justify-between gap-4 bg-[#eff4ff]/50 px-4 py-4 sm:px-6 dark:bg-zinc-900/40">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-12">
           <div>
@@ -302,9 +289,8 @@ function FillCard({
           ) : null}
         </div>
       </div>
-
-      <div className={open ? '' : 'hidden lg:block'}>
-        {/* Photos + numbers */}
+  );
+  const details = (
         <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-6">
             <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Photos</span>
@@ -515,6 +501,92 @@ function FillCard({
             ) : null}
           </div>
         </div>
+  );
+
+  if (onClose) {
+    const footer =
+      rejecting && !roamChecking ? (
+        <>
+          <button type="button" className={btn.secondary} onClick={() => setRejecting(false)}>Keep it</button>
+          <button
+            type="button"
+            disabled={busy || !reason.trim()}
+            className={btn.danger}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onReject(t.id, reason.trim());
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Reject fill
+          </button>
+          <label className={labelCls}>
+            Why reject this fill? The driver sees this.
+            <input value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} />
+          </label>
+        </>
+      ) : (
+        <>
+          {!roamChecking || (!waitingSplit && numbersNeeded) ? (
+            <div className="flex gap-3">
+              {roamChecking ? null : <button type="button" className={`${btn.danger} flex-1`} onClick={() => setRejecting(true)}>Reject</button>}
+              {!waitingSplit && numbersNeeded ? (
+                <button type="button" className={`${btn.secondary} flex-1`} disabled={busy || !tot || !lit} onClick={() => void save(false)}>Save numbers</button>
+              ) : null}
+            </div>
+          ) : null}
+          {waitingSplit ? (
+            <button type="button" className={btn.primary} disabled={busy || !tot || !lit || (odoNeeded && !odoTyped)} onClick={() => void save(false)}>Save numbers and make the fill</button>
+          ) : held ? (
+            <p className="text-[14px] text-slate-600">Roam is reviewing this station. You can approve it once that’s done.</p>
+          ) : (
+            <button type="button" className={btn.primary} disabled={busy || !canApprove} onClick={() => void save(true)}>{numbersNeeded ? 'Save and approve' : 'Approve'}</button>
+          )}
+        </>
+      );
+    return (
+      <MoneyDialog open onOpenChange={(o) => !o && onClose()} title={driverName || t.driverName || 'Driver'} description={[when(t), plate, vehicle?.car].filter(Boolean).join(' · ')} phoneBack="Back" locked={busy} footer={footer}>
+        <div className="rfu -mx-5 -mt-2">
+          {values}
+          {details}
+        </div>
+      </MoneyDialog>
+    );
+  }
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm dark:bg-[#2a2a2d]">
+      {/* Line 1 — date · driver · plate · car */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e6eeff] p-4 sm:p-6 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[15px] font-medium text-[#47464c] dark:text-zinc-400">{when(t)}</span>
+          <span className="text-[#c9c5cd]">•</span>
+          <span className="text-[17px] font-semibold leading-6 text-[#0d1c2e] dark:text-zinc-50">{driverName || t.driverName || 'Driver'}</span>
+          {plate ? (
+            <>
+              <span className="text-[#c9c5cd]">•</span>
+              <span className="rounded-md bg-[#e6eeff] px-2.5 py-0.5 text-[13px] font-bold uppercase tracking-wider text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">{plate}</span>
+            </>
+          ) : null}
+          {vehicle?.car ? <span className="text-[15px] text-[#47464c] dark:text-zinc-400">{vehicle.car}</span> : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="flex h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] lg:hidden"
+        >
+          {open ? 'Close' : 'Open'}
+          <span className="material-symbols-outlined text-[18px]">{open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</span>
+        </button>
+      </div>
+
+      {values}
+
+      <div className={open ? '' : 'hidden lg:block'}>
+        {details}
 
         {/* Bottom bar */}
         <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#e6eeff] bg-[#eff4ff] p-4 sm:flex-row sm:items-center sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/60">
@@ -624,6 +696,55 @@ export function FuelNeedsLookPanel({
 }) {
   const needs = transactions.filter(isFillNeedingLook);
   const reading = transactions.filter(isPhoneFillBeingRead).length;
+  const phone = usePhoneFrame() !== null;
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (phone) {
+    const nameOf = (t: FinancialTransaction) => (t.driverId ? driverNames[t.driverId] : undefined) || t.driverName || 'Driver';
+    const opened = needs.find((t) => t.id === openId);
+    return (
+      <>
+        <h2 className="sr-only">Fills needing a look ({needs.length})</h2>
+        {reading ? <PhoneAlert id="fuel-being-read" title={`${reading} fill${reading === 1 ? ' is' : 's are'} being read from the photos`} count={false} /> : null}
+        <PhoneMore rows={needs} step={20}>
+          {(rows) => (
+            <PhoneRows
+              label="Fills needing a look"
+              empty="Nothing to check."
+              rows={rows.map((t) => {
+                const m = (t.metadata || {}) as Meta;
+                const amount = Math.abs(Number(t.amount) || 0);
+                const vol = Number(m.fuelVolume) || 0;
+                const reason = reasonOf(t);
+                return {
+                  id: t.id,
+                  title: nameOf(t),
+                  sub: [when(t), (t.vehicleId ? vehicles[t.vehicleId]?.plate : '') || (t as { vehiclePlate?: string }).vehiclePlate].filter(Boolean).join(' · '),
+                  value: amount ? money(amount) : '—',
+                  valueSub: vol ? `${vol} L` : undefined,
+                  chip: reason ? { text: reason, tone: 'warn' as const } : undefined,
+                  onOpen: () => setOpenId(t.id),
+                  openLabel: `Open fill: ${nameOf(t)}, ${when(t)}${reason ? `, ${reason}` : ''}`,
+                };
+              })}
+            />
+          )}
+        </PhoneMore>
+        {opened ? (
+          <FillCard
+            key={opened.id}
+            t={opened}
+            driverName={nameOf(opened)}
+            vehicle={opened.vehicleId ? vehicles[opened.vehicleId] : undefined}
+            onSaved={onSaved}
+            onApprove={onApprove}
+            onApproveWithOdometer={onApproveWithOdometer}
+            onReject={onReject}
+            onClose={() => setOpenId(null)}
+          />
+        ) : null}
+      </>
+    );
+  }
   if (!needs.length && !reading) return null;
   return (
     <div className="mb-8 flex flex-col gap-4">
@@ -633,7 +754,7 @@ export function FuelNeedsLookPanel({
           <p className="text-[15px] text-[#47464c] dark:text-zinc-400">Check the photos and type the missing numbers or odometer reading to approve.</p>
         </div>
       ) : null}
-      {needs.map((t) => (
+      <PhoneMore rows={needs} step={5}>{(rows) => rows.map((t) => (
         <FillCard
           key={t.id}
           t={t}
@@ -644,7 +765,7 @@ export function FuelNeedsLookPanel({
           onApproveWithOdometer={onApproveWithOdometer}
           onReject={onReject}
         />
-      ))}
+      ))}</PhoneMore>
       {reading ? (
         <p className="flex items-center gap-2 text-[15px] text-[#47464c] dark:text-zinc-400">
           <span className="material-symbols-outlined text-[18px]">hourglass_top</span>

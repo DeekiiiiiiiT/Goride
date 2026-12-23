@@ -136,7 +136,7 @@ export function TollPopup({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3 dark:bg-slate-900"
+          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,var(--safe-b))] !pt-3 dark:bg-slate-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* Swipe down on the grabber/title row closes the sheet; drags in the body never do. */}

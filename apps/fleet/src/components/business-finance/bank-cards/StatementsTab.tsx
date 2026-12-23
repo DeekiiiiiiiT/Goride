@@ -13,6 +13,10 @@ import { jd } from '../bfLook';
 import { useStatements } from './bankCardsData';
 import { accountLong, errText } from './bcParts';
 import { BcChip, BcStep, LoadError, SelectBox, SkeletonRows, bc, headingFont, rowBtn } from './bcLook';
+import { NotOnPhone, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters } from '../../phone/PhoneStats';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
 export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: MoneyAccount[]; canEdit: boolean; onUpload: () => void }) {
   const q = useStatements();
@@ -21,14 +25,21 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const items = (q.data?.items || []).filter((u) => !account || u.accountId === account);
   const older = q.data?.older || [];
+  const onPhone = usePhoneFrame() !== null;
+  const parts = usePhoneSections('Statements shown', [
+    { id: 'uploaded', label: 'Uploaded' },
+    { id: 'older', label: 'Older uploads' },
+  ]);
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
-        <div className={cn('flex flex-col justify-between gap-3 sm:flex-row sm:items-center lg:border-b lg:px-6 lg:py-4', bc.line)}>
+      {older.length ? parts.strip : null}
+      <section hidden={older.length > 0 && !parts.show('uploaded')} className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
+        <div className={cn('flex flex-col justify-between gap-3 max-md:hidden sm:flex-row sm:items-center lg:border-b lg:px-6 lg:py-4', bc.line)}>
           <h2 className={bc.h2} style={headingFont}>
             Uploaded statements
           </h2>
+          <PhoneFilters active={Boolean(account)} onClear={() => setAccount('')} doneLabel="Show statements">
           <div className="sm:w-[280px]">
             <label htmlFor="bc-st-account" className="sr-only">Account</label>
             <SelectBox id="bc-st-account" value={account} onChange={(e) => setAccount(e.target.value)}>
@@ -38,6 +49,7 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
               ))}
             </SelectBox>
           </div>
+          </PhoneFilters>
         </div>
         {q.isLoading ? (
           <div className={cn(bc.card, 'lg:rounded-none lg:border-0 lg:shadow-none')}>
@@ -51,11 +63,40 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
           <div className={cn(bc.card, 'space-y-3 px-6 py-12 text-center lg:rounded-none lg:border-0 lg:shadow-none')}>
             <p className={cn(bc.text, bc.body)}>No statements uploaded yet.</p>
             {canEdit ? (
-              <button type="button" className={rowBtn.soft} onClick={onUpload}>
-                Upload statement
-              </button>
+              <NotOnPhone>
+                <button type="button" className={rowBtn.soft} onClick={onUpload}>
+                  Upload statement
+                </button>
+              </NotOnPhone>
             ) : null}
           </div>
+        ) : onPhone ? (
+          <PhoneRowCard>
+            {items.map((u) => (
+              <PhoneRow
+                key={u.id}
+                title={accountLong(byId.get(u.accountId))}
+                sub={
+                  <>
+                    {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName} · {u.lineCount} payment{u.lineCount === 1 ? '' : 's'}
+                    {u.linesSkipped ? ` · ${u.linesSkipped} already saved` : ''}
+                    <br />
+                    <span className="tabular-nums">In {jd(u.moneyIn)} · Out {jd(u.moneyOut)}</span>
+                    <br />
+                    Uploaded {dayLabel(u.uploadedAt.slice(0, 10))}
+                    {u.fileUrl ? '' : ' · the file itself was not kept'}
+                  </>
+                }
+                under={
+                  <BcChip tone={u.balanceCheck === 'ok' ? 'emerald' : u.balanceCheck === 'off_by' ? 'amber' : 'neutral'}>
+                    {u.balanceCheck === 'ok' ? 'Adds up' : u.balanceCheck === 'off_by' ? `Off by ${jd(u.offBy)}` : 'No balance'}
+                  </BcChip>
+                }
+                openLabel="View file"
+                onOpen={u.fileUrl ? () => setViewing(u) : undefined}
+              />
+            ))}
+          </PhoneRowCard>
         ) : (
           <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-[#f0f2f8] lg:dark:divide-slate-800">
             {items.map((u) => (
@@ -97,8 +138,11 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
       </section>
 
       {older.length ? (
-        <section className={cn(bc.card, 'overflow-hidden')}>
-          <div className={cn('border-b px-4 py-4 sm:px-6', bc.line)}>
+        <section hidden={!parts.show('older')} className={cn(bc.card, 'overflow-hidden')}>
+          {onPhone && parts.show('older') ? (
+            <PhoneHelp text="Older uploads: only the Uber payouts were kept. Upload these months again to see every payment. Each one leaves the list once it's uploaded." />
+          ) : null}
+          <div className={cn('border-b px-4 py-4 max-md:hidden sm:px-6', bc.line)}>
             <h2 className={bc.section} style={headingFont}>
               Older uploads — deposits only
             </h2>

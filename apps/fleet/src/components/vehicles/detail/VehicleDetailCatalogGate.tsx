@@ -17,6 +17,7 @@ import type { VehicleCatalogPendingRequest } from '../../../types/vehicleCatalog
 import { CatalogVariantPicker, type CatalogVariantPickerSource } from '../CatalogVariantPicker';
 import { CatalogFacetSelect } from '../CatalogFacetSelect';
 import { PendingCatalogRequestsDrawer } from '../PendingCatalogRequestsDrawer';
+import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 
 export interface VehicleDetailCatalogGateProps {
   parked: boolean;
@@ -97,9 +98,22 @@ export function VehicleDetailCatalogGate({
   alignPickerSource,
   pendingDrawerOpen,
 }: VehicleDetailCatalogGateProps) {
+  const phone = usePhoneFrame() !== null;
   return (
     <>
       {parked && (
+        <PhoneAlert
+          id="car-parked"
+          tone="warning"
+          title={
+            catalogPendingRow?.status === 'needs_info'
+              ? 'Roam asked for more information about this car'
+              : 'This car is parked until Roam approves its motor type'
+          }
+          body={catalogPendingRow?.info_request_message || 'No driver, fuel or trips until then.'}
+          actionLabel="Pick from catalog"
+          onAction={() => setAlignModalOpen(true)}
+        >
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
@@ -167,9 +181,27 @@ export function VehicleDetailCatalogGate({
             </div>
           </div>
         </div>
+        </PhoneAlert>
       )}
 
+      {phone && (parked || showCatalogAlignmentBanner) ? (
+        <button
+          type="button"
+          onClick={() => setPendingDrawerOpen(true)}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-amber-300 bg-white px-4 text-[15px] font-semibold text-amber-900"
+        >
+          <ListChecks className="h-4 w-4" aria-hidden /> View pending requests
+        </button>
+      ) : null}
+
       {!parked && showCatalogAlignmentBanner && (
+        <PhoneAlert
+          id="car-review"
+          title="Roam is checking this car's catalog match"
+          body="Maintenance dates may change once the right model is confirmed."
+          actionLabel="Align with catalog"
+          onAction={() => setAlignModalOpen(true)}
+        >
         <Alert className="border-amber-200 bg-amber-50/90 text-amber-950">
           <BookMarked className="text-amber-700" />
           <AlertTitle>Motor catalog review in progress</AlertTitle>
@@ -201,6 +233,7 @@ export function VehicleDetailCatalogGate({
             </div>
           </AlertDescription>
         </Alert>
+        </PhoneAlert>
       )}
 
       <Dialog open={alignModalOpen} onOpenChange={setAlignModalOpen}>

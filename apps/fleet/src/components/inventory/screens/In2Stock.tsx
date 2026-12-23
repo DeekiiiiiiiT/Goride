@@ -14,10 +14,9 @@ import {
   InventorySheet,
   InventoryTabsRow,
   StockStatusPill,
-  trackingLabel,
 } from '../InventoryHeader';
-import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
-import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
+import { InventoryPhoneBar, InventoryPhoneMainButton, InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { PhoneRow } from '../../settings/PhoneRow';
 import { useIn1OverviewForm } from './hooks/useIn1OverviewForm';
 
 const SELECT =
@@ -111,36 +110,19 @@ export function In2Stock() {
 
   if (isPhone) {
     return (
-      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
-        <InventoryPhoneSectionHeader title="Stock" subtitle="What you have in the store and in each car." />
-        <div className="flex items-center gap-3">
-          {!shell.readOnly ? (
-            <button type="button" onClick={() => shell.openModal('receive')} className="flex-1 h-12 rounded-[14px] bg-primary text-on-primary text-[16px] font-semibold flex items-center justify-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
-              Receive
-            </button>
-          ) : (
-            <div className="flex-1" />
-          )}
-          <InventoryOverflowMenu
-            title="More actions"
-            items={[
-              ...(!shell.readOnly ? [{ label: 'Add item', icon: 'add_box', onClick: () => shell.openGap('item-editor', { itemId: null }) }] : []),
-              { label: 'Serial-numbered', icon: 'qr_code_2', onClick: () => shell.setTab('assets') },
-              { label: 'History', icon: 'history', onClick: () => { shell.setMovementItemId(null); shell.setTab('movements'); } },
-              ...overviewForm.headerMoreMenuItems,
-            ]}
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          {search}
-          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filters" className="relative w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">tune</span>
-            {form.statusFilter || form.typeFilter || form.locationFilter !== 'all' ? (
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#4f46e5]" aria-hidden="true" />
-            ) : null}
-          </button>
-        </div>
+      <div className="fleet-inventory-stitch inventory-stitch-root flex flex-col gap-2.5">
+        <InventoryPhoneSectionHeader title="Stock" />
+        <InventoryPhoneBar
+          search={{ value: form.searchQuery, onChange: form.setSearchQuery, label: 'Search name, code or serial' }}
+          filters={{ on: Boolean(form.statusFilter || form.typeFilter || form.locationFilter !== 'all'), onClick: () => setFiltersOpen(true) }}
+          menu={[
+            ...(!shell.readOnly ? [{ label: 'Add item', icon: 'add_box', onClick: () => shell.openGap('item-editor', { itemId: null }) }] : []),
+            { label: 'Serial-numbered', icon: 'qr_code_2', onClick: () => shell.setTab('assets') },
+            { label: 'History', icon: 'history', onClick: () => { shell.setMovementItemId(null); shell.setTab('movements'); } },
+            ...overviewForm.headerMoreMenuItems,
+          ]}
+        />
+        {!shell.readOnly ? <InventoryPhoneMainButton icon="add" label="Receive" onClick={() => shell.openModal('receive')} /> : null}
 
         {rows.length === 0 ? (
           <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">
@@ -150,47 +132,41 @@ export function In2Stock() {
           rows.map((row, index) => {
             const n = stockRowNumbers(row);
             const itemId = strField(row, 'item_id', '');
+            const name = strField(row, 'name', 'Item');
             return (
-              <div key={`${itemId}-${strField(row, 'location_id', '')}-${index}`} className="inv-card p-5 flex flex-col gap-3" data-testid="stock-card">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[17px] font-semibold text-on-surface">{strField(row, 'name', '—')}</p>
-                    <p className="text-[13px] text-on-surface-variant">{strField(row, 'sku', '—')}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <StockStatusPill status={n.status} label={stockStatusLabel(n.status)} />
-                    {n.needed > 0 && n.status !== 'ok' ? <span className="text-[13px] text-on-surface-variant">{n.needed} needed</span> : null}
-                  </div>
-                </div>
-                <div className="text-[14px] leading-5 text-on-surface-variant">
-                  <p>{trackingLabel(strField(row, 'tracking', 'quantity'))} · {strField(row, 'location_name', '—')}</p>
-                  <p className="text-on-surface tabular-nums">On hand {n.onHand} · Available {n.available} · Value {formatJmd(n.value)}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    className="flex-1 h-12 rounded-[14px] bg-surface-container-lowest text-[16px] font-semibold"
-                    onClick={() => {
-                      shell.setSelectedItemId(itemId || null);
-                      shell.openModal('item-drawer');
-                    }}
-                  >
-                    Open item
-                  </button>
-                  <button type="button" aria-label={`More for ${strField(row, 'name', 'item')}`} onClick={() => setSheetRow(row)} className="w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-                    <span aria-hidden="true" className="material-symbols-outlined text-[22px]">more_horiz</span>
-                  </button>
-                </div>
-              </div>
+              <PhoneRow
+                key={`${itemId}-${strField(row, 'location_id', '')}-${index}`}
+                testId="stock-card"
+                title={name}
+                value={n.onHand}
+                note="on hand"
+                sub={
+                  <>
+                    <span className="block">{[strField(row, 'location_name', ''), formatJmd(n.value), n.available !== n.onHand ? `${n.available} free` : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <StockStatusPill status={n.status} label={stockStatusLabel(n.status)} />
+                      {n.needed > 0 && n.status !== 'ok' ? <span>{n.needed} needed</span> : null}
+                    </span>
+                  </>
+                }
+                label={`Open item ${name}`}
+                onClick={() => {
+                  shell.setSelectedItemId(itemId || null);
+                  shell.openModal('item-drawer');
+                }}
+                onMore={() => setSheetRow(row)}
+                moreLabel={`More for ${name}`}
+              />
             );
           })
         )}
 
-        <div className="flex items-center justify-between text-[14px] text-on-surface-variant">
-          {showing}
-          <span>Page {form.page + 1} of {form.pageCount}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 [&>button]:w-full [&>*]:contents">{pager}</div>
+        {form.pageCount > 1 ? (
+          <>
+            <p className="text-center text-[14px] text-on-surface-variant">{showing}</p>
+            <div className="grid grid-cols-2 gap-3 [&>button]:w-full [&>*]:contents">{pager}</div>
+          </>
+        ) : null}
 
         <InventorySheet
           open={filtersOpen}

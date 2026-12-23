@@ -55,7 +55,7 @@ export function FuelVehicleEvidenceSheet({
             {flaggedRows.length > 0
               ? `${flaggedRows.length} flagged fill${flaggedRows.length === 1 ? '' : 's'} for ${driverName}`
               : `No flagged fills for ${driverName}`}
-            . Close this panel to stay on reconciliation.
+<span className="max-md:hidden">. Close this panel to stay on reconciliation.</span>
           </SheetDescription>
         </SheetHeader>
 
@@ -64,16 +64,16 @@ export function FuelVehicleEvidenceSheet({
             No flagged fills for this vehicle in the week window.
           </p>
         ) : (
-          <div className="mt-4 space-y-5">
+          <div className="mt-4 space-y-5 max-md:mt-0 max-md:px-5">
             <section>
-              <h4 className="mb-2 text-xs font-semibold text-slate-500">
+              <h4 className="mb-2 text-xs font-semibold text-slate-500 max-md:hidden">
                 Flagged fills
               </h4>
               <ul className="space-y-3">
                 {flaggedRows.map((r) => (
                   <li
                     key={r.entryId}
-                    className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5 shadow-sm"
+                    className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5 shadow-sm max-md:rounded-[20px] max-md:border-[#e9ecf5] max-md:bg-white"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>

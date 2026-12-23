@@ -6,7 +6,7 @@
  * Stored as an Expense Hub rule (frequency one_time, start = covers from, end = expires on).
  */
 import React from 'react';
-import { CalendarClock, ChevronDown } from 'lucide-react';
+import { CalendarClock, CalendarX, ChevronDown, MoreVertical, Pencil, RotateCw, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useBulkExpenseRuleAction,
@@ -25,6 +25,9 @@ import { cardCls, ChoicePill, IconBtn, ink, quiet, SearchBox, tonalBtn } from '.
 import { daysUntil, todayYmd } from './hubUi';
 import { useHubCars, type HubCar } from './hubData';
 import { PAY_METHODS } from './ExpenseDetailPanel';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneHelp, PhoneSearch, usePhoneFrame } from '../../../phone/PhoneFrame';
+import { PhoneActionSheet } from '../../../drivers/look/PhoneActionSheet';
+import { PhoneRow, PhoneRowCard, PhoneRowGroup } from '../../PhoneRow';
 
 export type Renewal = NonNullable<ReturnType<typeof useExpenseHubRules>['data']>['items'][number];
 
@@ -463,12 +466,46 @@ function RenewalItem({
   onUndo: () => void;
   onRenew: () => void;
 }) {
+  const onPhone = usePhoneFrame() !== null;
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const c = coverOf(r);
   const paid = r.amountPaid ?? r.amount;
   const parts = [r.vendorName || '', jd(paid), `${withYear(c.from)} to ${withYear(c.to)}`, r.paymentMethod === 'Own Money' ? 'my own money' : ''].filter(Boolean);
   const showNotRenewing = s.latest;
   const showUndo = Boolean(r.notRenewing && s.last);
   const showRenew = s.latest || (r.notRenewing && s.last);
+  if (onPhone) {
+    return (
+      <>
+        <PhoneRow
+          title={r.name}
+          sub={[`${withYear(c.from)} to ${withYear(c.to)}`, r.vendorName, r.paymentMethod === 'Own Money' ? 'my own money' : ''].filter(Boolean).join(' · ')}
+          value={jd(paid)}
+          under={<StateChip s={s} />}
+          openLabel={`Open ${r.name}`}
+          onOpen={onOpen}
+          trail={
+            canManage ? (
+              <button type="button" aria-label={`More actions for ${r.name}`} aria-haspopup="dialog" disabled={busy} onClick={() => setMenuOpen(true)} className="flex h-12 w-12 shrink-0 items-center justify-center text-[#475569] disabled:opacity-50">
+                <MoreVertical className="h-5 w-5" aria-hidden />
+              </button>
+            ) : null
+          }
+        />
+        <PhoneActionSheet
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          title={r.name || 'Renewal'}
+          actions={[
+            ...(showRenew ? [{ key: 'renew', label: 'Renew', icon: <RotateCw className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: onRenew }] : []),
+            { key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, onSelect: onEdit },
+            ...(showNotRenewing ? [{ key: 'stop', label: 'Not renewing', icon: <CalendarX className="h-5 w-5" />, onSelect: onNotRenewing }] : []),
+            ...(showUndo ? [{ key: 'undo', label: 'Undo', icon: <Undo2 className="h-5 w-5" />, onSelect: onUndo }] : []),
+          ]}
+        />
+      </>
+    );
+  }
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <button type="button" className="min-h-[44px] min-w-0 text-left" onClick={onOpen} aria-label={`Open ${r.name}`}>
@@ -510,6 +547,7 @@ function RenewalItem({
 
 export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolean; onAdd: () => void; onChanged: () => void }) {
   const rules = useExpenseHubRules();
+  const onPhone = usePhoneFrame() !== null;
   const carsQuery = useHubCars();
   const [filter, setFilter] = React.useState<Filter>('current');
   const [search, setSearch] = React.useState('');
@@ -588,9 +626,11 @@ export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolea
       </span>
       <p className={cn('max-w-md text-[15px]', quiet)}>Nothing added yet. Add your insurance, registration and fitness for each car.</p>
       {canManage ? (
-        <button type="button" className={btn.secondary} onClick={onAdd}>
-          Add a renewal
-        </button>
+        <NotOnPhone>
+          <button type="button" className={btn.secondary} onClick={onAdd}>
+            Add a renewal
+          </button>
+        </NotOnPhone>
       ) : null}
     </div>
   ) : shown.length === 0 ? (
@@ -613,17 +653,24 @@ export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolea
 
   return (
     <div className="space-y-5">
-      <p className={cn('text-[15px] leading-[22px] lg:text-[16px]', ink)}>
-        Insurance, registration, fitness, GPS and other things you pay for a car that run out. Roam spreads each cost over the time it covers.
-      </p>
+      <PhoneHelp>
+        <p className={cn('text-[15px] leading-[22px] lg:text-[16px]', ink)}>
+          Insurance, registration, fitness, GPS and other things you pay for a car that run out. Roam spreads each cost over the time it covers.
+        </p>
+      </PhoneHelp>
 
       {/* Phone + tablet (Stitch screens 11, 12): search + Current/With history sheet, cards grouped by car */}
       <section className="space-y-4 lg:hidden">
+        <PhoneSearch value={search} onChange={setSearch} label="Search car, name or vendor">
         <div className="flex items-center gap-2.5">
           <SearchBox value={search} onChange={setSearch} placeholder="Search car, name or vendor" />
           <IconBtn kind="filter" label="Show current or with history" dot={filter === 'all'} onClick={() => setFiltersOpen(true)} />
         </div>
-        {filter === 'all' ? (
+        </PhoneSearch>
+        <PhoneActions>
+          <BarIcon label="Show current or with history" icon={SlidersHorizontal} dot={filter === 'all'} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} />
+        </PhoneActions>
+        {filter === 'all' && !onPhone ? (
           <div className="flex flex-wrap gap-2">
             <Pill soft on={filter === 'all'} onClick={() => setFilter('all')}>
               With history
@@ -634,7 +681,18 @@ export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolea
           </div>
         ) : null}
         {stateBlock ??
-          carKeys.map((carId) => (
+          (onPhone ? (
+            <PhoneRowCard>
+              {carKeys.map((carId) => (
+                <React.Fragment key={carId || 'none'}>
+                  <PhoneRowGroup>{carHeading(carId)}</PhoneRowGroup>
+                  {sorted(carId).map((r) => (
+                    <React.Fragment key={r.id}>{itemFor(r)}</React.Fragment>
+                  ))}
+                </React.Fragment>
+              ))}
+            </PhoneRowCard>
+          ) : carKeys.map((carId) => (
             <div key={carId || 'none'} className="space-y-3">
               <h3 className="pt-2 text-[13px] font-semibold text-[#64748b] dark:text-slate-400">{carHeading(carId)}</h3>
               {sorted(carId).map((r) => (
@@ -643,7 +701,7 @@ export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolea
                 </article>
               ))}
             </div>
-          ))}
+          )))}
       </section>
 
       {/* Desktop (same layout as before): one card with toolbar + rows grouped by car */}

@@ -5,11 +5,12 @@
 import React from 'react';
 import { AlertCircle, RotateCw } from 'lucide-react';
 import { changeIsGood, changePct } from '@roam/finance-core';
+import { usePhoneFrame } from '../phone/PhoneFrame';
 
 export const r = {
   page: 'min-h-full bg-[#faf8ff] text-[#131b2e] dark:bg-[#0b0b14] dark:text-[#f8fafc]',
   main: 'max-w-[1240px] mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8',
-  card: 'rounded-[20px] bg-[#ffffff] border border-[#c7c4d8] shadow-[0_1px_2px_rgba(19,27,46,0.04),0_8px_24px_rgba(19,27,46,0.05)] dark:bg-[#16161f] dark:border-[#2a2a35]',
+  card: 'rounded-[20px] bg-[#ffffff] border border-[#c7c4d8] shadow-[0_1px_2px_rgba(19,27,46,0.04),0_8px_24px_rgba(19,27,46,0.05)] dark:bg-[#16161f] dark:border-[#2a2a35] max-md:rounded-[24px] max-md:border-[#e9ecf5] max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.35)]',
   muted: 'text-[#464555] dark:text-[#a1a1aa]',
   faint: 'text-[#777587] dark:text-[#8b8b97]',
   text: 'text-[#131b2e] dark:text-[#f8fafc]',
@@ -26,10 +27,10 @@ export const r = {
   td: 'py-3 px-3 first:pl-0 last:pr-0 text-[14px] leading-[20px] tabular-nums align-middle',
   row: 'border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]',
   /** Secondary button: white, outlined, never a link. */
-  btn: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] text-[14px] font-medium hover:bg-[#f2f3ff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] dark:hover:bg-[#1f1f2a]',
-  btnPrimary: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#4f46e5] text-[#ffffff] text-[14px] font-semibold hover:bg-[#3525cd] transition-colors disabled:bg-[#e2e8f0] disabled:text-[#94a3b8] disabled:cursor-not-allowed dark:bg-[#818cf8] dark:text-[#0b0b14]',
-  btnDanger: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#ffdad6] text-[#ba1a1a] text-[14px] font-medium hover:bg-[#fff5f4] transition-colors dark:bg-[#16161f] dark:border-[#3b1414] dark:text-[#ffb4ab]',
-  round: 'inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] hover:bg-[#f2f3ff] transition-colors disabled:opacity-40 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc]',
+  btn: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] text-[14px] font-medium hover:bg-[#f2f3ff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] dark:hover:bg-[#1f1f2a] max-md:min-h-[48px] max-md:rounded-[14px] max-md:text-[15px]',
+  btnPrimary: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#4f46e5] text-[#ffffff] text-[14px] font-semibold hover:bg-[#3525cd] transition-colors disabled:bg-[#e2e8f0] disabled:text-[#94a3b8] disabled:cursor-not-allowed dark:bg-[#818cf8] dark:text-[#0b0b14] max-md:min-h-[48px] max-md:rounded-[14px] max-md:text-[15px] max-md:bg-gradient-to-r max-md:from-[#4f46e5] max-md:to-[#0ea5e9] max-md:disabled:bg-none',
+  btnDanger: 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#ffffff] border border-[#ffdad6] text-[#ba1a1a] text-[14px] font-medium hover:bg-[#fff5f4] transition-colors dark:bg-[#16161f] dark:border-[#3b1414] dark:text-[#ffb4ab] max-md:min-h-[48px] max-md:rounded-[14px]',
+  round: 'inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#ffffff] border border-[#c7c4d8] text-[#131b2e] hover:bg-[#f2f3ff] transition-colors disabled:opacity-40 disabled:cursor-not-allowed dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] max-md:h-12 max-md:w-12',
   skeleton: 'animate-pulse rounded-lg bg-[#eaedff] dark:bg-[#2a2a35]',
   green: 'text-[#005338] dark:text-[#68dba9]',
   red: 'text-[#ba1a1a] dark:text-[#ffb4ab]',
@@ -430,14 +431,15 @@ export function LineChart({
   format?: (v: number) => string;
   height?: number;
 }) {
-  const w = 720;
+  const w = usePhoneFrame() ? 340 : 720;
+  const side = w === 720 ? 40 : 30;
   const top = 28;
   const bottom = height - 30;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const max = Math.max(...all, 1);
   const min = Math.min(...all, 0);
   const span = max - min || 1;
-  const x = (i: number) => (labels.length > 1 ? 40 + (i / (labels.length - 1)) * (w - 80) : w / 2);
+  const x = (i: number) => (labels.length > 1 ? side + (i / (labels.length - 1)) * (w - 2 * side) : w / 2);
   const y = (v: number) => bottom - ((v - min) / span) * (bottom - top);
   const one = series.length === 1;
   return (

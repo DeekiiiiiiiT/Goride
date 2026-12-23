@@ -29,6 +29,13 @@ import { formatWeekRange } from './weekListFormat';
 import { ReconWeekResult } from './ReconWeekResult';
 import { cn } from '../../ui/utils';
 import { btn, Chip, headingFont, jd, Panel, SCard, StatusBox } from './reconLook';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { usePhoneSections } from '../../phone/PhoneSections';
+
+const CLOSE_PARTS = [
+  { id: 'close', label: 'Close week' },
+  { id: 'evidence', label: 'Evidence' },
+] as const;
 
 const MONEY = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : jd(n));
 
@@ -133,6 +140,10 @@ export function ReconCloseStep({
   const corrections = ((run as { corrections?: ReconCorrection[] }).corrections ?? []) as ReconCorrection[];
   /** Closed rideshare week shows only the Week result (owner, 15 Nov 2026); delivery has no week statements yet. */
   const resultView = state.closed && line === 'rideshare';
+  const onPhone = usePhoneFrame() !== null;
+  const parts = usePhoneSections('Close week', CLOSE_PARTS);
+  const onClosePart = resultView || parts.show('close');
+  const [allOdd, setAllOdd] = useState(false);
 
   const queueParams = { weekFrom: weekKey, weekTo: periodEnd, minAmount: 0, pageSize: 200, groupBy: 'week' as const };
   const collectQuery = useSettlementQueue({ view: 'collect', ...queueParams });
@@ -323,9 +334,10 @@ export function ReconCloseStep({
     );
 
   return (
-    <div className="space-y-6" data-testid="recon-close-step">
+    <div className="space-y-6 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0" data-testid="recon-close-step">
+      {resultView ? null : parts.strip}
       {state.closed ? (
-        <Panel className="flex flex-col gap-3 border border-[#e2e8f0] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
+        <Panel className="flex flex-col gap-3 border border-[#e2e8f0] p-4 max-md:flex-row max-md:items-center max-md:justify-between max-md:!rounded-[20px] max-md:!bg-white max-md:!p-3 max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
           <div data-testid="recon-closed-badge" className="flex items-center gap-3 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#475569] dark:bg-slate-900 dark:text-slate-300" aria-hidden>
               <Lock className="h-5 w-5" />
@@ -343,7 +355,7 @@ export function ReconCloseStep({
               onClick={() => { setRiskAck(false); setDialog('reopen'); }}
               disabled={busy}
               data-testid="recon-reopen"
-              className={cn(btn.danger, 'w-full sm:w-auto')}
+              className={cn(btn.danger, 'w-full max-md:!h-12 max-md:!w-auto max-md:shrink-0 max-md:!px-4 max-md:!text-[14px] sm:w-auto')}
             >
               <Unlock className="h-4 w-4" aria-hidden /> Reopen week
             </button>
@@ -394,7 +406,7 @@ export function ReconCloseStep({
         </section>
       ) : null}
 
-      {!state.closed ? (
+      {!state.closed && onClosePart ? (
         <>
           {state.waiting ? (
             <p className="flex items-center gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 text-[15px] text-[#3730a3] dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200" data-testid="recon-close-waiting">
@@ -425,26 +437,29 @@ export function ReconCloseStep({
         </>
       ) : null}
 
-      {oddResults.length > 0 ? (
-        <section className="space-y-2 rounded-[20px] border border-[#ddd6fe] bg-[#f5f3ff] p-4 md:p-5 dark:border-violet-900 dark:bg-violet-950/30" data-testid="recon-close-odd-results">
+      {oddResults.length > 0 && onClosePart ? (
+        <section className="max-md:order-2 max-md:bg-white space-y-2 rounded-[20px] border border-[#ddd6fe] bg-[#f5f3ff] p-4 md:p-5 dark:border-violet-900 dark:bg-violet-950/30" data-testid="recon-close-odd-results">
           <p className="flex items-center gap-2 text-[16px] font-semibold text-[#0b1026] dark:text-slate-100">
-            <AlertTriangle className="h-5 w-5 text-[#4f46e5]" aria-hidden /> Odd results this week (does not stop Close)
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden /> Odd results this week (does not stop Close)
           </p>
-          <ul className="space-y-1 pl-7">
-            {oddResults.map((o, i) => (
+          <ul className="space-y-1 pl-7 max-md:pl-0">
+            {(onPhone && !allOdd ? oddResults.slice(0, 3) : oddResults).map((o, i) => (
               <li key={`${o.driverId}-${o.kind}-${i}`} className="text-[15px] leading-[22px] text-[#4338ca] dark:text-indigo-300">
                 <span className="font-semibold">{o.driverName || drivers.get(o.driverId)?.name || 'A driver'}:</span> {o.message}
               </li>
             ))}
           </ul>
+          {onPhone && !allOdd && oddResults.length > 3 ? (
+            <button type="button" onClick={() => setAllOdd(true)} className={cn(btn.secondary, 'w-full')}>Show all {oddResults.length}</button>
+          ) : null}
         </section>
       ) : null}
 
       {resultView ? <ReconWeekResult weekKey={weekKey} version={version} /> : null}
 
-      {!resultView ? (
+      {!resultView && parts.show('evidence') ? (
         <section>
-          <p style={headingFont} className={cn('mb-3 text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Evidence</p>
+          <p style={headingFont} className={cn('max-md:hidden mb-3 text-[18px] font-bold text-[#0b1026] dark:text-slate-50')}>Evidence</p>
           <SCard className="!p-4 md:!p-5">
             <ul className="grid gap-x-6 sm:grid-cols-2">
               {(run.sources || [])
@@ -465,8 +480,8 @@ export function ReconCloseStep({
         </section>
       ) : null}
 
-      {!state.closed ? (
-        <Panel className="flex flex-col gap-4 border border-[#e0e7ff] p-4 sm:flex-row sm:items-center sm:justify-between md:p-5 dark:border-slate-700">
+      {!state.closed ? onClosePart ? (
+        <Panel className="flex flex-col gap-4 border border-[#e0e7ff] p-4 max-md:order-1 max-md:!bg-white sm:flex-row sm:items-center sm:justify-between md:p-5 dark:border-slate-700">
           <div className="min-w-0">
             <p style={headingFont} className={cn('text-[16px] font-bold leading-6 text-[#0b1026] dark:text-slate-50')}>
               {drivers.size} driver{drivers.size === 1 ? '' : 's'} · Fleet owes {MONEY(fleetOwes)} · Drivers owe {MONEY(driversOwe)}
@@ -490,7 +505,7 @@ export function ReconCloseStep({
             </button>
           ) : null}
         </Panel>
-      ) : resultView ? null : (
+      ) : null : resultView || !onClosePart ? null : (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {[
             { page: 'driver-settlements', label: 'Open Driver Settlements' },

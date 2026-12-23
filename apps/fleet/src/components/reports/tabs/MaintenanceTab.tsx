@@ -22,13 +22,110 @@ import {
   QueryBody,
   r,
 } from '../reportsUi';
+import { btn } from '../../money/moneyLook';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFacts, PhoneRow, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
+
+type Due = NonNullable<ReturnType<typeof useOpsReport>['data']>['current']['maintenance']['due'][number];
+
+function dueWords(x: Due): string {
+  if (x.status === 'overdue') {
+    if (x.nextDueDate) return `Overdue since ${dayLabel(String(x.nextDueDate).slice(0, 10))}`;
+    return x.kmOverdue ? `Overdue by ${num(x.kmOverdue)} km` : 'Overdue';
+  }
+  if (x.nextDueDate) return `Due ${dayLabel(String(x.nextDueDate).slice(0, 10))}`;
+  return x.kmLeft !== null ? `Due in ${num(Math.max(0, x.kmLeft))} km` : 'Coming up';
+}
 
 export function MaintenanceTab({ ctx }: { ctx: ReportCtx }) {
   const q = useOpsReport(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
+  const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
   const kindWord = ctx.period.kind === 'custom' ? 'this period' : ctx.period.kind === 'year' ? 'this year' : `this ${ctx.period.kind}`;
+
+  const byCar = (
+    <QueryBody q={q} title="Spend by car" lines={3}>
+      {(d) => {
+        const rows = maintenanceCarRows(d.current);
+        if (!rows.length) return <EmptyLine>No maintenance spend {kindWord}.</EmptyLine>;
+        return (
+          <HBars
+            rows={rows.map((x, i) => ({
+              key: x.id,
+              value: x.spend,
+              colour: i === 0 ? '#4f46e5' : '#c3c0ff',
+              label: <Plate plate={x.plate} />,
+            }))}
+          />
+        );
+      }}
+    </QueryBody>
+  );
+  const byType = (
+    <QueryBody q={q} title="Spend by type" lines={3}>
+      {(d) => {
+        const parts = d.current.maintenance.byType
+          .filter((x) => x.amount > 0.005)
+          .map((x, i) => ({ ...x, colour: CHART[i % CHART.length] }));
+        if (!parts.length) return <EmptyLine>No maintenance spend {kindWord}.</EmptyLine>;
+        return (
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            <Donut parts={parts} centreLabel={plural(parts.length, 'category', 'categories')} centreValue={jmd(d.current.maintenance.spend)} />
+            <Legend parts={parts} total={d.current.maintenance.spend} />
+          </div>
+        );
+      }}
+    </QueryBody>
+  );
+  if (phone) {
+    const m = q.data?.current.maintenance;
+    const p = q.data?.compare.maintenance;
+    const numbers: ReportNumber[] = m && p ? [
+      { label: 'Maintenance spend', value: jmd(m.spend), current: m.spend, previous: p.spend, before: jmd(p.spend), higherIsBetter: false },
+      { label: 'Jobs done', value: num(m.jobsDone), current: m.jobsDone, previous: p.jobsDone, before: num(p.jobsDone) },
+      { label: 'Days off the road', value: num(m.offRoadDays), tone: m.offRoadDays ? 'bad' : undefined, current: m.offRoadDays, previous: p.offRoadDays, before: num(p.offRoadDays), higherIsBetter: false },
+      { label: 'Overdue now', value: num(m.overdueNow), tone: m.overdueNow ? 'warn' : undefined, note: `${plural(m.due.length, 'scheduled item')} coming up` },
+    ] : [];
+    return (
+      <div className="space-y-3">
+        {numbers.length ? <ReportNumbers items={numbers} /> : null}
+        <ReportList q={q} title={`Work done ${kindWord}`} rows={m?.jobs} empty={`No jobs were finished ${kindWord}.`}>
+          {(j) => (
+            <PhoneRow
+              key={j.id}
+              title={j.title}
+              sub={`${dayLabel(String(j.date).slice(0, 10))} · ${j.vehicleId}`}
+              value={jmd(j.cost)}
+              chip={j.offRoadDays > 0 ? <Chip tone="red">{plural(j.offRoadDays, 'day')} off the road</Chip> : undefined}
+            />
+          )}
+        </ReportList>
+        <ReportMore>
+          {m ? (
+            <PhoneSheetRow
+              title="Coming up"
+              sub={m.due.length ? plural(m.due.length, 'scheduled item') : 'Nothing is due soon'}
+              chip={m.overdueNow ? <Chip tone="red">{num(m.overdueNow)} overdue</Chip> : undefined}
+              sheetTitle="Coming up"
+              footer={<button type="button" className={btn.primary} onClick={() => ctx.onNavigate('maintenance-hub')}>Open Maintenance</button>}
+            >
+              {m.due.length ? (
+                <PhoneFacts items={m.due.map((x) => ({ label: x.name, note: x.vehicleId, value: <Chip tone={x.status === 'overdue' ? 'red' : 'amber'}>{dueWords(x)}</Chip> }))} />
+              ) : (
+                <EmptyLine>Nothing is due soon.</EmptyLine>
+              )}
+            </PhoneSheetRow>
+          ) : null}
+          <AllNumbersRow items={numbers} ctx={ctx} />
+          <PhoneSheetRow title="Spend by car" sheetTitle="Spend by car">{byCar}</PhoneSheetRow>
+          <PhoneSheetRow title="Spend by type" sheetTitle="Spend by type">{byType}</PhoneSheetRow>
+        </ReportMore>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -101,38 +198,10 @@ export function MaintenanceTab({ ctx }: { ctx: ReportCtx }) {
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <Card title="Spend by car">
-          <QueryBody q={q} title="Spend by car" lines={3}>
-            {(d) => {
-              const rows = maintenanceCarRows(d.current);
-              if (!rows.length) return <EmptyLine>No maintenance spend {kindWord}.</EmptyLine>;
-              return (
-                <HBars
-                  rows={rows.map((x, i) => ({
-                    key: x.id,
-                    value: x.spend,
-                    colour: i === 0 ? '#4f46e5' : '#c3c0ff',
-                    label: <Plate plate={x.plate} />,
-                  }))}
-                />
-              );
-            }}
-          </QueryBody>
+          {byCar}
         </Card>
         <Card title="Spend by type">
-          <QueryBody q={q} title="Spend by type" lines={3}>
-            {(d) => {
-              const parts = d.current.maintenance.byType
-                .filter((x) => x.amount > 0.005)
-                .map((x, i) => ({ ...x, colour: CHART[i % CHART.length] }));
-              if (!parts.length) return <EmptyLine>No maintenance spend {kindWord}.</EmptyLine>;
-              return (
-                <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-                  <Donut parts={parts} centreLabel={plural(parts.length, 'category', 'categories')} centreValue={jmd(d.current.maintenance.spend)} />
-                  <Legend parts={parts} total={d.current.maintenance.spend} />
-                </div>
-              );
-            }}
-          </QueryBody>
+          {byType}
         </Card>
       </section>
 
@@ -172,17 +241,7 @@ export function MaintenanceTab({ ctx }: { ctx: ReportCtx }) {
                       <span className={cx(r.body, 'truncate')}>{x.name}</span>
                     </div>
                     <Chip tone={x.status === 'overdue' ? 'red' : 'amber'}>
-                      {x.status === 'overdue'
-                        ? x.nextDueDate
-                          ? `Overdue since ${dayLabel(String(x.nextDueDate).slice(0, 10))}`
-                          : x.kmOverdue
-                            ? `Overdue by ${num(x.kmOverdue)} km`
-                            : 'Overdue'
-                        : x.nextDueDate
-                          ? `Due ${dayLabel(String(x.nextDueDate).slice(0, 10))}`
-                          : x.kmLeft !== null
-                            ? `Due in ${num(Math.max(0, x.kmLeft))} km`
-                            : 'Coming up'}
+                      {dueWords(x)}
                     </Chip>
                     <button type="button" className={cx(r.btn, 'w-full sm:w-auto')} onClick={() => ctx.onNavigate('maintenance-hub')}>
                       Open Maintenance

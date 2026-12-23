@@ -377,7 +377,7 @@ export function NewWorkOrderPanel({
           ) : null}
         </div>
 
-        <div className="border-t border-[#f0f2f8] px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] dark:border-slate-800 md:px-6">
+        <div className="border-t border-[#f0f2f8] px-5 pt-4 pb-[max(16px,var(--safe-b))] dark:border-slate-800 md:px-6">
           {!canSave ? (
             <p className="mb-3 text-[13px] text-[#64748b]" role="status">
               {!data?.car ? "Pick a car first." : "Tick a job or turn on full inspection first."}

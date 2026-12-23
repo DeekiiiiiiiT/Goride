@@ -28,7 +28,7 @@ export function useIsMobile() {
 const COMPACT_BREAKPOINT = 1024;
 
 export function useIsCompact() {
-  const [compact, setCompact] = React.useState(false);
+  const [compact, setCompact] = React.useState(() => typeof window !== "undefined" && window.innerWidth < COMPACT_BREAKPOINT);
 
   React.useEffect(() => {
     if (typeof window.matchMedia !== "function") return;

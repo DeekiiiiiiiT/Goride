@@ -10,6 +10,7 @@ import {
   pickMenu,
   press,
 } from "./fleetFuelCheckHelpers";
+import { expectNoSignalSign } from "./fleetPhoneFrame";
 
 /**
  * Fuel scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -22,9 +23,10 @@ const title = (page: Page, t: RegExp) =>
   page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').last().getByText(t).first();
 
 test.describe("All Fuel pages", () => {
-  test("1. Phone: the Fuel pill strip moves between the five pages", async ({ page }, ti) => {
+  test("1. Phone: the page's name moves between the five Fuel pages", async ({ page }, ti) => {
     test.skip(!isPhone(page), "Desktop uses the Fleet Operations menu");
     await openFuel(page, "queue");
+    let now = "Review Queue";
     for (const [pill, heading] of [
       ["Fuel Cards", /^Fuel Cards$/],
       ["Transaction Logs", /^Transaction Logs$/],
@@ -32,14 +34,16 @@ test.describe("All Fuel pages", () => {
       ["Configuration", /^Configuration$/],
       ["Review Queue", /^Review Queue$/],
     ] as const) {
-      await press(page, pill);
+      await press(page, new RegExp(`^${now}`));
+      await openDialog(page).getByRole("button", { name: pill }).click();
+      now = pill;
       await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
     }
     await expectGoodLook(page, ti, "pill-strip");
   });
 
   test("2. Desktop: Fleet Operations menu lists the five Fuel pages", async ({ page }, ti) => {
-    test.skip(isPhone(page), "Phone uses the pill strip");
+    test.skip(isPhone(page), "Phone uses the page's name");
     await openFuel(page, "queue");
     await press(page, /^Fleet Operations/);
     for (const n of ["Review Queue", "Fuel Cards", "Transaction Logs", "Fuel Integrity", "Configuration"]) {
@@ -52,13 +56,24 @@ test.describe("All Fuel pages", () => {
 test.describe("Review Queue", () => {
   test("3. Review Queue shows the fills needing a look", async ({ page }, ti) => {
     await openFuel(page, "queue");
-    await expect(page.getByRole("heading", { name: /Fills needing a look/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Fills needing a look/ }).or(page.getByRole("button", { name: /^Needs a look/ })).filter({ visible: true }).first()).toBeVisible();
     await expectGoodLook(page, ti, "review-queue");
   });
 
   test("4. A fill opens with Reject, Save numbers and Save and approve (nothing pressed)", async ({ page }, ti) => {
     await openFuel(page, "queue");
-    if (isPhone(page)) await press(page, /^Open/);
+    if (isPhone(page)) {
+      // A fill whose station Roam is still checking has no Reject: open the next one until one has it.
+      const fills = page.getByRole("list").getByRole("button", { name: /^Open/ });
+      for (let i = 0, n = await fills.count(); i < n; i++) {
+        await fills.nth(i).click();
+        const held = page.getByText(/Roam is reviewing this station/).filter({ visible: true }).first();
+        const reject = page.getByRole("button", { name: /Reject/ }).filter({ visible: true }).first();
+        await expect(held.or(reject).first()).toBeVisible();
+        if (await reject.isVisible()) break;
+        await press(page, "Back");
+      }
+    }
     await expect(page.getByRole("button", { name: /Reject/ }).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Save numbers/ }).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Save and approve/ }).filter({ visible: true }).first()).toBeVisible();
@@ -236,15 +251,16 @@ test.describe("Transaction Logs", () => {
 test.describe("Fuel Integrity", () => {
   test("23. Fuel Integrity shows flags with Open / Resolved / All filters", async ({ page }, ti) => {
     await openFuel(page, "integrity");
+    if (isPhone(page)) await press(page, /^Filters/);
     for (const n of [/^Open/, /^Resolved/, /^All/]) {
-      await expect(page.getByRole("button", { name: n }).filter({ visible: true }).first()).toBeVisible();
+      await expect((isPhone(page) ? openDialog(page) : page).getByRole("button", { name: n }).filter({ visible: true }).first()).toBeVisible();
     }
     await expectGoodLook(page, ti, "integrity");
   });
 
   test("24. A flag opens with Accept, Escalate and Edit fill (nothing pressed)", async ({ page }, ti) => {
     await openFuel(page, "integrity");
-    await press(page, /J\$[\d,.]+ .+ Open$/i);
+    await press(page, /J\$[\d,.]+ (.+ )?Open$/i);
     await expect(openDialog(page).getByRole("button", { name: /^Accept/ })).toBeVisible();
     await expect(openDialog(page).getByRole("button", { name: /^Escalate/ })).toBeVisible();
     await expect(openDialog(page).getByRole("button", { name: /Edit fill/ })).toBeVisible();
@@ -254,16 +270,19 @@ test.describe("Fuel Integrity", () => {
 
   test("25. A legend card explains the flag; Hide legend hides the cards", async ({ page }, ti) => {
     await openFuel(page, "integrity");
+    if (isPhone(page)) await press(page, /^Fuel Integrity/);
     await press(page, /^Integrity/);
     await expect(title(page, /Integrity \/ exception/)).toBeVisible();
     await expectGoodLook(page, ti, "legend");
     await closeTop(page);
+    if (isPhone(page)) return; // the cards live behind the page's name there
     await press(page, "Hide legend");
     await expect(page.getByRole("button", { name: /^Integrity/ })).toHaveCount(0);
   });
 
   test("26. Selecting a flag shows the bulk bar; unselecting clears it", async ({ page }, ti) => {
     await openFuel(page, "integrity");
+    if (isPhone(page)) await press(page, "Select");
     const box = page.getByRole("button", { name: /^Select 4|^Select [A-Z0-9]/ }).or(page.getByRole("checkbox", { name: /^Select / })).filter({ visible: true }).first();
     await box.click();
     await page.waitForTimeout(700);
@@ -328,7 +347,7 @@ test.describe("Coming back", () => {
     await openFuel(page, "logs");
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await expect(page.getByText(/offline/i).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expectNoSignalSign(page);
     await expect(page.getByRole("heading", { name: /^Transaction Logs$/ }).first()).toBeVisible();
     await context.setOffline(false);
   });

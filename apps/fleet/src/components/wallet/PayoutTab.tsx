@@ -23,6 +23,9 @@ import {
   labelCls,
 } from '../money/moneyLook';
 import { CardsLoading, CheckRow, SaveFooter, WalletNote } from './walletPieces';
+import { PhoneFooter } from '../phone/PhoneFrame';
+import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
+import { PhoneRow } from '../settings/PhoneRow';
 
 function freshForm(hasAccounts: boolean) {
   return {
@@ -45,6 +48,7 @@ export function PayoutTab() {
   const [toRemove, setToRemove] = useState<OrgPayoutAccount | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [defaultError, setDefaultError] = useState(false);
+  const [menuFor, setMenuFor] = useState<OrgPayoutAccount | null>(null);
 
   const listQuery = useQuery({
     queryKey: ['org-payout-accounts'],
@@ -120,12 +124,14 @@ export function PayoutTab() {
     <div className="flex flex-col gap-5" data-testid="wallet-payout">
       <WalletNote>Roam will deposit period payouts here once org payout is live. Deposits are not enabled yet.</WalletNote>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-[15px] text-[#475569] dark:text-slate-400">Bank accounts for Roam period deposits (JMD).</p>
+      <div className="flex flex-col gap-3 max-md:empty:hidden md:flex-row md:items-center md:justify-between">
+        {!phone ? <p className="text-[15px] text-[#475569] dark:text-slate-400">Bank accounts for Roam period deposits (JMD).</p> : null}
+        <PhoneFooter>
         <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={openAdd} data-testid="add-bank">
           <Plus className="h-4 w-4" aria-hidden />
           Add bank account
         </button>
+        </PhoneFooter>
       </div>
 
       {defaultError ? <FailStrip>Couldn&apos;t change the default payout account. Check your connection and try again.</FailStrip> : null}
@@ -137,6 +143,23 @@ export function PayoutTab() {
       ) : accounts.length === 0 ? (
         <StateEmpty icon="account_balance" title="No bank accounts yet" message="Add one for future Roam deposits." />
       ) : (
+        phone ? (
+          <div className="space-y-2.5">
+            {accounts.map((a) => (
+              <PhoneRow
+                key={a.id}
+                testId="bank-tile"
+                lead={<span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1]"><Building2 className="h-5 w-5" /></span>}
+                title={a.bankName}
+                chip={a.isDefault ? <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">Default</span> : null}
+                sub={<><span className="block" aria-label={`Account ending ${a.accountLast4}`}>••••••••{a.accountLast4}</span><span className="block">{a.accountHolderName} · <span className="capitalize">{a.accountType}</span></span></>}
+                moreLabel={`More for ${a.bankName} account ending ${a.accountLast4}`}
+                onMore={() => setMenuFor(a)}
+                disabled={patchMut.isPending}
+              />
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {accounts.map((a) => (
             <MCard key={a.id} data-testid="bank-tile">
@@ -189,7 +212,31 @@ export function PayoutTab() {
             </MCard>
           ))}
         </div>
+        )
       )}
+
+      {menuFor ? (
+        <PhoneActionSheet
+          open
+          onOpenChange={(o) => !o && setMenuFor(null)}
+          title={`${menuFor.bankName} ••••${menuFor.accountLast4}`}
+          actions={[
+            ...(!menuFor.isDefault
+              ? [{ key: 'default', label: 'Make default', icon: <Star className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => patchMut.mutate(menuFor.id) }]
+              : []),
+            {
+              key: 'remove',
+              label: 'Remove',
+              icon: <Trash2 className="h-5 w-5" />,
+              danger: true,
+              onSelect: () => {
+                setRemoveError(null);
+                setToRemove(menuFor);
+              },
+            },
+          ]}
+        />
+      ) : null}
 
       <MoneyDialog
         open={open}
@@ -236,7 +283,7 @@ export function PayoutTab() {
           <div>
             <span className={labelCls} id="bank-type-label">Account type</span>
             <Select value={form.accountType} onValueChange={(v) => set({ accountType: v as 'checking' | 'savings' })}>
-              <SelectTrigger aria-labelledby="bank-type-label" className="!h-12 rounded-xl">
+              <SelectTrigger aria-labelledby="bank-type-label" className="!h-12 rounded-xl max-md:!border-[1.5px] max-md:!border-[#d7dbe8] max-md:!bg-white max-md:!px-4">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

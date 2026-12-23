@@ -139,7 +139,7 @@ export function WeekReconciliationPage({
     (deliveryReadyQuery.isLoading || deliveryReadyQuery.isError || !deliveryReadyQuery.data?.ready);
 
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 pb-28 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="week-reconciliation-page">
+    <div className="w-full min-w-0 space-y-6 max-md:space-y-4 max-md:p-0 sm:p-6 md:mx-auto md:max-w-[1400px] md:pb-10" data-testid="week-reconciliation-page">
       <BusinessFinanceDeskChrome deskLabel="Week Reconciliation" onBack={onBackToBusinessFinance} />
       {!runWeek ? <BusinessFinanceStrip current="week-reconciliation" onNavigate={(p) => onNavigate?.(p)} /> : null}
 

@@ -52,10 +52,10 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
       <div className="fleet-inventory-stitch flex flex-col h-full min-h-0" id="report-drawer">
         <div className="px-5 md:px-8 pt-6 pb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[14px] text-on-surface-variant">Driver report</p>
+            <p className="max-md:hidden text-[14px] text-on-surface-variant">Driver report</p>
             <h2 className="font-headline-lg text-headline-lg text-on-surface" id="drawer-title">Update reported item</h2>
           </div>
-          <button type="button" onClick={p.onClose} aria-label="Close drawer" className="w-11 h-11 rounded-[14px] bg-surface-container-lowest flex items-center justify-center shrink-0" id="btn-close-drawer">
+          <button type="button" onClick={p.onClose} aria-label="Close" className="w-11 h-11 rounded-[14px] bg-surface-container-lowest flex items-center justify-center shrink-0" id="btn-close-drawer">
             <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
           </button>
         </div>
@@ -74,8 +74,8 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
             </div>
           ) : (
             <>
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6 flex flex-col gap-6">
-                <div className="rounded-[20px] border border-[#e6e8f0] p-5 flex flex-col gap-4">
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6 flex flex-col gap-6 max-md:gap-4">
+                <div className="rounded-[20px] border border-[#e6e8f0] p-5 max-md:p-4 flex flex-col gap-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex flex-col gap-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -105,7 +105,7 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
                   </div>
                 </div>
 
-                <div className="rounded-[20px] border border-[#c7d2fe] bg-[rgba(226,223,255,0.3)] p-5 flex flex-col gap-3">
+                <div className="rounded-[20px] border border-[#c7d2fe] bg-[rgba(226,223,255,0.3)] p-5 max-md:p-4 flex flex-col gap-3 max-md:gap-1">
                   <span className="text-[14px] font-semibold text-[#4f46e5]">Driver&apos;s submission</span>
                   <p className="text-[16px] text-on-surface italic">{report.note ? `"${String(report.note)}"` : 'No note added.'}</p>
                   {photos.length || hasGps ? (
@@ -157,13 +157,13 @@ export function GapDriverReportUpdate(p: { reportId?: string | null; onClose?: (
                           Urgent safety item
                         </button>
                       </div>
-                      <p className="text-[13px] text-on-surface-variant">A quick reply is sent to the driver straight away.</p>
+                      <p className="max-md:hidden text-[13px] text-on-surface-variant">A quick reply is sent to the driver straight away.</p>
                     </div>
 
                     <div className="flex flex-col gap-2">
                       <label className="text-[17px] font-semibold text-on-surface" htmlFor="driver-message-input">Message to the driver</label>
                       <textarea className="w-full min-h-[104px] px-4 py-3 rounded-[14px] text-[15px] resize-none" id="driver-message-input" rows={3} placeholder="For example: your new first-aid kit is on the way from Main store." value={form.driverMessage} onChange={(e) => form.setDriverMessage(e.target.value)} />
-                      <span className="text-[13px] text-on-surface-variant">Shown to the driver in the driver app.</span>
+                      <span className="max-md:hidden text-[13px] text-on-surface-variant">Shown to the driver in the driver app.</span>
                     </div>
 
                     <div className="flex flex-col gap-3">

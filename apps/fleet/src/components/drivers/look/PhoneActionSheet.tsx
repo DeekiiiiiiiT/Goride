@@ -7,7 +7,7 @@ import * as React from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../../ui/sheet';
 
 export const PHONE_SHEET_CLS =
-  'rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3';
+  'rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-[var(--rfd-card)] !px-6 !pb-[max(24px,var(--safe-b))] !pt-3';
 
 export type PhoneSheetAction = {
   key: string;

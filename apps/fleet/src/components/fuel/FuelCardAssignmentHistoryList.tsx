@@ -1,6 +1,8 @@
 /**
  * Newest-first card holder timeline (handoff vehicle snapshot is audit-only).
  */
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneRows } from '../trips/analytics/phoneAnalytics';
 import React from 'react';
 import type { FuelCardAssignmentHistoryEntry } from '../../types/fuel';
 import {
@@ -39,9 +41,25 @@ export function FuelCardAssignmentHistoryList({
   className?: string;
   variant?: 'compact' | 'panel';
 }) {
+  const phone = usePhoneFrame() !== null;
   const rows = [...(history || [])].sort(
     (a, b) => new Date(b.assignedAt).getTime() - new Date(a.assignedAt).getTime(),
   );
+
+  if (phone && variant === 'panel') {
+    return (
+      <PhoneRows
+        label="Assignment history"
+        empty="No assignment history yet — it starts the next time this card is assigned or reassigned."
+        rows={rows.map((e, i) => ({
+          id: `${e.driverId}-${e.assignedAt}-${i}`,
+          title: e.driverName || 'Driver not known',
+          sub: [formatRange(e), e.vehicleLabelAtAssign].filter(Boolean).join(' · '),
+          chip: e.unassignedAt ? { text: 'Ended', tone: 'flat' as const } : { text: 'Current', tone: 'good' as const },
+        }))}
+      />
+    );
+  }
 
   if (variant === 'panel') {
     if (rows.length === 0) {

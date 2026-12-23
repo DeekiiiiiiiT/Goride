@@ -4,7 +4,7 @@
  * the Overview "waiting for your approval" row). Approve posts the bill; Reject opens the Reject sheet.
  */
 import React from 'react';
-import { FileText, Loader2, XCircle } from 'lucide-react';
+import { FileText, Loader2, XCircle, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApproveExpenseDocument, useRejectExpenseDocument } from '../../../../hooks/useExpenseHub';
 import type { ExpenseDocument } from '../../../../types/expenseHub';
@@ -15,6 +15,8 @@ import { CarsBox, ListError, Pill, PlateBox, RowsSkeleton, hub } from './hubPart
 import { cardCls, ChoicePill, IconBtn, ink, quiet, SearchBox, tonalBtn } from './hubLook';
 import { isImageReceipt, receiptsOf } from './hubUi';
 import { useActorName, useHubCars, useHubDocuments, type HubCar } from './hubData';
+import { BarIcon, PhoneActions, PhoneHelp, PhoneSearch, usePhoneFrame } from '../../../phone/PhoneFrame';
+import { PhoneStats } from '../../../phone/PhoneStats';
 
 export const MIN_REASON = 8;
 
@@ -153,6 +155,7 @@ export function ApprovalsTab({
   onChanged: () => void;
 }) {
   const approve = useApproveExpenseDocument();
+  const onPhone = usePhoneFrame() !== null;
   const carsQuery = useHubCars();
   const actorName = useActorName();
   const [searchInput, setSearchInput] = React.useState('');
@@ -235,23 +238,59 @@ export function ApprovalsTab({
   return (
     <div className="space-y-4">
       {all.data ? (
+        <PhoneStats
+          items={[
+            { label: waitingTotal === 1 ? 'Expense waiting' : 'Expenses waiting', value: waitingTotal, tone: waitingTotal ? 'warn' : undefined },
+            { label: 'Total', value: jd(waitingAmount) },
+          ]}
+        >
         <p className={cn('text-[16px] leading-6', ink)}>
           <span className="font-bold tabular-nums text-[#b45309] dark:text-amber-300">{waitingTotal}</span>{' '}
           {waitingTotal === 1 ? 'expense waiting' : 'expenses waiting'} · <span className="tabular-nums">{jd(waitingAmount)}</span>
         </p>
+        </PhoneStats>
       ) : null}
-      {!canAct ? <p className={cn('text-[13px]', quiet)}>You can see this list. Approving needs approval access.</p> : null}
+      {!canAct ? (
+        <PhoneHelp text="You can see this list. Approving needs approval access.">
+          <p className={cn('text-[13px]', quiet)}>You can see this list. Approving needs approval access.</p>
+        </PhoneHelp>
+      ) : null}
 
       {/* Phone + tablet (Stitch screen 10): search + Category sheet, one card per bill */}
       <section className="space-y-4 lg:hidden">
+        <PhoneSearch value={searchInput} onChange={setSearchInput} label="Search vendor or description">
         <div className="flex items-center gap-2.5">
           <SearchBox value={searchInput} onChange={setSearchInput} placeholder="Search vendor or description" />
           <IconBtn kind="filter" label="Filter by category" dot={category !== 'all'} onClick={() => setFiltersOpen(true)} />
         </div>
+        </PhoneSearch>
+        <PhoneActions>
+          <BarIcon label="Filter by category" icon={SlidersHorizontal} dot={category !== 'all'} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} />
+        </PhoneActions>
         {stateBlock ?? (
-          <div className="space-y-4">
+          <div className="space-y-4 max-md:space-y-3">
             {items.map((d) => {
               const busy = busyId === d.id && approve.isPending;
+              if (onPhone) {
+                const n = d.allocations?.length || 0;
+                const car = n > 1 ? `${n} cars` : n === 1 ? cars.get(d.allocations[0].vehicleId)?.plate : '';
+                return (
+                  <article key={d.id} className={cn(cardCls, 'space-y-2 !rounded-[20px] p-3')}>
+                    <div className="flex items-center gap-3">
+                      <ReceiptThumb doc={d} />
+                      <button type="button" onClick={() => onOpenDetail(d.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Open ${d.description}`}>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block break-words text-[15px] font-semibold leading-5', ink)}>{d.description}</span>
+                          <span className={cn('block text-[13px] leading-[18px]', quiet)}>{[d.vendorName, dayLabel(d.incurredDate), car].filter(Boolean).join(' · ')}</span>
+                          <span className={cn('block text-[13px] leading-[18px]', quiet)}>Added by {actorName(d.createdBy)}</span>
+                        </span>
+                        <span className={cn('shrink-0 text-[15px] font-bold tabular-nums', ink)}>{jd(d.netAmount)}</span>
+                      </button>
+                    </div>
+                    {actions(d, busy, true)}
+                  </article>
+                );
+              }
               return (
                 <article key={d.id} className={cn(cardCls, 'space-y-4 p-5')}>
                   <div className="flex items-start justify-between gap-3">

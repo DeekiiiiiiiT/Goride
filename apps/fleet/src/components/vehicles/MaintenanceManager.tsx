@@ -9,6 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
 import type { CatalogMaintenanceTaskOption, MaintenanceLog } from "../../types/maintenance";
 import { MaintenanceServiceLedgerPanel } from "./MaintenanceServiceLedgerPanel";
+import { MoneyPopup } from "../money/moneyLook";
+import { usePhoneFrame } from "../phone/PhoneFrame";
+import { PhoneMore } from "../phone/PhoneMore";
+import { PhoneStats } from "../phone/PhoneStats";
+import { PhoneRow } from "../settings/PhoneRow";
+import { PhoneSheetButton } from "./look/PhoneSheetButton";
 
 export type { MaintenanceLog };
 
@@ -61,6 +67,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
 }) => {
   void _catalogTemplates;
   void _onRefresh;
+  const phone = usePhoneFrame() !== null;
   const [selectedLog, setSelectedLog] = useState<MaintenanceLog | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
@@ -69,19 +76,129 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
     setIsViewDialogOpen(true);
   };
 
+  const logDetails = selectedLog && (
+            <div className="grid gap-6 py-4 max-md:gap-4 max-md:py-0">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Cost</Label>
+                  <p className="text-2xl font-bold text-slate-900 max-md:text-lg">{jmd(selectedLog.cost, selectedLog.currency)}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Odometer</Label>
+                  <p className="text-xl font-medium text-slate-900 max-md:text-lg">{kmText(selectedLog.odo)}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Provider</Label>
+                  <p className="font-medium">{selectedLog.provider || "N/A"}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Status</Label>
+                  <Badge className="mt-1 max-md:bg-emerald-50 max-md:text-emerald-700">{selectedLog.status || "Completed"}</Badge>
+                </div>
+              </div>
+
+              {selectedLog.checklist && selectedLog.checklist.length > 0 && (
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Checklist Items</Label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 max-md:grid-cols-1">
+                    {selectedLog.checklist.map((item, i) => (
+                      <div key={i} className="flex items-center text-sm">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-500 mr-2" />
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedLog.notes && (
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Notes</Label>
+                  <div className="mt-1 p-3 bg-slate-50 rounded-md text-sm border border-slate-100 max-md:rounded-2xl">{selectedLog.notes}</div>
+                </div>
+              )}
+
+              {selectedLog.invoiceUrl && (
+                <div>
+                  <Label className="text-slate-500 text-xs uppercase tracking-wide max-md:text-[13px] max-md:normal-case max-md:tracking-normal">Receipt / Invoice</Label>
+                  <div className="mt-2 rounded-lg border border-slate-200 overflow-hidden bg-slate-50 max-md:rounded-2xl">
+                    <img src={selectedLog.invoiceUrl} alt="Receipt" className="w-full h-auto max-h-[300px] object-contain" />
+                    <div className="p-2 bg-white border-t border-slate-100 flex justify-end">
+                      <Button variant={phone ? "outline" : "ghost"} size="sm" className="max-md:h-12 max-md:rounded-2xl" asChild>
+                        <a href={selectedLog.invoiceUrl} target="_blank" rel="noopener noreferrer">
+                          <Eye className="w-4 h-4 mr-2" /> Open Full Image
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+  );
+  const ledger = (
+    <MaintenanceServiceLedgerPanel
+      emptyText={maintenanceStatus.status === "No schedule" ? "No service schedule for this car yet." : undefined}
+      vehicles={[
+        {
+          vehicleId,
+          licensePlate: vehicleMeta?.licensePlate,
+          make: vehicleMeta?.make,
+          model: vehicleMeta?.model,
+          year: vehicleMeta?.year,
+        },
+      ]}
+    />
+  );
+
+  if (phone) {
+    const { status, nextTypeLabel, daysToService, remainingKm } = maintenanceStatus;
+    const scheduled = status !== "No schedule";
+    return (
+      <div className="space-y-2.5">
+        {maintenanceStatus.status !== "No schedule" ? <PhoneStats
+          label="Service status"
+          items={[
+            { label: "Service", value: status, tone: status === "Overdue" ? "bad" : status === "Due Soon" ? "warn" : scheduled ? "good" : undefined },
+            ...(scheduled
+              ? [
+                  { label: "Next", value: nextTypeLabel },
+                  { label: "Due in", value: `${daysToService} days` },
+                  { label: "Km left", value: kmText(remainingKm) },
+                ]
+              : []),
+          ]}
+        /> : null}
+        {ledger}
+        {logs.length > 0 ? (
+          <PhoneSheetButton label={`Services logged (${logs.length})`} title="Services logged">
+            <PhoneMore rows={logs}>
+              {(rows) =>
+                rows.map((log) => (
+                  <PhoneRow
+                    key={log.id}
+                    title={log.type || "Service"}
+                    sub={[dayText(log.date, "MMM d, yyyy"), log.provider, numOrNull(log.odo) != null ? kmText(log.odo) : ""].filter(Boolean).join(" · ")}
+                    value={numOrNull(log.cost) != null ? jmd(log.cost, log.currency) : undefined}
+                    onClick={() => openViewDialog(log)}
+                  />
+                ))
+              }
+            </PhoneMore>
+          </PhoneSheetButton>
+        ) : null}
+        <MoneyPopup open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen} title={selectedLog?.type || "Service"} description={selectedLog ? dayText(selectedLog.date, "MMMM d, yyyy") : undefined}>
+          {logDetails}
+        </MoneyPopup>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <MaintenanceServiceLedgerPanel
-        vehicles={[
-          {
-            vehicleId,
-            licensePlate: vehicleMeta?.licensePlate,
-            make: vehicleMeta?.make,
-            model: vehicleMeta?.model,
-            year: vehicleMeta?.year,
-          },
-        ]}
-      />
+      {ledger}
 
       <Card className="border-dashed opacity-80">
         <CardHeader className="pb-2">
@@ -230,68 +347,7 @@ const MaintenanceManagerComponent: React.FC<MaintenanceManagerProps> = ({
             </DialogDescription>
           </DialogHeader>
 
-          {selectedLog && (
-            <div className="grid gap-6 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Cost</Label>
-                  <p className="text-2xl font-bold text-slate-900">{jmd(selectedLog.cost, selectedLog.currency)}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Odometer</Label>
-                  <p className="text-xl font-medium text-slate-900">{kmText(selectedLog.odo)}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Provider</Label>
-                  <p className="font-medium">{selectedLog.provider || "N/A"}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Status</Label>
-                  <Badge className="mt-1">{selectedLog.status || "Completed"}</Badge>
-                </div>
-              </div>
-
-              {selectedLog.checklist && selectedLog.checklist.length > 0 && (
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Checklist Items</Label>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {selectedLog.checklist.map((item, i) => (
-                      <div key={i} className="flex items-center text-sm">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-500 mr-2" />
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selectedLog.notes && (
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Notes</Label>
-                  <div className="mt-1 p-3 bg-slate-50 rounded-md text-sm border border-slate-100">{selectedLog.notes}</div>
-                </div>
-              )}
-
-              {selectedLog.invoiceUrl && (
-                <div>
-                  <Label className="text-slate-500 text-xs uppercase tracking-wide">Receipt / Invoice</Label>
-                  <div className="mt-2 rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
-                    <img src={selectedLog.invoiceUrl} alt="Receipt" className="w-full h-auto max-h-[300px] object-contain" />
-                    <div className="p-2 bg-white border-t border-slate-100 flex justify-end">
-                      <Button variant="ghost" size="sm" asChild>
-                        <a href={selectedLog.invoiceUrl} target="_blank" rel="noopener noreferrer">
-                          <Eye className="w-4 h-4 mr-2" /> Open Full Image
-                        </a>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {logDetails}
 
           <DialogFooter>
             <Button onClick={() => setIsViewDialogOpen(false)}>Close</Button>

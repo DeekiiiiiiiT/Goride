@@ -3,14 +3,72 @@ import { CircleDollarSign, RotateCcw, TicketCheck, TriangleAlert, Wallet } from 
 import { dayLabel, tollCarRows } from '@roam/finance-core';
 import { useBusinessReport, useOpsReport, useOpsTrend } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
-import { Card, CardError, cx, EmptyLine, HeroCard, HeroSkeleton, IconCircle, jmd, num, Plate, QueryBody, r } from '../reportsUi';
+import { Card, CardError, Chip, cx, EmptyLine, HeroCard, HeroSkeleton, IconCircle, jmd, num, Plate, QueryBody, r } from '../reportsUi';
+import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFacts, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 export function TollsTab({ ctx }: { ctx: ReportCtx }) {
   const q = useOpsReport(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
   const biz = useBusinessReport(ctx.period, ctx.compare);
+  const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
+
+  if (phone) {
+    const t = q.data?.current.tolls;
+    const p = q.data?.compare.tolls;
+    const cost = biz.data?.current.moneyOut.tolls;
+    const numbers: ReportNumber[] = t && p ? [
+      { label: 'Toll passes', value: num(t.passes), current: t.passes, previous: p.passes, before: num(p.passes), higherIsBetter: false },
+      { label: 'Tolls paid', value: jmd(t.paid), current: t.paid, previous: p.paid, before: jmd(p.paid), higherIsBetter: false },
+      { label: 'Paid back', value: jmd(t.refunded), tone: 'good', current: t.refunded, previous: p.refunded, before: jmd(p.refunded) },
+      { label: 'Cost to the fleet', value: jmd(cost === undefined ? Math.max(0, t.paid - t.refunded) : cost), tone: 'warn', note: 'after passengers and refunds' },
+    ] : [];
+    const waiting = t ? t.paid - t.refunded : 0;
+    return (
+      <div className="space-y-3">
+        {numbers.length ? <ReportNumbers items={numbers} /> : null}
+        {waiting > 0.5 ? (
+          <PhoneAlert id="report-tolls" title={`${jmd(waiting)} of tolls not paid back yet`} tone="warning" actionLabel="Open Toll Management" onAction={() => ctx.onNavigate('toll-tags')} />
+        ) : null}
+        <ReportList q={q} title="Tolls by car" rows={q.data && tollCarRows(q.data.current)} empty="No tolls in this period.">
+          {(x) => {
+            const rest = Math.max(0, x.paid - x.refunded);
+            return (
+              <PhoneSheetRow
+                key={x.id}
+                title={x.plate}
+                sub={[x.name, `${num(x.passes)} ${x.passes === 1 ? 'pass' : 'passes'}`].filter(Boolean).join(' · ')}
+                value={jmd(x.paid)}
+                chip={rest > 0 ? <Chip tone="amber">{jmd(rest)} to recover</Chip> : <Chip tone="green">Paid back</Chip>}
+                sheetTitle={x.plate}
+              >
+                <PhoneFacts
+                  items={[
+                    x.name ? { label: 'Car', value: x.name } : null,
+                    { label: 'Passes', value: num(x.passes) },
+                    { label: 'Paid', value: jmd(x.paid) },
+                    { label: 'Paid back', value: jmd(x.refunded), tone: 'good' },
+                    { label: 'Still to recover', value: jmd(rest), tone: rest > 0 ? 'warn' : undefined, strong: true },
+                  ]}
+                />
+              </PhoneSheetRow>
+            );
+          }}
+        </ReportList>
+        <ReportMore>
+          <AllNumbersRow items={numbers} ctx={ctx} />
+          {t && t.weeks.length ? (
+            <PhoneSheetRow title="Tolls by week" sub={`${t.weeks.length} ${t.weeks.length === 1 ? 'week' : 'weeks'}`} sheetTitle="Tolls by week">
+              <PhoneFacts items={[...t.weeks].reverse().map((w) => ({ label: `Week of ${dayLabel(w.weekStart)}`, note: `${jmd(Math.min(w.refunded, w.paid))} paid back`, value: jmd(w.paid) }))} />
+            </PhoneSheetRow>
+          ) : null}
+        </ReportMore>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">

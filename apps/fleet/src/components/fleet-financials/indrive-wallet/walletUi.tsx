@@ -148,7 +148,7 @@ export function Avatar({ name, short, size = 44 }: { name: string; short?: boole
 export function PotTiles({ balance, bonus, big }: { balance: number; bonus: number; big?: boolean }) {
   const val = cx('font-bold tabular-nums mt-0.5', big ? 'text-[20px] leading-[28px]' : 'text-[17px] leading-[24px]');
   return (
-    <div className="grid grid-cols-2 gap-2.5">
+    <div className="fit-2 grid grid-cols-2 gap-2.5">
       <div className={cx('rounded-2xl bg-[#f3f2ff] p-3 dark:bg-[#1e1b4b]/60', big && 'p-4')}>
         <p className={cx('text-[13px] leading-[18px]', w.slate)}>InDrive balance</p>
         <p className={cx(val, isShort(balance) ? w.rose : 'text-[#3525cd] dark:text-[#a5b4fc]')}>{wj(balance)}</p>
@@ -370,10 +370,12 @@ export function WalletDialog({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 lg:px-7">{children}</div>
         {footer ? (
-          <div className="flex gap-3 border-t border-[#eef0f6] px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-4 *:flex-1 lg:justify-end lg:px-7 lg:pb-5 lg:*:flex-none dark:border-slate-800">
+          <div className="flex gap-3 border-t border-[#eef0f6] px-5 pb-[max(16px,var(--safe-b))] max-md:pb-[calc(12px+var(--phone-b))] pt-4 *:flex-1 lg:justify-end lg:px-7 lg:pb-5 lg:*:flex-none dark:border-slate-800">
             {footer}
           </div>
-        ) : null}
+        ) : (
+          <div aria-hidden className="h-[var(--phone-b)] shrink-0 md:hidden" />
+        )}
       </div>
     </div>,
     document.body,
@@ -420,7 +422,7 @@ export function WalletPanel({
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 lg:px-6">{children}</div>
         {footer ? (
-          <div className="border-t border-[#eef0f6] px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-4 lg:px-6 lg:pb-5 dark:border-slate-800">{footer}</div>
+          <div className="border-t border-[#eef0f6] px-5 pb-[max(16px,var(--safe-b))] max-md:pb-[calc(12px+var(--phone-b))] pt-4 lg:px-6 lg:pb-5 dark:border-slate-800">{footer}</div>
         ) : null}
       </aside>
     </div>,

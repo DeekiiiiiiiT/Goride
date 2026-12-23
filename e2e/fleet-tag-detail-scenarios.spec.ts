@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
+import { searchBox } from "./fleetPhoneFrame";
 import { TESTCOPY_DB_CONTAINER } from "./testcopySlot";
 
 /**
@@ -71,15 +72,23 @@ test.describe("Tag page", () => {
   test("1 opens from Tag Inventory with balance, dates and numbers", async ({ page }, info) => {
     await answer(page, SAMPLE);
     await openTag(page);
-    await expect(page.getByText("T-Tag balance")).toBeVisible();
+    await expect(page.getByText(isPhone(page) ? "Balance" : "T-Tag balance", { exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Last week" })).toHaveAttribute("aria-selected", "true");
-    for (const label of ["Tolls", "Rebates", "Top-ups"]) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(isPhone(page) ? "Cost after rebates" : "Toll cost after rebates")).toBeVisible();
+    await expect(page.getByText("Tolls", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(isPhone(page) ? "After rebates" : "Toll cost after rebates", { exact: true })).toBeVisible();
     await expect(page.getByText("−J$2,290").first()).toBeVisible();
-    await expect(page.getByText("+J$468").first()).toBeVisible();
     await expect(page.getByText("J$1,822").first()).toBeVisible();
-    await expect(page.getByText("Car history")).toBeVisible();
     await expectGoodLook(page, info, "tag page");
+    // Phone: the other numbers and the tag's own facts are under About.
+    if (isPhone(page)) await page.getByRole("tab", { name: "About" }).click();
+    for (const label of ["Rebates", "Top-ups"]) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("+J$468").first()).toBeVisible();
+    if (isPhone(page)) {
+      await expect(page.getByText("T-Tag balance", { exact: true })).toBeVisible();
+      await expectGoodLook(page, info, "tag about");
+      await page.getByRole("tab", { name: "Car history" }).click();
+      await expectGoodLook(page, info, "tag cars");
+    } else await expect(page.getByText("Car history")).toBeVisible();
   });
 
   test("2 shows every kind of row and plain who-pays words", async ({ page }) => {
@@ -155,9 +164,10 @@ test.describe("Tag page", () => {
   test("7 search narrows the list and no match offers Clear filters", async ({ page }) => {
     await answer(page, SAMPLE);
     await openTag(page);
-    await page.getByPlaceholder("Search plaza or driver").fill("latoya");
+    const box = await searchBox(page, "Search plaza or driver");
+    await box.fill("latoya");
     await expect(page.getByText("1 of 8")).toBeVisible();
-    await page.getByPlaceholder("Search plaza or driver").fill("nowhere at all");
+    await box.fill("nowhere at all");
     await expect(page.getByText("No transactions match.")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(page.getByText("8 of 8")).toBeVisible();
@@ -264,7 +274,7 @@ test.describe("Tag page", () => {
     }
     await expect(page.getByText("Retire this tag?")).toBeVisible();
     await page.getByRole("button", { name: "Keep it" }).click();
-    await page.getByRole("button", { name: "Back to Tag Inventory" }).click();
+    await page.getByRole("button", { name: isPhone(page) ? "Back" : "Back to Tag Inventory", exact: true }).click();
     await expect(page.getByRole("button", { name: "Open tag ending O101" }).first()).toBeVisible();
   });
 

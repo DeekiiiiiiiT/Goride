@@ -75,7 +75,7 @@ export function MmHardUseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${MM_DIALOG_LAYER} sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-hard-use-dialog">
+      <DialogContent className={`${MM_DIALOG_LAYER} sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-0`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-hard-use-dialog">
         <DialogHeader>
           <DialogTitle className="!text-[22px] font-bold text-[#0b1026]" style={headingFont}>Change for this car</DialogTitle>
         </DialogHeader>
@@ -132,7 +132,7 @@ export function MmHardUseDialog({
           </label>
         ) : null}
         <p className="text-[13px] text-[#64748b]">Saved with your name and today's date.</p>
-        <DialogFooter className="grid grid-cols-2 gap-3 sm:flex">
+        <DialogFooter className="grid grid-cols-2 gap-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pt-3 max-md:pb-[calc(16px+var(--phone-b))] sm:flex">
           <button type="button" className={btn.secondary} onClick={() => onOpenChange(false)}>
             Cancel
           </button>

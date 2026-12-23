@@ -8,6 +8,10 @@ import { BadgeCheck, Car, Info, Plus } from 'lucide-react';
 import type { FuelRule } from '../../../types/fuel';
 import { getCoverageMatrixRows } from '../../../utils/fuelCoverageSplit';
 import type { FuelPolicyRow } from './FuelPolicyCheckStep';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { EmptyNote } from '../../trips/analytics/phoneAnalytics';
+import { btn } from '../../settings/settingsLook';
+import { PhoneFuelPolicy } from './FuelStepPhone';
 
 /** Plain names for the policy rows (the matrix keeps its short table labels). */
 const POLICY_LABEL: Record<string, string> = {
@@ -25,6 +29,14 @@ export function FuelDisputesEmpty({
   periodLocked: boolean;
   onAddAdjustment?: () => void;
 }) {
+  if (usePhoneFrame() !== null) {
+    return (
+      <div className="space-y-3" data-testid="recon-fuel-disputes-empty">
+        <EmptyNote>No driver disputes this week.</EmptyNote>
+        {!periodLocked && onAddAdjustment ? <button type="button" onClick={onAddAdjustment} className={`${btn.secondary} w-full`}>Add adjustment</button> : null}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl bg-[#f8f9fe] px-6 py-10 text-center" data-testid="recon-fuel-disputes-empty">
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-sm">
@@ -53,6 +65,7 @@ function formatFrom(ymd: string): string {
 }
 
 export function FuelPolicyBars({ policyRows }: { policyRows: FuelPolicyRow[] }) {
+  if (usePhoneFrame() !== null) return <PhoneFuelPolicy policyRows={policyRows} labels={POLICY_LABEL} />;
   if (policyRows.length === 0) {
     return <p className="rounded-2xl bg-[#f8f9fe] px-4 py-6 text-center text-sm text-[#475569]">No cars had fuel this week.</p>;
   }

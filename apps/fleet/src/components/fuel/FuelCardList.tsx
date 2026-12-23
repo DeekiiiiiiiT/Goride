@@ -28,6 +28,8 @@ import { cn } from '../ui/utils';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 import '../drivers/look/driversLook.css';
 import { cardCodeKey, jmd, shortDate, type CardStatsByCode } from './RoamCardAccount';
+import { PhoneSearch } from '../phone/PhoneFrame';
+import { PhoneRows } from '../trips/analytics/phoneAnalytics';
 
 interface FuelCardListProps {
     cards: FuelCard[];
@@ -140,9 +142,6 @@ export function FuelCardList({
     const [searchTerm, setSearchTerm] = useState('');
     const [viewCard, setViewCard] = useState<FuelCard | null>(null);
     const [phoneMenu, setPhoneMenu] = useState<FuelCard | null>(null);
-    const statusPill = (status: string) =>
-        cn('inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
-            status === 'Active' ? 'bg-emerald-50 text-emerald-700' : status === 'Lost' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600');
     const needsDeactivation = (card: FuelCard) => {
         const d = drivers.find((x) => x.id === card.assignedDriverId || x.driverId === card.assignedDriverId);
         return d?.status === 'Inactive' && card.status === 'Active';
@@ -181,7 +180,8 @@ export function FuelCardList({
             : <span className="text-slate-500">No cards found.</span>;
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 max-md:space-y-0">
+            <PhoneSearch value={searchTerm} onChange={setSearchTerm} label="Search cards">
             <div className="flex items-center justify-between">
                 <div className="relative w-full md:w-80">
                     <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -193,6 +193,7 @@ export function FuelCardList({
                     />
                 </div>
             </div>
+            </PhoneSearch>
 
             {isMobile ? (
                 <div className="flex flex-col gap-3">
@@ -201,43 +202,30 @@ export function FuelCardList({
                     ) : loadError || filteredCards.length === 0 ? (
                         <div className="rounded-[20px] border border-[#e9ecf5] bg-white px-4 py-10 text-center text-sm">{emptyMessage}</div>
                     ) : (
-                        filteredCards.map((card) => {
-                            const roamManaged = isRoamManaged(card);
-                            const st = statOf(card);
-                            return (
-                                <article key={card.id} className="rounded-[20px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)]">
-                                    <div className="flex items-start gap-3">
-                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 to-sky-100 text-indigo-600">
-                                            <CreditCard className="h-5 w-5" />
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-[15px] font-bold leading-5 text-slate-900">{getCustomerFacingFuelProvider(card, roamManaged)}</p>
-                                            <p className="mt-0.5 text-[13px] tabular-nums text-slate-500">•••• {cardCodeMobile(card.cardNumber)}</p>
-                                        </div>
-                                        <button type="button" aria-label={`More actions for card ${cardCodeMobile(card.cardNumber)}`} onClick={() => setPhoneMenu(card)} className="-mr-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50">
-                                            <MoreHorizontal className="h-5 w-5" />
+                        <PhoneRows
+                            label="Fuel cards"
+                            empty=""
+                            rows={filteredCards.map((card) => {
+                                const code = cardCodeMobile(card.cardNumber);
+                                const st = statOf(card);
+                                return {
+                                    id: card.id,
+                                    title: `•••• ${code}`,
+                                    sub: `${getCustomerFacingFuelProvider(card, isRoamManaged(card))} · ${card.assignedDriverId ? getDriverName(card.assignedDriverId) : 'No driver'}`,
+                                    value: st ? jmd(st.thisMonth.fuel) : undefined,
+                                    valueSub: st ? `${st.thisMonth.fills} ${st.thisMonth.fills === 1 ? 'fill' : 'fills'} · ${st.thisMonth.litres.toFixed(1)} L` : undefined,
+                                    chip: needsDeactivation(card)
+                                        ? { text: 'Driver inactive: switch card off', tone: 'bad' as const }
+                                        : card.status !== 'Active' ? { text: card.status, tone: card.status === 'Lost' ? ('bad' as const) : ('flat' as const) } : undefined,
+                                    onOpen: () => setViewCard(card),
+                                    aside: (
+                                        <button type="button" aria-label={`More actions for card ${code}`} onClick={() => setPhoneMenu(card)} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-600">
+                                            <MoreHorizontal className="h-5 w-5" aria-hidden />
                                         </button>
-                                    </div>
-                                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                                        <span className={statusPill(card.status)}>{card.status}</span>
-                                        {needsDeactivation(card) ? <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[12px] font-semibold text-white">Driver inactive: switch card off</span> : null}
-                                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
-                                            <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                            {card.assignedDriverId ? <span className="truncate">{getDriverName(card.assignedDriverId)}</span> : <span className="italic text-slate-400">Unassigned</span>}
-                                        </span>
-                                    </div>
-                                    {st ? (
-                                        <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-2.5">
-                                            <span className="text-[12px] font-semibold text-slate-500">This month</span>
-                                            <span className="text-right">
-                                                <span className="block whitespace-nowrap text-[15px] font-bold tabular-nums text-slate-900">{jmd(st.thisMonth.fuel)}</span>
-                                                <span className="block whitespace-nowrap text-[12px] text-slate-500">{st.thisMonth.fills} fills · {st.thisMonth.litres.toFixed(1)}&nbsp;L</span>
-                                            </span>
-                                        </div>
-                                    ) : null}
-                                </article>
-                            );
-                        })
+                                    ),
+                                };
+                            })}
+                        />
                     )}
                     <PhoneActionSheet
                         open={!!phoneMenu}

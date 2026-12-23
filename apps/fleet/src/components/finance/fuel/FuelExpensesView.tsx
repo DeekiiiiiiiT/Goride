@@ -18,7 +18,8 @@ import { isFuelExpenseLedgerVisibleRow } from '../../../utils/fuelExpenseLedgerF
 import { Plate, cx, num, r } from '../../reports/reportsUi';
 import { fieldClass } from '../../reports/Overlay';
 import { ErrorBox, Paging, Person, Shimmer, StatCard, dayLabel, type DriverOption, type VehicleOption, jmd } from '../ledgerUi';
-import { PhonePager, PhoneRowCard, PhoneSearchRow, PhoneStats, QuietLine, SoftChip, deskCard, phoneCard, softPanel, useLedgerMore } from '../ledgerPhone';
+import { PhoneAlert } from '../../phone/PhoneFrame';
+import { PhonePager, PhoneRowCard, phoneListCls, PhoneSearchRow, PhoneStats, QuietLine, SoftChip, deskCard, phoneCard, softPanel, useLedgerMore } from '../ledgerPhone';
 import { FuelCardHeader, type FuelView } from './FuelCardHeader';
 import { FuelFillSidePanel } from './FuelFillSidePanel';
 import {
@@ -258,7 +259,7 @@ export function FuelExpensesView({
       />
 
       {/* Phone (Stitch file 13 screen 74): search, three number cards. */}
-      <div className="space-y-4 lg:hidden">
+      <div className="space-y-4 max-md:hidden lg:hidden">
         <PhoneSearchRow value={searchText} onChange={setSearchText} placeholder="Search station or note" />
         <PhoneStats
           items={[
@@ -267,14 +268,17 @@ export function FuelExpensesView({
               value: sv(totals ? jmd(totals.approved) : '—'),
               sub: total > PAGE ? 'This week' : `${num(counts.approved)} ${counts.approved === 1 ? 'line' : 'lines'}`,
               valueClass: 'text-[#047857] dark:text-[#6ee7b7]',
+              tone: 'good',
             },
             {
               label: 'Waiting',
               value: sv(totals ? jmd(totals.pending) : '—'),
               sub: totals && totals.pending > 0 ? 'Waiting for a decision' : 'Nothing waiting',
               valueClass: totals && totals.pending > 0 ? 'text-[#b45309] dark:text-[#fcd34d]' : undefined,
+              tone: totals && totals.pending > 0 ? 'warn' : undefined,
             },
-            { label: 'Fill-ups minus approved', value: sv(totals ? jmd(diff) : '—'), sub: 'Gas card and company fills are not paid back' },
+            { label: 'Rejected', value: sv(totals ? jmd(totals.rejected) : '—'), slimOnly: true },
+            { label: 'Fill-ups minus approved', short: 'Fill-ups less approved', value: sv(totals ? jmd(diff) : '—'), sub: 'Gas card and company fills are not paid back' },
           ]}
         />
         {total > 0 && !busy ? (
@@ -294,7 +298,9 @@ export function FuelExpensesView({
       </div>
 
       {listQuery.data?.truncated ? (
-        <p className={cx(r.small, r.amber, 'lg:px-8 lg:pt-3')}>The totals could not be worked out for the whole week. The list is still complete.</p>
+        <PhoneAlert id="fuel-expense-totals" tone="warning" title="The totals could not be worked out for the whole week" body="The list is still complete.">
+          <p className={cx(r.small, r.amber, 'lg:px-8 lg:pt-3')}>The totals could not be worked out for the whole week. The list is still complete.</p>
+        </PhoneAlert>
       ) : null}
 
       <div className="hidden lg:grid gap-4 lg:grid-cols-5 px-8 py-6">
@@ -416,7 +422,7 @@ export function FuelExpensesView({
             </table>
           </div>
 
-          <ul className={cx('lg:hidden space-y-4', listQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fuel expenses">
+          <ul className={cx('lg:hidden space-y-4', phoneListCls, listQuery.isFetching && 'opacity-70 transition-opacity')} aria-label="Fuel expenses">
             {rows.map((t) => {
               const name = nameOf(t);
               const plate = carOf(t.vehicleId)?.plate || t.vehiclePlate;
@@ -445,6 +451,12 @@ export function FuelExpensesView({
                       </SoftChip>
                       {reason ? <span className="self-center text-[13px] text-[#64748b] dark:text-slate-400">{reason}</span> : null}
                     </>
+                  }
+                  slimLine={[t.vendor, txTypeLabel(t), reason].filter(Boolean).join(' · ')}
+                  slimChips={
+                    <SoftChip tone={t.status === 'Approved' ? 'green' : t.status === 'Rejected' ? 'red' : 'amber'}>
+                      {t.status === 'Approved' ? 'Approved' : t.status === 'Rejected' ? 'Rejected' : 'Waiting'}
+                    </SoftChip>
                   }
                   action="View expense"
                   onOpen={() => setOpen(t)}

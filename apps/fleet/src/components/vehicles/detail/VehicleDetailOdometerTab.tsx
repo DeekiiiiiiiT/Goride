@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Plus,
   ShieldCheck,
@@ -7,6 +7,7 @@ import {
   FileUp,
   ChevronDown,
   ListChecks,
+  MoreHorizontal,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '../../ui/button';
@@ -22,6 +23,10 @@ import {
 } from '../../ui/dropdown-menu';
 import { ErrorBoundary } from '../../ui/ErrorBoundary';
 import { Vehicle } from '../../../types/vehicle';
+import { PhoneActionSheet } from '../../drivers/look/PhoneActionSheet';
+import { btn } from '../../money/moneyLook';
+import { PhoneFooter, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
 import { OdometerHistory } from '../odometer/OdometerHistory';
 import { ImportOdometerModal } from '../odometer/ImportOdometerModal';
 
@@ -48,6 +53,51 @@ export function VehicleDetailOdometerTab({
   handleExportCheckins,
   odometerRefreshTrigger,
 }: VehicleDetailOdometerTabProps) {
+  const phone = usePhoneFrame() !== null;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+
+  // Phone: the reading in one slim card, the readings under it, one main button; the rest is behind More.
+  if (phone) {
+    return (
+      <TabsContent value="odometer">
+        <ErrorBoundary name="OdometerView">
+          <PhoneStats
+            label="Odometer"
+            items={[
+              { label: 'Odometer', value: `${Number(digits.join('')).toLocaleString()} km` },
+              { label: 'Last checked', value: lastVerifiedDate ? format(new Date(lastVerifiedDate), 'd MMM yyyy') : 'Not yet' },
+            ]}
+          />
+          <OdometerHistory vehicleId={vehicle.id || vehicle.licensePlate} refreshTrigger={odometerRefreshTrigger} />
+          <PhoneFooter>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setIsUpdateOdometerOpen(true)} className={`${btn.primary} flex-1`}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Manual odometer entry
+              </button>
+              <button type="button" aria-label="More odometer actions" aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className={`${btn.secondary} !px-4`}>
+                <MoreHorizontal className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+          </PhoneFooter>
+          <PhoneActionSheet
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            title="Odometer"
+            actions={[
+              { key: 'refresh', label: 'Refresh odometer', icon: <RotateCw className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', onSelect: fetchOdometerHistory },
+              { key: 'import', label: 'Import readings', icon: <FileUp className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setImportOpen(true) },
+              { key: 'export', label: 'Export master log', icon: <FileUp className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', onSelect: handleExportMasterLog },
+              { key: 'checkins', label: 'Export check-ins', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-700', onSelect: handleExportCheckins },
+            ]}
+          />
+          <ImportOdometerModal vehicleId={vehicle.id || vehicle.licensePlate} onImportComplete={fetchOdometerHistory} open={importOpen} onOpenChange={setImportOpen} />
+        </ErrorBoundary>
+      </TabsContent>
+    );
+  }
+
   return (
           <TabsContent value="odometer" className="space-y-6 mt-6">
               <ErrorBoundary name="OdometerView">

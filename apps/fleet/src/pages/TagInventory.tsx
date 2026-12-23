@@ -43,6 +43,8 @@ import { api } from "../services/api";
 import { TollTag, TollProvider, TollTagStatus } from "../types/vehicle";
 import { toast } from "sonner";
 import { FleetBusyProvider } from "../components/shared/FleetBusyLock";
+import { BarIcon, PhoneActions, PhoneFooter, PhoneSearch } from '../components/phone/PhoneFrame';
+import { PhoneStats } from '../components/phone/PhoneStats';
 
 export function TagInventory({
   onNavigate,
@@ -391,7 +393,7 @@ function TagInventoryInner({
   );
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-6 pb-10 max-md:space-y-0 max-md:pb-2">
       {openTag ? (
         <TollTagDetail
           tag={openTag}
@@ -418,16 +420,16 @@ function TagInventoryInner({
         <>
       {phone ? (
         <>
-          <p className="text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
-          <div className="flex gap-3">
-            <button type="button" className={cn(btn.primary, 'flex-1')} onClick={openAdd}>
+          <PhoneSearch value={search} onChange={setSearch} label="Search tag or vehicle" />
+          <PhoneActions order={5}>
+            <BarIcon label="More Tag Inventory actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setPageMenuOpen(true)} />
+          </PhoneActions>
+          <PhoneFooter>
+            <button type="button" className={cn(btn.primary, 'w-full')} onClick={openAdd}>
               <Plus className="h-4 w-4" aria-hidden />
               Add tag
             </button>
-            <button type="button" className={cn(btn.secondary, 'w-[52px] px-0')} aria-label="More Tag Inventory actions" onClick={() => setPageMenuOpen(true)}>
-              <MoreHorizontal className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
+          </PhoneFooter>
           <TtagStatusStrip ctl={ttag} phone />
         </>
       ) : (
@@ -463,45 +465,26 @@ function TagInventoryInner({
         </SCard>
       ) : null}
 
-      {phone ? (
-        <div className="grid grid-cols-2 gap-3">
-          {stats.filter((s) => s.key === 'total' || s.key === 'unassigned').map((s) => (
-            <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} helper={s.helper} />
-          ))}
-          {stats.filter((s) => s.key === 'low').map((s) => (
-            <div key={s.key} className="col-span-2 relative flex items-center gap-4 overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900">
-              <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[#d97706]" />
-              <IconCircle tone="amber">{s.icon}</IconCircle>
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-[#0b1026] dark:text-slate-100">{s.label}</p>
-                <p className="text-[12px] text-[#64748b] dark:text-slate-400">{s.helper}</p>
-              </div>
-              <p className="text-[24px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>{s.value}</p>
-            </div>
-          ))}
-        </div>
-      ) : (
+      <PhoneStats
+        label="Tags"
+        items={stats.filter((s) => ['total', 'unassigned', 'low'].includes(s.key)).map((s) => ({
+          label: s.key === 'total' ? 'Tags' : s.label,
+          value: s.value,
+          tone: s.key === 'low' && Number(s.value) > 0 ? 'bad' : undefined,
+        }))}
+      >
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {stats.map((s) => (
             <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} helper={s.helper} />
           ))}
         </div>
-      )}
+      </PhoneStats>
 
       {phone ? (
         <>
-          <div className="flex gap-3">
-            {searchBox}
-            <button
-              type="button"
-              className={cn(btn.secondary, 'relative w-[52px] px-0')}
-              aria-label={provider === 'all' ? 'Filter tags' : 'Filter tags, 1 filter on'}
-              onClick={() => setFilterOpen(true)}
-            >
-              <SlidersHorizontal className="h-5 w-5" aria-hidden />
-              {provider !== 'all' ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
-            </button>
-          </div>
+          <PhoneActions order={5}>
+            <BarIcon label={provider === 'all' ? 'Filter tags' : 'Filter tags, 1 filter on'} icon={SlidersHorizontal} dot={provider !== 'all'} aria-haspopup="dialog" onClick={() => setFilterOpen(true)} />
+          </PhoneActions>
           {list}
         </>
       ) : (

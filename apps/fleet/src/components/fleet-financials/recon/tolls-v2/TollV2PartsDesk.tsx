@@ -15,6 +15,9 @@ import { chargeWhen, fmtTollMinor, formatTripWindow } from './tollV2Format';
 import { TollV2Sections } from './TollV2Sections';
 import { TollV2ChargeRow, type TollV2RowActions } from './TollV2ChargeRow';
 import { TollV2PrimaryButton, TollV2SecondaryButton } from './TollV2Buttons';
+import { PhoneTollRow, phoneRowBtn, phoneSoftBtn } from './PhoneTollRow';
+import { PhoneFixed, PhoneHelp, usePhoneFrame } from '../../../phone/PhoneFrame';
+import { useChosenTabInView } from '../../../business-finance/PhoneRow';
 import { cn } from '../../../ui/utils';
 import { headingFont } from '../../../settings/settingsLook';
 
@@ -28,9 +31,11 @@ export function TollV2PartsRow({
   current: TollV2PartNo;
   onGo: (p: TollV2PartNo) => void;
 }) {
+  const row = useChosenTabInView<HTMLOListElement>(String(current));
   return (
+    <PhoneFixed>
     <nav aria-label="Toll parts" data-testid="toll-v2-parts-row" className="space-y-2">
-      <ol className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:grid md:grid-cols-6 md:overflow-visible">
+      <ol ref={row} className="max-md:!-mx-4 max-md:!px-4 max-md:!pb-0 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:grid md:grid-cols-6 md:overflow-visible">
         {PART_NOS.map((n) => {
           const pill = pillFor(desk, n);
           const on = n === current;
@@ -47,7 +52,7 @@ export function TollV2PartsRow({
                 data-testid={`toll-v2-pill-${n}`}
                 data-status={pill?.status ?? 'clear'}
                 className={cn(
-                  'flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-left transition md:min-h-[64px] md:w-full md:flex-col md:items-start md:justify-center md:gap-1 md:rounded-2xl md:px-3',
+                  'flex min-h-[44px] max-md:min-h-12 items-center gap-2 rounded-full px-4 py-2 text-left transition md:min-h-[64px] md:w-full md:flex-col md:items-start md:justify-center md:gap-1 md:rounded-2xl md:px-3',
                   on
                     ? 'bg-gradient-to-br from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                     : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
@@ -81,10 +86,11 @@ export function TollV2PartsRow({
           );
         })}
       </ol>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] dark:bg-slate-800" aria-hidden>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] max-md:hidden dark:bg-slate-800" aria-hidden>
         <div className="h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] transition-all" style={{ width: `${(current / 6) * 100}%` }} />
       </div>
     </nav>
+    </PhoneFixed>
   );
 }
 
@@ -108,11 +114,12 @@ export function TollV2PartCard({
   const prev = part > 1 ? ((part - 1) as TollV2PartNo) : null;
   return (
     <section
-      className="mt-4 flex flex-col gap-6 rounded-[24px] border border-[#e9ecf5] bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+      className="mt-4 flex flex-col gap-6 rounded-[24px] max-md:!mt-0 max-md:!gap-3 max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!p-0 border border-[#e9ecf5] bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
       data-testid={`toll-v2-part-card-${part}`}
       aria-labelledby={`toll-v2-part-title-${part}`}
     >
-      <header className="flex items-start justify-between gap-4">
+      <PhoneHelp text={meta.subtitle} />
+      <header className="flex items-start justify-between gap-4 max-md:hidden">
         <div>
           <h2 id={`toll-v2-part-title-${part}`} className="text-[22px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
             {meta.title}
@@ -129,7 +136,7 @@ export function TollV2PartCard({
         </span>
       </header>
       {children}
-      <footer className="flex items-center justify-between gap-2 border-t border-[#eef0f6] pt-4 dark:border-slate-800">
+      <footer className="flex items-center justify-between gap-2 max-md:hidden border-t border-[#eef0f6] pt-4 dark:border-slate-800">
         <TollV2SecondaryButton
           type="button"
           className="w-auto"
@@ -179,7 +186,7 @@ export function TollV2MatchesPart({
   const { payback, rider: riderRows } = splitMatches(charges);
   const sealed = !!rowActions.readOnly;
   return (
-    <div className="flex flex-col gap-6" data-testid="toll-v2-part-matches">
+    <div className="flex flex-col gap-6 max-md:gap-4" data-testid="toll-v2-part-matches">
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
@@ -214,14 +221,14 @@ export function TollV2MatchesPart({
                 {riderRows.length} match{riderRows.length === 1 ? '' : 'es'}
               </span>
             </h3>
-            <p className="text-[15px] text-[#475569]">
+            <p className="text-[15px] text-[#475569] max-md:hidden">
               On an InDrive cash trip, the rider owes the toll and the driver collects it in cash.
             </p>
           </div>
           {!sealed ? (
             <TollV2PrimaryButton
               type="button"
-              className="w-fit self-start"
+              className="w-fit self-start max-md:!w-full"
               disabled={busy}
               onClick={rider.onConfirmAllRider}
               data-testid="toll-v2-rider-confirm-all"
@@ -252,6 +259,26 @@ function RiderRow({
   rider: TollV2RiderActions;
 }) {
   const s = topSuggestion(charge)!;
+  const onPhone = usePhoneFrame() !== null;
+  if (onPhone) {
+    return (
+      <PhoneTollRow
+        testId={`toll-v2-rider-row-${charge.id}`}
+        charge={charge}
+        lines={[`InDrive trip ${formatTripWindow(s.trip)}`, <span key="why" data-testid="toll-v2-rider-reason">Rider owed it, driver collects in cash</span>]}
+        buttons={sealed ? null : (
+          <>
+            <TollV2SecondaryButton type="button" className={phoneSoftBtn} disabled={busy} onClick={() => rider.onRiderDriverPays(charge, s)} data-testid="toll-v2-rider-driver-pays">
+              Confirm Driver pays
+            </TollV2SecondaryButton>
+            <TollV2SecondaryButton type="button" className={phoneRowBtn} disabled={busy} onClick={() => rider.onRiderFleetPays(charge, s)} data-testid="toll-v2-rider-fleet-pays">
+              Fleet pays
+            </TollV2SecondaryButton>
+          </>
+        )}
+      />
+    );
+  }
   return (
     <li
       className="flex flex-col gap-3 rounded-[20px] border border-[#e9ecf5] bg-[#fbfbff] p-4 dark:border-slate-700 dark:bg-slate-900/60 xl:flex-row xl:items-center xl:justify-between"
@@ -299,7 +326,7 @@ function RiderRow({
 
 function EmptyRow({ text, testId }: { text: string; testId: string }) {
   return (
-    <p className="flex items-center gap-2 rounded-2xl bg-[#f5f6fe] px-4 py-4 text-[15px] text-[#475569]" data-testid={testId}>
+    <p className="flex items-center gap-2 rounded-2xl bg-[#f5f6fe] px-4 py-4 max-md:border max-md:border-[#e9ecf5] max-md:bg-white text-[15px] text-[#475569]" data-testid={testId}>
       <Check className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
       {text}
     </p>

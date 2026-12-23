@@ -279,7 +279,7 @@ export function DeleteFlowModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="sm:max-w-[800px] w-full overflow-hidden max-h-[85vh] flex flex-col"
+        className="dc-sheet sm:max-w-[800px] w-full overflow-hidden max-h-[85vh] flex flex-col"
         onInteractOutside={(e) => { if (step === 'processing') e.preventDefault(); }}
         onEscapeKeyDown={(e) => { if (step === 'processing') e.preventDefault(); }}
       >
@@ -392,7 +392,7 @@ export function DeleteFlowModal({
             )}
 
             {/* Footer */}
-            <div className="pt-2 flex justify-end gap-2">
+            <div className="dc-foot pt-2 flex justify-end gap-2">
               <Button variant="ghost" onClick={onClose}>
                 Cancel
               </Button>
@@ -449,8 +449,8 @@ export function DeleteFlowModal({
             {/* Table */}
             {previewItems.length > 0 ? (
               <div className="border rounded-md flex-1 min-h-0 overflow-hidden">
-                <ScrollArea className="h-[400px]">
-                  <Table>
+                <ScrollArea className="h-[400px] max-md:h-[42dvh]">
+                  <Table className="phone-cards max-md:p-3">
                     <TableHeader className="bg-slate-50 sticky top-0 z-10">
                       <TableRow>
                         <TableHead className="w-[50px]"></TableHead>
@@ -474,7 +474,7 @@ export function DeleteFlowModal({
                               />
                             </TableCell>
                             {columns.map(col => (
-                              <TableCell key={col.key} className="text-xs">
+                              <TableCell key={col.key} data-label={col.label} className="text-xs">
                                 {col.render
                                   ? col.render(item[col.key], item)
                                   : (item[col.key] ?? '—')
@@ -501,7 +501,7 @@ export function DeleteFlowModal({
             )}
 
             {/* Footer */}
-            <div className="pt-4 flex justify-between">
+            <div className="dc-foot pt-4 flex justify-between">
               <Button variant="ghost" onClick={() => setStep('configure')}>
                 <ArrowLeft className="h-4 w-4 mr-1" /> Back
               </Button>
@@ -557,7 +557,7 @@ export function DeleteFlowModal({
             )}
 
             {/* Footer */}
-            <div className="pt-2 flex justify-center gap-4">
+            <div className="dc-foot pt-2 flex justify-center gap-4">
               <Button variant="outline" onClick={() => setStep(skipPreview ? 'configure' : 'preview')}>
                 Cancel
               </Button>

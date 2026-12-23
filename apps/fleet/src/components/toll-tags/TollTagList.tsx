@@ -78,10 +78,10 @@ function TtagLine({ tag, pulled }: { tag: TollTag; pulled?: TtagStatusTag }) {
   const bal = pulled?.providerBalance ?? tag.providerBalance ?? null;
   const upTo = pulled?.pulledUpTo ?? null;
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[#64748b] dark:text-slate-400">
+    <span className="mt-1 flex items-center gap-1.5 text-[13px] text-[#64748b] dark:text-slate-400">
       <RefreshCw className="h-3.5 w-3.5 text-[#4f46e5]" aria-hidden />
       T-Tag {bal != null ? jmd(bal) : '—'} · {upTo ? `pulled up to ${dayLabel(upTo)}` : 'not pulled yet'}
-    </p>
+    </span>
   );
 }
 
@@ -123,15 +123,10 @@ export function TollTagList({
         <div className="space-y-4">
           {Array.from({ length: isMobile ? 5 : 6 }).map((_, i) =>
             isMobile ? (
-              <div key={i} className="space-y-3 rounded-[24px] border border-[#eef0f6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                <Shimmer className="h-3 w-16" />
+              <div key={i} className="space-y-3 rounded-[20px] border border-[#eef0f6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <Shimmer className="h-5 w-[140px]" />
-                <Shimmer className="h-6 w-24" />
-                <Shimmer className="h-3 w-[90px]" />
-                <div className="flex gap-3">
-                  <Shimmer className="h-[52px] flex-1 rounded-[14px]" />
-                  <Shimmer className="h-[52px] w-[52px] rounded-[14px]" />
-                </div>
+                <Shimmer className="h-4 w-24" />
+                <Shimmer className="h-3 w-[180px]" />
               </div>
             ) : (
               <div key={i} className="flex items-center gap-6 rounded-2xl bg-[#f5f6fe] px-4 py-4 dark:bg-slate-800/60">
@@ -164,47 +159,36 @@ export function TollTagList({
   if (isMobile) {
     return (
       <>
-        <ul className="space-y-4" aria-label="Toll tags">
-          {tags.map((tag) => {
-            const added = addedLabel(tag.dateAdded);
-            const linked = Boolean(tag.assignedVehicleId);
-            return (
-              <li
-                key={tag.id}
-                className="rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
+        <ul className="space-y-2.5" aria-label="Toll tags">
+          {tags.map((tag) => (
+            <li
+              key={tag.id}
+              className="flex items-center rounded-[20px] border border-[#eef0f6] bg-white pr-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900"
+            >
+              <button
+                type="button"
+                className="min-w-0 flex-1 rounded-[20px] py-3 pl-4 text-left"
+                onClick={() => onViewHistory(tag)}
+                aria-label={`Open tag ending ${tagLast4(tag.tagNumber)}`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="pt-0.5 text-[13px] text-[#64748b] dark:text-slate-400">{tag.provider}</span>
-                  <TagChips tag={tag} />
-                </div>
-                <MaskedTag tagNumber={tag.tagNumber} className="mt-1 block text-[20px] font-extrabold text-[#0b1026] dark:text-slate-50" />
-                <div className="mt-2">{linked ? <CarLabel name={tag.assignedVehicleName} /> : <Unassigned />}</div>
-                {added ? <p className="mt-2 text-[13px] text-[#64748b] dark:text-slate-400">Added {added}</p> : null}
-                <ManualCheck tag={tag} />
+                <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <MaskedTag tagNumber={tag.tagNumber} className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" />
+                  {tag.assignedVehicleId ? <CarLabel name={tag.assignedVehicleName} /> : <Unassigned />}
+                </span>
+                <span className="mt-1.5 flex"><TagChips tag={tag} /></span>
                 <TtagLine tag={tag} pulled={pulled?.get(tag.id)} />
-                <div className="mt-4 flex gap-3">
-                  <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onViewHistory(tag)} aria-label={`Open tag ending ${tagLast4(tag.tagNumber)}`}>
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                    Open
-                  </button>
-                  {!linked ? (
-                    <button type="button" className={cn(btn.secondary, 'flex-1')} onClick={() => onAssign(tag)}>
-                      <LinkIcon className="h-4 w-4" aria-hidden />
-                      Assign
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={cn(btn.secondary, 'w-[52px] px-0')}
-                    aria-label={`More actions for tag ending ${tagLast4(tag.tagNumber)}`}
-                    onClick={() => setSheetTag(tag)}
-                  >
-                    <MoreHorizontal className="h-5 w-5" aria-hidden />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+                {isTtag(tag) ? null : <span className="mt-1 block text-[13px] text-[#64748b] dark:text-slate-400">{tag.provider}</span>}
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#475569]"
+                aria-label={`More actions for tag ending ${tagLast4(tag.tagNumber)}`}
+                onClick={() => setSheetTag(tag)}
+              >
+                <MoreHorizontal className="h-5 w-5" aria-hidden />
+              </button>
+            </li>
+          ))}
         </ul>
         <PhoneActionSheet
           open={!!sheetTag}

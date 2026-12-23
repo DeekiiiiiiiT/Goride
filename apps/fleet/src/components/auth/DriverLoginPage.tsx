@@ -232,7 +232,7 @@ export function DriverLoginPage() {
         </div>
 
         {/* Form area */}
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-10 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-10 pb-[max(1rem,var(--safe-b))]">
           <div className="w-full max-w-[420px]">
             <div className="mb-8">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">

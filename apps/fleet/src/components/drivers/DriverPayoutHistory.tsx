@@ -25,7 +25,12 @@ import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
 import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
-import { Dash, KV, Seg, StatCard, StateBox } from './look/F';
+import { Dash, Seg, StatCard, StateBox } from './look/F';
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { rowDates, PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
+import { PhoneListOptions } from './look/PhoneMoney';
 
 interface DriverPayoutHistoryProps {
   driverId: string;
@@ -71,6 +76,7 @@ export function DriverPayoutHistory({
   financialBundle,
   weeklyPeriodData,
 }: DriverPayoutHistoryProps) {
+  const phone = usePhoneFrame() !== null;
   const [periodType, setPeriodType] = useState<PeriodType>('weekly');
   const [draftFuelByPeriod, setDraftFuelByPeriod] = useState<
     Record<string, { deduction: number; fleetShare?: number }>
@@ -289,7 +295,7 @@ export function DriverPayoutHistory({
     />
   );
 
-  if (!isReady && periodType === 'daily') {
+  if (!phone && !isReady && periodType === 'daily') {
     return (
       <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-payout-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -372,6 +378,77 @@ export function DriverPayoutHistory({
       openRow(row);
     }
   };
+
+  const detail = (
+    <PayoutPeriodDetail
+      row={selectedRow}
+      open={!!selectedRow}
+      onOpenChange={(open) => {
+        if (!open) setSelectedRow(null);
+      }}
+      showCash={showCashColumns}
+    />
+  );
+
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        <PhoneStats
+          label="Payouts"
+          items={[
+            { label: 'Fleet owes', value: money(summaryTotals.netTakeHome) },
+            { label: 'Fuel', value: money(summaryTotals.fuelDeducted) },
+            { label: 'Who owes whom', value: signed(summaryTotals.openBalance), tone: summaryTotals.openBalance < -0.005 ? 'bad' : summaryTotals.openBalance > 0.005 ? 'brand' : 'good' },
+          ]}
+        />
+        <PhoneListOptions groupBy={periodType} onGroupBy={handlePeriodChange} groupLabel="Group payouts by" onExport={handleExport} exportLabel="Export payouts" />
+        {!isReady && periodType === 'daily' ? (
+          <div className="rff-card"><StateBox kind="loading" rows={5} text="Loading payouts" /></div>
+        ) : periodData.length === 0 ? (
+          <div className="rff-card"><StateBox kind="empty" text="No trip or expense data found for this driver." /></div>
+        ) : (
+          <PhoneMore rows={periodData} step={8}>{(rows) => (
+            <PhoneRowList label="Payout history">
+              {rows.map((row, idx) => (
+                <PhoneRow
+                  key={`${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
+                  label={`Open payout details for ${formatPeriodLabel(row)}`}
+                  title={rowDates(formatPeriodLabel(row))}
+                  sub={showCashColumns ? <>Fleet owes {keepsCell(row)}</> : <>Driver&apos;s share {money(row.driverShare)}</>}
+                  value={showCashColumns ? dueCell(row) : keepsCell(row)}
+                  chip={statusChip(row)}
+                  onClick={() => openRow(row)}
+                />
+              ))}
+            </PhoneRowList>
+          )}</PhoneMore>
+        )}
+        {fuelDataLoading || draftLoading ? (
+          <p className="rff-sub flex items-center gap-2 px-1">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+            {draftLoading ? 'Updating fuel estimates…' : 'Updating fuel…'}
+          </p>
+        ) : null}
+        <PhoneRowList label="More about payouts">
+          <PhoneSheetRow title="About these numbers" sub="What each one means" sheetTitle="About these numbers">
+            <PhoneFacts
+              items={[
+                { label: 'Fleet owes', note: `What the driver keeps after fuel. ${summaryTotals.fuelLockedCount} of ${summaryTotals.totalPeriods} weeks with fuel confirmed.`, value: money(summaryTotals.netTakeHome) },
+                summaryTotals.awaitingCashCount > 0 && { label: 'Weeks that still need cash', value: summaryTotals.awaitingCashCount },
+                { label: 'Fuel', note: "Taken off the driver's share, in weeks with fuel confirmed.", value: money(summaryTotals.fuelDeducted) },
+                { label: 'Who owes whom', note: openBalanceSub, value: signed(summaryTotals.openBalance), strong: true },
+              ]}
+            />
+            <p className="mt-3 text-[14px] leading-5 text-[#64748b]">
+              A payout is not cash returned. Marked est. where the week&apos;s fuel is still an estimate.
+              {periodType === 'daily' ? ' Cash still held and Who owes whom are only worked out per week.' : ''}
+            </p>
+          </PhoneSheetRow>
+        </PhoneRowList>
+        {detail}
+      </div>
+    );
+  }
 
   const cols = (
     <colgroup>
@@ -534,31 +611,6 @@ export function DriverPayoutHistory({
               </div>
             </div>
 
-            {/* Phone: one card per period. */}
-            <ul className="space-y-3 md:hidden">
-              {periodData.map((row, idx) => (
-                <li key={`m-payout-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`} className="rff-rowcard">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[16px] font-bold text-[var(--rfd-ink)]">{formatPeriodLabel(row)}</span>
-                    {statusChip(row)}
-                  </div>
-                  <KV label="Driver's share">{money(row.driverShare)}</KV>
-                  <KV label="Fuel">{fuelCell(row)}</KV>
-                  <KV label="Tolls charged to driver">{tollCell(row)}</KV>
-                  <KV label="Fleet owes" strong>{keepsCell(row)}</KV>
-                  {showCashColumns && <KV label="Cash still held">{heldCell(row)}</KV>}
-                  {showCashColumns && <KV label="Who owes whom" strong>{dueCell(row)}</KV>}
-                  <button
-                    type="button"
-                    className="rfd-btn rfd-btn-secondary rfd-btn-sm mt-3 w-full"
-                    aria-label={`Open payout details for ${formatPeriodLabel(row)}`}
-                    onClick={() => openRow(row)}
-                  >
-                    Details
-                  </button>
-                </li>
-              ))}
-            </ul>
 
             <p className="rff-sub inline-flex items-start gap-2">
               <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -570,14 +622,7 @@ export function DriverPayoutHistory({
         )}
       </section>
 
-      <PayoutPeriodDetail
-        row={selectedRow}
-        open={!!selectedRow}
-        onOpenChange={(open) => {
-          if (!open) setSelectedRow(null);
-        }}
-        showCash={showCashColumns}
-      />
+      {detail}
     </div>
   );
 }

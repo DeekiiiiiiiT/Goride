@@ -85,7 +85,7 @@ export async function lookProblems(page: Page): Promise<string[]> {
       if (/mono/i.test(cs.fontFamily) && t.length > 1) out.push(`typewriter text: ${t.slice(0, 30)}`);
     }
     const txt = document.body.innerText;
-    if (/Something went wrong|Unexpected error|is not a function|Cannot read prop/i.test(txt)) out.push("error text on screen");
+    if (/Something went wrong|Component Integrity Failure|Unexpected error|is not a function|Cannot read prop/i.test(txt)) out.push("error text on screen");
     return [...new Set(out)].slice(0, 15);
   });
 }

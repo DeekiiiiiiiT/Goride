@@ -57,6 +57,10 @@ import { toast } from "sonner";
 import { formatMasterLogExport, formatCheckInExport } from '../../../utils/odometerUtils';
 import { downloadCSV } from '../../../utils/export';
 import { ImportOdometerModal } from './ImportOdometerModal';
+import { PhoneActionSheet } from '../../drivers/look/PhoneActionSheet';
+import { PhoneFixed, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters } from '../../phone/PhoneStats';
+import { PhoneMore } from '../../phone/PhoneMore';
 import { SourceEvidenceModal } from './SourceEvidenceModal';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
@@ -323,6 +327,122 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
   const latestReading = history[0]?.value || 0;
   const digits = latestReading.toLocaleString('en-US', { minimumIntegerDigits: 6, useGrouping: false }).split('').slice(-6);
   const lastVerifiedDate = history.find(r => r.type === 'Hard')?.date || '';
+
+  const phone = usePhoneFrame() !== null;
+  const [phoneMenu, setPhoneMenu] = useState<(typeof filteredHistory)[number] | null>(null);
+  const popups = (
+    <>
+      <AlertDialog open={!!readingToDelete} onOpenChange={(open) => !open && setReadingToDelete(null)}>
+        <AlertDialogContent className="rvd">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this manual odometer reading.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <SourceEvidenceModal
+        isOpen={!!evidenceToShow}
+        onClose={() => setEvidenceToShow(null)}
+        evidence={evidenceToShow}
+      />
+    </>
+  );
+  const clearFilters = () => setFilters((prev) => ({ ...prev, search: '', startDate: '', endDate: '' }));
+
+  // Phone: pick where the readings came from, then one short card each. Search and dates are behind the filter icon.
+  if (phone) {
+    const boxCls = 'h-12 w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[16px] text-[#0b1026]';
+    return (
+      <>
+        <PhoneFixed order={5} className="rvp">
+          <Tabs value={filters.source} onValueChange={(v) => setFilters((prev) => ({ ...prev, source: v as 'fuel' | 'service' | 'checkin' }))}>
+            <TabsList className="rvp-sub">
+              {SOURCE_TABS.map((tab) => (
+                <TabsTrigger key={tab.value} value={tab.value}>
+                  {tab.short}
+                  {loading ? '' : ` ${history.filter((h) => canonicalSource(h.source) === tab.value).length}`}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </PhoneFixed>
+        <PhoneFilters active={Boolean(filters.search || filters.startDate || filters.endDate)} onClear={clearFilters} title="Filter readings">
+          <label className="block text-[14px] font-semibold text-[#0b1026]">
+            Words in the note
+            <input className={`mt-1.5 font-normal ${boxCls}`} value={filters.search} onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))} />
+          </label>
+          <label className="block text-[14px] font-semibold text-[#0b1026]">
+            From
+            <input type="date" className={`mt-1.5 font-normal ${boxCls}`} value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
+          </label>
+          <label className="block text-[14px] font-semibold text-[#0b1026]">
+            To
+            <input type="date" className={`mt-1.5 font-normal ${boxCls}`} value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
+          </label>
+        </PhoneFilters>
+        {loading ? (
+          <ListSkeleton rows={6} itemClassName="h-20" />
+        ) : filteredHistory.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-[20px] bg-white px-6 py-10 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Filter className="h-6 w-6" aria-hidden /></span>
+            <p className="text-[17px] font-bold text-[#0b1026]">No {activeSourceTab.label.toLowerCase()}</p>
+          </div>
+        ) : (
+          <PhoneMore rows={filteredHistory}>
+            {(rows) => (
+              <ul className="space-y-2.5">
+                {rows.map((reading, index) => {
+                  const prior = filteredHistory[index + 1];
+                  const delta = prior ? reading.value - prior.value : 0;
+                  const lower = !!prior && delta < -50;
+                  return (
+                    <li key={reading.id} className="flex items-center rounded-[20px] border border-[#eef0f6] bg-white pr-1 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]">
+                      <button type="button" onClick={() => handleViewEvidence(reading)} className="min-w-0 flex-1 rounded-[20px] py-3 pl-4 text-left">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="text-[17px] font-bold tabular-nums text-[#0b1026]">{reading.value.toLocaleString()} km</span>
+                          {prior ? (
+                            <span className={`text-[13px] font-semibold tabular-nums ${lower ? 'text-rose-700' : 'text-[#475569]'}`}>
+                              {delta > 0 ? '+' : ''}{delta.toLocaleString()} km
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="block text-[13px] text-[#475569]">{formatDate(reading.date, (reading as { recordedAt?: string }).recordedAt || reading.createdAt)}</span>
+                        <span className={`block truncate text-[13px] ${lower ? 'text-rose-700' : 'text-[#64748b]'}`}>
+                          {lower ? 'Lower than the reading before it' : reading.notes || getSourceLabel(reading.source)}
+                        </span>
+                      </button>
+                      <button type="button" aria-label={`More for ${reading.value.toLocaleString()} km`} aria-haspopup="dialog" onClick={() => setPhoneMenu(reading)} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-500">
+                        <MoreHorizontal className="h-5 w-5" aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </PhoneMore>
+        )}
+        <PhoneActionSheet
+          open={phoneMenu !== null}
+          onOpenChange={(open) => { if (!open) setPhoneMenu(null); }}
+          title={phoneMenu ? `${phoneMenu.value.toLocaleString()} km` : 'Reading'}
+          actions={phoneMenu ? [
+            { key: 'source', label: 'View linked source', icon: <Search className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => handleViewEvidence(phoneMenu) },
+            { key: 'delete', label: 'Delete entry', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => handleDeleteRequest(phoneMenu.id) },
+          ] : []}
+        />
+        {popups}
+      </>
+    );
+  }
 
   // While loading: source tabs, filters and sidebar stay; only the list and counts wait.
   return (
@@ -619,28 +739,7 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
         </div>
       </div>
 
-      <AlertDialog open={!!readingToDelete} onOpenChange={(open) => !open && setReadingToDelete(null)}>
-        <AlertDialogContent className="rvd">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete this manual odometer reading.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <SourceEvidenceModal 
-        isOpen={!!evidenceToShow}
-        onClose={() => setEvidenceToShow(null)}
-        evidence={evidenceToShow}
-      />
+      {popups}
     </div>
   );
 };

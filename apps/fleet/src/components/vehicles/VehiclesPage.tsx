@@ -98,6 +98,8 @@ import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequ
 import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
+import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 
 export function VehiclesPage({
   onNavigateToExpenseHub,
@@ -113,6 +115,7 @@ export function VehiclesPage({
   const queryClient = useQueryClient();
   const { rideshareVisible, rushVisible, serviceLines: orgServiceLines } = useServiceLineScope();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [phoneMenu, setPhoneMenu] = useState<{ id: string; onDetailPage: boolean } | null>(null);
 
   type VehicleLineTab = 'rideshare' | 'delivery';
   const availableLines = useMemo((): VehicleLineTab[] => {
@@ -390,6 +393,8 @@ export function VehiclesPage({
   useEffect(() => {
     setPage(1);
   }, [searchQuery, statusFilter, serviceFilter, activeLineTab]);
+  /** What is switched on in the filter sheet (search has its own box). */
+  const sheetFilterCount = Number(statusFilter !== 'all') + Number(serviceFilter !== 'all');
   const activeFilterCount =
     (statusFilter !== 'all' ? 1 : 0) + (serviceFilter !== 'all' ? 1 : 0) + (searchQuery.trim() ? 1 : 0);
   const clearAllFilters = () => {
@@ -683,6 +688,21 @@ export function VehiclesPage({
   const renderVehicleMenu = (vehicle: Vehicle, onDetailPage = false) => {
     const parked = isVehicleParked(vehicle);
     const name = `${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.licensePlate}`;
+    if (isPhone) {
+      return onDetailPage ? (
+        <BarIcon label={`More actions for ${name}`} icon={MoreVertical} aria-haspopup="dialog" onClick={() => setPhoneMenu({ id: vehicle.id, onDetailPage })} />
+      ) : (
+        <button
+          type="button"
+          aria-label={`More actions for ${name}`}
+          aria-haspopup="dialog"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-600"
+          onClick={() => setPhoneMenu({ id: vehicle.id, onDetailPage })}
+        >
+          <MoreVertical className="h-5 w-5" aria-hidden />
+        </button>
+      );
+    }
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -736,6 +756,27 @@ export function VehiclesPage({
     );
   };
 
+  /** Phone: the same actions as the ⋯ menu, in a sheet from the bottom. */
+  const phoneMenuCar = phoneMenu ? vehicles.find((x) => x.id === phoneMenu.id) ?? null : null;
+  const phoneMenuActions = (vehicle: Vehicle): PhoneSheetAction[] => {
+    const parked = isVehicleParked(vehicle);
+    return [
+      ...(phoneMenu?.onDetailPage
+        ? []
+        : [{ key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setSelectedVehicleId(vehicle.id) }]),
+      { key: 'assign', label: activeLineTab === 'delivery' ? 'Assign courier' : 'Assign driver', icon: <UserPlus className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', disabled: parked, onSelect: () => handleOpenAssignModal(vehicle.id) },
+      ...(canMarkHandedOver(vehicle)
+        ? [{ key: 'handover', label: 'Mark handed over', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-700', disabled: parked || handoverBusy, onSelect: () => setHandoverVehicleId(vehicle.id) }]
+        : []),
+      { key: 'service', label: 'Log service', icon: <Wrench className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', disabled: parked, onSelect: () => void handleLogService(vehicle.id) },
+      { key: 'fuel', label: 'Log fuel', icon: <Fuel className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', disabled: parked || !onLogFuel, onSelect: () => handleAddFuel(vehicle.id) },
+      { key: 'delete', label: 'Delete vehicle', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, disabled: !can('vehicles.delete'), onSelect: () => setVehicleToDelete(vehicle.id) },
+    ];
+  };
+
+  /** Log service shows the car's name and plate. */
+  const serviceCar = actionVehicleId ? vehicles.find((x) => x.id === actionVehicleId) ?? null : null;
+
   // Add a vehicle opens as a focused page in place of the list (Stitch F1–F11).
   if (isAddModalOpen) {
     return (
@@ -771,23 +812,26 @@ export function VehiclesPage({
         <div className="mx-auto w-full max-w-[1200px] space-y-6 animate-in fade-in duration-500">
 
           {/* --- HEADER (Stitch Vehicles 1) --- */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="flex flex-col gap-4 max-md:hidden md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
-              <h1 className="max-md:sr-only text-[28px] font-extrabold tracking-tight text-slate-900 md:text-[36px] dark:text-slate-50">
+              <h1 className=" text-[28px] font-extrabold tracking-tight text-slate-900 md:text-[36px] dark:text-slate-50">
                 {v('vehiclesPageTitle')}
               </h1>
               <p className="mt-1 text-[15px] text-slate-500">Your cars, who drives them and what needs a look.</p>
             </div>
             {can('vehicles.create') && (
+              <PhoneFooter>
               <div className="flex gap-3 max-md:w-full md:justify-end">
                 <button type="button" className={cn(primaryBtn, 'max-md:flex-1')} onClick={() => setIsAddModalOpen(true)}>
                   <Plus className="h-5 w-5" aria-hidden /> Add vehicle
                 </button>
               </div>
+              </PhoneFooter>
             )}
           </div>
 
           {showLineTabs ? (
+            <PhoneFixed>
             <div
               role="tablist"
               aria-label="Service line"
@@ -814,15 +858,26 @@ export function VehiclesPage({
                 );
               })}
             </div>
+            </PhoneFixed>
           ) : null}
 
           {vehiclesTruncated && (
+            <PhoneAlert id="vehicles-cut" title="Showing the first 20,000 vehicles" body="Contact support if your fleet is bigger than this.">
             <div className="rounded-3xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
               Showing the first 20,000 vehicles — contact support if your fleet is bigger than this.
             </div>
+            </PhoneAlert>
           )}
 
           {parkedVehicleCount > 0 && (
+            <PhoneAlert
+              id="vehicles-waiting"
+              tone="warning"
+              title={`${parkedVehicleCount} ${parkedVehicleCount === 1 ? 'vehicle is' : 'vehicles are'} waiting for Roam to check`}
+              body="Parked until Roam approves the motor type. No driver, fuel or trips in the meantime."
+              actionLabel="View waiting requests"
+              onAction={() => setPendingDrawerOpen(true)}
+            >
             <div className="rounded-3xl bg-[#fef3c7] p-5 ring-1 ring-amber-200">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                 <div className="flex flex-1 items-start gap-3">
@@ -857,11 +912,16 @@ export function VehiclesPage({
                 </div>
               </div>
             </div>
+            </PhoneAlert>
           )}
 
           {/* --- TOOLBAR --- */}
-          <div className="rounded-3xl bg-white p-4 ring-1 ring-[#e9ecf5] md:p-5 dark:bg-slate-900">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <PhoneSearch value={searchQuery} onChange={setSearchQuery} label="Search vehicles" />
+          <PhoneActions>
+            <BarIcon label={sheetFilterCount ? `Filters (${sheetFilterCount})` : 'Filters'} icon={SlidersHorizontal} dot={sheetFilterCount > 0} aria-haspopup="dialog" onClick={() => setFiltersSheetOpen(true)} />
+          </PhoneActions>
+          <div className={cn('rounded-3xl bg-white p-4 ring-1 ring-[#e9ecf5] max-md:hidden md:p-5 dark:bg-slate-900')}>
+            <div className="flex flex-col gap-3 max-md:hidden lg:flex-row lg:items-center">
               <div className="relative w-full lg:w-[300px]">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
                 <Input
@@ -912,14 +972,6 @@ export function VehiclesPage({
                   </SelectContent>
                 </Select>
               </div>
-              <button
-                type="button"
-                className={cn(secondaryBtn, 'md:hidden')}
-                onClick={() => setFiltersSheetOpen(true)}
-              >
-                <SlidersHorizontal className="h-5 w-5" aria-hidden />
-                Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
-              </button>
               <div className="flex items-center gap-1 self-start rounded-full bg-slate-100 p-1 max-md:hidden lg:ml-auto lg:self-auto" role="group" aria-label="View">
                 {([['grid', 'Cards', LayoutGrid], ['list', 'Table', List]] as const).map(([mode, label, Icon]) => (
                   <button
@@ -939,7 +991,7 @@ export function VehiclesPage({
             </div>
 
             {activeFilterCount > 0 ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#eef0f6] pt-3">
+              <div className="flex flex-wrap items-center gap-2 md:mt-3 md:border-t md:border-[#eef0f6] md:pt-3">
                 {statusFilter !== 'all' ? (
                   <FilterChip label={`Status: ${optionLabel(STATUS_OPTIONS, statusFilter)}`} onClear={() => setStatusFilter('all')} />
                 ) : null}
@@ -971,6 +1023,7 @@ export function VehiclesPage({
               <button type="button" className={secondaryBtn} onClick={() => void refetchVehiclesMeta()}>
                 <RefreshCw className="h-4 w-4" aria-hidden /> Try again
               </button>
+              
             </StateCard>
           ) : tripsLoading || (vehiclesLoading && filteredVehicles.length === 0) ? (
             <div aria-busy="true">
@@ -978,9 +1031,9 @@ export function VehiclesPage({
                 Loading vehicles…
               </p>
               {viewMode === 'grid' ? (
-                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid w-full grid-cols-1 gap-6 max-md:gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <Skeleton key={i} className="h-[380px] w-full rounded-3xl" />
+                    <Skeleton key={i} className="h-[380px] max-md:h-[92px] w-full rounded-3xl" />
                   ))}
                 </div>
               ) : (
@@ -989,7 +1042,7 @@ export function VehiclesPage({
             </div>
           ) : filteredVehicles.length > 0 ? (
             <>
-              {statusFilter === 'pending_catalog' && parkedVehicleCount > 0 && (
+              {statusFilter === 'pending_catalog' && parkedVehicleCount > 0 && !isPhone && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
                   <span>
                     Showing {parkedVehicleCount} vehicle{parkedVehicleCount === 1 ? '' : 's'} waiting for Roam to check.
@@ -1000,7 +1053,7 @@ export function VehiclesPage({
                 </div>
               )}
               {viewMode === 'grid' || isPhone ? (
-                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
+                <div className="grid w-full grid-cols-1 gap-6 max-md:gap-2.5 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
                   {pagedVehicles.map((vehicle) => {
                     const parked = isVehicleParked(vehicle);
                     return (
@@ -1017,7 +1070,7 @@ export function VehiclesPage({
                             </span>
                           ) : null
                         }
-                        driverRow={<VehicleDriverLine vehicle={vehicle} personLabel={personLabel} />}
+                        driverRow={isPhone ? vehicleDriverText(vehicle, personLabel) : <VehicleDriverLine vehicle={vehicle} personLabel={personLabel} />}
                         menu={renderVehicleMenu(vehicle)}
                       />
                     );
@@ -1171,7 +1224,7 @@ export function VehiclesPage({
           )}
 
           {/* --- PAGER --- */}
-          {!vehiclesLoadError ? (
+          {!vehiclesLoadError && !(isPhone && pageCount <= 1) ? (
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <p className="text-[13px] text-slate-500">
                 {tripsLoading || vehiclesLoading
@@ -1230,12 +1283,20 @@ export function VehiclesPage({
           }}
           catalogTemplates={serviceCatalog}
           defaultOdo={serviceOdo}
+          vehicleStrip={serviceCar ? { vehicleLabel: [serviceCar.make, serviceCar.model, serviceCar.year ? `(${serviceCar.year})` : '', serviceCar.licensePlate].filter(Boolean).join(' ') || 'This car', odometerKm: serviceOdo ?? null } : undefined}
           onSaved={() => {
             setIsServiceModalOpen(false);
             queryClient.invalidateQueries({ queryKey: ['vehicles'] });
           }}
         />
       ) : null}
+
+      <PhoneActionSheet
+        open={phoneMenuCar !== null}
+        onOpenChange={(open) => { if (!open) setPhoneMenu(null); }}
+        title={phoneMenuCar ? `${phoneMenuCar.make} ${phoneMenuCar.model} · ${phoneMenuCar.licensePlate}` : 'Vehicle'}
+        actions={phoneMenuCar ? phoneMenuActions(phoneMenuCar) : []}
+      />
 
       <PendingCatalogRequestsDrawer
         open={pendingDrawerOpen}
@@ -1248,9 +1309,9 @@ export function VehiclesPage({
 
       <ResponsiveDialog open={filtersSheetOpen} onOpenChange={setFiltersSheetOpen}>
         <ResponsiveDialogContent className="rvd sm:max-w-md">
-          <ResponsiveDialogHeader>
+          <ResponsiveDialogHeader className="max-md:px-0">
             <ResponsiveDialogTitle>Filters</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>Show only the vehicles you need.</ResponsiveDialogDescription>
+            <ResponsiveDialogDescription className="max-md:sr-only">Show only the vehicles you need.</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="space-y-5 pt-2">
             {([
@@ -1278,7 +1339,7 @@ export function VehiclesPage({
                 </div>
               </fieldset>
             ))}
-            <div className="flex gap-3 pb-2">
+            <div className="flex gap-3 pb-2 max-md:sticky max-md:bottom-0 max-md:bg-white max-md:pt-3">
               <button type="button" className={cn(secondaryBtn, 'flex-1')} onClick={clearAllFilters}>
                 Clear all
               </button>
@@ -1344,7 +1405,8 @@ export function VehiclesPage({
         </AlertDialogContent>
       </AlertDialog>
       
-      <Toaster />
+      {/* Phone: the app frame shows these messages under the top bar; a second copy would cover the bottom bar. */}
+      <NotOnPhone><Toaster /></NotOnPhone>
     </>
   );
 }
@@ -1433,6 +1495,20 @@ function driverGradient(key: string): string {
   return DRIVER_GRADIENTS[h % DRIVER_GRADIENTS.length];
 }
 
+function custodyLine(vehicle: Vehicle, personLabel: string): string {
+  return vehicle.custodyStatus === 'in_custody'
+    ? 'In custody'
+    : vehicle.custodyStatus === 'handed_over'
+      ? `Waiting for ${personLabel.toLowerCase()} to confirm`
+      : 'Assigned — awaiting hand-over';
+}
+
+/** Phone row: driver and hand-over in one line. */
+function vehicleDriverText(vehicle: Vehicle, personLabel: string): string {
+  const name = (vehicle.currentDriverName || '').trim();
+  return vehicle.currentDriverId && name ? `${name} · ${custodyLine(vehicle, personLabel)}` : 'Unassigned';
+}
+
 /** Card driver row: who has the car and where the hand-over stands. */
 function VehicleDriverLine({ vehicle, personLabel }: { vehicle: Vehicle; personLabel: string }) {
   const name = (vehicle.currentDriverName || '').trim();
@@ -1448,12 +1524,7 @@ function VehicleDriverLine({ vehicle, personLabel }: { vehicle: Vehicle; personL
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-  const line =
-    vehicle.custodyStatus === 'in_custody'
-      ? 'In custody'
-      : vehicle.custodyStatus === 'handed_over'
-        ? `Waiting for ${personLabel.toLowerCase()} to confirm`
-        : 'Assigned — awaiting hand-over';
+  const line = custodyLine(vehicle, personLabel);
   return (
     <div className="flex items-center gap-3">
       <Avatar className="h-9 w-9">

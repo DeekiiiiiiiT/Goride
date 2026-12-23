@@ -6,12 +6,15 @@ import { Button } from '../../ui/button';
 import { Card, CardContent } from '../../ui/card';
 import { CompactVehicleList } from './CompactVehicleList';
 import type { FuelDispute } from '../../../types/fuel';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 export type FuelDisputesStepProps = {
   openDisputes: FuelDispute[];
   periodLocked: boolean;
   onResolveDispute: (d: FuelDispute) => void;
   onAddAdjustment: () => void;
+  plateOf?: (vehicleId: string) => string;
 };
 
 export function FuelDisputesStep({
@@ -19,7 +22,23 @@ export function FuelDisputesStep({
   periodLocked,
   onResolveDispute,
   onAddAdjustment,
+  plateOf,
 }: FuelDisputesStepProps) {
+  if (usePhoneFrame() !== null) {
+    return (
+      <PhoneRows
+        label="Open disputes"
+        empty="No driver disputes this week."
+        rows={openDisputes.map((d) => ({
+          id: d.id,
+          title: String(d.reason || 'Dispute'),
+          sub: plateOf?.(d.vehicleId),
+          chip: { text: 'Open', tone: 'bad' },
+          onOpen: periodLocked ? undefined : () => onResolveDispute(d),
+        }))}
+      />
+    );
+  }
   return (
     <div className="space-y-3">
       {openDisputes.length === 0 ? (

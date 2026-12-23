@@ -6,6 +6,10 @@ import React, { useMemo } from 'react';
 import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { CheckCircle2, Star } from 'lucide-react';
 import { ContentVisibilityList } from '../ContentVisibilityList';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from '../look/PhoneRows';
 import type { PeriodWeekOption } from '../../../utils/periodWeekOptions';
 import type { Trip } from '../../../types/data';
 import { parseTripDate } from '../../../utils/driverOperationalMetrics';
@@ -70,6 +74,7 @@ export function DriverServiceQualityTab({
   periodTo,
   onPeriodSelect,
 }: DriverServiceQualityTabProps) {
+  const phone = usePhoneFrame() !== null;
   const cancelledTripsInPeriod = useMemo(() => {
     if (!periodFrom) return [] as Trip[];
     const start = startOfDay(periodFrom);
@@ -128,6 +133,61 @@ export function DriverServiceQualityTab({
   const loading = !serverTripsLoaded;
 
   const rateTarget = (text: string) => <p className="mt-2 text-[14px] text-[var(--rfd-muted)] max-md:text-right">{text}</p>;
+
+  if (phone) {
+    const accepted = metrics.acceptanceRate !== null && metrics.acceptanceRate > 0 ? `${metrics.acceptanceRate}%` : '—';
+    const split = (rows: Array<{ label: string; value: string }>) => rows.map((x) => `${x.label} ${x.value}`).join(' · ') || undefined;
+    return (
+      <div className="rfd space-y-3">
+        <PhoneStats
+          label="Service quality"
+          items={[
+            { label: 'Rating', value: loading ? '…' : metrics.currentRating > 0 ? metrics.currentRating.toFixed(1) : '—', tone: 'warn' },
+            { label: 'Completed', value: loading ? '…' : `${completionPct.toFixed(0)}%`, tone: 'good' },
+            { label: 'Accepted', value: loading ? '…' : accepted },
+            { label: 'Cancelled', value: loading ? '…' : metrics.periodCancelledTrips.toLocaleString('en-US'), tone: metrics.totalTrips > 0 && cancelPct >= 5 ? 'bad' : undefined },
+          ]}
+        />
+        {loading ? (
+          <div className="rfd-skel h-40 w-full rounded-[20px]" aria-label="Loading trip issues" />
+        ) : cancelledTripsInPeriod.length === 0 ? (
+          <div className="rfd-card flex flex-col items-center gap-2 px-5 py-8 text-center" data-testid="service-quality-empty">
+            <CheckCircle2 className="h-7 w-7 text-emerald-600" aria-hidden />
+            <p className="text-[15px]">No cancelled trips in this period.</p>
+          </div>
+        ) : (
+          <PhoneMore rows={cancelledTripsInPeriod} step={8}>{(rows) => (
+            <PhoneRowList label="Recent trip issues">
+              {rows.map((t) => {
+                const d = parseDisplayDate((t as any).requestTime || t.date);
+                const where = (t as any).pickupArea || t.pickupAddress || (t as any).pickupLocation;
+                return (
+                  <PhoneRow
+                    key={t.id}
+                    title={d ? format(d, 'MMM d · h:mm a') : 'No date'}
+                    sub={[t.platform || 'Trip', where].filter(Boolean).join(' · ')}
+                    chip={<span className="rfd-chip rfd-chip-dot rfd-chip-bad">Cancelled</span>}
+                  />
+                );
+              })}
+            </PhoneRowList>
+          )}</PhoneMore>
+        )}
+        <PhoneRowList label="More about service quality">
+          <PhoneSheetRow title="Targets and platforms" sub="How each number is doing" sheetTitle="Targets and platforms">
+            <PhoneFacts
+              items={[
+                { label: 'Rating', note: ['Last 4 weeks', split(ratingBreakdown)].filter(Boolean).join(' · '), value: metrics.currentRating > 0 ? metrics.currentRating.toFixed(1) : '—' },
+                { label: 'Trips completed', note: ['Target 95%', split(completionBreakdown)].filter(Boolean).join(' · '), value: `${completedTrips.toLocaleString('en-US')} · ${completionPct.toFixed(0)}%` },
+                { label: 'Trips accepted', note: accepted === '—' ? 'Not in the imported data yet' : 'Target over 85%', value: accepted },
+                { label: 'Cancellations', note: metrics.totalTrips > 0 ? ['Target under 5%', split(cancellationBreakdown)].filter(Boolean).join(' · ') : 'No trips this period', value: metrics.totalTrips > 0 ? `${metrics.periodCancelledTrips} of ${metrics.totalTrips} · ${cancelPct.toFixed(1)}%` : '—' },
+              ]}
+            />
+          </PhoneSheetRow>
+        </PhoneRowList>
+      </div>
+    );
+  }
 
   return (
     <div className="rfd space-y-6">

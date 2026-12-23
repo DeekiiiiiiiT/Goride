@@ -731,7 +731,7 @@ export function FuelLogModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[1000px] max-h-[92vh] overflow-y-auto rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
+            <DialogContent className="sm:max-w-[1000px] max-h-[92vh] overflow-y-auto rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
                 <DialogHeader>
                     <DialogTitle>{initialData ? 'Edit known fill' : 'Known fill'}</DialogTitle>
                     <DialogDescription>
@@ -740,9 +740,10 @@ export function FuelLogModal({
                           : 'Post a fill you already know is real into Transaction Logs.'}
                     </DialogDescription>
                 </DialogHeader>
+                <div className="fuel-body">
 
                 {!initialData && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 -mt-2 mb-2">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 -mt-2 mb-2 max-md:hidden">
                     {isGasCard
                       ? 'Gas Card Known fill logs odometer only. Amount and liters come from the Roam Fuels CSV when matched.'
                       : 'Known fill — use this when you already know the fill is real.'}
@@ -760,7 +761,7 @@ export function FuelLogModal({
                     <TabsContent value="single">
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
+                                <div className="space-y-2 max-md:col-span-2">
                                     <Label htmlFor="date">Date & Time</Label>
                                     <div className="flex gap-2">
                                         <div className="relative flex-1">
@@ -780,7 +781,7 @@ export function FuelLogModal({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="space-y-2">
+                                <div className="space-y-2 max-md:col-span-2">
                                     <Label htmlFor="type">Paid By</Label>
                                     <Select
                                         value={formData.type}
@@ -889,9 +890,9 @@ export function FuelLogModal({
                             )}
 
                             {!isGasCard && (
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-3 gap-4 max-md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="amount">{isRideShareCash ? 'Cash Amount ($)' : 'Total Cost ($)'}</Label>
+                                    <Label htmlFor="amount"><span>{isRideShareCash ? 'Cash Amount ' : 'Total Cost '}(<span className="max-md:before:content-['J']">$</span>)</span></Label>
                                     <Input id="amount" type="number" step="0.01" placeholder="0.00"
                                         value={formData.amount}
                                         onChange={(e) => handleCalculation('amount', parseFloat(e.target.value))}
@@ -909,7 +910,7 @@ export function FuelLogModal({
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="price">Price ($/L)</Label>
+                                    <Label htmlFor="price"><span>Price (<span className="max-md:before:content-['J']">$</span>/L)</span></Label>
                                     {isRideShareCash ? (
                                         <Input
                                             id="price"
@@ -961,7 +962,7 @@ export function FuelLogModal({
                                                     type="button"
                                                     size="icon"
                                                     variant="destructive"
-                                                    className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                                    className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 max-md:opacity-100"
                                                     onClick={() => {
                                                         setPendingOdometerFile(null);
                                                         setOdometerPreviewUrl('');
@@ -1108,7 +1109,7 @@ export function FuelLogModal({
                                     <h3 className="font-medium text-sm text-slate-900">Common Details</h3>
                                     <span className="text-xs text-slate-500">Applied to all entries below</span>
                                 </div>
-                                <div className="grid grid-cols-4 gap-4">
+                                <div className="grid grid-cols-4 gap-4 max-md:grid-cols-1">
                                     <div className="space-y-2">
                                         <Label>Driver</Label>
                                         <Select
@@ -1221,7 +1222,7 @@ export function FuelLogModal({
                             )}
 
                             <div className="space-y-2">
-                                <div className="grid grid-cols-12 gap-2 text-xs font-medium text-slate-500 px-2">
+                                <div className="grid grid-cols-12 gap-2 text-xs font-medium text-slate-500 px-2 max-md:hidden">
                                     <div className="col-span-2">Date</div>
                                     <div className="col-span-1">{isBulkRideShareCash ? 'Cash $' : 'Amount ($)'}</div>
                                     <div className="col-span-1">{isBulkRideShareCash ? 'Liters' : 'Fuel Price'}</div>
@@ -1231,11 +1232,11 @@ export function FuelLogModal({
                                     <div className="col-span-1"></div>
                                 </div>
 
-                                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 max-md:max-h-none max-md:overflow-visible max-md:pr-0">
                                     {bulkEntries.map((entry) => (
-                                        <div key={entry.id} className="grid grid-cols-12 gap-2 items-start">
+                                        <div key={entry.id} className="fuel-bulk-row grid grid-cols-12 gap-2 items-start">
                                             <div className="col-span-2">
-                                                <Input type="date" value={entry.date}
+                                                <Input type="date" aria-label="Date" value={entry.date}
                                                     onChange={(e) => updateBulkEntry(entry.id, 'date', e.target.value)}
                                                     className="h-9 text-sm px-2"
                                                 />
@@ -1263,7 +1264,7 @@ export function FuelLogModal({
                                                 )}
                                             </div>
                                             <div className="col-span-1">
-                                                <Input type="number" placeholder="Odo"
+                                                <Input type="number" placeholder="Odo" aria-label="Odometer"
                                                     value={entry.odometer || ''}
                                                     onChange={(e) => updateBulkEntry(entry.id, 'odometer', parseFloat(e.target.value))}
                                                     className="h-9 text-sm px-2"
@@ -1331,6 +1332,7 @@ export function FuelLogModal({
                     </TabsContent>
                 </Tabs>
 
+                </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
                     <Button

@@ -150,12 +150,12 @@ const SHOTS: Shot[] = [
   },
   {
     key: "period", title: "Period picker · settlement windows", stitch: { phone: "wallet_choose_period_bottom_sheet_phone", desktop: "earnings_desktop_pop_up_period_picker_settlement_windows_open" },
-    go: async (p) => { await openMoney(p, "earnings"); await p.getByTestId("period-button").filter({ visible: true }).first().click(); await p.waitForTimeout(700); },
+    go: async (p) => { await openMoney(p, isPhone(p) ? "wallet" : "earnings"); await p.getByTestId("period-button").filter({ visible: true }).first().click(); await p.waitForTimeout(700); },
   },
   {
     key: "period-custom", title: "Period picker · custom range", stitch: { desktop: "earnings_desktop_pop_up_period_picker_custom_range" },
     go: async (p) => {
-      await openMoney(p, "earnings");
+      await openMoney(p, isPhone(p) ? "wallet" : "earnings");
       await p.getByTestId("period-button").filter({ visible: true }).first().click();
       await p.waitForTimeout(600);
       await p.getByRole("tab", { name: "Custom range" }).filter({ visible: true }).first().click();
@@ -214,7 +214,7 @@ const SHOTS: Shot[] = [
   },
   {
     key: "bank-breakdown", title: "Bank breakdown (phone sheet)", stitch: { phone: "wallet_bank_breakdown_bottom_sheet_phone" },
-    go: async (p) => { await openMoney(p, "wallet"); if (isPhone(p)) { await p.getByTestId("wallet-bank-breakdown-button").click(); await p.waitForTimeout(700); } },
+    go: async (p) => { await openMoney(p, "wallet"); if (isPhone(p)) { await p.getByTestId("wallet-balance").getByRole("button").click(); await p.waitForTimeout(700); } },
   },
   { key: "cards", title: "Wallet · Payment methods", stitch: { phone: "wallet_payment_methods_tab_phone", desktop: "wallet_payment_methods_tab_desktop_loaded" }, go: (p) => openMoney(p, "cards") },
   {

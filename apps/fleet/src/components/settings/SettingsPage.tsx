@@ -4,9 +4,11 @@ import {
   BookOpen,
   Car,
   Check,
-  ChevronRight,
+  Download,
   HelpCircle,
+  LayoutGrid,
   Link as LinkIcon,
+  ListChecks,
   Loader2,
   Mail,
   Navigation as NavIcon,
@@ -15,6 +17,7 @@ import {
   Ship,
   SlidersHorizontal,
   Truck,
+  UserCog,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -27,33 +30,49 @@ import { BUSINESS_TYPES } from '../../utils/businessTypes';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 import { api } from '../../services/api';
 import { InstallDesktopGuideCard } from '../pwa/PwaLifecycleHost';
+import { usePwa } from '../pwa/pwaContext';
+import { usePermissions } from '../../hooks/usePermissions';
 import { UBER_FLEET_PORTAL } from '../../constants/uberFleetPortal';
 import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { OwnerSecurityCard } from './OwnerSecurityCard';
-import { FleetEnableDriverCard } from './FleetEnableDriverCard';
+import { FleetEnableDriverCard, useOwnerCanDrive } from './FleetEnableDriverCard';
 import { ServiceLinesSettingsCard } from './ServiceLinesSettingsCard';
 import { FleetSetupChecklistCard } from './FleetSetupChecklistCard';
 import { OPEN_SETTINGS_TAB_EVENT } from './settingsEvents';
-import { btn, CardHead, CardShimmer, Chip, headingFont, IconCircle, Panel, SCard, type Tone } from './settingsLook';
+import { btn, CardShimmer, Chip, headingFont, IconCircle, Panel, SCard, type Tone } from './settingsLook';
+import { SettingsHead } from './SettingsHead';
+import { PhoneHelp, PhoneTitle } from '../phone/PhoneFrame';
+import { PhoneRow } from './PhoneRow';
 
 /**
  * Settings (Stitch "Roam Fleet Settings", 16 Dec): General, Integrations, Help & Training.
  * System Hardening and the old Maintenance tab are gone: "Remove all test data" was deleted and the
  * locked-records list moved to Fleet Admin → Health (Roam staff only).
  * Desktop/tablet: pill tabs. Phone: a list of the 3 tabs, each opens full screen with a back arrow;
- * Preferences is its own step on phone. The open tab lives in the web address (?tab=).
+ * each part of General is its own screen on phone. The open tab lives in the web address (?tab=).
  */
 
 type Tab = 'general' | 'integrations' | 'help';
-type View = 'home' | Tab | 'preferences';
+/** Parts of General: cards on one page on desktop, a screen each on a phone. */
+type Part = 'driving' | 'checklist' | 'platforms' | 'preferences' | 'ownership';
+type View = 'home' | Tab | Part;
 
 const TABS: { id: Tab; label: string; helper: string; tone: Tone; icon: React.ReactNode }[] = [
-  { id: 'general', label: 'General', helper: 'Preferences, platforms, checklist and ownership', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
+  { id: 'general', label: 'General', helper: 'Checklist, preferences, ownership', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
   { id: 'integrations', label: 'Integrations', helper: 'Connect Uber Fleet', tone: 'sky', icon: <LinkIcon className="h-5 w-5" /> },
   { id: 'help', label: 'Help & Training', helper: 'Guides, install help and support', tone: 'violet', icon: <BookOpen className="h-5 w-5" /> },
 ];
 
-const VIEWS: View[] = ['general', 'integrations', 'help', 'preferences'];
+const PARTS: Record<Part, string> = {
+  driving: 'Drive with Roam Driver',
+  checklist: 'Setup checklist',
+  platforms: 'Your platforms',
+  preferences: 'Preferences',
+  ownership: 'Ownership',
+};
+const isPart = (v: View): v is Part => v in PARTS;
+
+const VIEWS: View[] = ['general', 'integrations', 'help', ...(Object.keys(PARTS) as Part[])];
 
 /** Old bookmarks (?tab=hardening / maintenance) land on General. */
 function readView(): View {
@@ -107,8 +126,8 @@ export function SettingsPage() {
     };
   }, [go]);
 
-  // Desktop/tablet: Home and Preferences both show General (Preferences is a card there).
-  const tab: Tab = view === 'home' || view === 'preferences' ? 'general' : view;
+  // Desktop/tablet: Home and every part show General (the parts are cards there).
+  const tab: Tab = view === 'home' || isPart(view) ? 'general' : view;
 
   if (isPhone) {
     if (view === 'home') {
@@ -118,23 +137,15 @@ export function SettingsPage() {
         </div>
       );
     }
-    const title = view === 'preferences' ? 'Preferences' : TABS.find((t) => t.id === view)?.label ?? 'Settings';
+    const title = isPart(view) ? PARTS[view] : TABS.find((t) => t.id === view)?.label ?? 'Settings';
     return (
       <div ref={rootRef} className="space-y-4 pb-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => go(view === 'preferences' ? 'general' : 'home')}
-            aria-label={view === 'preferences' ? 'Back to General' : 'Back to Settings'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#0b1026] shadow-[0_4px_12px_-4px_rgba(15,23,42,0.15)] ring-1 ring-[#eef0f6] dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-[24px] font-extrabold leading-8 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
-            {title}
-          </h1>
-        </div>
-        {view === 'general' ? <GeneralPanel phone onOpenPreferences={() => go('preferences')} /> : null}
+        <PhoneTitle title={title} level={1} onBack={() => go(isPart(view) ? 'general' : 'home')} />
+        {view === 'general' ? <PhoneGeneral onOpen={go} /> : null}
+        {view === 'driving' ? <FleetEnableDriverCard onDone={() => go('general')} /> : null}
+        {view === 'checklist' ? <FleetSetupChecklistCard /> : null}
+        {view === 'platforms' ? <ServiceLinesSettingsCard /> : null}
+        {view === 'ownership' ? <OwnerSecurityCard /> : null}
         {view === 'preferences' ? <PreferencesCard phone /> : null}
         {view === 'integrations' ? <IntegrationsPanel phone /> : null}
         {view === 'help' ? <HelpPanel phone /> : null}
@@ -194,68 +205,55 @@ export function SettingsPage() {
 /** Phone: the 3 tabs as one list; each row opens its own full screen. */
 function PhoneHome({ onOpen }: { onOpen: (v: View) => void }) {
   return (
-    <div className="space-y-4">
-      <p className="text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
-        Manage your fleet preferences, team, and system configurations.
-      </p>
-      <nav aria-label="Settings sections">
-        <SCard className="p-2 md:p-2">
-          <ul className="divide-y divide-[#e9ecf5] dark:divide-slate-800">
-            {TABS.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(t.id)}
-                  className="flex min-h-[72px] w-full items-center gap-4 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-[#f8f9fe] active:bg-[#f5f6fe] dark:hover:bg-slate-800"
-                >
-                  <IconCircle tone={t.tone}>{t.icon}</IconCircle>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-bold text-[#0b1026] dark:text-slate-100">{t.label}</span>
-                    <span className="block truncate text-[13px] text-[#475569] dark:text-slate-400">{t.helper}</span>
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </SCard>
-      </nav>
-    </div>
+    <nav aria-label="Settings sections">
+      <PhoneHelp>Manage your fleet preferences, team, and system configurations.</PhoneHelp>
+      <ul className="space-y-2.5">
+        {TABS.map((t) => (
+          <li key={t.id}>
+            <PhoneRow lead={<IconCircle tone={t.tone}>{t.icon}</IconCircle>} title={t.label} sub={t.helper} onClick={() => onOpen(t.id)} />
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-function GeneralPanel({ phone = false, onOpenPreferences }: { phone?: boolean; onOpenPreferences?: () => void }) {
+/** Phone: the parts of General, a screen each. */
+function PhoneGeneral({ onOpen }: { onOpen: (v: View) => void }) {
+  const { can } = usePermissions();
+  const { canDrive } = useOwnerCanDrive();
+  const rows: { id: Part; sub: string; tone: Tone; icon: React.ReactNode; show?: boolean }[] = [
+    { id: 'checklist', sub: 'First steps for your fleet', tone: 'emerald', icon: <ListChecks className="h-5 w-5" /> },
+    { id: 'preferences', sub: 'Business type, currency, time zone', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
+    { id: 'platforms', sub: 'What is on for your fleet', tone: 'sky', icon: <LayoutGrid className="h-5 w-5" /> },
+    { id: 'driving', sub: 'Turn on your own driver account', tone: 'amber', icon: <Car className="h-5 w-5" />, show: canDrive === false },
+    { id: 'ownership', sub: 'Hand the fleet to someone else', tone: 'violet', icon: <UserCog className="h-5 w-5" />, show: can('settings.edit') },
+  ];
+  return (
+    <ul className="space-y-2.5">
+      {rows.filter((row) => row.show !== false).map((row) => (
+        <li key={row.id}>
+          <PhoneRow lead={<IconCircle tone={row.tone}>{row.icon}</IconCircle>} title={PARTS[row.id]} sub={row.sub} onClick={() => onOpen(row.id)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function GeneralPanel() {
   return (
     <div className="space-y-4 md:space-y-6">
       <FleetEnableDriverCard />
       <FleetSetupChecklistCard />
       <ServiceLinesSettingsCard />
-      {phone ? (
-        <button
-          type="button"
-          onClick={onOpenPreferences}
-          className="flex w-full items-center gap-4 rounded-[24px] border border-[#eef0f6] bg-white p-5 text-left shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] transition-colors active:bg-[#f8f9fe] dark:border-slate-800 dark:bg-slate-900"
-        >
-          <IconCircle tone="indigo">
-            <SlidersHorizontal className="h-5 w-5" />
-          </IconCircle>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-bold text-[#0b1026] dark:text-slate-100" style={headingFont}>
-              Preferences
-            </span>
-            <span className="block text-[13px] text-[#475569] dark:text-slate-400">Business type, currency, time zone and dark mode</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-[#64748b]" aria-hidden />
-        </button>
-      ) : (
-        <PreferencesCard />
-      )}
+      <PreferencesCard />
       <OwnerSecurityCard />
     </div>
   );
 }
 
 function usePreferences() {
+  const phone = useIsMobile();
   const [isSaving, setIsSaving] = useState(false);
   // Locked Fleet Jamaica defaults — not user-selectable until multi-region orgs exist
   const currency = 'jmd';
@@ -263,8 +261,8 @@ function usePreferences() {
   const [darkMode, setDarkMode] = useState(false);
 
   const applyTheme = (isDark: boolean) => {
-    if (isDark) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    // Phones are light only (AppLayout does the same).
+    document.documentElement.classList.toggle('dark', isDark && !phone);
   };
 
   useEffect(() => {
@@ -289,7 +287,7 @@ function usePreferences() {
         if (savedDarkMode !== null) {
           const isDark = savedDarkMode === 'true';
           setDarkMode(isDark);
-          if (isDark) document.documentElement.classList.add('dark');
+          applyTheme(isDark);
         }
       }
     })();
@@ -327,7 +325,7 @@ function businessTypeIcon(icon: string | undefined) {
   return Truck;
 }
 
-/** Desktop: a card with Save in its footer. Phone: its own step with a sticky Save bar. */
+/** Desktop: a card with Save in its footer. Phone: its own screen; nothing there can be changed. */
 function PreferencesCard({ phone = false }: { phone?: boolean }) {
   const { darkMode, changeDarkMode, save, isSaving } = usePreferences();
   const businessConfig = useBusinessConfig();
@@ -335,16 +333,27 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
   const BusinessIcon = businessTypeIcon(entry?.icon);
 
   const saveButton = (
-    <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={() => void save()} disabled={isSaving}>
+    <button type="button" className={btn.primary} onClick={() => void save()} disabled={isSaving}>
       {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
       {isSaving ? 'Saving…' : 'Save changes'}
     </button>
   );
 
+  if (phone) {
+    return (
+      <div className="space-y-2.5">
+        <PhoneHelp text="Currency and time zone are set for Jamaica. To change your business type, contact support." />
+        <PhoneRow lead={<IconCircle tone="indigo" size={40}><BusinessIcon className="h-5 w-5" /></IconCircle>} title="Business type" value={entry?.label ?? 'Rideshare'} />
+        <PhoneRow title="Currency" value="JMD (J$)" />
+        <PhoneRow title="Time zone" value="Jamaica" />
+      </div>
+    );
+  }
+
   return (
     <>
       <SCard>
-        <CardHead title="Preferences">Your display and regional settings.</CardHead>
+        <SettingsHead title="Preferences">Your display and regional settings.</SettingsHead>
 
         <div className="space-y-1">
           <p className="text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Business type</p>
@@ -387,7 +396,7 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
           Locked for Roam Fleet Jamaica. More currencies and time zones will come later.
         </p>
 
-        <div className={cn('flex items-center justify-between gap-4 pt-5', !phone && 'mt-5 border-t border-[#e9ecf5] dark:border-slate-800')}>
+        <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#e9ecf5] pt-5 dark:border-slate-800">
           <div className="min-w-0">
             <label htmlFor="settings-dark-mode" className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
               Dark mode
@@ -400,15 +409,8 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
             className="relative h-11 w-[52px] data-[state=checked]:bg-transparent data-[state=unchecked]:bg-transparent dark:data-[state=unchecked]:bg-transparent before:absolute before:inset-x-0 before:top-2 before:bottom-2 before:rounded-full before:bg-[#cbd5e1] before:transition-colors data-[state=checked]:before:bg-gradient-to-r data-[state=checked]:before:from-[#4f46e5] data-[state=checked]:before:to-[#0ea5e9] dark:before:bg-slate-600 [&>span]:relative [&>span]:z-10 [&>span]:ml-1 [&>span]:size-5 [&>span]:bg-white! [&>span]:shadow-sm [&>span]:data-[state=checked]:translate-x-[24px]" checked={darkMode} onCheckedChange={changeDarkMode} aria-label="Dark mode" />
         </div>
 
-        {!phone ? (
-          <div className="mt-5 flex justify-end border-t border-[#e9ecf5] pt-5 dark:border-slate-800">{saveButton}</div>
-        ) : null}
+        <div className="mt-5 flex justify-end border-t border-[#e9ecf5] pt-5 dark:border-slate-800">{saveButton}</div>
       </SCard>
-      {phone ? (
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-[#e9ecf5] bg-white/95 px-4 pt-3 pb-3 shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.2)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-          {saveButton}
-        </div>
-      ) : null}
     </>
   );
 }
@@ -580,16 +582,17 @@ function IntegrationsPanel({ phone = false }: { phone?: boolean }) {
 
   return (
     <SCard>
-      <CardHead title="Platform integrations">
+      <SettingsHead title="Platform integrations">
         Connect Uber Fleet to sync your vehicles and driver assignments. Trip imports stay separate.
-      </CardHead>
+        {phone ? ' Your Uber connection details stay on the server. Use Setup guide if Connect fails.' : ''}
+      </SettingsHead>
       <Panel className="p-4 md:flex md:items-center md:gap-4 md:p-5">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <span
             aria-hidden
             className={cn(
               'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-[20px] font-extrabold',
-              phone ? 'bg-[#111827] text-white' : 'bg-[#e0e7ff] text-[#4338ca]',
+              'bg-[#e0e7ff] text-[#4338ca]',
             )}
             style={headingFont}
           >
@@ -625,10 +628,10 @@ function IntegrationsPanel({ phone = false }: { phone?: boolean }) {
       </Panel>
       {phone ? <div className="mt-4 flex flex-col gap-3">{buttons}</div> : null}
 
-      <div className="mt-5 flex items-start gap-2 border-t border-[#e9ecf5] pt-4 text-[13px] text-[#64748b] dark:border-slate-800 dark:text-slate-400">
+      {!phone ? <div className="mt-5 flex items-start gap-2 border-t border-[#e9ecf5] pt-4 text-[13px] text-[#64748b] dark:border-slate-800 dark:text-slate-400">
         <LinkIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span>Your Uber connection details stay on the server. Use Setup guide if Connect fails.</span>
-      </div>
+      </div> : null}
 
       <UberSetup
         open={setupOpen}
@@ -690,7 +693,7 @@ function UberSetup({
             ? 'inset-0 top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0'
             : 'flex max-h-[90vh] flex-col rounded-[28px] shadow-[0_20px_40px_-20px_rgba(79,70,229,0.35)] sm:max-w-[680px]',
         )}
-        style={phone ? { paddingTop: 'env(safe-area-inset-top, 0px)' } : undefined}
+        style={phone ? { paddingTop: 'var(--safe-t)' } : undefined}
       >
         <div className={cn('flex items-center gap-4', phone ? 'min-h-16 border-b border-[#e9ecf5] px-5 dark:border-slate-800' : 'px-7 pt-7')}>
           {!phone ? (
@@ -762,7 +765,7 @@ function UberSetup({
               ? 'flex flex-col gap-3 border-t border-[#e9ecf5] px-5 pt-3 dark:border-slate-800'
               : 'flex flex-wrap items-center justify-end gap-3 px-7 pt-4 pb-7',
           )}
-          style={phone ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+          style={phone ? { paddingBottom: 'calc(0.75rem + var(--phone-b))' } : undefined}
         >
           {phone ? (
             <>
@@ -791,35 +794,68 @@ function UberSetup({
   );
 }
 
+/** Phone: installs the app where the browser can; else says how to get it on a computer. */
+function PhoneInstallRow() {
+  const { canInstallAnytime, installing, promptInstall, standalone } = usePwa();
+  if (standalone) return null;
+  const icon = <IconCircle tone="amber"><Download className="h-5 w-5" /></IconCircle>;
+  return canInstallAnytime ? (
+    <PhoneRow lead={icon} title="Install Roam Fleet" sub={installing ? 'Installing…' : 'Add it to this phone'} disabled={installing} onClick={() => void promptInstall()} />
+  ) : (
+    <PhoneRow lead={icon} title="Install on desktop" sub="In Chrome or Edge, open the menu and choose Install" />
+  );
+}
+
 function HelpPanel({ phone = false }: { phone?: boolean }) {
-  const items: { title: string; body: string; icon: React.ReactNode; href?: string }[] = [
+  const items: { title: string; body: string; /** Phone. */ short: string; icon: React.ReactNode; href?: string }[] = [
     {
       title: 'Getting started guide',
       body: 'Learn how to set up your fleet, add drivers and import trips.',
+      short: 'Set up, add drivers, import trips',
       icon: <BookOpen className="h-5 w-5" />,
     },
     {
       title: 'Knowledge base',
       body: 'Detailed articles and answers to common questions about every part of the app.',
+      short: 'Answers to common questions',
       icon: <HelpCircle className="h-5 w-5" />,
     },
     {
       title: 'Contact support',
       body: 'Need help? Get in touch with our support team.',
+      short: 'Email our team',
       icon: <Mail className="h-5 w-5" />,
       href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Roam Fleet help')}`,
     },
   ];
 
+  if (phone) {
+    return (
+      <div className="space-y-2.5">
+        <PhoneHelp text="Guides and help to get the most out of Roam Fleet." />
+        {[...items].reverse().map((it) => (
+          <PhoneRow
+            key={it.title}
+            lead={<IconCircle tone="indigo">{it.icon}</IconCircle>}
+            title={it.title}
+            sub={it.href ? it.short : `${it.short} · coming soon`}
+            href={it.href}
+          />
+        ))}
+        <PhoneInstallRow />
+      </div>
+    );
+  }
+
   return (
     <SCard>
-      <CardHead title="Documentation & training">Guides and help to get the most out of Roam Fleet.</CardHead>
-      <div className={cn('grid gap-3', !phone && 'gap-5 md:grid-cols-2 xl:grid-cols-4')}>
+      <SettingsHead title="Documentation & training">Guides and help to get the most out of Roam Fleet.</SettingsHead>
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <InstallDesktopGuideCard />
         {items.map((it) => {
           const inner = (
             <>
-              <span className={cn(!phone && 'md:mb-4')}>
+              <span className="md:mb-4">
                 <IconCircle tone="indigo">{it.icon}</IconCircle>
               </span>
               <span className="min-w-0 flex-1">
@@ -829,10 +865,9 @@ function HelpPanel({ phone = false }: { phone?: boolean }) {
                 </span>
                 <span className="mt-1.5 block text-[13px] leading-5 text-[#475569] dark:text-slate-300">{it.body}</span>
               </span>
-              {it.href && phone ? <ChevronRight className="h-5 w-5 shrink-0 self-center text-[#64748b]" aria-hidden /> : null}
             </>
           );
-          const box = cn('flex gap-4 rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60', !phone && 'md:flex-col md:gap-0 md:p-5');
+          const box = 'flex gap-4 rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60 md:flex-col md:gap-0 md:p-5';
           return it.href ? (
             <a key={it.title} href={it.href} className={cn(box, 'transition-colors hover:bg-[#eef0fd] dark:hover:bg-slate-800')}>
               {inner}

@@ -2,6 +2,8 @@ import React from 'react';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { ChevronRight } from 'lucide-react';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneRow } from '../drivers/look/PhoneRows';
 
 export interface CategoryGroup {
   /** Unique key for this group */
@@ -35,6 +37,18 @@ export function CategoryGroupCard({ group, onClick }: CategoryGroupCardProps) {
     itemCount,
     badge,
   } = group;
+  const phone = usePhoneFrame() !== null;
+
+  if (phone) {
+    return (
+      <PhoneRow
+        lead={<span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconColor}`}>{icon}</span>}
+        title={title}
+        sub={`${itemCount} ${itemCount === 1 ? 'choice' : 'choices'}`}
+        onClick={() => onClick(id)}
+      />
+    );
+  }
 
   return (
     <Card

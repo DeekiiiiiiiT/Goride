@@ -7,9 +7,9 @@ import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
 import { formatMovementWhen, numField, strField } from '../inventoryData';
 import { formatJmd } from '../inventoryFormat';
-import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
-import { InventoryDesktopHeader, InventorySheet, InventoryTabsRow } from '../InventoryHeader';
-import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { InventoryActionSheet, InventoryDesktopHeader, InventorySheet, InventoryTabsRow } from '../InventoryHeader';
+import { InventoryPhoneBar, InventoryPhoneMainButton, InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { PhoneRow } from '../../settings/PhoneRow';
 import { PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 
 const TYPES: { id: string; label: string }[] = [
@@ -67,6 +67,10 @@ export function In10Movements() {
         shell.stockRows.find((r) => strField(r, 'item_id', '') === shell.movementItemId))
     : null;
   const filtersOn = Boolean(form.typeFilter || form.searchQuery.trim() || shell.movementItemId);
+
+  const [menuFor, setMenuFor] = useState<Record<string, unknown> | null>(null);
+  /** Phone: the place name in plain words. */
+  const place = (label: string) => (isPhone ? label.replace(/ \(virtual\)/i, '') : label);
 
   const closeReversal = () => {
     form.setSelectedMovementId(null);
@@ -150,10 +154,10 @@ export function In10Movements() {
 
   const emptyText = filtersOn ? 'No movements match these filters.' : 'No stock changes yet. Receiving stock adds the first line.';
 
-  const reverseButton = (m: Record<string, unknown>, full = false) => (
+  const reverseButton = (m: Record<string, unknown>) => (
     <button
       type="button"
-      className={`h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold flex items-center justify-center gap-2 ${full ? 'w-full h-12 text-[15px]' : ''}`}
+      className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold flex items-center justify-center gap-2"
       onClick={() => form.setSelectedMovementId(strField(m, 'id', '') || null)}
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">undo</span>
@@ -169,7 +173,7 @@ export function In10Movements() {
             role="dialog"
             aria-modal="true"
             aria-label="Reverse movement"
-            className="relative w-full md:max-w-lg bg-white rounded-t-[28px] md:rounded-[28px] shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)] p-6 md:p-8 flex flex-col gap-5"
+            className="relative w-full md:max-w-lg bg-white rounded-t-[28px] md:rounded-[28px] shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)] p-6 max-md:max-h-[92dvh] max-md:overflow-y-auto max-md:pb-[calc(16px+var(--phone-b))] md:p-8 flex flex-col gap-5"
             data-stitch-data-stitch-id="reversal-specimen-dialog"
             onClick={(e) => e.stopPropagation()}
           >
@@ -191,7 +195,7 @@ export function In10Movements() {
                   {(Array.isArray(selectedMovement.item_names) ? (selectedMovement.item_names as string[]).join(', ') : '') || '—'} × {numField(selectedMovement, 'qty', 0)}
                 </p>
                 <p className="text-[14px] text-on-surface-variant mt-1">
-                  {strField(selectedMovement, 'to_label', '—')} → {strField(selectedMovement, 'from_label', '—')}
+                  {place(strField(selectedMovement, 'to_label', '—'))} → {place(strField(selectedMovement, 'from_label', '—'))}
                 </p>
               </div>
             ) : null}
@@ -199,7 +203,7 @@ export function In10Movements() {
               <label className="text-[15px] font-semibold text-on-surface" htmlFor="reverse-reason">
                 Reason for reversal <span className="text-[#e11d48]">*</span>
               </label>
-              <textarea id="reverse-reason" className="w-full min-h-[112px] px-4 py-3 rounded-[14px] text-[15px] resize-none" placeholder="What went wrong?" value={form.reverseReason} onChange={(e) => form.setReverseReason(e.target.value)} />
+              <textarea id="reverse-reason" className="w-full min-h-[112px] max-md:min-h-[80px] px-4 py-3 rounded-[14px] text-[15px] resize-none" placeholder="What went wrong?" value={form.reverseReason} onChange={(e) => form.setReverseReason(e.target.value)} />
             </div>
             {form.submit.error ? <div className="rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] px-4 py-3 text-[14px]" role="alert">{form.submit.error}</div> : null}
             <div className="flex flex-col-reverse md:flex-row md:justify-end gap-3">
@@ -225,29 +229,14 @@ export function In10Movements() {
 
   if (isPhone) {
     return (
-      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
-        <InventoryPhoneSectionHeader title="Movements" subtitle="Every stock change, kept forever. Mistakes are fixed by reversing them." />
-        <div className="flex items-center gap-3">
-          {!shell.readOnly ? (
-            <button type="button" onClick={() => form.recordMovement()} className="flex-1 h-12 rounded-[14px] bg-primary text-on-primary text-[16px] font-semibold flex items-center justify-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
-              Receive stock
-            </button>
-          ) : (
-            <div className="flex-1" />
-          )}
-          <InventoryOverflowMenu
-            title="More actions"
-            items={[{ label: 'Export CSV', icon: 'download', onClick: () => form.exportCsv() }, ...overviewForm.headerMoreMenuItems]}
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          {search}
-          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filters" className="relative w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">tune</span>
-            {form.typeFilter || shell.movementItemId ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#4f46e5]" aria-hidden="true" /> : null}
-          </button>
-        </div>
+      <div className="fleet-inventory-stitch inventory-stitch-root flex flex-col gap-2.5">
+        <InventoryPhoneSectionHeader title="Movements" />
+        <InventoryPhoneBar
+          search={{ value: form.searchQuery, onChange: (value) => { form.setSearchQuery(value); form.setPage(0); }, label: 'Search item, reference or place' }}
+          filters={{ on: Boolean(form.typeFilter || shell.movementItemId), onClick: () => setFiltersOpen(true) }}
+          menu={[{ label: 'Export CSV', icon: 'download', onClick: () => form.exportCsv() }, ...overviewForm.headerMoreMenuItems]}
+        />
+        {!shell.readOnly ? <InventoryPhoneMainButton icon="add" label="Receive stock" onClick={() => form.recordMovement()} /> : null}
         {itemChip}
 
         {pending ? (
@@ -259,30 +248,41 @@ export function In10Movements() {
             const f = rowFacts(m);
             const when = formatMovementWhen(strField(m, 'created_at', ''));
             return (
-              <div key={strField(m, 'id', '')} className="inv-card p-5 flex flex-col gap-3" data-testid="movement-row" data-type={f.type}>
-                <div className="flex items-center justify-between gap-3">
-                  <TypePill type={f.type} />
-                  <span className="text-[13px] text-on-surface-variant text-right">{when.date}, {when.time}</span>
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-[17px] font-semibold text-on-surface">{f.names.length ? f.names.join(', ') : '—'}</p>
-                  <p className="text-[15px] text-on-surface tabular-nums">Qty {f.qty || '—'} · {f.value ? formatJmd(f.value) : '—'}</p>
-                  <p className="text-[15px] text-on-surface">{f.from} → {f.to}</p>
-                  <p className="text-[13px] text-on-surface-variant">
-                    {f.ref ? `Reference ${f.ref}` : 'No reference'}{f.reason ? ` · ${f.reason}` : ''}
-                  </p>
-                </div>
-                {!shell.readOnly && !f.isReversal ? reverseButton(m, true) : null}
-              </div>
+              <PhoneRow
+                key={strField(m, 'id', '')}
+                testId="movement-row"
+                title={f.names.length ? f.names.join(', ') : '—'}
+                chip={<TypePill type={f.type} />}
+                value={f.value ? formatJmd(f.value) : undefined}
+                note={f.qty ? `Qty ${f.qty}` : undefined}
+                sub={
+                  <>
+                    <span className="block">{place(f.from)} → {place(f.to)}</span>
+                    <span className="block">{when.date}, {when.time}</span>
+                    {f.ref || f.reason ? <span className="block">{[f.ref, f.reason].filter(Boolean).join(' · ')}</span> : null}
+                  </>
+                }
+                onMore={!shell.readOnly && !f.isReversal ? () => setMenuFor(m) : undefined}
+                moreLabel={`More for ${f.ref || f.names.join(', ') || 'this movement'}`}
+              />
             );
           })
         )}
 
-        <div className="flex items-center justify-between text-[14px] text-on-surface-variant">
-          {showing}
-          <span>Page {form.page + 1} of {form.pageCount}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 [&>button]:w-full">{pager}</div>
+        {form.pageCount > 1 ? (
+          <>
+            <p className="text-center text-[14px] text-on-surface-variant">{showing}</p>
+            <div className="grid grid-cols-2 gap-3 [&>button]:w-full">{pager}</div>
+          </>
+        ) : null}
+
+        <InventoryActionSheet
+          open={menuFor != null}
+          title={menuFor ? rowFacts(menuFor).names.join(', ') || 'Movement' : ''}
+          subtitle={menuFor ? rowFacts(menuFor).ref || undefined : undefined}
+          onClose={() => setMenuFor(null)}
+          rows={menuFor ? [{ label: 'Reverse', icon: 'undo', onClick: () => form.setSelectedMovementId(strField(menuFor, 'id', '') || null) }] : []}
+        />
 
         <InventorySheet
           open={filtersOpen}

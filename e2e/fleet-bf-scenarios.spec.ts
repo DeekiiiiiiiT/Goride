@@ -8,7 +8,7 @@ import {
   isPhone,
   openBf,
   settle,
-  strip,
+  pagesSheet,
   tab,
   top,
   type BfPage,
@@ -37,11 +37,10 @@ for (const p of PAGES) {
     await expectNoCrash(page);
   });
 
-  test(`3 ${BF[p].label}: phone page strip marks this page`, async ({ page }) => {
-    test.skip(!isPhone(page), "the strip is phone and tablet only");
+  test(`3 ${BF[p].label}: the pages behind the screen's name mark this page`, async ({ page }) => {
+    test.skip(!isPhone(page), "phone only");
     await openBf(page, p);
-    await expect(strip(page)).toBeVisible();
-    await expect(strip(page).locator('[aria-current="page"]')).toHaveText(BF[p].label);
+    await expect((await pagesSheet(page)).locator('[aria-current="page"]')).toHaveText(BF[p].label);
   });
 
   for (const t of BF[p].tabs) {
@@ -58,10 +57,10 @@ for (const p of PAGES) {
   }
 }
 
-test("5 Strip: tap Statements from the Overview, then Back returns", async ({ page }) => {
-  test.skip(!isPhone(page), "the strip is phone and tablet only");
+test("5 Pages: tap Statements from the Overview, then Back returns", async ({ page }) => {
+  test.skip(!isPhone(page), "phone only");
   await openBf(page, "overview");
-  await strip(page).getByRole("button", { name: "Statements" }).click();
+  await (await pagesSheet(page)).getByRole("button", { name: "Statements" }).click();
   await settle(page);
   await expect(page).toHaveURL(/\/statements/);
   await page.goBack();

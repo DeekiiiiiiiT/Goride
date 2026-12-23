@@ -11,6 +11,8 @@ import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeRes
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Vehicle } from '../../../types/vehicle';
+import { PhoneFixed } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
 import { KmLTracking } from '../KmLTracking';
 
 export type VehicleDetailKmTrackingAnalytics = {
@@ -31,13 +33,19 @@ export type VehicleDetailKmTrackingAnalytics = {
 export interface VehicleDetailKmTrackingTabProps {
   analytics: VehicleDetailKmTrackingAnalytics;
   vehicle: Vehicle;
+  /** Phone: the days row, behind the filter icon. */
+  period?: React.ReactNode;
 }
 
-export function VehicleDetailKmTrackingTab({ analytics, vehicle }: VehicleDetailKmTrackingTabProps) {
+export function VehicleDetailKmTrackingTab({ analytics, vehicle, period }: VehicleDetailKmTrackingTabProps) {
+  const avgKm = (analytics.metrics.totalDistance / 30).toFixed(1);
+  const dailyRevenue = (analytics.metrics.earningsPerKm * (analytics.metrics.totalDistance / 30)).toLocaleString('en-JM', { style: 'currency', currency: 'JMD' }).replace(/^JMD\s*|^\$/, 'J$');
+  const kmYear = ((analytics.metrics.totalDistance / 30) * 365).toLocaleString(undefined, { maximumFractionDigits: 0 });
   return (
           <TabsContent value="km-tracking" className="space-y-6 mt-6">
               <Tabs defaultValue="km-overview" className="w-full">
-                  <TabsList className="w-full justify-start bg-transparent border-b border-slate-200 rounded-none h-auto p-0 mb-6 gap-6">
+                  <PhoneFixed order={5} className="rvp">
+                  <TabsList className="rvp-sub w-full justify-start bg-transparent border-b border-slate-200 rounded-none h-auto p-0 mb-6 gap-6 max-md:mb-0">
                       <TabsTrigger 
                           value="km-overview" 
                           className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-600 border-b-2 border-transparent rounded-none px-0 py-2"
@@ -51,13 +59,16 @@ export function VehicleDetailKmTrackingTab({ analytics, vehicle }: VehicleDetail
                           Km/L Tracking
                       </TabsTrigger>
                   </TabsList>
+                  </PhoneFixed>
 
                   <TabsContent value="km-overview" className="space-y-6 mt-0">
+                      {period ? <PhoneFilters title="Dates" doneLabel="Show these days">{period}</PhoneFilters> : null}
+                      <PhoneStats items={[{ label: 'Km a year', value: kmYear }, { label: 'Km a day', value: avgKm }, { label: 'Est. a day', value: dailyRevenue }]} />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <Card>
                               <CardHeader>
                                   <CardTitle>Km by Platform</CardTitle>
-                                  <CardDescription>Where are the miles coming from?</CardDescription>
+                                  <CardDescription className="max-md:hidden">Where are the miles coming from?</CardDescription>
                               </CardHeader>
                               <CardContent className="h-[300px]">
                                   <ResponsiveContainer width="100%" height="100%" minHeight={200}>
@@ -75,7 +86,7 @@ export function VehicleDetailKmTrackingTab({ analytics, vehicle }: VehicleDetail
                               </CardContent>
                           </Card>
                           
-                          <Card>
+                          <Card className="max-md:hidden">
                               <CardHeader>
                                   <CardTitle>Projected Annual Mileage</CardTitle>
                                   <CardDescription>Based on current trends</CardDescription>
@@ -83,16 +94,16 @@ export function VehicleDetailKmTrackingTab({ analytics, vehicle }: VehicleDetail
                               <CardContent>
                                   <div className="text-center py-10">
                                       <div className="text-5xl font-bold text-slate-900 mb-2">
-                                          {((analytics.metrics.totalDistance / 30) * 365).toLocaleString(undefined, {maximumFractionDigits: 0})}
+                                          {kmYear}
                                       </div>
                                       <p className="text-sm text-slate-500 uppercase tracking-widest font-semibold">Km / Year</p>
                                       <div className="mt-6 flex justify-center gap-8">
                                           <div>
-                                              <p className="text-2xl font-bold text-slate-700">{(analytics.metrics.totalDistance / 30).toFixed(1)}</p>
+                                              <p className="text-2xl font-bold text-slate-700">{avgKm}</p>
                                               <p className="text-xs text-slate-400">Avg Km / Day</p>
                                           </div>
                                           <div>
-                                              <p className="text-2xl font-bold text-slate-700">{(analytics.metrics.earningsPerKm * (analytics.metrics.totalDistance / 30)).toLocaleString('en-JM', { style: 'currency', currency: 'JMD' }).replace(/^JMD\s*|^\$/, 'J$')}</p>
+                                              <p className="text-2xl font-bold text-slate-700">{dailyRevenue}</p>
                                               <p className="text-xs text-slate-400">Est. Daily Rev</p>
                                           </div>
                                       </div>

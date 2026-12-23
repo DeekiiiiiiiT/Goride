@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Loader2, MoreHorizontal, Shield, UserPlus } from 'lucide-react';
+import { Loader2, Mail, MoreHorizontal, PauseCircle, PlayCircle, Shield, Smartphone, Trash2, UserPlus } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
@@ -19,6 +19,14 @@ import { ENTERPRISE_INVITABLE_ROLES, enterpriseSeatHasPermission, resolveEnterpr
 import { FleetTagSection } from './FleetTagSection';
 import { StaffInviteBanner } from './StaffInviteBanner';
 import { formatJMD } from '../../utils/formatJMD';
+import { PhoneAlert, PhoneFooter, PhoneHelp, PhoneSearch, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneSections } from '../phone/PhoneSections';
+import { Chip, DriverAvatar, MoneyDialog, MoneyPopup, btn, helpCls, inputCls, labelCls } from '../money/moneyLook';
+import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+import { PhoneFacts, PhoneRow, PhoneRowList } from '../drivers/look/PhoneRows';
+import { cn } from '../ui/utils';
+import { format } from 'date-fns';
 
 const FLEET_INVITABLE = [
   { value: 'fleet_manager', label: 'Manager', description: 'Runs day-to-day work. Cannot invite staff, change the Fleet Tag, or remove drivers.' },
@@ -106,6 +114,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
   const canWorkforceRemove = can('workforce.remove');
   const canPause = can('workforce.pause');
 
+  const onPhone = usePhoneFrame() !== null;
   const [seats, setSeats] = useState<Seat[]>([]);
   const [invites, setInvites] = useState<Seat[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -178,7 +187,294 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
     return rows.filter((r) => `${r.name} ${r.email} ${r.role}`.toLowerCase().includes(q));
   }, [seats, invites, query]);
 
+  const parts = usePhoneSections('Team', [
+    { id: 'staff', label: fetchLoading ? 'Staff' : `Staff (${seats.length + invites.length})` },
+    ...(productLine === 'fleet'
+      ? [
+          { id: 'workforce', label: fetchLoading ? 'Drivers' : `Drivers (${workers.length})` },
+          { id: 'requests', label: pendingJoins > 0 ? `Join Requests (${pendingJoins})` : 'Join Requests' },
+          { id: 'activity', label: 'Activity' },
+        ]
+      : []),
+  ]);
+  const [menu, setMenuState] = useState<{ title: string; actions: PhoneSheetAction[] } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const setMenu = (next: { title: string; actions: PhoneSheetAction[] }) => { setMenuState(next); setMenuOpen(true); };
+
+  const sendInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run('invite', async () => {
+      const result = await api.teamInvite(inviteForm);
+      toast.success(result.message || `Invite emailed to ${inviteForm.email}`);
+      setInviteOpen(false);
+    });
+  };
+  const saveRole = () => roleTarget && void run('role', async () => { await api.updateTeamMemberRole(roleTarget.id, newRole); setRoleTarget(null); toast.success('Role updated'); });
+  const savePhone = () => phoneTarget && void run('phone', async () => {
+    const res = await api.setStaffAlertPhone(phoneTarget.id, phoneDraft);
+    setPhoneTarget(null);
+    toast.success(res.alertPhone ? `Saved ${res.alertPhone}` : 'Mobile number removed');
+  });
+  const removeSeat = () => removeTarget && void run('remove', async () => { await api.removeTeamMember(removeTarget.id); setRemoveTarget(null); toast.success('Removed from team'); });
+  const endOff = busy === 'end' || checkFailed || (blockers.length > 0 && confirmName.trim().toLowerCase() !== (endTarget?.name || '').trim().toLowerCase());
+  const endWorker = () => endTarget && void run('end', async () => {
+    await api.endWorkforceMember(endTarget.userId, { confirmName, serviceLine: endTarget.serviceLine });
+    setEndTarget(null);
+    toast.success('Removed from fleet');
+  });
+
   const pendingJoinsLabel = pendingJoins > 0 ? `Join Requests (${pendingJoins})` : 'Join Requests';
+
+  if (onPhone) {
+    const day = (iso: string | null) => (iso ? format(new Date(iso), 'd MMM yyyy') : '—');
+    const emptyCard = (title: string, body: string) => (
+      <div className="rounded-[20px] border border-[#eef0f6] bg-white px-5 py-8 text-center shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)]">
+        <p className="text-[16px] font-semibold text-[#0b1026]">{title}</p>
+        <p className="mt-1 text-[14px] text-[#64748b]">{body}</p>
+      </div>
+    );
+    const skeleton = <ListSkeleton rows={5} itemClassName="h-[72px] rounded-[20px]" className="space-y-2.5" />;
+    const statusChip = (status: string) => (
+      <Chip tone={status === 'active' ? 'emerald' : status === 'invited' ? 'indigo' : 'amber'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Chip>
+    );
+    const openPhone = (m: Seat) => { setPhoneTarget(m); setPhoneDraft(m.alertPhone || ''); };
+    const act = (m: Seat, work: () => Promise<unknown>, done: string) => () => void run(m.id, async () => { await work(); toast.success(done); });
+    const staffActions = (m: Seat): PhoneSheetAction[] => {
+      const list: PhoneSheetAction[] = [];
+      if (m.isOwner) {
+        if (canEditRole) list.push({ key: 'phone', label: 'Mobile number for alerts', icon: <Smartphone className="h-5 w-5" />, onSelect: () => openPhone(m) });
+        return list;
+      }
+      if (m.status === 'invited' && canInvite) {
+        list.push(
+          { key: 'resend', label: 'Resend invite', icon: <Mail className="h-5 w-5" />, disabled: busy === m.id, onSelect: act(m, () => api.resendStaffInvite(m.inviteId || ''), 'Invite resent') },
+          { key: 'revoke', label: 'Revoke invite', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: act(m, () => api.revokeStaffInvite(m.inviteId || ''), 'Invite revoked') },
+        );
+      }
+      if (m.status === 'active' && canEditRole) {
+        list.push(
+          { key: 'role', label: 'Change role', icon: <Shield className="h-5 w-5" />, onSelect: () => { setRoleTarget(m); setNewRole(m.role); } },
+          { key: 'phone', label: 'Mobile number for alerts', icon: <Smartphone className="h-5 w-5" />, onSelect: () => openPhone(m) },
+        );
+      }
+      if (m.status === 'active' && canReset) list.push({ key: 'reset', label: 'Send password reset email', icon: <Mail className="h-5 w-5" />, onSelect: act(m, () => api.sendStaffResetEmail(m.id), 'Reset email sent') });
+      if (m.status === 'active' && canSuspend) list.push({ key: 'suspend', label: 'Suspend', icon: <PauseCircle className="h-5 w-5" />, onSelect: act(m, () => api.setStaffStatus(m.id, 'suspended'), 'Seat suspended') });
+      if (m.status === 'suspended' && canSuspend) list.push({ key: 'reactivate', label: 'Reactivate', icon: <PlayCircle className="h-5 w-5" />, onSelect: act(m, () => api.setStaffStatus(m.id, 'active'), 'Seat active again') });
+      if (m.status !== 'invited' && canRemove) list.push({ key: 'remove', label: 'Remove from team', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => setRemoveTarget(m) });
+      return list;
+    };
+    const workerActions = (w: Worker): PhoneSheetAction[] => {
+      const list: PhoneSheetAction[] = [];
+      if (canPause && w.status === 'active') list.push({ key: 'pause', label: 'Pause in this fleet', icon: <PauseCircle className="h-5 w-5" />, disabled: busy === w.userId, onSelect: () => void run(w.userId, async () => { await api.pauseWorkforceMember(w.userId, w.serviceLine); toast.success('Paused in this fleet'); }) });
+      if (canPause && w.status === 'paused') list.push({ key: 'resume', label: 'Resume', icon: <PlayCircle className="h-5 w-5" />, disabled: busy === w.userId, onSelect: () => void run(w.userId, async () => { await api.resumeWorkforceMember(w.userId, w.serviceLine); toast.success('Resumed'); }) });
+      if (canWorkforceRemove) list.push({ key: 'end', label: 'Remove from fleet', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: list.length ? true : undefined, onSelect: () => { setEndTarget(w); setConfirmName(''); setBlockers([]); setCheckFailed(false); void api.offboardingCheck(w.userId).then((r) => setBlockers(r.blockers || [])).catch(() => setCheckFailed(true)); } });
+      return list;
+    };
+    const roleChoice = (value: string, onPick: (role: string) => void) => (
+      <div role="radiogroup" aria-label="Role" className="space-y-2">
+        {invitable.map((r) => {
+          const on = r.value === value;
+          return (
+            <button
+              key={r.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onPick(r.value)}
+              className={cn('flex min-h-[56px] w-full items-center gap-3 rounded-[16px] border-[1.5px] px-4 py-2.5 text-left', on ? 'border-[#4f46e5] bg-[#eef2ff]' : 'border-[#d7dbe8] bg-white')}
+            >
+              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-[#4f46e5]' : 'border-[#94a3b8]')} aria-hidden>
+                {on ? <span className="h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold text-[#0b1026]">{r.label}</span>
+                <span className="block text-[13px] leading-[18px] text-[#64748b]">{r.description}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+    const wait = (key: string) => (busy === key ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null);
+
+    return (
+      <div className="space-y-2.5">
+        <StaffInviteBanner />
+        {loadError ? <PhoneAlert id="team-load" tone="danger" title={loadError} actionLabel="Try again" onAction={() => void load()} /> : null}
+        {parts.strip}
+
+        {parts.show('staff') ? (
+          <>
+            <PhoneSearch value={query} onChange={setQuery} label="Search staff">{null}</PhoneSearch>
+            <PhoneHelp>
+              {invitable.map((r) => <p key={r.value}><strong>{r.label}.</strong> {r.description}</p>)}
+            </PhoneHelp>
+            {canInvite ? (
+              <PhoneFooter>
+                <button type="button" className={`${btn.primary} w-full`} onClick={() => setInviteOpen(true)}>
+                  <UserPlus className="h-4 w-4" aria-hidden />
+                  Invite staff
+                </button>
+              </PhoneFooter>
+            ) : null}
+            {fetchLoading ? skeleton : staffRows.length === 0 ? (
+              query.trim() ? emptyCard('No one found', 'Try another name or email.') : emptyCard('No staff yet', 'Invite someone who works for your company.')
+            ) : (
+              <PhoneMore rows={staffRows} step={10}>{(rows) => (
+                <PhoneRowList label="Staff">
+                  {rows.map((m) => {
+                    const actions = staffActions(m);
+                    return (
+                      <PhoneRow
+                        key={m.id}
+                        lead={<DriverAvatar id={m.id} name={m.name} size={40} />}
+                        title={m.name}
+                        sub={<><span className="block">{roleLabel(m.role)}{m.lastActive ? ` · active ${day(m.lastActive)}` : ''}</span>{m.email && m.email !== m.name ? <span className="block break-all">{m.email}</span> : null}{m.alertPhone ? <span className="block">Alerts by text: {m.alertPhone}</span> : null}</>}
+                        chip={m.status === 'active' ? undefined : statusChip(m.status)}
+                        onMore={actions.length ? () => setMenu({ title: m.name, actions }) : undefined}
+                        moreLabel="Staff actions"
+                      />
+                    );
+                  })}
+                </PhoneRowList>
+              )}</PhoneMore>
+            )}
+          </>
+        ) : null}
+
+        {parts.show('workforce') ? (
+          <>
+            <PhoneHelp>Actions here end or pause a driver&apos;s work with your fleet. They do not change their login.</PhoneHelp>
+            <FleetTagSection mode="tag" />
+            {fetchLoading ? skeleton : workers.length === 0 ? emptyCard('No drivers yet', 'Share your Fleet Tag so they can ask to join.') : (
+              <PhoneMore rows={workers} step={10}>{(rows) => (
+                <PhoneRowList label="Drivers and couriers">
+                  {rows.map((w) => {
+                    const actions = workerActions(w);
+                    return (
+                      <PhoneRow
+                        key={`${w.userId}-${w.serviceLine}`}
+                        lead={<DriverAvatar id={w.userId} name={w.name} size={40} />}
+                        title={w.name}
+                        sub={<><span className="block">{w.serviceLine === 'rush_delivery' ? 'Courier' : 'Driver'} · joined {day(w.joinedAt)}</span>{w.email && w.email !== w.name ? <span className="block break-all">{w.email}</span> : null}</>}
+                        chip={w.status === 'active' ? undefined : statusChip(w.status)}
+                        onMore={actions.length ? () => setMenu({ title: w.name, actions }) : undefined}
+                        moreLabel={`Actions for ${w.name}`}
+                      />
+                    );
+                  })}
+                </PhoneRowList>
+              )}</PhoneMore>
+            )}
+          </>
+        ) : null}
+
+        {parts.show('requests') ? <FleetTagSection mode="requests" /> : null}
+
+        {parts.show('activity') ? (
+          fetchLoading ? skeleton : events.length === 0 ? emptyCard('No team activity yet', 'Invites and role changes show here.') : (
+            <PhoneMore rows={events} step={10}>{(rows) => (
+              <PhoneRowList label="Team activity">
+                {rows.map((event) => (
+                  <PhoneRow key={String(event.id)} title={activitySentence(event, seats)} sub={event.created_at ? format(new Date(String(event.created_at)), 'd MMM yyyy, h:mm a') : undefined} />
+                ))}
+              </PhoneRowList>
+            )}</PhoneMore>
+          )
+        ) : null}
+
+        <PhoneActionSheet open={menuOpen} onOpenChange={setMenuOpen} title={menu?.title || 'Actions'} actions={menu?.actions || []} />
+
+        <MoneyDialog
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
+          title="Invite staff"
+          description="We email them. They set their own password."
+          footer={
+            <button type="submit" form="team-invite" className={`${btn.primary} w-full`} disabled={busy === 'invite'}>
+              {wait('invite')}
+              Send invite
+            </button>
+          }
+        >
+          <form id="team-invite" className="space-y-4" onSubmit={sendInvite}>
+            <div>
+              <label htmlFor="invite-staff-name" className={labelCls}>Name</label>
+              <input id="invite-staff-name" required className={inputCls} value={inviteForm.name} onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })} />
+            </div>
+            <div>
+              <label htmlFor="invite-staff-email" className={labelCls}>Email</label>
+              <input id="invite-staff-email" required type="email" className={inputCls} value={inviteForm.email} onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })} />
+            </div>
+            <div>
+              <p className={labelCls}>Role</p>
+              {roleChoice(inviteForm.role, (role) => setInviteForm({ ...inviteForm, role }))}
+            </div>
+          </form>
+        </MoneyDialog>
+
+        <MoneyPopup
+          open={!!roleTarget}
+          onOpenChange={(open) => !open && setRoleTarget(null)}
+          title="Change role"
+          description={roleTarget?.name}
+          footer={<button type="button" className={btn.primary} disabled={!roleTarget || busy === 'role'} onClick={saveRole}>{wait('role')}Update role</button>}
+        >
+          {roleChoice(newRole, setNewRole)}
+        </MoneyPopup>
+
+        <MoneyPopup
+          open={!!phoneTarget}
+          onOpenChange={(open) => !open && setPhoneTarget(null)}
+          title="Mobile number for alerts"
+          description={phoneTarget?.name}
+          footer={<button type="button" className={btn.primary} disabled={!phoneTarget || busy === 'phone'} onClick={savePhone}>{wait('phone')}Save number</button>}
+        >
+          <label htmlFor="alert-phone" className={labelCls}>Mobile number</label>
+          <input id="alert-phone" inputMode="tel" className={inputCls} placeholder="876 555 1234" value={phoneDraft} onChange={(e) => setPhoneDraft(e.target.value)} />
+          <p className={helpCls}>They get a text when a week needs attention for too long. Leave it empty to stop the texts.</p>
+        </MoneyPopup>
+
+        <MoneyPopup
+          open={!!removeTarget}
+          onOpenChange={(open) => !open && setRemoveTarget(null)}
+          title="Remove from team"
+          footer={
+            <>
+              <button type="button" className={btn.danger} disabled={busy === 'remove'} onClick={removeSeat}>{wait('remove')}Remove from team</button>
+              <button type="button" className={btn.secondary} onClick={() => setRemoveTarget(null)}>Cancel</button>
+            </>
+          }
+        >
+          <p className="text-[15px] leading-6 text-[#334155]">{removeTarget?.name} loses access to this dashboard. Their Roam account stays.</p>
+        </MoneyPopup>
+
+        <MoneyPopup
+          open={!!endTarget}
+          onOpenChange={(open) => !open && setEndTarget(null)}
+          title="Remove from fleet"
+          description={endTarget?.name}
+          footer={
+            <>
+              <button type="button" className={btn.danger} disabled={endOff} onClick={endWorker}>{wait('end')}{blockers.length ? 'Remove anyway' : 'Remove now'}</button>
+              <button type="button" className={btn.secondary} onClick={() => setEndTarget(null)}>Cancel</button>
+            </>
+          }
+        >
+          <p className="text-[15px] leading-6 text-[#334155]">
+            {checkFailed ? "We couldn't confirm what's still open. Try again." : `${blockers.length ? 'Something is still open.' : 'Nothing is still open.'} Their Roam login stays. Past weeks stay in your history.`}
+          </p>
+          {!checkFailed && blockers.length > 0 ? (
+            <>
+              <PhoneFacts items={blockers.map((b) => ({ label: b.label, value: typeof b.amount === 'number' ? formatJMD(b.amount, 2) : '' }))} />
+              <label htmlFor="end-name" className={cn(labelCls, 'mt-4')}>Type {endTarget?.name} to continue</label>
+              <input id="end-name" className={inputCls} value={confirmName} onChange={(e) => setConfirmName(e.target.value)} />
+            </>
+          ) : null}
+        </MoneyPopup>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -199,14 +495,12 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
       )}
 
       <Tabs defaultValue="staff">
-        <div className="overflow-x-auto">
           <TabsList>
             <TabsTrigger value="staff">{fetchLoading ? 'Staff' : `Staff (${seats.length + invites.length})`}</TabsTrigger>
             {productLine === 'fleet' && <TabsTrigger value="workforce">{fetchLoading ? 'Drivers & Couriers' : `Drivers & Couriers (${workers.length})`}</TabsTrigger>}
             {productLine === 'fleet' && <TabsTrigger value="requests">{pendingJoinsLabel}</TabsTrigger>}
             {productLine === 'fleet' && <TabsTrigger value="activity">Activity</TabsTrigger>}
           </TabsList>
-        </div>
 
         <TabsContent value="staff">
           <Card>
@@ -269,8 +563,8 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
                           ) : null}
                         </TableCell>
                         <TableCell><Badge variant="outline">{roleLabel(member.role)}</Badge></TableCell>
-                        <TableCell className="capitalize">{member.status}</TableCell>
-                        <TableCell>{member.lastActive ? new Date(member.lastActive).toLocaleDateString() : '—'}</TableCell>
+                        <TableCell data-label="Status" className="capitalize">{member.status}</TableCell>
+                        <TableCell data-label="Last active">{member.lastActive ? new Date(member.lastActive).toLocaleDateString() : '—'}</TableCell>
                         <TableCell className="text-right">
                           {member.isOwner ? (
                             canEditRole ? (
@@ -278,6 +572,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                               
                                 onClick={() => { setPhoneTarget(member); setPhoneDraft(member.alertPhone || ''); }}
                               >
                                 Mobile number for alerts
@@ -405,14 +700,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <DialogTitle>Invite staff</DialogTitle>
             <DialogDescription>We email them. They set their own password. You never see it.</DialogDescription>
           </DialogHeader>
-          <form className="space-y-3" onSubmit={(e) => {
-            e.preventDefault();
-            void run('invite', async () => {
-              const result = await api.teamInvite(inviteForm);
-              toast.success(result.message || `Invite emailed to ${inviteForm.email}`);
-              setInviteOpen(false);
-            });
-          }}>
+          <form className="space-y-3" onSubmit={sendInvite}>
             <div><Label>Name</Label><Input required value={inviteForm.name} onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })} /></div>
             <div><Label>Email</Label><Input required type="email" value={inviteForm.email} onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })} /></div>
             <div>
@@ -440,7 +728,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <SelectContent>{invitable.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
           </Select>
           <DialogFooter>
-            <Button disabled={!roleTarget || busy === 'role'} onClick={() => roleTarget && void run('role', async () => { await api.updateTeamMemberRole(roleTarget.id, newRole); setRoleTarget(null); toast.success('Role updated'); })}>Update role</Button>
+            <Button disabled={!roleTarget || busy === 'role'} onClick={saveRole}>Update role</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -468,11 +756,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <Button variant="outline" onClick={() => setPhoneTarget(null)}>Cancel</Button>
             <Button
               disabled={!phoneTarget || busy === 'phone'}
-              onClick={() => phoneTarget && void run('phone', async () => {
-                const res = await api.setStaffAlertPhone(phoneTarget.id, phoneDraft);
-                setPhoneTarget(null);
-                toast.success(res.alertPhone ? `Saved ${res.alertPhone}` : 'Mobile number removed');
-              })}
+              onClick={savePhone}
             >
               Save number
             </Button>
@@ -488,7 +772,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemoveTarget(null)}>Cancel</Button>
-            <Button variant="destructive" disabled={busy === 'remove'} onClick={() => removeTarget && void run('remove', async () => { await api.removeTeamMember(removeTarget.id); setRemoveTarget(null); toast.success('Removed from team'); })}>Remove from team</Button>
+            <Button variant="destructive" disabled={busy === 'remove'} onClick={removeSeat}>Remove from team</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -520,12 +804,8 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <Button variant="outline" onClick={() => setEndTarget(null)}>Cancel</Button>
             <Button
               variant="destructive"
-              disabled={busy === 'end' || checkFailed || (blockers.length > 0 && confirmName.trim().toLowerCase() !== (endTarget?.name || '').trim().toLowerCase())}
-              onClick={() => endTarget && void run('end', async () => {
-                await api.endWorkforceMember(endTarget.userId, { confirmName, serviceLine: endTarget.serviceLine });
-                setEndTarget(null);
-                toast.success('Removed from fleet');
-              })}
+              disabled={endOff}
+              onClick={endWorker}
             >{blockers.length ? 'Remove anyway' : 'Remove now'}</Button>
           </DialogFooter>
         </DialogContent>

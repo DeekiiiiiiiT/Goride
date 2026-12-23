@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { closeTop, expectGoodLook, isPhone, openDialog, openFuel } from "./fleetFuelCheckHelpers";
+import { closeTop, expectGoodLook, isPhone, openDialog, openFuel, press } from "./fleetFuelCheckHelpers";
 
 /**
  * Transaction Logs: a gas card charge with no fill (from the card statement) on the TEST COPY.
@@ -51,6 +51,7 @@ const chip = (page: Page) => page.getByTestId("unlinked-charges-chip");
 
 async function openLogs(page: Page) {
   await openFuel(page, "logs");
+  if (isPhone(page)) await press(page, /^Filters/); // the chip sits with the other filters there
   await expect(chip(page)).toBeVisible();
 }
 
@@ -102,10 +103,10 @@ test("3. Desktop: the ⋯ menu keeps every choice", async ({ page }, ti) => {
 test("4. The top chip is amber while charges wait, and shows only them when pressed", async ({ page }, ti) => {
   await openLogs(page);
   await expect(chip(page)).toContainText(/Card charges with no fill \([1-9]\d*\)/);
-  await expect(chip(page)).toHaveClass(/fffbeb/);
+  if (!isPhone(page)) await expect(chip(page)).toHaveClass(/fffbeb/);
   await chip(page).click();
   await expect(chip(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(chip(page)).toHaveClass(/d97706/);
+  if (!isPhone(page)) await expect(chip(page)).toHaveClass(/d97706/);
   if (!isPhone(page)) {
     await expect(page.getByTestId("unlinked-charge-tag").filter({ visible: true }).first()).toBeVisible();
   }
@@ -118,6 +119,7 @@ test("5. Phone: the fill's action sheet keeps every choice", async ({ page }, ti
   test.skip(!isPhone(page), "Phone sheet");
   await openLogs(page);
   await chip(page).click();
+  await press(page, "Show results");
   await page.getByRole("button", { name: /^More actions for/ }).filter({ visible: true }).first().click();
   const sheet = openDialog(page);
   for (const name of ["Accept as a fill", "Link to a fill", "Ask the driver to log it", "Dismiss"]) {
