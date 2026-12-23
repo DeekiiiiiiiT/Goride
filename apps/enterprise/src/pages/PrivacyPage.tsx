@@ -132,7 +132,9 @@ export function PrivacyPage() {
                 staff; the parts, prices, photos, sales and counts you enter; the name and phone number you
                 type when you hold a part for a customer; reports when the app fails. If you allow
                 notifications, we also keep an address for your phone so we can send the morning alert. We
-                don&apos;t collect your location, contacts or card details.
+                don&apos;t collect your contacts or card details. The Android app doesn&apos;t use your location.
+                On the website, we use it only if you tap <strong>Use my location</strong>, to put your shop on
+                the map.
               </p>
               <p>
                 <strong>Why.</strong> Only to run the app for your store. We don&apos;t sell it or use it for ads.

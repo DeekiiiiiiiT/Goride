@@ -2887,10 +2887,10 @@ Also fixed there: after allowing alerts in the phone's settings, the first sheet
 
 **Code review (23 Dec 2026):** whole slice read. One fault, fixed: "Use my location" could never work in the app, which has no location permission; it's hidden there and the map is tapped (check a26). The website keeps it.
 
-**Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. Waiting for the owner on two points: "We don't collect your location" isn't exact (the website's button puts the shop's pin where the person stands), and the contact address (now `ROAM_LEGAL.privacyContactEmail`; none of the Roam domains checked, roamenterprise.co/.com, roamrush.app, roamfleet.co and roamplug.app, has a mail server).
+**Privacy page:** the approved words are section 5 of `apps/enterprise/src/pages/PrivacyPage.tsx`, not live. The owner approved the exact location wording and the contact address `ROAM_LEGAL.privacyContactEmail` on 23 Dec 2026 (none of the Roam domains checked has a mail server).
 
 **Left before go-live**
-1. The owner's answer on those two points.
+1. The owner's yes to go live.
 2. The go-live order in §16.23, with the privacy page (Enterprise website) before the app goes to Play. The return link is in `supabase/config.toml` but not on the live list.
 3. The TEST app on the phone is from before the location fix.
 

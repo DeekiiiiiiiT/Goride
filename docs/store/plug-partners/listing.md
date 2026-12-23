@@ -60,11 +60,11 @@ Your business is checked by Roam before it opens.
 
 ## Privacy page: words to add before the app is sent to Play
 
-Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Draft, for the owner to approve:
+Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Approved by the owner 23 Dec 2026, on the page in the code (section 5), not live yet:
 
 > **Roam Plug Partners (auto parts stores)**
 >
-> *What we keep.* Your name, email and phone number; your business, shops and staff; the parts, prices, photos, sales and counts you enter; the name and phone number you type when you hold a part for a customer; reports when the app fails. If you allow notifications, we also keep an address for your phone so we can send the morning alert. We don't collect your location, contacts or card details.
+> *What we keep.* Your name, email and phone number; your business, shops and staff; the parts, prices, photos, sales and counts you enter; the name and phone number you type when you hold a part for a customer; reports when the app fails. If you allow notifications, we also keep an address for your phone so we can send the morning alert. We don't collect your contacts or card details. The Android app doesn't use your location. On the website, we use it only if you tap **Use my location**, to put your shop on the map.
 >
 > *Why.* Only to run the app for your store. We don't sell it or use it for ads.
 >
