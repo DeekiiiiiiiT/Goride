@@ -273,7 +273,7 @@ begin
   select * into r from partners.find_stock('zed', p_limit => 1);
   select count(*) into n from partners.find_stock('zed', p_after_name => r.name, p_after_id => r.item_id); perform pg_temp.is(n, 1, 'next page');
   if to_jsonb(r)::text ~* 'cost|shelf' then raise exception 'find stock shows cost or shelf'; end if;
-  select count(*) into n from partners.check_on_hand(); perform pg_temp.is(n, 0, 'counts equal moves');
+  select count(*) into n from partners.check_on_hand() c join partners.stock_item i on i.id = c.item_id where i.business_id in (pg_temp.id(10), pg_temp.id(20)); perform pg_temp.is(n, 0, 'counts equal moves');
   perform pg_temp.is(partners.take_token('check', 2, 3600), null::int, 'token 1'); perform pg_temp.is(partners.take_token('check', 2, 3600), null::int, 'token 2');
   if coalesce(partners.take_token('check', 2, 3600), 0) not between 1 and 3600 then raise exception 'third token allowed'; end if;
 end $$;

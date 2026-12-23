@@ -11,8 +11,8 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** 
-- **P1 slice 10, Android app and push: planned 23 Dec 2026, not built.** Full plan in §16.23. Slice 11 is planned in outline only (§16.2). §16.22 says what to do next.
-- **Drawings (checked 22 Dec 2026).** Phone 74 of 74 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 10, Android app and push: built 23 Dec 2026, NOT live, not yet run on a real phone.** Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
+- **Drawings (checked 22 Dec 2026).** Phone 75 of 75 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -2626,11 +2626,11 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - **Known, not fixed:** on a tablet, tapping the top scanner while Edit item is still loading closes the camera once the page has loaded. Tapping again works.
 - **To test on live, by the owner:** a sale in flight mode on a real Android phone and a real iPhone; add and delete one photo on a real phone; labels on real sticker paper; the first real morning email (7 am).
 - **Next, whichever the owner picks:**
-  1. **Slice 10, Android app and push:** its full plan is in §16.23 (23 Dec 2026). Build it once the owner has seen it.
+  1. **Slice 10, Android app and push:** built, see §16.24 for what is left.
   2. **Slice 11, Swaps and 12-month cleanup:** the last one; swaps wait for checked groups in Dominion.
 - **To test:** free slot B or claim another (`pnpm testcopy:slots`), then `pnpm testcopy --slot=b --built --only=partners`. Dominion's checks also need `admin` in that list.
 
-### 16.23 Slice 10: Android app and push (planned 23 Dec 2026, not built)
+### 16.23 Slice 10: Android app and push (planned and built 23 Dec 2026)
 
 **Goal:** a store owner installs Roam Plug Partners from the Play Store, and their phone tells them in the morning what is running out.
 
@@ -2685,10 +2685,10 @@ One new migration, `partners_phone_alerts`.
 |---|---|
 | **New table `phone`** | A phone that can get alerts: `id`, `user_id`, `session_id`, `token` (unique), `app_version`, `seen_at`, `created_at`. Goes with the account |
 | `member` | `morning_push`, true or false, false at the start |
-| **New table `morning_push`** | One row for each phone, business and morning: `id`, `member_id`, `phone_id`, `day`, `status` (`waiting`, `sending`, `sent`, `failed`), `attempts`, `next_try_at`, `taken_at`. Unique on member, phone and day. Kept 30 days |
+| **New table `morning_push`** | One row for each phone, business and morning: `id`, `member_id`, `phone_id`, `day`, `status` (`waiting`, `sending`, `sent`, `failed`), `attempts`, `next_try_at`, `taken_at`, `ends_at` (10:00 am that day). Unique on member, phone and day. Kept 30 days |
 | `prepare_morning_emails` | Also adds the phone rows, for the same new parts. The email part doesn't change. It also removes phones not seen for 90 days and rows older than 30 days |
 | New `take_morning_pushes`, `finish_morning_push` | As for the email: everyone is checked again just before sending (active owner or manager, switch on, business not suspended or closed, phone's sign-in still alive, something new still to buy). A row left at `sending` for 10 minutes is taken again. After 3 tries, or at 10:00 am, it ends |
-| New `save_phone`, `forget_phone`, `my_phones`, `set_morning_push` | Called by the server calls below |
+| New `save_phone`, `forget_phone`, `my_phone`, `get_morning_alerts`, `set_morning_push` | Called by the server calls below. A person keeps at most 10 phones |
 | The account deletion function | One more line: the person's phones are deleted |
 | New job `partners-morning-push` | Every 5 minutes, wakes the server only when a message is waiting. The test copy already turns such jobs to itself (`testcopyJobs.mjs`), so nothing to add there |
 
@@ -2730,7 +2730,7 @@ Both tables are closed to everyone; functions only, for the server role only. A 
 | Firebase file | `google-services.json`, kept out of the repository. The release build stops when it's missing |
 | Real-phone test build | "Plug Partners TEST" beside the real app, talking only to the test copy, made the way "Roam Driver TEST" is |
 
-**Printing:** receipts use a 72 mm page, labels use the paper picked on the page (Letter, or 2 × 1 in). The add-on hands Android that paper size, since Android ignores the size written in the page.
+**Printing:** receipts print on Letter (or the paper the printer is set to) with a 72 mm wide column, labels use the paper picked on the page (Letter, or 2 × 1 in). The add-on hands Android that paper size, since Android ignores the size written in the page.
 
 #### Screens
 
@@ -2754,7 +2754,7 @@ Both tables are closed to everyone; functions only, for the server role only. A 
 | Website, a phone signed in | The switch works from the computer too |
 | Saving, no connection | The switch waits; offline it's off to touch, as today |
 | Google gives this phone no token (no Play services, or offline) | "Alerts don't work on this phone." or, offline, "Connect to turn this on." |
-| Test sent | "Sent. It should arrive in a few seconds." Too many: "Try again in an hour." |
+| Test sent | "Sent. It should arrive in a few seconds." Too many: "You sent 5 tests. Try again in N minutes." |
 | Alert arrives with the app open | It still shows at the top, and the Reorder list refreshes |
 | Opening Reorder | Clears the messages from the phone's list |
 | Sign-in window closed halfway | Back on the sign-in page, nothing lost |
@@ -2766,7 +2766,7 @@ Both tables are closed to everyone; functions only, for the server role only. A 
 
 | Screen | Phone | Desktop |
 |---|---|---|
-| P1 Alerts on your phone | 75, prompt written, not drawn yet | not needed (app only) |
+| P1 Alerts on your phone | 75 ✔ (Stitch project 11502744826090261108, screen f030fe394cd540e9b480d478fe177d6e) | not needed (app only) |
 
 P2 is the drawn Morning email sheet with a second row; P3 uses the drawn "Couldn't load" page.
 
@@ -2857,3 +2857,32 @@ Sizes: **P** phone 393 × 852 and **T** tablet 820 × 1180 with a stand-in for t
 **Build order:** 1) the app with the screens as they are, and sign-in; 2) bars, Back, camera, printing and files; 3) the database, server and sender; 4) the alert screens; 5) links; 6) the TEST app on a real phone; 7) the release file and the store texts and pictures.
 
 **Go-live order:** 1) the return link on the live allow list; 2) the database file, with its logbook line only in the pasted SQL; 3) the server function, plus the two that share the sender; 4) the website; 5) the app to testers; 6) `assetlinks.json` with Play's signing print, once Play has made it; 7) the app to everyone; 8) **Get the app** on the website.
+
+### 16.24 Slice 10: results and what is left (23 Dec 2026)
+
+**State:** built and saved on branch `claude/vigorous-kapitsa-55c4c6`, not pushed, nothing live.
+
+**Checked on slot B**
+
+| Check | Result |
+|---|---|
+| The app's own files with a stand-in phone (`e2e/partners-app.spec.ts`, phone and tablet) | 27 of 27 |
+| Every Partners screen check, website included | 464 passed, 0 failed (226 are for another screen size) |
+| Server checks on a freshly reset slot | 1,087 of 1,087. On a slot the screen checks have used, 3 fail on the fake rows those leave: reset first |
+| Database checks; the new file replays from empty | pass |
+| Server unit tests, app unit tests | 30 and 62 |
+| TEST app for Android | builds; **not installed yet** |
+
+**How to run the app checks:** `node apps/partners/scripts/build-phone-web.mjs --testcopy=b --with-alerts`, then `TESTCOPY_SLOT=b pnpm check:partners partners-app`. `partners-phone-build.mjs` writes the same folder without alerts, so build again after it.
+
+**Found and fixed by these checks:** the app stayed on its start picture (an add-on was handed out of an async function and never answered); on a tablet the top bar and side menu sat under the phone's clock and buttons.
+
+**Not proved yet, needs a real phone:** every "R" in the scenario list: Google's window, the camera, printing on paper (10), WhatsApp and Call (12), the shrunk build (35), updating over an older app (36), and a real alert (needs the Firebase file). The phone refused the install on 23 Dec: Xiaomi asks "Install via USB" on its own screen. Then: `node scripts/partners-phone-build.mjs --slot=b --install`.
+
+**Left before go-live**
+1. The owner allows the install; the "R" scenarios are run.
+2. The owner adds `co.roam.plug.partners` to the Firebase project and saves its file as `apps/partners/android/app/google-services.json` (never in the repository). Real alerts are tested.
+3. The privacy page gets the words drafted in `docs/store/plug-partners/listing.md`, once the owner agrees. Today's page doesn't cover stores, photos or alerts.
+4. A code review of the whole slice, then the go-live order in §16.23. The return link is in `supabase/config.toml` but not on the live list.
+
+Store texts, form answers and pictures: `docs/store/plug-partners/`.

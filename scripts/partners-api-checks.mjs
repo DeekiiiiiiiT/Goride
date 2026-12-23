@@ -951,7 +951,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   is('c14: too many', await pd(bulb, { set: 10000001, was: 6 }), 422); is('c14: below 0', await pd(bulb, { set: -1, was: 6 }), 422); is('c14: both', await pd(bulb, { set: 1, add: 1, was: 6 }), 422); is('c14: neither', await pd(bulb, {}), 422); is('c14: half a part', await pd(bulb, { set: 1.5 }), 422);
   is('c31: a made-up count', await http(clerk, 'PUT', `/counts/${randomUUID()}/parts/${bulb}`, { set: 1, was: null }), 404); is('c17: another business’s part in none', await http(clerk, 'POST', `/counts/${D}/none`, { items: [padsId] }), 404);
   // c22: 14 parts, one of each thing that can happen after counting. All counted 1 short.
-  const kinds = {}; for (const k of ['sold', 'received', 'returned', 'out', 'faulty', 'undone', 'low', 'nocost', 'big']) kinds[k] = await part(`After ${k}`, k === 'low' ? 5 : 10, k === 'nocost' ? {} : k === 'big' ? { cost: 1 } : { cost: 10 });
+  const kinds = {}; for (const k of ['sold', 'received', 'returned', 'out', 'faulty', 'undone', 'low', 'nocost', 'big']) kinds[k] = await part(`After ${k === 'nocost' ? 'bare' : k}`, k === 'low' ? 5 : 10, k === 'nocost' ? {} : k === 'big' ? { cost: 1 } : { cost: 10 });
   const sold1 = await need(boss, 'POST', '/sales', { shopId: S1, lines: ['returned', 'faulty', 'undone'].map((k) => ({ itemId: kinds[k], qty: 2, price: 5 })) });
   const moveOf = (k) => localSql(`select id from partners.stock_move where stock_item_id = ${q(kinds[k])} and kind = 'sold'`);
   for (const [k, n] of Object.entries({ sold: 9, received: 9, returned: 7, out: 9, faulty: 7, undone: 7, low: 1, nocost: 9, big: 211 })) await need(mgr, 'PUT', `/counts/${D}/parts/${kinds[k]}`, { set: n, was: null });
