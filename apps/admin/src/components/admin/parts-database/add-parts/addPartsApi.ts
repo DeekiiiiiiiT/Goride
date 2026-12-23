@@ -302,6 +302,34 @@ export async function submitPartTypeRequest(payload: {
   });
 }
 
+export type ShopRequestState = "waiting" | "added" | "no";
+export type ShopRequestReason = "number_not_found" | "not_a_car_part" | "wrong_maker";
+type RequestPart = { id: string; name: string; maker: string | null; partNumber: string | null };
+/** A part that parts shops asked for. How many shops, never which. */
+export type ShopPartRequest = {
+  id: string;
+  name: string;
+  maker: string;
+  partNumber: string;
+  cars: string[];
+  shops: number;
+  reason: ShopRequestReason | null;
+  /** The answer was picked by hand, so it can be put back. */
+  picked: boolean;
+  part: RequestPart | null;
+  onFile: (RequestPart & { confirmed: boolean }) | null;
+};
+export type ShopPartRequests = { totals: Record<ShopRequestState, number>; items: ShopPartRequest[] };
+
+export async function fetchShopPartRequests(state: ShopRequestState) {
+  return catalogGet<ShopPartRequests>(`shop-part-requests?state=${state}`);
+}
+
+/** A part on file, a reason, or neither: back to waiting. */
+export async function answerShopPartRequest(id: string, answer: { partId?: string; reason?: ShopRequestReason }) {
+  return catalogPost<{ id: string; state: ShopRequestState }>(`shop-part-requests/${id}/answer`, answer);
+}
+
 export async function fetchPartTypeRequests(status = "pending") {
   return catalogGet<{ items: Array<Record<string, unknown>> }>(`part-type-requests?status=${encodeURIComponent(status)}`);
 }

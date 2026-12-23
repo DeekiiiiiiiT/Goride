@@ -177,6 +177,13 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   const r4 = await together(del, main); check('delete and make main at once: never half', r4[0].ok && (r4[1].ok || /photos changed just now/.test(r4[1].out)) && places(a) === '123' && clean(r4), `${show(r4)} ${places(a)}`);
   const c = newItem(SHOP1, 5); add(c); const r5 = await together(`select partners.transfer(${q(MANAGER)}, ${q(BIZ)}, ${q(c)}, ${q(SHOP2)}, 1, ${key()})`, `select partners.transfer(${q(OWNER)}, ${q(BIZ)}, ${q(c)}, ${q(SHOP2)}, 1, ${key()})`); check('two moves of a part with a photo at once: one photo there', oks(r5) === 2 && clean(r5), show(r5));
 }
+{
+  // Asking Roam: two parts for the same number, one taken back while another is asked (plan §16.18, scenario 18).
+  const tag = randomUUID().slice(0, 6).toUpperCase(); const ask = (item, n, by = OWNER) => `select partners.ask_roam(${q(by)}, ${q(BIZ)}, ${q(item)}, ${q(JSON.stringify({ name: 'Belt', maker: `Race${tag}`, partNumber: n }))}, ${key()})`; const stop = (item, by = OWNER) => `select partners.stop_asking(${q(by)}, ${q(BIZ)}, ${q(item)}, ${key()})`; const rows = (n) => localSql(`select count(*) from public.shop_part_request where maker_norm = ${q(`RACE${tag}`)} and number_norm = ${q(n)}`);
+  const [a, b, c] = [newItem(SHOP1, 1), newItem(SHOP1, 1), newItem(SHOP2, 1)]; const rs = await together(ask(a, 'B-1001'), ask(b, 'b1001', MANAGER), ask(c, 'B 1001'), ask(a, 'B-1001', MANAGER)); check('four ask for the same number at once: one request', oks(rs) === 4 && rows('B1001') === '1' && clean(rs), `${show(rs)} ${rows('B1001')}`);
+  let fine = true; let last = ''; for (let i = 0; i < 6; i++) { localSql(stop(a)); localSql(stop(b)); localSql(stop(c)); localSql(ask(a, `C-200${i}`)); const r = await together(stop(a), ask(b, `C-200${i}`, MANAGER)); const linked = localSql(`select count(*) from partners.part_request p join public.shop_part_request r on r.id = p.request_id where p.stock_item_id = ${q(b)} and r.number_norm = 'C200${i}'`); if (oks(r) !== 2 || linked !== '1' || !clean(r)) { fine = false; last = `${show(r)} ${linked}`; } }
+  check('one takes it back while another asks: the new one always has its request', fine, last); localSql(stop(b));
+}
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

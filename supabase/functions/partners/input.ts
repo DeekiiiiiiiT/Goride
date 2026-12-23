@@ -101,6 +101,7 @@ export const body = {
     lines: z.array(z.object({ itemId: id, qty, price: money.nullable().optional(), holdId: id.nullable().optional() }).strict()).min(1, "Add a part first").max(50, "A sale can have 50 parts at most"),
     note,
   }).strict(),
+  askRoam: z.object({ name: need(160, "Enter what the part is"), maker: need(80, "Enter who makes it"), partNumber: need(80, "Enter the part number"), car: opt(80) }).strict(),
   addHold: z.object({ itemId: id, ...holdFields }).strict().refine((v) => (v.hours === undefined) !== (v.day === undefined), { message: "Pick until when", path: ["day"] }),
   editHold: z.object(holdFields).strict().partial().refine(notEmpty, "Nothing to save").refine((v) => v.hours === undefined || v.day === undefined, { message: "Pick until when", path: ["day"] }),
   move: z.discriminatedUnion("kind", [

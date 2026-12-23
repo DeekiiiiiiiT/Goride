@@ -674,6 +674,17 @@ Same Roam Plug Partners frame, colours and style as the earlier screens in this 
 - A full-width card "Moves" with one row: an inbox icon, "Received 3 Front brake pads", soft "Olive Owner · 9:38 pm".
 
 
+SCREEN 66 — Parts you asked for
+Same Roam Plug Partners frame, colours and style as the earlier screens in this project, with Stock selected on the left rail. Tall enough to show everything, no inner scrolling.
+- A secondary "Stock" button with a back arrow, then the page title "Asked Roam".
+- A row of filter chips: "All 4" selected, "Ready to link 1", "Waiting 2", "Can't be added 1".
+- One smoked glass table card with columns "Part", "Maker and number", "Car", "Asked", "Answer", and an empty last column. Four rows, each starting with a small part icon tile:
+  - "Front brake pads" · "Akebono · AN-733WK" · "Toyota Axio 2015" · "20 Dec" · green badge "Roam added it" · a solid cyan button "Link" with a link icon
+  - "Oil filter" · "Denso · 150-2009" · soft dash · "21 Dec" · grey badge "Waiting" · a round ⋯ button
+  - "Fan belt" · "Bando · 4PK890" · "Nissan AD 2012" · "22 Dec" · grey badge "Waiting" · a round ⋯ button
+  - "Rear lamp cover" · "Depo · 212-19" · soft dash · "18 Dec" · amber badge "Number not found" · a round ⋯ button
+
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
@@ -681,6 +692,7 @@ Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 Screen → page:
 1 C1 Home · 2 D1 Stock · 3 D2 Item · 4 D6 Sell · 5 D7 Receive · 6 D11 Return · 7 D12 Transfer · 8 D8 Correct (with the stale-count 409 state) · 9 D9 Undo · 10 D10 Archive · 11 D3 search · 12 D3 pick a car · 13 D4 · 14 D5 · 15 E1 · 16 F1 · 17 F2 · 18 F3 · 19 F4 · 20 F5 · 21 G1 · 22 G2 · 23 G3 · 24 G4 · 25 G5 · 26 G6 · 27 G7 · 28 A1 · 29 A2 · 30 A3 · 31 A4 · 32 A5 · 33 A6 · 34 B1 · 35 B2 · 36 B3 · 37 B4 · 38 H0 · 39 H1 · 40 H2 · 41 H3 · 42 H4 · 43 H5 · 44 S1 · 45 S2 · 46 S3 · 47 S4 · 48 S5 · 49 S6 · 50 B1–B3 banners. 51 D15 receipt (plan §16.3) · 52 R1 Sales · 53 R2 Not selling (plan §16.6) · 54 O1 Reorder · 55 O2 Send list · 56 O3 Suppliers (plan §16.8) · 57 L1 Print labels · 58 C1 Shelf count · 59 C2 Count a shelf · 60 C3 Check and finish (plan §16.10) · 61 N1 Pick parts · 62 N2 Change prices (plan §16.12) · 63 H1 Hold a part · 64 H2 Holds (plan §16.14).
 Slice 7 (plan §16.16): 65 F1 Part page with photos. F2 is built from phone Screen 69 and the drawn dialog.
+Slice 9 (plan §16.18): 66 K2 Asked Roam. K1 is built from phone Screen 70 and the drawn dialog.
 
 Reused patterns (not drawn separately): the danger-confirm dialog of Screens 9/10 is used for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. The ⋯ menus hold: Item → Return, Transfer, Correct count, Edit, Archive/Restore; Move row → Undo; Staff row → Change role, Remove, Resend/Revoke invite; Business → Close business; Shop → Close shop.
 

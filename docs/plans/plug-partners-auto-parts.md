@@ -11,7 +11,7 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, not live.** Same branch, committed on this PC only. Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8–11: planned in outline, not built.** §16.2 has the order.
-- **Drawings (checked 22 Dec 2026).** Phone 69 of 69 drawn, desktop 65 of 65 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **Drawings (checked 22 Dec 2026).** Phone 71 of 71 drawn, desktop 66 of 66 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -27,7 +27,7 @@
 - **Next:**
   1. Slice 1 goes live on the owner's yes, then done tests 9 and 10 (a real Android phone and a real iPhone).
   2. Slice 2 goes live on the owner's yes, in the order in §16.7.
-  3. Slice 3 goes live on the owner's yes, in the order in §16.9. Then build slice 4 (§16.10).
+  3. Slices 3 to 7 and 9 are built too and go live the same way: orders in §16.9, §16.11, §16.13, §16.15, §16.17 and §16.18. Left to build: 8 Offline sales, 10 Android app and push, 11 Swaps and cleanup.
 - Read this section first after any break. Never work from a chat summary.
 
 ---
@@ -779,11 +779,11 @@ Each slice goes live alone. Value to the store decides the order; a slice moves 
 | 6 | **Hold a part** | Keep a part aside for a customer until a set time | Touches every function that takes stock out, so it needs its own careful round | Hold table, changes to sale, transfer, correction and faulty functions; customer details cleaned up. Full spec: §16.14 | 2 + 2 |
 | 7 | **Item photos** | A photo on each part | Helps most with used parts, and when Roam Plug shows stock | Photo tables, nightly file clean-up. Full spec: §16.16 | 2 + 1 |
 | 8 | **Offline sales** | Keep selling when the internet drops | Largest and riskiest: two phones can sell the same last part. Safer after the counts have proved right in real shops. | "Sold at" time, longer-lived sale keys, a "needs attention" list | 1 + 1 |
-| 9 | **Ask Roam to add this part** | Send a missing part to Roam | Helps Roam's catalogue more than the shop's day | Own request table; a nameless copy for Dominion | 1 + 1 |
+| 9 | **Ask Roam to add this part** | Send a missing part to Roam | Built before slice 8: Offline sales is safer once real shops have proved the counts. Full spec: §16.18 | Own request table; a nameless copy for Dominion | 3 + 2 |
 | 10 | **Android app and push** | The app from the Play Store, with low-stock alerts on the phone | The website already works on phones. Push needs this app. | Phone tokens, push sender | 1 + 0 |
 | 11 | **Swaps and 12-month cleanup** | "This one fits too"; old closed stores are cleaned up | Swaps wait for checked groups in Dominion; the first cleanup can't be due before December 2027 | Checked mark on groups, cleanup job | 1 + 1 |
 
-**Drawings for the whole round: 40** (22 phone, 18 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
+**Drawings for the whole round: 43** (24 phone, 19 desktop), drawn slice by slice. Slices 2–11 get their full spec here just before they are built.
 
 **Facts each later slice must keep:**
 - **2:** a sold part with no saved cost is never counted as free: the report says "Cost missing on 6 parts" and leaves them out of profit. Undone sales count as nothing. Returns lower sales and profit. Staff never see cost or profit. The stock download uses the upload's column names, so it can be loaded again. Only owners and managers can download. Text starting with `=`, `+`, `-` or `@` is made safe for Excel. Full spec: §16.6.
@@ -2348,3 +2348,134 @@ Run on test copy slot B with fake data. Nothing is pushed or live.
 - The test copy now starts a small file store for each slot (ports 5189, 5199, 5209).
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` server function (the live storage keys are already there); 3) the app. Slices 2 to 6's database files go first. Then the owner adds and deletes one photo on a real phone.
+
+### 16.18 Slice 9: Ask Roam to add this part (built 22 Dec 2026, results in §16.19)
+
+**Goal:** a shop that sells a part Roam doesn't know yet can ask for it in seconds, and link it to its cars as soon as Roam has it.
+
+**How we know it worked:**
+- From the part's page, the request is sent in 2 taps when the maker and number are already on the part.
+- Roam's staff see each missing part once, with how many shops want it, and never which shops.
+- When Roam adds the part, the shop links it in one tap without searching.
+
+**In this slice:** asking, correcting and taking back a request; the shop's list of what it asked for; Roam's list in Dominion; "added" worked out by itself; reasons when a part can't be added.
+
+**Not in this slice:** photos with a request, messages between a shop and Roam, an email when it's added, asking for many parts at once, asking for a part the shop doesn't stock.
+
+**Why before slice 8:** Offline sales is safest once the counts have proved right in real shops, and no shop is open yet.
+
+**Who can use it:** owners and managers. Staff see nothing of it. While suspended: look only. In Dominion, every staff role can look; only the roles that can change the parts list can answer.
+
+#### Rules
+
+- **P1-79. Only the part goes to Roam:** its name, maker, part number and cars. Never the shop, the person, the price, the count or when it was asked. The sheet says "Roam doesn't see your shop's name."
+- **P1-80. Nothing typed can give the shop away.** The shop's or business's name, an email, a web address or a full phone number in any box is refused: "Leave out your shop's name and phone." A name that is also a maker (a shop called Toyota) is allowed. 150-2009 is an oil filter, so a short number is never taken for a phone.
+- **P1-81. Part, maker and part number are needed;** the car is optional. The number needs at least 3 letters or digits, one of them a digit.
+- **P1-82. The same maker and number is one request,** whatever the capitals, spaces and dashes. Roam sees how many businesses asked. Two parts in one business count once.
+- **P1-83. Each shop sees its own words.** Roam sees the first shop's. Only a shop that is alone in asking can correct what Roam sees.
+- **P1-84. "Added" is worked out, not typed:** the parts list has a confirmed part with that maker and number, or Roam picked one with the same number under another maker's name. If that part is later taken out of the list, the request is waiting again.
+- **P1-85. Three reasons it can't be added:** Number not found, Not a car part, Wrong maker. A refused number is remembered, so the next shop hears at once. Roam can put it back.
+- **P1-86. A request ends** when the shop takes it back or links the part. A number nobody asks for any more is deleted, unless it was refused.
+- **P1-87. Archived parts and closed businesses don't count.** Restoring the part brings its request back.
+- **P1-88. 60 requests a day for one business.**
+
+#### Data
+
+One new migration, `20261223034711_partners_ask_roam.sql`.
+
+| Change | Detail |
+|---|---|
+| **New table `public.shop_part_request`** | What Dominion reads: part name, maker, part number, the tidied maker and number (unique together), the part Roam picked, the reason, who at Roam answered and when. Nothing about a shop, and no asking time |
+| **New table `partners.part_request`** | Who asked: the stock item, its business, the request, the shop's own name for it, the car |
+| `get_item` | Adds `ask` for owners and managers when the part isn't linked |
+| `home_tiles` | Adds `added`, the number ready to link |
+
+Both tables are closed to everyone; functions only, for the server role only.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/asks` | manager+ | The shop's open requests |
+| `POST /b/:business/stock/:item/ask` | manager+ | `{ name, maker, partNumber, car }`. Asks, or corrects. 422 with the box, 409 `already_linked`, 409 `archived`, 429 |
+| `DELETE /b/:business/stock/:item/ask` | manager+ | Takes it back |
+| `GET admin/catalog/shop-part-requests?state=` | Roam staff | Waiting, added or no, 100 at a time, most wanted first |
+| `POST admin/catalog/shop-part-requests/:id/answer` | parts list editors | `{ partId }`, `{ reason }`, or neither to put it back |
+
+#### Screens
+
+| Screen | Layout |
+|---|---|
+| **K1. Ask Roam (sheet)** | Opens from the part's page under "Fits these cars" when the part isn't linked. Part, Maker, Part number and Car, filled in from the part. **Ask Roam** at the bottom |
+| **The part's page (changed)** | After asking: "Asked Roam" with the maker and number, and ⋯ → Change, Take it back. When added: **Link**. When refused: the reason |
+| **K2. Asked Roam (new page `/asked`)** | From ⋯ in Stock, and from Home when Roam has added something. Phone: cards, with Added first. Desktop: a table with All, Waiting, Added and Can't be added |
+| **Home (changed)** | "Roam added 2 parts you asked for", only when there are some |
+| **K3. Parts shops asked for (Dominion → Parts → Add parts)** | Waiting, Added, Can't be added. A row shows the part, cars and "3 shops". **Add this part** opens the usual one-part steps with the maker and number filled in. **Use this one** when the number is on file under another maker's name. **Check it** when it's on file but not confirmed. **Can't add** asks for the reason |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| Roam already has it | "Roam already has it. Link it now." |
+| A number Roam refused before | "Can't be added: Number not found" |
+| Nothing asked for | "Nothing asked for" |
+| The part was taken out while Link is pressed | The message in the page; the list looks again |
+| Linked by someone else meanwhile | "This part is already linked." |
+| The request is taken back while Roam answers | Dominion: "That request is gone. Look again." |
+| Couldn't load, offline, suspended | As on every other page; Take it back is off |
+
+#### Drawings (5 made)
+
+| Screen | Phone | Desktop |
+|---|---|---|
+| K1 Ask Roam | 70 ✔ `ae9bd5643f404369a6a394739ebf9856` | built from the phone drawing and the drawn dialog |
+| K2 Asked Roam | 71 ✔ `a978f8550c034e61b1d2d2c7752ea6ee` | 66 ✔ `e52115e653d248d99eabd7d69c24cfb5` |
+| K3 Parts shops asked for | ✔ `36a3b7bd11f24915b433df22f2e3f376` (project 3475915974199919733) | ✔ `82fc91c55896430ea16aae7108566e38` (project 8758200262670439434) |
+
+In K3 the real Dominion frame, menu and colours win over the drawing.
+
+#### Scenario list
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Ask from the part's page, filled in; shown on the part and in the list | P T D A |
+| 2 | Empty boxes, a number with no digits, too long | P D A |
+| 3 | The shop's name, an email, a web address, a phone in each box | P D A |
+| 4 | Two shops, one request; one shop's two parts count once; own words | D A |
+| 5 | Change the words; change the number: it moves, the old one goes | P T D A |
+| 6 | Take back; the same request twice | P T D A |
+| 7 | Added by itself: Home, one-tap link, gone from the list | P T D A |
+| 8 | On file but not confirmed: still waiting | P D A |
+| 9 | Under another maker's name: Use this one | P D A |
+| 10 | Can't be added, each reason; ask again; put back | P T D A |
+| 11 | Linked another way: gone from the list, and asking is refused | P D A |
+| 12 | Archive hides it; restore brings it back | P A |
+| 13 | Staff, suspended, closed, another business | P D A |
+| 14 | Nothing about the shop, person or time in the table or any Dominion answer | P D A |
+| 15 | Dominion list: tabs, empty, couldn't load, long words, Add this part and back | P D |
+| 16 | Dominion: a viewer can look but not answer; others refused | A |
+| 17 | The 61st in a day | A |
+| 18 | Same number at once; ask against take back | A |
+| 19 | Lost answer, couldn't load, offline, long words, light and dark | P T D |
+| 20 | A part taken out of the list after "added": waiting again | P D A |
+
+#### Done tests
+
+1. Ask for front brake pads with a maker and number. Dominion shows them once with "1 shop" and no name. Ask from a second business: "2 shops". Confirm the part in Dominion: both shops see "Roam added it", and one tap links it.
+2. Scenarios 1–20 pass, and all earlier partners and Dominion parts checks still pass.
+3. The migration replays from empty.
+
+**Go-live order:** 1) the database file, after slices 2 to 7's, with its logbook line only in the pasted SQL; 2) the `partners` and `fleet-core` server functions; 3) Dominion and the Partners app.
+
+### 16.19 Slice 9 results (22 Dec 2026)
+
+Run on test copy slot B with fake data. Nothing is pushed or live.
+
+- The database was rebuilt from empty with the new file. Database and two-at-once checks: all pass. Server checks: 953 of 953. Server unit tests: 23 of 23 for Partners and 13 of 13 for Dominion's route. App unit tests: 49 of 49.
+- Partners screen checks at three sizes: 394 of 397 in the full run. The 3 that failed (the same phone file, one after the other, in checks from before this slice) then passed 3 runs out of 3; the cause of the first failure wasn't found.
+- Dominion parts checks: 88 of 88, 12 of them new. One older check was corrected: a maker is listed twice there on purpose.
+- All 20 scenarios in §16.18 are covered by these checks.
+- Compared with the five drawings at phone and desktop size, and Dominion in light and dark.
+- **Found and fixed:** a part number like 150-2009 was refused as a phone number; long words pushed the tablet table off its card.
+- **Not run:** saving a new part all the way from a request through Dominion's one-part steps. The checks open those steps with the maker and number filled in, and add the part straight to the list instead.
+- The packed Dominion server file isn't in git. A test copy that already has one needs `node scripts/build-edge-bundle.mjs fleet-core` after a change to those calls; the live deploy builds its own.

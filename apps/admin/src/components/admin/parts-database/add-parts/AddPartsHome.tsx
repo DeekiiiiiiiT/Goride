@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { writeCatalogSearch } from "../partsCatalogUrl";
 import { Btn, Card, Chip, ConfirmDanger, CouldNotLoad, Empty, GroupTitle, LoadingTiles, PIcon } from "../kit/pdbKit";
-import { fetchRecentSelfServeParts, undoSelfServePart } from "./addPartsApi";
+import { fetchRecentSelfServeParts, fetchShopPartRequests, undoSelfServePart } from "./addPartsApi";
 
 function when(iso: unknown): string {
   if (!iso) return "";
@@ -22,6 +22,7 @@ export function AddPartsHome({
   onJustOne,
   onBulk,
   onPartTypes,
+  onShopRequests,
   owner,
 }: {
   onCatalog: () => void;
@@ -30,10 +31,12 @@ export function AddPartsHome({
   onJustOne: () => void;
   onBulk: () => void;
   onPartTypes: () => void;
+  onShopRequests: () => void;
   owner: boolean;
 }) {
   const qc = useQueryClient();
   const recent = useQuery({ queryKey: ["self-serve-recent"], queryFn: fetchRecentSelfServeParts });
+  const asked = useQuery({ queryKey: ["shop-part-requests", "waiting"], queryFn: () => fetchShopPartRequests("waiting") }).data?.totals.waiting ?? 0;
   const items = (recent.data?.items ?? []).slice(0, 5);
   const [undoTarget, setUndoTarget] = useState<Record<string, unknown> | null>(null);
   const [undoing, setUndoing] = useState(false);
@@ -76,6 +79,7 @@ export function AddPartsHome({
           <p className="mt-1 text-[15px] text-[var(--pdb-muted)]">Pick how you found the part.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Btn icon="storefront" onClick={onShopRequests} data-testid="ap-shop-requests">Parts shops asked for{asked ? <Chip tone="violet">{asked}</Chip> : null}</Btn>
           <Btn icon="edit_note" onClick={onJustOne} data-testid="ap-just-one">Just one part</Btn>
           {owner ? <Btn icon="category" onClick={onPartTypes} data-testid="ap-part-types">Part types</Btn> : null}
         </div>

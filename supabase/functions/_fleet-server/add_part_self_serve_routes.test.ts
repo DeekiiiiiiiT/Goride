@@ -385,3 +385,23 @@ Deno.test("car_specs CSV requires spec columns", () => {
   const bad = parsePartsImportCsv("vehicle,spec_key\nx,y\n", "car_specs");
   assertEquals(bad.headerErrors.some((e) => e.message.includes("spec_value")), true);
 });
+
+Deno.test("shop part requests: staff look, only catalogue editors answer, bad ids never reach the database", async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const supabase = { rpc: (name: string, args: Record<string, unknown>) => { calls.push({ name, args }); return Promise.resolve(args.p_reason === "gone" ? { data: null, error: { code: "P0002", message: "That request is gone. Look again." } } : { data: name === "shop_part_requests" ? { totals: {}, items: [] } : { id: OWNER_ID, state: "no" }, error: null }); } } as unknown as SupabaseClient;
+  const { registered, route } = mockRoute();
+  registerCatalogRoutes(route, supabase);
+  const list = registered.find((r) => r.method === "GET" && r.path.endsWith("/shop-part-requests"))!, answer = registered.find((r) => r.method === "POST" && r.path.endsWith("/shop-part-requests/:id/answer"))!;
+  assertEquals((await list.handler(mockContext({ role: "platform_analyst", query: { state: "added" } }))).status, 200);
+  assertEquals((await list.handler(mockContext({ role: "platform_owner", query: { state: "x" } }))).status, 400);
+  assertEquals((await list.handler(mockContext({ role: "driver" }))).status, 403);
+  assertEquals(calls.map((c) => c.args), [{ p_state: "added" }]);
+  const post = (role: string, id: string, jsonBody: unknown) => answer.handler(mockContext({ role, param: { id }, jsonBody }));
+  assertEquals((await post("platform_analyst", OWNER_ID, { reason: "not_a_car_part" })).status, 403);
+  assertEquals((await post("platform_owner", "1", {})).status, 400);
+  assertEquals((await post("platform_owner", OWNER_ID, { partId: "1" })).status, 400);
+  assertEquals(calls.length, 1);
+  assertEquals((await post("platform_owner", OWNER_ID, { reason: "not_a_car_part" })).status, 200);
+  assertEquals(calls[1].args, { p_id: OWNER_ID, p_part: null, p_reason: "not_a_car_part", p_actor: OWNER_ID });
+  assertEquals((await post("platform_owner", OWNER_ID, { reason: "gone" })).status, 404);
+});

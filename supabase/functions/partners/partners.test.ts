@@ -307,6 +307,20 @@ Deno.test("holds: only what the page may send gets through, and no customer in a
   assert(!String(calls[0].args.p_key).includes("Andre"));
 });
 
+Deno.test("asking Roam: only the four boxes get through, and a part's words never sit in an address", async () => {
+  const { req, calls } = setup({ ask_roam: { ask: null }, list_asks: { asks: [] }, stop_asking: { itemId: I } });
+  const good = { name: "Fan belt", maker: "Bando", partNumber: "4PK890", car: null };
+  for (const [method, path, body, headers] of [
+    ["POST", `/stock/${I}/ask`, { ...good, maker: " " }], ["POST", `/stock/${I}/ask`, { ...good, name: "x".repeat(161) }], ["POST", `/stock/${I}/ask`, { ...good, shopName: "Me" }],
+    ["POST", `/stock/${I}/ask`, good, { "Idempotency-Key": "" }], ["POST", "/stock/1/ask", good], ["DELETE", "/stock/1/ask", undefined], ["DELETE", `/stock/${I}/ask`, undefined, { "Idempotency-Key": "" }],
+  ] as [string, string, unknown, Record<string, string>?][]) {
+    const r = await req(method, `/b/${B}${path}`, body, headers); assert(r.status >= 400 && r.status < 500, `${method} ${path}: ${r.status}`); await r.body?.cancel();
+  }
+  assertEquals(calls, []);
+  assertEquals((await req("POST", `/b/${B}/stock/${I}/ask`, { ...good, name: " Fan belt " })).status, 201);
+  assertEquals([calls[0].fn, calls[0].args.p_item, calls[0].args.d], ["ask_roam", I, good]);
+});
+
 // ─── Photos ──────────────────────────────────────────────────────────────────
 const bytes = (...x: (number[] | string | Uint8Array)[]) => new Uint8Array(x.flatMap((p) => typeof p === "string" ? [...p].map((c) => c.charCodeAt(0)) : [...p]));
 const n32 = (n: number) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];

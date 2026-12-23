@@ -1193,6 +1193,36 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('f19: closed', await post(boss, pads, one), 423, 'closed');
 }
 
+// 10h. Ask Roam (plan §16.18; "k9" is scenario 9 there) ------------------------------------------------------------------------
+{
+  const [boss, mgr, clerk, stranger] = await Promise.all(['Kboss', 'Kmgr', 'Kclerk', 'Kstranger'].map(newPerson)); const tag = randomUUID().slice(0, 6).toUpperCase();
+  const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
+  const { businessId: R, shopId: S1 } = await made(boss, `Askers ${tag}`); const O = await made(stranger, `Others ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)});
+    insert into partners.member (business_id, user_id, role, created_by) values (${q(R)}, ${q(mgr.id)}, 'manager', ${q(boss.id)}), (${q(R)}, ${q(clerk.id)}, 'staff', ${q(boss.id)});`);
+  const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k); const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
+  const part = async (name, o = {}, w = boss, biz = R, shop = S1) => (await go(w, 'POST', `/b/${biz}/stock`, { shopId: shop, name, price: 100, count: 1, ...o })).b.itemId;
+  const ask = (item, o = {}, w = mgr, k) => http(w, 'POST', `/stock/${item}/ask`, { name: 'Fan belt', maker: `Mk${tag}`, partNumber: `B-${tag}-1`, car: null, ...o }, k); const list = async () => (await need(mgr, 'GET', '/asks')).asks;
+  const belt = await part('Fan belt'); const k1 = randomUUID(); const a = await ask(belt, { car: ' Nissan AD 2012 ' }, mgr, k1);
+  check('k1: asked', a.s === 201 && a.b.ask.state === 'waiting' && a.b.ask.car === 'Nissan AD 2012' && a.b.ask.itemId === belt, a.text); check('k1: the same request again', (await ask(belt, { car: ' Nissan AD 2012 ' }, mgr, k1)).s === 201 && (await list()).length === 1); is('k1: the same key, other words', await ask(belt, { name: 'X' }, mgr, k1), 409, 'request_changed');
+  check('k1: on the part, for managers', (await need(mgr, 'GET', `/stock/${belt}`)).ask.state === 'waiting' && !('ask' in (await need(clerk, 'GET', `/stock/${belt}`)))); check('k1: Home has nothing to say yet', (await need(mgr, 'GET', '/home')).added === 0 && !('added' in (await need(clerk, 'GET', '/home'))));
+  for (const [w, o] of [['no maker', { maker: ' ' }], ['no part', { name: '' }], ['no number', { partNumber: '' }], ['words as a number', { partNumber: 'none' }], ['too long', { name: 'x'.repeat(161) }], ['extra fields', { shop: S1 }]]) is(`k2: ${w}`, await ask(belt, o), 422);
+  for (const [f, v] of [['name', `Belt from askers ${tag}`], ['maker', 'me@shop.com'], ['car', 'call 876 555 0142'], ['name', 'see www.shop.com'], ['partNumber', '(876) 555-0142']]) is(`k3: ${f}: ${v}`, await ask(belt, { [f]: v }), 422, f);
+  is('k13: staff ask', await ask(belt, {}, clerk), 403); is('k13: staff look', await http(clerk, 'GET', '/asks'), 403); is('k13: staff take back', await http(clerk, 'DELETE', `/stock/${belt}/ask`), 403);
+  is('k13: a stranger asks', await ask(belt, {}, stranger), 404); is('k13: a stranger looks', await http(stranger, 'GET', '/asks'), 404); is('k13: another business’s part', await go(stranger, 'POST', `/b/${O.businessId}/stock/${belt}/ask`, { name: 'x', maker: 'y', partNumber: '123' }), 404); is('k13: takes back another’s: nothing happens', await go(stranger, 'DELETE', `/b/${O.businessId}/stock/${belt}/ask`), 200); check('k13: still asked', (await list()).length === 1);
+  const theirs = await part('Belt', {}, stranger, O.businessId, O.shopId); await go(stranger, 'POST', `/b/${O.businessId}/stock/${theirs}/ask`, { name: 'Their words', maker: `MK${tag}`, partNumber: `b${tag}1` }); const row = () => localSql(`select id from public.shop_part_request where maker_norm = ${q(`MK${tag}`)}`); check('k4: two shops, one request', row().split('\n').length === 1 && row().length === 36, row());
+  // What Roam's side can see, as text: no shop, no person, no id of either.
+  { const seen = localSql(`select public.shop_part_requests('waiting', 200)::text || (select row_to_json(r)::text from public.shop_part_request r where r.id = ${q(row())})`); const bad = [R, S1, O.businessId, O.shopId, boss.id, mgr.id, stranger.id, belt, theirs, 'Askers', 'Others', 'Kmgr', '@local.test'].filter((x) => seen.includes(x)); check('k14: nothing about the shops at Roam', bad.length === 0 && seen.includes('"shops": 2'), bad); }
+  // Added, linked in one tap.
+  const pm = randomUUID(); localSql(`insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision) select ${q(pm)}, category_id, 'Fan belt', ${q(`B${tag}-1`)}, ${q(`Mk${tag}`)}, 'https://example.test/x', 'confirmed' from public.part_master limit 1`);
+  try {
+    const [n] = await list(); check('k7: added by itself', n.state === 'added' && n.part.id === pm && (await need(mgr, 'GET', '/home')).added === 1, n); is('k7: link', await http(mgr, 'PATCH', `/stock/${belt}`, { partMasterId: n.part.id }), 200); check('k7: nothing left to do', (await list()).length === 0 && (await need(mgr, 'GET', '/home')).added === 0 && (await need(mgr, 'GET', `/stock/${belt}`)).ask === undefined); is('k11: ask when linked', await ask(belt), 409, 'already_linked');
+  } finally { localSql(`update partners.stock_item set part_master_id = null where part_master_id = ${q(pm)}; delete from public.part_master where id = ${q(pm)}`); }
+  const kd = randomUUID(); check('k6: take back', (await http(mgr, 'DELETE', `/stock/${belt}/ask`, undefined, kd)).s === 200 && (await list()).length === 0); is('k6: the same again', await http(mgr, 'DELETE', `/stock/${belt}/ask`, undefined, kd), 200);
+  await need(mgr, 'POST', '/moves', { kind: 'correction', itemId: belt, qty: 0, expected: 1, reason: 'Lost' }); await need(mgr, 'POST', `/stock/${belt}/archive`, {}); is('k12: ask for an archived part', await ask(belt), 409, 'archived');
+  const many = await part('Many'); localSql(`update partners.rate_count set count = 59 where key = ${q(`ask:${R}:86400`)}`); is('k17: the 60th in a day', await ask(many, { partNumber: `R-${tag}-1` }), 201); await need(mgr, 'DELETE', `/stock/${many}/ask`); { const r = await ask(many, { partNumber: `R-${tag}-2` }); is('k17: the 61st', r, 429); check('k17: and it says so', r.text.includes('60 parts today'), r.text); } check('k17: and nothing half-done', (await list()).length === 0);
+  localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`); is('k13: suspended: look', await http(mgr, 'GET', '/asks'), 200); is('k13: suspended: ask', await ask(many), 423); is('k13: suspended: take back', await http(mgr, 'DELETE', `/stock/${many}/ask`), 423); localSql(`update partners.business set status = 'closed', closed_at = now() where id = ${q(R)}`); is('k13: closed', await http(mgr, 'GET', '/asks'), 423, 'closed');
+}
+
 // 11. Invite limit (done 35), counts, and direct access -------------------------------------------------------------------------
 {
   let last;

@@ -5,7 +5,7 @@ import type { Member, Move } from './types';
 /** The sheets that open over any page. Kept in the browser's history, so Back closes the sheet and reload keeps it. */
 export type Action =
   | { do: 'sell'; item?: string; /** What this customer had held. */ hold?: string } | { do: 'receive'; item?: string; qty?: number } | { do: 'return'; item?: string; move?: Move } | { do: 'transfer'; item?: string }
-  | { do: 'correct'; item: string } | { do: 'faulty'; item: string } | { do: 'archive'; item: string } | { do: 'link'; item: string }
+  | { do: 'correct'; item: string } | { do: 'faulty'; item: string } | { do: 'archive'; item: string } | { do: 'link'; item: string } | { do: 'ask'; item: string }
   | { do: 'undo'; move: Move } | { do: 'sale'; sale: string } | { do: 'receipt'; sale: string } | { do: 'undo-sale'; sale: string }
   | { do: 'photos'; item: string; at?: number } | { do: 'add-photo'; item: string; /** Opened from the photos: they come back after picking. */ back?: boolean }
   | { do: 'hold'; item?: string } | { do: 'hold-open'; id: string } | { do: 'hold-edit'; id: string } | { do: 'let-go'; id: string }

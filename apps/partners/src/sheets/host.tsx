@@ -3,6 +3,7 @@ import { useBusiness } from '../lib/session';
 import { MovesFilterSheet } from '../screens/moves';
 import { NoCostSheet, SalesDatesSheet } from '../screens/sales';
 import { StockFilterSheet } from '../screens/stock';
+import { AskSheet } from './asks';
 import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
 import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from './count';
 import { AddManySheet } from '../screens/labels';
@@ -15,7 +16,7 @@ import { ReceiptSheet } from './receipt';
 import { MorningEmailSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
+const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -36,6 +37,7 @@ export function ActionHost() {
     case 'faulty': return <FaultySheet item={a.item} onClose={close} />;
     case 'archive': return <ArchiveSheet item={a.item} onClose={close} />;
     case 'link': return <LinkSheet item={a.item} onClose={close} />;
+    case 'ask': return <AskSheet item={a.item} onClose={close} />;
     case 'undo': return <UndoSheet m={a.move} onClose={close} />;
     case 'sale': return <SaleSheet id={a.sale} onClose={close} />;
     case 'receipt': return <ReceiptSheet id={a.sale} onClose={close} />;

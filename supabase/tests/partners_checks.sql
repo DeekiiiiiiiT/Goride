@@ -455,6 +455,65 @@ begin
   perform pg_temp.is((select count(*) from cron.job where jobname = 'partners-photo-clean-up' and schedule = '20 8 * * *'), 1::bigint, 'the timer');
 end $$;
 
+-- 12g. Ask Roam: the part goes to Roam, the shop never does; added when Roam's list has it ------------------------
+do $$
+declare a uuid := pg_temp.id(10); b uuid := pg_temp.id(20); s uuid := pg_temp.id(11); own uuid := pg_temp.id(1); own2 uuid := pg_temp.id(4); staff uuid := pg_temp.id(3); v jsonb; x uuid; y uuid; w uuid; r uuid; r2 uuid; c uuid; pm uuid := gen_random_uuid(); pm2 uuid := gen_random_uuid(); t record; k text; d jsonb := '{"name": "Fan belt", "maker": " Chkask ", "partNumber": "AK-890 x", "car": "Nissan AD 2012"}';
+begin
+  update partners.business set status = 'approved', status_reason = null, closed_at = null where id in (a, b);
+  -- Nothing in the table Dominion reads can point at a shop, a person or a moment of asking.
+  perform pg_temp.is((select string_agg(column_name::text, ',' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'shop_part_request'),
+    'id,part_name,maker,part_number,maker_norm,number_norm,part_master_id,reason,answered_by,answered_at', 'only the part');
+  perform pg_temp.is((select count(*) from pg_constraint where conrelid = 'public.shop_part_request'::regclass and contype = 'f' and confrelid <> 'public.part_master'::regclass), 0::bigint, 'and only a link to the parts list');
+  foreach k in array array['anon', 'authenticated', 'service_role'] loop
+    perform pg_temp.is(has_table_privilege(k, 'public.shop_part_request', 'select,insert,update,delete') or has_table_privilege(k, 'partners.part_request', 'select,insert,update,delete'), false, k || ' never reads the tables');
+    perform pg_temp.is(has_function_privilege(k, 'public.shop_part_requests(text,integer)', 'execute') and has_function_privilege(k, 'public.answer_shop_part_request(uuid,uuid,text,uuid)', 'execute'), k = 'service_role', k || ' and the two calls');
+    perform pg_temp.is(has_function_privilege(k, 'partners.asks_json(uuid,uuid)', 'execute') or has_function_privilege(k, 'partners.drop_lonely_request(uuid)', 'execute'), false, k || ' nor the inside ones');
+  end loop;
+  insert into partners.stock_item (business_id, location_id, created_by, name, sku, price_jmd) values (a, s, own, 'Belt', 'ASK-1', 1) returning id into x;
+  insert into partners.stock_item (business_id, location_id, created_by, name, sku, price_jmd) values (a, s, own, 'Belt too', 'ASK-2', 1) returning id into y;
+  insert into partners.stock_item (business_id, location_id, created_by, name, sku, price_jmd) values (b, pg_temp.id(21), own2, 'Belt', 'ASK-3', 1) returning id into w;
+  v := partners.ask_roam(own, a, x, d, 'check-ask-1') -> 'ask'; perform pg_temp.is(v ->> 'state', 'waiting', 'waiting'); perform pg_temp.is(v ->> 'maker', 'Chkask', 'trimmed');
+  select request_id into r from partners.part_request where stock_item_id = x;
+  perform partners.ask_roam(own, a, y, d || '{"maker": "CHKASK", "partNumber": "ak890X", "name": "Other words"}', 'check-ask-2');
+  perform pg_temp.is((select count(*) from public.shop_part_request where maker_norm = 'CHKASK'), 1::bigint, 'the same part once'); perform pg_temp.is((select request_id from partners.part_request where stock_item_id = y), r, 'the same request');
+  perform partners.ask_roam(own2, b, w, d || '{"name": "Second shop words", "car": "Toyota Axio 2015"}', 'check-ask-3');
+  select e into v from jsonb_array_elements(public.shop_part_requests('waiting') -> 'items') e where e ->> 'id' = r::text;
+  perform pg_temp.is(v ->> 'shops', '2', 'two shops, not three parts'); perform pg_temp.is(v -> 'cars', '["Nissan AD 2012", "Toyota Axio 2015"]'::jsonb, 'the cars of both');
+  perform pg_temp.is((select string_agg(q, ',' order by q) from jsonb_object_keys(v) q), 'cars,id,maker,name,onFile,part,partNumber,picked,reason,shops', 'nothing else in the answer');
+  perform pg_temp.is(partners.asks_json(b, w) -> 0 ->> 'name', 'Second shop words', 'each shop sees its own words'); perform pg_temp.is(v ->> 'name', 'Other words', 'another shop''s words don''t replace the first');
+  -- The shop's name, an email, a site or a phone never goes along.
+  foreach k in array array['name', 'maker', 'partNumber', 'car'] loop
+    perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d || jsonb_build_object(k, 'For check a 12'), 'check-ask-n' || k), 'PT422', k, 'the shop''s name in ' || k);
+    perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d || jsonb_build_object(k, 'x1@y.com 123'), 'check-ask-e' || k), 'PT422', k, 'an email in ' || k);
+    perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d || jsonb_build_object(k, 'call 876-555-0142'), 'check-ask-p' || k), 'PT422', k, 'a phone in ' || k);
+  end loop;
+  perform pg_temp.is(partners.says_who(a, '90915-10003', true) or partners.says_who(a, '555-0142', true) or partners.says_who(a, '4PK890', true) or partners.says_who(a, 'Toyota Axio 2012-2015', false) or partners.says_who(a, 'Brake pads 0986494', false) or partners.says_who(a, 'Oil filter 150-2009', false) or partners.says_who(a, '8765550142', true), false, 'numbers and years are fine');
+  perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d || '{"partNumber": "none"}', 'check-ask-x1'), 'PT422', 'partNumber', 'no digits'); perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d || '{"partNumber": "#1-"}', 'check-ask-x2'), 'PT422', 'partNumber', 'too short');
+  perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, w, d, 'check-ask-x3'), 'PT404', null, 'another shop''s part'); perform pg_temp.refused(format('select partners.list_asks(%L,%L)', own2, a), 'PT404', null, 'another shop''s list');
+  -- A new number moves the request; the old one goes when nobody asks for it, and stays when someone does.
+  perform partners.ask_roam(own, a, y, d || '{"partNumber": "AK-891"}', 'check-ask-4'); select request_id into r2 from partners.part_request where stock_item_id = y; perform pg_temp.is(r2 <> r, true, 'its own request now');
+  perform partners.ask_roam(own, a, y, d || '{"partNumber": "AK-892", "name": "Mine alone"}', 'check-ask-5'); perform pg_temp.is((select count(*) from public.shop_part_request where id = r2), 0::bigint, 'the old number is gone'); select request_id into r2 from partners.part_request where stock_item_id = y;
+  perform partners.ask_roam(own, a, y, d || '{"partNumber": "AK 892", "name": "Mine, corrected"}', 'check-ask-6'); perform pg_temp.is((select part_name || '/' || part_number from public.shop_part_request where id = r2), 'Mine, corrected/AK 892', 'the only shop can correct it');
+  -- Answers: a reason, back to waiting, a part with this number only.
+  perform pg_temp.is(public.answer_shop_part_request(r2, null, 'number_not_found', own) ->> 'state', 'no', 'refused'); perform pg_temp.is(partners.asks_json(a, y) -> 0 ->> 'reason', 'number_not_found', 'the shop hears why');
+  perform partners.stop_asking(own, a, y, 'check-ask-7'); perform pg_temp.is((select count(*) from public.shop_part_request where id = r2), 1::bigint, 'a refused number is remembered'); perform pg_temp.is(partners.ask_roam(own, a, y, d || '{"partNumber": "AK892"}', 'check-ask-8') -> 'ask' ->> 'state', 'no', 'so the next one hears at once');
+  perform pg_temp.is(public.answer_shop_part_request(r2, null, null, own) ->> 'state', 'waiting', 'back to waiting'); perform pg_temp.is((select answered_by is null and answered_at is null from public.shop_part_request where id = r2), true, 'and no answer kept');
+  perform pg_temp.refused(format('select public.answer_shop_part_request(%L,%L,%L,null)', r2, null, 'rude'), '22023', null, 'a reason not in the list'); perform pg_temp.refused(format('select public.answer_shop_part_request(%L,%L,null,null)', r2, pm), '22023', null, 'a part that isn''t there'); perform pg_temp.refused(format('select public.answer_shop_part_request(%L,null,null,null)', pm), 'P0002', null, 'a request that''s gone');
+  -- Added: only once confirmed, by itself with the same maker, by hand with another maker's name.
+  insert into public.part_category (slug, label) values ('partners-check-ask', 'x') returning id into c;
+  insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision) values (pm, c, 'Belt', 'AK890X', 'ChkAsk', 'https://example.test/x', 'pending'), (pm2, c, 'Belt', 'AK-892', 'Chkask Chemical', 'https://example.test/x', 'confirmed');
+  perform pg_temp.is(partners.asks_json(a, x) -> 0 ->> 'state', 'waiting', 'not confirmed: still waiting'); select e into v from jsonb_array_elements(public.shop_part_requests('waiting') -> 'items') e where e ->> 'id' = r::text; perform pg_temp.is(v -> 'onFile' ->> 'confirmed', 'false', 'Roam sees it needs checking');
+  perform pg_temp.refused(format('select public.answer_shop_part_request(%L,%L,null,null)', r, pm), '22023', null, 'not with an unchecked part'); perform pg_temp.refused(format('select public.answer_shop_part_request(%L,%L,null,null)', r, pm2), '22023', null, 'nor with another number');
+  update public.part_master set catalog_decision = 'confirmed' where id = pm; perform pg_temp.is(partners.asks_json(a, x) -> 0 -> 'part' ->> 'id', pm::text, 'added by itself'); perform pg_temp.is(partners.home_tiles(own, a, s) ->> 'added', '1', 'Home says so'); perform pg_temp.is(partners.home_tiles(staff, a, s) ? 'added', false, 'not to staff'); perform pg_temp.is(partners.get_item(staff, a, x) ? 'ask', false, 'nor on the part');
+  perform pg_temp.is(partners.asks_json(a, y) -> 0 ->> 'state', 'waiting', 'another maker''s name: Roam decides'); perform pg_temp.is(public.answer_shop_part_request(r2, pm2, null, own) ->> 'state', 'added', 'picked by hand'); perform pg_temp.is(partners.asks_json(a, y) -> 0 -> 'part' ->> 'id', pm2::text, 'that one');
+  perform partners.edit_item(own, a, x, jsonb_build_object('partMasterId', pm), 'check-ask-9'); perform pg_temp.is(partners.asks_json(a, x), '[]'::jsonb, 'linked: nothing left to do'); perform pg_temp.refused(format('select partners.ask_roam(%L,%L,%L,%L,%L)', own, a, x, d, 'check-ask-l'), 'PT409', 'already_linked', 'linked already');
+  update public.part_master set catalog_decision = 'rejected' where id in (pm, pm2); perform pg_temp.is(partners.asks_json(a, x) -> 0 ->> 'state', 'waiting', 'taken out of the list: asked for again'); perform pg_temp.is(partners.asks_json(a, y) -> 0 ->> 'state', 'waiting', 'the picked one too');
+  -- Archived, or a closed shop: nobody is asking.
+  update partners.stock_item set archived_at = now() where id = y; perform pg_temp.is(partners.asks_json(a, y), '[]'::jsonb, 'archived: not shown'); perform pg_temp.is(exists (select 1 from jsonb_array_elements(public.shop_part_requests('waiting') -> 'items') e where e ->> 'id' = r2::text), false, 'nor at Roam');
+  update partners.business set status = 'closed', closed_at = now() where id = b; select e into v from jsonb_array_elements(public.shop_part_requests('waiting') -> 'items') e where e ->> 'id' = r::text; perform pg_temp.is(v ->> 'shops', '1', 'a closed shop isn''t counted'); update partners.business set status = 'approved', closed_at = null where id = b;
+  perform partners.stop_asking(own2, b, w, 'check-ask-10'); perform partners.stop_asking(own, a, x, 'check-ask-11'); perform pg_temp.is((select count(*) from public.shop_part_request where id = r), 0::bigint, 'nobody asks: gone'); perform partners.stop_asking(own, a, x, 'check-ask-12');
+end $$;
+
 -- 13. Delete my account --------------------------------------------------------------------------------------
 do $$
 declare v jsonb; n bigint;

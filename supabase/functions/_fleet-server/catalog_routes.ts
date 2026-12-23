@@ -1546,6 +1546,47 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     }
   });
 
+  // Parts that shops asked Roam to list: the part and how many shops, never which ones (plug-partners plan §16.18).
+  route.get("/make-server-37f42386/admin/catalog/shop-part-requests", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const state = (c.req.query("state") ?? "waiting").trim();
+      if (!["waiting", "added", "no"].includes(state)) return c.json({ error: "Unknown list" }, 400);
+      const { data, error } = await supabase.rpc("shop_part_requests", { p_state: state });
+      if (error) throw error;
+      return staffJson(c, data ?? {});
+    } catch (error) {
+      return fail(c, error);
+    }
+  });
+
+  route.post("/make-server-37f42386/admin/catalog/shop-part-requests/:id/answer", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWrite(c);
+    if (denied) return denied;
+    try {
+      const id = c.req.param("id");
+      if (!UUID_RE.test(id)) return c.json({ error: "Invalid request" }, 400);
+      const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+      const partId = body.partId == null ? null : String(body.partId);
+      if (partId && !UUID_RE.test(partId)) return c.json({ error: "Invalid part" }, 400);
+      const actor = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
+      const actorId = String(actor?.userId ?? actor?.id ?? "");
+      const { data, error } = await supabase.rpc("answer_shop_part_request", {
+        p_id: id,
+        p_part: partId,
+        p_reason: body.reason == null ? null : String(body.reason),
+        p_actor: UUID_RE.test(actorId) ? actorId : null,
+      });
+      // These two are the function's own words for the person; anything else is a fault.
+      if (error && (error.code === "P0002" || error.code === "22023")) return c.json({ error: error.message }, error.code === "P0002" ? 404 : 400);
+      if (error) throw error;
+      return staffJson(c, data ?? {});
+    } catch (error) {
+      return fail(c, error);
+    }
+  });
+
   route.post("/make-server-37f42386/admin/catalog/part-types", requireAuth(), async (c: Context) => {
     const denied = assertCatalogWrite(c);
     if (denied) return denied;

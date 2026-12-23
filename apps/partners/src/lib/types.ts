@@ -16,8 +16,11 @@ export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
   onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
-  photo?: Picture | null; /** Only on one part's own answer. */ photos?: Photo[]; supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
+  photo?: Picture | null; /** Only on one part's own answer. */ photos?: Photo[]; /** Not linked, and Roam was asked. Owners and managers only. */ ask?: Ask | null; supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
+export type AskReason = 'number_not_found' | 'not_a_car_part' | 'wrong_maker';
+/** A part Roam was asked to list. */
+export type Ask = { itemId: string; shopId: string; name: string; maker: string; partNumber: string; car: string | null; at: string; state: 'waiting' | 'added' | 'no'; reason: AskReason | null; /** The one Roam added. */ part: CatalogPart | null };
 export type PriceChange = { id: string; at: string; who: string; how: PriceHow; percent: number | null; amount: number | null; round: RoundTo | null; parts: number; undoes: { id: string; at: string } | null; undone: { id: string; at: string; who: string; parts: number } | null };
 export type PriceChangeItem = { itemId: string; name: string; brand: string | null; partNumber: string | null; shopId: string; old: number | null; new: number | null; now: number | null; archived: boolean };
 export type PriceChangePage = PriceChange & { items: PriceChangeItem[]; next: number | null; shops: string[] };

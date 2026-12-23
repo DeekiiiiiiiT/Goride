@@ -16,6 +16,7 @@ import { NotSelling, Sales } from './screens/sales';
 import { Reorder, Suppliers } from './screens/reorder';
 import { CheckCount, CountShelf, ShelfCount } from './screens/counts';
 import { Labels } from './screens/labels';
+import { Asks } from './screens/asks';
 import { Holds } from './screens/holds';
 import { ChangePrices, OnePriceChange, PriceChanges } from './screens/prices';
 import { CountSender } from './lib/counting';
@@ -103,6 +104,7 @@ function BusinessApp() {
         <Route path="/stock" element={<StockList />} /><Route path="/stock/new" element={<Managers><AddItem /></Managers>} /><Route path="/stock/:id" element={<ItemPage />} /><Route path="/stock/:id/edit" element={<Managers><EditItem /></Managers>} />
         <Route path="/moves" element={<Moves />} />
         <Route path="/holds" element={<Holds />} />
+        <Route path="/asked" element={<Managers><Asks /></Managers>} />
         <Route path="/labels" element={<Labels />} />
         <Route path="/prices" element={<Managers><ChangePrices /></Managers>} /><Route path="/prices/changes" element={<Managers><PriceChanges /></Managers>} /><Route path="/prices/changes/:id" element={<Managers><OnePriceChange /></Managers>} />
         <Route path="/counts" element={<ShelfCount />} /><Route path="/counts/:id/shelf" element={<CountShelf />} /><Route path="/counts/:id/check" element={<Managers><CheckCount /></Managers>} />

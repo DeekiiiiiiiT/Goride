@@ -311,6 +311,10 @@ export function createApp(deps: Deps) {
       return c.json(await call("archive_item", { ...who(c), p_item: param(c, "id"), p_archive: what === "archive", p_key: key(c) }));
     });
   }
+  // Parts Roam's list doesn't have yet. Roam sees the part, never the shop.
+  app.get("/b/:business/asks", async (c) => c.json(await call("list_asks", who(c))));
+  app.post("/b/:business/stock/:id/ask", async (c) => c.json(await call("ask_roam", { ...who(c), p_item: param(c, "id"), d: await readBody(c, body.askRoam), p_key: key(c) }), 201));
+  app.delete("/b/:business/stock/:id/ask", async (c) => c.json(await call("stop_asking", { ...who(c), p_item: param(c, "id"), p_key: key(c) })));
   app.post("/b/:business/stock/:id/faulty", async (c) => {
     const b = await readBody(c, body.faulty);
     return c.json(await call("sort_faulty", { ...who(c), p_item: param(c, "id"), p_qty: b.qty, p_outcome: b.outcome, p_note: b.note ?? null, p_key: key(c) }));

@@ -10,6 +10,7 @@ import { letGoPhotos } from '../lib/photos';
 import { useBusiness, useSave } from '../lib/session';
 import type { Car, Item } from '../lib/types';
 import { Page } from '../shell/frame';
+import { PartAsk } from '../sheets/asks';
 import { PartHolds } from '../sheets/holds';
 import { Badge, Button, Icon, IconTile, Notice, Ring, Row, Tip } from '../ui/kit';
 import { Menu, useToast } from '../ui/overlay';
@@ -80,7 +81,7 @@ function Fits({ i }: { i: Item }) {
   return (
     <section className="card flex flex-col gap-3 p-4 md:p-6">
       <div className="flex items-center gap-3"><IconTile name="directions_car" /><h2 className="flex-1">Fits these cars</h2>{i.linked && isManager && !i.archived ? <Button disabled={!canSave} onClick={() => open({ do: 'link', item: i.id })} className="!px-4">Change</Button> : null}</div>
-      {!i.linked ? <div className="flex flex-col items-start gap-3"><Badge look="link">Not linked to cars yet</Badge>{isManager && !i.archived ? <Button icon="link" disabled={!canSave} onClick={() => open({ do: 'link', item: i.id })}>Link to a part</Button> : null}</div>
+      {!i.linked ? <div className="flex flex-col items-start gap-3"><Badge look="link">Not linked to cars yet</Badge>{isManager && !i.archived ? <><Button icon="link" disabled={!canSave} onClick={() => open({ do: 'link', item: i.id })}>Link to a part</Button><PartAsk i={i} /></> : null}</div>
         : fits.isPending ? <Loading rows={2} /> : fits.isError ? <LoadFailed what="the cars" error={fits.error} retry={() => void fits.refetch()} />
           : <>{i.part ? <p className="text-[13px] text-muted">Linked to {i.part.manufacturer} {i.part.name} · <span className="num">{i.part.partNumber}</span></p> : null}
             {groups.length ? groups.map(([name, list]) => <div key={name} className="border-t border-line pt-3"><h3 className="mb-1">{name}</h3><ul>{list.map((c) => <li key={c.id} className="flex items-start justify-between gap-4 py-1.5 text-[14px]"><span className="text-muted">{carNote(c)}</span><span className="num shrink-0">{carYears(c)}</span></li>)}</ul></div>) : <p className="text-[14px] text-muted">No cars listed for this part yet.</p>}

@@ -12,7 +12,7 @@ const PADS = "a1000000-0000-4000-8000-00000000000a";
 
 const tab = (page: Page, name: string) => page.getByTestId(`parts-tab-${name.toLowerCase().replace(/\s+/g, "-")}`);
 const sheet = (page: Page) => page.locator('[role="dialog"]:visible').last();
-const toyota = (page: Page) => page.getByTestId("fp-maker").filter({ has: page.getByText("Toyota", { exact: true }) });
+const toyota = (page: Page) => page.getByTestId("fp-maker").filter({ has: page.getByText("Toyota", { exact: true }) }).first(); // also under "Makers with parts"
 
 async function open(page: Page, query: string) {
   await page.goto(`/?page=parts-catalog&${query}`);

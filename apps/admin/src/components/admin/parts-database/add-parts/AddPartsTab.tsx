@@ -7,11 +7,13 @@ import { Btn } from "../kit/pdbKit";
 import { writeCatalogSearch } from "../partsCatalogUrl";
 import { AddPartsHome } from "./AddPartsHome";
 import { CatalogAddPartsFlow } from "./catalog/CatalogAddPartsFlow";
+import { ShopRequests } from "./ShopRequests";
+import type { ShopPartRequest } from "./addPartsApi";
 import { ExtendPartFlow } from "./flows/ExtendPartFlow";
 import { FluidPartFlow } from "./flows/FluidPartFlow";
 import { PartTypesSettings } from "./part-types/PartTypesSettings";
 
-type Screen = "home" | "catalog" | "catalogOne" | "fluid" | "extend" | "bulk" | "partTypes";
+type Screen = "home" | "catalog" | "catalogOne" | "fluid" | "extend" | "bulk" | "partTypes" | "shops";
 
 /** Opens Find parts in the app, without reloading the page. */
 function goFindParts() {
@@ -35,6 +37,8 @@ function screenFromUrl(): Screen | null {
 
 export function AddPartsTab({ owner }: { owner: boolean }) {
   const [screen, setScreen] = useState<Screen>("home");
+  /** The part a shop asked for, while it's being added. */
+  const [asked, setAsked] = useState<ShopPartRequest | null>(null);
   const home = () => setScreen("home");
 
   useEffect(() => {
@@ -51,6 +55,15 @@ export function AddPartsTab({ owner }: { owner: boolean }) {
         <ImportByAreaFlow />
       </div>
     );
+  }
+
+  if (screen === "shops") {
+    return <ShopRequests onBack={() => { setAsked(null); home(); }} onAdd={(r) => { setAsked(r); setScreen("catalogOne"); }} />;
+  }
+
+  if (screen === "catalogOne" && asked) {
+    const back = () => { setAsked(null); setScreen("shops"); };
+    return <CatalogAddPartsFlow key={asked.id} singlePart asked={asked} owner={owner} onHome={back} onFindParts={goFindParts} />;
   }
 
   if (screen === "catalog" || screen === "catalogOne") {
@@ -70,6 +83,7 @@ export function AddPartsTab({ owner }: { owner: boolean }) {
       onJustOne={() => setScreen("catalogOne")}
       onBulk={() => setScreen("bulk")}
       onPartTypes={() => setScreen("partTypes")}
+      onShopRequests={() => setScreen("shops")}
     />
   );
 }
