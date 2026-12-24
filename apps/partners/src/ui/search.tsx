@@ -74,7 +74,7 @@ export function StockSearch({ className }: { className?: string }) {
               <button type="button" onClick={() => openItem(i)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-1.5 text-left">
                 <PartTile name={i.name} photo={i.photo} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), `${count(i.onHand)} in stock`, i.held ? `${count(i.held)} held` : null].filter(Boolean).join(' · ')}</span></span>
               </button>
-              <Button look="primary" className="mr-1 !px-4" disabled={!canSell || (online && i.onHand === 0)} aria-label={`Sell ${i.name}`} onClick={() => sell(i)}>Sell</Button>
+              {online && i.onHand === 0 && i.othersFit ? <OthersFit n={i.othersFit} onClick={() => { setQ(''); setShown(false); open({ do: 'swaps', item: i.id, shop: shop?.id ?? i.shopId }); }} /> : <Button look="primary" className="mr-1 !px-4" disabled={!canSell || (online && i.onHand === 0)} aria-label={`Sell ${i.name}`} onClick={() => sell(i)}>Sell</Button>}
             </div>
           ))}
           {!items.length ? <p className="px-3 py-4 text-center text-[14px] text-muted">{waiting ? 'Searching…' : found.isError ? messageOf(found.error) : 'No match'}</p> : null}
@@ -84,8 +84,9 @@ export function StockSearch({ className }: { className?: string }) {
   );
 }
 
+const OthersFit = ({ n, onClick }: { n: number; onClick: () => void }) => <Button icon="swap_horiz" className="mr-1 shrink-0 !px-3" onClick={onClick}>{n === 1 ? '1 other fits' : `${count(n)} others fit`}</Button>;
 /** Find one part inside a sheet. */
-export function PickItem({ start = '', hideCount, label, onPick, action = 'Choose', allowEmpty = false, focus, shopId, keep, onScanned, onScanDone, offline = false }: { /** Selling: this device's own list answers when there's no connection. */ offline?: boolean; /** Already typed. */ start?: string; /** Counting: the app's number isn't given away. */ hideCount?: boolean; /** Several parts one after another: the camera stays open and shows what this answers. */ onScanned?: (i: Item) => Said | Promise<Said>; onScanDone?: () => void; /** The shop to look in; the current one if left out. */ shopId?: string; /** Keep the box's words after a pick. */ keep?: boolean; label: string; onPick: (i: Item) => void; action?: string; allowEmpty?: boolean; focus?: boolean }) {
+export function PickItem({ start = '', onOthers, hideCount, label, onPick, action = 'Choose', allowEmpty = false, focus, shopId, keep, onScanned, onScanDone, offline = false }: { /** Selling a part that's out: show what fits in its place. */ onOthers?: (i: Item) => void; /** Selling: this device's own list answers when there's no connection. */ offline?: boolean; /** Already typed. */ start?: string; /** Counting: the app's number isn't given away. */ hideCount?: boolean; /** Several parts one after another: the camera stays open and shows what this answers. */ onScanned?: (i: Item) => Said | Promise<Said>; onScanDone?: () => void; /** The shop to look in; the current one if left out. */ shopId?: string; /** Keep the box's words after a pick. */ keep?: boolean; label: string; onPick: (i: Item) => void; action?: string; allowEmpty?: boolean; focus?: boolean }) {
   const b = useBusiness(); const shop = shopId ?? b.shop?.id ?? null; const [q, setQ] = useState(start); const words = useDelayed(q, 200);
   const found = useSellSearch(words, shop, offline); const camera = useCamera(); const input = useRef<HTMLInputElement>(null);
   const pick = (i: Item) => { if (!keep) setQ(''); onPick(i); };
@@ -113,10 +114,10 @@ export function PickItem({ start = '', hideCount, label, onPick, action = 'Choos
       {live ? (
         <ul className="flex flex-col rounded-card border border-line">
           {items.map((i) => { const off = !allowEmpty && i.onHand === 0; return (
-            <li key={i.id} className="border-b border-line last:border-0"><button type="button" disabled={off} aria-label={`${action} ${i.name}${i.brand ? `, ${i.brand}` : ''}`} onClick={() => pick(i)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised disabled:opacity-50">
+            <li key={i.id} className="flex items-center border-b border-line last:border-0"><button type="button" disabled={off} aria-label={`${action} ${i.name}${i.brand ? `, ${i.brand}` : ''}`} onClick={() => pick(i)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-raised disabled:opacity-50">
               <PartTile name={i.name} photo={i.photo} /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{i.name}</span><span className="block text-[13px] text-muted">{[subline(i), hideCount ? null : `${count(i.onHand)} in stock`, !hideCount && i.held ? `${count(i.held)} held` : null, i.shelfSpot].filter(Boolean).join(' · ')}</span></span>
-              <Icon name={off ? 'block' : 'add'} className="text-primary" />
-            </button></li>); })}
+              {off && onOthers && i.othersFit ? null : <Icon name={off ? 'block' : 'add'} className="text-primary" />}
+            </button>{off && onOthers && i.othersFit ? <OthersFit n={i.othersFit} onClick={() => onOthers(i)} /> : null}</li>); })}
           {!items.length ? <li className="px-3 py-4 text-center text-[14px] text-muted">{found.isFetching || q !== words ? 'Searching…' : found.isError ? messageOf(found.error) : 'No match'}</li> : null}
         </ul>
       ) : null}

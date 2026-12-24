@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-23T13:57:11.143Z",
-  "routeCount": 851,
+  "generatedAt": "2026-12-24T21:05:14.843Z",
+  "routeCount": 853,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -246,6 +246,7 @@
     "GET /make-server-37f42386/admin/catalog/shop-part-requests",
     "GET /make-server-37f42386/admin/catalog/signals",
     "GET /make-server-37f42386/admin/catalog/spec-keys",
+    "GET /make-server-37f42386/admin/catalog/swap-groups",
     "GET /make-server-37f42386/admin/catalog/symptoms",
     "GET /make-server-37f42386/admin/catalog/symptoms/summary",
     "GET /make-server-37f42386/admin/catalog/tasks",
@@ -625,6 +626,7 @@
     "POST /make-server-37f42386/admin/catalog/shop-part-requests/:id/answer",
     "POST /make-server-37f42386/admin/catalog/specs",
     "POST /make-server-37f42386/admin/catalog/specs/bulk",
+    "POST /make-server-37f42386/admin/catalog/swap-groups/:id/check",
     "POST /make-server-37f42386/admin/catalog/symptoms",
     "POST /make-server-37f42386/admin/catalog/tiered-kill",
     "POST /make-server-37f42386/admin/catalog/trusted-sources",

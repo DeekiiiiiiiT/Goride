@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
-import { roleName, statusName } from '../lib/format';
+import { useActions } from '../lib/actions';
+import { date, isoDay, roleName, statusName, yearFrom } from '../lib/format';
 import { useHome } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { Member, Role } from '../lib/types';
@@ -69,12 +70,14 @@ export function CloseShopSheet({ id, name, onClose }: P & { id: string; name: st
   return <Confirm onClose={onClose} title={`Close ${name}?`} icon="storefront" text={`Its history is kept. You can't close a shop that still has stock.${counting ? " The count that's running will be thrown away." : ''}`} action="Close shop" busy={save.busy} disabled={!canSave} error={save.error} run={() => void save.run()} />;
 }
 export function CloseBusinessSheet({ onClose }: P) {
-  const { business, canSave } = useBusiness(); const nav = useNavigate(); const [name, setName] = useState('');
+  const { business, canSave } = useBusiness(); const { open } = useActions(); const nav = useNavigate(); const [name, setName] = useState('');
   const save = useSave<void>((_a, key) => api(`/b/${business.id}/close`, { method: 'POST', key, body: { name } }), () => nav('/', { replace: true }), { me: true });
   const ok = name.trim() === business.name;
   return (
     <Sheet title="Close this business?" icon="lock" danger onClose={onClose} onSubmit={() => ok && canSave && void save.run()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="danger" type="submit" busy={save.busy} disabled={!ok || !canSave}>Close business</Button></>}>
       <p>Nobody in {business.name} can open it after this. Only Roam can open it again.</p>
+      <p className="font-medium">Everything is deleted on {date(yearFrom(isoDay()), true)}. Download what you need first.</p>
+      <div className="grid gap-3 md:grid-cols-2"><Button icon="download" onClick={() => open({ do: 'download', what: 'stock', closing: true })}>Download stock</Button><Button icon="download" onClick={() => open({ do: 'download', what: 'moves', closing: true })}>Download moves</Button></div>
       <TextField data-autofocus label={`Type ${business.name}`} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />{save.error ? <Notice look="out">{save.error.message}</Notice> : null}
     </Sheet>
   );

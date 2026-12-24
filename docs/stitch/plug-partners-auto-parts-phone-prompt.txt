@@ -761,6 +761,16 @@ Same Roam Plug Partners phone frame, colours and style as the earlier screens in
 - Sticky at the bottom: an outlined "Not now" and a solid cyan "Turn on" with a bell icon.
 
 
+SCREEN 76 — Part page: this one fits too
+Same Roam Plug Partners phone frame, colours and style as the earlier screens in this project. A deeper page: the top bar has a back arrow, the title "Front brake pads" and a round ⋯ button. Tall enough to show everything, no inner scrolling. No photos, no people, no logos: every picture spot is a plain box with a thin outline icon.
+- Main card, centred: a ring gauge in the out colour with "0" in the middle and "in stock" under it; "Front brake pads" bold; the soft line "Akebono · AN-754WK"; chips "New" and "Aftermarket"; the price "J$3,800" large.
+- Directly under it a card with a swap-arrows icon tile and the heading "This one fits too". Three rows with thin dividers. Each row is one tap target with a chevron at the right: a square picture box with a brake-disc icon, the maker and number bold, a soft second line, the price, and the free count large in its stock colour:
+  - "NiBK · PN5562" · "New · Shelf B4" · "J$3,200" · "3" in amber
+  - "Toyota · 04465-B1190" · "Used · Shelf B2" · "J$2,000" · "1" in amber
+  - "Toyota · 04465-B1190" · "New" with a small storefront chip "Spanish Town shop" · "J$4,500" · "8" in green
+- Under it a card "Fits these cars" with two short lines: "Toyota Roomy · 2016 – now" and "Daihatsu Thor · 2016 – now".
+- Sticky at the bottom: a disabled "Sell" button beside an outlined "Receive" button.
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
@@ -773,6 +783,7 @@ Slice 7 (plan §16.16): 68 F1 Part page with photos · 69 F2 Photos. F3 Add a ph
 Slice 9 (plan §16.18): 70 K1 Ask Roam · 71 K2 Asked Roam. K3 is Dominion's: dominion-parts-shops-asked-for-prompt.txt.
 Slice 8 (plan §16.20): 72 Q1 Home offline · 73 Q2 Offline sales · 74 Q3 Needs attention.
 Slice 10 (plan §16.23): 75 P1 Alerts on your phone.
+Slice 11 (plan §16.26): 76 S1 This one fits too. S2, the sheet in Sell, is built from it.
 
 Reused patterns (not drawn separately): the danger sheet of Screens 9/10 for Remove person, Close business (type the name), Close shop, Delete my account, Revoke invite. ⋯ menus: Item → Return, Transfer, Correct count, Edit, Archive/Restore; move card → Undo; staff card → Change role, Remove, Resend/Revoke invite.
 

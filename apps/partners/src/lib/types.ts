@@ -15,7 +15,7 @@ export type Photo = { id: string; key: string; small: string; width: number; hei
 export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
-  onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
+  onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; /** None left to sell: how many others in stock go in its place. */ othersFit?: number; part?: CatalogPart | null;
   photo?: Picture | null; /** Only on one part's own answer. */ photos?: Photo[]; /** Not linked, and Roam was asked. Owners and managers only. */ ask?: Ask | null; supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
 export type AskReason = 'number_not_found' | 'not_a_car_part' | 'wrong_maker';

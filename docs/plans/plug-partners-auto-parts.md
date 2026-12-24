@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11, Swaps and 12-month cleanup, is planned in §16.26 and waits for the owner's yes. After it: the plan to connect store stock to Roam Plug.** Slices 1 to 10 are live except the Android app itself.
+- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11, Swaps and 12-month cleanup, is built and checked, saved on this PC only (§16.27); it waits for the owner to try it and say when it goes live (§16.26, go-live order). Next: the plan to connect store stock to Roam Plug, then the owner's yes before building.** Slices 1 to 10 are live except the Android app itself.
 - **22 Dec 2026: LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
@@ -12,8 +12,8 @@
 - **P1 slice 6, Hold a part: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.15. It adds one database file (`20261223022544_partners_holds.sql`) and changes the `partners` server function.
 - **P1 slice 7, Item photos: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.17. It adds one database file (`20261223030735_partners_photos.sql`) and changes the `partners` server function.
 - **P1 slices 8 (Offline sales) and 9 (Ask Roam): LIVE 23 Dec 2026 (PR 189).** 
-- **P1 slice 10, Android app and push: built 23 Dec 2026. Database, server, website and privacy page LIVE 23 Dec 2026 (PRs 190 and 191); the Android app is not in the Play Store yet (§16.25).** It runs on a real phone, real alerts included. Plan in §16.23, results and what is left in §16.24. Slice 11 is planned in outline only (§16.2).
-- **Drawings (checked 22 Dec 2026).** Phone 75 of 75 drawn, desktop 67 of 67 (slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
+- **P1 slice 10, Android app and push: built 23 Dec 2026. Database, server, website and privacy page LIVE 23 Dec 2026 (PRs 190 and 191); the Android app is not in the Play Store yet (§16.25).** It runs on a real phone, real alerts included. Plan in §16.23, results and what is left in §16.24. Slice 11 is in §16.26 and §16.27.
+- **Drawings (checked 22 Dec 2026).** Phone 76 of 76 drawn, desktop 68 of 68 (slice 11's two, with Dominion's two, in §16.26, slice 1's four are in §16.3, slice 2's four in §16.6, slice 3's six in §16.8, slice 4's eight in §16.10, slice 5's four in §16.12, slice 6's four in §16.14, slice 7's three in §16.16, slice 9's five in §16.18 with Dominion's two, slice 8's four in §16.20; before them, web Screen 35 "Join, step 2: Your shop" drawn and built 22 Dec: Stitch project 9179282005204682940, screen 4de89a179ebf4e32a25e2dcf3d7c9fbf). The checklist with every fix is in §15. The theme file itself is in the factory repo (libraries/design/themes/holo-parts-vault.json + README row), also uncommitted.
 
 - **22 Dec 2026, Rev 3:** checked the feature lists of InvenTree, AutoTraQ and Odoo (its stock, buying and shop-counter sections only) against this plan. The owner said to add what was missing.
   - **5 added to P0:** shelf spot, several parts in one sale, cost price, faulty parts kept apart, genuine or aftermarket.
@@ -2928,7 +2928,7 @@ Store texts, form answers and pictures: `docs/store/plug-partners/`.
 
 **A new file for Play:** `pnpm cap:partners:release` (raises the number, since Play refuses one twice, and packs the live files), then `pnpm cap:partners:aab`, and copy the file to the release folder above.
 
-### 16.26 Slice 11: Swaps and 12-month cleanup (planned 24 Dec 2026, waiting for the owner's yes)
+### 16.26 Slice 11: Swaps and 12-month cleanup (planned and built 24 Dec 2026, not live; results in §16.27)
 
 **Goal:** when a part is out, the counter sees at once what else on the shelf fits; and a store that closed a year ago leaves nothing of its data behind.
 
@@ -2951,7 +2951,7 @@ Store texts, form answers and pictures: `docs/store/plug-partners/`.
 | 4 | Sales, moves, price changes and Roam's own actions refuse to be deleted or changed, by a trigger | The cleanup needs one narrow way through |
 | 5 | Photos no part uses are already deleted every night, files first and then the row | The cleanup unhooks the photos and that job does the rest |
 | 6 | One business on live: Test Store, closed 22 Dec 2026, no stock | First warning 22 Nov 2027, first cleanup 22 Dec 2027 |
-| 7 | A closed store can't be opened by its people. Only Roam can reopen it, and only if an owner is left | The email says to write to Roam |
+| 7 | A closed store can't be opened by its people. Only Roam can reopen it, and only if an owner is left | The email says to ask Roam to open it again |
 
 #### Rules: swaps
 
@@ -2982,10 +2982,10 @@ One new migration, `partners_swaps_and_cleanup` (dated when it's made).
 
 | Change | Detail |
 |---|---|
-| **New table `public.part_swap_check`** | `part_master_id` (key, goes with the part), `interchange_group_id`, `maker` and `number_norm` as they were when checked, `how` (3 to 300 letters), `checked_by`, `checked_at`. Closed to everyone; functions only |
-| `public.part_swaps(part)` | The other parts with a mark that still holds: both confirmed, same group, maker and number unchanged |
+| **New tables `public.part_swap_group` and `public.part_swap_check`** | One row for each group a person looked at: `how` (3 to 300 letters), how many parts, `checked_by`, `checked_at`. One row for each part they looked at: does it fit in place of the others, yes or no. Closed to everyone; functions only. (Built as two tables so "looked at, doesn't swap" isn't asked again.) |
+| `public.part_swaps(part)` | The other parts with a mark that still holds: both confirmed. A trigger drops the mark when the part's state, group, maker or number changes |
 | `public.swap_groups(state)` | For Dominion: groups with 2 or more confirmed parts, as To check, Checked or Changed since |
-| `public.set_part_swap_check(actor, group, parts, how)` | Marks 2 or more confirmed parts of one group, replacing that group's marks. No parts = take the marks off. Refuses when the group changed since the page was opened |
+| `public.set_part_swap_check(actor, group, parts, how, version)` | Marks 2 or more confirmed parts of one group, replacing that group's marks. An empty list = none of them swap. Null = take the check back. Refuses when the group changed since the page was opened |
 | `partners.item_swaps(actor, business, item)` | The list for the shop (P1-118 to P1-120) |
 | `partners.business` | Adds `cleanup_started_at` and `cleaned_at`, both only allowed on a closed business. `created_by` may be empty once `cleaned_at` is set (today it can never be empty) |
 | **New table `partners.cleanup_notice`** | One per owner: business, member, tries, `sent_at`, next try. Deleted on reopening |
@@ -3000,7 +3000,7 @@ A request nobody asks for any more goes with the last shop that asked, as in P1-
 | Job | When | Does |
 |---|---|---|
 | `partners-old-businesses` | 3:40 am Jamaica, after the photo clean-up | `partners.clean_old_businesses()` in the database |
-| `partners-closing-notice` | 9:00 am Jamaica, only when one is waiting | Wakes `POST /jobs/closing-notice`, 25 emails at a time, one key per notice so a repeat never sends two |
+| `partners-closing-notice` | Every hour, but only calls when one is due. New ones are due from 9:00 am Jamaica; a retry comes 22 and a half hours later, while the mail service still drops a repeat | Wakes `POST /jobs/closing-notice`, 25 emails at a time, one key per notice so a repeat never sends two |
 
 `scripts/lib/testcopyJobs.mjs` already turns any new `private.invoke_…` call to the slot itself; the build checks that it did.
 
@@ -3011,7 +3011,7 @@ A request nobody asks for any more goes with the last shop that asked, as in P1-
 | `GET /b/:business/stock/:item/swaps` | staff+ | The swaps this business stocks |
 | `POST /jobs/closing-notice` | the timer's secret only | Sends the waiting emails |
 | `GET admin/catalog/swap-groups?state=` | Roam staff | The three lists, with counts |
-| `POST admin/catalog/swap-groups/:id/check` | parts list editors | `{ partIds, how, revision }`; empty `partIds` takes the marks off. 422 `how`, 409 `changed` |
+| `POST admin/catalog/swap-groups/:id/check` | parts list editors | `{ partIds, how, version }`; empty `partIds`: none swap; null takes the check back. 422 `how`, 409 `changed` |
 
 #### Screens
 
@@ -3022,7 +3022,7 @@ A request nobody asks for any more goes with the last shop that asked, as in P1-
 | **S3. Swaps to check (Dominion → Parts → Add parts)** | To check, Checked, Changed since. A row: the part type, its makers and numbers, how many cars. **Check** opens a sheet: a tick for each part with maker, number, genuine or aftermarket and its page, the cars, "How do you know?", and **They fit in place of each other**. Checked rows: who, when and how, with **Take it back** behind ⋯ |
 | **Close business (changed)** | "Everything is deleted on 24 Dec 2027. Download what you need first." with **Download stock** and **Download moves**, the two files the app already makes |
 | **Roam's business page (changed)** | Closed: "Will be deleted 24 Dec 2027". After: "Deleted 24 Dec 2027" and nothing to open. Stuck: "Deleting didn't finish" |
-| **The email** | "*Store* closed on 24 Dec 2026. Its stock, sales and photos will be deleted on 24 Dec 2027. Want it back? Reply before then." |
+| **The email** | "*Store* closed on 24 Dec 2026. Its stock, sales and photos will be deleted on 24 Dec 2027. This can't be undone. Want it back? Ask Roam to open it again before then." (The emails go out from an address nobody reads, so not "reply".) |
 
 **Every state**
 
@@ -3038,18 +3038,18 @@ A request nobody asks for any more goes with the last shop that asked, as in P1-
 | Dominion: someone changed the group meanwhile | "This group changed. Look again." |
 | Reopen pressed after deleting started | "This business was deleted." |
 
-#### Drawings (4 to make at the start of the build)
+#### Drawings (4, all made 24 Dec 2026)
 
 | Screen | Phone | Desktop |
 |---|---|---|
-| S1 This one fits too | 76 | 68 |
-| S3 Swaps to check | Dominion phone | Dominion desktop |
+| S1 This one fits too | 76: project 11502744826090261108, screen bf56b6d6d740431db9cee924fc5d96b9 | 68: project 9179282005204682940, screen 75bf755177d247a980c193eceddd2618 |
+| S3 Swaps to check | Dominion phone 56: project 3475915974199919733, screen d56cfefefae048df8f51053591b15925 | Dominion desktop 56: project 8758200262670439434, screen e92d178231674a5da3ed22b82337c091 |
 
 S2 and the check sheet are built from the drawn sheet and dialog. The Close sheet and Roam's page only change words and buttons.
 
 #### Test copy
 
-The seed gets a checked group with stock in two shops and in a second business, a group to check, one changed since, and closed businesses at 10, 11 and 12 months with every kind of row. Closing dates are set back in the database; the clock isn't changed.
+As built, the checks make their own groups, stock and closed stores, so the shared fake data stays as it was. The plan was: the seed gets a checked group with stock in two shops and in a second business, a group to check, one changed since, and closed businesses at 10, 11 and 12 months with every kind of row. Closing dates are set back in the database; the clock isn't changed.
 
 #### Scenario list
 
@@ -3098,3 +3098,31 @@ P phone, T tablet, D desktop, A server or database.
 **Build order:** 1) bring in the latest main (this copy is behind it); 2) drawings; 3) database file and its checks; 4) server; 5) the two apps; 6) scenarios and code review.
 
 **Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` and `fleet-core` server functions; 3) Dominion and the Partners app; 4) one sentence on the privacy page: "A business you close is deleted 12 months later, with its sales and stock records. We email its owners 30 days before."; 5) check the 3 groups in Dominion. This changes nothing for the paused Android app except that its file must be built again before it is ever uploaded.
+
+### 16.27 Slice 11: results and what is left (24 Dec 2026)
+
+**Built, reviewed and checked on test copy slot b. Saved on this PC only: nothing is pushed or live.**
+
+| Check | Result |
+|---|---|
+| Scenarios 1 to 30 of §16.26 | 30 of 30 pass. On screen: `e2e/partners-swaps.spec.ts` and `e2e/dominion-swaps.spec.ts`. Database and server ones: `supabase/tests/partners_cleanup_checks.sql`, `scripts/partners-api-checks.mjs` (part 10j), `scripts/partners-race-checks.mjs`, `partners.test.ts` |
+| All Partners screens, 3 sizes | 491 pass, 0 fail (235 don't apply to a size) |
+| Dominion parts screens | 96 of 96 |
+| API | 1,105 of 1,105 |
+| Races, both database files, server tests (33), app unit tests | All pass |
+| The migration from empty | Replays; the slot was rebuilt from nothing |
+
+**Found and fixed on the way**
+- "Back to the sale" could open another shop's sale.
+- The count of others that fit read the whole stock for each part that is out. It now uses an index: 1,000 such parts take 1.3 seconds, was 2.4 and growing with the store.
+- The Reopen sheet could stay open over a business that is already deleted.
+- One older API check had been broken since slice 10 (a word renamed in one place only).
+
+**Can't be tested here:** a real closing email arriving (the test copy has no mail settings).
+
+**Good to know**
+- The closing email says "Ask Roam to open it again", but no Roam address or number is written anywhere in the app or the emails. The owner may want to pick one.
+- The API and race checks need a freshly rebuilt slot, run before the screen checks: those leave thousands of made-up parts. After `testcopy:reset` the slot's timer key is gone until the next `pnpm testcopy`.
+- The first real deletion can't happen before 22 Dec 2027 (Test Store).
+
+**What is left:** the owner tries it on slot b, then says when it goes live (order in §16.26).

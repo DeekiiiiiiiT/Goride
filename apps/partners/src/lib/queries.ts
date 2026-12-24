@@ -50,6 +50,11 @@ export function useItem(id: string | undefined) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'item', id], enabled: !!id, queryFn: ({ signal }) => api<Item>(path(`/stock/${encodeURIComponent(id!)}`), { signal }) });
 }
+/** What this shop has that goes in this part's place. */
+export function useSwaps(id: string | undefined) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'swaps', id], enabled: !!id, queryFn: ({ signal }) => api<{ swaps: Item[] }>(path(`/stock/${encodeURIComponent(id!)}/swaps`), { signal }) });
+}
 export function useFits(item: Item | undefined) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'fits', item?.id, item?.part?.id], enabled: !!item?.linked, staleTime: 10 * 60000, queryFn: ({ signal }) => api<{ cars: Car[]; more: boolean }>(path(`/stock/${item!.id}/fits`), { signal }) });

@@ -8,6 +8,7 @@ import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, Remov
 import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from './count';
 import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
+import { SwapsSheet } from './swaps';
 import { ChangeHoldSheet, HoldSheet, LetGoSheet, OpenHoldSheet } from './holds';
 import { SaleSheet, UndoSheet } from './moves';
 import { AddPhotoSheet, PhotosSheet } from './photos';
@@ -21,10 +22,11 @@ const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive'
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
-  const { action: a, close } = useActions(); const { isManager, isOwner } = useBusiness();
+  const { action: a, open, close } = useActions(); const { isManager, isOwner } = useBusiness();
   if (!a || (MANAGER.has(a.do) && !isManager) || (OWNER.has(a.do) && !isOwner)) return null;
   switch (a.do) {
     case 'sell': return <SellSheet item={a.item} hold={a.hold} onClose={close} />;
+    case 'swaps': return <SwapsSheet item={a.item} shop={a.shop} back={a.back} onClose={close} />;
     case 'photos': return <PhotosSheet item={a.item} at={a.at} onClose={close} />;
     case 'add-photo': return <AddPhotoSheet item={a.item} back={a.back} onClose={close} />;
     case 'hold': return <HoldSheet item={a.item} onClose={close} />;
@@ -69,6 +71,6 @@ export function ActionHost() {
     case 'new-price': return <NewPriceSheet item={a.item} onClose={close} />;
     case 'undo-prices': return <UndoPricesSheet change={a.change} parts={a.parts} onClose={close} />;
     case 'price-history': return <PriceHistorySheet item={a.item} onClose={close} />;
-    case 'download': return <DownloadSheet what={a.what} onClose={close} />;
+    case 'download': return <DownloadSheet what={a.what} closing={a.closing} onClose={a.closing ? () => open({ do: 'close-business' }) : close} />;
   }
 }

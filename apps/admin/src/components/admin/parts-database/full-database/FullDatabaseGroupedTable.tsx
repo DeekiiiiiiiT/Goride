@@ -1,7 +1,7 @@
 // Stitch: desktop screen 13 (All parts list); phone screen 13 cards. Plan P1.
 import { useState } from "react";
 import type { MasterPartRow, SisterFamilyRow, UniversalCatalogRow } from "../partsDatabaseApi";
-import { Btn, Card, Chip, GroupTitle, PIcon, StatusChip } from "../kit/pdbKit";
+import { Btn, Card, Chip, GroupTitle, PIcon, RowMenu, StatusChip } from "../kit/pdbKit";
 
 export const MATCH_GROUPS = [
   { id: "oem", title: "Made for this car", dot: "#6d4aff" },
@@ -18,26 +18,6 @@ function hostLabel(url: string) {
   } catch {
     return "Source";
   }
-}
-
-function RowMenu({ items }: { items: Array<{ label: string; danger?: boolean; onClick: () => void }> }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative" onClick={(e) => e.stopPropagation()}>
-      <button type="button" aria-label="Row actions" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[var(--pdb-raised)]">
-        <PIcon name="more_horiz" className="text-[22px]" />
-      </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 top-12 z-30 flex w-60 flex-col rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-[var(--pdb-shadow)]">
-          {items.map((it) => (
-            <button key={it.label} role="menuitem" type="button" onClick={() => { setOpen(false); it.onClick(); }} className={`min-h-[44px] rounded-[12px] px-3 text-left text-[14px] font-semibold hover:bg-[var(--pdb-raised)] ${it.danger ? "text-[var(--pdb-danger)]" : ""}`}>
-              {it.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 export function FullDatabaseGroupedTable({

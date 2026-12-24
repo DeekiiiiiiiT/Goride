@@ -4,17 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Btn, Chip, CouldNotLoad, Dialog, Empty, PIcon, Pill } from "../kit/pdbKit";
-import { writeCatalogSearch } from "../partsCatalogUrl";
+import { openPart } from "../partsCatalogUrl";
 import { answerShopPartRequest, fetchShopPartRequests, type ShopPartRequest, type ShopRequestReason, type ShopRequestState } from "./addPartsApi";
 
 const REASONS: Array<[ShopRequestReason, string]> = [["number_not_found", "Number not found"], ["not_a_car_part", "Not a car part"], ["wrong_maker", "Wrong maker"]];
 const TABS: Array<[ShopRequestState, string]> = [["waiting", "Waiting"], ["added", "Added"], ["no", "Can't be added"]];
 const NOTHING: Record<ShopRequestState, string> = { waiting: "Nothing is waiting.", added: "Nothing added yet.", no: "Nothing here." };
-
-function openPart(number: string) {
-  writeCatalogSearch({ tab: "All parts", fp: null, q: number, make: null, model: null, car: null, part: null }, "push");
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
 
 export function ShopRequests({ onBack, onAdd }: { onBack: () => void; onAdd: (r: ShopPartRequest) => void }) {
   const qc = useQueryClient();

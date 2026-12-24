@@ -8,12 +8,13 @@ import { writeCatalogSearch } from "../partsCatalogUrl";
 import { AddPartsHome } from "./AddPartsHome";
 import { CatalogAddPartsFlow } from "./catalog/CatalogAddPartsFlow";
 import { ShopRequests } from "./ShopRequests";
+import { SwapsToCheck } from "./SwapsToCheck";
 import type { ShopPartRequest } from "./addPartsApi";
 import { ExtendPartFlow } from "./flows/ExtendPartFlow";
 import { FluidPartFlow } from "./flows/FluidPartFlow";
 import { PartTypesSettings } from "./part-types/PartTypesSettings";
 
-type Screen = "home" | "catalog" | "catalogOne" | "fluid" | "extend" | "bulk" | "partTypes" | "shops";
+type Screen = "home" | "catalog" | "catalogOne" | "fluid" | "extend" | "bulk" | "partTypes" | "shops" | "swaps";
 
 /** Opens Find parts in the app, without reloading the page. */
 function goFindParts() {
@@ -61,6 +62,8 @@ export function AddPartsTab({ owner }: { owner: boolean }) {
     return <ShopRequests onBack={() => { setAsked(null); home(); }} onAdd={(r) => { setAsked(r); setScreen("catalogOne"); }} />;
   }
 
+  if (screen === "swaps") return <SwapsToCheck onBack={home} />;
+
   if (screen === "catalogOne" && asked) {
     const back = () => { setAsked(null); setScreen("shops"); };
     return <CatalogAddPartsFlow key={asked.id} singlePart asked={asked} owner={owner} onHome={back} onFindParts={goFindParts} />;
@@ -84,6 +87,7 @@ export function AddPartsTab({ owner }: { owner: boolean }) {
       onBulk={() => setScreen("bulk")}
       onPartTypes={() => setScreen("partTypes")}
       onShopRequests={() => setScreen("shops")}
+      onSwaps={() => setScreen("swaps")}
     />
   );
 }

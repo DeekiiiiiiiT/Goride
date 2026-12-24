@@ -1,5 +1,5 @@
 /**
- * The invite email and the morning email. Same sender as delivery/admin/merchantAdminShared.ts `sendNotificationEmail` (Resend, or SMTP),
+ * The invite email, the morning email and the closing email. Same sender as delivery/admin/merchantAdminShared.ts `sendNotificationEmail` (Resend, or SMTP),
  * with this app's name on it. Keep the settings it reads in sync with that file. Never logs an address or a link.
  */
 /** once: the mail service drops a second email with the same words here. */
@@ -54,6 +54,21 @@ export function morningMail(m: Morning, appUrl: string): Mail {
       `<p><a href="${html(list)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#0b1026;color:#ffffff;text-decoration:none">See the list</a></p>` +
       `<p style="color:#666666">${html(why)} <a href="${html(off)}">Turn it off in Reorder</a>.</p>`,
     once: `partners-morning-${m.id}`,
+  };
+}
+
+export type Closing = { id: string; email: string; business: string; closedOn: string; deletesOn: string };
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** 30 days before a closed store is deleted (plan §16.26). The same words on every try, so a repeat is dropped. */
+export function closingMail(n: Closing): Mail {
+  const business = oneLine(n.business);
+  const lines = [`${business} closed on ${day(n.closedOn)}.`, `Its stock, sales and photos will be deleted on ${day(n.deletesOn)}. This can't be undone.`, "Want it back? Ask Roam to open it again before then."];
+  return {
+    to: n.email,
+    subject: `${business} will be deleted on ${day(n.deletesOn)}`,
+    text: `${lines.join("\n\n")}\n\nYou get this because you're an owner of ${business}.`,
+    html: lines.map((l) => `<p>${html(l)}</p>`).join("") + `<p style="color:#666666">${html(`You get this because you're an owner of ${business}.`)}</p>`,
+    once: `partners-closing-${n.id}`,
   };
 }
 

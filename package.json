@@ -200,7 +200,7 @@
     "check:maintenance:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-maintenance-check.config.ts e2e/fleet-maintenance-side-by-side.spec.ts",
     "check:vehicles": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-scenarios.spec.ts",
     "check:vehicles:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-vehicles-check.config.ts e2e/fleet-vehicles-side-by-side.spec.ts",
-    "check:parts": "node node_modules/@playwright/test/cli.js test -c playwright.dominion-parts-check.config.ts e2e/dominion-parts-scenarios.spec.ts e2e/dominion-shop-requests.spec.ts",
+    "check:parts": "node node_modules/@playwright/test/cli.js test -c playwright.dominion-parts-check.config.ts e2e/dominion-parts-scenarios.spec.ts e2e/dominion-shop-requests.spec.ts e2e/dominion-swaps.spec.ts",
     "check:pending": "node node_modules/@playwright/test/cli.js test -c playwright.dominion-pending-check.config.ts e2e/dominion-pending-scenarios.spec.ts",
     "check:dominion-vehicles": "node node_modules/@playwright/test/cli.js test -c playwright.dominion-vehicles-check.config.ts e2e/dominion-vehicles-scenarios.spec.ts",
     "check:inventory": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-inventory-check.config.ts e2e/fleet-inventory-scenarios.spec.ts",

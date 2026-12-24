@@ -445,6 +445,7 @@ begin
   perform pg_temp.is(partners.item_picture(gen_random_uuid(), pm), '{"key": "part-pictures/check.webp", "example": true}'::jsonb, 'Roam''s picture'); perform pg_temp.is(partners.item_picture(x, pm) ->> 'example', 'false', 'its own first');
   foreach o in array array['hidden', 'failed', 'queued', 'making'] loop update public.part_picture set status = o where interchange_group_id = g; perform pg_temp.is(partners.item_picture(gen_random_uuid(), pm), null::jsonb, o || ' never shows'); end loop;
   -- Clean-up: a day old, on no part.
+  update partners.photo set clean_tried_at = now() where business_id <> a; -- left over from other work on this copy
   perform pg_temp.is(partners.take_unused_photos(200), '[]'::jsonb, 'too new'); update partners.photo set created_at = now() - interval '25 hours' where business_id = a;
   v := partners.take_unused_photos(200); perform pg_temp.is(v, jsonb_build_array(jsonb_build_object('id', ph[3], 'keys', (select jsonb_build_array(big_key, small_key) from partners.photo where id = ph[3]))), 'only the one no part uses');
   perform pg_temp.is(partners.take_unused_photos(200), '[]'::jsonb, 'not twice in a night'); update partners.photo set clean_tried_at = now() - interval '23 hours' where id = ph[3]; perform pg_temp.is(jsonb_array_length(partners.take_unused_photos(200)), 1, 'tried again the next night');
