@@ -420,3 +420,31 @@ Approved drawings (23 Dec 2026), 15 of 15 present, no redraw needed:
 - A failed pull shows on Fuel home unless switched off; a held file always does.
 
 **Still there:** uploading by hand, and the extension (§16) when no login is saved.
+
+## 18. Match up: my stations beside JAA's (23 Dec 2026)
+
+**Why.** The owner: answering 226 JAA stations one by one "does nothing to help me really". Match up starts from the 62 verified stations instead and puts JAA's station beside each one.
+
+**Look.** The owner's Stitch "Roam Dominion JAA Match up", web (7 screens) and phone (8). Prompts: `docs/stitch/dominion-jaa-match-web-prompt.txt` and `-phone-prompt.txt`.
+
+**Groups** (each of our stations is in exactly one):
+
+| Group | Means |
+|---|---|
+| Same address | One JAA station at the same number, street and parish, and it fits only this station. Ticked and matched together. A different brand starts unticked. |
+| Maybe | JAA stations that could be it (up to 5), compared by brand, number, street and parish. |
+| No match | Nothing suggested. Search JAA's unmatched stations. |
+| Done | Matched, or "Not on JAA". |
+
+**Rules**
+- Nothing is matched without a press. Our stations, pins and prices never change.
+- Every pair is checked again on the server. One that can't be saved is reported and never stops the rest.
+- "Not this one" is remembered across new files, and can be taken back.
+- "Not on JAA" opens again by itself when JAA lists a new station that could be it.
+- A match to a station JAA has dropped waits again and says what it was. If JAA lists it again, the match is back.
+- The number on the JAA list tab is now how many of **our** stations are left.
+- The old list is "JAA's other stations", unchanged. Links without `view=` that name a JAA station or a filter still open it.
+
+**Server.** `20261224032936_jaa_match_up.sql`: tables `places.jaa_not_match` and `places.jaa_not_listed`; `jaa_match_list`, `jaa_match_search`, `jaa_match_save`, `jaa_match_act`; and `jaa_matches` rewritten to tidy the words once a station instead of once a pair (it took 2 seconds on live; same 54 suggestions on live data, checked read-only 23 Dec). Routes: `GET/POST /admin/jaa/match`, `GET /admin/jaa/match/:id/search`, `POST /admin/jaa/match/:id/(no|again|not-listed|undo)`; reading needs `fuel.view`, answering `fuel.check`.
+
+**Checks.** `pnpm check:jaa` (24 Match up scenarios in `e2e/dominion-jaa-match.spec.ts`, plus the older ones), `supabase/tests/dominion_jaa_checks.sql`, `jaa_admin.test.ts`, `matchRules.test.ts`.

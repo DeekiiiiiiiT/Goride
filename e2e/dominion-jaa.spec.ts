@@ -24,7 +24,7 @@ const n = async (page: Page, label: string) => Number(await tile(page, label).lo
 const toast = (page: Page) => page.getByRole("status").last();
 
 async function open(page: Page, query = "") {
-  await page.goto(`/?page=fuel-jaa${query}`);
+  await page.goto(`/?page=fuel-jaa${query.includes("view=") ? "" : "&view=stations"}${query}`);
   await expect(page.getByRole("heading", { name: "JAA list", exact: true }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByLabel("Loading the JAA list")).toBeHidden({ timeout: 30_000 });
 }
@@ -137,7 +137,7 @@ test("3. List: badges, 50 a page, sort, search, filters; the address keeps them 
     await page.getByRole("button", { name: /^Filters/ }).click();
     await sheet(page).getByRole("button", { name: "Shared address" }).click();
     await sheet(page).getByRole("button", { name: "Show 2 stations" }).click();
-  } else await page.getByLabel("Match").selectOption({ label: "Shared address" });
+  } else await page.getByLabel("Match", { exact: true }).selectOption({ label: "Shared address" });
   await expect(page.locator(".jl-row")).toHaveCount(2);
   await expect(page).toHaveURL(/match=shared/);
   await noSideScroll(page);
@@ -217,7 +217,9 @@ test("7. A real live price wins; 87 dearer than 90 goes to Check with the reason
 
 test("8. Export gives a spreadsheet with the date and the source", async ({ page }) => {
   await open(page, "&view=prices");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).filter({ visible: true }).click()]);
+  // On phone it is behind ⋯, which has to be on the screen, not past its edge.
+  if (isPhone(page)) await page.getByRole("button", { name: "More JAA actions" }).filter({ visible: true }).click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole(isPhone(page) ? "menuitem" : "button", { name: "Export" }).filter({ visible: true }).click()]);
   expect(file.suggestedFilename()).toBe("jaa-prices-e10_87.csv");
   const text = (await (await file.createReadStream()).toArray()).join("");
   expect(text).toContain("JAA");
@@ -424,7 +426,7 @@ test("19. The server refuses someone without the right, and anyone signed out", 
 test("20. Load failure, never read, all answered and offline each say so", async ({ page }) => {
   const base = "**/admin/jaa/";
   await page.route(`${base}stations?*`, (r) => r.fulfill({ status: 500, json: { error: "x" } }));
-  await page.goto("/?page=fuel-jaa");
+  await page.goto("/?page=fuel-jaa&view=stations");
   await expect(page.getByRole("button", { name: /Try again/ })).toBeVisible({ timeout: 30_000 });
   await page.unroute(`${base}stations?*`);
   await page.getByRole("button", { name: /Try again/ }).click();

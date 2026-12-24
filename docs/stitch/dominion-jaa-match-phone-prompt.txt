@@ -1,0 +1,169 @@
+ROAM DOMINION — JAA MATCH UP FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "App".
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens sometimes, so count the drawings: 8 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - JAA Match up (phone):
+
+Dominion is Roam's console for master data. Its Fuel section is styled as the control room of a bulk fuel terminal, carried in your pocket. This page is the coupling bay, where two hoses are joined: on one side the owner's own 62 verified gas stations, on the other the stations listed by the Jamaica Automobile Association (JAA). The owner goes through their own stations and joins each one to its JAA equivalent, seeing at a glance what is the same and what is different. A joined pair is shown by a round link icon between the two sides, grey while waiting and glowing emerald once matched. It is built with phone parts, never a squeezed desktop: the two stations are stacked with the link icon between them, and one main button is pinned at the bottom. It should feel futuristic, modern and calm, like a premium energy-company operations app: generous spacing, soft elevation, rounded glass, bold numbers, consumer-grade polish. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Fuel Depot)
+- Canvas: a soft gradient from pale steel #f5f7f8 (top) through #f1f7f6 to warm sand #fff3e3 (bottom), with large blurred glows behind the content: amber #f59e0b at 12%, teal #14b8a6 at 10%, flame #f97316 at 8%.
+- Control board: list pages start with one compact band, 20 px rounded, 16 px from the screen edges, no taller than 112 px, filled with a deep petrol-teal gradient #0b1f2a → #0f2e38 → #123a3f, a faint thin grid pattern and a soft amber glow in one corner. Text on it #e6f1f4, soft text #a3bcc4. It holds only the counters, in one row. The page name is never on the board; it is in the top bar.
+- Counters (on the board): a white number, 22 px extra bold, a small soft label under it and a thin coloured bar.
+- Light colours: surface (cards) white glass rgba(255,255,255,0.86) with a 20 px blur and a thin white border; raised (inputs, chips) #eef3f4; quiet border #d5e0e3; control border #5f7b84; text #0d1f26; soft text #3f5761; primary burnt orange #c2410c with white text (hover #9a3412, pressed #7c2d12); accent teal #0f766e; success #047857; warning #a16207; danger #be123c (danger border #e11d48); info #0369a1; focus ring #c2410c; dimmed background behind sheets rgba(7,20,25,0.5).
+- Dark colours (for dark mode, same parts): canvas #071419 with the same glows at half strength; surface rgba(14,34,42,0.84); raised #12303b; border #21434f; control border #6f97a3; text #e6f1f4; soft text #a3bcc4; primary #fb923c with ink text #1c0a02; accent #2dd4bf; success #34d399; warning #fbbf24; danger #fb7185; info #7dd3fc.
+- Fuel grade colours (a 6 px stripe on the left of a card, a round dot or a chip): "Gasolene 87" emerald #059669 → #34d399; "Gasolene 90" rose #be123c → #fb7185; "Auto diesel" gold #a16207 → #facc15; "ULSD" blue #1d4ed8 → #60a5fa.
+- Status lights (a 10 px glowing dot before a status word): Verified emerald #047857; Pending amber #a16207; Duplicate and Closed slate #475569; Not a station rose #be123c; Open check amber.
+- Type: headings "Plus Jakarta Sans" (station name on a deeper page 22 px extra bold, section titles 20 px bold, card titles 16 px bold); body "Inter" 15 px; small print 13 px; labels 12 px semibold. Prices and counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Cards: 24 px rounded glass, 16–20 px padding, soft shadow 0 20px 40px -14px rgba(11,31,42,0.18), 12 px apart. Dispatch cards: a status light and a round icon on the left, bold title, a soft line, chips, a chevron.
+- Bottom sheets: white glass, 32 px rounded top corners, a small grab handle, over the dimmed page. Full-screen sheets for long forms with a back arrow at the top.
+- Chips: fully rounded pills, 12 px semibold. Counts: teal #0f766e on #ccfbf1; warnings amber #a16207 on #fef3c7; problems rose #be123c on #ffe4e6; quiet slate #475569 on #f1f5f9.
+- Buttons: 52 px tall, 16 px rounded, full width at the bottom of the screen. Primary = burnt-orange gradient #c2410c → #ea580c with white text and a soft orange glow; secondary = white glass with #0d1f26 text and a 1.5 px #5f7b84 border; danger = white with #be123c text and a #e11d48 border (final confirm solid #be123c with white text). Round 48 px icon buttons for ⋯, filter and close. Nothing looks like a link.
+- Ticket forms: full-screen steps that look like loading tickets: a slim step strip at the top (numbered circles joined by a line, the current one in burnt orange), fields in white glass boxes with labels above, a dashed tear line, and the main button pinned at the bottom.
+- Maps: a soft stylised street map in pale steel and teal tones (no real map tiles, no logos), with round pins: a burnt-orange pulsing pin for the fill spot, emerald pins for verified stations, amber pins for pending ones, and a dashed teal circle for a station's fence.
+- Icons: Material Symbols Rounded, filled, often inside small round tinted circles.
+- Pictures: never generate photos or illustrations of people, hands, cars, fuel brands or logos. A pump photo spot is a plain pale steel #eef3f4 rounded box with a thin outline camera icon.
+- Phone frame: a white glass top bar, 56 px, with a ☰ menu button on the left, the page name in the middle (18 px bold, never the app name) and round 48 px icon buttons on the right. Under it a row of Fuel tab pills that scrolls sideways: "Home", "Stations", "Station checks", "JAA list", "Prices", "Refineries", "Analytics", "Gas-card programs" (selected = burnt-orange pill with white text). The top part stays still and only the list scrolls. There is no bottom navigation bar. Inside a deeper page the ☰ becomes a back arrow and the Fuel tab pills are not shown.
+- Compare marks: a part that is the same on both sides sits in a soft emerald pill (#047857 on #d1fae5) with a small check icon; a part that is different sits in a soft amber pill (#a16207 on #fef3c7) with a small "not equal" icon. Always an icon as well as the colour.
+- Whose station it is: Roam's own station card has a 6 px burnt-orange edge and the small label "Yours"; the JAA station card has a 6 px teal edge and the small label "JAA". The two are never mixed in one card.
+- Sample data (use these exact values):
+  - Today is Wed 23 Dec 2026. The owner is Deeki T. Money is always written J$, prices are per litre. JAA is the Jamaica Automobile Association; its prices are dated Tue 22 Dec.
+  - The owner has 62 stations. They start as: 20 same address, 20 maybe, 22 no match, 0 done. Each screen gives its own counts.
+
+DESIGN PRINCIPLES
+- Start from the owner's own stations: every station of theirs is on the page, with JAA's station beside it.
+- See the match without reading: the same parts are green, the different parts are amber.
+- Easy ones together, tricky ones one at a time.
+- Nothing is matched until the owner presses a button.
+- Plain words only, little text. A small round (i) button holds any explanation.
+- One clear primary button per screen; every other action is a visible secondary button, never a text link.
+- 8 px spacing grid, touch targets at least 48 px, lots of air.
+- Phone parts only: cards, bottom sheets, and one main button pinned at the bottom. The top stays small and still.
+- No pictures of people, cars or brand logos, and no JAA logo.
+
+
+SCREEN 1 — Match up: same address
+Phone frame as described above, page name "JAA list", with a round search icon button on the right of the top bar. Tall enough to show everything, no inner scrolling.
+- Fuel tab pills with "JAA list 62" selected.
+- Compact control board with four tappable counters in one row: "20" "Same" (emerald bar, selected with a soft glowing outline), "20" "Maybe" (amber bar), "22" "No match" (white bar), "0" "Done" (teal bar). A slim progress line along the bottom edge of the board, empty.
+- One row: a switch "Match up" (selected) / "Others" / "Prices", and on the right a round 48 px ⋯ button.
+- Five pair cards, 24 px rounded, 12 px apart. Each card stacks the two stations: a large 48 px checkbox on the left; on top your station with a burnt-orange edge (bold name, soft address); a small round link icon on a short joining line; below it JAA's station with a teal edge (bold name, soft address). The street number and street are in a green same pill on both.
+  1. ticked: "TotalEnergies, Maypen Main Street" / "54 Main St" — "TOTALENERGIES MAIN STREET" / "54 Main Street, May Pen"
+  2. ticked: "TotalEnergies, Victoria Avenue" / "1A Victoria Ave" — "318 TRADING / TOTAL VICTORIA AVE" / "1A Victoria Avenue"
+  3. ticked: "RUBiS Washington Boulevard" / "301 Washington Blvd" — "TARDAC ENTERPRISE" / "301 Washington Boulevard"
+  4. ticked: "FESCO Beechwood" / "7-9 Beechwood Ave" — "FESCO BEECHWOOD" / "7-9 Beechwood Avenue"
+  5. not ticked, link icon grey: "Michael's Service Station" / "157 East St" — "MICHAEL'S SERVICE STATION" / "157 East Street", with an amber pill "Cool Oasis" on the JAA side
+- Pinned at the bottom on white glass: primary full-width button with a link icon "Match 19 stations".
+
+
+SCREEN 2 — Compare one station
+Phone frame with a back arrow, the page name "1 of 20", and round previous and next arrow buttons on the right. No Fuel tab pills. Tall enough to show everything, no inner scrolling.
+- Card with a burnt-orange edge, label "Yours": "RUBiS Red Hills Road" (22 px extra bold), emerald chip "Verified", and a round 48 px map button on the right.
+- A round 48 px grey link icon on a short joining line between the two cards.
+- Card with a teal edge, label "JAA": "RUBIS RED HILLS ROAD" (22 px extra bold), three compact price tiles with grade stripes "87" "J$218.30", "90" "J$239.60", "ULSD" "J$295.50", and a round 48 px map button on the right.
+- A compare card with two columns headed "Yours" and "JAA" and four rows, using the compare marks:
+  - "Brand": green "Rubis" / green "Rubis"
+  - "Number": amber "111" / amber "113 1/4"
+  - "Street": green "Red Hills Road" / green "Red Hills Road"
+  - "Parish": green "Saint Andrew" / green "St. Andrew"
+- Pinned at the bottom on white glass: primary full-width with a link icon "Same station"; under it two equal secondary buttons side by side "Not this one" and "Skip for now".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Match up: the maybe list
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Top bar: ☰, the page name "JAA list" and a round search icon button.
+- Fuel tab pills with "JAA list 42" selected.
+- Compact control board with four tappable counters in one row: "0" "Same" (emerald bar), "20" "Maybe" (amber bar, selected with a soft glowing outline), "22" "No match" (white bar), "20" "Done" (teal bar). A slim progress line along the bottom edge of the board, filled 32% in teal.
+- One row: a switch "Match up" (selected) / "Others" / "Prices", and on the right a round 48 px ⋯ button.
+- Six cards, about 88 px tall, 12 px apart, each with a burnt-orange edge, a round tinted gas-pump icon, a bold name, a soft address, a chip and a chevron:
+  - "RUBiS Red Hills Road" / "111 Red Hills Rd" / amber chip "Different number"
+  - "FESCO Braeton" / "Lot 60 Congreve Park" / teal chip "Same brand and area"
+  - "TotalEnergies, Kew Road" / "22-24 Little Kew Rd" / amber chip "2 to pick from"
+  - "TotalEnergies, Mackville Terrace" / "29 Mackville Terrace" / teal chip "Same brand and street"
+  - "TotalEnergies, Portmore Pines" / "Municipal Blvd" / teal chip "Same name"
+  - "Unipet Slipe Road" / "77 Slipe Rd" / amber chip "Different number"
+
+
+SCREEN 4 — More than one to pick from
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Top bar: a back arrow, the page name "1 of 18", and round previous and next arrow buttons. No Fuel tab pills.
+- Card with a burnt-orange edge, label "Yours": "TotalEnergies, Kew Road" (22 px extra bold), soft "22-24, 10 Little Kew Rd · Saint Andrew", emerald chip "Verified", and a round 48 px map button.
+- Section title "Which one is it?" (20 px bold).
+- Two large selectable cards with a teal edge, the label "JAA" and a round radio on the left:
+  - Selected (burnt-orange border, light orange tint): "TOTALENERGIES KEW ROAD" / green pills "Total", "22-24", "Kew Road" / soft "87 J$206.60 · 90 J$218.70"
+  - "318 TRADING TOTAL KEW ROAD" / green pills "Total", "22-24", "Kew Road" / soft "No prices"
+- A secondary full-width button with a magnifier icon "Search JAA's list".
+- Pinned at the bottom on white glass: primary full-width with a link icon "Same station"; under it two equal secondary buttons side by side "None of these" and "Skip for now".
+
+
+SCREEN 5 — No match: find it in JAA's list
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Top bar: a back arrow, the page name "1 of 24", and round previous and next arrow buttons. No Fuel tab pills.
+- Compact card with a burnt-orange edge, label "Yours": "Texaco Gas Station, Braeton" (20 px extra bold), soft "4140 Braeton Rd, Portmore · Saint Catherine", and a round 48 px map button.
+- A search box "Search JAA's list", and under it two removable filter pills "Texaco" and "St. Catherine", each with a small ✕.
+- Three result cards, 72 px tall, with a teal edge and a round radio on the left, none selected: "TEXACO PORTMORE" / "Portmore, St. Catherine"; "TEXACO OLD HARBOUR" / "Old Harbour, St. Catherine"; "TEXACO SPANISH TOWN" / "Spanish Town, St. Catherine".
+- Pinned at the bottom on white glass: primary full-width with a link icon "Same station" shown switched off (pale); under it two equal secondary buttons side by side "Not on JAA" and "Skip for now".
+
+
+SCREEN 6 — Match the ticked ones together (bottom sheet)
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background page: the list of station pair cards, dimmed.
+- A white glass bottom sheet with a grab handle and a round emerald link icon. Title "Match 19 stations?" (22 px extra bold), soft line "Same street number, street and parish."
+- One teal note row with a shield icon: "Your stations' names, pins and details stay as they are."
+- Pinned at the bottom: primary full-width "Match 19 stations" and under it secondary full-width "Cancel".
+
+
+SCREEN 7 — Match up: done
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Top bar: ☰, the page name "JAA list" and a round search icon button.
+- Fuel tab pills with "JAA list 17" selected.
+- Compact control board with four tappable counters in one row: "0" "Same" (emerald bar), "0" "Maybe" (amber bar), "17" "No match" (white bar), "45" "Done" (teal bar, selected with a soft glowing outline). A slim progress line along the bottom edge of the board, filled 73% in teal.
+- One row: a switch "Match up" (selected) / "Others" / "Prices", and on the right a round 48 px ⋯ button.
+- A sideways row of filter pills: "All 45" (selected), "Matched 41", "Not on JAA 4".
+- Five compact pair cards, 12 px apart: your station's bold name, under it a small glowing emerald link icon followed by JAA's name in soft text, and a round 48 px undo icon button on the right:
+  - "FESCO Beechwood" / "FESCO BEECHWOOD"
+  - "RUBiS Gore Terrace" / "KAIVEDA LIMITED/ RUBIS GORE"
+  - "Texaco, Molynes Road" / "SOL JAMAICA SRL TEXACO MOLYNES ROAD"
+  - "TotalEnergies, New Kingston" / "COSTAL DAC ENERGY/TOTAL NEW KINGSTON"
+  - "Buds Service Station" / slate broken-link icon and a slate chip "Not on JAA"
+
+
+SCREEN 8 — Match up: all 62 done
+Same Roam Dominion phone frame, Fuel control-room colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Top bar: ☰, the page name "JAA list" and a round search icon button.
+- Fuel tab pills with "JAA list" selected.
+- Compact control board with four tappable counters in one row: "0" "Same" (emerald bar), "0" "Maybe" (amber bar), "0" "No match" (white bar), "62" "Done" (teal bar). A slim progress line along the bottom edge of the board, filled 100% in teal.
+- One row: a switch "Match up" (selected) / "Others" / "Prices", and on the right a round 48 px ⋯ button.
+- One large white glass card in the middle: a large round emerald link icon with a soft glow, title "All your stations are done" (22 px extra bold), and three numbers in one row: "50" "Matched" (emerald), "12" "Not on JAA" (slate), "181" "Others" (teal).
+- Pinned at the bottom: primary full-width "See JAA's other stations" and under it secondary full-width "See what's matched".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+FACTS (live, 23 Dec 2026, read only)
+- 62 verified stations: 20 same address (strong match), 17 with one maybe, 3 with several, 22 with none. 226 JAA stations unanswered.
+- Names, addresses and prices are real, except: Screen 5's three search results, the counts after the first screen, and all "done" totals. Those are examples.
+- Some maybes are really different stations (Unipet 77 vs 14 Slipe Rd, Texaco 205 vs 31A Old Hope Rd). That is why the different parts must show.
+
+TO BUILD
+- New on the server: matches grouped by OUR station; "Not this one" remembered per pair; "Not on JAA" remembered per station; matching many at once. All with Undo. Our station rows never change.
+- One JAA station links to one of ours. A JAA station already matched leaves every other list.
+- A JAA station that is a strong match for one of ours is not offered as a maybe for another.
+- "Not this one" with nothing left moves the station to No match. "Skip for now" goes to the next one and saves nothing.
+- "Match N stations" matches only ticked pairs, and rechecks each one on the server; any that changed stay in the list.
+- "JAA's other stations" is today's JAA station list with Add this station and Skip. Nothing there is removed.
+- The JAA list count becomes the owner's stations left to match.
+- Compare opens a same-address pair in the compare page. "Find on Google Maps" opens the address in a new tab. JAA gives no map location, so there is never a JAA pin.
+- New stations of ours, or a JAA station that changed, come back as not done.
+
+NOT DRAWN, BUILD FROM EXISTING PARTS
+- Loading, empty group, couldn't load, no search result, offline, viewer without rights (no buttons): the Fuel section's shared states. Dark mode uses the dark colours. Tablet uses the desktop layout.
+- The No match list uses the Screen 3 cards. The ⋯ button holds Get prices and JAA settings. The map button opens your pin, or Google Maps for JAA.
+
+SCREEN → APP
+All inside the JAA list (?page=fuel-jaa), new first view "Match up".

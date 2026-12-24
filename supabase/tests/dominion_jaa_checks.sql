@@ -276,6 +276,8 @@ BEGIN
   UPDATE places.jaa_pull SET tell_failed = true;
 
   DELETE FROM places.jaa_site; DELETE FROM places.jaa_batch;
+  -- As the stations were at the start; the checks above changed some.
+  UPDATE places.place SET status = 'verified', duplicate_of = NULL WHERE id IN ('jt-old', 'jt-gil', 'jt-kew', 'jt-far');
   SELECT jsonb_agg(jsonb_build_object('company', 'RUBIS', 'station', 'JP ' || i, 'address', i || ' TEST ROAD', 'parish', CASE WHEN i > 15 THEN 'Portland' ELSE 'St. Ann' END,
     'fuel', f, 'price', '200', 'price_date', pg_temp.today(1))) INTO rows FROM generate_series(1, 20) i, unnest(ARRAY['E10 - 87', 'E10 - 90', 'Diesel', 'ULSD']) f;
   v := places.jaa_pull_finish(places.jaa_pull_start('tester'), rows);
@@ -333,4 +335,93 @@ BEGIN
 END $$;
 
 SELECT 'JAA list checks passed' AS result;
+-- Match up (§18): our verified stations with JAA's beside them. Same address, maybe, none, done.
+CREATE FUNCTION pg_temp.mine(p_id text) RETURNS jsonb LANGUAGE sql AS $$ SELECT r FROM jsonb_array_elements(places.jaa_match_list()->'rows') r WHERE r->>'id' = p_id $$;
+CREATE FUNCTION pg_temp.grp(p_id text) RETURNS text LANGUAGE sql AS $$ SELECT pg_temp.mine(p_id)->>'group' $$;
+CREATE FUNCTION pg_temp.pair(p_place text, p_name text) RETURNS jsonb LANGUAGE sql AS $$ SELECT jsonb_build_object('place', p_place, 'site', pg_temp.site(p_name)) $$;
+DO $$
+DECLARE r jsonb; before text; rows1 jsonb; gone jsonb;
+BEGIN
+  DELETE FROM places.jaa_site; DELETE FROM places.jaa_batch;
+  -- As the stations were at the start; the checks above changed some.
+  UPDATE places.place SET status = 'verified', duplicate_of = NULL WHERE id IN ('jt-old', 'jt-gil', 'jt-kew', 'jt-far');
+  rows1 := jsonb_build_array(
+    pg_temp.r('1', 'TOTAL JAMAICA', 'JT TOTAL SPANISH TOWN', '77 OLD HARBOUR ROAD, SPANISH TOWN', 'St. Catherine', 'E10 - 87', 200),
+    pg_temp.r('2', 'TOTAL JAMAICA', 'JT KEW A', '22-24 KEW ROAD', 'Kingston & St. Andrew', 'E10 - 87', 201),
+    pg_temp.r('3', 'TOTAL JAMAICA', 'JT KEW B', '22-24 KEW ROAD', 'Kingston & St. Andrew', 'E10 - 87', 202),
+    pg_temp.r('4', 'TOTAL JAMAICA', 'JT TOTAL GILMOUR DRIVE', 'GILMOUR DRIVE', 'Kingston & St. Andrew', 'E10 - 87', 203),
+    pg_temp.r('5', 'RUBIS', 'JT ELSEWHERE', '3 MAIN STREET', 'Portland', 'E10 - 87', 204), pg_temp.r('7', 'RUBIS', 'JT ELSEWHERE', '3 MAIN STREET', 'Portland', 'E10 - 90', 214),
+    pg_temp.r('8', 'RUBIS', 'JT ELSEWHERE', '3 MAIN STREET', 'Portland', 'Diesel', 215), pg_temp.r('9', 'RUBIS', 'JT ELSEWHERE', '3 MAIN STREET', 'Portland', 'ULSD', 225));
+  PERFORM pg_temp.file(rows1);
+  before := pg_temp.ours();
+  -- The same file without the first station, and two others so it isn't refused as too short.
+  gone := (rows1 - 0) || jsonb_build_array(pg_temp.r('10', 'RUBIS', 'JT OTHER', '1 X ROAD', 'Hanover', 'E10 - 87', 200), pg_temp.r('11', 'RUBIS', 'JT OTHER TWO', '2 X ROAD', 'Hanover', 'E10 - 87', 200));
+
+  PERFORM pg_temp.must(pg_temp.grp('jt-old') = 'same' AND pg_temp.grp('jt-kew') = 'maybe' AND pg_temp.grp('jt-gil') = 'maybe' AND pg_temp.grp('jt-far') = 'none',
+    '18: groups ' || concat_ws(',', pg_temp.grp('jt-old'), pg_temp.grp('jt-kew'), pg_temp.grp('jt-gil'), pg_temp.grp('jt-far')));
+  PERFORM pg_temp.must(pg_temp.mine('jt-pend') IS NULL, '18: only verified stations');
+  PERFORM pg_temp.must(jsonb_array_length(pg_temp.mine('jt-kew')->'offers') = 2, '18: two at one address are both offered');
+  r := pg_temp.mine('jt-old')->'offers'->0;
+  PERFORM pg_temp.must((r->>'same_brand')::boolean AND (r->>'same_number')::boolean AND (r->>'same_street')::boolean AND (r->>'same_parish')::boolean, '18: everything the same ' || r::text);
+  PERFORM pg_temp.must((places.jaa_match_card('jt-far', pg_temp.site('JT ELSEWHERE'))->>'same_number')::boolean IS FALSE, '18: another number');
+
+  -- Ticked together: the right one is matched, one that isn't at the same address is refused, and the rest go through.
+  r := places.jaa_match_save(jsonb_build_array(pg_temp.pair('jt-far', 'JT ELSEWHERE'), pg_temp.pair('jt-old', 'JT TOTAL SPANISH TOWN')), true, 'tester');
+  PERFORM pg_temp.must((r->>'matched')::int = 1 AND r->'failed'->0->>'place' = 'jt-far', '18: bulk ' || r::text);
+  PERFORM pg_temp.must(pg_temp.grp('jt-old') = 'done' AND (pg_temp.mine('jt-old')->'answer'->>'matched')::boolean, '18: matched is done');
+  -- A pair answered on purpose needs no same address. A matched station isn't matched twice, and one not verified is refused.
+  PERFORM pg_temp.must((places.jaa_match_save(jsonb_build_array(pg_temp.pair('jt-far', 'JT ELSEWHERE')), false, 'tester')->>'matched')::int = 1, '18: one by one');
+  PERFORM pg_temp.must(places.jaa_match_save(jsonb_build_array(pg_temp.pair('jt-far', 'JT KEW A')), false, 'tester')->'failed'->0->>'message' LIKE 'That station is already matched%', '18: never twice');
+  PERFORM pg_temp.must(places.jaa_match_save(jsonb_build_array(pg_temp.pair('jt-pend', 'JT KEW A')), false, 'tester')->'failed'->0->>'message' LIKE 'That station isn''t in your verified%', '18: only verified');
+
+  -- "Not this one" stays said; asking for it again brings it back.
+  PERFORM places.jaa_match_act('jt-gil', 'no', ARRAY[pg_temp.site('JT TOTAL GILMOUR DRIVE')], 'tester');
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'none' AND (pg_temp.mine('jt-gil')->>'said_no')::int = 1, '18: no is remembered');
+  PERFORM pg_temp.file(rows1 || jsonb_build_array(pg_temp.r('6', 'RUBIS', 'JT OTHER', '1 X ROAD', 'Hanover', 'E10 - 87', 200)));
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'none', '18: ...after a new file too');
+  PERFORM places.jaa_match_act('jt-gil', 'again', '{}', 'tester');
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'maybe', '18: suggested again');
+
+  -- Not on JAA, until JAA lists a new one like it. Undo. Matching it from the JAA list clears it.
+  PERFORM places.jaa_match_act('jt-gil', 'not_listed', '{}', 'tester');
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'done' AND NOT (pg_temp.mine('jt-gil')->'answer'->>'matched')::boolean, '18: not on JAA is done');
+  UPDATE places.jaa_not_listed SET decided_at = decided_at - interval '1 day' WHERE place_id = 'jt-gil';
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'maybe', '18: a newer JAA station opens it again');
+  PERFORM places.jaa_match_act('jt-gil', 'undo', '{}', 'tester');
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM places.jaa_not_listed WHERE place_id = 'jt-gil'), '18: undo');
+  PERFORM pg_temp.must(pg_temp.refused('select places.jaa_match_act(''jt-gil'', ''undo'', ''{}'', ''t'')', 'There is nothing to undo%'), '18: nothing to undo');
+  PERFORM places.jaa_match_act('jt-gil', 'not_listed', '{}', 'tester');
+  PERFORM places.jaa_decide(pg_temp.site('JT TOTAL GILMOUR DRIVE'), 'link', 'jt-gil', NULL, NULL, 'tester');
+  PERFORM pg_temp.must((pg_temp.mine('jt-gil')->'answer'->>'matched')::boolean AND NOT EXISTS (SELECT 1 FROM places.jaa_not_listed), '18: matching clears not on JAA');
+  PERFORM pg_temp.must(pg_temp.refused('select places.jaa_match_act(''jt-gil'', ''not_listed'', ''{}'', ''t'')', 'That station is already matched%'), '18: matched can''t be not on JAA');
+  PERFORM places.jaa_match_act('jt-gil', 'undo', '{}', 'tester');
+  PERFORM pg_temp.must(pg_temp.grp('jt-gil') = 'maybe', '18: undo a match');
+
+  -- JAA drops a matched station: it is waiting again and says what it was, and can be matched to another.
+  PERFORM pg_temp.file(gone);
+  PERFORM pg_temp.must(pg_temp.grp('jt-old') <> 'done' AND pg_temp.mine('jt-old')->>'was' = 'JT TOTAL SPANISH TOWN', '18: gone from JAA');
+  PERFORM pg_temp.file(rows1 || jsonb_build_array(pg_temp.r('12', 'RUBIS', 'JT OTHER', '1 X ROAD', 'Hanover', 'E10 - 87', 201)));
+  PERFORM pg_temp.must(pg_temp.grp('jt-old') = 'done', '18: back on JAA, still matched');
+  PERFORM pg_temp.file(gone || jsonb_build_array(pg_temp.r('12', 'RUBIS', 'JT OTHER', '1 X ROAD', 'Hanover', 'E10 - 90', 211)));
+  PERFORM pg_temp.must((places.jaa_match_save(jsonb_build_array(pg_temp.pair('jt-old', 'JT KEW B')), false, 'tester')->>'matched')::int = 1 AND pg_temp.grp('jt-old') = 'done', '18: matched to another');
+  -- Ours merged into another: the match follows it.
+  UPDATE places.place SET duplicate_of = 'jt-kew' WHERE id = 'jt-old';
+  PERFORM pg_temp.must(pg_temp.mine('jt-old') IS NULL AND pg_temp.grp('jt-kew') = 'done', '18: follows a merge');
+  UPDATE places.place SET duplicate_of = NULL WHERE id = 'jt-old';
+
+  -- Search: only unanswered ones, by words, brand and parish.
+  PERFORM pg_temp.must((places.jaa_match_search('jt-kew', 'kew')->>'total')::int = 1, '18: search leaves out answered ones');
+  PERFORM pg_temp.must((places.jaa_match_search('jt-kew', NULL, true, true)->>'total')::int = 2, '18: same brand and parish');
+  PERFORM pg_temp.must((places.jaa_match_search('jt-kew', 'road kew total')->>'total')::int = 1, '18: words in any order');
+  PERFORM pg_temp.must((places.jaa_match_search('jt-kew', 'totalenergies kew')->>'total')::int = 1, '18: the brand as the card spells it');
+  UPDATE places.jaa_site SET company = 'INDEPENDENT' WHERE station_name = 'JT OTHER';
+  UPDATE places.place SET brand_id = (SELECT id FROM places.brand WHERE slug = 'independent') WHERE id = 'jt-pend';
+  PERFORM pg_temp.must((places.jaa_match_card('jt-pend', pg_temp.site('JT OTHER'))->>'same_brand')::boolean AND (places.jaa_match_search('jt-pend', 'other', true)->>'total')::int = 1, '18: independent is independent');
+  UPDATE places.place SET brand_id = (SELECT id FROM places.brand WHERE slug = 'rubis') WHERE id = 'jt-pend';
+  PERFORM pg_temp.must((places.jaa_match_search('jt-kew', 'nothing like it')->>'total')::int = 0, '18: nothing found');
+  PERFORM pg_temp.must(before = pg_temp.ours(), '18: our stations and prices are byte for byte the same');
+  PERFORM pg_temp.must(NOT has_function_privilege('authenticated', 'places.jaa_match_list()', 'execute') AND NOT has_function_privilege('anon', 'places.jaa_match_save(jsonb, boolean, text)', 'execute')
+    AND NOT has_table_privilege('authenticated', 'places.jaa_not_match', 'select') AND has_function_privilege('service_role', 'places.jaa_match_list()', 'execute'), '18: only the server');
+END $$;
+
 ROLLBACK;

@@ -148,3 +148,48 @@ export const sameSite = (id: string, siteId: string) => post<{ ok: true }>(`stat
 export const undoSite = (id: string) => post<{ ok: true }>(`stations/${id}/undo`, {}, "Couldn't undo. Nothing was changed.");
 export const addSite = (id: string, body: { name: string; brandId: string; address: string | null; parish: string | null; lat: number; lng: number; pinChecked: boolean; reason: string }) =>
   post<{ ok: true; place_id: string }>(`stations/${id}/add`, body, "Couldn't add the station. Nothing was changed.");
+
+/** Match up (§18): our verified stations, each with JAA's equivalent beside it. */
+export type MatchGroup = "same" | "maybe" | "none" | "done";
+export type MatchOffer = {
+  id: string;
+  station_name: string;
+  address: string | null;
+  parish: string | null;
+  street_no: string | null;
+  street: string | null;
+  brand: string;
+  /** null: nothing to compare. */
+  same_brand: boolean | null;
+  same_number: boolean | null;
+  same_street: boolean | null;
+  same_parish: boolean | null;
+  prices: { fuel: string; grade: string | null; price: number; date: string }[];
+  reason?: string;
+  sure?: boolean;
+};
+export type MatchRow = {
+  id: string;
+  name: string;
+  brand: string | null;
+  address: string | null;
+  parish: string | null;
+  lat: number | null;
+  lng: number | null;
+  group: MatchGroup;
+  offers: MatchOffer[];
+  /** JAA stations still on the list that were answered "not this one". */
+  said_no: number;
+  /** It was matched to this one, which JAA no longer lists. */
+  was: string | null;
+  answer: { matched: boolean; site_name: string | null; site_address: string | null; added: boolean; by: string | null; at: string | null } | null;
+};
+export type MatchList = { read: boolean; others: number; rows: MatchRow[] };
+export const getMatches = () => get<MatchList>("match", "Couldn't load your stations.");
+export const searchMatches = (place: string, o: { q: string; brand: boolean; parish: boolean }) =>
+  get<{ total: number; rows: MatchOffer[] }>(`match/${encodeURIComponent(place)}/search?${new URLSearchParams({ q: o.q, brand: o.brand ? "1" : "0", parish: o.parish ? "1" : "0" })}`, "Couldn't search JAA's list.");
+/** sameAddress: ticked together, so the server checks that each address is still the same. */
+export const saveMatches = (pairs: { place: string; site: string }[], sameAddress = false) =>
+  post<{ matched: number; failed: { place: string; message: string }[] }>("match", { pairs, sameAddress }, "Couldn't save. Refresh the page to see what was matched.");
+export const matchAct = (place: string, action: "no" | "again" | "not-listed" | "undo", sites: string[] = []) =>
+  post<{ ok: true }>(`match/${encodeURIComponent(place)}/${action}`, { sites }, "Couldn't save. Nothing was changed.");

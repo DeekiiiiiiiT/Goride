@@ -12,6 +12,11 @@
  * GET  /admin/jaa/prices                    fuel.view    fuel, state, q, parish, p
  * GET  /admin/jaa/prices/export             fuel.view    CSV, with the price date and the source
  * GET  /admin/jaa/place/:placeId/prices     fuel.view    the station sheet's JAA lines
+ * GET  /admin/jaa/match                     fuel.view    our verified stations, each with JAA's equivalent (§18)
+ * GET  /admin/jaa/match/:placeId/search     fuel.view    q, brand=1, parish=1: unanswered JAA stations
+ * POST /admin/jaa/match                     fuel.check   { pairs: [{ place, site }], sameAddress }
+ * POST /admin/jaa/match/:placeId/:action    fuel.check   no { sites } | again | not-listed | undo
+ *
  * POST /admin/jaa/upload                    fuel.check   { csv, fileName, save }: JAA's Fuel Prices file; save false only checks it
  *
  * POST /admin/jaa/pull                      fuel.check   sign in to JAA with the saved login and get the file (§17)
@@ -42,6 +47,7 @@ const SORTS = new Set(["match", "parish", "name"]);
 const FUELS = new Set(["e10_87", "e10_90", "diesel", "ulsd", "octane_93"]);
 const STATES = new Set(["filling", "real", "old", "check", "unused", "not_linked"]);
 const SKIPS = new Set(["duplicate_listing", "closed", "not_a_station", "other"]);
+const MATCH_ACTS: Record<string, string | undefined> = { no: "no", again: "again", "not-listed": "not_listed", undo: "undo" };
 export const PAGE = 50;
 export const STATE_WORD: Record<string, string> = {
   filling: "Filling the gap",
@@ -227,6 +233,60 @@ export function registerJaaAdmin(
     return c.json({ items });
   });
 
+  app.get("/admin/jaa/match", async (c) => {
+    const who = await deps.can(c, "fuel.view");
+    if (who instanceof Response) return who;
+    const { data, error } = await db().rpc("jaa_match_list");
+    if (error) return c.json({ error: refusal(error, "Couldn't load your stations.").message }, 500);
+    const { rows, ...rest } = data as { rows: (Rec & { answer: Rec | null })[] };
+    const people = [...new Set(rows.map((r) => r.answer?.by).filter((x): x is string => typeof x === "string"))];
+    const names = new Map(await Promise.all(people.map(async (id) => [id, deps.nameOf ? await deps.nameOf(id).catch(() => null) : null] as const)));
+    return c.json({ ...rest, rows: rows.map((r) => (r.answer ? { ...r, answer: { ...r.answer, by: names.get(String(r.answer.by)) ?? null } } : r)) });
+  });
+
+  app.get("/admin/jaa/match/:placeId/search", async (c) => {
+    const who = await deps.can(c, "fuel.view");
+    if (who instanceof Response) return who;
+    const id = c.req.param("placeId");
+    if (!PLACE_ID.test(id)) return c.json({ total: 0, rows: [] });
+    const { data, error } = await db().rpc("jaa_match_search", { p_place: id, p_q: text(c.req.query("q"), 80) || null, p_brand: c.req.query("brand") === "1", p_parish: c.req.query("parish") === "1" });
+    if (error) return c.json({ error: refusal(error, "Couldn't search JAA's list.").message }, 500);
+    return c.json(data as Rec);
+  });
+
+  app.post("/admin/jaa/match", async (c) => {
+    const who = await deps.can(c, "fuel.check");
+    if (who instanceof Response) return who;
+    const body = await bodyOf(c);
+    const pairs = pairsOf(body.pairs);
+    if (!pairs) return c.json({ error: "Pick the stations again. Nothing was changed." }, 400);
+    const { data, error } = await db().rpc("jaa_match_save", { p_pairs: pairs, p_same_address: body.sameAddress === true, p_actor: who.id });
+    if (error) {
+      const r = refusal(error, "Couldn't save. Nothing was changed.");
+      return c.json({ error: r.message }, r.status);
+    }
+    const { matched, failed } = data as { matched: number; failed: { place: string; message: string }[] };
+    if (!matched && failed.length) return c.json({ error: failed.length === 1 ? failed[0].message : "These changed while you were looking. Nothing was matched." }, 409);
+    return c.json({ matched, failed });
+  });
+
+  app.post("/admin/jaa/match/:placeId/:action", async (c) => {
+    const who = await deps.can(c, "fuel.check");
+    if (who instanceof Response) return who;
+    const id = c.req.param("placeId");
+    const action = MATCH_ACTS[c.req.param("action")];
+    if (!PLACE_ID.test(id) || !action) return c.json({ error: "Not found" }, 404);
+    const { sites } = await bodyOf(c);
+    const ids = Array.isArray(sites) && sites.length <= 20 && sites.every((x) => typeof x === "string" && UUID.test(x)) ? sites : [];
+    if (action === "no" && !ids.length) return c.json({ error: "Pick the station again. Nothing was changed." }, 400);
+    const { data, error } = await db().rpc("jaa_match_act", { p_place: id, p_action: action, p_sites: ids, p_actor: who.id });
+    if (error) {
+      const r = refusal(error, "Couldn't save. Nothing was changed.");
+      return c.json({ error: r.message }, r.status);
+    }
+    return c.json(data as Rec);
+  });
+
   app.post("/admin/jaa/upload", async (c) => {
     const who = await deps.can(c, "fuel.check");
     if (who instanceof Response) return who;
@@ -324,6 +384,14 @@ export function registerJaaAdmin(
     return await settings(c, "jaa_login_save", (who) => ({ p_username: username, p_password: password, p_actor: who }), "Couldn't save the login. Nothing was changed.");
   });
   app.delete("/admin/jaa/login", (c) => settings(c, "jaa_login_forget", (who) => ({ p_actor: who }), "Couldn't remove the login. Nothing was changed."));
+}
+
+/** 1 to 500 pairs, no station twice on either side; anything else is refused whole. */
+export function pairsOf(v: unknown): { place: string; site: string }[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > 500) return null;
+  const pairs = v.map((x) => ({ place: text((x as Rec)?.place, 80), site: text((x as Rec)?.site, 40) }));
+  const once = (list: string[]) => new Set(list).size === list.length;
+  return pairs.every((p) => PLACE_ID.test(p.place) && UUID.test(p.site)) && once(pairs.map((p) => p.place)) && once(pairs.map((p) => p.site.toLowerCase())) ? pairs : null;
 }
 
 const words = (v: unknown) => (Array.isArray(v) && v.length <= 100 && v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 120) ? [...new Set(v as string[])] : null);

@@ -24,7 +24,7 @@ const put = (bump = 0, rows = report(tag, bump)) => (site.jaa.csv = reportCsv(ro
 const saved = () => sql(`select places.jaa_login_save('${LOGIN.user}', $p$${LOGIN.pass}$p$, 'testcopy')`);
 
 async function open(page: Page) {
-  await page.goto("/?page=fuel-jaa");
+  await page.goto("/?page=fuel-jaa&view=stations");
   await expect(page.getByRole("heading", { name: "JAA list", exact: true }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByLabel("Loading the JAA list")).toBeHidden({ timeout: 30_000 });
 }
@@ -249,7 +249,7 @@ test("16. Uploading by hand after a failed pull clears the warning", async ({ pa
 
 test("17. The figures can't load: a file can still be uploaded", async ({ page }) => {
   await page.route("**/admin/jaa/overview", (r) => r.abort());
-  await page.goto("/?page=fuel-jaa");
+  await page.goto("/?page=fuel-jaa&view=stations");
   const up = seen(page, "Upload prices").first();
   await expect(up).toBeEnabled({ timeout: 40_000 });
   await up.click();
