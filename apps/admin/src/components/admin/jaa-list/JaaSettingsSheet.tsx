@@ -58,13 +58,18 @@ function Form({ s, busy, setBusy, onClose, onSaved, onLogin }: FormProps) {
   const [fuels, setFuels] = useState(s.skip_fuels);
   const [parishes, setParishes] = useState(s.skip_parishes);
   const [companies, setCompanies] = useState(s.skip_companies);
+  const [editing, setEditing] = useState(s.login_state === "none" || s.login_state === "refused");
+  const [name, setName] = useState(s.username ?? "");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // One Save for the whole sheet, so a typed login can't be left behind.
+  const typed = editing && (password !== "" || name.trim() !== (s.username ?? ""));
   const none = [
     { all: s.fuels, off: fuels, word: "fuel" },
     { all: s.parishes, off: parishes, word: "parish" },
     { all: s.companies, off: companies, word: "brand" },
   ].find((g) => g.all.length > 0 && g.off.length >= g.all.length);
-  const problem = on && !days.length ? "Pick at least one day." : !at ? "Pick a time." : none ? `Keep at least one ${none.word}.` : "";
+  const problem = typed && (!name.trim() || !password) ? "Type both the JAA username and password." : on && !days.length ? "Pick at least one day." : !at ? "Pick a time." : none ? `Keep at least one ${none.word}.` : "";
   const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const save = async () => {
@@ -72,8 +77,14 @@ function Form({ s, busy, setBusy, onClose, onSaved, onLogin }: FormProps) {
     setBusy(true);
     setError("");
     try {
+      if (typed) {
+        await saveLogin(name.trim(), password);
+        setPassword("");
+        setEditing(false);
+        onLogin();
+      }
       await saveSettings({ schedule_on: on, days: days.length ? days : s.days, at_time: at, skip_fuels: fuels, skip_parishes: parishes, skip_companies: companies, tell_failed: tell });
-      onSaved("Settings saved.");
+      onSaved(typed ? "Login saved. Press Get prices to try it." : "Settings saved.");
       setBusy(false);
       onClose();
     } catch (e) {
@@ -83,9 +94,17 @@ function Form({ s, busy, setBusy, onClose, onSaved, onLogin }: FormProps) {
   };
 
   return (
-    <>
+    <form
+      className="contents"
+      autoComplete="off"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
       <div className="fd-sheet-body space-y-6">
-        <Login s={s} busy={busy} setBusy={setBusy} onSaved={onSaved} onLogin={onLogin} />
+        <Login {...{ s, busy, setBusy, onSaved, onLogin, editing, setEditing, name, setName, password, setPassword }} />
 
         <fieldset className="space-y-3">
           <legend className="fd-label mb-2">When</legend>
@@ -134,48 +153,46 @@ function Form({ s, busy, setBusy, onClose, onSaved, onLogin }: FormProps) {
         <button type="button" className="fd-btn fd-btn-secondary" onClick={onClose} disabled={busy}>
           Cancel
         </button>
-        <button type="button" className="fd-btn fd-btn-primary" onClick={() => void save()} disabled={busy}>
-          Save settings
+        <button type="submit" className="fd-btn fd-btn-primary" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
         </button>
       </footer>
-    </>
+    </form>
   );
 }
 
-function Login({ s, busy, setBusy, onSaved, onLogin }: Omit<FormProps, "onClose">) {
+type LoginProps = Omit<FormProps, "onClose"> & {
+  editing: boolean;
+  setEditing: (v: boolean) => void;
+  name: string;
+  setName: (v: string) => void;
+  password: string;
+  setPassword: (v: string) => void;
+};
+function Login({ s, busy, setBusy, onSaved, onLogin, editing, setEditing, name, setName, password, setPassword }: LoginProps) {
   const saved = s.login_state !== "none";
-  const [editing, setEditing] = useState(!saved || s.login_state === "refused");
-  const [name, setName] = useState(s.username ?? "");
-  const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
-  const run = async (work: () => Promise<unknown>, message: string, after: () => void) => {
+  const remove = async () => {
     setBusy(true);
     setError("");
     try {
-      await work();
+      await forgetLogin();
+      setRemoving(false);
+      setName("");
       setPassword("");
-      setShow(false);
-      after();
-      onSaved(message);
+      setEditing(true);
+      onSaved("Login removed.");
       onLogin();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save. Nothing was changed.");
+      setError(e instanceof Error ? e.message : "Couldn't remove the login. Nothing was changed.");
     }
     setBusy(false);
   };
   const state = LOGIN[s.login_state];
   return (
-    <form
-      className="space-y-3"
-      aria-label="JAA login"
-      autoComplete="off"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(() => saveLogin(name.trim(), password), "Login saved. Press Get prices to try it.", () => setEditing(false));
-      }}
-    >
+    <div className="space-y-3" role="group" aria-label="JAA login">
       <div className="flex items-center gap-3">
         <span className="fd-label flex-1">JAA login</span>
         <span className="fd-pill jl-badge" data-b={state.b}>
@@ -200,16 +217,21 @@ function Login({ s, busy, setBusy, onSaved, onLogin }: Omit<FormProps, "onClose"
             </div>
           </div>
           <p className="text-sm fd-muted">Kept locked on Roam's server and only ever sent to JAA. Nobody can read it back.</p>
-          <div className="flex gap-2">
-            {saved ? (
-              <button type="button" className="fd-btn fd-btn-secondary flex-1" disabled={busy} onClick={() => setEditing(false)}>
-                Keep the old one
-              </button>
-            ) : null}
-            <button type="submit" className="fd-btn fd-btn-primary flex-1" disabled={busy || !name.trim() || !password}>
-              Save login
+          {saved ? (
+            <button
+              type="button"
+              className="fd-btn fd-btn-secondary w-full"
+              disabled={busy}
+              onClick={() => {
+                setName(s.username ?? "");
+                setPassword("");
+                setShow(false);
+                setEditing(false);
+              }}
+            >
+              Keep the old one
             </button>
-          </div>
+          ) : null}
         </>
       ) : (
         <>
@@ -225,13 +247,7 @@ function Login({ s, busy, setBusy, onSaved, onLogin }: Omit<FormProps, "onClose"
                   type="button"
                   className="fd-btn fd-btn-danger-solid flex-1"
                   disabled={busy}
-                  onClick={() =>
-                    void run(forgetLogin, "Login removed.", () => {
-                      setRemoving(false);
-                      setName("");
-                      setEditing(true);
-                    })
-                  }
+                  onClick={() => void remove()}
                 >
                   Remove login
                 </button>
@@ -254,7 +270,7 @@ function Login({ s, busy, setBusy, onSaved, onLogin }: Omit<FormProps, "onClose"
           {error}
         </p>
       ) : null}
-    </form>
+    </div>
   );
 }
 
