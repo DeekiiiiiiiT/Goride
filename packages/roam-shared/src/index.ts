@@ -29,6 +29,7 @@ export {
 } from './fuel/jaaMatchSeal';
 export {
   matchJaaStatementToDriverLogs,
+  isSamePumpStop,
   applyFuelMatchLinks,
   buildJaaMatchUpdates,
   collectJaaStatementReceiptNumbers,

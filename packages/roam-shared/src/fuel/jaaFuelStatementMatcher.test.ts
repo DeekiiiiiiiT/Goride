@@ -568,3 +568,40 @@ describe('hydrateStatementsFromCards', () => {
     expect(hydrated.find((s) => s.id === 's-fri')?.driverId).toBe('b');
   });
 });
+
+describe('a card charge only pairs with the same stop (5179KZ 15-16 Dec)', () => {
+  const card = { cardId: 'card-1', vehicleId: '5179KZ' };
+  const charge = (id: string, date: string, time: string | undefined) =>
+    entry({ id, date, time, amount: 5000, liters: 22, ...card, entrySource: 'fuel-card', paymentSource: 'Gas_Card', metadata: { importSource: 'jaa_raw', jaaRowKind: 'approved_fuel' } });
+  const photo = (id: string, date: string, time: string | undefined) =>
+    entry({ id, date, time, amount: 0, ...card, type: 'Manual_Entry', entrySource: 'driver-portal', paymentSource: 'Gas_Card', metadata: { awaitingCardStatement: true } });
+  const c15 = charge('c15', '2026-12-15', '08:55:58');
+  const c16 = charge('c16', '2026-12-16', '07:35:03');
+  const p16 = photo('p16', '2026-12-16', '07:35:59');
+  const result = (stmts: FuelEntryLike[], logs: FuelEntryLike[], id: string) => {
+    const p = matchJaaStatementToDriverLogs(stmts, logs).find((x) => x.statementEntry?.id === id);
+    return p?.status === 'matched' ? p.driverEntry?.id : p?.status;
+  };
+
+  it('the photo goes to its own charge, whichever charge is read first', () => {
+    for (const stmts of [[c15, c16], [c16, c15]]) {
+      expect(result(stmts, [p16], 'c16')).toBe('p16');
+      expect(result(stmts, [p16], 'c15')).toBe('unmatched_statement');
+    }
+  });
+
+  it('the day-before charge arriving alone does not take the photo', () => {
+    expect(result([c15], [p16], 'c15')).toBe('unmatched_statement');
+  });
+
+  it('two charges minutes apart: the closer one gets the photo', () => {
+    const near = charge('near', '2026-12-16', '07:30:00');
+    for (const stmts of [[near, c16], [c16, near]]) expect(result(stmts, [p16], 'c16')).toBe('p16');
+  });
+
+  it('without a clock time only the same day pairs', () => {
+    const noTime = photo('x', '2026-12-16', undefined);
+    expect(result([c16], [noTime], 'c16')).toBe('x');
+    expect(result([c15], [noTime], 'c15')).toBe('unmatched_statement');
+  });
+});

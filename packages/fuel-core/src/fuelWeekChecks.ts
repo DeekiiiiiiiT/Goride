@@ -8,6 +8,7 @@ import {
   detectPossibleFillNotScannedFlags,
   type FillAnchor,
 } from './possibleFillNotScanned.ts';
+import { isJaaStatementLedgerRow } from './fuelOpsEligibility.ts';
 
 export type WeekChecksFill = {
   id?: unknown;
@@ -16,6 +17,7 @@ export type WeekChecksFill = {
   amount?: unknown;
   vehicleId?: unknown;
   vehicle_id?: unknown;
+  entrySource?: unknown;
   metadata?: unknown;
 };
 
@@ -86,7 +88,7 @@ function daysBetween(fromYmd: string, toYmd: string): number {
 
 /** Card statement rows are money, not fills (F-07) — they never count here. */
 function isStatementRow(e: WeekChecksFill): boolean {
-  return String(meta(e).importSource || '') === 'jaa_raw';
+  return isJaaStatementLedgerRow({ entrySource: String(e.entrySource || ''), metadata: meta(e) });
 }
 
 export function buildFuelWeekChecks(input: {

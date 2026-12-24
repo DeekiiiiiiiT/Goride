@@ -18,6 +18,7 @@ import {
   datesAndOrgForMatchPair,
 } from "../../../packages/roam-shared/src/fuel/jaaMatchSeal.ts";
 import { persistFuelMatchPair } from "./fuel_jaa_match.ts";
+import { projectFromFuelEntry } from "./odometer_ledger.ts";
 import { isFeatureEnabled, FEATURE_FLAGS } from "./feature_flags.ts";
 import { weekKeyForDateStr } from "./week_key_for_date.ts";
 import { getServiceClient } from "./service_client.ts";
@@ -226,6 +227,13 @@ export async function adoptUnlinkedStatement(input: {
   if (!linked?.ok) {
     await kv.del(`fuel_entry:${adopted.id}`);
     return { ok: false, status: 500, error: "Failed to link adopted fill to statement" };
+  }
+
+  // The confirmed odometer is a stop like any other fill's; without it the car's km windows skip it.
+  try {
+    await projectFromFuelEntry(adopted, orgId);
+  } catch (e) {
+    console.error("[adopt statement] odometer reading not saved (non-fatal):", e);
   }
 
   return {
