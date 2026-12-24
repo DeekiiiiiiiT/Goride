@@ -80,6 +80,8 @@ import { healAdminCashFuelLedgerDebits } from "./fuel_transaction_normalize.ts";
 import { findConflictingGasCardAnchor } from "./gas_card_anchor_guard.ts";
 import { canReuseLinkedFuelEntry } from "./fuel_entry_link.ts";
 import { projectFromFuelEntry } from "./odometer_ledger.ts";
+import { deleteFuelFill } from "./fuel_fill_delete.ts";
+import { isSamePumpStop } from "../../../packages/roam-shared/src/fuel/jaaFuelStatementMatcher.ts";
 import { findSoftDuplicateFuelEntry } from "./fuel_soft_dedup.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { findUnlinkedSplitHalfConflict } from "./fuel_split_halves.ts";
@@ -2336,6 +2338,17 @@ app.post(`${BASE_PATH}/jaa/apply-matches`, requirePermission("fuel.edit_entry"),
         });
         continue;
       }
+      // A tab opened before the matcher was fixed can still send a charge with another day's log.
+      if (pair?.statementEntry && pair?.driverEntry && !isSamePumpStop(pair.statementEntry, pair.driverEntry)) {
+        results.push({
+          ok: false,
+          code: "not_same_stop",
+          error: "The card charge and the log are not from the same stop",
+          statementId: pair.statementEntry.id,
+          driverId: pair.driverEntry.id,
+        });
+        continue;
+      }
       const result = await persistFuelMatchPair(pair);
       results.push(result);
     }
@@ -3006,6 +3019,13 @@ async function deleteGateHeldEvidenceTransaction(
     const held = tx.metadata?.stationGateHold === true || tx.metadata?.stationGateHold === "true";
     if (!held) return { error: "Transaction is not on station gate hold" };
 
+    const heldFill = tx.metadata?.fuelEntryId
+        ? ((await kv.get(`fuel_entry:${tx.metadata.fuelEntryId}`)) as Record<string, unknown> | null)
+        : null;
+    if (heldFill) {
+        await deleteFuelFill(heldFill, "Held fuel log removed", { alsoDeleting: [transactionId] });
+    }
+
     let learntDeleted = false;
     const learntId = tx.metadata?.learntLocationId as string | undefined;
     if (learntId) {
@@ -3014,10 +3034,6 @@ async function deleteGateHeldEvidenceTransaction(
             await kv.del(`learnt_location:${learntId}`);
             learntDeleted = true;
         }
-    }
-
-    if (tx.metadata?.fuelEntryId) {
-        await kv.del(`fuel_entry:${tx.metadata.fuelEntryId}`);
     }
 
     await kv.del(`transaction:${transactionId}`);
@@ -4853,7 +4869,10 @@ app.delete(`${BASE_PATH}/fuel-entries/:id`, requirePermission("fuel.delete_entry
     } catch (priceErr) {
       console.warn("[plug-price] delete did not update the price report", priceErr);
     }
-    await kv.del(`fuel_entry:${id}`);
+    await deleteFuelFill(
+      existing as Record<string, unknown>,
+      `Fuel fill deleted${deleteReason ? `: ${deleteReason}` : ""}`,
+    );
     await releaseBankLinks({
       orgId: String((existing as Record<string, unknown>).organizationId || ""),
       linkType: "fuel_entry",

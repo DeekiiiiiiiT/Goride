@@ -32,10 +32,7 @@ import {
 } from "../../../packages/roam-shared/src/fuel/jaaUnlinkedCardCharge.ts";
 import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
 import type { GapChargeRecommendation } from "../../../packages/fuel-core/src/stopToStopGapCharge.ts";
-import {
-  detectPossibleFillNotScannedFlags,
-  type FillAnchor,
-} from "../../../packages/fuel-core/src/possibleFillNotScanned.ts";
+import { buildFuelWeekChecks } from "../../../packages/fuel-core/src/fuelWeekChecks.ts";
 
 function ymd(v: unknown): string {
   return String(v || "").split("T")[0];
@@ -584,20 +581,6 @@ export function listAwaitingCardStatementFills(
   return out;
 }
 
-function entryToFillAnchor(e: Record<string, unknown>): FillAnchor | null {
-  const meta = (e.metadata && typeof e.metadata === "object"
-    ? e.metadata
-    : {}) as Record<string, unknown>;
-  const odo = Number(e.odometer);
-  if (!Number.isFinite(odo) || odo <= 0) return null;
-  return {
-    id: String(e.id || ""),
-    date: ymd(e.date),
-    odometer: odo,
-    awaitingCardStatement: meta.awaitingCardStatement === true,
-  };
-}
-
 /** F-08 needs the car's prior 8 weeks of stretches plus the fill before the week. */
 export const F08_LOOKBACK_DAYS = 8 * 7 + 7;
 
@@ -641,6 +624,21 @@ export async function loadFillsForStretchLookback(
   }
 }
 
+/** The same list the Fuel checks part shows, so a note saved there always counts here. */
+export function possibleFillFlagsForGate(
+  entries: Record<string, unknown>[],
+  weekStart: string,
+  weekEnd: string,
+) {
+  return buildFuelWeekChecks({
+    fills: entries,
+    weekStart,
+    weekEnd,
+    todayYmd: weekEnd,
+    dispositions: [],
+  }).possibleFills;
+}
+
 export async function loadOpenPossibleFillNotScannedFlags(
   orgId: string,
   entries: Record<string, unknown>[],
@@ -648,36 +646,14 @@ export async function loadOpenPossibleFillNotScannedFlags(
   weekEnd: string,
   snaps: Record<string, unknown>[],
 ): Promise<NonNullable<EvaluateFuelWeekClosableInput["openPossibleFillNotScanned"]>> {
-  const byVehicle = new Map<string, FillAnchor[]>();
-  for (const raw of entries) {
-    const e = raw as Record<string, unknown>;
-    const vid = String(e.vehicleId || e.vehicle_id || "").trim();
-    if (!vid) continue;
-    const anchor = entryToFillAnchor(e);
-    if (!anchor) continue;
-    const list = byVehicle.get(vid) || [];
-    list.push(anchor);
-    byVehicle.set(vid, list);
-  }
-
-  const flags = [];
-  for (const [vehicleId, anchors] of byVehicle) {
-    flags.push(
-      ...detectPossibleFillNotScannedFlags({
-        vehicleId,
-        anchors,
-        weekStart,
-        weekEnd,
-      }),
-    );
-  }
+  const flags = possibleFillFlagsForGate(entries, weekStart, weekEnd);
   if (!flags.length) return [];
 
-  const entryIds = flags.map((f) => f.entryId);
+  const entryIds = flags.map((f) => f.flagId);
   const { pairs } = await loadDisposedEntryFlagPairs(orgId, entryIds);
   const out: NonNullable<EvaluateFuelWeekClosableInput["openPossibleFillNotScanned"]> = [];
   for (const f of flags) {
-    if (pairs.has(`${f.entryId}::possible_fill_not_scanned`)) continue;
+    if (pairs.has(`${f.flagId}::possible_fill_not_scanned`)) continue;
     out.push({
       vehicleLabel: snapshotVehicleLabel(snaps, f.vehicleId),
       startYmd: f.startDate,

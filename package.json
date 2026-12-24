@@ -216,6 +216,7 @@
     "check:settlements": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-scenarios.spec.ts",
     "check:settlements:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-settlements-check.config.ts e2e/fleet-settlements-side-by-side.spec.ts",
     "check:ttag-week-received": "node node_modules/@playwright/test/cli.js test -c playwright.ttag-week-received.config.ts",
+    "check:fuel-deleted-fill": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-deleted-fill.config.ts",
     "check:weekrecon": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-scenarios.spec.ts",
     "check:weekrecon:side-by-side": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-side-by-side.spec.ts",
     "check:bf": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-bf-check.config.ts e2e/fleet-bf-scenarios.spec.ts",

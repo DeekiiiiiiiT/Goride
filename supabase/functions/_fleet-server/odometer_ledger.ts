@@ -406,7 +406,7 @@ export async function voidOdometerReading(
   };
   const key = String(row.legacy_kv_id || legacyKey(vehicleId, id));
 
-  await fleetDb()
+  const { error: voidError } = await fleetDb()
     .from(TABLE())
     .update({
       is_voided: true,
@@ -415,6 +415,7 @@ export async function voidOdometerReading(
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
+  if (voidError) throw new Error(voidError.message);
 
   try {
     await kv.set(key, { ...payload, id, vehicleId, isVoided: true, voidReason: reason });
