@@ -11,7 +11,7 @@ import { TESTCOPY_SLOT, testcopyUrl } from "./e2e/testcopySlot";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /dominion-jaa\.spec\.ts/,
+  testMatch: /dominion-jaa(-match)?\.spec\.ts/,
   outputDir: "test-results/jaa",
   globalSetup: "./e2e/dominionTestcopySignIn.ts",
   fullyParallel: false,

@@ -109,7 +109,7 @@ export function AdminPortal() {
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
       'fuel-stations': ['q', 'status', 'pcode', 'brand', 'pin', 'source', 'issue', 'sort', 'dir', 'p', 'tab', 'queue', 'station', 'sheet'],
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
-      'fuel-jaa': ['view', 'status', 'q', 'parish', 'company', 'match', 'sort', 'p', 'site', 'fuel', 'state'],
+      'fuel-jaa': ['view', 'group', 'show', 'station', 'status', 'q', 'parish', 'company', 'match', 'sort', 'p', 'site', 'fuel', 'state'],
       'fuel-price-engine': ['tab', 'source', 'reason', 'grade', 'parish', 'q', 'p', 'report', 'conf', 'outdated'],
       'pending-motor-vehicles': ['tab'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],

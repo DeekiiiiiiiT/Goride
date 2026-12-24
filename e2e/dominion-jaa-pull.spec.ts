@@ -57,7 +57,7 @@ test.beforeEach(async () => {
   resetJaa();
   tag = `TX${Date.now().toString().slice(-6)}`;
   Object.assign(site.jaa, { csv: reportCsv(report(tag)), mode: "ok", signedIn: true, hits: [] });
-  await page.goto(`${ROAM}/?page=fuel-jaa`);
+  await page.goto(`${ROAM}/?page=fuel-jaa&view=stations`);
   await openDialog();
 });
 test.afterEach(async () => {
@@ -182,7 +182,7 @@ test("8. Reloading Dominion in the middle: the old answer is ignored, a new pres
 
 test("9. Without the extension there is only the file button", async ({ browser }) => {
   const plain = await browser.newPage({ storageState: `test-results/.dominion-testcopy-owner-${TESTCOPY_SLOT}.json` });
-  await plain.goto(`${ROAM}/?page=fuel-jaa`);
+  await plain.goto(`${ROAM}/?page=fuel-jaa&view=stations`);
   await plain.getByRole("button", { name: "Upload prices" }).filter({ visible: true }).first().click();
   await expect(plain.getByRole("button", { name: "Choose the file" })).toBeVisible();
   await expect(plain.getByRole("button", { name: "Get prices from JAA" })).toHaveCount(0);

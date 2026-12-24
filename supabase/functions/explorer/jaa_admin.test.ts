@@ -222,3 +222,31 @@ Deno.test("pull: every way it can end closes the run, and the schedule needs its
   assertEquals(calls.length, 1);
   assertEquals((await busy.request("/jobs/jaa-pull", { method: "POST", headers: { "x-fleet-cron-secret": "key" } })).status, 409);
 });
+
+Deno.test("match up: read by an analyst, answered only with fuel.check, odd pairs refused whole", async () => {
+  const calls: Calls = [];
+  const app = appWith(calls, { rpc: (n) => ({ data: n === "jaa_match_list" ? { read: true, others: 0, rows: [{ id: "p1", answer: { by: "user-1" } }, { id: "p2", answer: null }] } : { matched: 1, failed: [], ok: true } }) });
+  const list = await send(app, "/admin/jaa/match", "platform_analyst");
+  assertEquals((await list.json()).rows, [{ id: "p1", answer: { by: "Dee" } }, { id: "p2", answer: null }]);
+  assertEquals((await send(app, "/admin/jaa/match/p1/search?q=kew&brand=1", "platform_analyst")).status, 200);
+  assertEquals(calls.at(-1)?.args, { p_place: "p1", p_q: "kew", p_brand: true, p_parish: false });
+  calls.length = 0;
+  for (const p of ["match", "match/p1/no", "match/p1/again", "match/p1/not-listed", "match/p1/undo"]) assertEquals((await send(app, `/admin/jaa/${p}`, "platform_analyst", {})).status, 403, p);
+  for (const p of ["match", "match/p1/undo"]) assertEquals((await send(app, `/admin/jaa/${p}`, "", {})).status, 401, p);
+  for (const pairs of [undefined, [], [{ place: "p1", site: "x" }], [{ place: "p1", site: ID }, { place: "p2", site: ID }], [{ place: "p1", site: ID }, { place: "p1", site: BRAND }], Array(501).fill({ place: "p1", site: ID })]) {
+    assertEquals((await send(app, "/admin/jaa/match", "platform_owner", { pairs })).status, 400);
+  }
+  assertEquals((await send(app, "/admin/jaa/match/p1/no", "platform_owner", { sites: [] })).status, 400);
+  assertEquals((await send(app, "/admin/jaa/match/p1/drop", "platform_owner", {})).status, 404);
+  assertEquals(calls, []);
+  assertEquals((await send(app, "/admin/jaa/match", "platform_owner", { pairs: [{ place: "p1", site: ID }], sameAddress: true })).status, 200);
+  assertEquals(calls[0], { name: "jaa_match_save", args: { p_pairs: [{ place: "p1", site: ID }], p_same_address: true, p_actor: "user-platform_owner" } });
+  await send(app, "/admin/jaa/match/p1/not-listed", "platform_owner", {});
+  assertEquals(calls[1], { name: "jaa_match_act", args: { p_place: "p1", p_action: "not_listed", p_sites: [], p_actor: "user-platform_owner" } });
+});
+
+Deno.test("match up: when nothing could be matched the reason is shown", async () => {
+  const app = appWith([], { rpc: () => ({ data: { matched: 0, failed: [{ place: "p1", message: "Someone just matched that station." }] } }) });
+  const r = await send(app, "/admin/jaa/match", "platform_owner", { pairs: [{ place: "p1", site: ID }] });
+  assertEquals([r.status, (await r.json()).error], [409, "Someone just matched that station."]);
+});
