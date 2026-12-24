@@ -9,7 +9,7 @@ import {
   ResponsiveDialogFooter as DialogFooter,
 } from "../ui/responsive-dialog";
 import { toast } from "sonner";
-import { Loader2, Calendar, CalendarCheck, ChevronDown, Banknote } from "lucide-react";
+import { Loader2, Calendar, CalendarCheck, ChevronDown, Banknote, Landmark } from "lucide-react";
 import { FinancialTransaction } from '../../types/data';
 import { format, parseISO } from "date-fns";
 import { DEFAULT_FLEET_TZ, periodEndForAnchor, periodKeyFor } from "@roam/finance-core";
@@ -54,6 +54,12 @@ interface LogCashPaymentModalProps {
   suppressSuccessToast?: boolean;
   /** Driver's weeks still loading — show a loading line instead of "this week only". */
   periodsLoading?: boolean;
+  /**
+   * Week Reconciliation: the week is already chosen, so it is fixed, and the box shows this label with
+   * `cashOwed` (what the wizard's row says) instead of the week's trip cash. The form also asks how the
+   * driver paid.
+   */
+  fixedWeekLabel?: string;
 }
 
 /** Two-line week box (Stitch): week on top, "J$… still held" under it. A real select sits on top, invisible. */
@@ -96,6 +102,7 @@ export function LogCashPaymentModal({
     allowedTypes = ALL_CASH_TX_TYPES,
     suppressSuccessToast = false,
     periodsLoading = false,
+    fixedWeekLabel,
 }: LogCashPaymentModalProps) {
   const typeOptions = allowedTypes.length > 0 ? allowedTypes : ALL_CASH_TX_TYPES;
   const showTypePicker = typeOptions.length > 1;
@@ -269,12 +276,12 @@ export function LogCashPaymentModal({
       return;
     }
 
-    const savedMethod = transactionType === 'payment'
+    const savedMethod = transactionType === 'payment' && !fixedWeekLabel
       ? (initialTransaction?.paymentMethod || 'Cash')
       : paymentMethod;
-    const savedReference = transactionType === 'payment'
+    const savedReference = transactionType === 'payment' && !fixedWeekLabel
       ? (initialTransaction?.referenceNumber || undefined)
-      : (referenceNumber || undefined);
+      : (paidByBank || !fixedWeekLabel ? referenceNumber.trim() || undefined : undefined);
 
     setIsSubmitting(true);
     try {
@@ -340,7 +347,9 @@ export function LogCashPaymentModal({
     adjustment: 'Adjustment',
   };
 
-  const heldAmount = selectedPeriodObj
+  const paidByBank = !!fixedWeekLabel && paymentMethod === 'Bank Transfer';
+
+  const heldAmount = selectedPeriodObj && !fixedWeekLabel
     ? Number(selectedPeriodObj.balance) || 0
     : cashOwed || 0;
   const heldIsOwed = heldAmount > 0.005;
@@ -353,6 +362,13 @@ export function LogCashPaymentModal({
     selectedPeriodObj && transactionType === 'payment' && Number.isFinite(parsedAmount)
       ? Math.max(0, (Number(selectedPeriodObj.balance) || 0) - parsedAmount)
       : null;
+
+  const fixedWeekText = fixedWeekLabel && workPeriodStart && workPeriodEnd
+    ? `${format(parseISO(`${workPeriodStart}T12:00:00`), 'MMM d')} – ${format(parseISO(`${workPeriodEnd}T12:00:00`), 'MMM d, yyyy')}`
+    : '';
+  const fixedWeekDiff = fixedWeekLabel && Number.isFinite(parsedAmount)
+    ? Math.round(((cashOwed || 0) - parsedAmount) * 100) / 100
+    : null;
 
   const thisWeekLabel = currentAnchor
     ? `${format(parseISO(`${currentAnchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${currentWeekEnd}T12:00:00`), 'MMM d, yyyy')}`
@@ -370,11 +386,13 @@ export function LogCashPaymentModal({
           </span>
           <div className="min-w-0 space-y-1 pr-8">
           <DialogTitle className="!text-[24px] md:!text-[26px] !font-bold tracking-tight">
-            {initialTransaction ? 'Edit cash entry' : 'Log cash'}
+            {initialTransaction ? 'Edit cash entry' : fixedWeekLabel ? 'Log payment' : 'Log cash'}
           </DialogTitle>
           <DialogDescription className="sr-only">
             {initialTransaction
               ? 'Update the details of this cash entry.'
+              : fixedWeekLabel
+              ? `Record money received from ${driverName} for this week.`
               : `Record cash ${driverName} handed in. Pick the settlement week it counts against.`}
           </DialogDescription>
           </div>
@@ -389,10 +407,10 @@ export function LogCashPaymentModal({
         >
           <div className="min-w-0">
             <p className={`text-sm font-semibold ${heldIsOwed ? 'text-rose-700 dark:text-rose-300' : 'text-[color:var(--rfd-ink)]'}`}>
-              Cash still held
+              {fixedWeekLabel || 'Cash still held'}
             </p>
             <p className={`text-sm ${heldIsOwed ? 'text-rose-700/90 dark:text-rose-300/90' : 'text-[color:var(--rfd-body)]'}`}>
-              {selectedPeriodObj ? `on ${formatPeriodLabel(selectedPeriodObj)}` : 'across all weeks'}
+              {fixedWeekLabel ? fixedWeekText : selectedPeriodObj ? `on ${formatPeriodLabel(selectedPeriodObj)}` : 'across all weeks'}
             </p>
           </div>
           <p
@@ -405,6 +423,38 @@ export function LogCashPaymentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {fixedWeekLabel ? (
+            <fieldset>
+              <legend className={fieldLabel}>How they paid</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {([['Cash', 'Cash', Banknote], ['Bank Transfer', 'Bank transfer', Landmark]] as const).map(([value, text, Icon]) => (
+                  <label
+                    key={value}
+                    className={`relative flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border text-[15px] font-semibold focus-within:ring-2 focus-within:ring-[color:var(--rfd-primary)] ${
+                      paymentMethod === value
+                        ? 'border-[color:var(--rfd-primary)] bg-[color:var(--rfd-panel)] text-[color:var(--rfd-primary)]'
+                        : 'border-[color:var(--rfd-line)] text-[color:var(--rfd-body)]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="how-paid"
+                      value={value}
+                      checked={paymentMethod === value}
+                      onChange={() => setPaymentMethod(value)}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                    <Icon className="h-4 w-4" aria-hidden />
+                    {text}
+                  </label>
+                ))}
+              </div>
+              {paidByBank ? (
+                <p className="mt-2 text-sm text-[color:var(--rfd-body)]">Log it once the money shows in your bank.</p>
+              ) : null}
+            </fieldset>
+          ) : null}
+
           <div>
             <label htmlFor="amount" className={fieldLabel}>Amount</label>
             <div className="relative">
@@ -425,7 +475,7 @@ export function LogCashPaymentModal({
             </div>
             <p className="mt-2 text-sm text-[color:var(--rfd-body)]">
               {transactionType === 'payment'
-                ? 'What the driver handed over.'
+                ? paidByBank ? 'What reached your bank.' : 'What the driver handed over.'
                 : transactionType === 'float'
                 ? 'What you gave the driver.'
                 : 'The amount to put right.'}
@@ -469,6 +519,17 @@ export function LogCashPaymentModal({
           </div>
 
           {/* Settlement week — required for cash from the driver */}
+          {fixedWeekLabel ? (
+            fixedWeekDiff !== null ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[color:var(--rfd-panel)] px-4 py-3" data-testid="log-cash-left">
+                <span className="flex items-center gap-2 text-sm text-[color:var(--rfd-body)]">
+                  <CalendarCheck className="h-4 w-4 text-[color:var(--rfd-primary)]" aria-hidden />
+                  {fixedWeekDiff < 0 ? 'More than owed by' : 'Left after this'}
+                </span>
+                <span className="rfd-num text-[15px] font-bold text-[color:var(--rfd-ink)]">{formatJMD(Math.abs(fixedWeekDiff), 2)}</span>
+              </div>
+            ) : null
+          ) : (
           <div>
             <label
               htmlFor={cashCollectCreate ? 'earlier-week' : 'settlement-period'}
@@ -614,6 +675,7 @@ export function LogCashPaymentModal({
               </p>
             ) : null}
           </div>
+          )}
 
           {transactionType !== 'payment' ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
@@ -649,12 +711,26 @@ export function LogCashPaymentModal({
             </div>
           ) : null}
 
+          {paidByBank ? (
+            <div>
+              <label htmlFor="bank-reference" className={fieldLabel}>Reference (optional)</label>
+              <input
+                id="bank-reference"
+                placeholder="From your bank"
+                className={fieldBox}
+                value={referenceNumber}
+                onChange={(e) => setReferenceNumber(e.target.value)}
+                maxLength={100}
+              />
+            </div>
+          ) : null}
+
           <div>
             <label htmlFor="notes" className={fieldLabel}>Notes</label>
             <textarea
               id="notes"
               rows={2}
-              placeholder={transactionType === 'payment' ? 'e.g. Handed over at the office' : 'e.g. Cash float for the week'}
+              placeholder={paidByBank ? 'e.g. Sent from their account' : transactionType === 'payment' ? 'e.g. Handed over at the office' : 'e.g. Cash float for the week'}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="rfd-input min-h-[80px] resize-none px-4 py-3"
