@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (23 Dec 2026, evening): putting the Android app in the Play Store. Follow §16.25, one step at a time with the owner.** Slices 1 to 10 are live except the Android app itself. Then slice 11.
+- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11, Swaps and 12-month cleanup, is planned in §16.26 and waits for the owner's yes. After it: the plan to connect store stock to Roam Plug.** Slices 1 to 10 are live except the Android app itself.
 - **22 Dec 2026: LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
@@ -2905,7 +2905,7 @@ Store texts, form answers and pictures: `docs/store/plug-partners/`.
 - File: `C:/Roam/Goride/apps/partners/android/app/release/app-release.aab`, version 1.0.0, code 1, built from `21d74e632`. Not uploaded.
 - Checked: signed with the owner's key, live address, no test leftovers, alert settings inside, no location permission. This exact file has not been opened on a phone.
 
-**Waiting on the owner:** step 1. They were given the steps and have not said it is done. Ask what they see first.
+**Paused by the owner 24 Dec 2026,** before step 1: the app is not created in Play Console as far as we know. Pick up at step 1 when they say so.
 
 | Step | Who | What |
 |---|---|---|
@@ -2927,3 +2927,174 @@ Store texts, form answers and pictures: `docs/store/plug-partners/`.
 **Test copy:** slot B was freed and another session now uses it. Run `pnpm testcopy:slots` and take a free one. The TEST app on the phone only talks to slot B.
 
 **A new file for Play:** `pnpm cap:partners:release` (raises the number, since Play refuses one twice, and packs the live files), then `pnpm cap:partners:aab`, and copy the file to the release folder above.
+
+### 16.26 Slice 11: Swaps and 12-month cleanup (planned 24 Dec 2026, waiting for the owner's yes)
+
+**Goal:** when a part is out, the counter sees at once what else on the shelf fits; and a store that closed a year ago leaves nothing of its data behind.
+
+**How we know it worked:**
+- An out-of-stock part shows its swaps on its own page and in Sell, without a new search.
+- No swap ever shows that Roam's staff didn't check.
+- A closed store's data is gone within a few nights of its 12 months, the owners were told 30 days before, and no other store lost a row.
+
+**In this slice:** the checked mark in Dominion; swaps on the part's page and in Sell; the warning email; the nightly cleanup; what Roam's staff see about it.
+
+**Not in this slice:** swaps the shop doesn't stock, swaps on Reorder, swaps while offline, shops marking their own swaps, a store asking to be deleted sooner, swaps in Roam Plug (the next plan can use the same mark).
+
+#### What we found (24 Dec 2026, live, read-only)
+
+| # | Fact | What it means here |
+|---|---|---|
+| 1 | 172 groups, 174 parts, 49 confirmed. Only 3 groups hold 2 or more confirmed parts, 8 parts in all: front brake pads (NiBK PN5562, SB Nagamochi BP25562, Brembo P 16 013; 62 cars), oil filter (Toyota 04152-40060, MANN HU 6006 z; 1 car), rear brake shoes (Toyota 04495-B1310 and 04495-B2400, Blue Print ADT34155; 2 cars) | There is little to show on day one. It grows as parts are confirmed |
+| 2 | The cars a group fits, and the cars it's kept off, are saved for the whole group, never for one part | Two parts of one group always claim the same cars. The person checking has to see that this is right |
+| 3 | Updating a group's row raises its revision and writes a history line | The mark gets its own table |
+| 4 | Sales, moves, price changes and Roam's own actions refuse to be deleted or changed, by a trigger | The cleanup needs one narrow way through |
+| 5 | Photos no part uses are already deleted every night, files first and then the row | The cleanup unhooks the photos and that job does the rest |
+| 6 | One business on live: Test Store, closed 22 Dec 2026, no stock | First warning 22 Nov 2027, first cleanup 22 Dec 2027 |
+| 7 | A closed store can't be opened by its people. Only Roam can reopen it, and only if an owner is left | The email says to write to Roam |
+
+#### Rules: swaps
+
+- **P1-115. Only a checked swap is shown.** Being in one group proves nothing. A person at Roam says these parts fit in place of each other, and writes how they know.
+- **P1-116. The mark belongs to the exact parts that were checked,** not to the group. A part that joins later isn't covered until someone checks again.
+- **P1-117. The mark falls away by itself** for a part that stops being confirmed, moves to another group, or whose maker or number changes. Nobody has to remember. It comes back only by checking again.
+- **P1-118. A shop sees only what it stocks:** other parts of its own business that are a checked swap, or the same part in another condition. Never another business's stock. Archived parts and closed shops are left out.
+- **P1-119. Order:** this shop first, then its other shops; free to sell first, then the rest. Held parts don't count as free. 10 at most.
+- **P1-120. Staff see swaps too,** with the price and never the cost.
+- **P1-121. Nothing to show means nothing there:** no empty box on the part's page.
+- **P1-122. The app never swaps by itself.** The person picks the other part, and the sale records the part that really left the shelf.
+
+#### Rules: cleanup
+
+- **P1-123. 12 months after closing, everything of the business is deleted:** shops, people's memberships, invites, stock, sales, moves, prices, counts, holds, suppliers, photos, uploads, requests and emails. People's own Roam sign-ins stay.
+- **P1-124. One line stays,** so Roam can still answer "what happened to that store?": the business id, parish, when it signed up, closed and was deleted. The name becomes "Deleted business"; phone, email and who opened or closed it are emptied. Roam's own actions stay with their dates, and their written reasons are emptied.
+- **P1-125. The owners are told 30 days before,** by email to each owner still there. Nothing is deleted until 30 full days after that email went out. An address that fails 5 times, once a day, counts as told. No owner left: nobody to tell, and it goes at 12 months.
+- **P1-126. Reopening stops it.** The clock starts again only if it closes again, with a new email. Once the deleting has started it can't be reopened: "This business was deleted."
+- **P1-127. Only a closed business, ever.** Waiting, approved and suspended stores are never touched, however old.
+- **P1-128. Small bites.** One business a run, 5,000 rows a night, carrying on the next night where it stopped. Running twice is harmless; two runs never overlap.
+- **P1-129. The "never deleted" rule stays for everyone else.** The trigger lets a row go only when its own business carries the mark that its deleting has started, and only this job sets that mark.
+- **P1-130. Closing says so.** The Close sheet says when the data will be deleted, and offers the stock and moves downloads first (sales are in the moves).
+- **P1-131. A stuck cleanup is seen.** Started more than 7 days ago and not finished: Roam's business list says so.
+
+#### Data
+
+One new migration, `partners_swaps_and_cleanup` (dated when it's made).
+
+| Change | Detail |
+|---|---|
+| **New table `public.part_swap_check`** | `part_master_id` (key, goes with the part), `interchange_group_id`, `maker` and `number_norm` as they were when checked, `how` (3 to 300 letters), `checked_by`, `checked_at`. Closed to everyone; functions only |
+| `public.part_swaps(part)` | The other parts with a mark that still holds: both confirmed, same group, maker and number unchanged |
+| `public.swap_groups(state)` | For Dominion: groups with 2 or more confirmed parts, as To check, Checked or Changed since |
+| `public.set_part_swap_check(actor, group, parts, how)` | Marks 2 or more confirmed parts of one group, replacing that group's marks. No parts = take the marks off. Refuses when the group changed since the page was opened |
+| `partners.item_swaps(actor, business, item)` | The list for the shop (P1-118 to P1-120) |
+| `partners.business` | Adds `cleanup_started_at` and `cleaned_at`, both only allowed on a closed business. `created_by` may be empty once `cleaned_at` is set (today it can never be empty) |
+| **New table `partners.cleanup_notice`** | One per owner: business, member, tries, `sent_at`, next try. Deleted on reopening |
+| `partners.refuse_change()` | Lets a delete through (and, for Roam's actions, emptying the reason) only under P1-129. Truncate stays refused |
+| `partners.clean_old_businesses()` | The nightly work: queue notices, then the oldest due business. Order: notices, holds, requests and photo hooks; counts' lines, price lines, moves newest first; late sales, sales, price changes, counts; uploads; stock, suppliers, invites, members, sections, shops; last the business line, once no photo is left |
+| `admin_set_status`, `admin_business`, `admin_businesses` | Reopen refuses after the start (409 `deleted`). They add the delete date, deleted and stuck |
+
+A request nobody asks for any more goes with the last shop that asked, as in P1-86.
+
+#### Jobs
+
+| Job | When | Does |
+|---|---|---|
+| `partners-old-businesses` | 3:40 am Jamaica, after the photo clean-up | `partners.clean_old_businesses()` in the database |
+| `partners-closing-notice` | 9:00 am Jamaica, only when one is waiting | Wakes `POST /jobs/closing-notice`, 25 emails at a time, one key per notice so a repeat never sends two |
+
+`scripts/lib/testcopyJobs.mjs` already turns any new `private.invoke_…` call to the slot itself; the build checks that it did.
+
+#### Server
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /b/:business/stock/:item/swaps` | staff+ | The swaps this business stocks |
+| `POST /jobs/closing-notice` | the timer's secret only | Sends the waiting emails |
+| `GET admin/catalog/swap-groups?state=` | Roam staff | The three lists, with counts |
+| `POST admin/catalog/swap-groups/:id/check` | parts list editors | `{ partIds, how, revision }`; empty `partIds` takes the marks off. 422 `how`, 409 `changed` |
+
+#### Screens
+
+| Screen | Layout |
+|---|---|
+| **S1. Part's page (changed)** | **This one fits too**, above "Fits these cars", and first under the count when the part is out. A row: picture, maker and number, condition, price, shelf spot, how many are free, and the shop's name when it's another one. Tap opens that part |
+| **S2. Sell (changed)** | A result that is out shows a button **2 others fit**. It opens a sheet with the same rows and **Add** on those free in the shop being sold from. Another shop's rows say where they are and can't be added |
+| **S3. Swaps to check (Dominion → Parts → Add parts)** | To check, Checked, Changed since. A row: the part type, its makers and numbers, how many cars. **Check** opens a sheet: a tick for each part with maker, number, genuine or aftermarket and its page, the cars, "How do you know?", and **They fit in place of each other**. Checked rows: who, when and how, with **Take it back** behind ⋯ |
+| **Close business (changed)** | "Everything is deleted on 24 Dec 2027. Download what you need first." with **Download stock** and **Download moves**, the two files the app already makes |
+| **Roam's business page (changed)** | Closed: "Will be deleted 24 Dec 2027". After: "Deleted 24 Dec 2027" and nothing to open. Stuck: "Deleting didn't finish" |
+| **The email** | "*Store* closed on 24 Dec 2026. Its stock, sales and photos will be deleted on 24 Dec 2027. Want it back? Reply before then." |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| No checked swap, or none stocked | Nothing extra on the page or in Sell |
+| All swaps are out too | The rows, each with Out |
+| Loading | The page shows first; the rows join without moving the main button |
+| Couldn't load, or offline | Nothing on Sell; on the part's page a quiet "Couldn't load" with Try again |
+| A swap sold out while the sheet is open | The usual "Only 0 left" message; the row changes to Out |
+| Suspended | Can look, can't add |
+| Dominion: nothing to check | "Nothing to check" |
+| Dominion: someone changed the group meanwhile | "This group changed. Look again." |
+| Reopen pressed after deleting started | "This business was deleted." |
+
+#### Drawings (4 to make at the start of the build)
+
+| Screen | Phone | Desktop |
+|---|---|---|
+| S1 This one fits too | 76 | 68 |
+| S3 Swaps to check | Dominion phone | Dominion desktop |
+
+S2 and the check sheet are built from the drawn sheet and dialog. The Close sheet and Roam's page only change words and buttons.
+
+#### Test copy
+
+The seed gets a checked group with stock in two shops and in a second business, a group to check, one changed since, and closed businesses at 10, 11 and 12 months with every kind of row. Closing dates are set back in the database; the clock isn't changed.
+
+#### Scenario list
+
+P phone, T tablet, D desktop, A server or database.
+
+| # | Scenario | Sizes |
+|---|---|---|
+| 1 | Out part with a checked swap in this shop: on its page, tap, sell it | P T D A |
+| 2 | In Sell: "others fit", Add, the sale records the part that was added | P T D A |
+| 3 | Swap only in another shop: named, can't be added here | P T D A |
+| 4 | Same part, used instead of new | P D A |
+| 5 | Group not checked: nothing shows | P D A |
+| 6 | A part joins the group after the check: not shown until checked again | P D A |
+| 7 | Unconfirmed, moved to another group, new number, new maker: each drops out | A |
+| 8 | All held, all out, archived, closed shop | P D A |
+| 9 | Another business's stock never shows; staff see no cost | P D A |
+| 10 | Not linked, no swaps, more than 10 | P D A |
+| 11 | Loading, couldn't load, offline, suspended, long words, light and dark | P T D |
+| 12 | Dominion: check, changed since, check again, take it back | P D A |
+| 13 | Dominion: one part ticked, no reason, group changed meanwhile, two people at once | P D A |
+| 14 | Dominion: a viewer looks but can't check; others refused | P D A |
+| 15 | 11 months: email queued once for each owner, sent once, even when the answer is lost | A |
+| 16 | Email fails 5 times; no owner left; two owners | A |
+| 17 | 12 months but told only 10 days ago: not yet | A |
+| 18 | 12 months and told: every table is empty for it, the one line stays with no name, phone or reason | A |
+| 19 | Every row of the other businesses is the same before and after | A |
+| 20 | More than 5,000 rows: finishes over several nights; stopped halfway, carries on | A |
+| 21 | Two runs at once; a run again after it finished | A |
+| 22 | Photos: files go first, then the rows, then the business line | A |
+| 23 | Reopened at 11 months: the notices go; closed again: a new year and a new email | D A |
+| 24 | Reopen against the start of deleting, at the same moment | A |
+| 25 | Waiting, approved and suspended for 2 years: untouched | A |
+| 26 | Deleting a sale, move, price change or Roam action of any other business is still refused, by the server's role too | A |
+| 27 | Close sheet: the date, both downloads, then close | P T D |
+| 28 | Roam's page: will be deleted, deleted, didn't finish | P D |
+| 29 | A former member signs in after: the business is simply not there | P D A |
+| 30 | A test fails if a new partners table is added that the cleanup doesn't know | A |
+
+#### Done tests
+
+1. Check the front brake pads in Dominion. In a shop with Brembo out and NiBK on the shelf, open Brembo, see NiBK, and sell it. Add a fourth pad set to the group: it doesn't show.
+2. On the test copy, a store closed 12 months ago with 12,000 rows is gone after three nightly runs, and a count of every other store's rows is the same as before.
+3. Scenarios 1–30 pass, and all earlier partners and Dominion parts checks still pass.
+4. The migration replays from empty.
+
+**Build order:** 1) bring in the latest main (this copy is behind it); 2) drawings; 3) database file and its checks; 4) server; 5) the two apps; 6) scenarios and code review.
+
+**Go-live order:** 1) the database file, with its logbook line only in the pasted SQL; 2) the `partners` and `fleet-core` server functions; 3) Dominion and the Partners app; 4) one sentence on the privacy page: "A business you close is deleted 12 months later, with its sales and stock records. We email its owners 30 days before."; 5) check the 3 groups in Dominion. This changes nothing for the paused Android app except that its file must be built again before it is ever uploaded.
