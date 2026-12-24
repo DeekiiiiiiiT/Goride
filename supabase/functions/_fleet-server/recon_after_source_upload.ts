@@ -29,6 +29,12 @@ export type ReconLastUpload = {
   rowCount: number | null;
   coverageStart: string;
   coverageEnd: string;
+  /** Filled by a T-Tag pull, not an uploaded file. */
+  fromTtagPull?: boolean;
+  /** Pull receipts only: total of the week's rows. */
+  amountMinor?: number;
+  /** Pull receipts only: tolls on the site that couldn't be saved. */
+  problemCount?: number;
 };
 
 export type AfterReconSourceUploadInput = {
@@ -120,7 +126,7 @@ export async function loadLastUploadsForWeek(
   const { data, error } = await sb
     .from("fleet_import_batches")
     .select(
-      "source_id, upload_date, created_at, file_name, rows_committed, record_count, coverage_start, coverage_end, week_keys",
+      "source_id, upload_date, created_at, file_name, rows_committed, record_count, coverage_start, coverage_end, week_keys, type, payload_json",
     )
     .eq("organization_id", orgId)
     .in("source_id", [...sourceIds])
@@ -163,6 +169,17 @@ export async function loadLastUploadsForWeek(
       rowCount: Number.isFinite(rowCount) ? rowCount : null,
       coverageStart: covStart,
       coverageEnd: covEnd,
+      ...((row as { type?: string | null }).type === "ttag_pull"
+        ? {
+          fromTtagPull: true,
+          amountMinor: Number(
+            (row as { payload_json?: { amountMinor?: number } | null }).payload_json?.amountMinor ?? 0,
+          ),
+          problemCount: Number(
+            (row as { payload_json?: { problemCount?: number } | null }).payload_json?.problemCount ?? 0,
+          ),
+        }
+        : {}),
     });
   }
 

@@ -27,7 +27,7 @@ import { ReconSourcesPartsDesk, type SourcesContinue } from './ReconSourcesParts
 import { api } from '../../../services/api';
 import { useTollV2ImportReports } from './tolls-v2/step1/useTollV2ImportReports';
 import { ReconTollV2SourceEnhancement } from './tolls-v2/step1/ReconTollV2SourceEnhancement';
-import { countProblems, readProblemRows, reportForSource, tollFilesSummary } from './tolls-v2/step1/tollV2ImportReportFormat';
+import { countProblems, readProblemRows, reportForSource, tollFilesSummary, ttagPullProblems } from './tolls-v2/step1/tollV2ImportReportFormat';
 import type { TollV2ImportReport, TollV2ImportReportRow } from './tolls-v2/step1/tollV2ImportTypes';
 import { TollV2FixDriverDialog } from './tolls-v2/step1/dialogs/TollV2FixDriverDialog';
 import { TollV2WhichCarDialog } from './tolls-v2/step1/dialogs/TollV2WhichCarDialog';
@@ -628,7 +628,10 @@ export function ReconSourcesStep({
   const pendingUnits = run.calculator?.pendingUnits ?? 0;
   const problemsBySource: Record<string, number> = {};
   for (const id of ['toll_usage', 'toll_topup', 'uber_bundle']) {
-    problemsBySource[id] = countProblems(reportForSource(importReports, id)) + (readProblems[id]?.length ?? 0);
+    problemsBySource[id] =
+      countProblems(reportForSource(importReports, id)) +
+      (readProblems[id]?.length ?? 0) +
+      ttagPullProblems(applicable.find((s) => s.id === id)?.lastUpload);
   }
   const parts = buildSourceParts(applicable, problemsBySource, pendingUnits);
 
