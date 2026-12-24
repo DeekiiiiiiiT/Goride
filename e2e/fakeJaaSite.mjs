@@ -78,7 +78,7 @@ export function fakeJaa(port) {
       const right = f.get("__VIEWSTATE") === VIEWSTATE && f.get(`${at}note`) === "a & b" && f.get(`${at}ddlReports`) === "2" && f.get(`${at}btnRunReport`) === "Run Report" &&
         !f.has(`${at}btnPostBack`) && !f.has(`${at}vehManufacturerUids$0`) && (dates || f.get(`${at}vehManufacturerUids$1`) === "2");
       if (!right) return html("<h1>Something went wrong</h1>");
-      const base = `/Reserved.ReportViewerWebControl.axd?ReportSession=a1&OpType=Export&FileName=${name.replace(" ", "+")}&ContentDisposition=OnlyHtmlInline&Format=`;
+      const base = `/Reserved.ReportViewerWebControl.axd?ReportSession=a1&OpType=Export&FileName=${name === "Vehicle Balance" ? "Company+Vehicles+V2" : name.replace(" ", "+")}&ContentDisposition=OnlyHtmlInline&Format=`;
       return html(`${reportForm(dates)}<script>window.x={"ExportUrlBase":"${base.replaceAll("&", "\\u0026")}"}</script>`);
     }
     if (u.pathname === "/Reserved.ReportViewerWebControl.axd") {
